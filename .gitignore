@@ -9,6 +9,7 @@ desktop.ini
 
 # Выходные файлы сборки (например, PDF/LaTeX, если появится экспорт)
 build/
+.vs/
 *.pdf
 *.aux
 *.log
