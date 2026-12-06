@@ -2,8 +2,16 @@
   "name": "matan-viewer",
   "version": "1.0.0",
   "private": true,
+  "description": "Math textbook viewer and editor (Electron + Lit)",
+  "author": {
+    "name": "Dmitry Kolchev"
+  },
   "type": "module",
   "main": "electron/main.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dmitrykolchev/matan.git"
+  },
   "scripts": {
     "dev": "vite --port 3101 --host 127.0.0.1",
     "server": "node server.js",
@@ -73,11 +81,6 @@
       "maintainer": "Dmitry Kolchev",
       "synopsis": "Math textbook viewer and editor"
     },
-    "publish": [
-      {
-        "provider": "github",
-        "releaseType": "release"
-      }
-    ]
+    "publish": null
   }
 }

@@ -27,7 +27,7 @@ jobs:
         working-directory: viewer
 
       - name: Package (electron-builder)
-        run: npx electron-builder --${{ runner.os == 'Windows' && 'win' || runner.os == 'macOS' && 'mac' || 'linux' }}
+        run: npx electron-builder --${{ runner.os == 'Windows' && 'win' || runner.os == 'macOS' && 'mac' || 'linux' }} --publish never
         working-directory: viewer
 
       - uses: softprops/action-gh-release@v2
