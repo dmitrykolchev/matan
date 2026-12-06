@@ -40,6 +40,9 @@ export const ru: TranslationType = {
     findInText: 'Найти в тексте (Ctrl+F)',
     openError: 'Не удалось открыть файл',
     outlineTitle: 'Структура документа',
+    rootPrompt: 'Оглавление не найдено по пути {root}. Укажите папку книги.',
+    chooseRoot: 'Выбрать папку книги…',
+    rootSet: 'Папка книги: {root}',
   },
   settings: {
     title: 'Настройки интерфейса',

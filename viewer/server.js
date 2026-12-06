@@ -100,7 +100,12 @@ export function startServer({ distDir, root, port = 0 }) {
     });
 
     server.listen(port, '127.0.0.1', () => {
-      resolve({ port: server.address().port, server });
+      const handle = { port: server.address().port, server };
+      // Electron can repoint the file root at a book folder chosen by the user
+      handle.setRoot = (newRoot) => {
+        root = newRoot;
+      };
+      resolve(handle);
     });
   });
 }

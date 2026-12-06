@@ -1,16 +1,23 @@
-import { app, BrowserWindow, Menu } from 'electron';
+import { app, BrowserWindow, Menu, dialog, ipcMain } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { startServer } from '../server.js';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
+let server = null;
+
 async function createWindow() {
   const appPath = app.getAppPath();
   const distDir = path.join(appPath, 'dist');
-  // the book lives next to the viewer folder (E:\Matan); override with MATAN_ROOT
-  const root = process.env.MATAN_ROOT || path.resolve(appPath, '..');
-  const { port } = await startServer({ distDir, root });
+  // the book lives next to the viewer folder (E:\Matan) by default; the user can
+  // repoint it with the "Папка книги…" picker (persisted in electron settings)
+  // or the MATAN_ROOT environment variable
+  const savedRoot = app.settings.get('bookRoot');
+  const root =
+    process.env.MATAN_ROOT ||
+    (typeof savedRoot === 'string' && savedRoot ? savedRoot : path.resolve(appPath, '..'));
+  server = await startServer({ distDir, root });
 
   const win = new BrowserWindow({
     width: 1400,
@@ -29,6 +36,24 @@ async function createWindow() {
   });
 
   const send = (name) => win.webContents.send('shortcut', name);
+
+  // folder picker: choose the book root (the folder containing book/contents.md)
+  const pickRoot = async () => {
+    const res = await dialog.showOpenDialog(win, {
+      title: 'Папка книги',
+      buttonLabel: 'Выбрать',
+      properties: ['openDirectory'],
+    });
+    if (res.canceled || res.filePaths.length === 0) return null;
+    const chosen = res.filePaths[0];
+    server.setRoot(chosen);
+    app.settings.set('bookRoot', chosen);
+    // tell the renderer to reload the TOC from the new root
+    win.webContents.send('shortcut', 'root-changed');
+    return chosen;
+  };
+  ipcMain.handle('choose-book-root', () => pickRoot());
+
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       {
@@ -36,6 +61,8 @@ async function createWindow() {
         submenu: [
           { label: 'Сохранить файл', accelerator: 'CmdOrCtrl+S', click: () => send('save') },
           { label: 'Открыть оглавление', accelerator: 'CmdOrCtrl+O', click: () => send('contents') },
+          { type: 'separator' },
+          { label: 'Папка книги…', click: () => void pickRoot() },
           { type: 'separator' },
           { role: 'quit', label: 'Выход' },
         ],
@@ -72,7 +99,7 @@ async function createWindow() {
     ])
   );
 
-  win.loadURL(`http://127.0.0.1:${port}`);
+  win.loadURL(`http://127.0.0.1:${server.port}`);
   win.once('ready-to-show', () => win.show());
 }
 

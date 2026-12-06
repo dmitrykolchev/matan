@@ -40,6 +40,9 @@ export const en: TranslationType = {
     findInText: 'Find in text (Ctrl+F)',
     openError: 'Failed to open the file',
     outlineTitle: 'Document outline',
+    rootPrompt: 'Contents not found under {root}. Choose the book folder.',
+    chooseRoot: 'Choose book folder…',
+    rootSet: 'Book folder: {root}',
   },
   settings: {
     title: 'Interface Settings',

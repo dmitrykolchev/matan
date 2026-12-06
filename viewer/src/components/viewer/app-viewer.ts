@@ -69,6 +69,8 @@ export class AppViewer extends LitElement {
   @state() private activeChapterId: string | null = null;
   @state() private activeSectionKey: string | null = null;
   @state() private activeHeadingIndex = 0;
+  @state() private rootFound = true;
+  @state() private rootPath = '';
 
   private currentLang = store.customization.language;
   private contentsFile = 'book/contents.md';
@@ -103,6 +105,9 @@ export class AppViewer extends LitElement {
     });
     window.addEventListener('keydown', this.handleKey);
     document.addEventListener('matan-shortcut', this.handleShortcut as EventListener);
+    // in the Electron shell, menu items send ipc messages; install the bridge
+    const api = (window as any).matanViewer;
+    if (api?.onShortcut) api.onShortcut();
     void this.init();
   }
 
@@ -122,7 +127,24 @@ export class AppViewer extends LitElement {
     else if (name === 'zoom-reset') this.zoomTo(100);
     else if (name === 'contents') this.openContents();
     else if (name === 'settings') this.settingsOpen = true;
+    else if (name === 'root-changed') void this.reloadRoot();
   };
+
+  // the main process repointed the file root: rebuild the TOC, reopen contents
+  private async reloadRoot() {
+    this.toc = null;
+    this.doc = null;
+    this.editorValue = '';
+    this.previewContent = '';
+    this.dirty = false;
+    this.missing = false;
+    this.activeChapterId = null;
+    this.activeSectionKey = null;
+    this.activeHeadingIndex = 0;
+    this.pendingTarget = null;
+    await this.init();
+    this.openContents();
+  }
 
   private handleKey = (e: KeyboardEvent) => {
     if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
@@ -163,16 +185,29 @@ export class AppViewer extends LitElement {
     try {
       const cfg = await fetchConfig();
       this.contentsFile = cfg.contents;
+      this.rootPath = cfg.root;
       const res = await readFile(cfg.contents);
+      this.rootFound = res.ok;
       this.toc = parseContents(res.content ?? '');
       const last = localStorage.getItem(LASTFILE_KEY);
-      if (last) {
+      if (last && this.toc) {
         const chapter = this.toc.parts.flatMap((p) => p.chapters).find((c) => c.file === last);
         if (chapter) void this.doOpen(chapter, null);
       }
     } catch {
       // server unavailable: the sidebar stays empty
     }
+  }
+
+  // the folder picker is only available in the Electron shell
+  private get canChooseRoot(): boolean {
+    return Boolean((window as any).matanViewer?.chooseBookRoot);
+  }
+
+  // the main process shows a folder picker and repoints the file root
+  private chooseRoot() {
+    const api = (window as any).matanViewer;
+    if (api?.chooseBookRoot) void api.chooseBookRoot();
   }
 
   private secKey(section: TocSection): string {
@@ -504,7 +539,26 @@ export class AppViewer extends LitElement {
                   `
                 )}
               `
-            : html`<div class="sidebar-loading">…</div>`}
+            : this.rootFound
+              ? html`<div class="sidebar-loading">…</div>`
+              : html`
+                  <div class="sidebar-root-missing">
+                    <span class="root-prompt">
+                      ${t.viewer.rootPrompt.replace('{root}', this.rootPath)}
+                    </span>
+                    ${this.canChooseRoot
+                      ? html`
+                          <button
+                            type="button"
+                            class="root-choose"
+                            @click="${() => this.chooseRoot()}"
+                          >
+                            ${t.viewer.chooseRoot}
+                          </button>
+                        `
+                      : ''}
+                  </div>
+                `}
         </aside>
 
         <main class="content">

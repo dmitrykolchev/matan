@@ -44,6 +44,9 @@ export interface TranslationType {
     findInText: string;
     openError: string;
     outlineTitle: string;
+    rootPrompt: string;
+    chooseRoot: string;
+    rootSet: string;
   };
   settings: {
     title: string;
