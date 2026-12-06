@@ -18,3 +18,4 @@ build/
 # Matan Viewer: зависимости и сборка
 viewer/node_modules/
 viewer/dist/
+viewer/release/

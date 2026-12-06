@@ -19,7 +19,7 @@ async function createWindow() {
     minHeight: 640,
     show: false,
     title: 'Matan Viewer',
-    backgroundColor: '#090d16',
+    backgroundColor: '#f8fafc',
     webPreferences: {
       preload: path.join(dirname, 'preload.js'),
       contextIsolation: true,

@@ -9,7 +9,8 @@
     "server": "node server.js",
     "build": "vite build",
     "start": "npm run build && electron .",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "dist": "npm run build && electron-builder"
   },
   "dependencies": {
     "katex": "^0.19.1",
@@ -19,7 +20,64 @@
   "devDependencies": {
     "@types/node": "^22.14.0",
     "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.0"
+  },
+  "build": {
+    "appId": "com.matan.viewer",
+    "productName": "Matan Viewer",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "server.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["x64", "arm64"]
+        },
+        {
+          "target": "zip",
+          "arch": ["x64", "arm64"]
+        }
+      ],
+      "category": "public.app-category.education"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "maintainer": "Dmitry Kolchev",
+      "synopsis": "Math textbook viewer and editor"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "releaseType": "release"
+      }
+    ]
   }
 }

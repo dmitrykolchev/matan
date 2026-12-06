@@ -9,7 +9,7 @@ import { AccentColor, BackgroundPreset, DensityMode, SupportedLang, ThemeBaseCol
 const STORAGE_KEY_CUSTOMIZATION = 'matanviewer_customization_v1';
 
 const defaultCustomization: UserCustomization = {
-  theme: 'dark',
+  theme: 'light',
   density: 'comfortable',
   accentColor: 'indigo',
   backgroundPreset: 'default',

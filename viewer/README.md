@@ -90,6 +90,39 @@ viewer/
   index.html     страница с <app-viewer>
 ```
 
+## Релизы (Windows / macOS / Linux)
+
+Пакетирование делает `electron-builder` (конфигурация — в `package.json`, секция
+`build`): Windows — установщик NSIS и portable-exe; macOS — DMG и zip для x64 и
+arm64; Linux — AppImage и deb. Локальная сборка пакета (на своей ОС):
+
+```powershell
+npm run dist        # = npm run build && electron-builder
+```
+
+Готовые релизы собирает GitHub Actions (`.github/workflows/release.yml`) — он
+запускается на push тега `v*` (например `v1.0.0`) и создаёт релиз на GitHub с
+артефактами для всех трёх ОС:
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Установка:
+
+- **Windows**: `Matan Viewer Setup x.x.x.exe` (установка) или portable-exe —
+  запуск без установки.
+- **macOS**: `.dmg` для Intel и Apple Silicon; при первом запуске macOS
+  может потребовать разрешить приложение из ненадёжного источника (билды не
+  подписаны и не нотифицированы).
+- **Linux**: AppImage (`chmod +x`, запустить) или `.deb` (`sudo apt install
+  ./matan-viewer_*.deb`).
+
+Распространение книги: приложение ищет книгу в папке, соседней с программой
+(т.е. положите установочную папку внутрь папки книги), корень можно задать
+переменной окружения `MATAN_ROOT`.
+
 ## Примечания
 
 - Настройки (тема/фон/density/язык) хранятся в localStorage браузера Electron

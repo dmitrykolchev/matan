@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: viewer
+
+      - name: Build renderer
+        run: npm run build
+        working-directory: viewer
+
+      - name: Package (electron-builder)
+        run: npx electron-builder --${{ runner.os == 'Windows' && 'win' || runner.os == 'macOS' && 'mac' || 'linux' }}
+        working-directory: viewer
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Matan Viewer ${{ github.ref_name }}
+          generate_release_notes: true
+          draft: false
+          # packaged bundles for the three platforms (win exe, mac dmg/zip,
+          # linux AppImage/deb), skip electron-builder's *.blockmap metadata
+          files: |
+            viewer/release/*.zip
+            viewer/release/*.exe
+            viewer/release/*.dmg
+            viewer/release/*.AppImage
+            viewer/release/*.deb
