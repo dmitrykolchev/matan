@@ -1,13 +1,12 @@
 {
   "name": "matan-viewer",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
-  "description": "Math textbook viewer and editor (Electron + Lit)",
+  "description": "Math textbook viewer and editor (Tauri + Lit)",
   "author": {
     "name": "Dmitry Kolchev"
   },
   "type": "module",
-  "main": "electron/main.js",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/dmitrykolchev/matan.git"
@@ -16,71 +15,21 @@
     "dev": "vite --port 3101 --host 127.0.0.1",
     "server": "node server.js",
     "build": "vite build",
-    "start": "npm run build && electron .",
     "lint": "tsc --noEmit",
-    "dist": "npm run build && electron-builder"
+    "tauri": "tauri",
+    "start": "tauri dev",
+    "dist": "tauri build"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.9.0",
     "katex": "^0.19.1",
     "lit": "^3.3.3",
     "monaco-editor": "^0.57.0"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.9.0",
     "@types/node": "^22.14.0",
-    "electron": "^45.6.1",
-    "electron-builder": "^26.18.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.0"
-  },
-  "build": {
-    "appId": "com.matan.viewer",
-    "productName": "Matan Viewer",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "electron/**/*",
-      "server.js",
-      "package.json"
-    ],
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": ["x64"]
-        },
-        {
-          "target": "portable",
-          "arch": ["x64"]
-        }
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true
-    },
-    "mac": {
-      "target": [
-        {
-          "target": "dmg",
-          "arch": ["x64", "arm64"]
-        },
-        {
-          "target": "zip",
-          "arch": ["x64", "arm64"]
-        }
-      ],
-      "category": "public.app-category.education"
-    },
-    "linux": {
-      "target": [
-        "AppImage",
-        "deb"
-      ],
-      "maintainer": "Dmitry Kolchev",
-      "synopsis": "Math textbook viewer and editor"
-    },
-    "publish": null
   }
 }

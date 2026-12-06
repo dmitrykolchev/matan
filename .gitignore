@@ -19,3 +19,12 @@ build/
 viewer/node_modules/
 viewer/dist/
 viewer/release/
+viewer/src-tauri/target/
+viewer/src-tauri/gen/
+
+# Загруженные релизные пакеты (github releases)
+*.exe
+*.dmg
+*.AppImage
+*.deb
+*.blockmap

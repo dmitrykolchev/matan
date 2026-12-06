@@ -4,7 +4,7 @@ import { store } from '../../state/store';
 import { getTranslation } from '../../i18n';
 import { parseContents, plainHeadingText, Toc, TocChapter, TocSection } from '../../domain/toc';
 import { parseMarkdownBlocks, MarkdownBlock } from '../common/markdown';
-import { fetchConfig, readFile, writeFile } from '../../domain/api';
+import { chooseBookRoot, fetchConfig, isTauri, onAppShortcut, readFile, writeFile } from '../../domain/api';
 import { iconChevronDown, iconChevronRight, iconList, iconSettings, iconZoomIn, iconZoomOut } from '../common/icons';
 import '../common/app-markdown/app-markdown';
 import '../common/app-code-editor/app-code-editor';
@@ -104,10 +104,8 @@ export class AppViewer extends LitElement {
       this.requestUpdate();
     });
     window.addEventListener('keydown', this.handleKey);
-    document.addEventListener('matan-shortcut', this.handleShortcut as EventListener);
-    // in the Electron shell, menu items send ipc messages; install the bridge
-    const api = (window as any).matanViewer;
-    if (api?.onShortcut) api.onShortcut();
+    // in the Tauri shell, native menu items emit "shortcut" events
+    onAppShortcut((name) => this.handleShortcut(name));
     void this.init();
   }
 
@@ -115,22 +113,21 @@ export class AppViewer extends LitElement {
     super.disconnectedCallback();
     if (this.unsubscribe) this.unsubscribe();
     window.removeEventListener('keydown', this.handleKey);
-    document.removeEventListener('matan-shortcut', this.handleShortcut as EventListener);
     if (this.previewTimer !== null) window.clearTimeout(this.previewTimer);
   }
 
-  private handleShortcut = (e: CustomEvent<string>) => {
-    const name = e.detail;
+  // native menu items: save, contents, zoom, settings, folder picker
+  private handleShortcut = (name: string) => {
     if (name === 'save') void this.save();
     else if (name === 'zoom-in') this.zoomStep(1);
     else if (name === 'zoom-out') this.zoomStep(-1);
     else if (name === 'zoom-reset') this.zoomTo(100);
     else if (name === 'contents') this.openContents();
     else if (name === 'settings') this.settingsOpen = true;
-    else if (name === 'root-changed') void this.reloadRoot();
+    else if (name === 'choose-root') void this.chooseRoot();
   };
 
-  // the main process repointed the file root: rebuild the TOC, reopen contents
+  // the root was repointed by the folder picker: rebuild the TOC, reopen contents
   private async reloadRoot() {
     this.toc = null;
     this.doc = null;
@@ -199,15 +196,16 @@ export class AppViewer extends LitElement {
     }
   }
 
-  // the folder picker is only available in the Electron shell
+  // the folder picker is only available in the Tauri shell
   private get canChooseRoot(): boolean {
-    return Boolean((window as any).matanViewer?.chooseBookRoot);
+    return isTauri();
   }
 
-  // the main process shows a folder picker and repoints the file root
-  private chooseRoot() {
-    const api = (window as any).matanViewer;
-    if (api?.chooseBookRoot) void api.chooseBookRoot();
+  // the Rust side shows a native folder picker, stores the choice and returns
+  // the new root; reload the TOC from it
+  private async chooseRoot() {
+    const root = await chooseBookRoot();
+    if (root) void this.reloadRoot();
   }
 
   private secKey(section: TocSection): string {

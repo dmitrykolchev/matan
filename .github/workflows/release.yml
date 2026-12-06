@@ -6,8 +6,8 @@ on:
       - 'v*'
 
 jobs:
-  build:
-    # the token needs write permission to create the release (softprops action)
+  release:
+    # the token needs write permission (tauri-action creates the release)
     permissions:
       contents: write
     strategy:
@@ -21,29 +21,17 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install dependencies
+      - name: Install frontend dependencies
         run: npm ci
         working-directory: viewer
 
-      - name: Build renderer
-        run: npm run build
-        working-directory: viewer
-
-      - name: Package (electron-builder)
-        run: npx electron-builder --${{ runner.os == 'Windows' && 'win' || runner.os == 'macOS' && 'mac' || 'linux' }} --publish never
-        working-directory: viewer
-
-      - uses: softprops/action-gh-release@v2
+      # tauri-action runs the renderer build (beforeBuildCommand), compiles the
+      # Rust shell and publishes the bundles (nsis/portable, dmg/zip,
+      # AppImage/deb) to the GitHub release created from the tag
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tag_name: ${{ github.ref_name }}
-          name: Matan Viewer ${{ github.ref_name }}
-          generate_release_notes: true
-          draft: false
-          # packaged bundles for the three platforms (win exe, mac dmg/zip,
-          # linux AppImage/deb), skip electron-builder's *.blockmap metadata
-          files: |
-            viewer/release/*.zip
-            viewer/release/*.exe
-            viewer/release/*.dmg
-            viewer/release/*.AppImage
-            viewer/release/*.deb
+          projectPath: viewer
+          release: true
+          releaseName: 'Matan Viewer ${{ github.ref_name }}'

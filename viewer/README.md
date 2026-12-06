@@ -4,55 +4,47 @@
 `E:\Matan` — `book/contents.md`, `book/chapter_XX.md`, `book/appendix_*.md`).
 Рендерер собран на Lit 3 + Vite 8, компоненты и тема-система перенесены из
 проекта BusinessUI (все 6 тем, accents, пресеты фона, density, ru/en), масштаб
-текста — канон блог-ридера. Оболочка — Electron, локальный Node-сервер
-обслуживает собранный рендерер и файловый API (`/api/*`).
+текста — канон блог-ридера. Оболочка — Tauri 2: системный WebView (WebView2 на
+Windows, WebKit на macOS/Linux) и Rust-ядро с файловым API, меню и диалогом
+выбора папки книги. Пакет весит единицы мегабайт, старт — доли секунды.
 
 ## Требования
 
-- Node.js 20+ и npm (проверено на Node 22)
-- Доступ к github.com при первой установке (Electron скачивает бинарник)
+- Node.js 20+ и npm
+- Rust (stable) — устанавливается через rustup:
+  `winget install --id Rustlang.Rustup` (Windows), `brew install rustup` (macOS),
+  `curl https://sh.rustup.rs -sSf | sh` (Linux). На Windows нужен также
+  Microsoft Visual Studio Build Tools (MSVC) — Rust-цель `msvc`.
+- Linux: `libwebkit2gtk-4.1`, `libgtk-3-0`, `libxdo` (`sudo apt install
+  libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev`)
+- Доступ к github.com/crates.io при первой установке (качаются crates)
 
-## Установка
+## Установка зависимостей
 
 ```powershell
 cd E:\Matan\viewer
 npm install
 ```
 
-Если бинарник Electron не скачался автоматически (в `node_modules\electron\dist`
-нет `electron.exe`), выполните:
+## Сборка и запуск приложения (Tauri)
 
 ```powershell
-node node_modules/electron/install.js
+npm run lint      # tsc --noEmit — проверка типов рендерера
+npm start         # = tauri dev: vite dev-server + окно приложения
+npm run dist      # = tauri build: пакеты для текущей ОС (viewer/src-tauri/target/release/bundle)
 ```
 
-## Сборка
-
-```powershell
-npm run lint    # tsc --noEmit — проверка типов
-npm run build   # vite build -> dist/
-```
-
-## Запуск (desktop, Electron)
-
-```powershell
-npm start       # = npm run build && electron .
-```
-
-Electron сам поднимает локальный сервер (порт выбирается автоматически),
-открывает окно и грузит `http://127.0.0.1:<порт>`. Корень книги по умолчанию —
-папка, соседняя с `viewer` (`E:\Matan`). Задайте `MATAN_ROOT`, чтобы указать
-другую:
-
-```powershell
-$env:MATAN_ROOT = "D:\книги\matan"; npm start
-```
+Корень книги определяется по порядку: `MATAN_ROOT` → сохранённый выбор папки →
+папка, соседняя с установленным приложением. Если оглавление не найдено, боковая
+панель показывает путь и кнопку **Выбрать папку книги…**, то же в меню
+**Файл → Папка книги…**. Выбранная папка запоминается (settings.json в
+конфигурационном каталоге приложения).
 
 Меню приложения: Сохранить (`Ctrl+S`), Открыть оглавление (`Ctrl+O`),
-**Папка книги…** (выбор корня), Увеличить/уменьшить текст (`Ctrl+±` /
-`Ctrl+-`), Сбросить масштаб (`Ctrl+0`), Тема и палитра…
+Папка книги…, Увеличить/уменьшить текст (`Ctrl+±` / `Ctrl+-`), Сбросить
+масштаб (`Ctrl+0`), Обновить (`Ctrl+R`), Тема и палитра… (`Ctrl+,`).
 
-## Запуск в браузере (dev-режим)
+## Запуск в браузере (dev-режим, без Tauri)
 
 Нужны два процесса:
 
@@ -61,29 +53,33 @@ npm run server  # файловый API на 127.0.0.1:3110 (+ отдаёт dist,
 npm run dev     # vite dev-server на http://127.0.0.1:3101, проксирует /api -> 3110
 ```
 
-Откройте в браузере `http://127.0.0.1:3101`.
+Откройте `http://127.0.0.1:3101`. Тот же рендерер: в браузере файловый API идёт
+через HTTP, в Tauri — через Rust-команды (`api.ts` выбирает режим сам).
 
 ## Скрипты
 
-| Команда        | Что делает                                            |
-|----------------|-------------------------------------------------------|
-| `npm run dev`    | vite dev-server (порт 3101, proxy `/api` -> 3110)     |
-| `npm run server` | локальный сервер: файловый API + отдача `dist` (3110) |
-| `npm run build`  | production-сборка рендерера в `dist/`                 |
-| `npm start`      | сборка + запуск Electron                              |
-| `npm run lint`   | проверка типов TypeScript                             |
+| Команда        | Что делает                                              |
+|----------------|---------------------------------------------------------|
+| `npm run dev`    | vite dev-server (порт 3101, proxy `/api` -> 3110)       |
+| `npm run server` | локальный сервер: файловый API + отдача `dist` (3110)   |
+| `npm run build`  | production-сборка рендерера в `dist/`                   |
+| `npm start`      | `tauri dev` — приложение с hot-reload рендерера         |
+| `npm run dist`   | `tauri build` — пакеты для текущей ОС                   |
+| `npm run lint`   | проверка типов TypeScript                               |
 
 ## Структура
 
 ```
 viewer/
-  electron/      main.js (окно, меню) + preload.js (шорткаты меню -> события)
-  server.js      http-сервер: /api/config, /api/file (GET/PUT), отдача dist
+  src-tauri/        Rust-оболочка: Cargo.toml, tauri.conf.json, src/main.rs, src/lib.rs
+                    (команды get_config/read_file/write_file/choose_root, меню, события)
+                    capabilities/default.json, icons/, target/ (сборка, в .gitignore)
+  server.js         http-сервер для dev-режима в браузере: /api/config, /api/file
   src/
     main.ts            точка входа рендерера
     components/        common/ (компоненты BusinessUI) + viewer/ (app-viewer, панель настроек)
     state/store.ts     тема-конвейер BusinessUI (applyThemeAndCustomization, пресеты, overrides)
-    domain/            toc.ts (парсинг contents.md), api.ts (файловый API)
+    domain/            toc.ts (парсинг contents.md), api.ts (Tauri-команды или HTTP)
     i18n/              ru/en
     styles/base.css, index.css   токены тем, шрифты (Manrope, JetBrains Mono, KaTeX, codicon)
   public/fonts/  шрифты, копируются в dist
@@ -92,40 +88,34 @@ viewer/
 
 ## Релизы (Windows / macOS / Linux)
 
-Пакетирование делает `electron-builder` (конфигурация — в `package.json`, секция
-`build`): Windows — установщик NSIS и portable-exe; macOS — DMG и zip для x64 и
-arm64; Linux — AppImage и deb. Локальная сборка пакета (на своей ОС):
-
-```powershell
-npm run dist        # = npm run build && electron-builder
-```
-
 Готовые релизы собирает GitHub Actions (`.github/workflows/release.yml`) — он
-запускается на push тега `v*` (например `v1.0.0`) и создаёт релиз на GitHub с
-артефактами для всех трёх ОС:
+запускается на push тега `v*` (например `v1.0.1`) и публикует релиз на GitHub с
+пакетами для всех трёх ОС через `tauri-apps/tauri-action`:
 
 ```powershell
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0.1
+git push origin v1.0.1
 ```
+
+Локальная сборка пакета (на своей ОС): `npm run dist`, готовые файлы — в
+`viewer/src-tauri/target/release/bundle/` (Windows: `nsis`-установщик и
+portable-exe; macOS: `.dmg` и `.zip` для x64 и arm64; Linux: AppImage и deb).
 
 Установка:
 
-- **Windows**: `Matan Viewer Setup x.x.x.exe` (установка) или portable-exe —
-  запуск без установки.
-- **macOS**: `.dmg` для Intel и Apple Silicon; при первом запуске macOS
-  может потребовать разрешить приложение из ненадёжного источника (билды не
-  подписаны и не нотифицированы).
-- **Linux**: AppImage (`chmod +x`, запустить) или `.deb` (`sudo apt install
-  ./matan-viewer_*.deb`).
+- **Windows**: `Matan Viewer_1.0.1_x64-setup.exe` (установка) или portable-exe
+  (`Matan Viewer.exe`) — запуск без установки.
+- **macOS**: `.dmg` для Intel и Apple Silicon; при первом запуске macOS может
+  потребовать разрешить приложение из ненадёжного источника (билды не подписаны
+  и не нотифицированы).
+- **Linux**: AppImage (`chmod +x`, запустить) или `.deb`
+  (`sudo apt install ./matan-viewer_*.deb`).
 
 Распространение книги: приложение ищет книгу в папке, соседней с программой
-(т.е. положите установочную папку внутрь папки книги). Если приложение
-установлено отдельно (Program Files и т.п.), оглавление не найдено — боковая
-панель покажет «Оглавление не найдено по пути …» и кнопку **Выбрать папку
-книги…**. То же меню **Файл → Папка книги…**. Папка выбирается один раз и
-запоминается (в настройках Electron). Корень можно задать и переменной
-окружения `MATAN_ROOT` — она имеет приоритет:
+(т.е. положите portable-exe внутрь папки книги). Если приложение установлено
+отдельно (Program Files и т.п.), боковая панель предложит **Выбрать папку
+книги…** — укажите папку, содержащую `book\contents.md`; выбор запоминается.
+Корень можно задать и переменной окружения `MATAN_ROOT` — она имеет приоритет:
 
 ```powershell
 $env:MATAN_ROOT = "D:\книги\matan"   # папка, содержащая book\contents.md
@@ -133,8 +123,11 @@ $env:MATAN_ROOT = "D:\книги\matan"   # папка, содержащая boo
 
 ## Примечания
 
-- Настройки (тема/фон/density/язык) хранятся в localStorage браузера Electron
-  (`matanviewer_customization_v1`), масштаб чтения — в `matanviewer_zoom`.
-- Файловый API ограничен корнем книги: пути за его пределы отклоняются.
+- Настройки (тема/фон/density/язык) хранятся в localStorage WebView
+  (`matanviewer_customization_v1`), масштаб чтения — в `matanviewer_zoom`,
+  выбранная папка книги — в `settings.json` конфигурационного каталога
+  приложения (`%APPDATA%/com.matan.viewer` и т.п.).
+- Файловые команды Rust ограничены корнем книги: абсолютные пути и выходы
+  через `..` отклоняются.
 - Компоненты, чьи стили импортируются как `*.css`, обрабатываются плагином
   `vite-plugin-lit-css` (css -> `CSSResult`), как в BusinessUI.
