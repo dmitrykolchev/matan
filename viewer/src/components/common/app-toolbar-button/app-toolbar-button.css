@@ -1,0 +1,178 @@
+:host {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tb-btn-gap, 0.4rem);
+  /* --tb-font-family lets a consumer request the mono toolbar typography;
+     the default keeps every consumer on the page font */
+  font-family: var(--tb-font-family, var(--font-sans, inherit));
+  font-weight: 600;
+  border-radius: var(--tb-btn-radius, var(--radius-sm, 6px));
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary, #94a3b8);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  outline: none;
+  transition: background-color var(--transition-fast, 150ms ease),
+              border-color var(--transition-fast, 150ms ease),
+              color var(--transition-fast, 150ms ease);
+}
+
+/* canonical control scale per size: height, font, horizontal padding and the
+   slotted-icon size (--mi-icon) all come from the control tokens; the default
+   (no size attribute) is md. The sm row is the compact reference geometry of
+   the editor toolbars (28px row, 0.74rem text, 0.5rem padding): the scale is
+   owned by the component and reached with size="sm" alone, no consumer hooks.
+   min-width pins the button to a square at its own height, so even one-letter
+   labels render as canonical squares. */
+button {
+  height: var(--control-height-md, 38px);
+  min-width: var(--control-height-md, 38px);
+  font-size: var(--control-font-md, 0.875rem);
+  padding: 0 var(--control-padding-x-md, 0.875rem);
+  --mi-icon: var(--control-icon-md, 20px);
+}
+
+:host([size="xs"]) button {
+  height: var(--control-height-xs, 24px);
+  min-width: var(--control-height-xs, 24px);
+  font-size: var(--control-font-xs, 0.75rem);
+  padding: 0 var(--control-padding-x-xs, 0.45rem);
+  --mi-icon: var(--control-icon-xs, 14px);
+}
+
+:host([size="sm"]) button {
+  height: 28px;
+  min-width: 28px;
+  font-size: 0.74rem;
+  padding: 0 0.5rem;
+  --mi-icon: 14px;
+}
+
+:host([size="lg"]) button {
+  height: var(--control-height-lg, 44px);
+  min-width: var(--control-height-lg, 44px);
+  font-size: var(--control-font-lg, 1rem);
+  padding: 0 var(--control-padding-x-lg, 1.15rem);
+  --mi-icon: var(--control-icon-lg, 24px);
+}
+
+/* canonical slot API: start / default / end.
+   The button is a flex container with align-items: center, so every slotted
+   element (text, SVG icon, material icon) sits centered on the vertical axis. */
+::slotted(*) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* declarative menu children (app-menu-item / app-menu-header / app-menu-divider)
+   are the dropdown source, not button content: they are cloned into the portal
+   menu, so the light-DOM copies must never project into the button face. */
+::slotted(app-menu-item),
+::slotted(app-menu-header),
+::slotted(app-menu-divider) {
+  display: none;
+}
+
+/* hover raises the button above the row: the hover background token is lighter
+   than the row background, and the strong border token keeps the box outline
+   visible on every theme */
+button:hover:not(:disabled) {
+  background: var(--bg-hover, #223049);
+  border-color: var(--border-strong, #334155);
+  color: var(--text-primary, #f8fafc);
+}
+
+/* toggle pressed state — canonical accent treatment */
+button.is-pressed {
+  background: var(--accent-soft, rgba(99, 102, 241, 0.16));
+  border-color: var(--accent-primary, #6366f1);
+  color: var(--accent-primary, #818cf8);
+}
+
+button:focus-visible {
+  box-shadow: 0 0 0 2px var(--bg-surface, #111827), 0 0 0 4px var(--accent-primary, #6366f1);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* icon-only button is a canonical square control (same as app-button icon-only);
+   an icon-only dropdown renders with normal padding so the chevron fits */
+button.icon-only {
+  width: var(--control-height-md, 38px);
+  padding: 0;
+}
+
+:host([size="xs"]) button.icon-only {
+  width: var(--control-height-xs, 24px);
+}
+
+:host([size="sm"]) button.icon-only {
+  width: 28px;
+}
+
+:host([size="lg"]) button.icon-only {
+  width: var(--control-height-lg, 44px);
+}
+
+.chevron {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.75;
+}
+
+/* portal dropdown popover (the portal adopts this stylesheet) */
+.popover-menu {
+  position: fixed;
+  z-index: 1;
+  pointer-events: auto;
+  min-width: 200px;
+  max-width: calc(100vw - 16px);
+  /* the wrapper does not scroll — app-menu is the scroll container */
+  overflow: hidden;
+  animation: popIn 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  /* light source at the top-left corner above the menu, 45°: the shadow falls to
+     the bottom-right. It is drawn by the popover container itself — a shadow on
+     .menu-surface inside would be clipped by this container's overflow */
+  border-radius: var(--radius-md, 8px);
+  box-shadow: 14px 14px 28px rgba(0, 0, 0, 0.45);
+}
+
+/* pass the computed max-height into the menu so .menu-surface scrolls inside:
+   the wrapper is a flex column, the menu host shrinks to its height (min-height:0),
+   and .menu-surface inherits that height as its own max-height */
+.popover-menu {
+  display: flex;
+  flex-direction: column;
+}
+
+.popover-menu > app-menu {
+  min-height: 0;
+  max-height: inherit;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+:host([hidden]) {
+  display: none;
+}

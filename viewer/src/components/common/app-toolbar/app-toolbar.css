@@ -1,0 +1,47 @@
+/* The row scale is owned by the component: app-toolbar translates its size
+   attribute into the size property of its app-toolbar-button and
+   app-toolbar-separator children (see app-toolbar.ts), so no consumer hooks
+   are involved in the control scale. --tb-width lets a consumer stretch the
+   row (default auto keeps every existing toolbar content-sized). */
+:host {
+  display: inline-flex;
+  vertical-align: middle;
+  width: var(--tb-width, auto);
+}
+
+/* The toolbar row hugs its buttons: its content height equals the canonical
+   control height of the size, so the row and its buttons share one scale. */
+.toolbar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  /* when the host is stretched via --tb-width, the row fills it; with the
+     default auto width the row stays content-sized */
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: var(--tb-gap, 0.3rem);
+  padding: var(--tb-padding-y, 0.4rem) var(--tb-padding-x, 0.6rem);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-subtle, #1a2438);
+  border: 1px solid var(--border-subtle, #1e293b);
+}
+
+/* appearances (the default frame keeps every consumer pixel-identical):
+   ghost — the padding band without the frame, transparent background and border
+   (the border stays in the box so the geometry does not shift);
+   bare — no padding and no frame at all, the row occupies exactly the width of
+   its buttons */
+:host([appearance="ghost"]) .toolbar {
+  background: transparent;
+  border-color: transparent;
+}
+
+:host([appearance="bare"]) .toolbar {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+:host([hidden]) {
+  display: none;
+}

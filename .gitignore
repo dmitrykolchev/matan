@@ -14,3 +14,7 @@ build/
 *.aux
 *.log
 *.out
+
+# Matan Viewer: зависимости и сборка
+viewer/node_modules/
+viewer/dist/

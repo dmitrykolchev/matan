@@ -1,0 +1,146 @@
+:host {
+  display: contents;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  overscroll-behavior: contain;
+  transition: opacity var(--transition-normal, 200ms ease),
+              visibility var(--transition-normal, 200ms ease);
+}
+
+.modal-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.modal-card {
+  background: var(--bg-surface, #111827);
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-lg, 12px);
+  box-shadow: var(--shadow-xl, 0 20px 25px -5px rgba(0,0,0,0.5));
+  width: 100%;
+  /* additive size hooks (defaults keep every consumer pixel-identical):
+     --modal-min-width / --modal-min-height = the smallest size at which the
+     content is usable; --modal-height = the optimal fixed height;
+     --modal-max-height = the cap beyond which growing the card is pointless,
+     content scrolls inside .modal-body. Modals with switchable content (tabs,
+     views) set min + height + max so switching tabs never resizes the card */
+  min-width: var(--modal-min-width, auto);
+  min-height: var(--modal-min-height, auto);
+  height: var(--modal-height, auto);
+  max-height: var(--modal-max-height, 90vh);
+  display: flex;
+  flex-direction: column;
+  transform: scale(0.96) translateY(8px);
+  transition: transform var(--transition-normal, 200ms ease);
+  overflow: hidden;
+}
+
+.modal-backdrop.is-open .modal-card {
+  transform: none;
+}
+
+/* Modal sizes */
+.size-sm { max-width: 420px; }
+.size-md { max-width: 580px; }
+.size-lg { max-width: 800px; }
+.size-xl { max-width: 1040px; }
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.15rem 1.5rem;
+  border-bottom: 1px solid var(--border-subtle, #1e293b);
+}
+
+.modal-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+  margin: 0;
+  display: flex;
+  align-items: center;
+}
+
+.title-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-secondary, #94a3b8);
+  margin-right: 0.5rem;
+}
+
+/* header close action is an app-button web component at size sm: the icon-only
+   button renders as a square, the historical transparent look is tuned through
+   app-button custom properties */
+app-button.close-btn {
+  --icon-btn-color: var(--text-secondary, #94a3b8);
+  --icon-btn-bg: transparent;
+  --icon-btn-border: transparent;
+  --icon-btn-hover-bg: var(--bg-hover, #223049);
+  --icon-btn-hover-color: var(--text-primary, #f8fafc);
+  --icon-btn-hover-border: transparent;
+  --btn-radius-tl: var(--radius-sm, 6px);
+  --btn-radius-tr: var(--radius-sm, 6px);
+  --btn-radius-bl: var(--radius-sm, 6px);
+  --btn-radius-br: var(--radius-sm, 6px);
+}
+
+.modal-body {
+  box-sizing: border-box;
+  padding: 1.5rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  /* §6: место под вертикальный скроллбар резервируется всегда — полоса не меняет ширину контента (мерцание) */
+  scrollbar-gutter: stable;
+}
+
+.modal-body::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.modal-body::-webkit-scrollbar-track {
+  background: var(--scrollbar-track, var(--bg-canvas));
+}
+
+.modal-body::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb, var(--border-strong));
+  border-radius: 4px;
+}
+
+.modal-body::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover, var(--accent-primary));
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border-subtle, #1e293b);
+  background: var(--bg-subtle, #1a2438);
+}
+
+:host([hidden]) {
+  display: none;
+}

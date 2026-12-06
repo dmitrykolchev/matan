@@ -1,0 +1,147 @@
+:host {
+  /* inside .popover-menu (flex column) the host fills the wrapper's height;
+     as a flex column it lets .menu-surface fill exactly that height */
+  display: flex;
+  flex-direction: column;
+}
+
+/* Row geometry is overridable through custom properties (they inherit across the
+   shadow boundary), so a consumer can request compact rows locally without touching
+   this sheet globally. Every var() fallback is the default geometry: menus that set
+   nothing render pixel-identical to before. */
+.menu-surface {
+  min-width: 200px;
+  background: var(--bg-surface-elevated, #162032);
+  border: 1px solid var(--border-strong, #334155);
+  border-radius: var(--radius-md, 8px);
+  padding: var(--menu-surface-padding, 0.35rem);
+  /* no shadow here: the surface lives inside .popover-menu (app-toolbar-button /
+     app-dropdown-button / app-split-button), whose overflow clips descendants —
+     the drop shadow is drawn by the popover container itself */
+  display: flex;
+  flex-direction: column;
+  gap: var(--menu-surface-gap, 2px);
+  /* the menu is the scroll container: the popover wrapper passes its max-height
+     through the host (max-height: inherit), scrolling and the scrollbar live
+     inside the visible panel, not on the outer wrapper */
+  max-height: inherit;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--menu-item-gap, 0.75rem);
+  width: 100%;
+  padding: var(--menu-item-padding, 0.5rem 0.65rem);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm, 6px);
+  color: var(--text-primary, #f8fafc);
+  font-family: var(--font-sans);
+  font-size: var(--menu-item-font-size, 0.8125rem);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-fast, 150ms ease),
+              color var(--transition-fast, 150ms ease);
+  outline: none;
+}
+
+.menu-surface > slot {
+  display: contents;
+}
+
+.menu-item:hover:not(:disabled),
+.menu-item:focus-visible:not(:disabled) {
+  background: var(--bg-hover, #223049);
+}
+
+.menu-item:focus-visible:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--accent-border, var(--border-strong, #334155));
+}
+
+.menu-item.is-danger {
+  color: var(--color-danger, #f87171);
+}
+
+.menu-item.is-danger:hover:not(:disabled) {
+  background: var(--color-danger-bg, rgba(239, 68, 68, 0.15));
+}
+
+.menu-item.is-checked {
+  color: var(--accent-primary, #818cf8);
+  background: var(--accent-soft, rgba(99, 102, 241, 0.12));
+}
+
+.menu-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.menu-item-left {
+  display: flex;
+  align-items: center;
+  gap: var(--menu-left-gap, 0.5rem);
+  min-width: 0;
+}
+
+.menu-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--menu-icon-box, 16px);
+  height: var(--menu-icon-box, 16px);
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.menu-item-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-shortcut {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text-muted, #64748b);
+  flex-shrink: 0;
+}
+
+.menu-divider {
+  height: 1px;
+  background: var(--border-subtle, #1e293b);
+  margin: var(--menu-divider-margin, 0.25rem 0.35rem);
+  flex-shrink: 0;
+}
+
+/* the surface is a scrollable flex column: children must keep their natural size
+   when content overflows, otherwise flex-shrink crushes rows and 1px dividers to 0 */
+.menu-item,
+.menu-header,
+.menu-surface > slot {
+  flex-shrink: 0;
+}
+
+::slotted(app-menu-item),
+::slotted(app-menu-header),
+::slotted(app-menu-divider) {
+  flex-shrink: 0;
+}
+
+.menu-header {
+  padding: var(--menu-header-padding, 0.35rem 0.65rem 0.2rem);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--text-muted, #64748b);
+  letter-spacing: 0.03em;
+}
+
+:host([hidden]) {
+  display: none;
+}

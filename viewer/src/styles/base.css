@@ -1,0 +1,70 @@
+/* Shared base styles for collection (list) views — composed into static styles as
+   [baseStyles, tableStyles?, viewStyles]. The view stylesheet comes last, so at equal
+   specificity a view override wins. The vite lit-css plugin appends the global
+   shadowScrollbars snippet to every .css import (inner scrollers); the host scrollbar
+   rules below are the canonical geometry for the view host itself. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--bg-canvas, #090d16);
+  padding: 1.5rem;
+  gap: 1.25rem;
+  /* §6: место под вертикальный скроллбар резервируется всегда — полоса не меняет ширину контента (мерцание при смене закладок/фильтров) */
+  scrollbar-gutter: stable;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+/* Canonical host scrollbar (8px, 4px radius — matches the injected shadowScrollbars
+   geometry for inner scrollers). */
+:host::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+:host::-webkit-scrollbar-track {
+  background: var(--scrollbar-track, #0f172a);
+}
+
+:host::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb, #334155);
+  border-radius: 4px;
+}
+
+:host::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover, #475569);
+}
+
+.mono {
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.col-span-2 {
+  grid-column: span 2;
+}
+
+/* Canonical skeleton order: page header, KPI strip, display-mode switcher, filter, data
+   representation. The mode row holds the cards/table app-segmented-switch (size="sm") and
+   the filter toggle (app-toggle-button size="sm"); it sits between the KPI strip and the
+   filter bar. The switch host is inline-flex and the toggle host is inline-block, so the
+   row keeps the intrinsic widths left-aligned. */
+.mode-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}

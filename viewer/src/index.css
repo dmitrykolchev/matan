@@ -1,0 +1,1366 @@
+/* ==========================================================================
+   ProjectFlow - Pure CSS Theme System & Foundations
+   No Tailwind CSS. Custom Scrollbars for Dark & Light Themes.
+   ========================================================================== */
+
+/* Self-hosted webfonts (SIL OFL 1.1): Manrope 400-700 and JetBrains Mono 400-600.
+   Files live in public/fonts/ with one woff2 per subset+weight, so the app needs no
+   third-party font origin. unicode-range keeps each subset on demand. */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/jetbrainsmono-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/jetbrainsmono-latin-500.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/jetbrainsmono-latin-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/jetbrainsmono-cyrillic-400.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/jetbrainsmono-cyrillic-500.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/jetbrainsmono-cyrillic-600.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/jetbrainsmono-latin-ext-400.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/jetbrainsmono-latin-ext-500.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/jetbrainsmono-latin-ext-600.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/jetbrainsmono-cyrillic-ext-400.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/jetbrainsmono-cyrillic-ext-500.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/jetbrainsmono-cyrillic-ext-600.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/manrope-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/manrope-latin-500.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/manrope-latin-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/manrope-latin-700.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/manrope-cyrillic-400.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/manrope-cyrillic-500.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/manrope-cyrillic-600.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/manrope-cyrillic-700.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/manrope-latin-ext-400.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/manrope-latin-ext-500.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/manrope-latin-ext-600.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/manrope-latin-ext-700.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/manrope-cyrillic-ext-400.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/manrope-cyrillic-ext-500.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/manrope-cyrillic-ext-600.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/manrope-cyrillic-ext-700.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+/* Self-hosted Material Symbols variable fonts (Apache 2.0), Google axes FILL/GRAD/opsz/wght
+   (wght 100..700 declared); ligature glyphs by Google icon names (snake_case).
+   <app-material-icon> sets font-variation-settings from its props. */
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url('/fonts/ms-outlined.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Material Symbols Rounded';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url('/fonts/ms-rounded.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Material Symbols Sharp';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url('/fonts/ms-sharp.woff2') format('woff2');
+}
+
+/* Self-hosted codicon icon font (CC-BY-4.0, attribution in public/fonts/CC-BY-Codicon.txt),
+   copied from the MIT monaco-editor package. Declared in the document scope: shadow DOM
+   elements resolve font-family against the document font set, so app-code-editor only sets
+   font-family — Monaco's own data-URL @font-face never loads inside a shadow root. */
+@font-face {
+  font-family: 'codicon';
+  font-style: normal;
+  font-weight: normal;
+  font-display: block;
+  src: url('/fonts/codicon.ttf') format('truetype');
+}
+
+:root {
+  /* Common typography & spacing */
+  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --transition-fast: 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-normal: 200ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Light Theme Palette (Default) */
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --bg-hover: #e2e8f0;
+  --bg-active: #cbd5e1;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-inverse: #ffffff;
+  --text-on-accent: #ffffff;
+
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border-focus: #6366f1;
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.06);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.06);
+
+  /* Scrollbars in Light Mode */
+  --scrollbar-track: #f1f5f9;
+  --scrollbar-thumb: #cbd5e1;
+  --scrollbar-thumb-hover: #94a3b8;
+
+  /* Status Colors */
+  --color-success: #059669;
+  --color-success-solid: #10b981;
+  --color-success-bg: rgba(16, 185, 129, 0.12);
+  --color-success-border: rgba(16, 185, 129, 0.28);
+  --color-warning: #d97706;
+  --color-warning-solid: #d97706;
+  --color-warning-bg: rgba(245, 158, 11, 0.12);
+  --color-warning-border: rgba(245, 158, 11, 0.28);
+  --color-danger: #dc2626;
+  --color-danger-solid: #ef4444;
+  --color-danger-bg: rgba(239, 68, 68, 0.12);
+  --color-danger-border: rgba(239, 68, 68, 0.28);
+  --color-info: #0284c7;
+  --color-info-solid: #0284c7;
+  --color-info-bg: rgba(2, 132, 199, 0.12);
+  --color-info-border: rgba(2, 132, 199, 0.28);
+
+  /* Density Tokens (default comfortable) */
+  --control-height-xs: 24px;
+  --control-height-sm: 30px;
+  --control-height-md: 38px;
+  --control-height-lg: 44px;
+  --density-padding-base: 0.75rem;
+  --density-padding-compact: 0.5rem;
+  --density-row-height: 44px;
+  --density-header-height: 60px;
+  --sidebar-width: 260px;
+  --sidebar-collapsed-width: 68px;
+
+  /* Default Accent: Indigo */
+  --accent-primary: #6366f1;
+  --accent-hover: #4f46e5;
+  --accent-soft: rgba(99, 102, 241, 0.15);
+  --accent-border: rgba(99, 102, 241, 0.3);
+  --accent-gradient: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+
+  /* Theme Glow & Animation Hooks (neutral in Light/Dark, active in Cyberpunk) */
+  /* A literal `none` inside a comma-separated box-shadow list (the canonical
+     `var(--shadow-sm), var(--surface-glow, none)` pattern) invalidates the whole
+     declaration (IACVT → box-shadow: none). An invisible zero layer keeps the list
+     valid in every theme; cyberpunk themes override with real glow shadows. */
+  --surface-glow: 0 0 0 transparent;
+  --accent-glow: none;
+  --accent-glow-hover: none;
+  --cyber-text-shadow: none;
+  --cyber-pulse-anim: none;
+  --cyber-surface-anim: none;
+  --cyber-gradient-anim: none;
+}
+
+/* Light Background Presets */
+[data-theme='light'][data-bg='midnight'] {
+  --bg-canvas: #eef2f9;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #ffffff;
+  --bg-subtle: #e4eaf5;
+  --bg-hover: #d8e1f0;
+  --border-subtle: #d5dfef;
+  --scrollbar-track: #e4eaf5;
+  --scrollbar-thumb: #b9c7df;
+  --scrollbar-thumb-hover: #94a8ca;
+}
+
+[data-theme='light'][data-bg='obsidian'] {
+  --bg-canvas: #f5f4f1;
+  --bg-surface: #fafaf8;
+  --bg-surface-elevated: #ffffff;
+  --bg-subtle: #ebe9e4;
+  --bg-hover: #dfdcd5;
+  --border-subtle: #e0ddd5;
+  --border-strong: #c8c3b8;
+  --scrollbar-track: #ebe9e4;
+  --scrollbar-thumb: #c8c3b8;
+  --scrollbar-thumb-hover: #a6a094;
+}
+
+[data-theme='light'][data-bg='nordic'] {
+  --bg-canvas: #edf2f6;
+  --bg-surface: #f8fbfd;
+  --bg-surface-elevated: #ffffff;
+  --bg-subtle: #e2eaf0;
+  --bg-hover: #d3e0ea;
+  --border-subtle: #d4e0e9;
+  --scrollbar-track: #e2eaf0;
+  --scrollbar-thumb: #b6c8d6;
+  --scrollbar-thumb-hover: #8ea7bb;
+}
+
+[data-theme='light'][data-bg='forest'] {
+  --bg-canvas: #f0f5f2;
+  --bg-surface: #f8fbf9;
+  --bg-surface-elevated: #ffffff;
+  --bg-subtle: #e3ede7;
+  --bg-hover: #d4e3da;
+  --border-subtle: #d3e2d9;
+  --scrollbar-track: #e3ede7;
+  --scrollbar-thumb: #b4cabe;
+  --scrollbar-thumb-hover: #8ca89a;
+}
+
+/* ==========================================================================
+   Dark Theme (Default)
+   ========================================================================== */
+[data-theme='dark'] {
+  --bg-canvas: #090d16;
+  --bg-surface: #111827;
+  --bg-surface-elevated: #162032;
+  --bg-subtle: #1a2438;
+  --bg-hover: #223049;
+  --bg-active: #2b3d5c;
+
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --text-inverse: #0f172a;
+
+  --border-subtle: #1e293b;
+  --border-strong: #334155;
+  --border-focus: #818cf8;
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.6), 0 4px 6px -4px rgba(0, 0, 0, 0.5);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.7), 0 8px 10px -6px rgba(0, 0, 0, 0.6);
+
+  /* Scrollbars in Dark Mode */
+  --scrollbar-track: #0e1524;
+  --scrollbar-thumb: #28374d;
+  --scrollbar-thumb-hover: #3d5170;
+
+  /* Status Colors in Dark Mode */
+  --color-success: #34d399;
+  --color-success-solid: #10b981;
+  --color-success-bg: rgba(52, 211, 153, 0.15);
+  --color-success-border: rgba(52, 211, 153, 0.28);
+  --color-warning: #fbbf24;
+  --color-warning-solid: #d97706;
+  --color-warning-bg: rgba(251, 191, 36, 0.15);
+  --color-warning-border: rgba(251, 191, 36, 0.28);
+  --color-danger: #f87171;
+  --color-danger-solid: #ef4444;
+  --color-danger-bg: rgba(248, 113, 113, 0.15);
+  --color-danger-border: rgba(248, 113, 113, 0.28);
+  --color-info: #38bdf8;
+  --color-info-solid: #0284c7;
+  --color-info-bg: rgba(56, 189, 248, 0.15);
+  --color-info-border: rgba(56, 189, 248, 0.28);
+}
+
+/* Dark Background Presets */
+[data-theme='dark'][data-bg='midnight'] {
+  --bg-canvas: #030712;
+  --bg-surface: #0a101f;
+  --bg-surface-elevated: #11192e;
+  --bg-subtle: #15203b;
+  --bg-hover: #1d2b4d;
+  --bg-active: #273966;
+  --border-subtle: #172136;
+  --border-strong: #2a3a5c;
+  --scrollbar-track: #060a14;
+  --scrollbar-thumb: #1f2d4a;
+  --scrollbar-thumb-hover: #32466e;
+}
+
+[data-theme='dark'][data-bg='obsidian'] {
+  --bg-canvas: #121110;
+  --bg-surface: #1b1917;
+  --bg-surface-elevated: #23201d;
+  --bg-subtle: #292522;
+  --bg-hover: #36302c;
+  --bg-active: #443d38;
+  --border-subtle: #2b2724;
+  --border-strong: #443e39;
+  --scrollbar-track: #161412;
+  --scrollbar-thumb: #3b3530;
+  --scrollbar-thumb-hover: #524a43;
+}
+
+[data-theme='dark'][data-bg='nordic'] {
+  --bg-canvas: #0f172a;
+  --bg-surface: #162033;
+  --bg-surface-elevated: #1e293b;
+  --bg-subtle: #233146;
+  --bg-hover: #2c3d57;
+  --bg-active: #374b6b;
+  --border-subtle: #243247;
+  --border-strong: #394d6b;
+  --scrollbar-track: #121b2d;
+  --scrollbar-thumb: #2d3e59;
+  --scrollbar-thumb-hover: #42597c;
+}
+
+[data-theme='dark'][data-bg='forest'] {
+  --bg-canvas: #071310;
+  --bg-surface: #0d1d19;
+  --bg-surface-elevated: #132823;
+  --bg-subtle: #18322c;
+  --bg-hover: #20423a;
+  --bg-active: #295449;
+  --border-subtle: #1a352f;
+  --border-strong: #2c5249;
+  --scrollbar-track: #091713;
+  --scrollbar-thumb: #214038;
+  --scrollbar-thumb-hover: #325e53;
+}
+
+/* Cyberpunk Background Presets — neon accents stay, only surfaces shift */
+[data-theme='cyberpunk'][data-bg='midnight'] {
+  --bg-canvas: #02010a;
+  --bg-surface: #080618;
+  --bg-surface-elevated: #110c2a;
+  --bg-subtle: #151035;
+  --bg-hover: #1e1649;
+  --bg-active: #2b1f66;
+  --border-subtle: #182652;
+  --border-strong: #8b2870;
+  --scrollbar-track: #050314;
+  --scrollbar-thumb: rgba(0, 240, 255, 0.42);
+  --scrollbar-thumb-hover: #ff2a85;
+}
+
+[data-theme='cyberpunk'][data-bg='obsidian'] {
+  --bg-canvas: #0c0a09;
+  --bg-surface: #131011;
+  --bg-surface-elevated: #1b1620;
+  --bg-subtle: #201a29;
+  --bg-hover: #2a2236;
+  --bg-active: #362c44;
+  --border-subtle: #243155;
+  --border-strong: #8b2870;
+  --scrollbar-track: #0e0c0b;
+  --scrollbar-thumb: rgba(0, 240, 255, 0.42);
+  --scrollbar-thumb-hover: #ff2a85;
+}
+
+[data-theme='cyberpunk'][data-bg='nordic'] {
+  --bg-canvas: #060714;
+  --bg-surface: #0d1024;
+  --bg-surface-elevated: #151839;
+  --bg-subtle: #1a1e44;
+  --bg-hover: #232759;
+  --bg-active: #303574;
+  --border-subtle: #1d2f60;
+  --border-strong: #8b2870;
+  --scrollbar-track: #080a19;
+  --scrollbar-thumb: rgba(0, 240, 255, 0.42);
+  --scrollbar-thumb-hover: #ff2a85;
+}
+
+[data-theme='cyberpunk'][data-bg='forest'] {
+  --bg-canvas: #03080a;
+  --bg-surface: #091214;
+  --bg-surface-elevated: #111d20;
+  --bg-subtle: #162629;
+  --bg-hover: #1e3336;
+  --bg-active: #294447;
+  --border-subtle: #143045;
+  --border-strong: #8b2870;
+  --scrollbar-track: #050d0e;
+  --scrollbar-thumb: rgba(0, 240, 255, 0.42);
+  --scrollbar-thumb-hover: #ff2a85;
+}
+
+/* Matrix Background Presets — phosphor surfaces, green accents stay */
+[data-theme='matrix'][data-bg='midnight'] {
+  --bg-canvas: #010402;
+  --bg-surface: #040a05;
+  --bg-surface-elevated: #071207;
+  --bg-subtle: #0a180d;
+  --bg-hover: #102414;
+  --bg-active: #16311d;
+  --border-subtle: #0d2a16;
+  --border-strong: #1c5430;
+  --scrollbar-track: #020603;
+  --scrollbar-thumb: rgba(0, 255, 65, 0.36);
+  --scrollbar-thumb-hover: #00ff41;
+}
+
+[data-theme='matrix'][data-bg='obsidian'] {
+  --bg-canvas: #0a0907;
+  --bg-surface: #12100e;
+  --bg-surface-elevated: #191714;
+  --bg-subtle: #201d18;
+  --bg-hover: #2a2620;
+  --bg-active: #363028;
+  --border-subtle: #1d3b26;
+  --border-strong: #1c5430;
+  --scrollbar-track: #0b0a08;
+  --scrollbar-thumb: rgba(0, 255, 65, 0.36);
+  --scrollbar-thumb-hover: #00ff41;
+}
+
+[data-theme='matrix'][data-bg='nordic'] {
+  --bg-canvas: #030706;
+  --bg-surface: #08110d;
+  --bg-surface-elevated: #0e1a14;
+  --bg-subtle: #122118;
+  --bg-hover: #182e22;
+  --bg-active: #213e2f;
+  --border-subtle: #113322;
+  --border-strong: #1c5430;
+  --scrollbar-track: #040807;
+  --scrollbar-thumb: rgba(0, 255, 65, 0.36);
+  --scrollbar-thumb-hover: #00ff41;
+}
+
+[data-theme='matrix'][data-bg='forest'] {
+  --bg-canvas: #040805;
+  --bg-surface: #0a150b;
+  --bg-surface-elevated: #102112;
+  --bg-subtle: #142916;
+  --bg-hover: #1b371e;
+  --bg-active: #244727;
+  --border-subtle: #154026;
+  --border-strong: #1c5430;
+  --scrollbar-track: #050a06;
+  --scrollbar-thumb: rgba(0, 255, 65, 0.36);
+  --scrollbar-thumb-hover: #00ff41;
+}
+
+/* Barbie Background Presets — light tinted canvases, pink accents stay */
+[data-theme='barbie'][data-bg='midnight'] {
+  --bg-canvas: #edf2f9;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f7f9fd;
+  --bg-subtle: #e2eaf4;
+  --bg-hover: #d5e0ef;
+  --bg-active: #c6d4e9;
+  --border-subtle: #d8e2f1;
+  --border-strong: #f472b6;
+  --scrollbar-track: #e2eaf4;
+  --scrollbar-thumb: #f472b6;
+  --scrollbar-thumb-hover: #d61f77;
+}
+
+[data-theme='barbie'][data-bg='obsidian'] {
+  --bg-canvas: #f5f2ee;
+  --bg-surface: #fafaf8;
+  --bg-surface-elevated: #ffffff;
+  --bg-subtle: #eceae5;
+  --bg-hover: #e2dfd9;
+  --bg-active: #d6d2ca;
+  --border-subtle: #e3ded6;
+  --border-strong: #f472b6;
+  --scrollbar-track: #eceae5;
+  --scrollbar-thumb: #f472b6;
+  --scrollbar-thumb-hover: #d61f77;
+}
+
+[data-theme='barbie'][data-bg='nordic'] {
+  --bg-canvas: #eaf1f6;
+  --bg-surface: #f9fcfe;
+  --bg-surface-elevated: #ffffff;
+  --bg-subtle: #e0eaf1;
+  --bg-hover: #d2e1eb;
+  --bg-active: #c3d6e5;
+  --border-subtle: #d6e4ee;
+  --border-strong: #f472b6;
+  --scrollbar-track: #e0eaf1;
+  --scrollbar-thumb: #f472b6;
+  --scrollbar-thumb-hover: #d61f77;
+}
+
+[data-theme='barbie'][data-bg='forest'] {
+  --bg-canvas: #eaf5ef;
+  --bg-surface: #f9fcfa;
+  --bg-surface-elevated: #ffffff;
+  --bg-subtle: #e0ede5;
+  --bg-hover: #d1e3d9;
+  --bg-active: #c2d8cc;
+  --border-subtle: #d3e6da;
+  --border-strong: #f472b6;
+  --scrollbar-track: #e0ede5;
+  --scrollbar-thumb: #f472b6;
+  --scrollbar-thumb-hover: #d61f77;
+}
+
+/* High Contrast Background Presets — canvas stays black for AAA contrast,
+   surfaces take a subtle tint, strong borders keep the separation */
+[data-theme='high-contrast'][data-bg='midnight'] {
+  --bg-canvas: #000000;
+  --bg-surface: #0a0f17;
+  --bg-surface-elevated: #121a27;
+  --bg-subtle: #16202e;
+  --bg-hover: #202a3b;
+  --bg-active: #2b384c;
+  --border-subtle: #5b6776;
+  --border-strong: #ffffff;
+  --scrollbar-track: #000000;
+  --scrollbar-thumb: #8b9aa8;
+  --scrollbar-thumb-hover: #ffffff;
+}
+
+[data-theme='high-contrast'][data-bg='obsidian'] {
+  --bg-canvas: #000000;
+  --bg-surface: #12100e;
+  --bg-surface-elevated: #1b1816;
+  --bg-subtle: #211e1b;
+  --bg-hover: #2b2825;
+  --bg-active: #37332f;
+  --border-subtle: #6d6358;
+  --border-strong: #ffffff;
+  --scrollbar-track: #000000;
+  --scrollbar-thumb: #a39a90;
+  --scrollbar-thumb-hover: #ffffff;
+}
+
+[data-theme='high-contrast'][data-bg='nordic'] {
+  --bg-canvas: #000000;
+  --bg-surface: #0d1420;
+  --bg-surface-elevated: #151e2e;
+  --bg-subtle: #1a2536;
+  --bg-hover: #243044;
+  --bg-active: #2f3d55;
+  --border-subtle: #57697c;
+  --border-strong: #ffffff;
+  --scrollbar-track: #000000;
+  --scrollbar-thumb: #8d9fb1;
+  --scrollbar-thumb-hover: #ffffff;
+}
+
+[data-theme='high-contrast'][data-bg='forest'] {
+  --bg-canvas: #000000;
+  --bg-surface: #0d1512;
+  --bg-surface-elevated: #151f1b;
+  --bg-subtle: #1a2621;
+  --bg-hover: #243129;
+  --bg-active: #2f3e35;
+  --border-subtle: #556b5f;
+  --border-strong: #ffffff;
+  --scrollbar-track: #000000;
+  --scrollbar-thumb: #85998d;
+  --scrollbar-thumb-hover: #ffffff;
+}
+
+/* ==========================================================================
+   Cyberpunk Neon Theme
+   ========================================================================== */
+[data-theme='cyberpunk'] {
+  --bg-canvas: #06040f;
+  --bg-surface: #0d0a1f;
+  --bg-surface-elevated: #141030;
+  --bg-subtle: #1a143d;
+  --bg-hover: #241b52;
+  --bg-active: #32246e;
+
+  --text-primary: #f4f6ff;
+  --text-secondary: #b8c4f0;
+  --text-muted: #7c88bf;
+  --text-inverse: #06040f;
+  --text-on-accent: #ffffff;
+
+  --border-subtle: #1e2d5e;
+  --border-strong: #8b2870;
+  --border-focus: #00f0ff;
+
+  --shadow-sm: 0 0 12px rgba(0, 240, 255, 0.12), 0 2px 6px rgba(0, 0, 0, 0.7);
+  --shadow-md: 0 0 20px rgba(0, 240, 255, 0.2), 0 4px 14px rgba(0, 0, 0, 0.75);
+  --shadow-lg: 0 0 30px rgba(255, 42, 133, 0.24), 0 10px 26px rgba(0, 0, 0, 0.8);
+  --shadow-xl: 0 0 42px rgba(0, 240, 255, 0.24), 0 20px 30px rgba(0, 0, 0, 0.85);
+
+  --surface-glow: 0 0 18px rgba(0, 240, 255, 0.12), inset 0 1px 0 rgba(0, 240, 255, 0.16);
+  --accent-glow: 0 0 14px rgba(255, 42, 133, 0.45), 0 0 26px rgba(0, 240, 255, 0.24);
+  --accent-glow-hover: 0 0 22px rgba(0, 240, 255, 0.65), 0 0 36px rgba(255, 42, 133, 0.4);
+  --cyber-text-shadow: 0 0 10px rgba(0, 240, 255, 0.45);
+  --cyber-pulse-anim: cyberGlowPulse 3.6s ease-in-out infinite;
+  --cyber-surface-anim: cyberSurfaceBreath 5.5s ease-in-out infinite;
+  --cyber-gradient-anim: cyberGradientFlow 6s ease infinite;
+
+  /* Scrollbars in Cyberpunk Mode */
+  --scrollbar-track: #09061a;
+  --scrollbar-thumb: rgba(0, 240, 255, 0.42);
+  --scrollbar-thumb-hover: #ff2a85;
+
+  /* Default Cyberpunk Neon Accent */
+  --accent-primary: #ff2a85;
+  --accent-hover: #ff4fa0;
+  --accent-soft: rgba(255, 42, 133, 0.18);
+  --accent-border: rgba(0, 240, 255, 0.48);
+  --accent-gradient: linear-gradient(135deg, #ff2a85 0%, #8b5cf6 52%, #00e5ff 100%);
+
+  /* Neon Status Colors */
+  --color-success: #00ffa3;
+  --color-success-solid: #00d98b;
+  --color-success-bg: rgba(0, 255, 163, 0.14);
+  --color-success-border: rgba(0, 255, 163, 0.36);
+  --color-warning: #ffe600;
+  --color-warning-solid: #eab308;
+  --color-warning-bg: rgba(255, 230, 0, 0.14);
+  --color-warning-border: rgba(255, 230, 0, 0.34);
+  --color-danger: #ff3864;
+  --color-danger-solid: #ff1f52;
+  --color-danger-bg: rgba(255, 56, 100, 0.16);
+  --color-danger-border: rgba(255, 56, 100, 0.38);
+  --color-info: #00f0ff;
+  --color-info-solid: #00c4d6;
+  --color-info-bg: rgba(0, 240, 255, 0.14);
+  --color-info-border: rgba(0, 240, 255, 0.36);
+}
+
+/* ==========================================================================
+   Matrix Phosphor Terminal Theme
+   ========================================================================== */
+[data-theme='matrix'] {
+  --bg-canvas: #020603;
+  --bg-surface: #050e08;
+  --bg-surface-elevated: #09170e;
+  --bg-subtle: #0c1f13;
+  --bg-hover: #122c1b;
+  --bg-active: #183b24;
+
+  --text-primary: #dcfce7;
+  --text-secondary: #86efac;
+  --text-muted: #4bb572;
+  --text-inverse: #020603;
+  --text-on-accent: #020603;
+
+  --border-subtle: #11331d;
+  --border-strong: #1c5430;
+  --border-focus: #00ff41;
+
+  --shadow-sm: 0 0 10px rgba(0, 255, 65, 0.1), 0 2px 6px rgba(0, 0, 0, 0.8);
+  --shadow-md: 0 0 18px rgba(0, 255, 65, 0.16), 0 4px 14px rgba(0, 0, 0, 0.85);
+  --shadow-lg: 0 0 28px rgba(0, 255, 65, 0.22), 0 10px 26px rgba(0, 0, 0, 0.9);
+  --shadow-xl: 0 0 40px rgba(0, 255, 65, 0.24), 0 20px 30px rgba(0, 0, 0, 0.92);
+
+  --surface-glow: 0 0 16px rgba(0, 255, 65, 0.1), inset 0 1px 0 rgba(0, 255, 65, 0.18);
+  --accent-glow: 0 0 14px rgba(0, 255, 65, 0.42), 0 0 26px rgba(16, 185, 129, 0.22);
+  --accent-glow-hover: 0 0 22px rgba(0, 255, 65, 0.68), 0 0 36px rgba(0, 255, 65, 0.3);
+  --cyber-text-shadow: 0 0 8px rgba(0, 255, 65, 0.42);
+  --cyber-pulse-anim: none;
+  --cyber-surface-anim: none;
+  --cyber-gradient-anim: none;
+
+  /* Scrollbars in Matrix Mode */
+  --scrollbar-track: #030905;
+  --scrollbar-thumb: rgba(0, 255, 65, 0.36);
+  --scrollbar-thumb-hover: #00ff41;
+
+  /* Default Matrix Phosphor Accent */
+  --accent-primary: #00ff41;
+  --accent-hover: #39ff6d;
+  --accent-soft: rgba(0, 255, 65, 0.14);
+  --accent-border: rgba(0, 255, 65, 0.42);
+  --accent-gradient: linear-gradient(135deg, #00ff41 0%, #059669 100%);
+
+  /* Matrix Terminal Status Colors */
+  --color-success: #00ff41;
+  --color-success-solid: #00d936;
+  --color-success-bg: rgba(0, 255, 65, 0.14);
+  --color-success-border: rgba(0, 255, 65, 0.36);
+  --color-warning: #facc15;
+  --color-warning-solid: #eab308;
+  --color-warning-bg: rgba(250, 204, 21, 0.14);
+  --color-warning-border: rgba(250, 204, 21, 0.34);
+  --color-danger: #ff3b5c;
+  --color-danger-solid: #ef2347;
+  --color-danger-bg: rgba(255, 59, 92, 0.16);
+  --color-danger-border: rgba(255, 59, 92, 0.38);
+  --color-info: #2dd4bf;
+  --color-info-solid: #14b8a6;
+  --color-info-bg: rgba(45, 212, 191, 0.14);
+  --color-info-border: rgba(45, 212, 191, 0.36);
+}
+
+/* ==========================================================================
+   Barbie Glamour Pink Theme
+   ========================================================================== */
+[data-theme='barbie'] {
+  --bg-canvas: #fff1f7;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #fff9fc;
+  --bg-subtle: #ffe4f1;
+  --bg-hover: #ffd1e7;
+  --bg-active: #ffb8da;
+
+  --text-primary: #4a0729;
+  --text-secondary: #831843;
+  --text-muted: #9d174d;
+  --text-inverse: #ffffff;
+  --text-on-accent: #ffffff;
+
+  --border-subtle: #fbcfe8;
+  --border-strong: #f472b6;
+  --border-focus: #d61f77;
+
+  --shadow-sm: 0 1px 3px rgba(214, 31, 119, 0.09), 0 1px 2px rgba(74, 7, 41, 0.04);
+  --shadow-md: 0 4px 10px -1px rgba(214, 31, 119, 0.13), 0 2px 4px -2px rgba(74, 7, 41, 0.06);
+  --shadow-lg: 0 10px 20px -3px rgba(214, 31, 119, 0.17), 0 4px 6px -4px rgba(74, 7, 41, 0.08);
+  --shadow-xl: 0 20px 28px -5px rgba(214, 31, 119, 0.2), 0 8px 10px -6px rgba(74, 7, 41, 0.08);
+
+  --surface-glow: 0 0 14px rgba(236, 72, 153, 0.08);
+  --accent-glow: 0 4px 14px rgba(214, 31, 119, 0.32);
+  --accent-glow-hover: 0 6px 20px rgba(214, 31, 119, 0.45);
+  --cyber-text-shadow: none;
+  --cyber-pulse-anim: none;
+  --cyber-surface-anim: none;
+  --cyber-gradient-anim: none;
+
+  /* Scrollbars in Barbie Mode */
+  --scrollbar-track: #ffe4f1;
+  --scrollbar-thumb: #f472b6;
+  --scrollbar-thumb-hover: #d61f77;
+
+  /* Default Barbie Pink Accent */
+  --accent-primary: #d61f77;
+  --accent-hover: #be185d;
+  --accent-soft: rgba(214, 31, 119, 0.12);
+  --accent-border: rgba(214, 31, 119, 0.34);
+  --accent-gradient: linear-gradient(135deg, #ec4899 0%, #db2777 58%, #c026d3 100%);
+
+  /* High-legibility Status Colors for Pink/White Surfaces */
+  --color-success: #047857;
+  --color-success-solid: #059669;
+  --color-success-bg: rgba(5, 150, 105, 0.12);
+  --color-success-border: rgba(5, 150, 105, 0.32);
+  --color-warning: #b45309;
+  --color-warning-solid: #d97706;
+  --color-warning-bg: rgba(217, 119, 6, 0.12);
+  --color-warning-border: rgba(217, 119, 6, 0.32);
+  --color-danger: #be123c;
+  --color-danger-solid: #e11d48;
+  --color-danger-bg: rgba(225, 29, 72, 0.12);
+  --color-danger-border: rgba(225, 29, 72, 0.32);
+  --color-info: #0369a1;
+  --color-info-solid: #0284c7;
+  --color-info-bg: rgba(2, 132, 199, 0.12);
+  --color-info-border: rgba(2, 132, 199, 0.32);
+}
+
+/* ==========================================================================
+   High Contrast Accessibility Theme (WCAG AAA)
+   ========================================================================== */
+[data-theme='high-contrast'] {
+  --bg-canvas: #000000;
+  --bg-surface: #0a0a0a;
+  --bg-surface-elevated: #141414;
+  --bg-subtle: #171717;
+  --bg-hover: #262626;
+  --bg-active: #333333;
+
+  --text-primary: #ffffff;
+  --text-secondary: #f1f5f9;
+  --text-muted: #d4d4d8;
+  --text-inverse: #000000;
+  --text-on-accent: #000000;
+
+  --border-subtle: #737373;
+  --border-strong: #d4d4d8;
+  --border-focus: #fde047;
+
+  --shadow-sm: 0 0 0 1px #737373;
+  --shadow-md: 0 0 0 1px #a3a3a3, 0 4px 12px rgba(0, 0, 0, 0.9);
+  --shadow-lg: 0 0 0 2px #d4d4d8, 0 10px 20px rgba(0, 0, 0, 0.95);
+  --shadow-xl: 0 0 0 2px #ffffff, 0 20px 30px rgba(0, 0, 0, 0.98);
+
+  /* A literal `none` inside a comma-separated box-shadow list (the canonical
+     `var(--shadow-sm), var(--surface-glow, none)` pattern) invalidates the whole
+     declaration (IACVT → box-shadow: none). An invisible zero layer keeps the list
+     valid in every theme; cyberpunk themes override with real glow shadows. */
+  --surface-glow: 0 0 0 transparent;
+  --accent-glow: none;
+  --accent-glow-hover: none;
+  --cyber-text-shadow: none;
+  --cyber-pulse-anim: none;
+  --cyber-surface-anim: none;
+  --cyber-gradient-anim: none;
+
+  /* High-Visibility Scrollbars */
+  --scrollbar-track: #000000;
+  --scrollbar-thumb: #d4d4d8;
+  --scrollbar-thumb-hover: #fde047;
+
+  /* High-Contrast Safety Yellow Accent (15.8:1 with black text & black canvas) */
+  --accent-primary: #fde047;
+  --accent-hover: #fef08a;
+  --accent-soft: rgba(253, 224, 71, 0.2);
+  --accent-border: #fde047;
+  --accent-gradient: linear-gradient(135deg, #fde047 0%, #facc15 100%);
+
+  /* WCAG AAA Status Colors */
+  --color-success: #4ade80;
+  --color-success-solid: #22c55e;
+  --color-success-bg: rgba(74, 222, 128, 0.18);
+  --color-success-border: #4ade80;
+  --color-warning: #fde047;
+  --color-warning-solid: #eab308;
+  --color-warning-bg: rgba(253, 224, 71, 0.18);
+  --color-warning-border: #fde047;
+  --color-danger: #ff7b7b;
+  --color-danger-solid: #ef4444;
+  --color-danger-bg: rgba(255, 123, 123, 0.2);
+  --color-danger-border: #ff7b7b;
+  --color-info: #38bdf8;
+  --color-info-solid: #0ea5e9;
+  --color-info-bg: rgba(56, 189, 248, 0.18);
+  --color-info-border: #38bdf8;
+}
+
+/* ==========================================================================
+   Accent Variations
+   ========================================================================== */
+[data-accent='emerald']:not([data-theme='high-contrast']) {
+  --accent-primary: #10b981;
+  --accent-hover: #059669;
+  --accent-soft: rgba(16, 185, 129, 0.16);
+  --accent-border: rgba(16, 185, 129, 0.32);
+  --accent-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  --text-on-accent: #ffffff;
+}
+[data-accent='cyan']:not([data-theme='high-contrast']) {
+  --accent-primary: #06b6d4;
+  --accent-hover: #0891b2;
+  --accent-soft: rgba(6, 182, 212, 0.16);
+  --accent-border: rgba(6, 182, 212, 0.32);
+  --accent-gradient: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+  --text-on-accent: #ffffff;
+}
+[data-accent='violet']:not([data-theme='high-contrast']) {
+  --accent-primary: #8b5cf6;
+  --accent-hover: #7c3aed;
+  --accent-soft: rgba(139, 92, 246, 0.16);
+  --accent-border: rgba(139, 92, 246, 0.32);
+  --accent-gradient: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  --text-on-accent: #ffffff;
+}
+[data-accent='amber']:not([data-theme='high-contrast']) {
+  --accent-primary: #f59e0b;
+  --accent-hover: #d97706;
+  --accent-soft: rgba(245, 158, 11, 0.16);
+  --accent-border: rgba(245, 158, 11, 0.32);
+  --accent-gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+}
+
+/* ==========================================================================
+   Density Modes
+   ========================================================================== */
+[data-density='compact'] {
+  --density-padding-base: 0.5rem;
+  --density-row-height: 36px;
+  --density-header-height: 52px;
+}
+
+/* ==========================================================================
+   Global Reset & Base Styles
+   ========================================================================== */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html.has-open-portal,
+html.has-open-portal body {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+html[data-theme='cyberpunk'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 42, 133, 0.11), transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(0, 240, 255, 0.11), transparent 45%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 240, 255, 0.025) 0px,
+      rgba(0, 240, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  animation: cyberAmbientShift 10s ease-in-out infinite alternate;
+}
+
+@keyframes cyberAmbientShift {
+  0% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0.95;
+  }
+}
+
+html[data-theme='matrix'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(0, 255, 65, 0.08), transparent 45%),
+    radial-gradient(circle at 82% 88%, rgba(16, 185, 129, 0.07), transparent 48%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 255, 65, 0.015) 0px,
+      rgba(0, 255, 65, 0.015) 1px,
+      transparent 1px,
+      transparent 28px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 255, 65, 0.03) 0px,
+      rgba(0, 255, 65, 0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  animation: matrixAmbientShift 8s ease-in-out infinite alternate;
+}
+
+@keyframes matrixAmbientShift {
+  0% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0.98;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme='cyberpunk'] body::after,
+  html[data-theme='matrix'] body::after,
+  html[data-theme='barbie'] body::after {
+    animation: none;
+  }
+}
+
+html[data-theme='barbie'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background:
+    radial-gradient(circle at 14% 16%, rgba(236, 72, 153, 0.07), transparent 40%),
+    radial-gradient(circle at 86% 84%, rgba(192, 38, 211, 0.06), transparent 44%);
+}
+
+html[data-theme='high-contrast'] body {
+  font-size: 15px;
+  letter-spacing: 0.01em;
+}
+
+html[data-theme='high-contrast'] :focus-visible {
+  outline: 3px solid var(--border-focus, #fde047);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   MANDATORY CUSTOM SCROLLBARS (Matching Application Theme)
+   ========================================================================== */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 4px;
+  border: 2px solid var(--scrollbar-track);
+  transition: background-color var(--transition-fast);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+*::-webkit-scrollbar-corner {
+  background: var(--scrollbar-track);
+}
+
+/* ==========================================================================
+   Tabular Numerals
+   ========================================================================== */
+.tabular-nums,
+[tabular-nums] {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+
+/* ==========================================================================
+   Responsive Grid System (Pure CSS)
+   ========================================================================== */
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 1rem;
+  width: 100%;
+}
+
+.col-12 { grid-column: span 12; }
+.col-10 { grid-column: span 10; }
+.col-8  { grid-column: span 8; }
+.col-6  { grid-column: span 6; }
+.col-4  { grid-column: span 4; }
+.col-3  { grid-column: span 3; }
+.col-2  { grid-column: span 2; }
+
+@media (max-width: 1024px) {
+  .col-lg-12 { grid-column: span 12; }
+  .col-lg-6  { grid-column: span 6; }
+}
+
+@media (max-width: 768px) {
+  .app-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  .col-12, .col-10, .col-8, .col-6, .col-4, .col-3, .col-2 {
+    grid-column: span 1;
+  }
+}
+
+/* ==========================================================================
+   Utility Classes
+   ========================================================================== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+.text-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+/* KaTeX math fonts (MIT, katex 0.19): @font-face must live in the document
+   stylesheet — a font face declared inside a shadow root is not used by the
+   elements of that shadow tree, so app-markdown rendered integrals and large
+   delimiters with fallback fonts. The layout rules stay in the component
+   stylesheet (app-markdown/katex.css); files are self-hosted in public/fonts/. */
+@font-face{font-display:block;font-family:KaTeX_AMS;font-style:normal;font-weight:400;src:url(/fonts/katex/KaTeX_AMS-Regular.woff2) format("woff2"),url(/fonts/katex/KaTeX_AMS-Regular.woff) format("woff"),url(/fonts/katex/KaTeX_AMS-Regular.ttf) format("truetype")}
+@font-face{font-display:block;font-family:KaTeX_Caligraphic;font-style:normal;font-weight:700;src:url(/fonts/katex/KaTeX_Caligraphic-Bold.woff2) format("woff2"),url(/fonts/katex/KaTeX_Caligraphic-Bold.woff) format("woff"),url(/fonts/katex/KaTeX_Caligraphic-Bold.ttf) format("truetype")}
+@font-face{font-display:block;font-family:KaTeX_Caligraphic;font-style:normal;font-weight:400;src:url(/fonts/katex/KaTeX_Caligraphic-Regular.woff2) format("woff2"),url(/fonts/katex/KaTeX_Caligraphic-Regular.woff) format("woff"),url(/fonts/katex/KaTeX_Caligraphic-Regular.ttf) format("truetype")}
+@font-face{font-display:block;font-family:KaTeX_Fraktur;font-style:normal;font-weight:700;src:url(/fonts/katex/KaTeX_Fraktur-Bold.woff2) format("woff2"),url(/fonts/katex/KaTeX_Fraktur-Bold.woff) format("woff"),url(/fonts/katex/KaTeX_Fraktur-Bold.ttf) format("truetype")}
+@font-face{font-display:block;font-family:KaTeX_Fraktur;font-style:normal;font-weight:400;src:url(/fonts/katex/KaTeX_Fraktur-Regular.woff2) format("woff2"),url(/fonts/katex/KaTeX_Fraktur-Regular.woff) format("woff"),url(/fonts/katex/KaTeX_Fraktur-Regular.ttf) format("truetype")}
+@font-face{font-display:block;font-family:KaTeX_Main;font-style:normal;font-weight:700;src:url(/fonts/katex/KaTeX_Main-Bold.woff2) format("woff2"),url(/fonts/katex/KaTeX_Main-Bold.woff) format("woff"),url(/fonts/katex/KaTeX_Main-Bold.ttf) format("truetype")}
+@font-face{font-display:block;font-family:KaTeX_Main;font-style:italic;font-weight:700;src:url(/fonts/katex/KaTeX_Main-BoldItalic.woff2) format("woff2"),url(/fonts/katex/KaTeX_Main-BoldItalic.woff) format("woff"),url(/fonts/katex/KaTeX_Main-BoldItalic.ttf) format("truetype")}
+@font-face{font-display:block;font-family:KaTeX_Main;font-style:italic;font-weight:400;src:url(/fonts/katex/KaTeX_Main-Italic.woff2) format("woff2"),url(/fonts/katex/KaTeX_Main-Italic.woff) format("woff"),url(/fonts/katex/KaTeX_Main-Italic.ttf) format("truetype")}
+@font-face{font-display:block;font-family:KaTeX_Main;font-style:normal;font-weight:400;src:url(/fonts/katex/KaTeX_Main-Regular.woff2) format("woff2"),url(/fonts/katex/KaTeX_Main-Regular.woff) format("woff"),url(/fonts/katex/KaTeX_Main-Regular.ttf) format("truetype")}
+@font-face{font-display:block;font-family:KaTeX_Math;font-style:italic;font-weight:700;src:url(/fonts/katex/KaTeX_Math-BoldItalic.woff2) format("woff2"),url(/fonts/katex/KaTeX_Math-BoldItalic.woff) format("woff"),url(/fonts/katex/KaTeX_Math-BoldItalic.ttf) format("truetype")}
+@font-face{font-display:block;font-family:KaTeX_Math;font-style:italic;font-weight:400;src:url(/fonts/katex/KaTeX_Math-Italic.woff2) format("woff2"),url(/fonts/katex/KaTeX_Math-Italic.woff) format("woff"),url(/fonts/katex/KaTeX_Math-Italic.ttf) format("truetype")}
+@font-face{font-display:block;font-family:"KaTeX_SansSerif";font-style:normal;font-weight:700;src:url(/fonts/katex/KaTeX_SansSerif-Bold.woff2) format("woff2"),url(/fonts/katex/KaTeX_SansSerif-Bold.woff) format("woff"),url(/fonts/katex/KaTeX_SansSerif-Bold.ttf) format("truetype")}
+@font-face{font-display:block;font-family:"KaTeX_SansSerif";font-style:italic;font-weight:400;src:url(/fonts/katex/KaTeX_SansSerif-Italic.woff2) format("woff2"),url(/fonts/katex/KaTeX_SansSerif-Italic.woff) format("woff"),url(/fonts/katex/KaTeX_SansSerif-Italic.ttf) format("truetype")}
+@font-face{font-display:block;font-family:"KaTeX_SansSerif";font-style:normal;font-weight:400;src:url(/fonts/katex/KaTeX_SansSerif-Regular.woff2) format("woff2"),url(/fonts/katex/KaTeX_SansSerif-Regular.woff) format("woff"),url(/fonts/katex/KaTeX_SansSerif-Regular.ttf) format("truetype")}
+@font-face{font-display:block;font-family:KaTeX_Script;font-style:normal;font-weight:400;src:url(/fonts/katex/KaTeX_Script-Regular.woff2) format("woff2"),url(/fonts/katex/KaTeX_Script-Regular.woff) format("woff"),url(/fonts/katex/KaTeX_Script-Regular.ttf) format("truetype")}
+@font-face{font-display:block;font-family:KaTeX_Size1;font-style:normal;font-weight:400;src:url(/fonts/katex/KaTeX_Size1-Regular.woff2) format("woff2"),url(/fonts/katex/KaTeX_Size1-Regular.woff) format("woff"),url(/fonts/katex/KaTeX_Size1-Regular.ttf) format("truetype")}
+@font-face{font-display:block;font-family:KaTeX_Size2;font-style:normal;font-weight:400;src:url(/fonts/katex/KaTeX_Size2-Regular.woff2) format("woff2"),url(/fonts/katex/KaTeX_Size2-Regular.woff) format("woff"),url(/fonts/katex/KaTeX_Size2-Regular.ttf) format("truetype")}
+@font-face{font-display:block;font-family:KaTeX_Size3;font-style:normal;font-weight:400;src:url(/fonts/katex/KaTeX_Size3-Regular.woff2) format("woff2"),url(/fonts/katex/KaTeX_Size3-Regular.woff) format("woff"),url(/fonts/katex/KaTeX_Size3-Regular.ttf) format("truetype")}
+@font-face{font-display:block;font-family:KaTeX_Size4;font-style:normal;font-weight:400;src:url(/fonts/katex/KaTeX_Size4-Regular.woff2) format("woff2"),url(/fonts/katex/KaTeX_Size4-Regular.woff) format("woff"),url(/fonts/katex/KaTeX_Size4-Regular.ttf) format("truetype")}
+@font-face{font-display:block;font-family:KaTeX_Typewriter;font-style:normal;font-weight:400;src:url(/fonts/katex/KaTeX_Typewriter-Regular.woff2) format("woff2"),url(/fonts/katex/KaTeX_Typewriter-Regular.woff) format("woff"),url(/fonts/katex/KaTeX_Typewriter-Regular.ttf) format("truetype")}
+
+/* ==========================================================================
+   PRINT & PDF EXPORT CONTAINER (#pf-print-root)
+   ========================================================================== */
+#pf-print-root {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  html.pf-printing,
+  html.pf-printing body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  html.pf-printing app-root,
+  html.pf-printing app-modal-portal {
+    display: none !important;
+  }
+
+  html.pf-printing #pf-print-root {
+    display: block !important;
+    width: 100%;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+}
+

@@ -1,0 +1,402 @@
+/* Canonical settings-page styles copied from BusinessUI app-settings.css,
+   scoped for the settings modal of the viewer. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* the panel lives inside the app-modal body, which is the single scroll container:
+   base.css gives the host its own padding/overflow/canvas background — strip them,
+   the modal body already supplies padding and the card background */
+:host {
+  display: block;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+}
+
+.settings-container {
+  width: 100%;
+  max-width: 820px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.section-desc {
+  font-size: 0.8125rem;
+  color: var(--text-muted, #64748b);
+  margin-top: -0.5rem;
+}
+
+.options-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.option-card {
+  padding: 1rem;
+  background: var(--bg-subtle, #1a2438);
+  border: 1.5px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-md, 8px);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  transition: border-color var(--transition-fast, 150ms ease),
+              background-color var(--transition-fast, 150ms ease),
+              box-shadow var(--transition-fast, 150ms ease);
+}
+
+.option-card:hover {
+  background: var(--bg-hover, #223049);
+  border-color: var(--border-strong, #475569);
+}
+
+.option-card.is-active {
+  border-color: var(--accent-primary, #6366f1);
+  background: var(--accent-soft, rgba(99, 102, 241, 0.12));
+  box-shadow: var(--accent-glow, none);
+}
+
+.option-card.is-cyberpunk {
+  background: linear-gradient(135deg, rgba(255, 42, 133, 0.08), rgba(0, 240, 255, 0.08));
+}
+
+.option-card.is-cyberpunk.is-active {
+  border-color: #00f0ff;
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.25), 0 0 24px rgba(255, 42, 133, 0.18);
+}
+
+.option-card.is-matrix {
+  background: linear-gradient(135deg, rgba(0, 255, 65, 0.08), rgba(5, 150, 105, 0.08));
+}
+
+.option-card.is-matrix.is-active {
+  border-color: #00ff41;
+  box-shadow: 0 0 16px rgba(0, 255, 65, 0.26), inset 0 0 12px rgba(0, 255, 65, 0.08);
+}
+
+.option-card.is-barbie {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.1), rgba(219, 39, 119, 0.08));
+}
+
+.option-card.is-barbie.is-active {
+  border-color: #d61f77;
+  box-shadow: 0 0 16px rgba(214, 31, 119, 0.24), inset 0 0 12px rgba(236, 72, 153, 0.08);
+}
+
+.option-card.is-high-contrast {
+  background: linear-gradient(135deg, rgba(0, 0, 0, 0.65), rgba(253, 224, 71, 0.1));
+  border-color: #737373;
+}
+
+.option-card.is-high-contrast.is-active {
+  border-color: #fde047;
+  box-shadow: 0 0 0 2px #fde047;
+}
+
+.theme-mini-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 6px;
+  border-radius: 9999px;
+  overflow: hidden;
+  margin-bottom: 0.15rem;
+}
+
+.theme-mini-strip span {
+  flex: 1;
+  height: 100%;
+}
+
+.option-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+}
+
+.option-card-desc {
+  font-size: 0.75rem;
+  color: var(--text-muted, #64748b);
+}
+
+/* Theme Base Colors Editor */
+.base-colors-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.base-color-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: var(--bg-subtle, #1a2438);
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-md, 8px);
+  cursor: pointer;
+  transition: border-color var(--transition-fast, 150ms ease),
+              background-color var(--transition-fast, 150ms ease);
+}
+
+.base-color-card:hover {
+  border-color: var(--accent-primary, #6366f1);
+  background: var(--bg-hover, #223049);
+}
+
+.base-color-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.base-color-input {  /* form controls do not inherit font in shadow DOM (the global font-family:
+     inherit reset in index.css reaches light DOM only) — declare the page family */
+  font-family: var(--font-sans, inherit);
+
+  width: 34px;
+  height: 28px;
+  border: 1px solid var(--border-strong, #334155);
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  overflow: hidden;
+}
+
+.base-color-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+}
+
+.base-color-token {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text-muted, #64748b);
+}
+
+/* section-body is not a flex-with-gap, so the divider needs clearance above the
+   line: padding-top alone leaves the border touching the bottom edge of the row above */
+.base-palettes-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-subtle, #1e293b);
+}
+
+.base-palettes-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.base-palettes-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.base-palette-btn {  /* form controls do not inherit font in shadow DOM — declare the page family */
+  font-family: var(--font-sans, inherit);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  background: var(--bg-subtle, #1a2438);
+  border: 1px solid var(--border-strong, #334155);
+  border-radius: var(--radius-md, 8px);
+  color: var(--text-primary, #f8fafc);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--transition-fast, 150ms ease),
+              background-color var(--transition-fast, 150ms ease),
+              transform var(--transition-fast, 150ms ease);
+}
+
+.base-palette-btn:hover {
+  border-color: var(--accent-primary, #6366f1);
+  background: var(--bg-hover, #223049);
+  transform: translateY(-1px);
+}
+
+.palette-dots {
+  display: inline-flex;
+  align-items: center;
+}
+
+.palette-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  margin-left: -3px;
+}
+
+.palette-dot:first-child {
+  margin-left: 0;
+}
+
+/* Background Presets Grid */
+.bg-presets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 0.75rem;
+}
+
+.bg-preset-card {
+  padding: 0.75rem;
+  background: var(--bg-subtle, #1a2438);
+  border: 1.5px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-md, 8px);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  transition: border-color var(--transition-fast, 150ms ease),
+              transform var(--transition-fast, 150ms ease);
+}
+
+.bg-preset-card:hover {
+  border-color: var(--border-strong, #475569);
+}
+
+.bg-preset-card.is-active {
+  border-color: var(--accent-primary, #6366f1);
+  background: var(--accent-soft, rgba(99, 102, 241, 0.12));
+}
+
+.bg-preview-strip {
+  height: 36px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  overflow: hidden;
+}
+
+.bg-preview-canvas {
+  flex: 1;
+}
+
+.bg-preview-surface {
+  width: 45%;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.bg-preset-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+}
+
+.custom-bg-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-subtle, #1e293b);
+  flex-wrap: wrap;
+}
+
+.custom-bg-label {
+  font-size: 0.8125rem;
+  color: var(--text-secondary, #94a3b8);
+  font-weight: 500;
+}
+
+.color-picker-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  background: var(--bg-subtle, #1a2438);
+  border: 1px solid var(--border-strong, #334155);
+  border-radius: var(--radius-md, 8px);
+  padding: 0.35rem 0.75rem;
+}
+
+.color-input {  /* form controls do not inherit font in shadow DOM — declare the page family */
+  font-family: var(--font-sans, inherit);
+
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.color-hex {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--text-primary, #f8fafc);
+}
+
+.swatch-list {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.custom-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 2px solid var(--border-strong);
+  cursor: pointer;
+  padding: 0;
+}
+
+.accent-swatches {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.accent-swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md, 8px);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-weight: bold;
+  border: 2px solid transparent;
+  transition: transform var(--transition-fast, 150ms ease);
+}
+
+.accent-swatch:hover {
+  transform: scale(1.08);
+}
+
+.accent-swatch.is-active {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px var(--bg-surface, #111827), 0 0 0 4px var(--swatch-color, var(--accent-primary, #6366f1));
+}
+
+.actions-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+  padding-top: 1rem;
+}

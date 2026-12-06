@@ -1,0 +1,39 @@
+import { LitElement, html } from 'lit';
+import { customElement, state } from 'lit/decorators.js';
+import { store } from '../../state/store';
+import { getTranslation } from '../../i18n';
+import styles from './viewer-unsaved-dialog.css';
+
+/**
+ * Confirm dialog body for a document switch with unsaved changes. Emits
+ * `save-and-open`, `discard` and `cancel` for the host to handle; the host
+ * closes the surrounding app-modal.
+ */
+@customElement('viewer-unsaved-dialog')
+export class ViewerUnsavedDialog extends LitElement {
+  @state() private currentLang = store.customization.language;
+
+  private unsubscribe?: () => void;
+
+  static styles = styles;
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.currentLang = store.customization.language;
+    this.unsubscribe = store.subscribe(() => {
+      this.currentLang = store.customization.language;
+    });
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    if (this.unsubscribe) this.unsubscribe();
+  }
+
+  render() {
+    const t = getTranslation(this.currentLang);
+    // the action buttons live in app-modal's footer slot (see app-viewer), the
+    // component ships the dialog text with its own styles
+    return html`<p class="text">${t.viewer.unsavedText}</p>`;
+  }
+}

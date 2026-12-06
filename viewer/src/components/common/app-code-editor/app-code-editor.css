@@ -1,0 +1,68 @@
+:host {
+  display: block;
+  /* canonical row height hook; consumers retune via --code-editor-height */
+  height: var(--code-editor-height, 320px);
+  /* Monaco's automaticLayout measures this box, so the host needs a definite
+     width: a content-driven width (auto in a flex row) feeds the editor's own
+     size back into layout and grows without end. The width hook keeps the
+     default full-row fill that every consumer already had. */
+  width: var(--code-editor-width, 100%);
+  min-width: 0;
+  /* the box has definite width and height, so its content (the editor DOM) must
+     never contribute to its own size: contain: size cuts the feedback path that
+     Monaco's automaticLayout walks back up through auto-sized ancestors */
+  contain: size;
+}
+
+.editor-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-md, 8px);
+  overflow: hidden;
+  background: var(--bg-surface, #111827);
+  /* canonical control frame, same geometry as app-textarea */
+  border: 1px solid var(--border-subtle, #334155);
+  transition: border-color var(--transition-fast, 150ms ease),
+              box-shadow var(--transition-fast, 150ms ease);
+}
+
+.editor-wrap:focus-within {
+  border-color: var(--accent-primary, #6366f1);
+  box-shadow: 0 0 0 1px var(--accent-primary, #6366f1);
+}
+
+.editor-host {
+  width: 100%;
+  height: 100%;
+}
+
+/* lazy-load placeholder: a pure CSS spinner, no text (UI strings live in i18n) */
+.loading-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-surface, #111827);
+}
+
+.loading-overlay::after {
+  content: '';
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong, #475569);
+  border-top-color: var(--accent-primary, #6366f1);
+  animation: ce-spin 800ms linear infinite;
+}
+
+@keyframes ce-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+:host([hidden]) {
+  display: none;
+}

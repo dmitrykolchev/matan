@@ -1,0 +1,30 @@
+// Subset of BusinessUI shared types used by the viewer app.
+
+export type SupportedLang = 'ru' | 'en';
+
+// All visual themes of BusinessUI (source of truth: src/index.css token presets)
+export type ThemeMode = 'dark' | 'light' | 'cyberpunk' | 'matrix' | 'barbie' | 'high-contrast';
+
+export type DensityMode = 'comfortable' | 'compact';
+
+export type AccentColor = 'indigo' | 'emerald' | 'cyan' | 'violet' | 'amber';
+
+export type BackgroundPreset = 'default' | 'midnight' | 'obsidian' | 'nordic' | 'forest' | 'custom';
+
+export interface ThemeBaseColors {
+  bgCanvas: string;
+  bgSurface: string;
+  textPrimary: string;
+  accentPrimary: string;
+  borderSubtle: string;
+}
+
+export interface UserCustomization {
+  theme: ThemeMode;
+  density: DensityMode;
+  accentColor: AccentColor;
+  backgroundPreset: BackgroundPreset;
+  customBgColor: string;
+  themeOverrides?: Partial<Record<ThemeMode, Partial<ThemeBaseColors>>>;
+  language: SupportedLang;
+}

@@ -1,0 +1,264 @@
+:host {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--btn-gap, 0.5rem);
+  line-height: var(--btn-line-height, normal);
+  font-family: var(--icon-btn-font, var(--font-sans, inherit));
+  font-weight: var(--btn-font-weight, 500);
+  min-width: var(--btn-min-width, auto);
+  /* --btn-width lets a consumer stretch the inner control (default auto keeps every
+     existing button content-sized and pixel-identical) */
+  width: var(--btn-width, auto);
+  border-style: solid;
+  border-width: var(--btn-border-width, 1px);
+  border-color: transparent;
+  border-top-left-radius: var(--btn-radius-tl, var(--radius-md, 8px));
+  border-top-right-radius: var(--btn-radius-tr, var(--radius-md, 8px));
+  border-bottom-left-radius: var(--btn-radius-bl, var(--radius-md, 8px));
+  border-bottom-right-radius: var(--btn-radius-br, var(--radius-md, 8px));
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: background-color var(--transition-fast, 150ms ease),
+              border-color var(--transition-fast, 150ms ease),
+              color var(--transition-fast, 150ms ease),
+              transform var(--transition-fast, 150ms ease),
+              box-shadow var(--transition-fast, 150ms ease);
+  outline: none;
+}
+
+button:focus-visible {
+  box-shadow: 0 0 0 2px var(--bg-surface, #fff), 0 0 0 4px var(--accent-primary, #6366f1);
+}
+
+/* canonical slot API: start / default / end.
+   The button is a flex container with align-items: center, so every slotted element
+   (text, SVG icon, material icon) sits centered on the vertical axis. */
+::slotted(*) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+button:disabled {
+  opacity: var(--btn-disabled-opacity, 0.5);
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Sizes */
+/* canonical control scale (Priority E): values equal the historical ones;
+   slotted app-material-icon inherits the control's icon size.
+   xs is the dense step below sm for table rows and compact toolbars */
+.size-xs {
+  font-size: var(--control-font-xs, 0.75rem);
+  padding: var(--control-padding-y-xs, 0) var(--control-padding-x-xs, 0.45rem);
+  height: var(--control-height-xs, 24px);
+  --mi-icon: var(--control-icon-xs, 14px);
+}
+.size-sm {
+  font-size: var(--control-font-sm, 0.8125rem);
+  padding: var(--control-padding-y-sm, 0) var(--control-padding-x-sm, 0.65rem);
+  height: var(--control-height-sm, 30px);
+  --mi-icon: var(--control-icon-sm, 16px);
+}
+.size-md {
+  font-size: var(--control-font-md, 0.875rem);
+  padding: var(--control-padding-y-md, 0) var(--control-padding-x-md, 0.875rem);
+  height: var(--control-height-md, 38px);
+  --mi-icon: var(--control-icon-md, 20px);
+}
+.size-lg {
+  font-size: var(--control-font-lg, 1rem);
+  padding: var(--control-padding-y-lg, 0) var(--control-padding-x-lg, 1.15rem);
+  height: var(--control-height-lg, 44px);
+  --mi-icon: var(--control-icon-lg, 24px);
+}
+
+/* --icon-only-padding lets a consumer restore a historical content-sized icon button
+   padding (default 0 keeps every existing icon-only control pixel-identical) */
+.icon-only.size-xs {
+  width: var(--control-height-xs, 24px);
+  padding: var(--icon-only-padding, 0);
+}
+.icon-only.size-sm {
+  width: var(--control-height-sm, 30px);
+  padding: var(--icon-only-padding, 0);
+}
+.icon-only.size-md {
+  width: var(--control-height-md, 38px);
+  padding: var(--icon-only-padding, 0);
+}
+.icon-only.size-lg {
+  width: var(--control-height-lg, 44px);
+  padding: var(--icon-only-padding, 0);
+}
+
+/* Variants */
+.variant-primary {
+  background: var(--accent-primary, #6366f1);
+  color: var(--text-on-accent, #ffffff);
+  border-color: var(--accent-border, transparent);
+  box-shadow: var(--accent-glow, var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05)));
+  animation: var(--cyber-pulse-anim, none);
+}
+.variant-primary:hover:not(:disabled) {
+  background: var(--accent-hover, #4f46e5);
+  box-shadow: var(--accent-glow-hover, var(--shadow-md, 0 4px 10px rgba(0, 0, 0, 0.15)));
+}
+
+.variant-secondary {
+  background: var(--bg-subtle, #1e293b);
+  color: var(--text-primary, #f8fafc);
+  border-color: var(--border-subtle, #334155);
+}
+.variant-secondary:hover:not(:disabled) {
+  background: var(--bg-hover, #223049);
+  border-color: var(--border-strong, #475569);
+}
+
+.variant-outline {
+  background: transparent;
+  color: var(--text-primary, #f8fafc);
+  border-color: var(--border-strong, #475569);
+}
+.variant-outline:hover:not(:disabled) {
+  background: var(--bg-hover, rgba(255, 255, 255, 0.05));
+  border-color: var(--text-secondary, #94a3b8);
+}
+
+.variant-ghost {
+  background: transparent;
+  color: var(--text-secondary, #94a3b8);
+  border-color: transparent;
+}
+.variant-ghost:hover:not(:disabled) {
+  background: var(--bg-hover, rgba(255, 255, 255, 0.05));
+  color: var(--text-primary, #f8fafc);
+}
+
+.variant-danger {
+  background: var(--color-danger, #ef4444);
+  color: #ffffff;
+  border-color: transparent;
+}
+.variant-danger:hover:not(:disabled) {
+  filter: brightness(0.9);
+}
+
+/* compact icon action used inside card footers: exact parity with the historical
+   .icon-btn (subtle border, secondary color, hover fill). Role hovers are tuned by
+   the view through the --icon-btn-hover-* custom properties on the host element. */
+.variant-icon {
+  background: var(--icon-btn-bg, transparent);
+  color: var(--icon-btn-color, var(--text-secondary, #94a3b8));
+  border-color: var(--icon-btn-border, var(--border-subtle, #334155));
+}
+.variant-icon:hover:not(:disabled) {
+  background: var(--icon-btn-hover-bg, var(--bg-hover, #223049));
+  color: var(--icon-btn-hover-color, var(--text-primary, #f8fafc));
+  border-color: var(--icon-btn-hover-border, var(--icon-btn-hover-color, var(--text-primary, #f8fafc)));
+}
+
+/* --btn-disabled-color lets a consumer restore a historical disabled glyph color; the
+   default equals the base icon color, so every existing icon control is pixel-identical */
+.variant-icon:disabled {
+  color: var(--btn-disabled-color, var(--icon-btn-color, var(--text-secondary, #94a3b8)));
+}
+
+/* Canonical business actions: the component owns the highlight palette so views declare
+   the semantic action instead of writing per-view hover classes. default keeps every
+   existing button pixel-identical. Icon actions reuse the historical hover fill; text
+   actions (ghost / outline / secondary) carry the action color on glyph and border,
+   while primary / danger variants keep their own solid fills. */
+.action-view,
+.action-edit,
+.action-submit {
+  --icon-btn-hover-color: var(--accent-primary, #6366f1);
+  --icon-btn-hover-border: var(--accent-border, rgba(99, 102, 241, 0.45));
+  --icon-btn-hover-bg: var(--accent-soft, rgba(99, 102, 241, 0.12));
+}
+
+.action-accept {
+  --icon-btn-hover-color: var(--color-success, #10b981);
+  --icon-btn-hover-border: var(--color-success-border, rgba(16, 185, 129, 0.45));
+  --icon-btn-hover-bg: var(--color-success-bg, rgba(16, 185, 129, 0.12));
+}
+
+.action-delete,
+.action-reject {
+  --icon-btn-hover-color: var(--color-danger, #ef4444);
+  --icon-btn-hover-border: var(--color-danger-border, rgba(239, 68, 68, 0.4));
+  --icon-btn-hover-bg: var(--color-danger-bg, rgba(239, 68, 68, 0.12));
+}
+
+.action-cancel {
+  --icon-btn-hover-color: var(--text-secondary, #94a3b8);
+  --icon-btn-hover-border: var(--border-subtle, #334155);
+  --icon-btn-hover-bg: var(--bg-hover, #223049);
+}
+
+.action-view.variant-ghost,
+.action-view.variant-outline,
+.action-view.variant-secondary,
+.action-edit.variant-ghost,
+.action-edit.variant-outline,
+.action-edit.variant-secondary,
+.action-submit.variant-ghost,
+.action-submit.variant-outline,
+.action-submit.variant-secondary {
+  color: var(--accent-primary, #6366f1);
+  border-color: var(--accent-border, rgba(99, 102, 241, 0.45));
+}
+
+.action-accept.variant-ghost,
+.action-accept.variant-outline,
+.action-accept.variant-secondary {
+  color: var(--color-success, #10b981);
+  border-color: var(--color-success-border, rgba(16, 185, 129, 0.45));
+}
+
+.action-delete.variant-ghost,
+.action-delete.variant-outline,
+.action-delete.variant-secondary,
+.action-reject.variant-ghost,
+.action-reject.variant-outline,
+.action-reject.variant-secondary {
+  color: var(--color-danger, #ef4444);
+  border-color: var(--color-danger-border, rgba(239, 68, 68, 0.4));
+}
+
+.action-cancel.variant-ghost,
+.action-cancel.variant-outline,
+.action-cancel.variant-secondary {
+  color: var(--text-secondary, #94a3b8);
+  border-color: var(--border-subtle, #334155);
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+:host([hidden]) {
+  display: none;
+}

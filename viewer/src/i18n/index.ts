@@ -1,0 +1,105 @@
+import { SupportedLang } from '../types';
+import { ru } from './ru';
+import { en } from './en';
+
+// Viewer translation type: the keys used by the copied BusinessUI components
+// (app-markdown, app-modal) plus the viewer shell strings.
+export interface TranslationType {
+  common: {
+    close: string;
+  };
+  markdown: {
+    copyCode: string;
+    copiedCode: string;
+  };
+  viewer: {
+    appName: string;
+    tocTitle: string;
+    contentsDoc: string;
+    viewMode: string;
+    editMode: string;
+    splitMode: string;
+    save: string;
+    saved: string;
+    unsaved: string;
+    notSaved: string;
+    fileSize: string;
+    fileMissing: string;
+    createFileHint: string;
+    zoomOut: string;
+    zoomIn: string;
+    textSize: string;
+    settings: string;
+    unsavedTitle: string;
+    unsavedText: string;
+    saveAndOpen: string;
+    discard: string;
+    cancel: string;
+    openContents: string;
+    chapterFile: string;
+    loaded: string;
+    fileSaved: string;
+    saveFailed: string;
+    noDocument: string;
+    findInText: string;
+    openError: string;
+    outlineTitle: string;
+  };
+  settings: {
+    title: string;
+    subtitle: string;
+    theme: string;
+    themeDark: string;
+    themeDarkDesc: string;
+    themeLight: string;
+    themeLightDesc: string;
+    themeCyberpunk: string;
+    themeCyberpunkDesc: string;
+    themeMatrix: string;
+    themeMatrixDesc: string;
+    themeBarbie: string;
+    themeBarbieDesc: string;
+    themeHighContrast: string;
+    themeHighContrastDesc: string;
+    baseColorsTitle: string;
+    baseColorsDesc: string;
+    colorCanvas: string;
+    colorSurface: string;
+    colorText: string;
+    colorAccent: string;
+    colorBorder: string;
+    basePalettes: string;
+    resetThemeColors: string;
+    background: string;
+    backgroundDesc: string;
+    bgDefault: string;
+    bgMidnight: string;
+    bgObsidian: string;
+    bgNordic: string;
+    bgForest: string;
+    accentColor: string;
+    density: string;
+    densityComfortable: string;
+    densityCompact: string;
+    language: string;
+    langRu: string;
+    langEn: string;
+    customBgLabel: string;
+    resetDefaults: string;
+  };
+  viewTexts: {
+    settings: {
+      accentNames: Record<string, string>;
+      darkDesc: string;
+      lightDesc: string;
+      comfortableDesc: string;
+      compactDesc: string;
+      langRuDesc: string;
+      langEnDesc: string;
+    };
+  };
+}
+
+export function getTranslation(lang: SupportedLang): TranslationType {
+  return lang === 'en' ? en : ru;
+}

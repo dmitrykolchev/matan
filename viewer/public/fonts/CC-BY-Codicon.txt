@@ -1,0 +1,11 @@
+codicon.ttf — self-hosted copy of the icon font shipped in the MIT-licensed
+monaco-editor npm package (esm/vs/base/browser/ui/codicons/codicon/codicon.ttf).
+
+The codicon icon set (microsoft/vscode-codicons) is licensed under the
+Creative Commons Attribution 4.0 International Public License (CC-BY-4.0):
+https://github.com/microsoft/vscode-codicons · LICENSE file of that repository.
+
+Attribution: "codicon" font, Copyright (c) Microsoft Corporation, used under
+CC-BY-4.0. Commercial use and redistribution are permitted with attribution;
+the full license text is available at
+https://creativecommons.org/licenses/by/4.0/legalcode

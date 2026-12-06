@@ -1,0 +1,159 @@
+// TOC model built from book/contents.md: parts («Часть …»), chapters («### Глава N»),
+// appendices («## Приложение X») and the subject index. Sidebar entries map to
+// book files under book/; section entries carry the heading number to scroll to.
+
+export interface TocSection {
+  /** '1.0', 'A.1' — heading number to match in the file; null for special items */
+  number: string | null;
+  /** for special items (**Примеры задач…**) — the exact heading text to match */
+  title: string | null;
+  /** sidebar row text */
+  label: string;
+}
+
+export interface TocChapter {
+  /** stable key: 'ch-1', 'ap-A', 'index' */
+  id: string;
+  label: string;
+  /** book-relative file path, e.g. 'book/chapter_01.md' */
+  file: string;
+  sections: TocSection[];
+}
+
+export interface TocPart {
+  label: string;
+  chapters: TocChapter[];
+}
+
+export interface Toc {
+  /** book title from the first h1 of contents.md */
+  title: string;
+  parts: TocPart[];
+}
+
+const CHAPTER_HEADING = /^###\s+Глава\s+(\d+)\.\s*(.+)$/;
+const APPENDIX_HEADING = /^##\s+Приложение\s+([А-ЯA-Za-z])\.\s*(.+)$/;
+const INDEX_HEADING = /^##\s+Предметный указатель\s*$/;
+const PART_HEADING = /^##\s+(Часть\s+.+)$/;
+// section list item: '- 1.0. ...', '- Б.1. ...'
+const SECTION_ITEM = /^-\s+(\d+\.\d+|[А-Яа-яA-Za-z]\.\d+)\.\s*(.+)$/;
+// special list item: '- **Примеры задач с подробными решениями**'
+const SPECIAL_ITEM = /^-\s+\*\*(.+?)\*\*\s*$/;
+
+// appendix letters are filenames in Latin: А→A, Б→B, В→C
+function appendixLetter(letter: string): string {
+  if (letter === 'Б') return 'B';
+  if (letter === 'В') return 'C';
+  return letter.toUpperCase();
+}
+
+function chapterFile(number: number): string {
+  return `book/chapter_${String(number).padStart(2, '0')}.md`;
+}
+
+export function parseContents(text: string): Toc {
+  const lines = text.split(/\r?\n/);
+  const toc: Toc = { title: '', parts: [] };
+  let currentPart: TocPart | null = null;
+  let currentChapter: TocChapter | null = null;
+  // chapters in contents.md live under «Часть» parts; the intro section
+  // («## Оглавление», «### Структура каждой главы») is not navigable
+  let started = false;
+
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+
+    if (!toc.title && /^#\s+/.test(line)) {
+      toc.title = line.replace(/^#\s+/, '');
+      continue;
+    }
+
+    const partMatch = line.match(PART_HEADING);
+    if (partMatch) {
+      started = true;
+      currentPart = { label: partMatch[1], chapters: [] };
+      toc.parts.push(currentPart);
+      currentChapter = null;
+      continue;
+    }
+
+    const appendixMatch = line.match(APPENDIX_HEADING);
+    if (appendixMatch) {
+      started = true;
+      const letter = appendixLetter(appendixMatch[1]);
+      currentPart = toc.parts.find((p) => p.label === 'Приложения') || null;
+      if (!currentPart) {
+        currentPart = { label: 'Приложения', chapters: [] };
+        toc.parts.push(currentPart);
+      }
+      currentChapter = {
+        id: `ap-${letter}`,
+        label: `Приложение ${appendixMatch[1]}. ${appendixMatch[2]}`,
+        file: `book/appendix_${letter}.md`,
+        sections: [],
+      };
+      currentPart.chapters.push(currentChapter);
+      continue;
+    }
+
+    if (INDEX_HEADING.test(line)) {
+      started = true;
+      const part: TocPart = { label: 'Предметный указатель', chapters: [] };
+      toc.parts.push(part);
+      currentPart = part;
+      currentChapter = { id: 'index', label: 'Предметный указатель', file: 'book/index.md', sections: [] };
+      part.chapters.push(currentChapter);
+      continue;
+    }
+
+    if (!started) continue;
+
+    const chapterMatch = line.match(CHAPTER_HEADING);
+    if (chapterMatch && currentPart) {
+      const number = Number(chapterMatch[1]);
+      currentChapter = {
+        id: `ch-${number}`,
+        label: `Глава ${number}. ${chapterMatch[2]}`,
+        file: chapterFile(number),
+        sections: [],
+      };
+      currentPart.chapters.push(currentChapter);
+      continue;
+    }
+
+    const sectionMatch = line.match(SECTION_ITEM);
+    if (sectionMatch && currentChapter) {
+      currentChapter.sections.push({
+        number: sectionMatch[1],
+        title: null,
+        label: `${sectionMatch[1]}. ${sectionMatch[2]}`,
+      });
+      continue;
+    }
+
+    const specialMatch = line.match(SPECIAL_ITEM);
+    if (specialMatch && currentChapter) {
+      currentChapter.sections.push({
+        number: null,
+        title: specialMatch[1],
+        label: specialMatch[1],
+      });
+      continue;
+    }
+  }
+
+  return toc;
+}
+
+/** heading text normalized for matching: markdown markup stripped */
+export function plainHeadingText(raw: string): string {
+  return raw
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\$([^$]*)\$/g, '$1')
+    .replace(/~~([^~]+)~~/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .trim();
+}

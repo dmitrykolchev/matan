@@ -1,0 +1,315 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+:host {
+  display: block;
+}
+
+/* light-DOM markdown children are captured as text, not rendered raw */
+slot {
+  display: none;
+}
+
+.prose {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: var(--text-primary);
+  /* the scale property drives a CSS zoom on the prose box: every text size, KaTeX
+     glyph and inner spacing scales together, auto width resolves against the
+     container, so scaled text re-wraps inside the same visual width */
+  zoom: var(--md-scale, 1);
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4,
+.prose h5,
+.prose h6 {
+  margin: 0.65rem 0 0.15rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.prose h1 {
+  font-size: 1.28rem;
+}
+
+.prose h2 {
+  font-size: 1.1rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border-subtle, #1e293b);
+}
+
+.prose h3 {
+  font-size: 0.98rem;
+}
+
+.prose h4 {
+  font-size: 0.93rem;
+}
+
+.prose h5,
+.prose h6 {
+  font-size: 0.87rem;
+}
+
+.prose h6 {
+  color: var(--text-muted);
+}
+
+.prose p {
+  margin: 0;
+  /* body text of the article uses the primary token: --text-secondary gave the
+     reading text a low contrast against the card background */
+  color: var(--text-primary);
+}
+
+.prose strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.prose em {
+  font-style: italic;
+  color: var(--text-primary);
+}
+
+.prose del {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.prose-link {
+  color: var(--accent-primary, #6366f1);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 500;
+}
+
+.prose-link:hover {
+  color: var(--text-primary);
+}
+
+.prose-hr {
+  border: none;
+  border-top: 1px solid var(--border-subtle, #1e293b);
+  margin: 0.4rem 0;
+  width: 100%;
+}
+
+.prose code {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.83em;
+  padding: 0.12rem 0.35rem;
+  border-radius: 4px;
+  background: var(--bg-subtle, rgba(15, 23, 42, 0.65));
+  border: 1px solid var(--border-subtle, #1e293b);
+  color: var(--text-primary);
+}
+
+.prose ul,
+.prose ol {
+  margin: 0;
+  padding-left: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  color: var(--text-primary);
+}
+
+/* Nested lists render inside the parent li — the ul/ol padding-left gives the
+   level indent, the row gap above separates the child list from its parent line */
+.prose li > ul,
+.prose li > ol {
+  margin-top: 0.4rem;
+}
+
+.prose-checklist {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.checklist-row {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle, #1e293b);
+  background: transparent;
+  font-size: 0.88rem;
+  color: var(--text-primary);
+}
+
+/* Nested checklist under a checklist row drops to the second flex line, full width */
+.checklist-row > .prose-checklist {
+  width: 100%;
+  margin-top: 0.45rem;
+  padding-left: 1.1rem;
+}
+
+.checklist-row.is-checked {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.prose-quote {
+  margin: 0.25rem 0;
+  padding: 0.85rem 1.05rem;
+  border-radius: 8px;
+  border: 1px solid var(--accent-border, rgba(99, 102, 241, 0.32));
+  background: var(--accent-soft, rgba(99, 102, 241, 0.08));
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+/* a quote that holds several inner blocks (paragraph, `$$` formula, list, table)
+   spaces them apart; a single-text quote is untouched */
+.prose-quote > * + * {
+  margin-top: 0.45rem;
+}
+
+/* the empty quote line `>` renders as an empty paragraph: the blank line takes one
+   text line of height (0.9rem × line-height 1.55), and the sibling margin after it
+   is dropped so the paragraph gap is the blank line itself, not margin + line */
+.prose-quote > .empty-line {
+  min-height: 1.55em;
+}
+
+.prose-quote > .empty-line + * {
+  margin-top: 0;
+}
+
+.math-block {
+  /* overflow-x: auto forces the second axis to auto as well (visible is not
+     allowed on one axis when the other scrolls), and a display formula's margins
+     count inside the scrollable area — that produced a vertical scrollbar. Keep
+     horizontal scrolling for wide formulas, clip vertically: the block height is
+     auto and grows with the formula, so nothing is cut. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.2rem 0;
+  color: var(--text-primary);
+}
+
+/* images: natural size capped to the container width; the longest side never
+   exceeds 500px (max-width caps landscape, max-height caps portrait, height:auto
+   keeps proportions); a standalone image line renders as a figure with the alt
+   text as caption */
+.prose-img {
+  max-width: min(500px, 100%);
+  max-height: 500px;
+  height: auto;
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid var(--border-subtle, #1e293b);
+  background: var(--bg-subtle, rgba(15, 23, 42, 0.65));
+}
+
+.image-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.image-caption {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-muted, #64748b);
+  text-align: center;
+}
+
+.math-block .katex-display {
+  margin: 0.15rem 0;
+}
+
+.table-wrap {
+  border: 1px solid var(--border-subtle, #1e293b);
+  border-radius: 8px;
+  overflow-x: auto;
+  background: var(--bg-surface, #111827);
+}
+
+.prose-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.prose-table th {
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg-subtle, rgba(15, 23, 42, 0.65));
+  border-bottom: 1px solid var(--border-subtle, #1e293b);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.prose-table td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border-subtle, #1e293b);
+  color: var(--text-primary);
+}
+
+.prose-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.prose-table th.cell-center,
+.prose-table td.cell-center {
+  text-align: center;
+}
+
+.prose-table th.cell-right,
+.prose-table td.cell-right {
+  text-align: right;
+}
+
+.code-block-wrap {
+  border: 1px solid var(--border-subtle, #1e293b);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-canvas, #090d16);
+}
+
+.code-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid var(--border-subtle, #1e293b);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+
+.code-block-pre {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  /* §6: место под вертикальный скроллбар резервируется всегда */
+  scrollbar-gutter: stable;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+:host([hidden]) {
+  display: none;
+}

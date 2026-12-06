@@ -1,0 +1,389 @@
+/* Viewer shell. base.css supplies the host scrollbar geometry and the box
+   model; the shell layout (topbar / sidebar / content) overrides its padding. */
+:host {
+  padding: 0;
+  gap: 0;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem 1.25rem;
+  background: var(--bg-surface, #111827);
+  border-bottom: 1px solid var(--border-subtle, #334155);
+  flex-shrink: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary, #f8fafc);
+}
+
+.book-title {
+  font-size: 0.85rem;
+  color: var(--text-muted, #94a3b8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 26rem;
+}
+
+.doc-info {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.doc-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.doc-placeholder {
+  font-size: 0.85rem;
+  color: var(--text-muted, #94a3b8);
+}
+
+.file-path {
+  font-size: 0.75rem;
+  color: var(--text-muted, #94a3b8);
+  white-space: nowrap;
+}
+
+.status-chip {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.25rem 0.55rem;
+  border-radius: var(--radius-full, 999px);
+  border: 1px solid var(--border-subtle, #334155);
+  color: var(--text-secondary, #cbd5e1);
+  background: var(--bg-subtle, #1a2438);
+}
+
+.status-chip.is-dirty {
+  color: var(--color-warning, #f59e0b);
+  border-color: var(--color-warning, #f59e0b);
+}
+
+.status-chip.is-missing {
+  color: var(--color-danger, #ef4444);
+  border-color: var(--color-danger, #ef4444);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.mode-switch {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.mode-btn,
+.save-btn,
+.settings-btn {
+  font-family: inherit;
+  font-size: var(--control-font-sm, 0.8125rem);
+  color: var(--text-secondary, #cbd5e1);
+  background: var(--bg-subtle, #1a2438);
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-sm, 6px);
+  padding: 0.4rem 0.7rem;
+  height: var(--control-height-sm, 30px);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  transition: background var(--transition-fast, 150ms ease),
+              color var(--transition-fast, 150ms ease),
+              border-color var(--transition-fast, 150ms ease);
+}
+
+.mode-btn:hover,
+.save-btn:hover,
+.settings-btn:hover {
+  background: var(--bg-hover, #223049);
+  color: var(--text-primary, #f8fafc);
+}
+
+.mode-btn.is-active {
+  background: var(--accent-soft, rgba(99, 102, 241, 0.16));
+  border-color: var(--accent-primary, #6366f1);
+  color: var(--text-primary, #f8fafc);
+}
+
+.save-btn {
+  background: var(--accent-primary, #6366f1);
+  border-color: var(--accent-hover, #818cf8);
+  color: var(--text-on-accent, #ffffff);
+  font-weight: 600;
+}
+
+.save-btn:hover {
+  background: var(--accent-hover, #818cf8);
+  color: var(--text-on-accent, #ffffff);
+}
+
+.save-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.settings-btn {
+  padding: 0.4rem;
+  width: var(--control-height-sm, 30px);
+  justify-content: center;
+}
+
+/* reader zoom toolbar sits in the topbar action row, canonical sm toolbar size */
+.reader-zoom {
+  height: var(--control-height-sm, 30px);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.sidebar {
+  width: 320px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  background: var(--bg-surface, #111827);
+  border-right: 1px solid var(--border-subtle, #334155);
+  padding: 0.75rem 0.5rem 1.5rem;
+  scrollbar-gutter: stable;
+}
+
+.toc-contents,
+.toc-chapter-row,
+.toc-section {
+  font-family: inherit;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 6px);
+  cursor: pointer;
+  color: var(--text-secondary, #cbd5e1);
+  transition: background var(--transition-fast, 150ms ease),
+              color var(--transition-fast, 150ms ease);
+}
+
+.toc-contents {
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+  color: var(--text-primary, #f8fafc);
+}
+
+.toc-contents:hover,
+.toc-chapter-row:hover,
+.toc-section:hover {
+  background: var(--bg-hover, #223049);
+  color: var(--text-primary, #f8fafc);
+}
+
+.toc-contents.is-active,
+.toc-chapter.is-active > .toc-chapter-row {
+  background: var(--accent-soft, rgba(99, 102, 241, 0.16));
+  color: var(--text-primary, #f8fafc);
+}
+
+.toc-part {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted, #94a3b8);
+  margin: 0.85rem 0.75rem 0.3rem;
+}
+
+.toc-chapter-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  padding: 0.45rem 0.75rem;
+  font-weight: 600;
+}
+
+.chevron {
+  display: inline-flex;
+  color: var(--text-muted, #94a3b8);
+  flex-shrink: 0;
+}
+
+.toc-label {
+  min-width: 0;
+}
+
+.toc-sections {
+  margin: 0.1rem 0 0.3rem 0.8rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--border-subtle, #334155);
+  display: flex;
+  flex-direction: column;
+}
+
+.toc-section {
+  font-size: 0.8rem;
+  padding: 0.32rem 0.6rem;
+  line-height: 1.45;
+}
+
+.toc-section.is-active {
+  background: var(--accent-soft, rgba(99, 102, 241, 0.16));
+  color: var(--accent-primary, #6366f1);
+}
+
+.sidebar-loading {
+  padding: 1rem 0.75rem;
+  color: var(--text-muted, #94a3b8);
+}
+
+.content {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  padding: 0.75rem;
+  gap: 0.75rem;
+}
+
+.preview-pane {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  background: var(--bg-surface, #111827);
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-md, 8px);
+  padding: 1.5rem 2rem;
+  scrollbar-gutter: stable;
+}
+
+.preview-pane app-markdown {
+  display: block;
+  width: 100%;
+}
+
+.editor-pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.editor-pane app-code-editor {
+  flex: 1;
+  --code-editor-height: 100%;
+}
+
+.missing-note {
+  font-size: 0.75rem;
+  color: var(--color-warning, #f59e0b);
+}
+
+/* right topic outline rail: sticky card next to the preview, built from the
+   document's heading blocks; the scroll-spy highlights the section in view
+   (canonical pattern from the BusinessUI blog reader) */
+.reader-outline {
+  width: 250px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  background: var(--bg-surface, #111827);
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-md, 8px);
+  padding: 0.8rem 0.6rem;
+  overflow: hidden;
+}
+
+/* canonical rail styles from the BusinessUI blog reader: title and items use
+   --text-secondary (readable on light themes), the active entry is bold with
+   an accent left border; deepest levels drop to --text-muted */
+.outline-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.outline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.outline-item {
+  display: block;
+  width: 100%;
+  font-family: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 0 6px 6px 0;
+  color: var(--text-secondary, #94a3b8);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  padding: 0.32rem 0.5rem;
+  cursor: pointer;
+  transition: background var(--transition-fast, 150ms ease),
+              color var(--transition-fast, 150ms ease);
+}
+
+.outline-item:hover {
+  color: var(--text-primary, #f1f5f9);
+  background: var(--bg-hover, #1e293b);
+}
+
+.outline-item.is-active {
+  color: var(--accent-primary, #6366f1);
+  border-left-color: var(--accent-primary, #6366f1);
+  background: var(--accent-soft, rgba(99, 102, 241, 0.08));
+  font-weight: 600;
+}
+
+.outline-item.lvl-3 {
+  padding-left: 1.15rem;
+  font-size: 0.76rem;
+}
+
+.outline-item.lvl-4 {
+  padding-left: 1.8rem;
+  font-size: 0.74rem;
+}
+
+.outline-item.lvl-5,
+.outline-item.lvl-6 {
+  padding-left: 2.45rem;
+  font-size: 0.72rem;
+  color: var(--text-muted, #64748b);
+}
