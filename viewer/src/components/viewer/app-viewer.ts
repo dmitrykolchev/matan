@@ -107,15 +107,14 @@ export class AppViewer extends LitElement {
   static styles = [baseStyles, styles];
 
   protected updated(changed: Map<string, unknown>) {
-    // the pane is re-created when the display mode changes; keep the scroll
-    // listener on the element that actually scrolls
+    // the pane is re-created when the display mode changes (view ⇄ edit), and
+    // app-markdown replaces its heading elements when the content changes; the
+    // scroll-spy observer is rebuilt in both cases, never on a scroll event
     const root = this.shadowRoot as ShadowRoot | null;
     const pane = (root?.querySelector('.preview-pane') as HTMLElement | null) ?? null;
-    if (pane !== this.previewPane) {
-      this.previewPane?.removeEventListener('scroll', this.handleOutlineScroll);
-      this.previewPane = pane;
-      if (pane) pane.addEventListener('scroll', this.handleOutlineScroll, { passive: true });
-    }
+    const paneChanged = pane !== this.previewPane;
+    this.previewPane = pane;
+    if (paneChanged || changed.has('previewContent')) void this.watchHeadings();
   }
 
   connectedCallback() {
@@ -152,6 +151,8 @@ export class AppViewer extends LitElement {
     if (this.unsubscribe) this.unsubscribe();
     window.removeEventListener('keydown', this.handleKey);
     if (this.previewTimer !== null) window.clearTimeout(this.previewTimer);
+    this.headingObserver?.disconnect();
+    this.headingObserver = null;
   }
 
   // native menu items: save, contents, zoom, settings, folder picker
@@ -293,18 +294,58 @@ export class AppViewer extends LitElement {
     return md?.shadowRoot?.querySelectorAll('h1,h2,h3,h4,h5,h6') ?? null;
   }
 
-  // the preview pane is the scroller; scroll events do not cross the shadow
-  // boundary, so the scroll-spy listener goes on the pane element itself
-  private handleOutlineScroll = () => {
-    const heads = this.articleHeadings();
-    if (!heads || heads.length === 0 || !this.previewPane) return;
-    const top = this.previewPane.getBoundingClientRect().top;
+  // scroll-spy without a scroll listener: a scroll event listener on the pane
+  // makes the pane a main-thread scroller, so every wheel movement after the
+  // renderer goes idle has to wake the main thread — the freeze on the first
+  // scroll move. IntersectionObserver keeps the pane composited: the compositor
+  // scrolls alone, and the spy runs only when a heading crosses the spy line
+  private headingObserver: IntersectionObserver | null = null;
+  private headingEls: HTMLHeadingElement[] = [];
+
+  private spyHeadings(): void {
+    const pane = this.previewPane;
+    if (!pane || this.headingEls.length === 0) return;
+    const top = pane.getBoundingClientRect().top;
     let idx = 0;
-    heads.forEach((head, i) => {
-      if (head.getBoundingClientRect().top - top <= 96) idx = i;
-    });
+    for (let i = 0; i < this.headingEls.length; i++) {
+      if (this.headingEls[i].getBoundingClientRect().top - top <= 96) idx = i;
+    }
     if (idx !== this.activeHeadingIndex) this.activeHeadingIndex = idx;
-  };
+  }
+
+  private observeHeadings(): void {
+    const pane = this.previewPane;
+    const heads = this.articleHeadings();
+    this.headingObserver?.disconnect();
+    this.headingObserver = null;
+    this.headingEls = heads ? Array.from(heads) : [];
+    if (!pane || this.headingEls.length === 0) return;
+    // the observer root is the viewport (null): the headings live in the
+    // app-markdown shadow tree, and IntersectionObserver ignores a root from a
+    // different tree, so a pane-rooted observer never fires. The viewport band is
+    // shrunk to the spy line — pane top + 96px, the old scroll threshold — so a
+    // crossing fires the spy, which reads the exact positions
+    const spyLine = Math.round(pane.getBoundingClientRect().top) + 96;
+    const observer = new IntersectionObserver(() => this.spyHeadings(), {
+      root: null,
+      rootMargin: `-${spyLine}px 0px 0px 0px`,
+      threshold: 0,
+    });
+    for (const head of this.headingEls) observer.observe(head);
+    this.headingObserver = observer;
+    this.spyHeadings();
+  }
+
+  // the markdown component re-renders on content change, and the heading
+  // elements exist only after its update, so the observer is rebuilt on that
+  // update (content, language, zoom, pane re-created by the mode switch)
+  private async watchHeadings(): Promise<void> {
+    const md = this.shadowRoot?.querySelector('app-markdown') as
+      | (HTMLElement & { updateComplete?: Promise<unknown> })
+      | null;
+    await (md?.updateComplete ?? Promise.resolve());
+    this.observeHeadings();
+  }
 
   private scrollToHeading(index: number) {
     const target = this.articleHeadings()?.[index];
