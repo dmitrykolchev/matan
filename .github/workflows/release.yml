@@ -7,6 +7,9 @@ on:
 
 jobs:
   build:
+    # the token needs write permission to create the release (softprops action)
+    permissions:
+      contents: write
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
