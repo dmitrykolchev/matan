@@ -302,12 +302,37 @@ slot {
   margin: 0;
   padding: 0.85rem 1rem;
   overflow-x: auto;
-  /* §6: место под вертикальный скроллбар резервируется всегда */
-  scrollbar-gutter: stable;
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 0.82rem;
   line-height: 1.5;
   color: var(--text-primary);
+}
+
+/* Wheel jank in a system webview: every wheel tick hit-tests the tree under the
+   pointer, and a KaTeX formula is a tree — hundreds of nested spans per formula.
+   In chapter 2 the wheel ticks cost 158 ms of HitTest; the same page without math
+   costs 2 ms. content-visibility keeps the off-screen blocks out of hit-testing,
+   layout and paint (measured: 158 ms → 22 ms), and contain-intrinsic-size keeps
+   the scroll geometry stable while blocks are skipped. Headings are deliberately
+   NOT skipped: the outline scroll-spy measures heading positions. */
+.prose p,
+.prose li,
+.prose-quote,
+.math-block,
+.table-wrap,
+.code-block-wrap,
+.checklist-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
+
+/* KaTeX markup is presentation, not an interaction target: making the formula a
+   single hit box means a wheel tick never walks the span tree inside it.
+   pointer-events is inherited, so the whole subtree is transparent to hit-testing;
+   the trade is that formula text is not selectable with the mouse in the reader. */
+.katex {
+  pointer-events: none;
+  contain: content;
 }
 
 :host([hidden]) {

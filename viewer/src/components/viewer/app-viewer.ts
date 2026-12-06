@@ -350,8 +350,31 @@ export class AppViewer extends LitElement {
   private scrollToHeading(index: number) {
     const target = this.articleHeadings()?.[index];
     if (!target) return;
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     this.activeHeadingIndex = index;
+    this.alignToTop(target);
+  }
+
+  // content-visibility skips off-screen blocks, so a block that is about to be
+  // reached is measured by its intrinsic size until it renders: scrolling to a
+  // heading lands imprecisely on the first visit and the layout grows under the
+  // scroll. Re-align on the following frames until the heading sits at the top.
+  private alignToTop(target: Element, frames = 10): void {
+    const pane = this.previewPane;
+    if (!pane) return;
+    const delta = target.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+    if (delta > 1 || delta < -1) pane.scrollTop += delta;
+    if (frames > 1) requestAnimationFrame(() => this.alignToTop(target, frames - 1));
+  }
+
+  // programmatic scrolls (outline click, open chapter, scroll to top) move the
+  // pane in one step, and IntersectionObserver sees one big intersection change
+  // for it: sample the spy for a few frames after such a jump so the rail ends
+  // on the heading the reader actually landed at
+  private settleSpy(frames = 12): void {
+    requestAnimationFrame(() => {
+      this.spyHeadings();
+      if (frames > 1) this.settleSpy(frames - 1);
+    });
   }
 
   private openContents() {
@@ -401,7 +424,10 @@ export class AppViewer extends LitElement {
     this.activeChapterId = chapter.id;
     localStorage.setItem(LASTFILE_KEY, chapter.file);
     this.activeHeadingIndex = 0;
-    requestAnimationFrame(() => this.previewPane?.scrollTo({ top: 0 }));
+    requestAnimationFrame(() => {
+      this.previewPane?.scrollTo({ top: 0 });
+      this.settleSpy();
+    });
   }
 
   // markdown toolbar action, canonical BusinessUI app-blog semantics: replace the
