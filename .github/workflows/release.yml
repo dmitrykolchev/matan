@@ -48,7 +48,7 @@ jobs:
         working-directory: viewer
 
       # builds the renderer (beforeBuildCommand), compiles the Rust shell and
-      # publishes the bundles (nsis/portable, dmg, AppImage/deb) to the release
+      # publishes the installer bundles (nsis/msi, dmg, AppImage/deb/rpm) to the release
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -56,7 +56,23 @@ jobs:
           projectPath: viewer
           tagName: ${{ github.ref_name }}
           releaseName: 'Matan Viewer ${{ github.ref_name }}'
-          releaseBody: 'Просмотр и редактор учебника: Windows, macOS и Linux. Билды не подписаны и не нотифицированы.'
+          releaseBody: 'Просмотр и редактор учебника: Windows, macOS и Linux. Билды не подписаны и не нотифицированы. Без установки: portable-exe (Windows), AppImage (Linux), .app из tar.gz (macOS).'
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
+
+      # the custom-protocol build embeds the renderer in the exe, so the single
+      # Windows binary runs without installation; zipping it gives a portable asset
+      # (the Linux AppImage and the macOS .app inside the tar.gz are portable already)
+      - name: Package the portable Windows build
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "viewer/src-tauri/target/release/matan-viewer.exe" `
+            -DestinationPath "Matan.Viewer_${{ github.ref_name }}_windows_x64_portable.zip"
+
+      - name: Upload the portable Windows build
+        if: matrix.os == 'windows-latest'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload ${{ github.ref_name }} Matan.Viewer_${{ github.ref_name }}_windows_x64_portable.zip --clobber

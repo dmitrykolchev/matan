@@ -111,23 +111,29 @@ git push origin v1.0.1
 ```
 
 Локальная сборка пакета (на своей ОС): `npm run dist`, готовые файлы — в
-`viewer/src-tauri/target/release/bundle/` (Windows: `nsis`-установщик и
-portable-exe; macOS: `.dmg` и `.zip` для x64 и arm64; Linux: AppImage и deb).
+`viewer/src-tauri/target/release/bundle/` (Windows: `nsis`-установщик и `.msi`;
+macOS: `.dmg` и `.app.tar.gz` для x64 и arm64; Linux: AppImage, deb, rpm).
 
-Установка:
+Запуск без установки: `tauri build` собирает exe со встроенным фронтендом
+(`custom-protocol`), поэтому `viewer/src-tauri/target/release/matan-viewer.exe`
+работает как единственный файл. Релиз содержит его в
+`Matan.Viewer_<версия>_windows_x64_portable.zip`.
 
-- **Windows**: `Matan Viewer_1.0.1_x64-setup.exe` (установка) или portable-exe
-  (`Matan Viewer.exe`) — запуск без установки.
-- **macOS**: `.dmg` для Intel и Apple Silicon; при первом запуске macOS может
-  потребовать разрешить приложение из ненадёжного источника (билды не подписаны
-  и не нотифицированы).
-- **Linux**: AppImage (`chmod +x`, запустить) или `.deb`
-  (`sudo apt install ./matan-viewer_*.deb`).
+Установка (не обязательна):
+
+- **Windows**: `Matan Viewer_1.1.0_x64-setup.exe` или `.msi`; без установки —
+  portable-exe из архива (нужен WebView2 Runtime, есть в Windows 10/11).
+- **macOS**: `.dmg` для Intel и Apple Silicon; без установки — распаковать
+  `Matan Viewer.app` из `.app.tar.gz`. Билды не подписаны и не нотифицированы,
+  при первом запуске открывается правым кликом → «Открыть».
+- **Linux**: AppImage (`chmod +x`, запустить) — без установки; или `.deb` /
+  `.rpm` (`sudo apt install ./matan-viewer_*.deb`).
 
 Распространение книги: приложение ищет книгу в папке, соседней с программой
 (т.е. положите portable-exe внутрь папки книги). Если приложение установлено
 отдельно (Program Files и т.п.), боковая панель предложит **Выбрать папку
-книги…** — укажите папку, содержащую `book\contents.md`; выбор запоминается.
+книги…** — укажите папку, содержащую `book\contents.md` (или саму папку `book`,
+она приводится к корню); выбор запоминается.
 Корень можно задать и переменной окружения `MATAN_ROOT` — она имеет приоритет:
 
 ```powershell
