@@ -10,9 +10,9 @@ jobs:
     # the token needs write permission (tauri-action creates the release)
     permissions:
       contents: write
-    # a failed platform must not cancel the other builds
-    fail-fast: false
     strategy:
+      # a failed platform must not cancel the other builds
+      fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
