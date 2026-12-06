@@ -2,16 +2,32 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { store } from '../../state/store';
 import { getTranslation } from '../../i18n';
-import { parseContents, plainHeadingText, Toc, TocChapter, TocSection } from '../../domain/toc';
+import type { TranslationType } from '../../i18n';
+import { parseContents, plainHeadingText, Toc, TocChapter } from '../../domain/toc';
 import { parseMarkdownBlocks, MarkdownBlock } from '../common/markdown';
 import { chooseBookRoot, fetchConfig, isTauri, onAppShortcut, readFile, writeFile } from '../../domain/api';
-import { iconChevronDown, iconChevronRight, iconEdit, iconEye, iconFolder, iconList, iconSave, iconSettings, iconZoomIn, iconZoomOut } from '../common/icons';
+import {
+  iconCode,
+  iconColumns,
+  iconEdit,
+  iconEye,
+  iconFolder,
+  iconLink,
+  iconList,
+  iconSave,
+  iconSearch,
+  iconSettings,
+  iconZoomIn,
+  iconZoomOut,
+} from '../common/icons';
 import '../common/app-markdown/app-markdown';
 import '../common/app-code-editor/app-code-editor';
 import type { AppCodeEditor } from '../common/app-code-editor/app-code-editor';
 import '../common/app-button/app-button';
 import '../common/app-toolbar/app-toolbar';
 import '../common/app-toolbar-button/app-toolbar-button';
+import '../common/app-toolbar-separator/app-toolbar-separator';
+import type { MenuItemSelectDetail } from '../common/app-menu-item/app-menu-item';
 import '../common/app-menu/app-menu';
 import '../common/app-menu-header/app-menu-header';
 import '../common/app-menu-item/app-menu-item';
@@ -29,6 +45,9 @@ const ZOOM_STEP = 5;
 
 const ZOOM_KEY = 'matanviewer_zoom';
 const LASTFILE_KEY = 'matanviewer_lastfile';
+// editor view options (line numbers / word wrap) toggle from the editor toolbar
+// settings menu; they persist like the reader zoom
+const MDOPTS_KEY = 'matanviewer_mdopts';
 
 interface OpenDoc {
   id: string;
@@ -36,24 +55,19 @@ interface OpenDoc {
   file: string;
 }
 
-// section scroll target: heading number ('1.0', 'A.1') or exact heading title
-type ScrollTarget = { kind: 'number'; num: string } | { kind: 'title'; title: string };
-
 // topic outline entry: a heading block in document order
 interface OutlineItem {
   level: number;
   label: string;
 }
 
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 /**
- * Viewer shell: sidebar with the parsed book TOC (parts, chapters, sections),
+ * Viewer shell: sidebar with the parsed book TOC (part labels and chapter
+ * links — headings below chapter level belong to the document outline rail),
  * preview rendered by app-markdown, editing through app-code-editor (Monaco,
- * markdown), zoom controls identical to the BusinessUI blog reader, and the
- * full BusinessUI theme system (all six themes, accents, presets, density).
+ * markdown) with the canonical BusinessUI markdown toolbar, zoom controls
+ * identical to the BusinessUI blog reader, and the full BusinessUI theme system
+ * (all six themes, accents, presets, density).
  */
 @customElement('app-viewer')
 export class AppViewer extends LitElement {
@@ -70,15 +84,20 @@ export class AppViewer extends LitElement {
   @state() private settingsOpen = false;
   @state() private confirmOpen = false;
   @state() private activeChapterId: string | null = null;
-  @state() private activeSectionKey: string | null = null;
+  // editor view options, toggled from the editor toolbar settings menu
+  @state() private mdLineNumbers: 'on' | 'off' = 'off';
+  @state() private mdWordWrap: 'on' | 'off' = 'on';
   @state() private activeHeadingIndex = 0;
   @state() private rootFound = true;
   @state() private rootPath = '';
 
   private currentLang = store.customization.language;
   private contentsFile = 'book/contents.md';
-  private openPending: { chapter: TocChapter | null; section: TocSection | null } | null = null;
-  private pendingTarget: ScrollTarget | null = null;
+  private openPending: { chapter: TocChapter | null } | null = null;
+  // the content currently on disk: the editor buffer is dirty when it differs,
+  // so a programmatic setValue (open, save, discard) never marks the document
+  // unsaved — Monaco fires change on the load of a missing file too
+  private savedContent = '';
   private previewTimer: number | null = null;
   private unsubscribe?: () => void;
   // the preview pane is the outline scroll-spy scroller
@@ -102,6 +121,21 @@ export class AppViewer extends LitElement {
     super.connectedCallback();
     const storedZoom = Number(localStorage.getItem(ZOOM_KEY));
     if (ZOOM_SCALES.includes(storedZoom)) this.readerScale = storedZoom;
+    // the persisted editor options win over the defaults, same as the zoom
+    try {
+      const stored = JSON.parse(localStorage.getItem(MDOPTS_KEY) ?? '{}') as {
+        lineNumbers?: string;
+        wordWrap?: string;
+      };
+      if (stored.lineNumbers === 'on' || stored.lineNumbers === 'off') {
+        this.mdLineNumbers = stored.lineNumbers;
+      }
+      if (stored.wordWrap === 'on' || stored.wordWrap === 'off') {
+        this.mdWordWrap = stored.wordWrap;
+      }
+    } catch {
+      // a corrupt localStorage entry keeps the defaults
+    }
     this.unsubscribe = store.subscribe(() => {
       this.currentLang = store.customization.language;
       this.requestUpdate();
@@ -134,10 +168,14 @@ export class AppViewer extends LitElement {
 
   // the native Правка menu routes undo/redo to the Monaco instance
   private editorCommand(command: 'undo' | 'redo') {
-    const editor = this.shadowRoot?.querySelector('app-code-editor') as AppCodeEditor | null;
-    const monaco = editor?.getEditor();
+    const monaco = this.editorEl()?.getEditor();
     if (!monaco) return;
     monaco.getAction(command)?.run();
+  }
+
+  // the mounted editor component (null while Monaco is lazily loading)
+  private editorEl(): AppCodeEditor | null {
+    return (this.shadowRoot?.querySelector('app-code-editor') as AppCodeEditor | null) ?? null;
   }
 
   // the root was repointed by the folder picker: rebuild the TOC, reopen contents
@@ -149,9 +187,7 @@ export class AppViewer extends LitElement {
     this.dirty = false;
     this.missing = false;
     this.activeChapterId = null;
-    this.activeSectionKey = null;
     this.activeHeadingIndex = 0;
-    this.pendingTarget = null;
     await this.init();
     this.openContents();
   }
@@ -202,7 +238,7 @@ export class AppViewer extends LitElement {
       const last = localStorage.getItem(LASTFILE_KEY);
       if (last && this.toc) {
         const chapter = this.toc.parts.flatMap((p) => p.chapters).find((c) => c.file === last);
-        if (chapter) void this.doOpen(chapter, null);
+        if (chapter) void this.doOpen(chapter);
       }
     } catch {
       // server unavailable: the sidebar stays empty
@@ -219,10 +255,6 @@ export class AppViewer extends LitElement {
   private async chooseRoot() {
     const root = await chooseBookRoot();
     if (root) void this.reloadRoot();
-  }
-
-  private secKey(section: TocSection): string {
-    return section.number ? `sec:${section.number}` : `title:${section.title ?? ''}`;
   }
 
   // topic outline entries: heading blocks in document order, label stripped of
@@ -281,14 +313,12 @@ export class AppViewer extends LitElement {
     }
     if (this.dirty) {
       // contents.md is a book file too: confirm before leaving an unsaved document
-      this.openPending = { chapter: null, section: null };
+      this.openPending = { chapter: null };
       this.confirmOpen = true;
       return;
     }
     this.doc = { id: 'contents', label: getTranslation(this.currentLang).viewer.contentsDoc, file: this.contentsFile };
     this.activeChapterId = 'contents';
-    this.activeSectionKey = null;
-    this.pendingTarget = null;
     void (async () => {
       const res = await readFile(this.contentsFile);
       this.fileContentAndPreview(res.content ?? '', !res.ok);
@@ -296,104 +326,95 @@ export class AppViewer extends LitElement {
   }
 
   private fileContentAndPreview(content: string, missing: boolean) {
+    this.savedContent = content;
     this.editorValue = content;
     this.previewContent = content;
     this.missing = missing;
     this.dirty = false;
   }
 
-  private openDoc(chapter: TocChapter, section: TocSection | null) {
-    if (this.doc && this.doc.file === chapter.file && !this.dirty) {
-      // same file: the sidebar entry may have moved out of the visible preview,
-      // open it again and re-scroll
-    }
+  // a TOC chapter link: open the chapter file the link points to
+  private openDoc(chapter: TocChapter) {
     if (this.dirty) {
-      this.openPending = { chapter, section };
+      this.openPending = { chapter };
       this.confirmOpen = true;
       return;
     }
-    void this.doOpen(chapter, section);
+    void this.doOpen(chapter);
   }
 
-  private async doOpen(chapter: TocChapter, section: TocSection | null) {
+  private async doOpen(chapter: TocChapter) {
     const res = await readFile(chapter.file);
     this.doc = { id: chapter.id, label: chapter.label, file: chapter.file };
     this.fileContentAndPreview(res.content ?? '', !res.ok);
     this.activeChapterId = chapter.id;
     localStorage.setItem(LASTFILE_KEY, chapter.file);
-    if (section) {
-      this.activeSectionKey = this.secKey(section);
-      this.pendingTarget = section.number
-        ? { kind: 'number', num: section.number }
-        : { kind: 'title', title: section.title ?? '' };
-    } else {
-      this.activeSectionKey = null;
-      this.pendingTarget = null;
-    }
     this.activeHeadingIndex = 0;
-    requestAnimationFrame(() => this.tryScroll(0));
+    requestAnimationFrame(() => this.previewPane?.scrollTo({ top: 0 }));
   }
 
-  /** preview heading + editor line for the TOC section; retried while Monaco loads */
-  private tryScroll(attempt: number) {
-    if (!this.pendingTarget) return;
-    const target = this.pendingTarget;
-    const root = this.shadowRoot as ShadowRoot | null;
-    if (!root) return;
-
-    const md = root.querySelector('app-markdown');
-    let previewFound = this.mode === 'edit';
-    if (md) {
-      const heading = this.findHeading(md.shadowRoot, target);
-      if (heading) {
-        heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        previewFound = true;
-      }
+  // markdown toolbar action, canonical BusinessUI app-blog semantics: replace the
+  // current selection with prefix+body+suffix (body = the selected text, or the
+  // placeholder when nothing is selected), then re-select the inserted body so
+  // typing replaces the placeholder. Monaco's executeEdits fires the change event,
+  // so the live preview and the dirty flag update through the normal channel.
+  private applyToolbarSnippet(prefix: string, suffix = '', placeholder = '') {
+    const monaco = this.editorEl()?.getEditor();
+    const model = monaco?.getModel();
+    if (!monaco || !model) return;
+    const sel = monaco.getSelection();
+    const start = sel
+      ? model.getOffsetAt({ lineNumber: sel.startLineNumber, column: sel.startColumn })
+      : model.getValueLength();
+    const end = sel
+      ? model.getOffsetAt({ lineNumber: sel.endLineNumber, column: sel.endColumn })
+      : model.getValueLength();
+    const selected = model.getValue().substring(start, end) || placeholder;
+    const inserted = `${prefix}${selected}${suffix}`;
+    const pos = model.getPositionAt(end);
+    monaco.executeEdits('toolbar', [
+      {
+        range: {
+          startLineNumber: sel ? sel.startLineNumber : pos.lineNumber,
+          startColumn: sel ? sel.startColumn : pos.column,
+          endLineNumber: sel ? sel.endLineNumber : pos.lineNumber,
+          endColumn: sel ? sel.endColumn : pos.column,
+        },
+        text: inserted,
+        forceMoveMarkers: true,
+      },
+    ]);
+    if (selected.length > 0) {
+      const bodyStart = model.getPositionAt(start + prefix.length);
+      const bodyEnd = model.getPositionAt(start + prefix.length + selected.length);
+      monaco.setSelection({
+        startLineNumber: bodyStart.lineNumber,
+        startColumn: bodyStart.column,
+        endLineNumber: bodyEnd.lineNumber,
+        endColumn: bodyEnd.column,
+      });
     }
-
-    let editorFound = this.mode === 'view';
-    const editorEl = root.querySelector('app-code-editor') as AppCodeEditor | null;
-    if (this.mode !== 'view' && editorEl) {
-      const monaco = editorEl.getEditor();
-      if (monaco) {
-        const line = this.findLine(this.editorValue, target);
-        if (line >= 0) monaco.revealLineInCenter(line);
-        editorFound = true;
-      }
-    }
-
-    if (previewFound && editorFound) {
-      this.pendingTarget = null;
-      return;
-    }
-    if (attempt < 240) requestAnimationFrame(() => this.tryScroll(attempt + 1));
-    else this.pendingTarget = null;
+    monaco.focus();
   }
 
-  private findHeading(shadow: ShadowRoot | null, target: ScrollTarget): HTMLElement | null {
-    if (!shadow) return null;
-    for (const h of Array.from(shadow.querySelectorAll('h1,h2,h3,h4,h5,h6'))) {
-      const text = (h.textContent || '').trim().replace(/\u00a0/g, ' ');
-      if (target.kind === 'number') {
-        if (text.startsWith(`${target.num}.`) || text.startsWith(`${target.num} `)) return h as HTMLElement;
-      } else if (text === target.title) {
-        return h as HTMLElement;
-      }
-    }
-    return null;
+  // find in the markdown text: Monaco's built-in find widget, opened through the
+  // component API (Ctrl+F in the focused editor does the same)
+  private openEditorFind() {
+    this.editorEl()?.openFind();
   }
 
-  private findLine(value: string, target: ScrollTarget): number {
-    const lines = value.split('\n');
-    for (let i = 0; i < lines.length; i++) {
-      const l = lines[i];
-      if (target.kind === 'number') {
-        if (new RegExp(`^#{1,6}\\s+${escapeRegExp(target.num)}\\.`).test(l)) return i;
-      } else {
-        if (new RegExp(`^#{1,3}\\s+${escapeRegExp(target.title)}\\s*$`).test(l)) return i;
-      }
+  // the editor settings menu toggles the code editor hooks and persists the choice
+  private handleEditorSettings(e: CustomEvent<MenuItemSelectDetail>) {
+    const value = e.detail.value;
+    if (value === 'line-numbers') {
+      this.mdLineNumbers = this.mdLineNumbers === 'on' ? 'off' : 'on';
+    } else if (value === 'word-wrap') {
+      this.mdWordWrap = this.mdWordWrap === 'on' ? 'off' : 'on';
     }
-    return -1;
+    localStorage.setItem(
+      MDOPTS_KEY,
+      JSON.stringify({ lineNumbers: this.mdLineNumbers, wordWrap: this.mdWordWrap })
+    );
   }
 
   private schedulePreview() {
@@ -425,7 +446,7 @@ export class AppViewer extends LitElement {
     if (action === 'save') void this.save();
     // «Отменить изменения» returns the file content from disk
     if (!pending) return;
-    if (pending.chapter) void this.doOpen(pending.chapter, pending.section);
+    if (pending.chapter) void this.doOpen(pending.chapter);
     else void this.openContents();
   }
 
@@ -555,13 +576,21 @@ export class AppViewer extends LitElement {
 
       <div class="body">
         <aside class="sidebar">
-          <button
-            type="button"
+          <!-- real links: every TOC row points at the book file it opens, so the
+               sidebar is inspectable and the row carries its target. Clicks are
+               intercepted (preventDefault) because the webview serves the app,
+               not the book files; the link target is the chapter path -->
+          <a
             class="toc-contents ${this.activeChapterId === 'contents' ? 'is-active' : ''}"
-            @click="${() => this.openContents()}"
+            href="${this.contentsFile}"
+            title="${this.contentsFile}"
+            @click="${(e: MouseEvent) => {
+              e.preventDefault();
+              this.openContents();
+            }}"
           >
             ${t.viewer.tocTitle}
-          </button>
+          </a>
           ${this.toc
             ? html`
                 ${this.toc.parts.map(
@@ -663,46 +692,154 @@ export class AppViewer extends LitElement {
     `;
   }
 
+  // one TOC row = one chapter link. Headings below chapter level are not listed
+  // here: the document structure lives in the reader's outline rail
   private renderChapter(ch: TocChapter) {
-    // a chapter stays expanded only while it is the highlighted one; clicking
-    // the highlighted row again collapses it (single-expanded accordion)
-    const expanded = this.activeChapterId === ch.id;
+    const active = this.activeChapterId === ch.id;
     return html`
-      <div class="toc-chapter ${expanded ? 'is-active' : ''}">
-        <button
-          type="button"
-          class="toc-chapter-row"
-          title="${ch.file}"
-          @click="${() => {
-            if (this.activeChapterId === ch.id) {
-              // clicking the highlighted chapter row collapses its section list
-              this.activeChapterId = null;
-              this.activeSectionKey = null;
-              return;
-            }
-            this.activeSectionKey = null;
-            this.openDoc(ch, null);
-          }}"
+      <a
+        class="toc-chapter ${active ? 'is-active' : ''}"
+        href="${ch.file}"
+        title="${ch.file}"
+        aria-current="${active ? 'true' : 'false'}"
+        @click="${(e: MouseEvent) => {
+          e.preventDefault();
+          if (active) {
+            // re-clicking the active link scrolls the reader back to the top
+            this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          this.openDoc(ch);
+        }}"
+      >
+        <span class="toc-label">${ch.label}</span>
+      </a>
+    `;
+  }
+
+  // the canonical BusinessUI blog-editor markdown toolbar: one app-toolbar row at
+  // size sm with app-toolbar-button and app-toolbar-separator children, the same
+  // heading / text / code / quote / list / link / table / divider / find / settings
+  // groups as the blog editor, plus the KaTeX formula group the book needs
+  private renderMarkdownToolbar(v: TranslationType['viewer']) {
+    const b = v.editorToolbar;
+    const tips = b.tips;
+    // the table snippet headers follow the interface language
+    const table = `\n| ${b.tableColumn} 1 | ${b.tableColumn} 2 |\n| :--- | ---: |\n| A | 100 |\n`;
+    return html`
+      <app-toolbar class="editor-toolbar" size="sm">
+        <app-toolbar-button
+          aria-label="${tips.h2}"
+          @click="${() => this.applyToolbarSnippet('\n## ', '\n', b.h2)}"
+        >${b.h2}</app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.h3}"
+          @click="${() => this.applyToolbarSnippet('\n### ', '\n', b.h3)}"
+        >${b.h3}</app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.h4}"
+          @click="${() => this.applyToolbarSnippet('\n#### ', '\n', b.h4)}"
+        >${b.h4}</app-toolbar-button>
+        <app-toolbar-separator></app-toolbar-separator>
+        <app-toolbar-button
+          aria-label="${tips.bold}"
+          @click="${() => this.applyToolbarSnippet('**', '**', b.bold)}"
+        >${b.bold}</app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.italic}"
+          @click="${() => this.applyToolbarSnippet('*', '*', b.italic)}"
+        ><em>${b.italic}</em></app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.code}"
+          @click="${() => this.applyToolbarSnippet('`', '`', 'code')}"
         >
-          <span class="chevron">${expanded ? iconChevronDown(13) : iconChevronRight(13)}</span>
-          <span class="toc-label">${ch.label}</span>
-        </button>
-        ${expanded
-          ? html`<div class="toc-sections">
-              ${ch.sections.map(
-                (sec) => html`
-                  <button
-                    type="button"
-                    class="toc-section ${this.activeSectionKey === this.secKey(sec) ? 'is-active' : ''}"
-                    @click="${() => this.openDoc(ch, sec)}"
-                  >
-                    ${sec.label}
-                  </button>
-                `
-              )}
-            </div>`
-          : ''}
-      </div>
+          <span slot="start">${iconCode(13)}</span>
+          <span>${b.code}</span>
+        </app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.codeBlock}"
+          @click="${() => this.applyToolbarSnippet('\n```\n', '\n```\n', 'code')}"
+        >
+          <span>${b.codeBlock}</span>
+        </app-toolbar-button>
+        <app-toolbar-separator></app-toolbar-separator>
+        <app-toolbar-button
+          aria-label="${tips.formula}"
+          @click="${() => this.applyToolbarSnippet('$', '$', 'x^2')}"
+        >${b.formula}</app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.formulaBlock}"
+          @click="${() => this.applyToolbarSnippet('\n$$\n', '\n$$\n', 'a^2 + b^2 = c^2')}"
+        >${b.formulaBlock}</app-toolbar-button>
+        <app-toolbar-separator></app-toolbar-separator>
+        <app-toolbar-button
+          aria-label="${tips.quote}"
+          @click="${() => this.applyToolbarSnippet('\n> ', '\n', b.quote)}"
+        >
+          <span>${b.quote}</span>
+        </app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.list}"
+          @click="${() => this.applyToolbarSnippet('\n- ', '\n', b.list)}"
+        >
+          <span slot="start">${iconList(13)}</span>
+          <span>${b.list}</span>
+        </app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.checklist}"
+          @click="${() => this.applyToolbarSnippet('\n- [ ] ', '\n', b.checklist)}"
+        >
+          <span>${b.checklist}</span>
+        </app-toolbar-button>
+        <app-toolbar-separator></app-toolbar-separator>
+        <app-toolbar-button
+          aria-label="${tips.link}"
+          @click="${() => this.applyToolbarSnippet('[', '](https://example.com)', b.link)}"
+        >
+          <span slot="start">${iconLink(13)}</span>
+        </app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.table}"
+          @click="${() => this.applyToolbarSnippet(table, '', '')}"
+        >
+          <span slot="start">${iconColumns(13)}</span>
+          <span>${b.table}</span>
+        </app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.hr}"
+          @click="${() => this.applyToolbarSnippet('\n---\n', '', '')}"
+        >
+          <span>${b.hr}</span>
+        </app-toolbar-button>
+        <app-toolbar-separator></app-toolbar-separator>
+        <app-toolbar-button
+          aria-label="${tips.search}"
+          @click="${() => this.openEditorFind()}"
+        >
+          <span slot="start">${iconSearch(13)}</span>
+        </app-toolbar-button>
+        <app-toolbar-separator></app-toolbar-separator>
+        <!-- editor view settings: checkable menu items toggle the code editor hooks -->
+        <app-toolbar-button
+          aria-label="${tips.settings}"
+          @select="${(e: CustomEvent<MenuItemSelectDetail>) => this.handleEditorSettings(e)}"
+        >
+          <span slot="start">${iconSettings(13)}</span>
+          <span>${b.settings}</span>
+          <app-menu-item
+            value="line-numbers"
+            checkable
+            .checked="${this.mdLineNumbers === 'on'}"
+            label="${b.lineNumbers}"
+          ></app-menu-item>
+          <app-menu-item
+            value="word-wrap"
+            checkable
+            .checked="${this.mdWordWrap === 'on'}"
+            label="${b.wordWrap}"
+          ></app-menu-item>
+        </app-toolbar-button>
+      </app-toolbar>
     `;
   }
 
@@ -710,18 +847,19 @@ export class AppViewer extends LitElement {
     const t = getTranslation(this.currentLang);
     const dark = store.isDarkFamily();
     return html`
+      ${this.renderMarkdownToolbar(t.viewer)}
       <app-code-editor
         .value="${this.editorValue}"
         language="markdown"
         theme="${dark ? 'dark' : 'light'}"
-        line-numbers="off"
-        word-wrap="on"
+        line-numbers="${this.mdLineNumbers}"
+        word-wrap="${this.mdWordWrap}"
         folding="off"
         font-size="${Math.round(14 * (this.readerScale / 100))}"
         title="${t.viewer.findInText}"
         @change="${(e: CustomEvent<{ value: string }>) => {
           this.editorValue = e.detail.value;
-          this.dirty = true;
+          this.dirty = e.detail.value !== this.savedContent;
           this.schedulePreview();
         }}"
       ></app-code-editor>

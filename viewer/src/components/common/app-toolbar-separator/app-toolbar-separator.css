@@ -1,0 +1,35 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+}
+
+.sep {
+  /* the line is never thinner than one pixel: flex-shrink is off and min-width
+     pins the thickness, so a tight row can only wrap, never squeeze the rule */
+  width: 1px;
+  min-width: 1px;
+  flex-shrink: 0;
+  /* the separator matches the control scale of its size attribute (default md);
+     --tb-sep-inset and --tb-sep-margin let a consumer tune the line length and
+     breathing room, defaults keep every row canonical. The strong border token
+     keeps the rule visible on the toolbar's subtle background. */
+  height: calc(var(--control-height-md, 38px) - var(--tb-sep-inset, 10px));
+  margin-inline: var(--tb-sep-margin, 0);
+  background: var(--border-strong, #334155);
+}
+
+:host([size="xs"]) .sep {
+  height: calc(var(--control-height-xs, 24px) - var(--tb-sep-inset, 10px));
+}
+
+:host([size="sm"]) .sep {
+  height: calc(28px - var(--tb-sep-inset, 10px));
+}
+
+:host([size="lg"]) .sep {
+  height: calc(var(--control-height-lg, 44px) - var(--tb-sep-inset, 10px));
+}
+
+:host([hidden]) {
+  display: none;
+}

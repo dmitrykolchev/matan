@@ -18,7 +18,6 @@ export interface TranslationType {
     contentsDoc: string;
     viewMode: string;
     editMode: string;
-    splitMode: string;
     save: string;
     saved: string;
     unsaved: string;
@@ -48,6 +47,48 @@ export interface TranslationType {
     rootNotSet: string;
     chooseRoot: string;
     rootSet: string;
+    // markdown editor toolbar (canonical BusinessUI blog editor set) and its tooltips
+    editorToolbar: {
+      h2: string;
+      h3: string;
+      h4: string;
+      bold: string;
+      italic: string;
+      code: string;
+      codeBlock: string;
+      formula: string;
+      formulaBlock: string;
+      quote: string;
+      list: string;
+      checklist: string;
+      link: string;
+      table: string;
+      hr: string;
+      search: string;
+      settings: string;
+      lineNumbers: string;
+      wordWrap: string;
+      tableColumn: string;
+      tips: {
+        h2: string;
+        h3: string;
+        h4: string;
+        bold: string;
+        italic: string;
+        code: string;
+        codeBlock: string;
+        formula: string;
+        formulaBlock: string;
+        quote: string;
+        list: string;
+        checklist: string;
+        link: string;
+        table: string;
+        hr: string;
+        search: string;
+        settings: string;
+      };
+    };
   };
   settings: {
     title: string;

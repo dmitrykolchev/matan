@@ -1,6 +1,8 @@
 // TOC model built from book/contents.md: parts («Часть …»), chapters («### Глава N»),
-// appendices («## Приложение X») and the subject index. Sidebar entries map to
-// book files under book/; section entries carry the heading number to scroll to.
+// appendices («## Приложение X») and the subject index. The sidebar lists part
+// labels and chapter links (chapter files under book/); the parsed section
+// entries (heading number '1.0', 'A.1' or a special heading) are the model of the
+// chapter structure, which the reader shows in its document outline rail.
 
 export interface TocSection {
   /** '1.0', 'A.1' — heading number to match in the file; null for special items */

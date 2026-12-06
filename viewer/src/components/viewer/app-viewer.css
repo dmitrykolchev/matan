@@ -152,12 +152,17 @@
   scrollbar-gutter: stable;
 }
 
+/* TOC rows are real links: every row is an anchor to the book file it opens.
+   Part labels stay plain text, so the list shows exactly the level of the links
+   (headings below chapter level live in the document outline rail) */
 .toc-contents,
-.toc-chapter-row,
-.toc-section {
+.toc-chapter {
+  display: flex;
+  align-items: center;
   font-family: inherit;
   width: 100%;
   text-align: left;
+  text-decoration: none;
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-sm, 6px);
@@ -176,14 +181,13 @@
 }
 
 .toc-contents:hover,
-.toc-chapter-row:hover,
-.toc-section:hover {
+.toc-chapter:hover {
   background: var(--bg-hover, #223049);
   color: var(--text-primary, #f8fafc);
 }
 
 .toc-contents.is-active,
-.toc-chapter.is-active > .toc-chapter-row {
+.toc-chapter.is-active {
   background: var(--accent-soft, rgba(99, 102, 241, 0.16));
   color: var(--text-primary, #f8fafc);
 }
@@ -197,42 +201,15 @@
   margin: 0.85rem 0.75rem 0.3rem;
 }
 
-.toc-chapter-row {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
+.toc-chapter {
   font-size: 0.85rem;
   padding: 0.45rem 0.75rem;
   font-weight: 600;
-}
-
-.chevron {
-  display: inline-flex;
-  color: var(--text-muted, #94a3b8);
-  flex-shrink: 0;
+  line-height: 1.45;
 }
 
 .toc-label {
   min-width: 0;
-}
-
-.toc-sections {
-  margin: 0.1rem 0 0.3rem 0.8rem;
-  padding-left: 0.5rem;
-  border-left: 1px solid var(--border-subtle, #334155);
-  display: flex;
-  flex-direction: column;
-}
-
-.toc-section {
-  font-size: 0.8rem;
-  padding: 0.32rem 0.6rem;
-  line-height: 1.45;
-}
-
-.toc-section.is-active {
-  background: var(--accent-soft, rgba(99, 102, 241, 0.16));
-  color: var(--accent-primary, #6366f1);
 }
 
 .sidebar-loading {
@@ -309,6 +286,19 @@
 .editor-pane app-code-editor {
   flex: 1;
   --code-editor-height: 100%;
+}
+
+/* the editor toolbar is a canonical app-toolbar row at size sm, with the same
+   consumer hooks as the BusinessUI blog editor: full-width row, mono typography,
+   0.25rem icon gap, separators with a 12px inset and 0.15rem breathing room,
+   row padding 0.45rem 0.6rem */
+.editor-toolbar {
+  --tb-width: 100%;
+  --tb-padding-y: 0.45rem;
+  --tb-btn-gap: 0.25rem;
+  --tb-font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  --tb-sep-inset: 12px;
+  --tb-sep-margin: 0.15rem;
 }
 
 .missing-note {
