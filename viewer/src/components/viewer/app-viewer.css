@@ -1,8 +1,12 @@
 /* Viewer shell. base.css supplies the host scrollbar geometry and the box
-   model; the shell layout (topbar / sidebar / content) overrides its padding. */
+   model; the shell layout (topbar / sidebar / content) overrides its padding.
+   The reserved scrollbar lane (scrollbar-gutter: stable) is dropped in the
+   reader: a scroller with a gutter is scrolled on the main thread, and the
+   first wheel movement after the renderer goes idle has to wake that thread */
 :host {
   padding: 0;
   gap: 0;
+  scrollbar-gutter: auto;
 }
 
 .topbar {
@@ -149,7 +153,6 @@
   background: var(--bg-surface, #111827);
   border-right: 1px solid var(--border-subtle, #334155);
   padding: 0.75rem 0.5rem 1.5rem;
-  scrollbar-gutter: stable;
 }
 
 /* TOC rows are real links: every row is an anchor to the book file it opens.
@@ -267,7 +270,6 @@
   border: 1px solid var(--border-subtle, #334155);
   border-radius: var(--radius-md, 8px);
   padding: 1.5rem 2rem;
-  scrollbar-gutter: stable;
 }
 
 .preview-pane app-markdown {
@@ -340,7 +342,6 @@
   flex-direction: column;
   gap: 0.15rem;
   overflow-y: auto;
-  scrollbar-gutter: stable;
 }
 
 .outline-item {
