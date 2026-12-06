@@ -13,8 +13,9 @@ Windows, WebKit на macOS/Linux) и Rust-ядро с файловым API, ме
 - Node.js 20+ и npm
 - Rust (stable) — устанавливается через rustup:
   `winget install --id Rustlang.Rustup` (Windows), `brew install rustup` (macOS),
-  `curl https://sh.rustup.rs -sSf | sh` (Linux). На Windows нужен также
-  Microsoft Visual Studio Build Tools (MSVC) — Rust-цель `msvc`.
+  `curl https://sh.rustup.rs -sSf | sh` (Linux). После установки перезапустите
+  терминал (`PATH` обновляется через `%USERPROFILE%\.cargo\bin`). На Windows нужен
+  также Microsoft Visual Studio Build Tools (MSVC) — Rust-цель `msvc`.
 - Linux: `libwebkit2gtk-4.1`, `libgtk-3-0`, `libxdo` (`sudo apt install
   libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev`)
 - Доступ к github.com/crates.io при первой установке (качаются crates)
