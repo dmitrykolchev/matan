@@ -5,7 +5,7 @@ use serde::Serialize;
 use serde_json::json;
 use tauri::menu::{EditMenu, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Manager, State};
-use tauri_plugin_dialog::{DialogExt, FilePath};
+use tauri_plugin_dialog::DialogExt;
 
 // the book folder is the app root: book/contents.md is the table of contents
 const CONTENTS_REL: &str = "book/contents.md";
