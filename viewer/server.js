@@ -41,7 +41,7 @@ export function startServer({ distDir, root, port = 0 }) {
       const url = new URL(req.url, 'http://127.0.0.1');
 
       if (url.pathname === '/api/config') {
-        json(res, 200, { root, contents: 'book/contents.md' });
+        json(res, 200, { root, contents: 'book/contents.md', toc: 'book/toc.yaml' });
         return;
       }
 

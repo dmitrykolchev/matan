@@ -7,8 +7,11 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Manager, State, Wry};
 use tauri_plugin_dialog::DialogExt;
 
-// the book folder is the app root: book/contents.md is the table of contents
+// the book folder is the app root. The navigation source is book/toc.yaml
+// (DocFX-style), generated from book/contents.md; contents.md is the fallback
+// and the folder marker that identifies a book folder
 const CONTENTS_REL: &str = "book/contents.md";
+const TOC_REL: &str = "book/toc.yaml";
 
 struct AppState {
     root: RwLock<PathBuf>,
@@ -19,6 +22,7 @@ struct AppState {
 struct Config {
     root: String,
     contents: String,
+    toc: String,
 }
 
 #[derive(Default, Serialize)]
@@ -30,15 +34,19 @@ struct FileResult {
     mtime_ms: Option<u64>,
 }
 
-// a book folder contains book/contents.md. The book files themselves live in
-// the book/ subfolder, so picking that subfolder in the dialog means the same
-// folder as picking its parent: book_base normalizes either into the base root
-// the renderer's paths (book/contents.md, book/chapter_01.md, …) are relative to
+// a book folder carries book/toc.yaml (the navigation source) and
+// book/contents.md. The book files live in the book/ subfolder, so picking that
+// subfolder in the dialog means the same folder as picking its parent: book_base
+// normalizes either into the base root the renderer's paths (book/toc.yaml,
+// book/contents.md, book/chapter_01.md, …) are relative to
 fn book_base(dir: &Path) -> Option<PathBuf> {
+    if dir.join(TOC_REL).is_file() {
+        return Some(dir.to_path_buf());
+    }
     if dir.join("book").join("contents.md").is_file() {
         return Some(dir.to_path_buf());
     }
-    if dir.join("contents.md").is_file() {
+    if dir.join("toc.yaml").is_file() || dir.join("contents.md").is_file() {
         return dir.parent().map(|base| base.to_path_buf());
     }
     None
@@ -148,6 +156,7 @@ fn get_config(state: State<'_, AppState>) -> Config {
     Config {
         root: root.display().to_string(),
         contents: CONTENTS_REL.to_string(),
+        toc: TOC_REL.to_string(),
     }
 }
 

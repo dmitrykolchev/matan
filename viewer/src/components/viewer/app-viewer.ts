@@ -3,7 +3,8 @@ import { customElement, state } from 'lit/decorators.js';
 import { store } from '../../state/store';
 import { getTranslation } from '../../i18n';
 import type { TranslationType } from '../../i18n';
-import { parseContents, plainHeadingText, Toc, TocChapter } from '../../domain/toc';
+import { bookTitle, parseContents, plainHeadingText, Toc, TocChapter } from '../../domain/toc';
+import { tocFromYaml } from '../../domain/toc-yaml';
 import { parseMarkdownBlocks, MarkdownBlock } from '../common/markdown';
 import { chooseBookRoot, fetchConfig, isTauri, onAppShortcut, readFile, writeFile } from '../../domain/api';
 import {
@@ -232,9 +233,18 @@ export class AppViewer extends LitElement {
       const cfg = await fetchConfig();
       this.contentsFile = cfg.contents;
       this.rootPath = cfg.root;
-      const res = await readFile(cfg.contents);
-      this.rootFound = res.ok;
-      this.toc = parseContents(res.content ?? '');
+      // the hierarchy comes from the explicit TOC file when the book folder has
+      // one (book/toc.yaml, DocFX-style: parts → chapters → sections); the
+      // contents.md parser is the fallback for a book without toc.yaml
+      const tocRes = await readFile(cfg.toc);
+      const contentsRes = await readFile(cfg.contents);
+      this.rootFound = tocRes.ok || contentsRes.ok;
+      if (tocRes.ok) {
+        this.toc = tocFromYaml(tocRes.content ?? '');
+        this.toc.title = bookTitle(contentsRes.content ?? '');
+      } else {
+        this.toc = parseContents(contentsRes.content ?? '');
+      }
       const last = localStorage.getItem(LASTFILE_KEY);
       if (last && this.toc) {
         const chapter = this.toc.parts.flatMap((p) => p.chapters).find((c) => c.file === last);

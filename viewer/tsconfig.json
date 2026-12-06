@@ -19,5 +19,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["dist", "node_modules", "electron", "src-tauri", "vite.config.ts"]
+  "exclude": ["dist", "node_modules", "electron", "src-tauri", "vite.config.ts", "scripts"]
 }

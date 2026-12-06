@@ -8,6 +8,7 @@ import { invoke } from '@tauri-apps/api/core';
 export interface BookConfig {
   root: string;
   contents: string;
+  toc: string;
 }
 
 export interface FileResult {

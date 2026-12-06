@@ -1,8 +1,11 @@
-// TOC model built from book/contents.md: parts («Часть …»), chapters («### Глава N»),
-// appendices («## Приложение X») and the subject index. The sidebar lists part
-// labels and chapter links (chapter files under book/); the parsed section
-// entries (heading number '1.0', 'A.1' or a special heading) are the model of the
-// chapter structure, which the reader shows in its document outline rail.
+// TOC model of the book. The explicit source is book/toc.yaml (DocFX-style:
+// parts → chapters with href to the book file → section headings below chapter
+// level), parsed in toc-yaml.ts; parseContents is the fallback for a book
+// folder without toc.yaml, building the same model from book/contents.md:
+// parts («Часть …»), chapters («### Глава N»), appendices («## Приложение X»)
+// and the subject index. The sidebar lists part labels and chapter links; the
+// section entries are the hierarchy of chapter structure, which the reader
+// shows in its document outline rail.
 
 export interface TocSection {
   /** '1.0', 'A.1' — heading number to match in the file; null for special items */
@@ -42,8 +45,10 @@ const SECTION_ITEM = /^-\s+(\d+\.\d+|[А-Яа-яA-Za-z]\.\d+)\.\s*(.+)$/;
 // special list item: '- **Примеры задач с подробными решениями**'
 const SPECIAL_ITEM = /^-\s+\*\*(.+?)\*\*\s*$/;
 
-// appendix letters are filenames in Latin: А→A, Б→B, В→C
+// appendix letters are filenames in Latin: А→A, Б→B, В→C (the Cyrillic letters
+// have no uppercase-to-Latin mapping, so every letter is mapped explicitly)
 function appendixLetter(letter: string): string {
+  if (letter === 'А') return 'A';
   if (letter === 'Б') return 'B';
   if (letter === 'В') return 'C';
   return letter.toUpperCase();
@@ -145,6 +150,12 @@ export function parseContents(text: string): Toc {
   }
 
   return toc;
+}
+
+/** book title: the first h1 of contents.md, shown in the topbar */
+export function bookTitle(contents: string): string {
+  const match = contents.match(/^#\s+(.+)$/m);
+  return match ? match[1].trim() : '';
 }
 
 /** heading text normalized for matching: markdown markup stripped */
