@@ -125,7 +125,17 @@ export class AppViewer extends LitElement {
     else if (name === 'contents') this.openContents();
     else if (name === 'settings') this.settingsOpen = true;
     else if (name === 'choose-root') void this.chooseRoot();
+    else if (name === 'undo') this.editorCommand('undo');
+    else if (name === 'redo') this.editorCommand('redo');
   };
+
+  // the native Правка menu routes undo/redo to the Monaco instance
+  private editorCommand(command: 'undo' | 'redo') {
+    const editor = this.shadowRoot?.querySelector('app-code-editor') as AppCodeEditor | null;
+    const monaco = editor?.getEditor();
+    if (!monaco) return;
+    monaco.getAction(command)?.run();
+  }
 
   // the root was repointed by the folder picker: rebuild the TOC, reopen contents
   private async reloadRoot() {

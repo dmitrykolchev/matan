@@ -10,11 +10,20 @@ jobs:
     # the token needs write permission (tauri-action creates the release)
     permissions:
       contents: write
+    # a failed platform must not cancel the other builds
+    fail-fast: false
     strategy:
-      # a failed platform must not cancel the other two builds
-      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            args: ''
+          # macos-latest is an arm64 runner: build both mac flavors explicitly
+          - os: macos-latest
+            args: '--target aarch64-apple-darwin'
+          - os: macos-latest
+            args: '--target x86_64-apple-darwin'
+          - os: windows-latest
+            args: ''
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -23,24 +32,31 @@ jobs:
         with:
           node-version: 22
 
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.args == '--target aarch64-apple-darwin' && 'aarch64-apple-darwin' || matrix.args == '--target x86_64-apple-darwin' && 'x86_64-apple-darwin' || '' }}
+
       # the webview/gtk system libraries that tauri links against on Linux
       - name: Install Linux system dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev patchelf
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
 
       - name: Install frontend dependencies
         run: npm ci
         working-directory: viewer
 
-      # tauri-action runs the renderer build (beforeBuildCommand), compiles the
-      # Rust shell and publishes the bundles (nsis/portable, dmg/zip,
-      # AppImage/deb) to the GitHub release created from the tag
-      - uses: tauri-apps/tauri-action@v0
+      # builds the renderer (beforeBuildCommand), compiles the Rust shell and
+      # publishes the bundles (nsis/portable, dmg, AppImage/deb) to the release
+      - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: viewer
-          release: true
+          tagName: ${{ github.ref_name }}
           releaseName: 'Matan Viewer ${{ github.ref_name }}'
+          releaseBody: 'Просмотр и редактор учебника: Windows, macOS и Linux. Билды не подписаны и не нотифицированы.'
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}

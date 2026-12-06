@@ -3,8 +3,8 @@ use std::sync::RwLock;
 
 use serde::Serialize;
 use serde_json::json;
-use tauri::menu::{EditMenu, Menu, MenuItem, PredefinedMenuItem, Submenu};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::{AppHandle, Emitter, Manager, State, Wry};
 use tauri_plugin_dialog::DialogExt;
 
 // the book folder is the app root: book/contents.md is the table of contents
@@ -177,7 +177,7 @@ fn write_file(state: State<'_, AppState>, path: String, content: String) -> File
 
 // folder picker; async so the blocking dialog does not run on the main thread
 #[tauri::command]
-async fn choose_root(app: AppHandle, state: State<'_, AppState>) -> Option<String> {
+async fn choose_root(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
     let current = state.root.read().unwrap().clone();
     let picked = app
         .dialog()
@@ -186,16 +186,15 @@ async fn choose_root(app: AppHandle, state: State<'_, AppState>) -> Option<Strin
         .set_title("Папка книги")
         .blocking_pick_folder();
     let root = match picked {
-        Some(path) => path.into_path().ok(),
-        None => None,
+        Some(path) => path.into_path().map_err(|e| e.to_string())?,
+        None => return Ok(None),
     };
-    let root = root?;
     *state.root.write().unwrap() = root.clone();
     persist_root(&app, &root);
-    Some(root.display().to_string())
+    Ok(Some(root.display().to_string()))
 }
 
-fn menu_items(app: &AppHandle, ids: &[(&str, &str, Option<&str>)]) -> tauri::Result<Vec<MenuItem>> {
+fn menu_items(app: &AppHandle, ids: &[(&str, &str, Option<&str>)]) -> tauri::Result<Vec<MenuItem<Wry>>> {
     let mut items = Vec::new();
     for (id, label, accelerator) in ids {
         items.push(MenuItem::with_id(
@@ -209,7 +208,7 @@ fn menu_items(app: &AppHandle, ids: &[(&str, &str, Option<&str>)]) -> tauri::Res
     Ok(items)
 }
 
-fn build_menu(app: &AppHandle) -> tauri::Result<Menu> {
+fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let file = Submenu::with_items(
         app,
         "Файл",
@@ -220,10 +219,23 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu> {
             &PredefinedMenuItem::separator(app)?,
             &menu_items(app, &[("choose-root", "Папка книги…", None)])?[0],
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::quit(app)?,
+            &PredefinedMenuItem::quit(app, Some("Выход"))?,
         ],
     )?;
-    let edit = EditMenu::default(app)?;
+    let edit = Submenu::with_items(
+        app,
+        "Правка",
+        true,
+        &[
+            &menu_items(app, &[("undo", "Отменить", Some("CmdOrCtrl+Z"))])?[0],
+            &menu_items(app, &[("redo", "Повторить", Some("CmdOrCtrl+Shift+Z"))])?[0],
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::cut(app, Some("Вырезать"))?,
+            &PredefinedMenuItem::copy(app, Some("Копировать"))?,
+            &PredefinedMenuItem::paste(app, Some("Вставить"))?,
+            &PredefinedMenuItem::select_all(app, Some("Выделить всё"))?,
+        ],
+    )?;
     let view = Submenu::with_items(
         app,
         "Вид",
