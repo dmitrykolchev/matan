@@ -45,6 +45,7 @@ export interface TranslationType {
     openError: string;
     outlineTitle: string;
     rootPrompt: string;
+    rootNotSet: string;
     chooseRoot: string;
     rootSet: string;
   };

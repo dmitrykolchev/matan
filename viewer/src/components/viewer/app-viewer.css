@@ -98,17 +98,20 @@
   gap: 0.35rem;
 }
 
-.mode-btn,
-.save-btn,
-.settings-btn {
+/* the mode switch is a segmented icon control: the selected mode needs an active
+   state, which app-button does not express, so it stays a plain button pair.
+   The other topbar actions (save, book folder, settings) are canonical app-button
+   controls and bring their own geometry */
+.mode-btn {
   font-family: inherit;
-  font-size: var(--control-font-sm, 0.8125rem);
   color: var(--text-secondary, #cbd5e1);
   background: var(--bg-subtle, #1a2438);
   border: 1px solid var(--border-subtle, #334155);
   border-radius: var(--radius-sm, 6px);
-  padding: 0.4rem 0.7rem;
+  padding: 0.4rem;
+  width: var(--control-height-sm, 30px);
   height: var(--control-height-sm, 30px);
+  justify-content: center;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -117,9 +120,7 @@
               border-color var(--transition-fast, 150ms ease);
 }
 
-.mode-btn:hover,
-.save-btn:hover,
-.settings-btn:hover {
+.mode-btn:hover {
   background: var(--bg-hover, #223049);
   color: var(--text-primary, #f8fafc);
 }
@@ -128,29 +129,6 @@
   background: var(--accent-soft, rgba(99, 102, 241, 0.16));
   border-color: var(--accent-primary, #6366f1);
   color: var(--text-primary, #f8fafc);
-}
-
-.save-btn {
-  background: var(--accent-primary, #6366f1);
-  border-color: var(--accent-hover, #818cf8);
-  color: var(--text-on-accent, #ffffff);
-  font-weight: 600;
-}
-
-.save-btn:hover {
-  background: var(--accent-hover, #818cf8);
-  color: var(--text-on-accent, #ffffff);
-}
-
-.save-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.settings-btn {
-  padding: 0.4rem;
-  width: var(--control-height-sm, 30px);
-  justify-content: center;
 }
 
 /* reader zoom toolbar sits in the topbar action row, canonical sm toolbar size */

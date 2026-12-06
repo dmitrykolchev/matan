@@ -30,8 +30,18 @@ struct FileResult {
     mtime_ms: Option<u64>,
 }
 
-fn has_contents(dir: &Path) -> bool {
-    dir.join("book").join("contents.md").is_file()
+// a book folder contains book/contents.md. The book files themselves live in
+// the book/ subfolder, so picking that subfolder in the dialog means the same
+// folder as picking its parent: book_base normalizes either into the base root
+// the renderer's paths (book/contents.md, book/chapter_01.md, …) are relative to
+fn book_base(dir: &Path) -> Option<PathBuf> {
+    if dir.join("book").join("contents.md").is_file() {
+        return Some(dir.to_path_buf());
+    }
+    if dir.join("contents.md").is_file() {
+        return dir.parent().map(|base| base.to_path_buf());
+    }
+    None
 }
 
 fn settings_file(app: &AppHandle) -> Option<PathBuf> {
@@ -59,7 +69,9 @@ fn persist_root(app: &AppHandle, root: &Path) {
 // MATAN_ROOT wins, then the folder the user picked in the dialog, then the
 // folders around the installed app; the first candidate that has
 // book/contents.md is used, so a portable app placed inside the book folder
-// works out of the box
+// works out of the box. When no candidate is a book, the root stays empty:
+// the sidebar then shows the folder-picker prompt instead of a "file not
+// found" error for a folder that is not the book
 fn resolve_root(app: &AppHandle) -> PathBuf {
     let mut candidates: Vec<PathBuf> = Vec::new();
     if let Ok(value) = std::env::var("MATAN_ROOT") {
@@ -88,8 +100,12 @@ fn resolve_root(app: &AppHandle) -> PathBuf {
             candidates.push(dir.to_path_buf());
         }
     }
-    let fallback = candidates.first().cloned().unwrap_or_default();
-    candidates.into_iter().find(|p| has_contents(p)).unwrap_or(fallback)
+    // the first candidate that is a book folder, normalized to its base root
+    candidates
+        .into_iter()
+        .filter_map(|p| book_base(&p))
+        .next()
+        .unwrap_or_default()
 }
 
 // relative book paths must stay inside the root: no absolute paths, no
@@ -182,13 +198,20 @@ async fn choose_root(app: AppHandle, state: State<'_, AppState>) -> Result<Optio
     let picked = app
         .dialog()
         .file()
-        .set_directory(&current)
+        .set_directory(if current.as_os_str().is_empty() {
+            std::env::current_dir().unwrap_or_default()
+        } else {
+            current.clone()
+        })
         .set_title("Папка книги")
         .blocking_pick_folder();
-    let root = match picked {
+    let chosen = match picked {
         Some(path) => path.into_path().map_err(|e| e.to_string())?,
         None => return Ok(None),
     };
+    // picking the book/ subfolder is the same book: normalize to the base root
+    // so the renderer's book/… paths resolve, and remember it for the next start
+    let root = book_base(&chosen).unwrap_or_else(|| chosen.clone());
     *state.root.write().unwrap() = root.clone();
     persist_root(&app, &root);
     Ok(Some(root.display().to_string()))
@@ -215,7 +238,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         true,
         &[
             &menu_items(app, &[("save", "Сохранить", Some("CmdOrCtrl+S"))])?[0],
-            &menu_items(app, &[("contents", "Открыть оглавление", Some("CmdOrCtrl+O"))])?[0],
+            &menu_items(app, &[("contents", "Оглавление книги", Some("CmdOrCtrl+O"))])?[0],
             &PredefinedMenuItem::separator(app)?,
             &menu_items(app, &[("choose-root", "Папка книги…", None)])?[0],
             &PredefinedMenuItem::separator(app)?,

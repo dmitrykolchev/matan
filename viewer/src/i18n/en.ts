@@ -41,6 +41,7 @@ export const en: TranslationType = {
     openError: 'Failed to open the file',
     outlineTitle: 'Document outline',
     rootPrompt: 'Contents not found under {root}. Choose the book folder.',
+    rootNotSet: 'The book folder is not set. Choose the book folder.',
     chooseRoot: 'Choose book folder…',
     rootSet: 'Book folder: {root}',
   },

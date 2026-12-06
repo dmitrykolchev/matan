@@ -5,10 +5,11 @@ import { getTranslation } from '../../i18n';
 import { parseContents, plainHeadingText, Toc, TocChapter, TocSection } from '../../domain/toc';
 import { parseMarkdownBlocks, MarkdownBlock } from '../common/markdown';
 import { chooseBookRoot, fetchConfig, isTauri, onAppShortcut, readFile, writeFile } from '../../domain/api';
-import { iconChevronDown, iconChevronRight, iconList, iconSettings, iconZoomIn, iconZoomOut } from '../common/icons';
+import { iconChevronDown, iconChevronRight, iconEdit, iconEye, iconFolder, iconList, iconSave, iconSettings, iconZoomIn, iconZoomOut } from '../common/icons';
 import '../common/app-markdown/app-markdown';
 import '../common/app-code-editor/app-code-editor';
 import type { AppCodeEditor } from '../common/app-code-editor/app-code-editor';
+import '../common/app-button/app-button';
 import '../common/app-toolbar/app-toolbar';
 import '../common/app-toolbar-button/app-toolbar-button';
 import '../common/app-menu/app-menu';
@@ -62,7 +63,9 @@ export class AppViewer extends LitElement {
   @state() private editorValue = '';
   @state() private dirty = false;
   @state() private missing = false;
-  @state() private mode: 'view' | 'edit' | 'split' = 'view';
+  // view and edit are the two topbar icon buttons; the split (side-by-side)
+  // mode is not offered in this viewer
+  @state() private mode: 'view' | 'edit' = 'view';
   @state() private readerScale = 100;
   @state() private settingsOpen = false;
   @state() private confirmOpen = false;
@@ -269,7 +272,13 @@ export class AppViewer extends LitElement {
   }
 
   private openContents() {
-    if (this.doc?.id === 'contents') return;
+    if (this.doc?.id === 'contents') {
+      // contents is already open: opening it again scrolls the reader back to
+      // the top of the book, so the menu item and sidebar button always have a
+      // visible effect
+      this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     if (this.dirty) {
       // contents.md is a book file too: confirm before leaving an unsaved document
       this.openPending = { chapter: null, section: null };
@@ -445,36 +454,36 @@ export class AppViewer extends LitElement {
           : html`<div class="doc-info"><span class="doc-placeholder">${t.viewer.noDocument}</span></div>`}
         <div class="actions">
           <div class="mode-switch">
+            <!-- icon-only mode buttons: tooltips and aria-labels carry the labels -->
             <button
               type="button"
               class="mode-btn ${this.mode === 'view' ? 'is-active' : ''}"
+              aria-label="${t.viewer.viewMode}"
+              title="${t.viewer.viewMode}"
               @click="${() => (this.mode = 'view')}"
             >
-              ${t.viewer.viewMode}
-            </button>
-            <button
-              type="button"
-              class="mode-btn ${this.mode === 'split' ? 'is-active' : ''}"
-              @click="${() => (this.mode = 'split')}"
-            >
-              ${t.viewer.splitMode}
+              ${iconEye(16)}
             </button>
             <button
               type="button"
               class="mode-btn ${this.mode === 'edit' ? 'is-active' : ''}"
+              aria-label="${t.viewer.editMode}"
+              title="${t.viewer.editMode}"
               @click="${() => (this.mode = 'edit')}"
             >
-              ${t.viewer.editMode}
+              ${iconEdit(16)}
             </button>
           </div>
-          <button
-            type="button"
-            class="save-btn"
+          <app-button
+            size="sm"
+            variant="primary"
+            aria-label="${t.viewer.save}"
+            title="${t.viewer.save}"
             ?disabled="${!this.dirty}"
             @click="${() => void this.save()}"
           >
-            ${t.viewer.save}
-          </button>
+            <span slot="start">${iconSave(15)}</span>
+          </app-button>
           <!-- text zoom for the prose only: icon-only step buttons moving the
                scale by 5% plus a menu of the fixed preset factors, as in the
                BusinessUI blog reader -->
@@ -517,15 +526,30 @@ export class AppViewer extends LitElement {
               <span slot="start">${iconZoomIn(15)}</span>
             </app-toolbar-button>
           </app-toolbar>
-          <button
-            type="button"
-            class="settings-btn"
+          <!-- book folder picker, icon-only; the native dialog exists only in the Tauri shell.
+               app-button is the canonical control: a light-DOM icon with no text makes it square -->
+          ${this.canChooseRoot
+            ? html`
+                <app-button
+                  size="sm"
+                  variant="icon"
+                  aria-label="${t.viewer.chooseRoot}"
+                  title="${t.viewer.chooseRoot}"
+                  @click="${() => void this.chooseRoot()}"
+                >
+                  <span slot="start">${iconFolder(15)}</span>
+                </app-button>
+              `
+            : ''}
+          <app-button
+            size="sm"
+            variant="icon"
             aria-label="${t.viewer.settings}"
             title="${t.viewer.settings}"
             @click="${() => (this.settingsOpen = true)}"
           >
-            ${iconSettings(16)}
-          </button>
+            <span slot="start">${iconSettings(15)}</span>
+          </app-button>
         </div>
       </header>
 
@@ -552,7 +576,9 @@ export class AppViewer extends LitElement {
               : html`
                   <div class="sidebar-root-missing">
                     <span class="root-prompt">
-                      ${t.viewer.rootPrompt.replace('{root}', this.rootPath)}
+                      ${this.rootPath
+                        ? t.viewer.rootPrompt.replace('{root}', this.rootPath)
+                        : t.viewer.rootNotSet}
                     </span>
                     ${this.canChooseRoot
                       ? html`
@@ -572,13 +598,7 @@ export class AppViewer extends LitElement {
         <main class="content">
           ${this.mode === 'view'
             ? html`<div class="preview-pane"><app-markdown .content="${this.previewContent}" .scale="${this.readerScale / 100}"></app-markdown></div>`
-            : ''}
-          ${this.mode === 'edit'
-            ? html`<div class="editor-pane">${this.renderEditor()}</div>`
-            : ''}
-          ${this.mode === 'split'
-            ? html`<div class="editor-pane">${this.renderEditor()}</div><div class="preview-pane"><app-markdown .content="${this.previewContent}" .scale="${this.readerScale / 100}"></app-markdown></div>`
-            : ''}
+            : html`<div class="editor-pane">${this.renderEditor()}</div>`}
           ${outline.length > 0
             ? html`
                 <aside class="reader-outline" aria-label="${t.viewer.outlineTitle}">

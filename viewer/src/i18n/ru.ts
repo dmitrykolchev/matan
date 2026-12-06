@@ -41,6 +41,7 @@ export const ru: TranslationType = {
     openError: 'Не удалось открыть файл',
     outlineTitle: 'Структура документа',
     rootPrompt: 'Оглавление не найдено по пути {root}. Укажите папку книги.',
+    rootNotSet: 'Папка книги не настроена. Укажите папку книги.',
     chooseRoot: 'Выбрать папку книги…',
     rootSet: 'Папка книги: {root}',
   },
