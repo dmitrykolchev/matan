@@ -68,11 +68,14 @@ jobs:
         if: matrix.os == 'windows-latest'
         shell: pwsh
         run: |
-          Compress-Archive -Path "viewer/src-tauri/target/release/matan-viewer.exe" `
-            -DestinationPath "Matan.Viewer_${{ github.ref_name }}_windows_x64_portable.zip"
+          # asset names use the bare version, like the installer bundles
+          $ver = "${{ github.ref_name }}".TrimStart('v')
+          $zip = "Matan.Viewer_${ver}_windows_x64_portable.zip"
+          Compress-Archive -Path "viewer/src-tauri/target/release/matan-viewer.exe" -DestinationPath $zip
+          "PORTABLE_ZIP=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Upload the portable Windows build
         if: matrix.os == 'windows-latest'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload ${{ github.ref_name }} Matan.Viewer_${{ github.ref_name }}_windows_x64_portable.zip --clobber
+        run: gh release upload ${{ github.ref_name }} ${{ env.PORTABLE_ZIP }} --clobber
