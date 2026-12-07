@@ -21,7 +21,8 @@ $|a_n - a| < \varepsilon$. Говорят: $a_n \to a$.
 *Доказательство.* Пусть $a_n \to a$ и $a_n \to b$. Для
 $\varepsilon = \frac{|a - b|}{2} > 0$ номера $N_1$ и $N_2$
 из определения дают при $n \ge \max(N_1, N_2)$:
-$|a_n - a| < \varepsilon$ и $|a_n - b| < \varepsilon$. Треугольник:
+$|a_n - a| < \varepsilon$ и $|a_n - b| < \varepsilon$. По неравенству
+треугольника:
 $|a - b| \le |a - a_n| + |a_n - b| < 2\varepsilon = |a - b|$ —
 противоречие. Значит $a = b$. ∎
 
