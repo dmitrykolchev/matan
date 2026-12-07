@@ -51,6 +51,12 @@ export interface TranslationType {
     bookOpened: string;
     bookSwitchFailed: string;
     closeBook: string;
+    openFile: string;
+    openFiles: string;
+    noOpenFiles: string;
+    removeFile: string;
+    filePath: string;
+    pathPlaceholder: string;
     // markdown editor toolbar (canonical BusinessUI blog editor set) and its tooltips
     editorToolbar: {
       h2: string;
@@ -143,10 +149,14 @@ export interface TranslationType {
     folderPlaceholder: string;
     chooseFolder: string;
     folderNotSet: string;
-    import: string;
-    importTitle: string;
-    repoUrl: string;
-    repoPlaceholder: string;
+    open: string;
+    openHint: string;
+    openTitle: string;
+    source: string;
+    sourcePlaceholder: string;
+    chooseBookFolder: string;
+    openFromFolder: string;
+    pathHint: string;
     repoFolder: string;
     repoFolderPlaceholder: string;
     branch: string;

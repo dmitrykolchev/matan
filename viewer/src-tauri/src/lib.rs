@@ -7,14 +7,16 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Manager, State, Wry};
 use tauri_plugin_dialog::DialogExt;
 
-// the book folder is the app root. The navigation source is book/toc.yaml
-// (DocFX-style), generated from book/contents.md; contents.md is the fallback
-// and the folder marker that identifies a book folder
-const CONTENTS_REL: &str = "book/contents.md";
-const TOC_REL: &str = "book/toc.yaml";
+// the book folder is the app root. The navigation source is toc.yaml
+// (DocFX-style), generated from contents.md; contents.md is the fallback and the
+// marker that identifies a book folder. The chapters, the cover and the pictures
+// of the book live in the same folder, so the file API reads them as top-level
+// paths (toc.yaml, contents.md, chapter_01.md, images/pic.png, cover.jpg)
+const CONTENTS_REL: &str = "contents.md";
+const TOC_REL: &str = "toc.yaml";
 
 // the books library: one folder that holds the books (each book is a subfolder
-// with the book/ marker) and receives the books downloaded from GitHub
+// with the book marker) and receives the books downloaded from GitHub
 const BOOK_ROOT_KEY: &str = "bookRoot";
 const BOOKS_DIR_KEY: &str = "booksDir";
 
@@ -37,7 +39,7 @@ struct BookEntry {
     name: String,
     root: String,
     current: bool,
-    // the cover image the book folder carries (cover.jpg in the book/ folder),
+    // the cover image the book folder carries (cover.jpg in the book folder),
     // as the path the file API reads; empty when the book has no cover
     cover: String,
 }
@@ -79,22 +81,16 @@ struct FileResult {
     mtime_ms: Option<u64>,
 }
 
-// a book folder carries book/toc.yaml (the navigation source) and
-// book/contents.md. The book files live in the book/ subfolder, so picking that
-// subfolder in the dialog means the same folder as picking its parent: book_base
-// normalizes either into the base root the renderer's paths (book/toc.yaml,
-// book/contents.md, book/chapter_01.md, …) are relative to
+// a book folder carries toc.yaml (the navigation source) and contents.md, and the
+// chapters, the cover and the pictures next to them. book_base normalizes the
+// folders a user can pick, or that stand around the installed app, into the book
+// root the renderer's paths (toc.yaml, contents.md, chapter_01.md, images/…) are
+// relative to: the book folder itself, a `book` subfolder of a repo, and the repo
+// layout with the textbook in examples/analysis
 fn book_base(dir: &Path) -> Option<PathBuf> {
-    if dir.join(TOC_REL).is_file() {
-        return Some(dir.to_path_buf());
-    }
-    if dir.join("book").join("contents.md").is_file() {
-        return Some(dir.to_path_buf());
-    }
-    if dir.join("toc.yaml").is_file() || dir.join("contents.md").is_file() {
-        return dir.parent().map(|base| base.to_path_buf());
-    }
-    None
+    [dir.to_path_buf(), dir.join("book"), dir.join("examples").join("analysis")]
+        .into_iter()
+        .find(|candidate| candidate.join(TOC_REL).is_file() || candidate.join(CONTENTS_REL).is_file())
 }
 
 fn settings_file(app: &AppHandle) -> Option<PathBuf> {
@@ -132,12 +128,7 @@ fn persist_dir(app: &AppHandle, key: &str, dir: &Path) {
     }
 }
 
-// a book folder is a folder with the book/ marker (toc.yaml or contents.md)
-fn is_book(dir: &Path) -> bool {
-    dir.join(TOC_REL).is_file() || dir.join(CONTENTS_REL).is_file()
-}
-
-// the cover image of a book: the file named cover.* in the book/ folder, as the
+// the cover image of a book: the file named cover.* in the book folder, as the
 // path the file API reads (cover.jpg is the canonical name, the other formats
 // are accepted because a downloaded book can ship any of them)
 const COVER_NAMES: [&str; 4] = ["cover.jpg", "cover.jpeg", "cover.png", "cover.webp"];
@@ -145,9 +136,8 @@ const COVER_NAMES: [&str; 4] = ["cover.jpg", "cover.jpeg", "cover.png", "cover.w
 fn cover_rel(dir: &Path) -> String {
     COVER_NAMES
         .iter()
-        .map(|name| format!("book/{name}"))
-        .find(|rel| dir.join(rel).is_file())
-        .map(String::from)
+        .find(|name| dir.join(name).is_file())
+        .map(|name| (*name).to_string())
         .unwrap_or_default()
 }
 
@@ -218,11 +208,11 @@ fn remember_root(app: &AppHandle, root: &Path) {
 
 
 // MATAN_ROOT wins, then the folder the user picked in the dialog, then the
-// folders around the installed app; the first candidate that has
-// book/contents.md is used, so a portable app placed inside the book folder
-// works out of the box. When no candidate is a book, the root stays empty:
-// the sidebar then shows the folder-picker prompt instead of a "file not
-// found" error for a folder that is not the book
+// folders around the installed app; the first candidate that resolves to a book
+// (book_base) is used, so a portable app placed inside the book folder works out
+// of the box. When no candidate is a book, the root stays empty: the sidebar then
+// shows the folder-picker prompt instead of a "file not found" error for a folder
+// that is not the book
 fn resolve_root(app: &AppHandle) -> PathBuf {
     let mut candidates: Vec<PathBuf> = Vec::new();
     if let Ok(value) = std::env::var("MATAN_ROOT") {
@@ -305,13 +295,11 @@ fn get_config(app: AppHandle, state: State<'_, AppState>) -> Config {
     }
 }
 
-fn read_text_at(root: &Path, path: &str) -> FileResult {
-    let Some(target) = safe_join(root, path) else {
-        return FileResult::default();
-    };
-    match std::fs::read_to_string(&target) {
+// the text of one file with its size and modification time
+fn read_text(target: &Path) -> FileResult {
+    match std::fs::read_to_string(target) {
         Ok(content) => {
-            let meta = std::fs::metadata(&target).ok();
+            let meta = std::fs::metadata(target).ok();
             FileResult {
                 ok: true,
                 content: Some(content),
@@ -321,6 +309,13 @@ fn read_text_at(root: &Path, path: &str) -> FileResult {
         }
         Err(_) => FileResult::default(),
     }
+}
+
+fn read_text_at(root: &Path, path: &str) -> FileResult {
+    let Some(target) = safe_join(root, path) else {
+        return FileResult::default();
+    };
+    read_text(&target)
 }
 
 fn read_bytes_at(root: &Path, path: &str) -> BinaryResult {
@@ -348,19 +343,17 @@ fn read_file(state: State<'_, AppState>, path: String) -> FileResult {
 // way — the start screen reads the title and the chapter count of every book too
 #[tauri::command]
 fn read_book_file(root: String, path: String) -> FileResult {
-    let base = PathBuf::from(&root);
-    if !is_book(&base) {
+    let Some(base) = book_base(&PathBuf::from(&root)) else {
         return FileResult::default();
-    }
+    };
     read_text_at(&base, &path)
 }
 
 #[tauri::command]
 fn read_book_binary(root: String, path: String) -> BinaryResult {
-    let base = PathBuf::from(&root);
-    if !is_book(&base) {
+    let Some(base) = book_base(&PathBuf::from(&root)) else {
         return BinaryResult::default();
-    }
+    };
     read_bytes_at(&base, &path)
 }
 
@@ -384,6 +377,140 @@ fn write_file(state: State<'_, AppState>, path: String, content: String) -> File
     }
 }
 
+// the text formats the app can write (the reader edits markdown)
+const EDIT_EXT: [&str; 3] = ["md", "markdown", "txt"];
+
+// a file the reader picked with the system dialog lives outside the book root, so
+// it is read and written by its absolute path; writing is limited to the text
+// formats the app edits, so a pick cannot overwrite a binary file
+#[tauri::command]
+fn read_any(path: String) -> FileResult {
+    read_text(&PathBuf::from(&path))
+}
+
+#[tauri::command]
+fn write_any(path: String, content: String) -> FileResult {
+    let extension = PathBuf::from(&path)
+        .extension()
+        .map(|ext| ext.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    if !EDIT_EXT.contains(&extension.as_str()) {
+        return FileResult::default();
+    }
+    let target = PathBuf::from(&path);
+    match std::fs::write(&target, content) {
+        Ok(_) => {
+            let meta = std::fs::metadata(&target).ok();
+            FileResult {
+                ok: true,
+                content: None,
+                size: meta.as_ref().map(|m| m.len()),
+                mtime_ms: meta.as_ref().and_then(|m| meta_mtime_ms(m)),
+            }
+        }
+        Err(_) => FileResult::default(),
+    }
+}
+
+// the list of files the reader has opened: absolute paths, the freshest first,
+// kept by the shell side (settings.json of the app, dev-settings.json of the dev
+// server) so the behaviour is the same in Tauri and in the browser
+const OPEN_FILES_KEY: &str = "openFiles";
+const OPEN_FILES_MAX: usize = 20;
+
+fn open_paths(app: &AppHandle) -> Vec<String> {
+    settings_value(app)
+        .get(OPEN_FILES_KEY)
+        .and_then(|value| value.as_array())
+        .map(|array| array.iter().filter_map(|item| item.as_str().map(String::from)).collect())
+        .unwrap_or_default()
+}
+
+fn set_open_paths(app: &AppHandle, list: Vec<String>) {
+    if let Some(file) = settings_file(app) {
+        if let Some(parent) = file.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let mut value = settings_value(app);
+        if value.is_object() {
+            value[OPEN_FILES_KEY] = json!(list);
+            if let Ok(text) = serde_json::to_string(&value) {
+                let _ = std::fs::write(file, text);
+            }
+        }
+    }
+}
+
+fn open_files_list(app: &AppHandle) -> Vec<OpenFile> {
+    open_paths(app)
+        .into_iter()
+        .map(|path| {
+            let file = PathBuf::from(&path);
+            OpenFile {
+                name: folder_name(&file),
+                missing: !file.is_file(),
+                path,
+            }
+        })
+        .collect()
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OpenFile {
+    path: String,
+    name: String,
+    // the file is not on disk any more: the list row says so and cannot open it
+    missing: bool,
+}
+
+#[tauri::command]
+fn list_open_files(app: AppHandle) -> Vec<OpenFile> {
+    open_files_list(&app)
+}
+
+// the file joins the list at the front; a path that is already listed moves up
+fn remember_open_file(app: &AppHandle, path: &str) {
+    let mut list = open_paths(app);
+    list.retain(|known| known != path);
+    list.insert(0, path.to_string());
+    list.truncate(OPEN_FILES_MAX);
+    set_open_paths(app, list);
+}
+
+#[tauri::command]
+fn add_open_file(app: AppHandle, path: String) -> Vec<OpenFile> {
+    remember_open_file(&app, &path);
+    open_files_list(&app)
+}
+
+#[tauri::command]
+fn remove_open_file(app: AppHandle, path: String) -> Vec<OpenFile> {
+    let mut list = open_paths(&app);
+    list.retain(|known| known != &path);
+    set_open_paths(&app, list);
+    open_files_list(&app)
+}
+
+// system file picker for a markdown file; async so the blocking dialog does not
+// run on the main thread. The picked file joins the list of opened files
+#[tauri::command]
+async fn choose_md_file(app: AppHandle) -> Result<Option<String>, String> {
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter("Markdown", &["md", "markdown"])
+        .set_title("Открыть Markdown-файл")
+        .blocking_pick_file();
+    let Some(chosen) = picked else {
+        return Ok(None);
+    };
+    let file = chosen.into_path().map_err(|e| e.to_string())?;
+    let path = file.display().to_string();
+    remember_open_file(&app, &path);
+    Ok(Some(path))
+}
+
 // folder picker; async so the blocking dialog does not run on the main thread
 #[tauri::command]
 async fn choose_root(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
@@ -402,8 +529,9 @@ async fn choose_root(app: AppHandle, state: State<'_, AppState>) -> Result<Optio
         Some(path) => path.into_path().map_err(|e| e.to_string())?,
         None => return Ok(None),
     };
-    // picking the book/ subfolder is the same book: normalize to the base root
-    // so the renderer's book/… paths resolve, and remember it for the next start
+    // picking a folder that is not the book root (the book subfolder of a repo,
+    // the repo root with examples/analysis) is the same book: normalize it so the
+    // renderer's paths resolve, and remember it for the next start
     let root = book_base(&chosen).unwrap_or_else(|| chosen.clone());
     *state.root.write().unwrap() = root.clone();
     persist_dir(&app, BOOK_ROOT_KEY, &root);
@@ -412,20 +540,21 @@ async fn choose_root(app: AppHandle, state: State<'_, AppState>) -> Result<Optio
 }
 
 // the library scan, the remembered books and the current book, merged and
-// deduplicated; only folders with the book marker are books
+// deduplicated; a path that is not a book root (a repo folder with examples/analysis,
+// a book subfolder) is normalized by book_base the same way the picker normalizes
 fn add_book(entries: &mut Vec<BookEntry>, seen: &mut Vec<PathBuf>, path: PathBuf, current: &Path) {
-    if path.as_os_str().is_empty() || !path.is_dir() || !is_book(&path) {
+    let Some(book) = book_base(&path) else {
+        return;
+    };
+    if seen.iter().any(|known| known == &book) {
         return;
     }
-    if seen.iter().any(|known| known == &path) {
-        return;
-    }
-    seen.push(path.clone());
+    seen.push(book.clone());
     entries.push(BookEntry {
-        name: folder_name(&path),
-        root: path.display().to_string(),
-        current: path == current,
-        cover: cover_rel(&path),
+        name: folder_name(&book),
+        root: book.display().to_string(),
+        current: book == current,
+        cover: cover_rel(&book),
     });
 }
 
@@ -452,15 +581,14 @@ fn list_books(app: AppHandle, state: State<'_, AppState>) -> Vec<BookEntry> {
     entries
 }
 
-// repoint the app at a book from the library: the same normalization as the
-// folder picker (a book/ subfolder means its parent), persisted as the book root
+// repoint the app at a book from the library: the same normalization as the folder
+// picker (a repo folder resolves to its book), persisted as the book root
 #[tauri::command]
 fn set_book_root(app: AppHandle, state: State<'_, AppState>, root: String) -> Result<String, String> {
     let path = PathBuf::from(&root);
-    if !is_book(&path) {
+    let Some(base) = book_base(&path) else {
         return Err("не папка книги".to_string());
-    }
-    let base = book_base(&path).unwrap_or_else(|| path.clone());
+    };
     *state.root.write().unwrap() = base.clone();
     persist_dir(&app, BOOK_ROOT_KEY, &base);
     remember_root(&app, &base);
@@ -504,11 +632,11 @@ async fn choose_books_dir(app: AppHandle) -> Result<Option<String>, String> {
     Ok(Some(path.display().to_string()))
 }
 
-// write a downloaded book into the library: books/<name>/book/<file>, the layout
-// the renderer's book/… paths expect — the markdown, the cover and the images the
-// markdown links to, so a downloaded book is the whole bundle. Relative paths are
-// validated by safe_join against the book/ subfolder and no file escapes the book;
-// a base64 file (an image) is decoded before writing
+// write a downloaded book into the library: books/<name>/<file> — the layout the
+// renderer's paths expect, so a downloaded book is the whole bundle: the markdown,
+// the cover and the images the markdown links to. Relative paths are validated by
+// safe_join against the book folder and no file escapes it; a base64 file (an
+// image) is decoded before writing
 #[tauri::command]
 fn save_book(app: AppHandle, name: String, files: Vec<BookFile>) -> Result<SaveResult, String> {
     let books_dir = saved_dir(&app, BOOKS_DIR_KEY).unwrap_or_default();
@@ -522,7 +650,7 @@ fn save_book(app: AppHandle, name: String, files: Vec<BookFile>) -> Result<SaveR
     let base = books_dir.join(&name);
     let mut written = 0;
     for file in &files {
-        let Some(target) = safe_join(&base.join("book"), &file.path) else {
+        let Some(target) = safe_join(&base, &file.path) else {
             return Err(format!("файл вне книги: {}", file.path));
         };
         if let Some(parent) = target.parent() {
@@ -571,11 +699,11 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         &[
             &menu_items(app, &[("save", "Сохранить", Some("CmdOrCtrl+S"))])?[0],
             &menu_items(app, &[("contents", "Оглавление книги", Some("CmdOrCtrl+O"))])?[0],
+            &menu_items(app, &[("open-file", "Открыть файл…", Some("CmdOrCtrl+Shift+O"))])?[0],
             &menu_items(app, &[("close-book", "Закрыть книгу", Some("CmdOrCtrl+W"))])?[0],
             &PredefinedMenuItem::separator(app)?,
-            &menu_items(app, &[("choose-root", "Папка книги…", None)])?[0],
+            &menu_items(app, &[("open-book", "Открыть книгу…", Some("CmdOrCtrl+Shift+G"))])?[0],
             &menu_items(app, &[("choose-books-dir", "Папка книг…", None)])?[0],
-            &menu_items(app, &[("import-book", "Загрузить книгу из GitHub…", None)])?[0],
             &PredefinedMenuItem::separator(app)?,
             &PredefinedMenuItem::quit(app, Some("Выход"))?,
         ],
@@ -646,6 +774,14 @@ pub fn run() {
             read_file,
             read_book_file,
             read_book_binary,
+            read_any,
+            write_file,
+            write_any,
+            choose_root,
+            choose_md_file,
+            list_open_files,
+            add_open_file,
+            remove_open_file,
             write_file,
             choose_root,
             list_books,

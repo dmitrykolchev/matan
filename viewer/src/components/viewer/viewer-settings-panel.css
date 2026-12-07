@@ -434,6 +434,18 @@
   white-space: nowrap;
 }
 
+/* the metadata line of a book row (authors · edition · version · updated …), the
+   parts book.yaml carries */
+.book-meta {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.72rem;
+  color: var(--text-secondary, #cbd5e1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .book-path {
   flex: 1;
   min-width: 0;

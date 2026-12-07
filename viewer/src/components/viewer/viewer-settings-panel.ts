@@ -1,4 +1,4 @@
-import { LitElement, html } from 'lit';
+import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { store, CURATED_BASE_PALETTES } from '../../state/store';
 import { getTranslation, TranslationType } from '../../i18n';
@@ -100,6 +100,22 @@ export class ViewerSettingsPanel extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this.unsubscribe) this.unsubscribe();
+  }
+
+  // the metadata line of a book row: authors · edition · version · updated ·
+  // language · license, only the parts the book.yaml of the folder carries
+  private bookMetaLine(book: BookEntry) {
+    const meta = book.meta;
+    if (!meta) return nothing;
+    const parts = [
+      meta.authors.join(', '),
+      meta.edition,
+      meta.version,
+      meta.updated,
+      meta.language,
+      meta.license,
+    ].filter(Boolean);
+    return parts.length ? html`<span class="book-meta">${parts.join(' · ')}</span>` : nothing;
   }
 
   render() {
@@ -393,6 +409,8 @@ export class ViewerSettingsPanel extends LitElement {
                     (book) => html`
                       <div class="book-row">
                         <span class="book-name">${book.name}</span>
+                        <!-- the metadata of the book folder, when it has book.yaml -->
+                        ${this.bookMetaLine(book)}
                         <span class="book-path" title="${book.root}">${book.root}</span>
                         ${book.current
                           ? html`<span class="book-current">✓</span>`

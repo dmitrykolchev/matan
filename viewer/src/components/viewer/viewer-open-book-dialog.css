@@ -1,6 +1,6 @@
-/* Загрузка книги из GitHub: форма диалога. Канонические контролы (app-input,
-   app-select, app-progress-bar, app-button) несут свою геометрию, здесь только
-   раскладка rows, статус и список найденных файлов */
+/* Открыть книгу: форма диалога (GitHub URL или путь к папке книги). Канонические
+   контролы (app-input, app-select, app-progress-bar, app-button) несут свою
+   геометрию, здесь только раскладка rows, статус и список найденных файлов */
 :host {
   display: block;
   width: 100%;
@@ -18,7 +18,9 @@
   gap: 0.9rem;
 }
 
-.repo-info {
+.repo-info,
+/* the note under a folder path: the book opens in place, nothing is downloaded */
+.path-hint {
   font-size: 0.78rem;
   line-height: 1.45;
   color: var(--text-secondary, #94a3b8);

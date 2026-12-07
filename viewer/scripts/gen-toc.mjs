@@ -1,18 +1,21 @@
-// Generate the book TOC file (book/toc.yaml) from book/contents.md.
+// Generate the book TOC file (toc.yaml) from contents.md, both in the book folder.
 //
 // The file uses the DocFX / Diplodoc table-of-contents shape: a list of items,
 // each with `name` (the row text) and optional `href` (the file it opens) and
 // `items` (nested children). The top level is the parts (Часть …, Приложения,
-// Предметный указатель), the children are chapters (links to book/*.md), the
-// grandchildren are the headings below chapter level (`href: file#anchor`).
+// Предметный указатель), the children are chapters (links to the chapter files),
+// the grandchildren are the headings below chapter level (`href: file#anchor`).
 //
-// Usage: node scripts/gen-toc.mjs [bookRoot]  (default: the repo root above viewer/)
+// Usage: node scripts/gen-toc.mjs [bookRoot]
+// (default: examples/analysis of the repo above viewer/)
 
 import fs from 'node:fs';
 import path from 'node:path';
 
-const root = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(import.meta.dirname, '..', '..');
-const contentsPath = path.join(root, 'book', 'contents.md');
+const bookRoot = process.argv[2]
+  ? path.resolve(process.argv[2])
+  : path.resolve(import.meta.dirname, '..', '..', 'examples', 'analysis');
+const contentsPath = path.join(bookRoot, 'contents.md');
 
 // the canonical constructs of contents.md, same rules as src/domain/toc.ts
 const CHAPTER = /^###\s+Глава\s+(\d+)\.\s*(.+)$/;
@@ -73,7 +76,7 @@ for (const raw of fs.readFileSync(contentsPath, 'utf-8').split(/\r?\n/)) {
     }
     chapter = {
       name: `Приложение ${appendixMatch[1]}. ${appendixMatch[2]}`,
-      href: `book/appendix_${letter}.md`,
+      href: `appendix_${letter}.md`,
       items: [],
     };
     part.items.push(chapter);
@@ -83,7 +86,7 @@ for (const raw of fs.readFileSync(contentsPath, 'utf-8').split(/\r?\n/)) {
   if (INDEX.test(line)) {
     part = { name: 'Предметный указатель', items: [] };
     parts.push(part);
-    chapter = { name: 'Предметный указатель', href: 'book/index.md', items: [] };
+    chapter = { name: 'Предметный указатель', href: 'index.md', items: [] };
     part.items.push(chapter);
     continue;
   }
@@ -93,7 +96,7 @@ for (const raw of fs.readFileSync(contentsPath, 'utf-8').split(/\r?\n/)) {
     const number = Number(chapterMatch[1]);
     chapter = {
       name: `Глава ${number}. ${chapterMatch[2]}`,
-      href: `book/chapter_${String(number).padStart(2, '0')}.md`,
+      href: `chapter_${String(number).padStart(2, '0')}.md`,
       items: [],
     };
     part.items.push(chapter);
@@ -118,10 +121,10 @@ for (const raw of fs.readFileSync(contentsPath, 'utf-8').split(/\r?\n/)) {
 // the generated file is written by hand: a header comment, then the list, each
 // item on its own lines with 2-space nesting (the canonical DocFX layout)
 const out = [
-  '# Таблица contents книги «Матан» — DocFX-style toc.yaml (в папке book/).',
+  '# Таблица contents книги «Матан» — DocFX-style toc.yaml (в папке книги).',
   '# Верхний уровень: части; children: главы (href = файл книги);',
   '# grandchildren: заголовки ниже уровня глав (href = файл#якорь).',
-  '# Файл создаёт `node scripts/gen-toc.mjs` из book/contents.md, правьте вместе с ней.',
+  '# Файл создаёт `node scripts/gen-toc.mjs` из contents.md, правьте вместе с ней.',
   '# ',
 ];
 
@@ -139,7 +142,7 @@ for (const part of parts) {
   }
 }
 
-const target = path.join(root, 'book', 'toc.yaml');
+const target = path.join(bookRoot, 'toc.yaml');
 fs.writeFileSync(target, out.join('\n') + '\n', 'utf-8');
 
 const chapters = parts.reduce((n, p) => n + p.items.length, 0);

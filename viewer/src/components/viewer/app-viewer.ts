@@ -7,27 +7,35 @@ import { bookTitle, parseContents, plainHeadingText, Toc, TocChapter } from '../
 import { tocFromYaml } from '../../domain/toc-yaml';
 import { parseMarkdownBlocks, MarkdownBlock } from '../common/markdown';
 import {
+  changeOpenFile,
   chooseBookRoot,
   chooseBooksDir,
+  chooseMdFile,
   fetchBooks,
   fetchConfig,
+  fetchOpenFiles,
   isTauri,
   onAppShortcut,
+  readAny,
   readBookFile,
+  readBookMeta,
   readFile,
   setBookRoot,
   setBooksDir,
+  writeAny,
   writeFile,
 } from '../../domain/api';
-import type { BookEntry } from '../../domain/api';
+import type { BookEntry, OpenFile } from '../../domain/api';
 import { coverUrl, resolveImages } from '../../domain/book-images';
-import type { BookImportDetail } from './viewer-github-dialog';
+import { emptyMeta, parseBookMeta } from '../../domain/book-meta';
+import type { BookMeta } from '../../domain/book-meta';
+import type { BookImportDetail, BookOpenDetail } from './viewer-open-book-dialog';
 import {
   iconCode,
   iconColumns,
-  iconDownload,
   iconEdit,
   iconEye,
+  iconFileText,
   iconFolder,
   iconLink,
   iconList,
@@ -36,6 +44,7 @@ import {
   iconSave,
   iconSearch,
   iconSettings,
+  iconX,
   iconZoomIn,
   iconZoomOut,
 } from '../common/icons';
@@ -53,8 +62,10 @@ import '../common/app-menu-header/app-menu-header';
 import '../common/app-menu-item/app-menu-item';
 import '../common/app-modal/app-modal';
 import '../common/app-select/app-select';
+import '../common/app-input/app-input';
+import type { InputChangeDetail } from '../common/app-input/app-input';
 import './viewer-settings-panel';
-import './viewer-github-dialog';
+import './viewer-open-book-dialog';
 import './viewer-unsaved-dialog';
 import baseStyles from '../../styles/base.css';
 import styles from './app-viewer.css';
@@ -71,10 +82,13 @@ const LASTFILE_KEY = 'matanviewer_lastfile';
 // settings menu; they persist like the reader zoom
 const MDOPTS_KEY = 'matanviewer_mdopts';
 
+// the opened document: a book file (path relative to the book root) or a file the
+// reader picked outside the book (external, an absolute path)
 interface OpenDoc {
   id: string;
   label: string;
   file: string;
+  external?: boolean;
 }
 
 // topic outline entry: a heading block in document order
@@ -84,14 +98,15 @@ interface OutlineItem {
 }
 
 // one start-screen tile: a book of the library with what the tile shows — the
-// cover read through the file API (a data: URL), the title of contents.md, the
-// number of chapters, and whether the app is pointed at this book
+// cover read through the file API (a data: URL), the title and the authors of the
+// metadata, the number of chapters, and whether the app is pointed at this book
 interface BookTile {
   name: string;
   root: string;
   current: boolean;
   cover: string;
   title: string;
+  authors: string;
   chapters: number;
 }
 
@@ -128,6 +143,8 @@ export class AppViewer extends LitElement {
   // plus the GitHub import dialog
   @state() private booksDir = '';
   @state() private books: BookEntry[] = [];
+  // the metadata of the open book (book.yaml of its folder), for the topbar title
+  @state() private bookMeta: BookMeta = emptyMeta();
   // the app is on the start screen (the library tiles) or reading a book
   @state() private screen: 'start' | 'book' = 'start';
   // the tiles of the start screen: the library books with the cover, the title and
@@ -136,15 +153,27 @@ export class AppViewer extends LitElement {
   // the last book switch result, shown under the switcher for a few seconds
   @state() private bookStatus = '';
   @state() private bookStatusKind: 'ok' | 'error' = 'ok';
-  @state() private importOpen = false;
+  // the «Открыть книгу» dialog (GitHub URL or a book folder path)
+  @state() private bookOpen = false;
+  // the files the reader opened with the dialog (absolute paths), kept by the shell
+  @state() private openFiles: OpenFile[] = [];
+  // the path dialog of the browser dev mode: there is no system file picker
+  @state() private pathOpen = false;
+  @state() private pathValue = '';
   private statusTimer?: number;
 
   private currentLang = store.customization.language;
-  private contentsFile = 'book/contents.md';
-  private tocFile = 'book/toc.yaml';
+  private contentsFile = 'contents.md';
+  private tocFile = 'toc.yaml';
   // the pending switch behind the unsaved-changes dialog: a chapter, contents
-  // (chapter: null), a book from the library (bookRoot), or closing the book (close)
-  private openPending: { chapter: TocChapter | null; bookRoot?: string; close?: boolean } | null = null;
+  // (chapter: null), a book from the library (bookRoot), a picked file (mdPath),
+  // or closing the book (close)
+  private openPending: {
+    chapter: TocChapter | null;
+    bookRoot?: string;
+    mdPath?: string;
+    close?: boolean;
+  } | null = null;
   // the content currently on disk: the editor buffer is dirty when it differs,
   // so a programmatic setValue (open, save, discard) never marks the document
   // unsaved — Monaco fires change on the load of a missing file too
@@ -213,11 +242,13 @@ export class AppViewer extends LitElement {
     else if (name === 'zoom-out') this.zoomStep(-1);
     else if (name === 'zoom-reset') this.zoomTo(100);
     else if (name === 'contents') this.openContents();
+    else if (name === 'open-file') void this.pickMdFile();
     else if (name === 'close-book') this.closeBook();
     else if (name === 'settings') this.settingsOpen = true;
-    else if (name === 'choose-root') void this.chooseRoot();
+    // the folder picker of the book is inside the «Открыть книгу» dialog, so the
+    // menu has one entry for opening a book from a repository or from a folder
+    else if (name === 'open-book') this.bookOpen = true;
     else if (name === 'choose-books-dir') void this.pickBooksDir();
-    else if (name === 'import-book') this.importOpen = true;
     else if (name === 'undo') this.editorCommand('undo');
     else if (name === 'redo') this.editorCommand('redo');
   };
@@ -235,8 +266,16 @@ export class AppViewer extends LitElement {
   }
 
   private handleKey = (e: KeyboardEvent) => {
-    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const k = e.key.toLowerCase();
+    // Ctrl+Shift+O opens a markdown file (the same as the menu item); Shift is
+    // allowed only for it, the other shortcuts keep refusing a shifted key
+    if (k === 'o' && e.shiftKey) {
+      e.preventDefault();
+      void this.pickMdFile();
+      return;
+    }
+    if (e.shiftKey) return;
     if (k === 's') {
       e.preventDefault();
       void this.save();
@@ -289,11 +328,13 @@ export class AppViewer extends LitElement {
       // server unavailable: the start screen stays empty
     }
     void this.refreshBooks();
+    this.openFiles = await fetchOpenFiles();
   }
 
-  // the book the app is pointed at: rebuild the TOC (toc.yaml when the book folder
-  // has one, DocFX-style parts → chapters → sections; contents.md is the fallback)
-  // and open the chapter the reader left in this book, or its contents
+  // the book the app is pointed at: read its metadata, rebuild the TOC (toc.yaml
+  // when the book folder has one, DocFX-style parts → chapters → sections;
+  // contents.md is the fallback) and open the chapter the reader left in this book,
+  // or its contents
   private async loadBook() {
     this.toc = null;
     this.doc = null;
@@ -303,15 +344,19 @@ export class AppViewer extends LitElement {
     this.missing = false;
     this.activeChapterId = null;
     this.activeHeadingIndex = 0;
+    this.bookMeta = emptyMeta();
     try {
       const tocRes = await readFile(this.tocFile);
       const contentsRes = await readFile(this.contentsFile);
+      const metaRes = await readFile('book.yaml');
+      this.bookMeta = metaRes.ok ? parseBookMeta(metaRes.content ?? '') : emptyMeta();
       this.rootFound = tocRes.ok || contentsRes.ok;
       if (tocRes.ok) {
         this.toc = tocFromYaml(tocRes.content ?? '');
-        this.toc.title = bookTitle(contentsRes.content ?? '');
+        this.toc.title = this.bookMeta.title || bookTitle(contentsRes.content ?? '');
       } else {
         this.toc = parseContents(contentsRes.content ?? '');
+        this.toc.title = this.bookMeta.title || this.toc.title;
       }
       const last = localStorage.getItem(this.lastKey());
       const chapter = last && this.toc ? this.toc.parts.flatMap((p) => p.chapters).find((c) => c.file === last) : undefined;
@@ -340,29 +385,38 @@ export class AppViewer extends LitElement {
 
   // the library list is scanned on the app side (subfolders of the books folder
   // with the book marker), the current book is kept in the list when it lives
-  // outside the library; the tiles read what the start screen shows per book
+  // outside the library; the metadata (book.yaml), the title of contents.md and the
+  // chapter count are read per book, so the tiles and the settings list show them
   private async refreshBooks() {
     const entries = await fetchBooks();
-    this.books = entries;
     const tiles: BookTile[] = [];
+    const withMeta: BookEntry[] = [];
     for (const entry of entries) {
-      const [contents, toc] = await Promise.all([
-        readBookFile(entry.root, 'book/contents.md'),
-        readBookFile(entry.root, 'book/toc.yaml'),
+      const [contents, toc, meta] = await Promise.all([
+        readBookFile(entry.root, 'contents.md'),
+        readBookFile(entry.root, 'toc.yaml'),
+        readBookMeta(entry.root),
       ]);
       const source = toc.ok ? toc.content ?? '' : contents.content ?? '';
       const chapters = (toc.ok ? tocFromYaml(source) : parseContents(source)).parts
         .flatMap((part) => part.chapters)
         .length;
+      // the metadata wins over the name of the folder and the heading of contents.md;
+      // the cover the metadata names wins over the cover.* file found in the folder
+      const title = meta.title || bookTitle(contents.content ?? '');
+      const cover = meta.cover || entry.cover;
+      withMeta.push({ ...entry, meta, cover });
       tiles.push({
         name: entry.name,
         root: entry.root,
         current: entry.current,
-        cover: entry.cover ? await coverUrl(entry.root, entry.cover) : '',
-        title: bookTitle(contents.content ?? ''),
+        cover: cover ? await coverUrl(entry.root, cover) : '',
+        title,
+        authors: meta.authors.join(', '),
         chapters,
       });
     }
+    this.books = withMeta;
     this.tiles = tiles;
   }
 
@@ -379,6 +433,14 @@ export class AppViewer extends LitElement {
     if (!dir) return;
     this.booksDir = dir;
     void this.refreshBooks();
+  }
+
+  // a book the dialog produced: a downloaded bundle (the library folder it was
+  // written into) or a folder the reader pointed at. The dialog closes, the switch
+  // goes through the unsaved-changes dialog like any other book switch
+  private openFromDialog(root: string) {
+    this.bookOpen = false;
+    if (root) this.openBook(root);
   }
 
   // switch the app to a book of the library; unsaved changes are confirmed the
@@ -602,6 +664,64 @@ export class AppViewer extends LitElement {
     });
   }
 
+  // «Открыть файл…»: in the Tauri shell the system dialog picks a markdown file
+  // (the picked file joins the list), in the browser dev mode the path dialog of the
+  // app takes it (there is no native dialog in a page)
+  private async pickMdFile() {
+    if (!this.canChooseRoot) {
+      this.pathOpen = true;
+      return;
+    }
+    const path = await chooseMdFile();
+    if (path) void this.openMdFile(path);
+  }
+
+  // a file the reader picked: open it as a document. The file lives outside the
+  // book, so the read goes through the absolute-path API, and the file joins the
+  // list of opened files
+  private openMdFile(path: string) {
+    if (this.dirty) {
+      this.openPending = { chapter: null, mdPath: path };
+      this.confirmOpen = true;
+      return;
+    }
+    void this.doOpenMd(path);
+  }
+
+  private async doOpenMd(path: string) {
+    const t = getTranslation(this.currentLang).viewer;
+    const res = await readAny(path);
+    if (!res.ok) {
+      this.showBookStatus(t.fileMissing, 'error');
+      return;
+    }
+    this.screen = 'book';
+    this.doc = {
+      id: `md:${path}`,
+      label: path.split(/[\\/]/).filter(Boolean).pop() ?? path,
+      file: path,
+      external: true,
+    };
+    this.fileContentAndPreview(res.content ?? '', false);
+    this.activeChapterId = this.doc.id;
+    this.activeHeadingIndex = 0;
+    this.openFiles = await changeOpenFile(path, 'add');
+    requestAnimationFrame(() => {
+      this.previewPane?.scrollTo({ top: 0 });
+      this.settleSpy();
+    });
+  }
+
+  // a row of the opened-files list: open the file again, drop it from the list
+  private async removeOpenFile(path: string) {
+    this.openFiles = await changeOpenFile(path, 'remove');
+    if (this.doc?.file === path) {
+      this.doc = null;
+      this.activeChapterId = null;
+      this.fileContentAndPreview('', true);
+    }
+  }
+
   // markdown toolbar action, canonical BusinessUI app-blog semantics: replace the
   // current selection with prefix+body+suffix (body = the selected text, or the
   // placeholder when nothing is selected), then re-select the inserted body so
@@ -677,7 +797,11 @@ export class AppViewer extends LitElement {
 
   private async save() {
     if (!this.doc || !this.dirty) return;
-    const res = await writeFile(this.doc.file, this.editorValue);
+    // a book file is written through the root-restricted API, a picked file is
+    // written by its absolute path
+    const res = this.doc.external
+      ? await writeAny(this.doc.file, this.editorValue)
+      : await writeFile(this.doc.file, this.editorValue);
     if (res.ok) {
       this.fileContentAndPreview(this.editorValue, false);
       this.requestUpdate();
@@ -698,7 +822,8 @@ export class AppViewer extends LitElement {
     if (pending.close) {
       this.screen = 'start';
       void this.refreshBooks();
-    } else if (pending.bookRoot) void this.doOpenBook(pending.bookRoot);
+    } else if (pending.mdPath) void this.doOpenMd(pending.mdPath);
+    else if (pending.bookRoot) void this.doOpenBook(pending.bookRoot);
     else if (pending.chapter) void this.doOpen(pending.chapter);
     else void this.openContents();
   }
@@ -813,34 +938,20 @@ export class AppViewer extends LitElement {
               <span slot="start">${iconZoomIn(15)}</span>
             </app-toolbar-button>
           </app-toolbar>
-          <!-- book folder picker, icon-only; the native dialog exists only in the Tauri shell.
-               app-button is the canonical control: a light-DOM icon with no text makes it square -->
-          ${this.canChooseRoot
-            ? html`
-                <app-button
-                  size="sm"
-                  variant="icon"
-                  aria-label="${t.viewer.chooseRoot}"
-                  title="${t.viewer.chooseRoot}"
-                  @click="${() => void this.chooseRoot()}"
-                >
-                  <span slot="start">${iconFolder(15)}</span>
-                </app-button>
-              `
+          `
             : ''}
-            `
-            : ''}
-          <!-- GitHub book import, icon-only canonical button: the dialog of the
-               same form, opened from the start screen, the settings page and the
-               topbar of the book screen -->
+          <!-- opening a book is the entry the start screen uses (its action tile) and
+               the entry the reader uses from the book screen, so the icon-only button
+               is on the topbar of both screens. The dialog takes a repository URL or
+               a book folder path, and the folder picker lives inside it -->
           <app-button
             size="sm"
             variant="icon"
-            aria-label="${t.library.importTitle}"
-            title="${t.library.importTitle}"
-            @click="${() => (this.importOpen = true)}"
+            aria-label="${t.library.open}"
+            title="${t.library.open}"
+            @click="${() => (this.bookOpen = true)}"
           >
-            <span slot="start">${iconDownload(15)}</span>
+            <span slot="start">${iconFolder(15)}</span>
           </app-button>
           <!-- closing the book returns to the start screen (the menu item and
                Ctrl+W do the same), so it lives only on the book screen -->
@@ -893,6 +1004,49 @@ export class AppViewer extends LitElement {
           ${this.bookStatus
             ? html`<div class="book-status is-${this.bookStatusKind}">${this.bookStatus}</div>`
             : ''}
+          <!-- opened files: the files the reader picked outside the book (the list
+               is kept by the shell side, so it survives restarts). The head carries
+               the «open a file» button, a row opens the file, the button drops the
+               row from the list -->
+          <div class="files-head">
+            <span class="files-title">${iconFileText(14)}<span>${t.viewer.openFiles}</span></span>
+            <app-button
+              size="sm"
+              variant="icon"
+              aria-label="${t.viewer.openFile}"
+              title="${t.viewer.openFile}"
+              @click="${() => void this.pickMdFile()}"
+            >
+              <span slot="start">${iconPlus(15)}</span>
+            </app-button>
+          </div>
+          ${this.openFiles.length
+            ? this.openFiles.map(
+                (file) => html`
+                  <div class="file-row ${this.doc?.file === file.path ? 'is-active' : ''}">
+                    <a
+                      class="file-link ${file.missing ? 'is-missing' : ''}"
+                      href="${file.path}"
+                      title="${file.path}"
+                      @click="${(e: MouseEvent) => {
+                        e.preventDefault();
+                        if (!file.missing) this.openMdFile(file.path);
+                      }}"
+                      >${file.name}</a
+                    >
+                    <app-button
+                      size="sm"
+                      variant="icon"
+                      aria-label="${t.viewer.removeFile}"
+                      title="${t.viewer.removeFile}"
+                      @click="${() => void this.removeOpenFile(file.path)}"
+                    >
+                      <span slot="start">${iconX(14)}</span>
+                    </app-button>
+                  </div>
+                `
+              )
+            : html`<div class="files-empty">${t.viewer.noOpenFiles}</div>`}
           <!-- real links: every TOC row points at the book file it opens, so the
                sidebar is inspectable and the row carries its target. Clicks are
                intercepted (preventDefault) because the webview serves the app,
@@ -970,8 +1124,8 @@ export class AppViewer extends LitElement {
         `
           : html`
               <!-- start screen: a tile per book of the library (the cover the book
-                   ships, the title of contents.md, the chapter count) and the two
-                   actions — load a book from GitHub, pick a book folder -->
+                   ships, the title of contents.md, the chapter count) and one action
+                   tile: open a book, from a GitHub repository or from a folder -->
               <div class="start-screen">
                 <div class="tiles">
                   ${this.tiles.map(
@@ -988,6 +1142,7 @@ export class AppViewer extends LitElement {
                           >${tile.cover ? '' : tile.name.slice(0, 1).toUpperCase()}</span
                         >
                         <span class="tile-title">${tile.title || tile.name}</span>
+                        ${tile.authors ? html`<span class="tile-authors">${tile.authors}</span>` : ''}
                         <span class="tile-meta">
                           ${t.library.chapters.replace('{n}', String(tile.chapters))}
                         </span>
@@ -998,23 +1153,12 @@ export class AppViewer extends LitElement {
                   <button
                     type="button"
                     class="tile tile-action"
-                    @click="${() => (this.importOpen = true)}"
+                    @click="${() => (this.bookOpen = true)}"
                   >
-                    <span class="tile-cover">${iconPlus(28)}</span>
-                    <span class="tile-title">${t.library.import}</span>
+                    <span class="tile-cover">${iconFolder(28)}</span>
+                    <span class="tile-title">${t.library.open}</span>
+                    <span class="tile-meta">${t.library.openHint}</span>
                   </button>
-                  ${this.canChooseRoot
-                    ? html`
-                        <button
-                          type="button"
-                          class="tile tile-action"
-                          @click="${() => void this.chooseRoot()}"
-                        >
-                          <span class="tile-cover">${iconFolder(28)}</span>
-                          <span class="tile-title">${t.viewer.chooseRoot}</span>
-                        </button>
-                      `
-                    : ''}
                 </div>
                 ${this.tiles.length
                   ? ''
@@ -1050,27 +1194,67 @@ export class AppViewer extends LitElement {
       </app-modal>
 
       <app-modal
-        .open="${this.importOpen}"
-        .caption="${t.library.importTitle}"
+        .open="${this.bookOpen}"
+        .caption="${t.library.openTitle}"
         size="md"
-        @close="${() => (this.importOpen = false)}"
+        @close="${() => (this.bookOpen = false)}"
       >
-        <!-- the dialog reads the repository and writes the files through the app
-             file API; the host owns the library state, the book switch and closing -->
-        <viewer-github-dialog
+        <!-- one dialog for both sources of a book: a GitHub repository (the dialog
+             reads the repository and writes the files through the app file API) and
+             a book folder on the computer (the host reads the folder and remembers
+             it). The host owns the library state, the book switch and closing -->
+        <viewer-open-book-dialog
           .booksDir="${this.booksDir}"
           .books="${this.books}"
           @save-books-dir="${(e: CustomEvent<{ value: string }>) => void this.saveBooksDir(e.detail.value)}"
           @choose-books-dir="${() => void this.pickBooksDir()}"
-          @book-imported="${(e: CustomEvent<BookImportDetail>) => this.openBook(e.detail.root)}"
-        ></viewer-github-dialog>
+          @book-imported="${(e: CustomEvent<BookImportDetail>) => this.openFromDialog(e.detail.root)}"
+          @book-opened="${(e: CustomEvent<BookOpenDetail>) => this.openFromDialog(e.detail.root)}"
+        ></viewer-open-book-dialog>
         <app-button
           slot="footer"
           size="sm"
           variant="primary"
-          @click="${() => (this.importOpen = false)}"
+          @click="${() => (this.bookOpen = false)}"
         >
           ${t.common.close}
+        </app-button>
+      </app-modal>
+
+      <app-modal
+        .open="${this.pathOpen}"
+        .caption="${t.viewer.openFile}"
+        size="sm"
+        @close="${() => (this.pathOpen = false)}"
+      >
+        <!-- the browser has no system file dialog: the path of the markdown file is
+             typed here, the app opens it and adds it to the list of opened files -->
+        <app-input
+          label="${t.viewer.filePath}"
+          .value="${this.pathValue}"
+          placeholder="${t.viewer.pathPlaceholder}"
+          @change="${(e: CustomEvent<InputChangeDetail>) => (this.pathValue = e.detail.value)}"
+        ></app-input>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="secondary"
+          @click="${() => (this.pathOpen = false)}"
+        >
+          ${t.viewer.cancel}
+        </app-button>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="primary"
+          ?disabled="${!this.pathValue.trim()}"
+          @click="${() => {
+            const path = this.pathValue.trim();
+            this.pathOpen = false;
+            this.openMdFile(path);
+          }}"
+        >
+          ${t.viewer.openFile}
         </app-button>
       </app-modal>
 

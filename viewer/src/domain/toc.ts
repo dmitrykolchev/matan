@@ -1,7 +1,7 @@
-// TOC model of the book. The explicit source is book/toc.yaml (DocFX-style:
-// parts → chapters with href to the book file → section headings below chapter
-// level), parsed in toc-yaml.ts; parseContents is the fallback for a book
-// folder without toc.yaml, building the same model from book/contents.md:
+// TOC model of the book. The explicit source is toc.yaml in the book folder
+// (DocFX-style: parts → chapters with href to the book file → section headings
+// below chapter level), parsed in toc-yaml.ts; parseContents is the fallback for
+// a book folder without toc.yaml, building the same model from contents.md:
 // parts («Часть …»), chapters («### Глава N»), appendices («## Приложение X»)
 // and the subject index. The sidebar lists part labels and chapter links; the
 // section entries are the hierarchy of chapter structure, which the reader
@@ -20,7 +20,7 @@ export interface TocChapter {
   /** stable key: 'ch-1', 'ap-A', 'index' */
   id: string;
   label: string;
-  /** book-relative file path, e.g. 'book/chapter_01.md' */
+  /** book-relative file path, e.g. 'chapter_01.md' */
   file: string;
   sections: TocSection[];
 }
@@ -55,7 +55,7 @@ function appendixLetter(letter: string): string {
 }
 
 function chapterFile(number: number): string {
-  return `book/chapter_${String(number).padStart(2, '0')}.md`;
+  return `chapter_${String(number).padStart(2, '0')}.md`;
 }
 
 export function parseContents(text: string): Toc {
@@ -96,7 +96,7 @@ export function parseContents(text: string): Toc {
       currentChapter = {
         id: `ap-${letter}`,
         label: `Приложение ${appendixMatch[1]}. ${appendixMatch[2]}`,
-        file: `book/appendix_${letter}.md`,
+        file: `appendix_${letter}.md`,
         sections: [],
       };
       currentPart.chapters.push(currentChapter);
@@ -108,7 +108,7 @@ export function parseContents(text: string): Toc {
       const part: TocPart = { label: 'Предметный указатель', chapters: [] };
       toc.parts.push(part);
       currentPart = part;
-      currentChapter = { id: 'index', label: 'Предметный указатель', file: 'book/index.md', sections: [] };
+      currentChapter = { id: 'index', label: 'Предметный указатель', file: 'index.md', sections: [] };
       part.chapters.push(currentChapter);
       continue;
     }
@@ -170,3 +170,4 @@ export function plainHeadingText(raw: string): string {
     .replace(/`([^`]+)`/g, '$1')
     .trim();
 }
+

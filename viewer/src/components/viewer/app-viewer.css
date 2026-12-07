@@ -177,6 +177,75 @@
   color: var(--color-danger, #ef4444);
 }
 
+/* the empty state of the opened-files section */
+.files-empty {
+  padding: 0.1rem 0.5rem 0.4rem;
+  font-size: 0.75rem;
+  color: var(--text-muted, #94a3b8);
+}
+
+/* opened files: the head row (title + the «open a file» button) and one row per
+   file. The link is the canonical TOC-row shape, the remove button is an icon
+   app-button at the end of the row */
+.files-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.7rem 0.35rem 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted, #94a3b8);
+}
+
+.files-title {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.file-link {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.8rem;
+  font-family: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-sm, 6px);
+  color: var(--text-secondary, #cbd5e1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background var(--transition-fast, 150ms ease),
+              color var(--transition-fast, 150ms ease);
+}
+
+.file-link:hover,
+.file-link:focus-visible {
+  background: var(--bg-hover, rgba(148, 163, 184, 0.16));
+  color: var(--text-primary, #f8fafc);
+}
+
+.file-row.is-active .file-link {
+  background: var(--accent-soft, rgba(99, 102, 241, 0.18));
+  color: var(--accent-primary, #6366f1);
+  font-weight: 600;
+}
+
+/* the file is not on disk any more: the row stays visible and is not clickable */
+.file-link.is-missing {
+  color: var(--text-muted, #94a3b8);
+  text-decoration: line-through;
+}
+
 /* start screen: the library tiles. The tile is a plain button (the app has no
    card-tile component in BusinessUI), so it carries its own geometry; the grid is
    layout only. The cover is the book's cover.* read through the file API as a
@@ -260,6 +329,17 @@
   padding: 0.15rem 0.7rem 0.6rem;
   font-size: 0.75rem;
   color: var(--text-muted, #64748b);
+}
+
+/* the authors line of the tile: between the title and the chapter count */
+.tile-authors {
+  padding: 0.15rem 0.7rem 0;
+  font-size: 0.75rem;
+  color: var(--text-muted, #64748b);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .tile-current {

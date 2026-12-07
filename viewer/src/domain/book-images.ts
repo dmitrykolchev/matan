@@ -4,7 +4,6 @@
 // image path like images/pic.png cannot be a plain <img src>: every image is read
 // through the app file API as base64 and becomes a data: URL. The cache keeps one
 // read per file, so re-opening a chapter costs nothing.
-
 import { readBookBinary } from './api'
 
 const MIME: Record<string, string> = {
@@ -49,7 +48,7 @@ async function dataUrl(root: string, path: string): Promise<string> {
   return url;
 }
 
-// the cover of a book for the start screen (cover.* in the book/ folder), '' when
+// the cover of a book for the start screen (cover.* in the book folder), '' when
 // the book has no cover
 export async function coverUrl(root: string, cover: string): Promise<string> {
   if (!root || !cover) return '';
@@ -70,8 +69,8 @@ export async function resolveImages(content: string, root: string): Promise<stri
   if (srcs.size === 0) return content;
   const urls = new Map<string, string>();
   for (const src of srcs) {
-    // images live next to the markdown, inside the book/ folder
-    urls.set(src, await dataUrl(root, `book/${src}`));
+    // images live next to the markdown, in the book folder
+    urls.set(src, await dataUrl(root, src));
   }
   return content.replace(IMAGE_REF, (whole, src: string) => {
     const url = urls.get(src);

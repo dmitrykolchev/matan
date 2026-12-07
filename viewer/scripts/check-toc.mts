@@ -5,12 +5,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const bookRoot = path.resolve(import.meta.dirname, '..', '..');
+// the textbook lives in examples/analysis of the repo
+const bookRoot = path.resolve(import.meta.dirname, '..', '..', 'examples', 'analysis');
 const { tocFromYaml } = await import('../src/domain/toc-yaml.ts');
 const { parseContents } = await import('../src/domain/toc.ts');
 
-const yaml = fs.readFileSync(path.join(bookRoot, 'book', 'toc.yaml'), 'utf-8');
-const md = fs.readFileSync(path.join(bookRoot, 'book', 'contents.md'), 'utf-8');
+const yaml = fs.readFileSync(path.join(bookRoot, 'toc.yaml'), 'utf-8');
+const md = fs.readFileSync(path.join(bookRoot, 'contents.md'), 'utf-8');
 const a = tocFromYaml(yaml);
 const b = parseContents(md);
 

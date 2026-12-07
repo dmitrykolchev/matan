@@ -4,6 +4,8 @@
 // so the renderer code is identical in both modes.
 
 import { invoke } from '@tauri-apps/api/core';
+import { emptyMeta, parseBookMeta } from './book-meta';
+import type { BookMeta } from './book-meta';
 
 export interface BookConfig {
   root: string;
@@ -19,16 +21,19 @@ export interface FileResult {
   mtimeMs?: number;
 }
 
-// one book in the library: a folder with the book marker, and the app's current book
+// one book in the library: a folder with the book marker, and the app's current book.
+// meta is filled on the app side from book.yaml of the folder (the app side reads the
+// metadata, the shell side does not parse it), so it is missing in the raw list
 export interface BookEntry {
   name: string;
   root: string;
   current: boolean;
-  // cover.* in the book/ folder, as the path the file API reads ('' when no cover)
+  // cover.* in the book folder, as the path the file API reads ('' when no cover)
   cover: string;
+  meta?: BookMeta;
 }
 
-// one downloaded file: the path inside the book/ folder, its text (or base64 for
+// one downloaded file: the path inside the book folder, its text (or base64 for
 // a binary file, which the app side decodes before writing)
 export interface BookFile {
   path: string;
@@ -85,6 +90,70 @@ export async function readBookBinary(root: string, path: string): Promise<Binary
   const res = await fetch(
     '/api/bookbinary?root=' + encodeURIComponent(root) + '&path=' + encodeURIComponent(path)
   );
+  if (!res.ok) return { ok: false };
+  return res.json();
+}
+
+// the metadata file of a book of the library (book.yaml in the book folder);
+// a book without the file gives the empty map
+export async function readBookMeta(root: string): Promise<BookMeta> {
+  const res = await readBookFile(root, 'book.yaml');
+  return res.ok ? parseBookMeta(res.content ?? '') : emptyMeta();
+}
+
+// the list of files the reader has opened with the dialog (absolute paths); the
+// shell side stores it, so Tauri and the browser behave the same
+export interface OpenFile {
+  path: string;
+  name: string;
+  // the file is not on disk any more: the row says so and cannot open it
+  missing: boolean;
+}
+
+export async function fetchOpenFiles(): Promise<OpenFile[]> {
+  if (isTauri()) return invoke('list_open_files');
+  const res = await fetch('/api/openfiles');
+  if (!res.ok) return [];
+  return res.json();
+}
+
+// the file joins the list at the front (action 'add'), remove drops it
+export async function changeOpenFile(
+  path: string,
+  action: 'add' | 'remove'
+): Promise<OpenFile[]> {
+  if (isTauri()) return invoke(action === 'add' ? 'add_open_file' : 'remove_open_file', { path });
+  const res = await fetch('/api/openfiles', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path, action }),
+  });
+  if (!res.ok) return [];
+  return res.json();
+}
+
+// the system file picker exists only in the Tauri shell; the browser types the path
+export async function chooseMdFile(): Promise<string | null> {
+  if (!isTauri()) return null;
+  return invoke('choose_md_file');
+}
+
+// a file outside the book root (the reader picked it): reading is unrestricted,
+// writing is limited to the markdown formats
+export async function readAny(path: string): Promise<FileResult> {
+  if (isTauri()) return invoke('read_any', { path });
+  const res = await fetch('/api/anyfile?path=' + encodeURIComponent(path));
+  if (!res.ok) return { ok: false };
+  return res.json();
+}
+
+export async function writeAny(path: string, content: string): Promise<FileResult> {
+  if (isTauri()) return invoke('write_any', { path, content });
+  const res = await fetch('/api/anyfile', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path, content }),
+  });
   if (!res.ok) return { ok: false };
   return res.json();
 }

@@ -35,22 +35,34 @@ function safeJoin(root, rel) {
   return p;
 }
 
-// a book folder carries the book/ marker (toc.yaml or contents.md), same test as
-// the Rust side of the app
+// a book folder carries the book marker (toc.yaml or contents.md) and the chapters,
+// the cover and the pictures next to them, same test as the Rust side of the app
 function isBook(dir) {
   return (
-    fs.existsSync(path.join(dir, 'book', 'toc.yaml')) ||
-    fs.existsSync(path.join(dir, 'book', 'contents.md'))
+    fs.existsSync(path.join(dir, 'toc.yaml')) ||
+    fs.existsSync(path.join(dir, 'contents.md'))
   );
 }
 
-// the cover image of a book: cover.* in the book/ folder, as the path the file API
+// normalize a folder the user can pick, or that stands around the app, into the
+// book root the renderer's paths (toc.yaml, contents.md, chapter_01.md, images/…)
+// are relative to: the book folder itself, a book subfolder of a repo, and the repo
+// layout with the textbook in examples/analysis
+function bookBase(dir) {
+  if (!dir) return null;
+  for (const candidate of [dir, path.join(dir, 'book'), path.join(dir, 'examples', 'analysis')]) {
+    if (isBook(candidate)) return candidate;
+  }
+  return null;
+}
+
+// the cover image of a book: cover.* in the book folder, as the path the file API
 // reads (cover.jpg is canonical, the other formats are accepted)
 const COVER_NAMES = ['cover.jpg', 'cover.jpeg', 'cover.png', 'cover.webp'];
 
 function coverRel(dir) {
   for (const name of COVER_NAMES) {
-    if (fs.existsSync(path.join(dir, 'book', name))) return 'book/' + name;
+    if (fs.existsSync(path.join(dir, name))) return name;
   }
   return '';
 }
@@ -106,6 +118,9 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
     const saved = readSettings();
     if (saved.booksDir) booksDir = saved.booksDir;
     if (saved.bookRoot) root = saved.bookRoot;
+    // the default root is the repo folder around the project: the book is the
+    // folder the marker lives in, normalized the same way as in the app
+    root = bookBase(root) || root;
 
     // the book the app starts on belongs to the library list, so the switcher can
     // return to it after a downloaded book becomes current (the Rust side does the same)
@@ -121,14 +136,16 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
     // books the app has opened (a book folder picked outside the library is
     // remembered so the switcher can come back to it), same merge as the Rust side
     const known = () => (readSettings().knownBooks || []).map(String);
-    const isBookPath = (dir) => dir && fs.existsSync(dir) && isBook(dir);
     const listBooks = () => {
       const entries = [];
       const seen = new Set();
       const add = (dir) => {
-        if (!isBookPath(dir) || seen.has(dir)) return;
-        seen.add(dir);
-        entries.push({ name: path.basename(dir), root: dir, current: dir === root, cover: coverRel(dir) });
+        // a folder that is not a book root (a repo folder with examples/analysis,
+        // a book subfolder) is normalized the same way as in the app
+        const book = dir ? bookBase(dir) : null;
+        if (!book || seen.has(book)) return;
+        seen.add(book);
+        entries.push({ name: path.basename(book), root: book, current: book === root, cover: coverRel(book) });
       };
       if (booksDir && fs.existsSync(booksDir)) {
         for (const name of fs.readdirSync(booksDir)) add(path.join(booksDir, name));
@@ -143,7 +160,7 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
       const url = new URL(req.url, 'http://127.0.0.1');
 
       if (url.pathname === '/api/config') {
-        json(res, 200, { root, contents: 'book/contents.md', toc: 'book/toc.yaml', booksDir });
+        json(res, 200, { root, contents: 'contents.md', toc: 'toc.yaml', booksDir });
         return;
       }
 
@@ -176,25 +193,26 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
       }
 
       // repoint the app at a book from the library (the switcher, and the book
-      // just downloaded)
+      // just downloaded); the folder is normalized by bookBase as in the app
       if (url.pathname === '/api/bookroot' && req.method === 'POST') {
         readJson(req).then((body) => {
-          const dir = (body && body.root) || '';
-          if (!isBook(dir)) {
+          const book = bookBase((body && body.root) || '');
+          if (!book) {
             json(res, 400, { ok: false, message: 'не папка книги' });
             return;
           }
-          root = dir;
+          root = book;
           const settings = readSettings();
-          settings.bookRoot = dir;
+          settings.bookRoot = book;
           writeSettings(settings);
-          remember(dir);
-          json(res, 200, { ok: true, root: dir });
+          remember(book);
+          json(res, 200, { ok: true, root: book });
         });
         return;
       }
 
-      // write a downloaded book into the library: booksDir/<name>/book/<file>
+      // write a downloaded book into the library: booksDir/<name>/<file>, the layout
+      // the renderer's paths expect (the markdown, the cover, the images)
       if (url.pathname === '/api/book' && req.method === 'POST') {
         readJson(req).then((body) => {
           if (!booksDir) {
@@ -209,7 +227,7 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
           const base = path.join(booksDir, name);
           let written = 0;
           for (const file of (body && body.files) || []) {
-            const target = safeJoin(path.join(base, 'book'), file.path);
+            const target = safeJoin(base, file.path);
             if (!target) {
               json(res, 400, { ok: false, message: 'файл вне книги: ' + file.path });
               return;
@@ -228,8 +246,8 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
       // the start screen reads the metadata (title, chapter count, cover) of every
       // book of the library, not only the opened one, so the book folder is per call
       if (url.pathname === '/api/bookfile') {
-        const dir = url.searchParams.get('root') || '';
-        const p = isBook(dir) ? safeJoin(dir, url.searchParams.get('path') || '') : null;
+        const dir = bookBase(url.searchParams.get('root') || '');
+        const p = dir ? safeJoin(dir, url.searchParams.get('path') || '') : null;
         if (!p || !fs.existsSync(p) || fs.statSync(p).isDirectory()) {
           json(res, 200, { ok: false });
           return;
@@ -240,12 +258,83 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
       }
 
       if (url.pathname === '/api/bookbinary') {
-        const dir = url.searchParams.get('root') || '';
-        const p = isBook(dir) ? safeJoin(dir, url.searchParams.get('path') || '') : null;
+        const dir = bookBase(url.searchParams.get('root') || '');
+        const p = dir ? safeJoin(dir, url.searchParams.get('path') || '') : null;
         const found = p && fs.existsSync(p) && !fs.statSync(p).isDirectory();
         json(res, 200, found
           ? { ok: true, content: fs.readFileSync(p).toString('base64'), size: fs.statSync(p).size }
           : { ok: false });
+        return;
+      }
+
+      // the text formats the app writes (the reader edits markdown)
+      const EDIT_EXT = ['.md', '.markdown', '.txt'];
+
+      // a file the reader picked: it lives outside the book root, so the dev server
+      // reads and writes it by its absolute path (the system dialog is not available
+      // in the browser, the path is typed in the dialog of the app)
+      if (url.pathname === '/api/anyfile') {
+        if (req.method === 'GET') {
+          const p = url.searchParams.get('path') || '';
+          if (!p || !fs.existsSync(p) || fs.statSync(p).isDirectory()) {
+            json(res, 200, { ok: false });
+            return;
+          }
+          const st = fs.statSync(p);
+          json(res, 200, { ok: true, content: fs.readFileSync(p, 'utf-8'), size: st.size, mtimeMs: st.mtimeMs });
+          return;
+        }
+        if (req.method === 'PUT') {
+          readJson(req).then((body) => {
+            const file = (body && body.path) || '';
+            if (!file || !EDIT_EXT.includes(path.extname(file).toLowerCase())) {
+              json(res, 200, { ok: false });
+              return;
+            }
+            try {
+              fs.writeFileSync(file, (body && body.content) || '');
+              const st = fs.statSync(file);
+              json(res, 200, { ok: true, size: st.size, mtimeMs: st.mtimeMs });
+            } catch {
+              json(res, 200, { ok: false });
+            }
+          });
+          return;
+        }
+        json(res, 405, { ok: false });
+        return;
+      }
+
+      // the list of files the reader has opened; the browser side has no native
+      // dialog, so the app adds the typed path with the same action the Tauri
+      // picker performs. The freshest file is first, the list is capped at 20
+      if (url.pathname === '/api/openfiles') {
+        const openList = () =>
+          (readSettings().openFiles || []).map((p) => ({
+            path: p,
+            name: path.basename(p),
+            // the file is not on disk any more: the row says so and cannot open it
+            missing: !(fs.existsSync(p) && fs.statSync(p).isFile()),
+          }));
+        if (req.method === 'GET') {
+          json(res, 200, openList());
+          return;
+        }
+        if (req.method === 'POST') {
+          readJson(req).then((body) => {
+            const settings = readSettings();
+            const list = (settings.openFiles || []).filter((p) => p !== (body && body.path));
+            if (body && body.action === 'add') {
+              list.unshift((body && body.path) || '');
+              list.splice(20);
+            }
+            settings.openFiles = list;
+            writeSettings(settings);
+            json(res, 200, openList());
+          });
+          return;
+        }
+        json(res, 405, { ok: false });
         return;
       }
 
