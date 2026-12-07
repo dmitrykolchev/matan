@@ -1,10 +1,19 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { createRef, ref } from 'lit/directives/ref.js';
 import { store } from '../../state/store';
 import { getTranslation } from '../../i18n';
 import type { TranslationType } from '../../i18n';
 import { bookTitle, headingSlug, parseContents, plainHeadingText, Toc, TocChapter } from '../../domain/toc';
 import { tocFromYaml } from '../../domain/toc-yaml';
+import {
+  buildAnnotationDocKey,
+  createAnnotationId,
+  loadAnnotations,
+  saveAnnotations,
+  type AnnotationAnchorRequest,
+  type TextAnnotation,
+} from '../../domain/annotations';
 import { parseMarkdownBlocks, MarkdownBlock } from '../common/markdown';
 import {
   changeOpenFile,
@@ -65,6 +74,7 @@ import {
   iconList,
   iconLogOut,
   iconMaximize,
+  iconMessageSquare,
   iconMinimize,
   iconPanelLeft,
   iconPanelRight,
@@ -73,6 +83,7 @@ import {
   iconSave,
   iconSearch,
   iconSettings,
+  iconTrash,
   iconX,
   iconZoomIn,
   iconZoomOut,
@@ -219,6 +230,15 @@ export class AppViewer extends LitElement {
   @state() private refMissingKey: string | null = null;
   @state() private completedChapters: string[] = [];
   @state() private knownRefKeys: Set<string> = new Set();
+  @state() private docAnnotations: TextAnnotation[] = [];
+  @state() private railTab: 'outline' | 'notes' = 'outline';
+  @state() private annotationModal: {
+    editingId: string | null;
+    anchor: AnnotationAnchorRequest;
+    markdown: string;
+    tab: 'write' | 'preview';
+  } | null = null;
+  private annTextareaRef = createRef<HTMLTextAreaElement>();
   private statusTimer?: number;
 
   private currentLang = store.customization.language;
@@ -883,6 +903,8 @@ export class AppViewer extends LitElement {
     this.bookFilesRoot = '';
     this.bookRefIndex = new Map();
     this.knownRefKeys = new Set();
+    this.docAnnotations = [];
+    this.annotationModal = null;
     this.style.setProperty('--read-progress', '0');
     this.loadCollapsedParts();
     this.loadCompletedChapters();
@@ -1183,6 +1205,7 @@ export class AppViewer extends LitElement {
     this.saveScrollPos();
     this.doc = { id: 'contents', label: getTranslation(this.currentLang).viewer.contentsDoc, file: this.contentsFile };
     this.activeChapterId = 'contents';
+    this.loadDocAnnotations();
     void (async () => {
       const res = await readFile(this.contentsFile);
       await this.fileContentAndPreview(res.content ?? '', !res.ok);
@@ -1222,6 +1245,7 @@ export class AppViewer extends LitElement {
     this.saveScrollPos();
     const res = await readFile(chapter.file);
     this.doc = { id: chapter.id, label: chapter.label, file: chapter.file };
+    this.loadDocAnnotations();
     await this.fileContentAndPreview(res.content ?? '', !res.ok);
     this.activeChapterId = chapter.id;
     localStorage.setItem(this.lastKey(), chapter.file);
@@ -1243,6 +1267,7 @@ export class AppViewer extends LitElement {
     this.saveScrollPos();
     const res = await readFile(file);
     this.doc = { id: `file:${file}`, label: file, file };
+    this.loadDocAnnotations();
     await this.fileContentAndPreview(res.content ?? '', !res.ok);
     this.activeChapterId = this.doc.id;
     this.activeHeadingIndex = 0;
@@ -1288,6 +1313,7 @@ export class AppViewer extends LitElement {
       file: path,
       external: true,
     };
+    this.loadDocAnnotations();
     await this.fileContentAndPreview(res.content ?? '', false);
     this.activeChapterId = this.doc.id;
     this.activeHeadingIndex = 0;
@@ -1304,6 +1330,7 @@ export class AppViewer extends LitElement {
     if (this.doc?.file === path) {
       this.doc = null;
       this.activeChapterId = null;
+      this.docAnnotations = [];
       this.fileContentAndPreview('', true);
     }
   }
@@ -1714,8 +1741,12 @@ export class AppViewer extends LitElement {
     const t = getTranslation(this.currentLang);
     const outlineSource = this.mode === 'edit' ? this.editorValue : this.previewContent;
     const outline = this.outlineItems(outlineSource);
+    const hasOutline = outline.length > 0;
+    const hasNotes = this.docAnnotations.length > 0;
+    const canShowRightRail = hasOutline || hasNotes;
     const showSidebar = this.sidebarOpen && !this.zenMode;
-    const showOutline = outline.length > 0 && this.outlineOpen && !this.zenMode;
+    const showOutline = canShowRightRail && this.outlineOpen && !this.zenMode;
+    const activeRailTab: 'outline' | 'notes' = this.railTab === 'notes' || !hasOutline ? 'notes' : 'outline';
     const isQuitConfirm = Boolean(this.openPending?.quit);
     const canMarkChapter = Boolean(this.doc && !this.doc.external && this.doc.id !== 'contents');
     const isCurrentCompleted = canMarkChapter && this.completedChapters.includes(this.doc!.file);
@@ -1764,7 +1795,7 @@ export class AppViewer extends LitElement {
             >
               <span slot="start">${iconPanelLeft(15)}</span>
             </app-button>
-            ${outline.length > 0
+            ${canShowRightRail
               ? html`
                   <app-button
                     class="mode-btn ${showOutline ? 'is-active' : ''}"
@@ -2135,21 +2166,53 @@ export class AppViewer extends LitElement {
                   @pointerdown="${(e: PointerEvent) => this.startResize('outline', e)}"
                 ></div>
                 <aside class="reader-outline" aria-label="${t.viewer.outlineTitle}">
-                  <div class="outline-title">${iconList(14)}<span>${t.viewer.outlineTitle}</span></div>
-                  <nav class="outline-list">
-                    ${outline.map(
-                      (item, idx) => html`
-                        <button
-                          type="button"
-                          class="outline-item lvl-${item.level} ${idx === this.activeHeadingIndex ? 'is-active' : ''}"
-                          title="${item.label}"
-                          @click="${() => this.scrollToHeading(idx)}"
-                        >
-                          <span>${item.label}</span>
-                        </button>
+                  <div class="outline-tabs" role="tablist">
+                    ${hasOutline
+                      ? html`
+                          <button
+                            type="button"
+                            role="tab"
+                            class="outline-tab-btn ${activeRailTab === 'outline' ? 'is-active' : ''}"
+                            aria-selected="${activeRailTab === 'outline' ? 'true' : 'false'}"
+                            @click="${() => (this.railTab = 'outline')}"
+                          >
+                            ${iconList(13)}
+                            <span>${t.viewer.outlineTab}</span>
+                          </button>
+                        `
+                      : ''}
+                    <button
+                      type="button"
+                      role="tab"
+                      class="outline-tab-btn ${activeRailTab === 'notes' ? 'is-active' : ''}"
+                      aria-selected="${activeRailTab === 'notes' ? 'true' : 'false'}"
+                      @click="${() => (this.railTab = 'notes')}"
+                    >
+                      ${iconMessageSquare(13)}
+                      <span>${t.viewer.annotationsTab}</span>
+                      ${this.docAnnotations.length > 0
+                        ? html`<span class="outline-tab-count">${this.docAnnotations.length}</span>`
+                        : ''}
+                    </button>
+                  </div>
+                  ${activeRailTab === 'outline'
+                    ? html`
+                        <nav class="outline-list">
+                          ${outline.map(
+                            (item, idx) => html`
+                              <button
+                                type="button"
+                                class="outline-item lvl-${item.level} ${idx === this.activeHeadingIndex ? 'is-active' : ''}"
+                                title="${item.label}"
+                                @click="${() => this.scrollToHeading(idx)}"
+                              >
+                                <span>${item.label}</span>
+                              </button>
+                            `
+                          )}
+                        </nav>
                       `
-                    )}
-                  </nav>
+                    : this.renderNotesRail(t)}
                 </aside>
               `
             : ''}
@@ -2397,6 +2460,49 @@ export class AppViewer extends LitElement {
           : ''}
       </app-modal>
 
+      <app-modal
+        .open="${Boolean(this.annotationModal)}"
+        .caption="${this.annotationModal?.editingId ? t.viewer.annotationModalEdit : t.viewer.annotationModalCreate}"
+        size="md"
+        @close="${() => (this.annotationModal = null)}"
+      >
+        ${this.renderAnnotationModalBody(t)}
+        ${this.annotationModal?.editingId
+          ? html`
+              <app-button
+                slot="footer"
+                size="sm"
+                variant="danger"
+                @click="${() => {
+                  const id = this.annotationModal?.editingId;
+                  if (id) this.deleteAnnotation(id);
+                }}"
+              >
+                <span slot="start">${iconTrash(14)}</span>
+                <span>${t.viewer.annotationDelete}</span>
+              </app-button>
+            `
+          : ''}
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="secondary"
+          @click="${() => (this.annotationModal = null)}"
+        >
+          ${t.viewer.cancel}
+        </app-button>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="primary"
+          ?disabled="${!this.annotationModal?.markdown.trim()}"
+          @click="${() => void this.saveAnnotationModal()}"
+        >
+          <span slot="start">${iconCheck(14)}</span>
+          <span>${t.viewer.annotationSave}</span>
+        </app-button>
+      </app-modal>
+
       ${this.lightbox
         ? html`
             <div
@@ -2530,6 +2636,8 @@ export class AppViewer extends LitElement {
             .content="${this.previewContent}"
             .scale="${this.readerScale / 100}"
             .editable="${Boolean(this.doc && !this.missing)}"
+            .annotatable="${Boolean(this.doc && !this.missing)}"
+            .annotations="${this.docAnnotations}"
             .studyMode="${this.studyMode}"
             .knownRefs="${this.knownRefKeys}"
             @doc-link="${(e: CustomEvent<{ href: string }>) => this.handleDocLink(e.detail.href)}"
@@ -2537,6 +2645,11 @@ export class AppViewer extends LitElement {
             @checklist-toggle="${(e: CustomEvent<{ line: number; checked: boolean }>) =>
               this.handleChecklistToggle(e.detail.line, e.detail.checked)}"
             @image-click="${(e: CustomEvent<{ src: string; alt: string }>) => (this.lightbox = e.detail)}"
+            @annotation-request="${(e: CustomEvent<AnnotationAnchorRequest>) =>
+              void this.openAnnotationComposer(e.detail)}"
+            @annotation-edit="${(e: CustomEvent<{ annotation: TextAnnotation }>) =>
+              void this.openAnnotationEditor(e.detail.annotation)}"
+            @annotation-delete="${(e: CustomEvent<{ id: string }>) => this.deleteAnnotation(e.detail.id)}"
           ></app-markdown>
           ${this.renderChapterNav(t)}
         </div>
@@ -2845,6 +2958,281 @@ export class AppViewer extends LitElement {
       ${this.missing
         ? html`<div class="missing-note mono">${t.viewer.createFileHint}</div>`
         : nothing}
+    `;
+  }
+
+  private loadDocAnnotations(doc = this.doc) {
+    this.docAnnotations = loadAnnotations(buildAnnotationDocKey(this.rootPath, doc));
+  }
+
+  private persistDocAnnotations(next: TextAnnotation[]) {
+    this.docAnnotations = next;
+    saveAnnotations(buildAnnotationDocKey(this.rootPath, this.doc), next);
+  }
+
+  private async openAnnotationComposer(anchor: AnnotationAnchorRequest) {
+    this.annotationModal = {
+      editingId: null,
+      anchor,
+      markdown: '',
+      tab: 'write',
+    };
+    await this.updateComplete;
+    requestAnimationFrame(() => this.annTextareaRef.value?.focus());
+  }
+
+  private async openAnnotationEditor(ann: TextAnnotation) {
+    this.annotationModal = {
+      editingId: ann.id,
+      anchor: {
+        targetType: ann.targetType,
+        blockLine: ann.blockLine,
+        blockSnippet: ann.blockSnippet,
+        phrase: ann.phrase,
+        phrasePrefix: ann.phrasePrefix,
+        phraseSuffix: ann.phraseSuffix,
+      },
+      markdown: ann.markdown,
+      tab: 'write',
+    };
+    await this.updateComplete;
+    requestAnimationFrame(() => {
+      const ta = this.annTextareaRef.value;
+      if (ta) {
+        ta.focus();
+        ta.setSelectionRange(ta.value.length, ta.value.length);
+      }
+    });
+  }
+
+  private async saveAnnotationModal() {
+    const modal = this.annotationModal;
+    if (!modal) return;
+    const body = modal.markdown.trim();
+    if (!body) return;
+
+    const now = Date.now();
+    let targetId = modal.editingId;
+    if (targetId) {
+      const next = this.docAnnotations.map((a) =>
+        a.id === targetId ? { ...a, markdown: body, updatedAt: now } : a
+      );
+      this.persistDocAnnotations(next);
+    } else {
+      targetId = createAnnotationId();
+      const created: TextAnnotation = {
+        id: targetId,
+        targetType: modal.anchor.targetType,
+        blockLine: modal.anchor.blockLine,
+        blockSnippet: modal.anchor.blockSnippet,
+        phrase: modal.anchor.phrase,
+        phrasePrefix: modal.anchor.phrasePrefix,
+        phraseSuffix: modal.anchor.phraseSuffix,
+        markdown: body,
+        createdAt: now,
+        updatedAt: now,
+      };
+      this.persistDocAnnotations([...this.docAnnotations, created]);
+    }
+
+    this.annotationModal = null;
+    await this.updateComplete;
+    if (targetId) {
+      this.markdownEl()?.expandAnnotation(targetId);
+    }
+  }
+
+  private deleteAnnotation(id: string) {
+    this.persistDocAnnotations(this.docAnnotations.filter((a) => a.id !== id));
+    if (this.annotationModal?.editingId === id) {
+      this.annotationModal = null;
+    }
+  }
+
+  private insertComposerSnippet(prefix: string, suffix = '', placeholder = '') {
+    const modal = this.annotationModal;
+    if (!modal) return;
+    const ta = this.annTextareaRef.value;
+    if (!ta) {
+      this.annotationModal = { ...modal, markdown: `${modal.markdown}${prefix}${placeholder}${suffix}` };
+      return;
+    }
+    const start = ta.selectionStart ?? ta.value.length;
+    const end = ta.selectionEnd ?? ta.value.length;
+    const selected = ta.value.slice(start, end) || placeholder;
+    const nextValue = `${ta.value.slice(0, start)}${prefix}${selected}${suffix}${ta.value.slice(end)}`;
+    this.annotationModal = { ...modal, markdown: nextValue };
+    requestAnimationFrame(() => {
+      ta.focus();
+      const selStart = start + prefix.length;
+      ta.setSelectionRange(selStart, selStart + selected.length);
+    });
+  }
+
+  private renderNotesRail(t: TranslationType) {
+    if (this.docAnnotations.length === 0) {
+      return html`<div class="notes-rail-empty">${t.viewer.annotationsEmpty}</div>`;
+    }
+    const sorted = [...this.docAnnotations].sort((a, b) => a.blockLine - b.blockLine || a.createdAt - b.createdAt);
+    return html`
+      <div class="notes-rail-list">
+        ${sorted.map((ann) => {
+          const anchorLabel =
+            ann.targetType === 'phrase' && ann.phrase
+              ? `«${ann.phrase}»`
+              : ann.blockSnippet || t.viewer.annotationTargetParagraph;
+          const previewText = ann.markdown.replace(/\s+/g, ' ').trim();
+          return html`
+            <div class="notes-rail-item">
+              <button
+                type="button"
+                class="notes-rail-jump"
+                title="${t.viewer.annotationJump}"
+                @click="${() => {
+                  if (this.mode === 'edit') this.setMode('view');
+                  void this.updateComplete.then(() => this.markdownEl()?.revealAndScrollToAnnotation(ann.id));
+                }}"
+              >
+                <div class="notes-rail-meta">
+                  <span class="notes-rail-kind">
+                    ${ann.targetType === 'phrase' ? t.viewer.annotationTargetPhrase : t.viewer.annotationTargetParagraph}
+                    · L${ann.blockLine}
+                  </span>
+                </div>
+                <div class="notes-rail-anchor ${ann.targetType === 'phrase' ? 'is-phrase' : ''}">${anchorLabel}</div>
+                <div class="notes-rail-excerpt">${previewText}</div>
+              </button>
+              <div class="notes-rail-actions">
+                <button
+                  type="button"
+                  class="notes-rail-tool"
+                  title="${t.markdown.editNote}"
+                  aria-label="${t.markdown.editNote}"
+                  @click="${() => void this.openAnnotationEditor(ann)}"
+                >
+                  ${iconEdit(12)}
+                </button>
+                <button
+                  type="button"
+                  class="notes-rail-tool is-danger"
+                  title="${t.markdown.deleteNote}"
+                  aria-label="${t.markdown.deleteNote}"
+                  @click="${() => this.deleteAnnotation(ann.id)}"
+                >
+                  ${iconTrash(12)}
+                </button>
+              </div>
+            </div>
+          `;
+        })}
+      </div>
+    `;
+  }
+
+  private renderAnnotationModalBody(t: TranslationType) {
+    const modal = this.annotationModal;
+    if (!modal) return nothing;
+    const isPhrase = modal.anchor.targetType === 'phrase';
+    const contextText = isPhrase && modal.anchor.phrase ? `«${modal.anchor.phrase}»` : modal.anchor.blockSnippet;
+
+    return html`
+      <div class="ann-modal">
+        <div class="ann-modal-context">
+          <div class="ann-modal-meta">
+            <span>${isPhrase ? t.viewer.annotationTargetPhrase : t.viewer.annotationTargetParagraph} · L${modal.anchor.blockLine}</span>
+          </div>
+          ${contextText
+            ? html`<div class="ann-modal-quote ${isPhrase ? 'is-phrase' : ''}">${contextText}</div>`
+            : ''}
+        </div>
+
+        <div class="ann-modal-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="ann-modal-tab ${modal.tab === 'write' ? 'is-active' : ''}"
+            aria-selected="${modal.tab === 'write' ? 'true' : 'false'}"
+            @click="${() => {
+              if (this.annotationModal) this.annotationModal = { ...this.annotationModal, tab: 'write' };
+              requestAnimationFrame(() => this.annTextareaRef.value?.focus());
+            }}"
+          >
+            ${t.viewer.annotationTabWrite}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="ann-modal-tab ${modal.tab === 'preview' ? 'is-active' : ''}"
+            aria-selected="${modal.tab === 'preview' ? 'true' : 'false'}"
+            @click="${() => {
+              if (this.annotationModal) this.annotationModal = { ...this.annotationModal, tab: 'preview' };
+            }}"
+          >
+            ${t.viewer.annotationTabPreview}
+          </button>
+        </div>
+
+        ${modal.tab === 'write'
+          ? html`
+              <div class="ann-modal-tools">
+                <button
+                  type="button"
+                  class="ann-fmt-btn"
+                  @click="${() => this.insertComposerSnippet('**', '**', 'текст')}"
+                >B</button>
+                <button
+                  type="button"
+                  class="ann-fmt-btn"
+                  @click="${() => this.insertComposerSnippet('*', '*', 'текст')}"
+                ><em>I</em></button>
+                <button
+                  type="button"
+                  class="ann-fmt-btn mono"
+                  @click="${() => this.insertComposerSnippet('$', '$', 'x')}"
+                >$…$</button>
+                <button
+                  type="button"
+                  class="ann-fmt-btn mono"
+                  @click="${() => this.insertComposerSnippet('\n$$\n', '\n$$\n', 'f(x)')}"
+                >$$…$$</button>
+                <button
+                  type="button"
+                  class="ann-fmt-btn mono"
+                  @click="${() => this.insertComposerSnippet('`', '`', 'code')}"
+                >\`code\`</button>
+                <button
+                  type="button"
+                  class="ann-fmt-btn"
+                  @click="${() => this.insertComposerSnippet('\n- ', '', 'пункт')}"
+                >• list</button>
+              </div>
+              <textarea
+                ${ref(this.annTextareaRef)}
+                class="ann-composer-textarea"
+                rows="6"
+                .value="${modal.markdown}"
+                placeholder="${t.viewer.annotationPlaceholder}"
+                @input="${(e: InputEvent) => {
+                  const val = (e.target as HTMLTextAreaElement).value;
+                  if (this.annotationModal) this.annotationModal = { ...this.annotationModal, markdown: val };
+                }}"
+                @keydown="${(e: KeyboardEvent) => {
+                  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    void this.saveAnnotationModal();
+                  }
+                }}"
+              ></textarea>
+              <div class="ann-modal-hint">${t.viewer.annotationMarkdownHint}</div>
+            `
+          : html`
+              <div class="ann-modal-preview">
+                ${modal.markdown.trim()
+                  ? html`<app-markdown .content="${modal.markdown}" .knownRefs="${this.knownRefKeys}"></app-markdown>`
+                  : html`<div class="ann-modal-preview-empty">${t.viewer.annotationPreviewEmpty}</div>`}
+              </div>
+            `}
+      </div>
     `;
   }
 }

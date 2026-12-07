@@ -3,7 +3,24 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { store } from '../../../state/store';
 import { getTranslation } from '../../../i18n';
 import { headingSlug } from '../../../domain/toc';
-import { iconBookOpen, iconCopy, iconEye, iconEyeOff } from '../icons';
+import {
+  AnnotationAnchorRequest,
+  normalizeAnnotationText,
+  resolveAnnotationLine,
+  stripBlockMarkdownForSnippet,
+  TextAnnotation,
+} from '../../../domain/annotations';
+import {
+  iconBookOpen,
+  iconChevronUp,
+  iconCopy,
+  iconEdit,
+  iconEye,
+  iconEyeOff,
+  iconMessageSquare,
+  iconPlus,
+  iconTrash,
+} from '../icons';
 import {
   parseMarkdownBlocks,
   renderInlineMarkdown,
@@ -39,6 +56,26 @@ interface SpoilerRange {
   key: string;
   startLine: number;
   endLine: number;
+}
+
+interface TextRun {
+  node: Text;
+  start: number;
+  end: number;
+  inKatex: boolean;
+}
+
+interface PhraseMatch {
+  ann: TextAnnotation;
+  start: number;
+  end: number;
+}
+
+interface SelectionBarState {
+  x: number;
+  y: number;
+  below: boolean;
+  anchor: AnnotationAnchorRequest;
 }
 
 const STATEMENT_KIND_TO_PREFIX: Record<string, string> = {
@@ -142,11 +179,139 @@ function isSpoilerStopBlock(block: MarkdownBlock): boolean {
   return false;
 }
 
+const SKIP_TEXT_SELECTORS =
+  '.katex-mathml, .ann-block-actions, .ann-drawer, .prose-ann-inline-btn, .exercise-ans-btn, .math-copy-btn, .code-block-head, .study-spoiler-btn, script, style';
+
+function collectProseTextRuns(root: Element): { fullText: string; runs: TextRun[] } {
+  const runs: TextRun[] = [];
+  let fullText = '';
+
+  const walk = (node: Node, inKatex: boolean) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const textNode = node as Text;
+      const val = textNode.nodeValue ?? '';
+      if (val.length > 0) {
+        const start = fullText.length;
+        fullText += val;
+        runs.push({ node: textNode, start, end: fullText.length, inKatex });
+      }
+      return;
+    }
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      const el = node as Element;
+      if (el.matches(SKIP_TEXT_SELECTORS)) return;
+      const nextKatex = inKatex || el.classList.contains('katex');
+      for (const child of Array.from(el.childNodes)) {
+        walk(child, nextKatex);
+      }
+    }
+  };
+
+  walk(root, false);
+  return { fullText, runs };
+}
+
+function offsetFromBoundary(
+  blockBody: Element,
+  runs: TextRun[],
+  container: Node,
+  offset: number,
+  fallbackEnd: boolean
+): number {
+  if (runs.length === 0) return 0;
+  try {
+    const probe = document.createRange();
+    probe.setStart(blockBody, 0);
+    probe.setEnd(container, offset);
+    const nodeRange = document.createRange();
+    let pos = 0;
+    for (const run of runs) {
+      nodeRange.selectNodeContents(run.node);
+      if (probe.compareBoundaryPoints(Range.END_TO_END, nodeRange) >= 0) {
+        pos = run.end;
+        continue;
+      }
+      if (probe.compareBoundaryPoints(Range.END_TO_START, nodeRange) <= 0) {
+        return pos;
+      }
+      if (container === run.node) {
+        return run.start + Math.min(run.end - run.start, Math.max(0, offset));
+      }
+      return pos;
+    }
+    return pos;
+  } catch {
+    return fallbackEnd ? runs[runs.length - 1].end : 0;
+  }
+}
+
+function findPhraseMatch(fullText: string, ann: TextAnnotation): { start: number; end: number } | null {
+  const phrase = ann.phrase;
+  if (!phrase) return null;
+
+  const candidates: number[] = [];
+  let idx = fullText.indexOf(phrase);
+  while (idx >= 0) {
+    candidates.push(idx);
+    idx = fullText.indexOf(phrase, idx + 1);
+  }
+
+  if (candidates.length === 0) {
+    // Whitespace-tolerant fallback when inline formatting / line breaks differ slightly
+    const escaped = phrase
+      .trim()
+      .split(/\s+/)
+      .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('\\s+');
+    if (!escaped) return null;
+    try {
+      const re = new RegExp(escaped);
+      const m = re.exec(fullText);
+      if (m && m.index >= 0) return { start: m.index, end: m.index + m[0].length };
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
+  if (candidates.length === 1) {
+    return { start: candidates[0], end: candidates[0] + phrase.length };
+  }
+
+  const prefix = ann.phrasePrefix || '';
+  const suffix = ann.phraseSuffix || '';
+  let bestIdx = candidates[0];
+  let bestScore = -1;
+  for (const pos of candidates) {
+    let score = 0;
+    if (prefix) {
+      const actualPre = fullText.slice(Math.max(0, pos - prefix.length), pos);
+      for (let k = 1; k <= Math.min(prefix.length, actualPre.length); k++) {
+        if (prefix[prefix.length - k] === actualPre[actualPre.length - k]) score += 1;
+        else break;
+      }
+    }
+    if (suffix) {
+      const actualSuf = fullText.slice(pos + phrase.length, pos + phrase.length + suffix.length);
+      for (let k = 0; k < Math.min(suffix.length, actualSuf.length); k++) {
+        if (suffix[k] === actualSuf[k]) score += 1;
+        else break;
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = pos;
+    }
+  }
+  return { start: bestIdx, end: bestIdx + phrase.length };
+}
+
 /**
  * Canonical markdown renderer web component: headings, paragraphs, quotes,
  * bullet / numbered lists, checklists, GFM pipe tables, LaTeX math (KaTeX),
  * fenced code blocks, images, textbook callouts, Study Mode collapsible
- * proofs/solutions, clickable cross-references, and line-level scrolling.
+ * proofs/solutions, clickable cross-references, phrase & paragraph Markdown
+ * annotations, and line-level scrolling.
  */
 @customElement('app-markdown')
 export class AppMarkdown extends LitElement {
@@ -164,14 +329,25 @@ export class AppMarkdown extends LitElement {
   /** Text zoom for the prose (1 = canonical rendering). */
   @property({ type: Number }) scale = 1;
 
+  /** Saved Markdown annotations for the current document. */
+  @property({ attribute: false }) annotations: TextAnnotation[] = [];
+
+  /** Allow selecting phrases or clicking paragraphs to add Markdown annotations. */
+  @property({ type: Boolean }) annotatable = false;
+
   @state() private currentLang = store.customization.language;
   @state() private copiedBlockKey: string | null = null;
   @state() private slottedText = '';
   @state() private revealedSpoilers: string[] = [];
+  @state() private expandedAnnIds: string[] = [];
+  @state() private selectionBar: SelectionBarState | null = null;
 
   private unsubscribe?: () => void;
   private spoilerRanges: SpoilerRange[] = [];
   private jumpTimer: number | null = null;
+  private resolvedBlockAnns: Map<number, TextAnnotation[]> = new Map();
+  private resolvedAnnLineById: Map<string, number> = new Map();
+  private selectionCheckTimer: number | null = null;
 
   static styles = [styles, katexStyles];
 
@@ -181,21 +357,98 @@ export class AppMarkdown extends LitElement {
     this.unsubscribe = store.subscribe(() => {
       this.currentLang = store.customization.language;
     });
+    document.addEventListener('pointerdown', this.handleDocPointerDown);
+    document.addEventListener('selectionchange', this.handleDocSelectionChange);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this.unsubscribe) this.unsubscribe();
+    document.removeEventListener('pointerdown', this.handleDocPointerDown);
+    document.removeEventListener('selectionchange', this.handleDocSelectionChange);
     if (this.jumpTimer !== null) {
       window.clearTimeout(this.jumpTimer);
       this.jumpTimer = null;
+    }
+    if (this.selectionCheckTimer !== null) {
+      window.clearTimeout(this.selectionCheckTimer);
+      this.selectionCheckTimer = null;
     }
   }
 
   protected willUpdate(changed: Map<PropertyKey, unknown>) {
     if (changed.has('content') || changed.has('studyMode')) {
       this.revealedSpoilers = [];
+      this.selectionBar = null;
     }
+    if (changed.has('annotations')) {
+      const validIds = new Set(this.annotations.map((a) => a.id));
+      const pruned = this.expandedAnnIds.filter((id) => validIds.has(id));
+      if (pruned.length !== this.expandedAnnIds.length) {
+        this.expandedAnnIds = pruned;
+      }
+    }
+  }
+
+  /**
+   * Unwrap imperative phrase highlight DOM nodes BEFORE Lit diffs the template
+   * so Lit's child-part comment markers always see the clean template structure.
+   */
+  protected update(changed: Map<PropertyKey, unknown>) {
+    this.cleanupPhraseDom();
+    super.update(changed);
+  }
+
+  protected updated() {
+    this.applyPhraseDom();
+  }
+
+  /** Expand a specific annotation card in place without moving scroll. */
+  public expandAnnotation(id: string) {
+    if (!this.expandedAnnIds.includes(id)) {
+      this.expandedAnnIds = [...this.expandedAnnIds, id];
+    }
+  }
+
+  /** Expand an annotation, reveal any enclosing Study Mode spoiler, and scroll to it. */
+  public async revealAndScrollToAnnotation(id: string): Promise<boolean> {
+    this.expandAnnotation(id);
+    const ann = this.annotations.find((a) => a.id === id);
+    const targetLine = this.resolvedAnnLineById.get(id) ?? ann?.blockLine;
+    if (!targetLine || targetLine <= 0) return false;
+
+    if (this.studyMode && this.spoilerRanges.length > 0) {
+      const toReveal = this.spoilerRanges
+        .filter((r) => targetLine >= r.startLine && targetLine <= r.endLine && !this.revealedSpoilers.includes(r.key))
+        .map((r) => r.key);
+      if (toReveal.length > 0) {
+        this.revealedSpoilers = [...this.revealedSpoilers, ...toReveal];
+      }
+    }
+
+    await this.updateComplete;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    const blockEl = this.shadowRoot?.querySelector(`.prose-block[data-ann-block="${targetLine}"]`) as HTMLElement | null;
+    const target =
+      (this.shadowRoot?.querySelector(`.prose-ann-card[data-ann-id="${CSS.escape(id)}"]`) as HTMLElement | null) ??
+      blockEl;
+
+    if (!target) {
+      return this.scrollToLine(targetLine);
+    }
+
+    for (const prev of this.shadowRoot?.querySelectorAll('.is-jump-target') ?? []) {
+      prev.classList.remove('is-jump-target');
+    }
+    (blockEl ?? target).scrollIntoView({ block: 'center', behavior: 'smooth' });
+    target.classList.add('is-jump-target');
+    if (this.jumpTimer !== null) window.clearTimeout(this.jumpTimer);
+    this.jumpTimer = window.setTimeout(() => {
+      target.classList.remove('is-jump-target');
+      this.jumpTimer = null;
+    }, 1800);
+    return true;
   }
 
   /** Scroll the nearest rendered block at or before `lineNumber` into view and briefly highlight it. */
@@ -237,6 +490,349 @@ export class AppMarkdown extends LitElement {
     return true;
   }
 
+  private handleDocPointerDown = (e: PointerEvent) => {
+    if (!this.selectionBar) return;
+    const path = e.composedPath();
+    const insideBar = path.some(
+      (node) => node instanceof Element && node.classList?.contains('ann-selection-bar')
+    );
+    if (!insideBar) {
+      this.selectionBar = null;
+    }
+  };
+
+  private handleDocSelectionChange = () => {
+    if (!this.annotatable || !this.selectionBar) return;
+    const range = this.getSelectionRangeInProse();
+    if (!range) this.selectionBar = null;
+  };
+
+  private scheduleSelectionCheck() {
+    if (!this.annotatable) return;
+    if (this.selectionCheckTimer !== null) window.clearTimeout(this.selectionCheckTimer);
+    this.selectionCheckTimer = window.setTimeout(() => {
+      this.selectionCheckTimer = null;
+      this.updateSelectionBar();
+    }, 30);
+  }
+
+  private getSelectionRangeInProse(): Range | null {
+    const sr = this.shadowRoot as (ShadowRoot & { getSelection?: () => Selection | null }) | null;
+    if (!sr) return null;
+
+    const trySelection = (sel: Selection | null): Range | null => {
+      if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null;
+      const r = sel.getRangeAt(0);
+      if (!sr.contains(r.commonAncestorContainer)) return null;
+      return r;
+    };
+
+    const shadowSel = typeof sr.getSelection === 'function' ? sr.getSelection() : null;
+    const direct = trySelection(shadowSel);
+    if (direct) return direct;
+
+    const docSel = document.getSelection();
+    if (docSel) {
+      const anyDocSel = docSel as Selection & {
+        getComposedRanges?: (...roots: ShadowRoot[]) => StaticRange[];
+      };
+      if (typeof anyDocSel.getComposedRanges === 'function') {
+        try {
+          const composed = anyDocSel.getComposedRanges(sr);
+          if (composed && composed.length > 0) {
+            const st = composed[0];
+            if (!st.collapsed && sr.contains(st.startContainer) && sr.contains(st.endContainer)) {
+              const r = document.createRange();
+              r.setStart(st.startContainer, st.startOffset);
+              r.setEnd(st.endContainer, st.endOffset);
+              return r;
+            }
+          }
+        } catch {
+          // fallback below
+        }
+      }
+      const fromDoc = trySelection(docSel);
+      if (fromDoc) return fromDoc;
+    }
+
+    return null;
+  }
+
+  private clearActiveSelection() {
+    const sr = this.shadowRoot as (ShadowRoot & { getSelection?: () => Selection | null }) | null;
+    sr?.getSelection?.()?.removeAllRanges();
+    document.getSelection()?.removeAllRanges();
+  }
+
+  private updateSelectionBar() {
+    if (!this.annotatable) {
+      this.selectionBar = null;
+      return;
+    }
+    const range = this.getSelectionRangeInProse();
+    if (!range) {
+      this.selectionBar = null;
+      return;
+    }
+
+    const startEl =
+      range.startContainer.nodeType === Node.ELEMENT_NODE
+        ? (range.startContainer as Element)
+        : range.startContainer.parentElement;
+    if (
+      !startEl ||
+      startEl.closest('.ann-drawer, .ann-block-actions, .ann-selection-bar, .study-spoiler-btn, .code-block-head, .math-copy-btn, .exercise-ans-btn')
+    ) {
+      this.selectionBar = null;
+      return;
+    }
+
+    const blockEl = startEl.closest('.prose-block[data-ann-block]') as HTMLElement | null;
+    if (!blockEl) {
+      this.selectionBar = null;
+      return;
+    }
+    const blockBody = (blockEl.querySelector('.prose-block-body') as HTMLElement | null) ?? blockEl;
+    const blockLine = Number(blockEl.dataset.annBlock);
+    if (!Number.isFinite(blockLine) || blockLine <= 0) {
+      this.selectionBar = null;
+      return;
+    }
+
+    const { fullText, runs } = collectProseTextRuns(blockBody);
+    if (!fullText.trim()) {
+      this.selectionBar = null;
+      return;
+    }
+
+    const clamped = range.cloneRange();
+    if (!blockBody.contains(clamped.endContainer)) {
+      clamped.setEnd(blockBody, blockBody.childNodes.length);
+    }
+
+    const rawStart = offsetFromBoundary(blockBody, runs, clamped.startContainer, clamped.startOffset, false);
+    const rawEnd = offsetFromBoundary(blockBody, runs, clamped.endContainer, clamped.endOffset, true);
+    if (rawEnd <= rawStart) {
+      this.selectionBar = null;
+      return;
+    }
+
+    let trimStart = rawStart;
+    let trimEnd = rawEnd;
+    while (trimStart < trimEnd && /\s/.test(fullText[trimStart])) trimStart += 1;
+    while (trimEnd > trimStart && /\s/.test(fullText[trimEnd - 1])) trimEnd -= 1;
+
+    const phrase = fullText.slice(trimStart, trimEnd);
+    if (phrase.length < 2) {
+      this.selectionBar = null;
+      return;
+    }
+
+    const phrasePrefix = fullText.slice(Math.max(0, trimStart - 24), trimStart);
+    const phraseSuffix = fullText.slice(trimEnd, trimEnd + 24);
+    const blockSnippet = normalizeAnnotationText(fullText).slice(0, 90);
+
+    const rect = clamped.getBoundingClientRect();
+    const hostRect = this.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      this.selectionBar = null;
+      return;
+    }
+
+    const rawX = rect.left + rect.width / 2 - hostRect.left;
+    const x = Math.max(96, Math.min(Math.max(96, hostRect.width - 96), rawX));
+    const below = rect.top < 110;
+    const y = below ? rect.bottom - hostRect.top + 8 : rect.top - hostRect.top - 8;
+
+    this.selectionBar = {
+      x,
+      y,
+      below,
+      anchor: {
+        targetType: 'phrase',
+        blockLine,
+        blockSnippet,
+        phrase,
+        phrasePrefix,
+        phraseSuffix,
+      },
+    };
+  }
+
+  private cleanupPhraseDom() {
+    const sr = this.shadowRoot;
+    if (!sr) return;
+    for (const btn of Array.from(sr.querySelectorAll('.prose-ann-inline-btn'))) {
+      btn.remove();
+    }
+    const parentsToNormalize = new Set<Node>();
+    for (const mark of Array.from(sr.querySelectorAll('mark.prose-ann-mark'))) {
+      const parent = mark.parentNode;
+      if (parent) {
+        parentsToNormalize.add(parent);
+        while (mark.firstChild) {
+          parent.insertBefore(mark.firstChild, mark);
+        }
+        parent.removeChild(mark);
+      }
+    }
+    for (const parent of parentsToNormalize) {
+      parent.normalize();
+    }
+    for (const k of Array.from(sr.querySelectorAll('.katex.is-ann-highlighted'))) {
+      k.classList.remove('is-ann-highlighted');
+    }
+  }
+
+  private applyPhraseDom() {
+    const sr = this.shadowRoot;
+    if (!sr || this.resolvedBlockAnns.size === 0) return;
+    const t = getTranslation(this.currentLang).markdown;
+
+    for (const blockEl of Array.from(sr.querySelectorAll('.prose-block[data-ann-block]')) as HTMLElement[]) {
+      const line = Number(blockEl.dataset.annBlock);
+      const blockAnns = this.resolvedBlockAnns.get(line);
+      if (!blockAnns || blockAnns.length === 0) continue;
+
+      const phraseAnns = blockAnns.filter((a) => a.targetType === 'phrase' && Boolean(a.phrase));
+      if (phraseAnns.length === 0) continue;
+
+      const blockBody = (blockEl.querySelector('.prose-block-body') as HTMLElement | null) ?? blockEl;
+      const { fullText, runs } = collectProseTextRuns(blockBody);
+      if (!fullText || runs.length === 0) continue;
+
+      const matches: PhraseMatch[] = [];
+      for (const ann of phraseAnns) {
+        const hit = findPhraseMatch(fullText, ann);
+        if (hit && hit.end > hit.start) {
+          matches.push({ ann, start: hit.start, end: hit.end });
+        }
+      }
+      if (matches.length === 0) continue;
+
+      // Sort right-to-left so earlier text-node offsets remain valid as we split tail text.
+      matches.sort((a, b) => b.end - a.end || b.start - a.start);
+
+      for (const match of matches) {
+        const isExpanded = this.expandedAnnIds.includes(match.ann.id);
+        let anchorAfterNode: Node | null = null;
+
+        // Iterate overlapping runs from right to left as well.
+        for (let rIdx = runs.length - 1; rIdx >= 0; rIdx -= 1) {
+          const run = runs[rIdx];
+          if (run.end <= match.start || run.start >= match.end) continue;
+          if (!run.node.isConnected) continue;
+
+          if (run.inKatex) {
+            const katexEl = run.node.parentElement?.closest('.katex');
+            if (katexEl) {
+              katexEl.classList.add('is-ann-highlighted');
+              if (!anchorAfterNode) anchorAfterNode = katexEl;
+            }
+            continue;
+          }
+
+          // Skip if already wrapped by an overlapping right-side match
+          if (run.node.parentElement?.closest('mark.prose-ann-mark')) {
+            if (!anchorAfterNode) anchorAfterNode = run.node.parentElement.closest('mark.prose-ann-mark');
+            continue;
+          }
+
+          const localStart = Math.max(0, match.start - run.start);
+          const localEnd = Math.min(run.end - run.start, match.end - run.start);
+          if (localEnd <= localStart || localEnd > run.node.length) continue;
+
+          let targetTextNode = run.node;
+          if (localEnd < targetTextNode.length) {
+            targetTextNode.splitText(localEnd);
+          }
+          if (localStart > 0) {
+            targetTextNode = targetTextNode.splitText(localStart);
+            run.end = run.start + localStart;
+          } else {
+            run.end = run.start;
+          }
+
+          const mark = document.createElement('mark');
+          mark.className = `prose-ann-mark ${isExpanded ? 'is-active' : ''}`;
+          mark.dataset.annId = match.ann.id;
+          mark.title = isExpanded ? t.collapseNote : t.expandNote;
+
+          const parent = targetTextNode.parentNode;
+          if (parent) {
+            parent.insertBefore(mark, targetTextNode);
+            mark.appendChild(targetTextNode);
+            if (!anchorAfterNode) anchorAfterNode = mark;
+          }
+        }
+
+        if (anchorAfterNode && anchorAfterNode.parentNode) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `prose-ann-inline-btn ${isExpanded ? 'is-active' : ''}`;
+          btn.dataset.annId = match.ann.id;
+          btn.title = isExpanded ? t.collapseNote : t.expandNote;
+          btn.setAttribute('aria-label', isExpanded ? t.collapseNote : t.expandNote);
+          btn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+          btn.innerHTML =
+            '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+          anchorAfterNode.parentNode.insertBefore(btn, anchorAfterNode.nextSibling);
+        }
+      }
+    }
+  }
+
+  private toggleAnnotationExpanded(id: string) {
+    if (this.expandedAnnIds.includes(id)) {
+      this.expandedAnnIds = this.expandedAnnIds.filter((item) => item !== id);
+    } else {
+      this.expandedAnnIds = [...this.expandedAnnIds, id];
+    }
+  }
+
+  private toggleBlockAnnotations(anns: TextAnnotation[]) {
+    const ids = anns.map((a) => a.id);
+    const anyOpen = ids.some((id) => this.expandedAnnIds.includes(id));
+    if (anyOpen) {
+      this.expandedAnnIds = this.expandedAnnIds.filter((id) => !ids.includes(id));
+    } else {
+      this.expandedAnnIds = [...new Set([...this.expandedAnnIds, ...ids])];
+    }
+  }
+
+  private requestAnnotation(anchor: AnnotationAnchorRequest) {
+    this.selectionBar = null;
+    this.clearActiveSelection();
+    this.dispatchEvent(
+      new CustomEvent<AnnotationAnchorRequest>('annotation-request', {
+        detail: anchor,
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
+  private requestEditAnnotation(annotation: TextAnnotation) {
+    this.dispatchEvent(
+      new CustomEvent<{ annotation: TextAnnotation }>('annotation-edit', {
+        detail: { annotation },
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
+  private requestDeleteAnnotation(id: string) {
+    this.dispatchEvent(
+      new CustomEvent<{ id: string }>('annotation-delete', {
+        detail: { id },
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
   private handleSlotChange(e: Event) {
     const slot = e.target as HTMLSlotElement;
     const text = slot.assignedNodes().reduce((acc, node) => acc + (node.textContent || ''), '');
@@ -276,6 +872,21 @@ export class AppMarkdown extends LitElement {
 
   private handleProseClick(e: MouseEvent) {
     const target = e.target as Element | null;
+
+    // Inline phrase mark or phrase indicator button toggles expanding that annotation
+    const annInline = target?.closest('.prose-ann-inline-btn, mark.prose-ann-mark') as HTMLElement | null;
+    if (annInline) {
+      const activeRange = this.getSelectionRangeInProse();
+      if (activeRange) return; // user was selecting text, don't toggle
+      const annId = annInline.dataset.annId;
+      if (annId) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.toggleAnnotationExpanded(annId);
+        return;
+      }
+    }
+
     const refBtn = target?.closest('[data-ref]') as HTMLElement | null;
     if (refBtn) {
       const key = refBtn.getAttribute('data-ref') || '';
@@ -385,8 +996,7 @@ export class AppMarkdown extends LitElement {
     return html`<li>${renderInlineMarkdown(it.text, 0, this.inlineOpts())}${nested}</li>`;
   }
 
-  /** One parsed block rendered to prose markup; `key` namespaces the code-block copy state. */
-  private renderBlock(block: MarkdownBlock, key: string): TemplateResult {
+  private renderInnerBlock(block: MarkdownBlock, key: string): TemplateResult {
     const t = getTranslation(this.currentLang);
     const lineAttr = block.startLine ?? '';
     switch (block.type) {
@@ -548,6 +1158,131 @@ export class AppMarkdown extends LitElement {
     }
   }
 
+  /** One parsed block wrapped with annotation indicator + expandable Markdown cards when applicable. */
+  private renderBlock(block: MarkdownBlock, key: string): TemplateResult {
+    const inner = this.renderInnerBlock(block, key);
+    const isEmpty = block.type === 'p' && !block.text;
+    const line = block.startLine;
+    if (isEmpty || block.type === 'hr' || !line) return inner;
+
+    const blockAnns = this.resolvedBlockAnns.get(line) ?? [];
+    if (!this.annotatable && blockAnns.length === 0) return inner;
+
+    const t = getTranslation(this.currentLang).markdown;
+    const expanded = blockAnns.filter((a) => this.expandedAnnIds.includes(a.id));
+    const hasParagraphAnn = blockAnns.some((a) => a.targetType === 'paragraph');
+    const anyOpen = expanded.length > 0;
+    const snippet = stripBlockMarkdownForSnippet(block);
+
+    return html`
+      <div
+        class="prose-block ${blockAnns.length > 0 ? 'has-anns' : ''} ${hasParagraphAnn ? 'has-paragraph-ann' : ''} ${anyOpen ? 'has-open-ann' : ''}"
+        data-ann-block="${line}"
+      >
+        <div class="prose-block-body">${inner}</div>
+        <div class="ann-block-actions">
+          ${blockAnns.length > 0
+            ? html`
+                <button
+                  type="button"
+                  class="ann-indicator-btn ${anyOpen ? 'is-open' : ''}"
+                  title="${anyOpen ? t.collapseNote : t.expandNote}"
+                  aria-label="${t.notesCountLabel.replace('{n}', String(blockAnns.length))}"
+                  aria-expanded="${anyOpen ? 'true' : 'false'}"
+                  @click="${() => this.toggleBlockAnnotations(blockAnns)}"
+                >
+                  ${iconMessageSquare(13)}
+                  <span class="ann-indicator-count">${blockAnns.length}</span>
+                </button>
+              `
+            : ''}
+          ${this.annotatable
+            ? html`
+                <button
+                  type="button"
+                  class="ann-add-block-btn"
+                  title="${t.addParagraphNote}"
+                  aria-label="${t.addParagraphNote}"
+                  @click="${() =>
+                    this.requestAnnotation({
+                      targetType: 'paragraph',
+                      blockLine: line,
+                      blockSnippet: snippet,
+                    })}"
+                >
+                  ${iconPlus(12)}
+                  ${blockAnns.length === 0 ? iconMessageSquare(12) : ''}
+                </button>
+              `
+            : ''}
+        </div>
+        ${expanded.length > 0
+          ? html`
+              <div class="ann-drawer">
+                ${expanded.map((ann) => this.renderAnnotationCard(ann, t))}
+              </div>
+            `
+          : ''}
+      </div>
+    `;
+  }
+
+  private renderAnnotationCard(ann: TextAnnotation, t: ReturnType<typeof getTranslation>['markdown']): TemplateResult {
+    const phrasePreview =
+      ann.targetType === 'phrase' && ann.phrase
+        ? ann.phrase.length > 72
+          ? `«${ann.phrase.slice(0, 72)}…»`
+          : `«${ann.phrase}»`
+        : t.noteTargetParagraph;
+
+    return html`
+      <article class="ann-card" data-ann-id="${ann.id}">
+        <header class="ann-card-head">
+          <span class="ann-card-target ${ann.targetType === 'phrase' ? 'is-phrase' : ''}" title="${ann.phrase ?? ''}">
+            ${iconMessageSquare(12)}
+            <span>${phrasePreview}</span>
+          </span>
+          <div class="ann-card-tools">
+            ${this.annotatable
+              ? html`
+                  <button
+                    type="button"
+                    class="ann-card-tool"
+                    title="${t.editNote}"
+                    aria-label="${t.editNote}"
+                    @click="${() => this.requestEditAnnotation(ann)}"
+                  >
+                    ${iconEdit(12)}
+                  </button>
+                  <button
+                    type="button"
+                    class="ann-card-tool is-danger"
+                    title="${t.deleteNote}"
+                    aria-label="${t.deleteNote}"
+                    @click="${() => this.requestDeleteAnnotation(ann.id)}"
+                  >
+                    ${iconTrash(12)}
+                  </button>
+                `
+              : ''}
+            <button
+              type="button"
+              class="ann-card-tool"
+              title="${t.collapseNote}"
+              aria-label="${t.collapseNote}"
+              @click="${() => this.toggleAnnotationExpanded(ann.id)}"
+            >
+              ${iconChevronUp(13)}
+            </button>
+          </div>
+        </header>
+        <div class="ann-card-body">
+          <app-markdown .content="${ann.markdown}" .knownRefs="${this.knownRefs}"></app-markdown>
+        </div>
+      </article>
+    `;
+  }
+
   /** Overload helper to let `quote` pass `skipRefKey` into nested `p` blocks cleanly. */
   private renderBlockWithSkip(block: MarkdownBlock, key: string, skipRefKey: string | null): TemplateResult {
     if (block.type === 'p' && skipRefKey) {
@@ -555,7 +1290,7 @@ export class AppMarkdown extends LitElement {
       if (!block.text) return html`<p class="empty-line" aria-hidden="true" data-line="${lineAttr}"></p>`;
       return html`<p data-line="${lineAttr}">${renderInlineMarkdown(block.text, 0, this.inlineOpts(skipRefKey))}</p>`;
     }
-    return this.renderBlock(block, key);
+    return this.renderInnerBlock(block, key);
   }
 
   private renderBlocksWithStudyMode(blocks: MarkdownBlock[]): TemplateResult[] {
@@ -623,20 +1358,66 @@ export class AppMarkdown extends LitElement {
     return out;
   }
 
+  private buildResolvedAnnotationIndex(blocks: MarkdownBlock[]) {
+    this.resolvedBlockAnns = new Map();
+    this.resolvedAnnLineById = new Map();
+    if (!this.annotations || this.annotations.length === 0) return;
+
+    const blockInfos = blocks
+      .filter((b) => Boolean(b.startLine) && b.type !== 'hr' && !(b.type === 'p' && !b.text))
+      .map((b) => ({ line: b.startLine!, text: stripBlockMarkdownForSnippet(b) }));
+
+    for (const ann of this.annotations) {
+      const resolved = resolveAnnotationLine(blockInfos, ann) ?? ann.blockLine;
+      this.resolvedAnnLineById.set(ann.id, resolved);
+      const list = this.resolvedBlockAnns.get(resolved) ?? [];
+      list.push(ann);
+      this.resolvedBlockAnns.set(resolved, list);
+    }
+  }
+
   render() {
     const source = this.content || this.slottedText;
     const blocks = parseMarkdownBlocks(source);
 
     if (blocks.length === 0) return html`<slot @slotchange="${(e: Event) => this.handleSlotChange(e)}"></slot>`;
 
+    this.buildResolvedAnnotationIndex(blocks);
     const scale = Number.isFinite(this.scale) ? Math.min(3, Math.max(0.5, this.scale)) : 1;
+    const t = getTranslation(this.currentLang).markdown;
 
     return html`
       <slot @slotchange="${(e: Event) => this.handleSlotChange(e)}"></slot>
-      <div class="prose" style="--md-scale: ${scale}" @click="${(e: MouseEvent) => this.handleProseClick(e)}">
+      <div
+        class="prose"
+        style="--md-scale: ${scale}"
+        @click="${(e: MouseEvent) => this.handleProseClick(e)}"
+        @mouseup="${() => this.scheduleSelectionCheck()}"
+        @keyup="${() => this.scheduleSelectionCheck()}"
+      >
         ${this.renderBlocksWithStudyMode(blocks)}
       </div>
+      ${this.selectionBar
+        ? html`
+            <div
+              class="ann-selection-bar ${this.selectionBar.below ? 'is-below' : ''}"
+              style="left: ${this.selectionBar.x}px; top: ${this.selectionBar.y}px;"
+            >
+              <button
+                type="button"
+                class="ann-selection-btn"
+                @mousedown="${(e: MouseEvent) => e.preventDefault()}"
+                @click="${() => {
+                  const anchor = this.selectionBar?.anchor;
+                  if (anchor) this.requestAnnotation(anchor);
+                }}"
+              >
+                ${iconMessageSquare(13)}
+                <span>${t.addPhraseNote}</span>
+              </button>
+            </div>
+          `
+        : ''}
     `;
   }
 }
-

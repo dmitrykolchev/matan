@@ -17,6 +17,14 @@ export interface TranslationType {
     showSolution: string;
     hideSolution: string;
     showAnswer: string;
+    addPhraseNote: string;
+    addParagraphNote: string;
+    noteTargetParagraph: string;
+    notesCountLabel: string;
+    expandNote: string;
+    collapseNote: string;
+    editNote: string;
+    deleteNote: string;
   };
   viewer: {
     appName: string;
@@ -100,6 +108,21 @@ export interface TranslationType {
     mathUnclosedDollar: string;
     mathUnclosedBlock: string;
     mathUnmatchedBrace: string;
+    outlineTab: string;
+    annotationsTab: string;
+    annotationsEmpty: string;
+    annotationModalCreate: string;
+    annotationModalEdit: string;
+    annotationTargetPhrase: string;
+    annotationTargetParagraph: string;
+    annotationTabWrite: string;
+    annotationTabPreview: string;
+    annotationPlaceholder: string;
+    annotationMarkdownHint: string;
+    annotationPreviewEmpty: string;
+    annotationSave: string;
+    annotationDelete: string;
+    annotationJump: string;
     // markdown editor toolbar (canonical BusinessUI blog editor set) and its tooltips
     editorToolbar: {
       h2: string;
