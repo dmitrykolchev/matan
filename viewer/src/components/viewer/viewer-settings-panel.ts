@@ -1,9 +1,8 @@
-import { LitElement, html, nothing } from 'lit';
+import { LitElement, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { store, CURATED_BASE_PALETTES } from '../../state/store';
 import { getTranslation, TranslationType } from '../../i18n';
 import { AccentColor, BackgroundPreset, ThemeBaseColors, ThemeMode } from '../../types';
-import type { BookEntry } from '../../domain/api';
 import type { InputChangeDetail } from '../common/app-input/app-input';
 import '../common/app-section-card/app-section-card';
 import '../common/app-button/app-button';
@@ -79,11 +78,9 @@ const PRESET_SWATCHES: Record<ThemeMode, Record<Exclude<BackgroundPreset, 'custo
 export class ViewerSettingsPanel extends LitElement {
   @state() private custom = { ...store.customization };
 
-  // the books library: the folder the app was configured with, and the books in
-  // it. The panel only reports the user's actions (choose, save, import, open) —
-  // the folder picker, the download and the book switch live in app-viewer
+  // the books library: only the books folder setting lives here, the folder picker
+  // and the books list are in app-viewer (the start screen shows the books)
   @property({ type: String }) booksDir = '';
-  @property({ type: Array }) books: BookEntry[] = [];
 
   private unsubscribe?: () => void;
 
@@ -100,22 +97,6 @@ export class ViewerSettingsPanel extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this.unsubscribe) this.unsubscribe();
-  }
-
-  // the metadata line of a book row: authors · edition · version · updated ·
-  // language · license, only the parts the book.yaml of the folder carries
-  private bookMetaLine(book: BookEntry) {
-    const meta = book.meta;
-    if (!meta) return nothing;
-    const parts = [
-      meta.authors.join(', '),
-      meta.edition,
-      meta.version,
-      meta.updated,
-      meta.language,
-      meta.license,
-    ].filter(Boolean);
-    return parts.length ? html`<span class="book-meta">${parts.join(' · ')}</span>` : nothing;
   }
 
   render() {
@@ -401,41 +382,6 @@ export class ViewerSettingsPanel extends LitElement {
               ${t.library.chooseFolder}
             </app-button>
           </div>
-
-          ${this.books.length
-            ? html`
-                <div class="book-list">
-                  ${this.books.map(
-                    (book) => html`
-                      <div class="book-row">
-                        <span class="book-name">${book.name}</span>
-                        <!-- the metadata of the book folder, when it has book.yaml -->
-                        ${this.bookMetaLine(book)}
-                        <span class="book-path" title="${book.root}">${book.root}</span>
-                        ${book.current
-                          ? html`<span class="book-current">✓</span>`
-                          : html`
-                              <app-button
-                                size="sm"
-                                variant="secondary"
-                                @click="${() =>
-                                  this.dispatchEvent(
-                                    new CustomEvent('open-book', {
-                                      detail: { root: book.root },
-                                      bubbles: true,
-                                      composed: true,
-                                    })
-                                  )}"
-                              >
-                                ${t.library.openBook.replace('{name}', book.name)}
-                              </app-button>
-                            `}
-                      </div>
-                    `
-                  )}
-                </div>
-              `
-            : html`<div class="no-books">${t.library.noBooks}</div>`}
         </app-section-card>
 
         <!-- Reset Actions -->

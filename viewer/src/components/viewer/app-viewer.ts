@@ -1210,10 +1210,8 @@ export class AppViewer extends LitElement {
       >
         <viewer-settings-panel
           .booksDir="${this.booksDir}"
-          .books="${this.books}"
           @save-books-dir="${(e: CustomEvent<{ value: string }>) => void this.saveBooksDir(e.detail.value)}"
           @choose-books-dir="${() => void this.pickBooksDir()}"
-          @open-book="${(e: CustomEvent<{ root: string }>) => this.openBook(e.detail.root)}"
         ></viewer-settings-panel>
         <!-- modal footer lives in app-modal's footer slot: the app-button is a
              self-styled component, it keeps its look after the modal is moved

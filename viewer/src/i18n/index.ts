@@ -169,9 +169,7 @@ export interface TranslationType {
     downloaded: string;
     failed: string;
     existing: string;
-    books: string;
     noBooks: string;
-    openBook: string;
     chapters: string;
     current: string;
   };

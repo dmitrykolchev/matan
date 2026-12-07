@@ -32,6 +32,11 @@
   плитки), сетку делает `grid` с `auto-fill minmax(190px, 1fr)`.
 - Обложка читается через файловый API как base64 и становится data: URL
   (`domain/book-images.ts`, кэш на файл); tile background-image.
+- Раздел «Библиотека книг» настроек держит только поле папки книг и её выбор
+  (`app-input` + `app-button`); список добавленных книг из панели убран (вместе
+  с `.book-row`, `.book-list`, `.book-meta` и т.д. и ключами `library.books`,
+  `library.openBook`), книги показываются плитками стартового экрана и
+  переключателем «Книга» на экране книги, который читает `this.books`.
 - `init()` читает конфиг и список книг; `loadBook()` строит оглавление и открывает
   книгу (его вызывает открытие книги из плитки, пикера, переключателя).
 - Меню: пункт «Закрыть книгу» с `CmdOrCtrl+Shift+W` (`Ctrl+W` WebView2 забирает до
@@ -81,7 +86,9 @@
 - GitHub: URL `https://github.com/dmitrykolchev/matan`, папка
   `examples/cover-book`, ветка `master`; после загрузки — плитка с обложкой;
   открыть главу 1: две картинки как data: URL, отсутствующая картинка даёт
-  alt-текст; снимки light и neon.
+  alt-текст; снимки light и neon. Относительные пути сохраняются: скан даёт
+  `images/parabola.png`, на диске книга — `имя/images/…` (пакетная проверка
+  `cdp-structure-pack.mjs`).
 - Пакетное приложение: `npm run dist`, `matan-viewer.exe` с
   `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`, CDP
   (`E:\TEMP\opencode\cdp-pack-open.mjs`, `cdp-installed.mjs`, `cdp-installed5.mjs`):
