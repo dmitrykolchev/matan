@@ -4,7 +4,7 @@ import { createRef, ref } from 'lit/directives/ref.js';
 import { store } from '../../state/store';
 import { getTranslation } from '../../i18n';
 import type { TranslationType } from '../../i18n';
-import { bookTitle, headingSlug, parseContents, plainHeadingText, Toc, TocChapter, TocSection } from '../../domain/toc';
+import { bookTitle, headingSlug, parseContents, plainHeadingText, Toc, TocChapter } from '../../domain/toc';
 import { tocFromYaml } from '../../domain/toc-yaml';
 import {
   buildAnnotationDocKey,
@@ -97,13 +97,11 @@ import '../common/app-toolbar/app-toolbar';
 import '../common/app-toolbar-button/app-toolbar-button';
 import '../common/app-toolbar-separator/app-toolbar-separator';
 import type { MenuItemSelectDetail } from '../common/app-menu-item/app-menu-item';
-import type { SelectChangeDetail } from '../common/app-select/app-select';
 import '../common/app-menu/app-menu';
 import '../common/app-menu-header/app-menu-header';
 import '../common/app-menu-divider/app-menu-divider';
 import '../common/app-menu-item/app-menu-item';
 import '../common/app-modal/app-modal';
-import '../common/app-select/app-select';
 import '../common/app-input/app-input';
 import type { InputChangeDetail } from '../common/app-input/app-input';
 import './viewer-settings-panel';
@@ -123,8 +121,6 @@ const LASTFILE_KEY = 'matanviewer_lastfile';
 const LAYOUT_KEY = 'matanviewer_layout_v1';
 const SCROLL_KEY_PREFIX = 'matanviewer_scroll:';
 const COLLAPSED_PARTS_PREFIX = 'matanviewer_parts:';
-// chapter section collapse: the same per-book list, keyed by the chapter id
-const COLLAPSED_CHAPTERS_PREFIX = 'matanviewer_chapters:';
 const COMPLETED_PREFIX = 'matanviewer_completed:';
 const STUDY_MODE_KEY = 'matanviewer_studymode';
 // editor view options (line numbers / word wrap) toggle from the editor toolbar
@@ -210,8 +206,7 @@ export class AppViewer extends LitElement {
   // the chapter count read from the book folder
   @state() private tiles: BookTile[] = [];
   // the last book switch result, shown under the switcher for a few seconds
-  @state() private bookStatus = '';
-  @state() private bookStatusKind: 'ok' | 'error' = 'ok';
+
   // the «Открыть книгу» dialog (GitHub URL or a book folder path)
   @state() private bookOpen = false;
   // the files the reader opened with the dialog (absolute paths), kept by the shell
@@ -222,7 +217,6 @@ export class AppViewer extends LitElement {
   @state() private showBackToTop = false;
   @state() private tocFilter = '';
   @state() private collapsedParts: string[] = [];
-  @state() private collapsedChapters: string[] = [];
   @state() private lightbox: { src: string; alt: string } | null = null;
   @state() private studyMode = false;
   @state() private searchOpen = false;
@@ -242,7 +236,6 @@ export class AppViewer extends LitElement {
     tab: 'write' | 'preview';
   } | null = null;
   private annTextareaRef = createRef<HTMLTextAreaElement>();
-  private statusTimer?: number;
 
   private currentLang = store.customization.language;
   private contentsFile = 'contents.md';
@@ -392,7 +385,6 @@ export class AppViewer extends LitElement {
     if (this.previewTimer !== null) window.clearTimeout(this.previewTimer);
     if (this.scrollSaveTimer !== null) window.clearTimeout(this.scrollSaveTimer);
     if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
-    if (this.statusTimer !== undefined) window.clearTimeout(this.statusTimer);
     this.resizeCleanup?.();
     this.resizeCleanup = null;
     this.headingObserver?.disconnect();
@@ -920,7 +912,6 @@ export class AppViewer extends LitElement {
     this.annotationModal = null;
     this.style.setProperty('--read-progress', '0');
     this.loadCollapsedParts();
-    this.loadCollapsedChapters();
     this.loadCompletedChapters();
     this.bookMeta = emptyMeta();
     // the editor is cleared along with the document, so its change event must not
@@ -1024,23 +1015,12 @@ export class AppViewer extends LitElement {
     void this.doOpenBook(root);
   }
 
-  // the switch result is shown under the switcher and fades out: switching books
-  // has no other visible feedback when the sidebar is scrolled to a chapter
-  private showBookStatus(text: string, kind: 'ok' | 'error') {
-    this.bookStatus = text;
-    this.bookStatusKind = kind;
-    if (this.statusTimer !== undefined) window.clearTimeout(this.statusTimer);
-    this.statusTimer = window.setTimeout(() => {
-      this.bookStatus = '';
-    }, 6000);
-  }
-
   private async doOpenBook(root: string) {
     this.saveScrollPos();
-    const t = getTranslation(this.currentLang).viewer;
     const res = await setBookRoot(root);
     if (!res.ok) {
-      this.showBookStatus(t.bookSwitchFailed.replace('{error}', res.message ?? ''), 'error');
+      // a failed switch stays on the current screen; the topbar and the book list
+      // keep their state, there is no sidebar status line
       return;
     }
     clearBookImageCache(this.rootPath);
@@ -1048,8 +1028,6 @@ export class AppViewer extends LitElement {
     clearBookImageCache(this.rootPath);
     await this.loadBook();
     void this.refreshBooks();
-    const name = (res.root ?? root).split(/[\\/]/).filter(Boolean).pop() ?? '';
-    this.showBookStatus(t.bookOpened.replace('{name}', name), 'ok');
   }
 
   // closing a book returns to the start screen; the book folder stays the app root,
@@ -1314,10 +1292,22 @@ export class AppViewer extends LitElement {
 
   private async doOpenMd(path: string) {
     this.saveScrollPos();
-    const t = getTranslation(this.currentLang).viewer;
     const res = await readAny(path);
     if (!res.ok) {
-      this.showBookStatus(t.fileMissing, 'error');
+      // the missing file opens as an empty missing document: the topbar status chip
+      // («Файл не найден») is the feedback, no sidebar line
+      this.screen = 'book';
+      this.doc = {
+        id: `md:${path}`,
+        label: path.split(/[\\/]/).filter(Boolean).pop() ?? path,
+        file: path,
+        external: true,
+      };
+      this.docAnnotations = [];
+      void this.fileContentAndPreview('', true);
+      this.activeChapterId = this.doc.id;
+      this.activeHeadingIndex = 0;
+      this.openFiles = await changeOpenFile(path, 'add');
       return;
     }
     this.screen = 'book';
@@ -1670,37 +1660,6 @@ export class AppViewer extends LitElement {
     }
   }
 
-  private collapsedChaptersKey(): string {
-    return `${COLLAPSED_CHAPTERS_PREFIX}${this.rootPath}`;
-  }
-
-  private loadCollapsedChapters() {
-    if (!this.rootPath) {
-      this.collapsedChapters = [];
-      return;
-    }
-    try {
-      const parsed = JSON.parse(localStorage.getItem(this.collapsedChaptersKey()) ?? '[]') as unknown;
-      this.collapsedChapters = Array.isArray(parsed)
-        ? parsed.filter((item): item is string => typeof item === 'string')
-        : [];
-    } catch {
-      this.collapsedChapters = [];
-    }
-  }
-
-  private toggleChapterSections(id: string) {
-    const next = this.collapsedChapters.includes(id)
-      ? this.collapsedChapters.filter((item) => item !== id)
-      : [...this.collapsedChapters, id];
-    this.collapsedChapters = next;
-    try {
-      localStorage.setItem(this.collapsedChaptersKey(), JSON.stringify(next));
-    } catch {
-      // ignore storage errors
-    }
-  }
-
   private adjacentChapters(): { prev: NavTarget | null; next: NavTarget | null } {
     if (!this.toc || !this.doc || this.doc.external) return { prev: null, next: null };
     const chapters = this.toc.parts.flatMap((p) => p.chapters);
@@ -2045,24 +2004,9 @@ export class AppViewer extends LitElement {
         ${showSidebar
           ? html`
         <aside class="sidebar">
-          <!-- book switcher: canonical app-select of the library books, the value
-               is the folder the app is pointed at; a book switch goes through the
-               unsaved-changes dialog like a chapter switch -->
-          ${this.books.length
-            ? html`
-                <app-select
-                  class="book-switch"
-                  size="sm"
-                  label="${t.viewer.bookSwitch}"
-                  .options="${this.books.map((book) => ({ value: book.root, label: book.name }))}"
-                  .value="${this.rootPath}"
-                  @change="${(e: CustomEvent<SelectChangeDetail>) => this.openBook(e.detail.value)}"
-                ></app-select>
-              `
-            : ''}
-          ${this.bookStatus
-            ? html`<div class="book-status is-${this.bookStatusKind}">${this.bookStatus}</div>`
-            : ''}
+          <!-- the book switcher and the switch-result line are not here: the library
+               is picked on the start screen, in the header icon and the «Учебник»
+               menu -->
           <!-- opened files: the files the reader picked outside the book (the list
                is kept by the shell side, so it survives restarts). The head carries
                the «open a file» button, a row opens the file, the button drops the
@@ -2581,23 +2525,13 @@ export class AppViewer extends LitElement {
   private renderTocParts(t: TranslationType) {
     if (!this.toc) return nothing;
     const query = this.tocFilter.trim().toLowerCase();
-    const activeText = this.activeHeadingText();
-    // the filter matches chapter labels, files and the section labels of toc.yaml;
-    // a chapter whose section matches stays in the list with the matching sections
     const visibleParts = this.toc.parts
       .map((part) => {
         const chapters = query
-          ? part.chapters
-              .map((ch) => {
-                const chapterMatch =
-                  ch.label.toLowerCase().includes(query) || ch.file.toLowerCase().includes(query);
-                const sections = chapterMatch
-                  ? ch.sections
-                  : ch.sections.filter((sec) => sec.label.toLowerCase().includes(query));
-                return chapterMatch || sections.length > 0 ? { ch, sections } : null;
-              })
-              .filter((entry): entry is { ch: TocChapter; sections: TocSection[] } => entry !== null)
-          : part.chapters.map((ch) => ({ ch, sections: ch.sections }));
+          ? part.chapters.filter(
+              (ch) => ch.label.toLowerCase().includes(query) || ch.file.toLowerCase().includes(query)
+            )
+          : part.chapters;
         return { part, chapters };
       })
       .filter((entry) => !query || entry.chapters.length > 0);
@@ -2619,7 +2553,7 @@ export class AppViewer extends LitElement {
             <span class="toc-part-chevron">${collapsed ? iconChevronRight(13) : iconChevronDown(13)}</span>
             <span>${part.label}</span>
           </button>
-          ${collapsed ? '' : chapters.map(({ ch, sections }) => this.renderChapter(ch, sections, activeText))}
+          ${collapsed ? '' : chapters.map((ch) => this.renderChapter(ch))}
         `;
       })}
     `;
@@ -2781,91 +2715,32 @@ export class AppViewer extends LitElement {
 
   // one TOC row = one chapter link. Headings below chapter level are not listed
   // here: the document structure lives in the reader's outline rail
-  // chapter row: the chevron toggles the section list under the chapter, the link
-  // opens the chapter file; the section rows below are the toc.yaml grandchildren
-  private renderChapter(ch: TocChapter, sections: TocSection[], activeText: string) {
+  // chapter link of the book TOC (toc.yaml parts → chapters); the section rows of
+  // toc.yaml are not listed in the sidebar — the chapter structure lives in the
+  // document outline rail on the right
+  private renderChapter(ch: TocChapter) {
     const active = this.activeChapterId === ch.id;
     const completed = this.completedChapters.includes(ch.file);
-    const collapsed = !this.tocFilter.trim() && this.collapsedChapters.includes(ch.id);
-    return html`
-      <div class="toc-chapter-row">
-        ${sections.length
-          ? html`
-              <button
-                type="button"
-                class="toc-chapter-chevron ${collapsed ? 'is-collapsed' : ''}"
-                aria-expanded="${collapsed ? 'false' : 'true'}"
-                @click="${() => this.toggleChapterSections(ch.id)}"
-              >
-                ${collapsed ? iconChevronRight(12) : iconChevronDown(12)}
-              </button>
-            `
-          : html`<span class="toc-chapter-spacer"></span>`}
-        <a
-          class="toc-chapter ${active ? 'is-active' : ''} ${completed ? 'is-completed' : ''}"
-          href="${ch.file}"
-          title="${ch.file}"
-          aria-current="${active ? 'true' : 'false'}"
-          @click="${(e: MouseEvent) => {
-            e.preventDefault();
-            if (active) {
-              // re-clicking the active link scrolls the reader back to the top
-              this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
-              return;
-            }
-            this.openDoc(ch);
-          }}"
-        >
-          <span class="toc-label">${ch.label}</span>
-          ${completed ? html`<span class="toc-chapter-done" title="${getTranslation(this.currentLang).viewer.completed}">${iconCheck(13)}</span>` : ''}
-        </a>
-      </div>
-      ${collapsed
-        ? ''
-        : sections.map((sec) => this.renderSection(ch, sec, activeText))}
-    `;
-  }
-
-  // one toc.yaml section row: opens the chapter at the heading, scrolls the open
-  // chapter to it, and marks itself active on the heading the reader is reading.
-  // The jump key is the section number («2.3», «Б.1») — the toc.yaml anchors are
-  // slugs of the contents.md headings, which differ from the chapter headings;
-  // the href keeps the anchor so the row stays inspectable
-  private renderSection(ch: TocChapter, sec: TocSection, activeText: string) {
-    const isCurrent = this.activeChapterId === ch.id;
-    const jump = sec.number ?? sec.anchor ?? '';
-    const active =
-      isCurrent &&
-      (sec.number
-        ? activeText.startsWith(`${sec.number}.`)
-        : sec.title !== null && activeText.toLowerCase() === plainHeadingText(sec.title).toLowerCase());
-    const href = `${ch.file}${sec.anchor ? `#${sec.anchor}` : ''}`;
     return html`
       <a
-        class="toc-section ${isCurrent ? 'is-current' : ''} ${active ? 'is-active' : ''}"
-        href="${href}"
-        title="${sec.label}"
+        class="toc-chapter ${active ? 'is-active' : ''} ${completed ? 'is-completed' : ''}"
+        href="${ch.file}"
+        title="${ch.file}"
+        aria-current="${active ? 'true' : 'false'}"
         @click="${(e: MouseEvent) => {
           e.preventDefault();
-          if (isCurrent && jump) {
-            this.scrollToAnchor(jump);
+          if (active) {
+            // re-clicking the active link scrolls the reader back to the top
+            this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
             return;
           }
-          this.openDoc(ch, jump || undefined);
+          this.openDoc(ch);
         }}"
       >
-        <span class="toc-section-label">${sec.label}</span>
+        <span class="toc-label">${ch.label}</span>
+        ${completed ? html`<span class="toc-chapter-done" title="${getTranslation(this.currentLang).viewer.completed}">${iconCheck(13)}</span>` : ''}
       </a>
     `;
-  }
-
-  /** heading text the reader is reading (the scroll-spy target), normalized */
-  private activeHeadingText(): string {
-    if (this.mode === 'edit') return '';
-    const heads = this.articleHeadings();
-    if (!heads || heads.length === 0) return '';
-    const el = heads[this.activeHeadingIndex] ?? heads[0];
-    return plainHeadingText(el.textContent || '');
   }
 
   // the canonical BusinessUI blog-editor markdown toolbar: one app-toolbar row at

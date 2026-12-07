@@ -508,6 +508,25 @@ async fn read_any(path: String) -> Result<FileResult, String> {
         .map_err(|e| e.to_string())
 }
 
+// a binary file by its absolute path: the archive the reader pointed at, read as
+// base64 bytes and unzipped by the renderer
+#[tauri::command]
+async fn read_any_binary(path: String) -> Result<BinaryResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let target = PathBuf::from(&path);
+        match std::fs::read(&target) {
+            Ok(bytes) => BinaryResult {
+                ok: true,
+                content: Some(encode_base64(&bytes)),
+                size: Some(bytes.len() as u64),
+            },
+            Err(_) => BinaryResult::default(),
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 async fn write_any(path: String, content: String) -> Result<FileResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -636,6 +655,22 @@ async fn choose_md_file(app: AppHandle) -> Result<Option<String>, String> {
     let path = file.display().to_string();
     remember_open_file(&app, &path);
     Ok(Some(path))
+}
+
+// file picker for a book archive: one .zip file, the app unzips it into the library
+#[tauri::command]
+async fn choose_zip(app: AppHandle) -> Result<Option<String>, String> {
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter("Zip", &["zip"])
+        .set_title("Архив книги")
+        .blocking_pick_file();
+    let Some(chosen) = picked else {
+        return Ok(None);
+    };
+    let file = chosen.into_path().map_err(|e| e.to_string())?;
+    Ok(Some(file.display().to_string()))
 }
 
 // folder picker; async so the blocking dialog does not run on the main thread
@@ -1005,6 +1040,8 @@ pub fn run() {
             startup_file,
             choose_root,
             choose_md_file,
+            choose_zip,
+            read_any_binary,
             list_open_files,
             add_open_file,
             remove_open_file,

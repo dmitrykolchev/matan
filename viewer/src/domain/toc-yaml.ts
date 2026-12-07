@@ -126,13 +126,11 @@ export function tocFromYaml(text: string): Toc {
       tocPart.chapters.push(chapter);
       for (const sec of childItems(ch)) {
         const name = typeof sec['name'] === 'string' ? (sec['name'] as string) : '';
-        const href = typeof sec['href'] === 'string' ? (sec['href'] as string) : '';
         const number = sectionNumber(name);
         const entry: TocSection = {
           number,
           title: number === null && name !== '' ? name : null,
           label: name,
-          anchor: href.includes('#') ? href.split('#')[1] : headingSlug(name),
         };
         chapter.sections.push(entry);
       }

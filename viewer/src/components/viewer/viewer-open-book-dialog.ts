@@ -2,7 +2,8 @@ import { LitElement, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { store } from '../../state/store';
 import { getTranslation } from '../../i18n';
-import { chooseBookRoot, isTauri, saveBook } from '../../domain/api';
+import { chooseBookRoot, chooseZipFile, isTauri, readAnyBinary, saveBook } from '../../domain/api';
+import { bookFromZip, zipBookName } from '../../domain/book-zip';
 import {
   parseRepoTarget,
   fetchRepoInfo,
@@ -15,7 +16,7 @@ import {
 } from '../../domain/github';
 import type { InputChangeDetail } from '../common/app-input/app-input';
 import type { SelectChangeDetail } from '../common/app-select/app-select';
-import type { BookEntry } from '../../domain/api';
+import type { BookEntry, BookFile } from '../../domain/api';
 import '../common/app-input/app-input';
 import '../common/app-select/app-select';
 import '../common/app-progress-bar/app-progress-bar';
@@ -58,6 +59,10 @@ export class ViewerOpenBookDialog extends LitElement {
   @state() private info: RepoInfo | null = null;
   @state() private files: BookFileRef[] = [];
   @state() private marker = false;
+  // the zip mode: the archive is a .zip path typed in the same field, its files
+  // are read through the shell API, unzipped and saved into the library
+  @state() private zipFiles: BookFile[] = [];
+  @state() private zipMarker = false;
   @state() private status = '';
   @state() private kind: 'info' | 'ok' | 'error' = 'info';
   @state() private done = 0;
@@ -194,6 +199,83 @@ export class ViewerOpenBookDialog extends LitElement {
     if (root) this.source = root;
   }
 
+  // the same field takes an archive path; the native picker fills it with a .zip
+  private isZip(value = this.source): boolean {
+    return /\.zip$/i.test(value.trim());
+  }
+
+  private async pickZip() {
+    const file = await chooseZipFile();
+    if (file) {
+      this.source = file;
+      void this.readSource(file);
+    }
+  }
+
+  // the archive is read as bytes, unzipped in the renderer, the book files of the
+  // root (single root folder normalized away) go to saveBook
+  private async scanZip() {
+    const path = this.source.trim();
+    if (!this.isZip(path)) return;
+    this.busy = true;
+    try {
+      const res = await readAnyBinary(path);
+      if (!res.ok || !res.content) {
+        this.files = [];
+        this.zipFiles = [];
+        this.zipMarker = false;
+        this.status = this.t.failed.replace('{error}', path + ': ' + 'not readable');
+        this.kind = 'error';
+        return;
+      }
+      const bytes = Uint8Array.from(atob(res.content), (c) => c.charCodeAt(0));
+      const book = bookFromZip(bytes);
+      this.zipFiles = book.files;
+      this.zipMarker = book.marker;
+      this.kind = book.marker ? 'info' : 'error';
+      this.status = book.marker
+        ? this.t.scanFound.replace('{n}', String(book.files.length))
+        : this.t.scanNoBook;
+      if (!this.name) this.name = zipBookName(path);
+    } catch (e) {
+      this.zipFiles = [];
+      this.zipMarker = false;
+      this.fail(e);
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private async extractZip() {
+    if (!this.zipFiles.length || !this.booksDir) return;
+    this.busy = true;
+    this.total = this.zipFiles.length;
+    this.done = 0;
+    try {
+      const res = await saveBook(this.name, this.zipFiles);
+      if (!res.ok) {
+        this.fail(res.message ?? 'save failed');
+      } else {
+        const name = res.name ?? this.name;
+        this.kind = 'ok';
+        this.status = this.t.extracted
+          .replace('{name}', name)
+          .replace('{n}', String(res.written ?? this.zipFiles.length));
+        this.dispatchEvent(
+          new CustomEvent<BookImportDetail>('book-imported', {
+            detail: { name, root: res.root ?? '' },
+            bubbles: true,
+            composed: true,
+          })
+        );
+      }
+    } catch (e) {
+      this.fail(e);
+    } finally {
+      this.busy = false;
+    }
+  }
+
   private openFromPath() {
     const path = this.source.trim();
     if (!path) return;
@@ -303,24 +385,57 @@ export class ViewerOpenBookDialog extends LitElement {
               <!-- the field is a folder path: the book opens from where it lies, the
                    app reads toc.yaml (or contents.md) in it and remembers the folder,
                    so its tile appears on the start screen -->
-              ${path ? html`<div class="path-hint">${t.pathHint}</div>` : ''}
+              ${path ? html`<div class="path-hint">${this.isZip(path) ? t.zipHint : t.pathHint}</div>` : ''}
               <div class="actions-row">
                 ${isTauri()
                   ? html`
                       <app-button size="sm" variant="outline" @click="${() => void this.pickFolder()}">
                         ${t.chooseBookFolder}
                       </app-button>
+                      <app-button size="sm" variant="outline" @click="${() => void this.pickZip()}">
+                        ${t.chooseZip}
+                      </app-button>
                     `
                   : ''}
-                <app-button
-                  size="sm"
-                  variant="primary"
-                  ?disabled="${!path || this.busy}"
-                  @click="${() => this.openFromPath()}"
-                >
-                  ${t.openFromFolder}
-                </app-button>
+                ${this.isZip(path)
+                  ? html`
+                      <!-- the archive path: read as bytes, unzipped, saved into the
+                           library under the archive name, the book opens from there -->
+                      <app-button
+                        size="sm"
+                        variant="secondary"
+                        ?disabled="${!this.isZip(path) || this.busy}"
+                        @click="${() => void this.scanZip()}"
+                      >
+                        ${t.scanZip}
+                      </app-button>
+                      <app-button
+                        size="sm"
+                        variant="primary"
+                        ?disabled="${!this.zipFiles.length || !this.booksDir || !this.zipMarker || this.busy}"
+                        @click="${() => void this.extractZip()}"
+                      >
+                        ${t.extract}
+                      </app-button>
+                    `
+                  : html`
+                      <app-button
+                        size="sm"
+                        variant="primary"
+                        ?disabled="${!path || this.busy}"
+                        @click="${() => this.openFromPath()}"
+                      >
+                        ${t.openFromFolder}
+                      </app-button>
+                    `}
               </div>
+              ${this.zipFiles.length
+                ? html`
+                    <ul class="file-list">
+                      ${this.zipFiles.slice(0, 12).map((file) => html`<li title="${file.path}">${file.path}</li>`)}
+                    </ul>
+                  `
+                : ''}
               ${this.status ? html`<div class="status is-${this.kind}">${this.status}</div>` : ''}
             `}
       </div>

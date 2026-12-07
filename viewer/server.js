@@ -304,6 +304,17 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
         return;
       }
 
+      // a binary file by its absolute path (the book archive): the bytes as base64,
+      // the renderer unzips them
+      if (url.pathname === '/api/anybinary') {
+        const p = url.searchParams.get('path') || '';
+        const found = p && fs.existsSync(p) && !fs.statSync(p).isDirectory();
+        json(res, 200, found
+          ? { ok: true, content: fs.readFileSync(p).toString('base64'), size: fs.statSync(p).size }
+          : { ok: false });
+        return;
+      }
+
       // the text formats the app writes (the reader edits markdown)
       const EDIT_EXT = ['.md', '.markdown', '.txt'];
 

@@ -147,6 +147,15 @@ export async function readAny(path: string): Promise<FileResult> {
   return res.json();
 }
 
+// a binary file by its absolute path (the book archive the reader pointed at):
+// the bytes travel as base64, the renderer unzips them
+export async function readAnyBinary(path: string): Promise<BinaryResult> {
+  if (isTauri()) return invoke('read_any_binary', { path });
+  const res = await fetch('/api/anybinary?path=' + encodeURIComponent(path));
+  if (!res.ok) return { ok: false };
+  return res.json();
+}
+
 export async function writeAny(path: string, content: string): Promise<FileResult> {
   if (isTauri()) return invoke('write_any', { path, content });
   const res = await fetch('/api/anyfile', {
@@ -173,6 +182,12 @@ export async function writeFile(path: string, content: string): Promise<FileResu
 export async function chooseBookRoot(): Promise<string | null> {
   if (!isTauri()) return null;
   return invoke('choose_root');
+}
+
+// native file picker for a book archive (one .zip file, null on cancel)
+export async function chooseZipFile(): Promise<string | null> {
+  if (!isTauri()) return null;
+  return invoke('choose_zip');
 }
 
 // native folder picker for the books library (null on cancel); in the browser dev

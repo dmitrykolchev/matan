@@ -266,6 +266,11 @@ export interface TranslationType {
     scan: string;
     scanFound: string;
     scanNoBook: string;
+    zipHint: string;
+    chooseZip: string;
+    scanZip: string;
+    extract: string;
+    extracted: string;
     download: string;
     downloading: string;
     downloaded: string;
