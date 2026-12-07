@@ -1,0 +1,56 @@
+- name: "Часть I. Первые шаги"
+  items:
+    - name: "Глава 1. О приложении и об этой книге"
+      href: chapter_01.md
+      items:
+        - name: "1.1. Демо-книги"
+          href: chapter_01.md#11-демо-книги
+        - name: "1.2. Стартовый экран"
+          href: chapter_01.md#12-стартовый-экран
+    - name: "Глава 2. Как открыть книгу"
+      href: chapter_02.md
+      items:
+        - name: "2.1. Книга из GitHub"
+          href: chapter_02.md#21-книга-из-github
+        - name: "2.2. Книга из папки"
+          href: chapter_02.md#22-книга-из-папки
+        - name: "2.3. Книга из zip-архива"
+          href: chapter_02.md#23-книга-из-zip-архива
+- name: "Часть II. Чтение и инструменты"
+  items:
+    - name: "Глава 3. Оглавление и навигация"
+      href: chapter_03.md
+    - name: "Глава 4. Читатель"
+      href: chapter_04.md
+    - name: "Глава 5. Поиск и перекрёстные ссылки"
+      href: chapter_05.md
+- name: "Часть III. Учёба"
+  items:
+    - name: "Глава 6. Режим изучения"
+      href: chapter_06.md
+    - name: "Глава 7. Аннотации"
+      href: chapter_07.md
+- name: "Часть IV. Основы анализа"
+  items:
+    - name: "Глава 8. Вещественные числа"
+      href: chapter_08.md
+      items:
+        - name: "8.1. Аксиомы поля и порядка"
+          href: chapter_08.md#81-аксиомы-поля-и-порядка
+        - name: "8.2. Полнота и супремум"
+          href: chapter_08.md#82-полнота-и-супремум
+    - name: "Глава 9. Последовательности и пределы"
+      href: chapter_09.md
+      items:
+        - name: "9.1. Определение предела"
+          href: chapter_09.md#91-определение-предела
+        - name: "9.2. Критерий Коши"
+          href: chapter_09.md#92-критерий-коши
+    - name: "Глава 10. Непрерывность"
+      href: chapter_10.md
+    - name: "Глава 11. Производная"
+      href: chapter_11.md
+- name: "Часть V. Работа с файлами"
+  items:
+    - name: "Глава 12. Редактор, настройки и формат книги"
+      href: chapter_12.md
