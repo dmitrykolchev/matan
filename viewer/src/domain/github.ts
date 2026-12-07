@@ -27,10 +27,12 @@ export interface RepoInfo {
   pushedAt: string;
 }
 
-// one book file in the repository: path relative to the book folder, raw URL
+// one book file in the repository: path relative to the book folder, raw URL,
+// and whether the file is binary (an image — it travels as base64)
 export interface BookFileRef {
   rel: string;
   url: string;
+  binary: boolean;
 }
 
 export interface BookFolder {
@@ -39,9 +41,11 @@ export interface BookFolder {
   marker: boolean;
 }
 
-// the text files of a book: markdown plus the yaml navigation source; images are
-// not part of this book format, so they are not downloaded
+// the files of a book: markdown plus the yaml navigation source, and the images
+// the markdown links to (the cover and the pictures in the images/ folder) — the
+// whole bundle a book ships in the repository
 const BOOK_EXT = /\.md$|\.markdown$|\.ya?ml$|\.txt$/i;
+const IMAGE_EXT = /\.png$|\.jpg$|\.jpeg$|\.gif$|\.webp$|\.svg$|\.bmp$|\.ico$/i;
 
 // the URL is accepted in the forms a user copies from GitHub:
 // https://github.com/owner/repo[/tree/ref/path|/blob/ref/path],
@@ -136,9 +140,10 @@ async function listEntries(
       continue;
     }
     if (entry.type !== 'file' || !entry.download_url) continue;
-    if (!BOOK_EXT.test(entry.name)) continue;
+    const binary = IMAGE_EXT.test(entry.name);
+    if (!binary && !BOOK_EXT.test(entry.name)) continue;
     const rel = folder ? entryPath.slice(folder.length + 1) : entryPath;
-    if (rel) out.push({ rel, url: String(entry.download_url) });
+    if (rel) out.push({ rel, url: String(entry.download_url), binary });
   }
 }
 
@@ -150,17 +155,32 @@ export async function fetchBookFolder(target: RepoTarget, ref: string, folder: s
   return { files, marker };
 }
 
-// fetch the text of every book file, reporting the progress to the dialog
+// bytes as base64 (chunked: String.fromCharCode over a big array blows the stack)
+function toBase64(bytes: Uint8Array): string {
+  let text = '';
+  const chunk = 8192;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    text += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(text);
+}
+
+// fetch every book file — the markdown as text, the images as base64 — reporting
+// the progress to the dialog
 export async function fetchBookFiles(
   files: BookFileRef[],
   onProgress: (done: number, total: number, rel: string) => void
-): Promise<{ path: string; content: string }[]> {
-  const out: { path: string; content: string }[] = [];
+): Promise<{ path: string; content: string; encoding?: 'base64' }[]> {
+  const out: { path: string; content: string; encoding?: 'base64' }[] = [];
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
     const res = await fetch(file.url);
     if (!res.ok) throw new Error(`не прочитан файл ${file.rel} (${res.status})`);
-    out.push({ path: file.rel, content: await res.text() });
+    if (file.binary) {
+      out.push({ path: file.rel, content: toBase64(new Uint8Array(await res.arrayBuffer())), encoding: 'base64' });
+    } else {
+      out.push({ path: file.rel, content: await res.text() });
+    }
     onProgress(i + 1, files.length, file.rel);
   }
   return out;

@@ -1,0 +1,80 @@
+// Images a book ships next to its markdown: the cover and the pictures the
+// markdown links to. The app origin (tauri://localhost in the Tauri shell, the
+// vite dev-server in the browser) does not serve the book folder, so a relative
+// image path like images/pic.png cannot be a plain <img src>: every image is read
+// through the app file API as base64 and becomes a data: URL. The cache keeps one
+// read per file, so re-opening a chapter costs nothing.
+
+import { readBookBinary } from './api'
+
+const MIME: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  svg: 'image/svg+xml',
+  bmp: 'image/bmp',
+  ico: 'image/x-icon',
+}
+
+// a markdown image reference: ![alt](src)
+const IMAGE_REF = /!\[[^\]]*\]\(([^)\s]+)\)/g
+
+// a book-relative image path: no scheme, no leading slash, no parent folder, and
+// the extension the app can read
+function isBookImage(src: string): boolean {
+  if (!src || src.includes('..') || src.startsWith('/') || src.includes(':')) return false;
+  const ext = src.split('.').pop()?.toLowerCase() ?? '';
+  return !!MIME[ext];
+}
+
+function mimeOf(src: string): string {
+  const ext = src.split('.').pop()?.toLowerCase() ?? '';
+  return MIME[ext] ?? 'application/octet-stream';
+}
+
+// root + file path -> data URL, cached (the same picture is read once)
+const cache = new Map<string, string>();
+
+async function dataUrl(root: string, path: string): Promise<string> {
+  const key = `${root}#${path}`;
+  const cached = cache.get(key);
+  if (cached) return cached;
+  // the book folder is passed per read, so the open book and any book of the
+  // library go through the same call
+  const res = await readBookBinary(root, path);
+  const url = res.ok && res.content ? `data:${mimeOf(path)};base64,${res.content}` : '';
+  cache.set(key, url);
+  return url;
+}
+
+// the cover of a book for the start screen (cover.* in the book/ folder), '' when
+// the book has no cover
+export async function coverUrl(root: string, cover: string): Promise<string> {
+  if (!root || !cover) return '';
+  return dataUrl(root, cover);
+}
+
+// rewrite the markdown so every relative image reference carries a data: URL: the
+// renderer sees the final src, the canonical app-markdown component is unchanged.
+// A picture the book does not have keeps the original reference, so the renderer
+// shows its alt text instead of a broken icon
+export async function resolveImages(content: string, root: string): Promise<string> {
+  if (!content || !root) return content;
+  const srcs = new Set<string>();
+  for (const match of content.matchAll(IMAGE_REF)) {
+    const src = match[1];
+    if (isBookImage(src)) srcs.add(src);
+  }
+  if (srcs.size === 0) return content;
+  const urls = new Map<string, string>();
+  for (const src of srcs) {
+    // images live next to the markdown, inside the book/ folder
+    urls.set(src, await dataUrl(root, `book/${src}`));
+  }
+  return content.replace(IMAGE_REF, (whole, src: string) => {
+    const url = urls.get(src);
+    return url ? whole.replace(`(${src})`, `(${url})`) : whole;
+  });
+}

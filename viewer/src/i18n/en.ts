@@ -46,6 +46,7 @@ export const en: TranslationType = {
     bookSwitch: 'Book',
     bookOpened: 'Book “{name}” opened',
     bookSwitchFailed: 'The book was not opened: {error}',
+    closeBook: 'Close the book (to the start screen)',
     editorToolbar: {
       h2: 'H2',
       h3: 'H3',
@@ -156,6 +157,8 @@ export const en: TranslationType = {
     books: 'Books in the library',
     noBooks: 'The library has no books yet',
     openBook: 'Open “{name}”',
+    chapters: '{n} chapters',
+    current: 'Opened',
   },
   viewTexts: {
     settings: {

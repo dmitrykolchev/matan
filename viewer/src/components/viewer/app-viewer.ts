@@ -13,12 +13,14 @@ import {
   fetchConfig,
   isTauri,
   onAppShortcut,
+  readBookFile,
   readFile,
   setBookRoot,
   setBooksDir,
   writeFile,
 } from '../../domain/api';
 import type { BookEntry } from '../../domain/api';
+import { coverUrl, resolveImages } from '../../domain/book-images';
 import type { BookImportDetail } from './viewer-github-dialog';
 import {
   iconCode,
@@ -29,6 +31,8 @@ import {
   iconFolder,
   iconLink,
   iconList,
+  iconLogOut,
+  iconPlus,
   iconSave,
   iconSearch,
   iconSettings,
@@ -79,6 +83,18 @@ interface OutlineItem {
   label: string;
 }
 
+// one start-screen tile: a book of the library with what the tile shows — the
+// cover read through the file API (a data: URL), the title of contents.md, the
+// number of chapters, and whether the app is pointed at this book
+interface BookTile {
+  name: string;
+  root: string;
+  current: boolean;
+  cover: string;
+  title: string;
+  chapters: number;
+}
+
 /**
  * Viewer shell: sidebar with the parsed book TOC (part labels and chapter
  * links — headings below chapter level belong to the document outline rail),
@@ -112,6 +128,11 @@ export class AppViewer extends LitElement {
   // plus the GitHub import dialog
   @state() private booksDir = '';
   @state() private books: BookEntry[] = [];
+  // the app is on the start screen (the library tiles) or reading a book
+  @state() private screen: 'start' | 'book' = 'start';
+  // the tiles of the start screen: the library books with the cover, the title and
+  // the chapter count read from the book folder
+  @state() private tiles: BookTile[] = [];
   // the last book switch result, shown under the switcher for a few seconds
   @state() private bookStatus = '';
   @state() private bookStatusKind: 'ok' | 'error' = 'ok';
@@ -120,9 +141,10 @@ export class AppViewer extends LitElement {
 
   private currentLang = store.customization.language;
   private contentsFile = 'book/contents.md';
+  private tocFile = 'book/toc.yaml';
   // the pending switch behind the unsaved-changes dialog: a chapter, contents
-  // (chapter: null), or a book from the library (bookRoot)
-  private openPending: { chapter: TocChapter | null; bookRoot?: string } | null = null;
+  // (chapter: null), a book from the library (bookRoot), or closing the book (close)
+  private openPending: { chapter: TocChapter | null; bookRoot?: string; close?: boolean } | null = null;
   // the content currently on disk: the editor buffer is dirty when it differs,
   // so a programmatic setValue (open, save, discard) never marks the document
   // unsaved — Monaco fires change on the load of a missing file too
@@ -191,6 +213,7 @@ export class AppViewer extends LitElement {
     else if (name === 'zoom-out') this.zoomStep(-1);
     else if (name === 'zoom-reset') this.zoomTo(100);
     else if (name === 'contents') this.openContents();
+    else if (name === 'close-book') this.closeBook();
     else if (name === 'settings') this.settingsOpen = true;
     else if (name === 'choose-root') void this.chooseRoot();
     else if (name === 'choose-books-dir') void this.pickBooksDir();
@@ -209,21 +232,6 @@ export class AppViewer extends LitElement {
   // the mounted editor component (null while Monaco is lazily loading)
   private editorEl(): AppCodeEditor | null {
     return (this.shadowRoot?.querySelector('app-code-editor') as AppCodeEditor | null) ?? null;
-  }
-
-  // the root was repointed by the folder picker: rebuild the TOC, reopen contents
-  private async reloadRoot() {
-    this.toc = null;
-    this.doc = null;
-    this.editorValue = '';
-    this.previewContent = '';
-    this.dirty = false;
-    this.missing = false;
-    this.activeChapterId = null;
-    this.activeHeadingIndex = 0;
-    // init opens the chapter the reader left in this book (per-book key) or its
-    // contents; opening contents here as well races the file read of that chapter
-    await this.init();
   }
 
   private handleKey = (e: KeyboardEvent) => {
@@ -268,18 +276,36 @@ export class AppViewer extends LitElement {
     return `${LASTFILE_KEY}:${this.rootPath}`;
   }
 
+  // the app opens on the start screen: the config gives the books folder and the
+  // book the reader was last at, the tiles list the library
   private async init() {
     try {
       const cfg = await fetchConfig();
       this.contentsFile = cfg.contents;
+      this.tocFile = cfg.toc;
       this.rootPath = cfg.root;
       this.booksDir = cfg.booksDir ?? '';
-      void this.refreshBooks();
-      // the hierarchy comes from the explicit TOC file when the book folder has
-      // one (book/toc.yaml, DocFX-style: parts → chapters → sections); the
-      // contents.md parser is the fallback for a book without toc.yaml
-      const tocRes = await readFile(cfg.toc);
-      const contentsRes = await readFile(cfg.contents);
+    } catch {
+      // server unavailable: the start screen stays empty
+    }
+    void this.refreshBooks();
+  }
+
+  // the book the app is pointed at: rebuild the TOC (toc.yaml when the book folder
+  // has one, DocFX-style parts → chapters → sections; contents.md is the fallback)
+  // and open the chapter the reader left in this book, or its contents
+  private async loadBook() {
+    this.toc = null;
+    this.doc = null;
+    this.editorValue = '';
+    this.previewContent = '';
+    this.dirty = false;
+    this.missing = false;
+    this.activeChapterId = null;
+    this.activeHeadingIndex = 0;
+    try {
+      const tocRes = await readFile(this.tocFile);
+      const contentsRes = await readFile(this.contentsFile);
       this.rootFound = tocRes.ok || contentsRes.ok;
       if (tocRes.ok) {
         this.toc = tocFromYaml(tocRes.content ?? '');
@@ -287,14 +313,14 @@ export class AppViewer extends LitElement {
       } else {
         this.toc = parseContents(contentsRes.content ?? '');
       }
-      // the chapter the reader left in this book, otherwise the book's contents
       const last = localStorage.getItem(this.lastKey());
       const chapter = last && this.toc ? this.toc.parts.flatMap((p) => p.chapters).find((c) => c.file === last) : undefined;
       if (chapter) void this.doOpen(chapter);
       else this.openContents();
     } catch {
-      // server unavailable: the sidebar stays empty
+      // the book folder is not readable: the sidebar shows the folder prompt
     }
+    this.screen = 'book';
   }
 
   // the folder picker is only available in the Tauri shell
@@ -303,17 +329,41 @@ export class AppViewer extends LitElement {
   }
 
   // the Rust side shows a native folder picker, stores the choice and returns
-  // the new root; reload the TOC from it
+  // the new root; open the book it points at
   private async chooseRoot() {
     const root = await chooseBookRoot();
-    if (root) void this.reloadRoot();
+    if (!root) return;
+    this.rootPath = root;
+    void this.loadBook();
+    void this.refreshBooks();
   }
 
   // the library list is scanned on the app side (subfolders of the books folder
   // with the book marker), the current book is kept in the list when it lives
-  // outside the library
+  // outside the library; the tiles read what the start screen shows per book
   private async refreshBooks() {
-    this.books = await fetchBooks();
+    const entries = await fetchBooks();
+    this.books = entries;
+    const tiles: BookTile[] = [];
+    for (const entry of entries) {
+      const [contents, toc] = await Promise.all([
+        readBookFile(entry.root, 'book/contents.md'),
+        readBookFile(entry.root, 'book/toc.yaml'),
+      ]);
+      const source = toc.ok ? toc.content ?? '' : contents.content ?? '';
+      const chapters = (toc.ok ? tocFromYaml(source) : parseContents(source)).parts
+        .flatMap((part) => part.chapters)
+        .length;
+      tiles.push({
+        name: entry.name,
+        root: entry.root,
+        current: entry.current,
+        cover: entry.cover ? await coverUrl(entry.root, entry.cover) : '',
+        title: bookTitle(contents.content ?? ''),
+        chapters,
+      });
+    }
+    this.tiles = tiles;
   }
 
   // the books folder is picked in the app and typed in the browser dev mode;
@@ -361,10 +411,23 @@ export class AppViewer extends LitElement {
       return;
     }
     this.rootPath = res.root ?? root;
-    await this.reloadRoot();
+    await this.loadBook();
     void this.refreshBooks();
     const name = (res.root ?? root).split(/[\\/]/).filter(Boolean).pop() ?? '';
     this.showBookStatus(t.bookOpened.replace('{name}', name), 'ok');
+  }
+
+  // closing a book returns to the start screen; the book folder stays the app root,
+  // so the tile list marks the book the reader left and the switcher keeps it
+  private closeBook() {
+    if (this.screen === 'start') return;
+    if (this.dirty) {
+      this.openPending = { chapter: null, close: true };
+      this.confirmOpen = true;
+      return;
+    }
+    this.screen = 'start';
+    void this.refreshBooks();
   }
 
   // topic outline entries: heading blocks in document order, label stripped of
@@ -501,9 +564,19 @@ export class AppViewer extends LitElement {
   private fileContentAndPreview(content: string, missing: boolean) {
     this.savedContent = content;
     this.editorValue = content;
-    this.previewContent = content;
     this.missing = missing;
     this.dirty = false;
+    // the editor keeps the raw markdown, the preview gets the pictures: a
+    // relative image path is read through the file API as a data: URL
+    void this.setPreview(content);
+  }
+
+  // the preview content is the markdown with every book image resolved; the read
+  // is cached per file, so re-opening a chapter costs nothing. A slower image read
+  // must not overwrite a preview the reader has already moved to
+  private async setPreview(content: string) {
+    const resolved = await resolveImages(content, this.rootPath);
+    if (this.editorValue === content) this.previewContent = resolved;
   }
 
   // a TOC chapter link: open the chapter file the link points to
@@ -598,7 +671,7 @@ export class AppViewer extends LitElement {
     // live preview re-parses markdown 250ms after the last keystroke: a 100 KB
     // chapter re-rendered on every char would drop frames
     this.previewTimer = window.setTimeout(() => {
-      this.previewContent = this.editorValue;
+      void this.setPreview(this.editorValue);
     }, 250);
   }
 
@@ -622,7 +695,10 @@ export class AppViewer extends LitElement {
     if (action === 'save') void this.save();
     // «Отменить изменения» returns the file content from disk
     if (!pending) return;
-    if (pending.bookRoot) void this.doOpenBook(pending.bookRoot);
+    if (pending.close) {
+      this.screen = 'start';
+      void this.refreshBooks();
+    } else if (pending.bookRoot) void this.doOpenBook(pending.bookRoot);
     else if (pending.chapter) void this.doOpen(pending.chapter);
     else void this.openContents();
   }
@@ -630,27 +706,40 @@ export class AppViewer extends LitElement {
   render() {
     const t = getTranslation(this.currentLang);
     const outline = this.mode === 'edit' ? [] : this.outlineItems(this.previewContent);
+    // the brand subtitle is the book being read, the library on the start screen
+    const brandSub = this.screen === 'book' ? (this.toc ? this.toc.title : '') : t.library.title;
 
     return html`
       <header class="topbar">
         <div class="brand">
           <span class="brand-name">Матан</span>
-          <span class="book-title">${this.toc ? this.toc.title : ''}</span>
+          <span class="book-title">${brandSub}</span>
         </div>
-        ${this.doc
-          ? html`
+        <!-- the start screen has no document: its info line is the books folder -->
+        ${this.screen === 'book'
+          ? this.doc
+            ? html`
+                <div class="doc-info">
+                  <span class="doc-title" title="${this.doc.label}">${this.doc.label}</span>
+                  <span class="file-path mono">${this.doc.file}</span>
+                  <span
+                    class="status-chip ${this.dirty ? 'is-dirty' : ''} ${this.missing ? 'is-missing' : ''}"
+                  >
+                    ${this.missing ? t.viewer.fileMissing : this.dirty ? t.viewer.notSaved : t.viewer.saved}
+                  </span>
+                </div>
+              `
+            : html`<div class="doc-info"><span class="doc-placeholder">${t.viewer.noDocument}</span></div>`
+          : html`
               <div class="doc-info">
-                <span class="doc-title" title="${this.doc.label}">${this.doc.label}</span>
-                <span class="file-path mono">${this.doc.file}</span>
-                <span
-                  class="status-chip ${this.dirty ? 'is-dirty' : ''} ${this.missing ? 'is-missing' : ''}"
-                >
-                  ${this.missing ? t.viewer.fileMissing : this.dirty ? t.viewer.notSaved : t.viewer.saved}
-                </span>
+                <span class="file-path mono" title="${this.booksDir}">${this.booksDir}</span>
               </div>
-            `
-          : html`<div class="doc-info"><span class="doc-placeholder">${t.viewer.noDocument}</span></div>`}
+            `}
         <div class="actions">
+          <!-- the reading controls belong to the book screen: the start screen has
+               no document, no mode, no zoom and no chapter to save -->
+          ${this.screen === 'book'
+            ? html`
           <div class="mode-switch">
             <!-- icon-only mode buttons: tooltips and aria-labels carry the labels -->
             <button
@@ -739,8 +828,11 @@ export class AppViewer extends LitElement {
                 </app-button>
               `
             : ''}
+            `
+            : ''}
           <!-- GitHub book import, icon-only canonical button: the dialog of the
-               same form used from the settings page -->
+               same form, opened from the start screen, the settings page and the
+               topbar of the book screen -->
           <app-button
             size="sm"
             variant="icon"
@@ -750,6 +842,21 @@ export class AppViewer extends LitElement {
           >
             <span slot="start">${iconDownload(15)}</span>
           </app-button>
+          <!-- closing the book returns to the start screen (the menu item and
+               Ctrl+W do the same), so it lives only on the book screen -->
+          ${this.screen === 'book'
+            ? html`
+                <app-button
+                  size="sm"
+                  variant="icon"
+                  aria-label="${t.viewer.closeBook}"
+                  title="${t.viewer.closeBook}"
+                  @click="${() => this.closeBook()}"
+                >
+                  <span slot="start">${iconLogOut(15)}</span>
+                </app-button>
+              `
+            : ''}
           <app-button
             size="sm"
             variant="icon"
@@ -763,6 +870,10 @@ export class AppViewer extends LitElement {
       </header>
 
       <div class="body">
+        <!-- the book screen is sidebar + reader; the start screen replaces the
+             whole body with the library tiles -->
+        ${this.screen === 'book'
+          ? html`
         <aside class="sidebar">
           <!-- book switcher: canonical app-select of the library books, the value
                is the folder the app is pointed at; a book switch goes through the
@@ -856,6 +967,60 @@ export class AppViewer extends LitElement {
               `
             : ''}
         </main>
+        `
+          : html`
+              <!-- start screen: a tile per book of the library (the cover the book
+                   ships, the title of contents.md, the chapter count) and the two
+                   actions — load a book from GitHub, pick a book folder -->
+              <div class="start-screen">
+                <div class="tiles">
+                  ${this.tiles.map(
+                    (tile) => html`
+                      <button
+                        type="button"
+                        class="tile"
+                        title="${tile.name}"
+                        @click="${() => this.openBook(tile.root)}"
+                      >
+                        <span
+                          class="tile-cover ${tile.cover ? 'has-image' : ''}"
+                          style="${tile.cover ? `background-image: url(${tile.cover})` : ''}"
+                          >${tile.cover ? '' : tile.name.slice(0, 1).toUpperCase()}</span
+                        >
+                        <span class="tile-title">${tile.title || tile.name}</span>
+                        <span class="tile-meta">
+                          ${t.library.chapters.replace('{n}', String(tile.chapters))}
+                        </span>
+                        ${tile.current ? html`<span class="tile-current">${t.library.current}</span>` : ''}
+                      </button>
+                    `
+                  )}
+                  <button
+                    type="button"
+                    class="tile tile-action"
+                    @click="${() => (this.importOpen = true)}"
+                  >
+                    <span class="tile-cover">${iconPlus(28)}</span>
+                    <span class="tile-title">${t.library.import}</span>
+                  </button>
+                  ${this.canChooseRoot
+                    ? html`
+                        <button
+                          type="button"
+                          class="tile tile-action"
+                          @click="${() => void this.chooseRoot()}"
+                        >
+                          <span class="tile-cover">${iconFolder(28)}</span>
+                          <span class="tile-title">${t.viewer.chooseRoot}</span>
+                        </button>
+                      `
+                    : ''}
+                </div>
+                ${this.tiles.length
+                  ? ''
+                  : html`<div class="start-empty">${t.library.noBooks}</div>`}
+              </div>
+            `}
       </div>
 
       <app-modal
@@ -869,10 +1034,6 @@ export class AppViewer extends LitElement {
           .books="${this.books}"
           @save-books-dir="${(e: CustomEvent<{ value: string }>) => void this.saveBooksDir(e.detail.value)}"
           @choose-books-dir="${() => void this.pickBooksDir()}"
-          @import-book="${() => {
-            this.settingsOpen = false;
-            this.importOpen = true;
-          }}"
           @open-book="${(e: CustomEvent<{ root: string }>) => this.openBook(e.detail.root)}"
         ></viewer-settings-panel>
         <!-- modal footer lives in app-modal's footer slot: the app-button is a

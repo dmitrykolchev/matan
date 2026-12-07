@@ -37,6 +37,9 @@ struct BookEntry {
     name: String,
     root: String,
     current: bool,
+    // the cover image the book folder carries (cover.jpg in the book/ folder),
+    // as the path the file API reads; empty when the book has no cover
+    cover: String,
 }
 
 #[derive(Default, Serialize)]
@@ -54,6 +57,17 @@ struct SaveResult {
 struct BookFile {
     path: String,
     content: String,
+    // "base64" for a binary file (cover, images): the content is base64 text and
+    // is decoded before writing; anything else writes the text as it is
+    encoding: Option<String>,
+}
+
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BinaryResult {
+    ok: bool,
+    content: Option<String>,
+    size: Option<u64>,
 }
 
 #[derive(Default, Serialize)]
@@ -121,6 +135,27 @@ fn persist_dir(app: &AppHandle, key: &str, dir: &Path) {
 // a book folder is a folder with the book/ marker (toc.yaml or contents.md)
 fn is_book(dir: &Path) -> bool {
     dir.join(TOC_REL).is_file() || dir.join(CONTENTS_REL).is_file()
+}
+
+// the cover image of a book: the file named cover.* in the book/ folder, as the
+// path the file API reads (cover.jpg is the canonical name, the other formats
+// are accepted because a downloaded book can ship any of them)
+const COVER_NAMES: [&str; 4] = ["cover.jpg", "cover.jpeg", "cover.png", "cover.webp"];
+
+fn cover_rel(dir: &Path) -> String {
+    COVER_NAMES
+        .iter()
+        .map(|name| format!("book/{name}"))
+        .find(|rel| dir.join(rel).is_file())
+        .map(String::from)
+        .unwrap_or_default()
+}
+
+// bytes as base64 text for the webview (the file API transfers text, so an image
+// travels as base64 and becomes a data: URL in the renderer)
+fn encode_base64(bytes: &[u8]) -> String {
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD.encode(bytes)
 }
 
 // folder name of a root, used as the book label in the library list
@@ -270,10 +305,8 @@ fn get_config(app: AppHandle, state: State<'_, AppState>) -> Config {
     }
 }
 
-#[tauri::command]
-fn read_file(state: State<'_, AppState>, path: String) -> FileResult {
-    let root = state.root.read().unwrap().clone();
-    let Some(target) = safe_join(&root, &path) else {
+fn read_text_at(root: &Path, path: &str) -> FileResult {
+    let Some(target) = safe_join(root, path) else {
         return FileResult::default();
     };
     match std::fs::read_to_string(&target) {
@@ -288,6 +321,47 @@ fn read_file(state: State<'_, AppState>, path: String) -> FileResult {
         }
         Err(_) => FileResult::default(),
     }
+}
+
+fn read_bytes_at(root: &Path, path: &str) -> BinaryResult {
+    let Some(target) = safe_join(root, path) else {
+        return BinaryResult::default();
+    };
+    match std::fs::read(&target) {
+        Ok(bytes) => BinaryResult {
+            ok: true,
+            content: Some(encode_base64(&bytes)),
+            size: Some(bytes.len() as u64),
+        },
+        Err(_) => BinaryResult::default(),
+    }
+}
+
+#[tauri::command]
+fn read_file(state: State<'_, AppState>, path: String) -> FileResult {
+    read_text_at(&state.root.read().unwrap(), &path)
+}
+
+// a binary file of a book (the cover, a picture the markdown links to): the bytes
+// travel as base64 and the renderer turns them into a data: URL. The book folder is
+// given per call, so the open book and any other book of the library read the same
+// way — the start screen reads the title and the chapter count of every book too
+#[tauri::command]
+fn read_book_file(root: String, path: String) -> FileResult {
+    let base = PathBuf::from(&root);
+    if !is_book(&base) {
+        return FileResult::default();
+    }
+    read_text_at(&base, &path)
+}
+
+#[tauri::command]
+fn read_book_binary(root: String, path: String) -> BinaryResult {
+    let base = PathBuf::from(&root);
+    if !is_book(&base) {
+        return BinaryResult::default();
+    }
+    read_bytes_at(&base, &path)
 }
 
 #[tauri::command]
@@ -351,6 +425,7 @@ fn add_book(entries: &mut Vec<BookEntry>, seen: &mut Vec<PathBuf>, path: PathBuf
         name: folder_name(&path),
         root: path.display().to_string(),
         current: path == current,
+        cover: cover_rel(&path),
     });
 }
 
@@ -430,8 +505,10 @@ async fn choose_books_dir(app: AppHandle) -> Result<Option<String>, String> {
 }
 
 // write a downloaded book into the library: books/<name>/book/<file>, the layout
-// the renderer's book/… paths expect. Files are markdown, so relative paths are
-// validated by safe_join against the book/ subfolder and no file escapes the book
+// the renderer's book/… paths expect — the markdown, the cover and the images the
+// markdown links to, so a downloaded book is the whole bundle. Relative paths are
+// validated by safe_join against the book/ subfolder and no file escapes the book;
+// a base64 file (an image) is decoded before writing
 #[tauri::command]
 fn save_book(app: AppHandle, name: String, files: Vec<BookFile>) -> Result<SaveResult, String> {
     let books_dir = saved_dir(&app, BOOKS_DIR_KEY).unwrap_or_default();
@@ -451,7 +528,16 @@ fn save_book(app: AppHandle, name: String, files: Vec<BookFile>) -> Result<SaveR
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        std::fs::write(&target, &file.content).map_err(|e| e.to_string())?;
+        let bytes = match file.encoding.as_deref() {
+            Some("base64") => {
+                use base64::Engine;
+                base64::engine::general_purpose::STANDARD
+                    .decode(&file.content)
+                    .map_err(|e| format!("файл {path} не декодирован: {e}", path = file.path))?
+            }
+            _ => file.content.as_bytes().to_vec(),
+        };
+        std::fs::write(&target, bytes).map_err(|e| e.to_string())?;
         written += 1;
     }
     Ok(SaveResult {
@@ -485,6 +571,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         &[
             &menu_items(app, &[("save", "Сохранить", Some("CmdOrCtrl+S"))])?[0],
             &menu_items(app, &[("contents", "Оглавление книги", Some("CmdOrCtrl+O"))])?[0],
+            &menu_items(app, &[("close-book", "Закрыть книгу", Some("CmdOrCtrl+W"))])?[0],
             &PredefinedMenuItem::separator(app)?,
             &menu_items(app, &[("choose-root", "Папка книги…", None)])?[0],
             &menu_items(app, &[("choose-books-dir", "Папка книг…", None)])?[0],
@@ -557,6 +644,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_config,
             read_file,
+            read_book_file,
+            read_book_binary,
             write_file,
             choose_root,
             list_books,

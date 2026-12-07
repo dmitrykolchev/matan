@@ -46,6 +46,7 @@ export const ru: TranslationType = {
     bookSwitch: 'Книга',
     bookOpened: 'Открыта книга «{name}»',
     bookSwitchFailed: 'Книга не открыта: {error}',
+    closeBook: 'Закрыть книгу (к стартовому экрану)',
     editorToolbar: {
       h2: 'H2',
       h3: 'H3',
@@ -132,7 +133,7 @@ export const ru: TranslationType = {
   },
   library: {
     title: 'Библиотека книг',
-    desc: 'Книги лежат в подпапках этой папки — каждая книга это папка с book/toc.yaml. Загруженные из GitHub книги попадают туда же.',
+    desc: 'Книги лежат в подпапках этой папки — каждая книга это папка с book/toc.yaml. Книгу загружают из GitHub со стартового экрана, и вместе с текстом скачиваются обложка (book/cover.jpg) и картинки, на которые ссылается разметка.',
     folder: 'Папка книг',
     folderPlaceholder: 'C:\\Users\\user\\Books',
     chooseFolder: 'Выбрать папку книг…',
@@ -156,6 +157,8 @@ export const ru: TranslationType = {
     books: 'Книги в библиотеке',
     noBooks: 'В библиотеке пока нет книг',
     openBook: 'Открыть «{name}»',
+    chapters: '{n} глав',
+    current: 'Открыта',
   },
   viewTexts: {
     settings: {

@@ -24,12 +24,22 @@ export interface BookEntry {
   name: string;
   root: string;
   current: boolean;
+  // cover.* in the book/ folder, as the path the file API reads ('' when no cover)
+  cover: string;
 }
 
-// one downloaded file: the path inside the book/ folder and its text
+// one downloaded file: the path inside the book/ folder, its text (or base64 for
+// a binary file, which the app side decodes before writing)
 export interface BookFile {
   path: string;
   content: string;
+  encoding?: 'base64';
+}
+
+export interface BinaryResult {
+  ok: boolean;
+  content?: string;
+  size?: number;
 }
 
 export interface SaveResult {
@@ -55,6 +65,26 @@ export async function fetchConfig(): Promise<BookConfig> {
 export async function readFile(path: string): Promise<FileResult> {
   if (isTauri()) return invoke('read_file', { path });
   const res = await fetch('/api/file?path=' + encodeURIComponent(path));
+  if (!res.ok) return { ok: false };
+  return res.json();
+}
+
+// the file of a book of the library (the start screen reads the title and the
+// chapter count of books that are not open), the book folder is given per call
+export async function readBookFile(root: string, path: string): Promise<FileResult> {
+  if (isTauri()) return invoke('read_book_file', { root, path });
+  const res = await fetch(
+    '/api/bookfile?root=' + encodeURIComponent(root) + '&path=' + encodeURIComponent(path)
+  );
+  if (!res.ok) return { ok: false };
+  return res.json();
+}
+
+export async function readBookBinary(root: string, path: string): Promise<BinaryResult> {
+  if (isTauri()) return invoke('read_book_binary', { root, path });
+  const res = await fetch(
+    '/api/bookbinary?root=' + encodeURIComponent(root) + '&path=' + encodeURIComponent(path)
+  );
   if (!res.ok) return { ok: false };
   return res.json();
 }

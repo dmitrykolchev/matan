@@ -50,6 +50,7 @@ export interface TranslationType {
     bookSwitch: string;
     bookOpened: string;
     bookSwitchFailed: string;
+    closeBook: string;
     // markdown editor toolbar (canonical BusinessUI blog editor set) and its tooltips
     editorToolbar: {
       h2: string;
@@ -161,6 +162,8 @@ export interface TranslationType {
     books: string;
     noBooks: string;
     openBook: string;
+    chapters: string;
+    current: string;
   };
   viewTexts: {
     settings: {

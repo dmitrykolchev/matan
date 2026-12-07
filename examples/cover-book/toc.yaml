@@ -1,0 +1,11 @@
+- name: "Часть I. Функции и их графики"
+  items:
+    - name: "Глава 1. Функции и графики"
+      href: book/chapter_01.md
+      items:
+        - name: "1.1. Парабола"
+          href: book/chapter_01.md#11-парабола
+        - name: "1.2. Картинка, которой нет в книге"
+          href: book/chapter_01.md#12-картинка-которой-нет-в-книге
+    - name: "Глава 2. Касательная"
+      href: book/chapter_02.md

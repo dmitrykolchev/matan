@@ -352,9 +352,9 @@ export class ViewerSettingsPanel extends LitElement {
           </div>
         </app-section-card>
 
-        <!-- Book library: the books folder setting, the import action and the
-             library list. The canonical controls carry their geometry; the rows
-             are layout only -->
+        <!-- Book library: the books folder setting and the library list. The import
+             of a book lives on the start screen. The canonical controls carry their
+             geometry; the rows are layout only -->
         <app-section-card variant="panel" caption="${t.library.title}">
           <p class="section-desc">${t.library.desc}</p>
 
@@ -383,16 +383,6 @@ export class ViewerSettingsPanel extends LitElement {
                 )}"
             >
               ${t.library.chooseFolder}
-            </app-button>
-            <app-button
-              size="sm"
-              variant="primary"
-              @click="${() =>
-                this.dispatchEvent(
-                  new CustomEvent('import-book', { bubbles: true, composed: true })
-                )}"
-            >
-              ${t.library.import}
             </app-button>
           </div>
 

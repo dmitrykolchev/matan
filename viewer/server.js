@@ -44,6 +44,17 @@ function isBook(dir) {
   );
 }
 
+// the cover image of a book: cover.* in the book/ folder, as the path the file API
+// reads (cover.jpg is canonical, the other formats are accepted)
+const COVER_NAMES = ['cover.jpg', 'cover.jpeg', 'cover.png', 'cover.webp'];
+
+function coverRel(dir) {
+  for (const name of COVER_NAMES) {
+    if (fs.existsSync(path.join(dir, 'book', name))) return 'book/' + name;
+  }
+  return '';
+}
+
 // the library folder name is a folder name: strip the characters Windows forbids,
 // refuse the dot entries, keep it short
 function sanitizeName(raw) {
@@ -117,7 +128,7 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
       const add = (dir) => {
         if (!isBookPath(dir) || seen.has(dir)) return;
         seen.add(dir);
-        entries.push({ name: path.basename(dir), root: dir, current: dir === root });
+        entries.push({ name: path.basename(dir), root: dir, current: dir === root, cover: coverRel(dir) });
       };
       if (booksDir && fs.existsSync(booksDir)) {
         for (const name of fs.readdirSync(booksDir)) add(path.join(booksDir, name));
@@ -204,11 +215,37 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
               return;
             }
             fs.mkdirSync(path.dirname(target), { recursive: true });
-            fs.writeFileSync(target, file.content, 'utf-8');
+            // a base64 file (an image, the cover) is decoded, text files are written as they are
+            const bytes = file.encoding === 'base64' ? Buffer.from(file.content, 'base64') : file.content;
+            fs.writeFileSync(target, bytes);
             written += 1;
           }
           json(res, 200, { ok: true, root: base, name, written });
         });
+        return;
+      }
+
+      // the start screen reads the metadata (title, chapter count, cover) of every
+      // book of the library, not only the opened one, so the book folder is per call
+      if (url.pathname === '/api/bookfile') {
+        const dir = url.searchParams.get('root') || '';
+        const p = isBook(dir) ? safeJoin(dir, url.searchParams.get('path') || '') : null;
+        if (!p || !fs.existsSync(p) || fs.statSync(p).isDirectory()) {
+          json(res, 200, { ok: false });
+          return;
+        }
+        const st = fs.statSync(p);
+        json(res, 200, { ok: true, content: fs.readFileSync(p, 'utf-8'), size: st.size, mtimeMs: st.mtimeMs });
+        return;
+      }
+
+      if (url.pathname === '/api/bookbinary') {
+        const dir = url.searchParams.get('root') || '';
+        const p = isBook(dir) ? safeJoin(dir, url.searchParams.get('path') || '') : null;
+        const found = p && fs.existsSync(p) && !fs.statSync(p).isDirectory();
+        json(res, 200, found
+          ? { ok: true, content: fs.readFileSync(p).toString('base64'), size: fs.statSync(p).size }
+          : { ok: false });
         return;
       }
 
