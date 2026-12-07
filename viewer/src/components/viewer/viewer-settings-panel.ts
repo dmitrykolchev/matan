@@ -1,10 +1,13 @@
 import { LitElement, html } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import { store, CURATED_BASE_PALETTES } from '../../state/store';
 import { getTranslation, TranslationType } from '../../i18n';
 import { AccentColor, BackgroundPreset, ThemeBaseColors, ThemeMode } from '../../types';
+import type { BookEntry } from '../../domain/api';
+import type { InputChangeDetail } from '../common/app-input/app-input';
 import '../common/app-section-card/app-section-card';
 import '../common/app-button/app-button';
+import '../common/app-input/app-input';
 import baseStyles from '../../styles/base.css';
 import styles from './viewer-settings-panel.css';
 
@@ -75,6 +78,12 @@ const PRESET_SWATCHES: Record<ThemeMode, Record<Exclude<BackgroundPreset, 'custo
 @customElement('viewer-settings-panel')
 export class ViewerSettingsPanel extends LitElement {
   @state() private custom = { ...store.customization };
+
+  // the books library: the folder the app was configured with, and the books in
+  // it. The panel only reports the user's actions (choose, save, import, open) —
+  // the folder picker, the download and the book switch live in app-viewer
+  @property({ type: String }) booksDir = '';
+  @property({ type: Array }) books: BookEntry[] = [];
 
   private unsubscribe?: () => void;
 
@@ -341,6 +350,84 @@ export class ViewerSettingsPanel extends LitElement {
               <p class="option-card-desc">${t.viewTexts.settings.langEnDesc}</p>
             </div>
           </div>
+        </app-section-card>
+
+        <!-- Book library: the books folder setting, the import action and the
+             library list. The canonical controls carry their geometry; the rows
+             are layout only -->
+        <app-section-card variant="panel" caption="${t.library.title}">
+          <p class="section-desc">${t.library.desc}</p>
+
+          <div class="library-actions">
+            <app-input
+              label="${t.library.folder}"
+              .value="${this.booksDir}"
+              placeholder="${t.library.folderPlaceholder}"
+              @change="${(e: CustomEvent<InputChangeDetail>) => {
+                this.booksDir = e.detail.value;
+                this.dispatchEvent(
+                  new CustomEvent('save-books-dir', {
+                    detail: { value: e.detail.value },
+                    bubbles: true,
+                    composed: true,
+                  })
+                );
+              }}"
+            ></app-input>
+            <app-button
+              size="sm"
+              variant="outline"
+              @click="${() =>
+                this.dispatchEvent(
+                  new CustomEvent('choose-books-dir', { bubbles: true, composed: true })
+                )}"
+            >
+              ${t.library.chooseFolder}
+            </app-button>
+            <app-button
+              size="sm"
+              variant="primary"
+              @click="${() =>
+                this.dispatchEvent(
+                  new CustomEvent('import-book', { bubbles: true, composed: true })
+                )}"
+            >
+              ${t.library.import}
+            </app-button>
+          </div>
+
+          ${this.books.length
+            ? html`
+                <div class="book-list">
+                  ${this.books.map(
+                    (book) => html`
+                      <div class="book-row">
+                        <span class="book-name">${book.name}</span>
+                        <span class="book-path" title="${book.root}">${book.root}</span>
+                        ${book.current
+                          ? html`<span class="book-current">✓</span>`
+                          : html`
+                              <app-button
+                                size="sm"
+                                variant="secondary"
+                                @click="${() =>
+                                  this.dispatchEvent(
+                                    new CustomEvent('open-book', {
+                                      detail: { root: book.root },
+                                      bubbles: true,
+                                      composed: true,
+                                    })
+                                  )}"
+                              >
+                                ${t.library.openBook.replace('{name}', book.name)}
+                              </app-button>
+                            `}
+                      </div>
+                    `
+                  )}
+                </div>
+              `
+            : html`<div class="no-books">${t.library.noBooks}</div>`}
         </app-section-card>
 
         <!-- Reset Actions -->

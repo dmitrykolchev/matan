@@ -155,6 +155,28 @@
   padding: 0.75rem 0.5rem 1.5rem;
 }
 
+/* the book switcher is a canonical app-select row at the top of the sidebar;
+   the TOC list keeps its own spacing below it */
+.book-switch {
+  margin-bottom: 0.75rem;
+}
+
+/* the switch result under the switcher: quiet, one line, fades on its own */
+.book-status {
+  margin: -0.4rem 0 0.7rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text-secondary, #cbd5e1);
+}
+
+.book-status.is-ok {
+  color: var(--color-success, #10b981);
+}
+
+.book-status.is-error {
+  color: var(--color-danger, #ef4444);
+}
+
 /* TOC rows are real links: every row is an anchor to the book file it opens.
    Part labels stay plain text, so the list shows exactly the level of the links
    (headings below chapter level live in the document outline rail) */

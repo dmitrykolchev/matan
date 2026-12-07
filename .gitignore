@@ -21,6 +21,10 @@ viewer/dist/
 viewer/release/
 viewer/src-tauri/target/
 viewer/src-tauri/gen/
+viewer/dev-settings.json
+
+# Папка книг приложения (загруженные из GitHub книги)
+books/
 
 # Загруженные релизные пакеты (github releases)
 *.exe

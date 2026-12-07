@@ -400,3 +400,59 @@
   gap: 1rem;
   padding-top: 1rem;
 }
+
+/* книжная библиотека: строка папки, список книг и их кнопки; canonical controls
+   (app-input, app-button) carry their own geometry, the rows are layout only */
+.library-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.book-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.book-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-subtle, #1a2438);
+}
+
+.book-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+  white-space: nowrap;
+}
+
+.book-path {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.72rem;
+  color: var(--text-muted, #64748b);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.book-current {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--accent-primary, #6366f1);
+}
+
+.no-books {
+  font-size: 0.8rem;
+  color: var(--text-muted, #64748b);
+  margin-top: 0.4rem;
+}

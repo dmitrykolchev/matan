@@ -1,7 +1,7 @@
 use std::path::{Component, Path, PathBuf};
 use std::sync::RwLock;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Manager, State, Wry};
@@ -13,6 +13,11 @@ use tauri_plugin_dialog::DialogExt;
 const CONTENTS_REL: &str = "book/contents.md";
 const TOC_REL: &str = "book/toc.yaml";
 
+// the books library: one folder that holds the books (each book is a subfolder
+// with the book/ marker) and receives the books downloaded from GitHub
+const BOOK_ROOT_KEY: &str = "bookRoot";
+const BOOKS_DIR_KEY: &str = "booksDir";
+
 struct AppState {
     root: RwLock<PathBuf>,
 }
@@ -23,6 +28,32 @@ struct Config {
     root: String,
     contents: String,
     toc: String,
+    books_dir: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BookEntry {
+    name: String,
+    root: String,
+    current: bool,
+}
+
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SaveResult {
+    ok: bool,
+    root: Option<String>,
+    name: Option<String>,
+    written: Option<usize>,
+    message: Option<String>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BookFile {
+    path: String,
+    content: String,
 }
 
 #[derive(Default, Serialize)]
@@ -56,23 +87,100 @@ fn settings_file(app: &AppHandle) -> Option<PathBuf> {
     app.path().app_config_dir().ok().map(|dir| dir.join("settings.json"))
 }
 
-fn saved_root(app: &AppHandle) -> Option<PathBuf> {
-    let path = settings_file(app)?;
-    let text = std::fs::read_to_string(path).ok()?;
-    let value: serde_json::Value = serde_json::from_str(&text).ok()?;
-    Some(PathBuf::from(value.get("bookRoot")?.as_str()?))
+// settings.json keeps the book root and the books library folder; the whole file
+// is read into JSON and rewritten, so adding a key never drops the other one
+fn settings_value(app: &AppHandle) -> serde_json::Value {
+    let Some(path) = settings_file(app) else {
+        return json!({});
+    };
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or(json!({}))
 }
 
-fn persist_root(app: &AppHandle, root: &Path) {
+fn saved_dir(app: &AppHandle, key: &str) -> Option<PathBuf> {
+    settings_value(app).get(key)?.as_str().map(PathBuf::from)
+}
+
+fn persist_dir(app: &AppHandle, key: &str, dir: &Path) {
     if let Some(path) = settings_file(app) {
-        if let Some(dir) = path.parent() {
-            let _ = std::fs::create_dir_all(dir);
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
         }
-        if let Ok(text) = serde_json::to_string(&json!({ "bookRoot": root.display().to_string() })) {
-            let _ = std::fs::write(path, text);
+        let mut value = settings_value(app);
+        if value.is_object() {
+            value[key] = json!(dir.display().to_string());
+            if let Ok(text) = serde_json::to_string(&value) {
+                let _ = std::fs::write(path, text);
+            }
         }
     }
 }
+
+// a book folder is a folder with the book/ marker (toc.yaml or contents.md)
+fn is_book(dir: &Path) -> bool {
+    dir.join(TOC_REL).is_file() || dir.join(CONTENTS_REL).is_file()
+}
+
+// folder name of a root, used as the book label in the library list
+fn folder_name(path: &Path) -> String {
+    path.file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_else(|| path.display().to_string())
+}
+
+// the library folder name must not escape the library: strip the characters
+// Windows forbids in a folder name, keep it short, and refuse the dot entries
+fn sanitize_name(raw: &str) -> String {
+    let cleaned: String = raw
+        .trim()
+        .chars()
+        .filter(|c| !matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*'))
+        .filter(|c| !c.is_control())
+        .collect();
+    let name = cleaned.trim().trim_end_matches(['.', ' ']).to_string();
+    if name.is_empty() || name == "." || name == ".." {
+        return String::new();
+    }
+    name.chars().take(60).collect()
+}
+
+// books the app has opened: a book outside the library (a picked book folder) is
+// remembered, so the switcher can come back to it after a book from the library
+// becomes the current one
+fn known_roots(app: &AppHandle) -> Vec<PathBuf> {
+    settings_value(app)
+        .get("knownBooks")
+        .and_then(|value| value.as_array())
+        .map(|array| {
+            array
+                .iter()
+                .filter_map(|item| item.as_str().map(PathBuf::from))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn remember_root(app: &AppHandle, root: &Path) {
+    let mut list = known_roots(app);
+    if !list.iter().any(|known| known == root) {
+        list.push(root.to_path_buf());
+    }
+    if let Some(path) = settings_file(app) {
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let mut value = settings_value(app);
+        if value.is_object() {
+            value["knownBooks"] = json!(list.iter().map(|p| p.display().to_string()).collect::<Vec<_>>());
+            if let Ok(text) = serde_json::to_string(&value) {
+                let _ = std::fs::write(path, text);
+            }
+        }
+    }
+}
+
 
 // MATAN_ROOT wins, then the folder the user picked in the dialog, then the
 // folders around the installed app; the first candidate that has
@@ -87,7 +195,7 @@ fn resolve_root(app: &AppHandle) -> PathBuf {
             candidates.push(PathBuf::from(value));
         }
     }
-    if let Some(saved) = saved_root(app) {
+    if let Some(saved) = saved_dir(app, BOOK_ROOT_KEY) {
         candidates.push(saved);
     }
     // tauri dev runs from src-tauri: its parent is the viewer folder, the
@@ -151,12 +259,14 @@ fn meta_mtime_ms(meta: &std::fs::Metadata) -> Option<u64> {
 }
 
 #[tauri::command]
-fn get_config(state: State<'_, AppState>) -> Config {
+fn get_config(app: AppHandle, state: State<'_, AppState>) -> Config {
     let root = state.root.read().unwrap().clone();
+    let books_dir = saved_dir(&app, BOOKS_DIR_KEY).unwrap_or_default();
     Config {
         root: root.display().to_string(),
         contents: CONTENTS_REL.to_string(),
         toc: TOC_REL.to_string(),
+        books_dir: books_dir.display().to_string(),
     }
 }
 
@@ -222,8 +332,135 @@ async fn choose_root(app: AppHandle, state: State<'_, AppState>) -> Result<Optio
     // so the renderer's book/… paths resolve, and remember it for the next start
     let root = book_base(&chosen).unwrap_or_else(|| chosen.clone());
     *state.root.write().unwrap() = root.clone();
-    persist_root(&app, &root);
+    persist_dir(&app, BOOK_ROOT_KEY, &root);
+    remember_root(&app, &root);
     Ok(Some(root.display().to_string()))
+}
+
+// the library scan, the remembered books and the current book, merged and
+// deduplicated; only folders with the book marker are books
+fn add_book(entries: &mut Vec<BookEntry>, seen: &mut Vec<PathBuf>, path: PathBuf, current: &Path) {
+    if path.as_os_str().is_empty() || !path.is_dir() || !is_book(&path) {
+        return;
+    }
+    if seen.iter().any(|known| known == &path) {
+        return;
+    }
+    seen.push(path.clone());
+    entries.push(BookEntry {
+        name: folder_name(&path),
+        root: path.display().to_string(),
+        current: path == current,
+    });
+}
+
+// the books library: subfolders of the library folder that carry the book marker,
+// plus the remembered books (book folders picked outside the library) and the
+// current book, so the switcher always shows what the app can open
+#[tauri::command]
+fn list_books(app: AppHandle, state: State<'_, AppState>) -> Vec<BookEntry> {
+    let root = state.root.read().unwrap().clone();
+    let mut entries: Vec<BookEntry> = Vec::new();
+    let mut seen: Vec<PathBuf> = Vec::new();
+    if let Some(dir) = saved_dir(&app, BOOKS_DIR_KEY) {
+        if let Ok(reads) = std::fs::read_dir(&dir) {
+            for entry in reads.flatten() {
+                add_book(&mut entries, &mut seen, entry.path(), &root);
+            }
+        }
+    }
+    for known in known_roots(&app) {
+        add_book(&mut entries, &mut seen, known, &root);
+    }
+    add_book(&mut entries, &mut seen, root.clone(), &root);
+    entries.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    entries
+}
+
+// repoint the app at a book from the library: the same normalization as the
+// folder picker (a book/ subfolder means its parent), persisted as the book root
+#[tauri::command]
+fn set_book_root(app: AppHandle, state: State<'_, AppState>, root: String) -> Result<String, String> {
+    let path = PathBuf::from(&root);
+    if !is_book(&path) {
+        return Err("не папка книги".to_string());
+    }
+    let base = book_base(&path).unwrap_or_else(|| path.clone());
+    *state.root.write().unwrap() = base.clone();
+    persist_dir(&app, BOOK_ROOT_KEY, &base);
+    remember_root(&app, &base);
+    Ok(base.display().to_string())
+}
+
+// the library folder is free-form (it is not a book), and is created on demand
+// so the GitHub download has a place to write into
+#[tauri::command]
+fn set_books_dir(app: AppHandle, dir: String) -> Result<String, String> {
+    let path = PathBuf::from(&dir);
+    if path.as_os_str().is_empty() {
+        return Err("папка книг не указана".to_string());
+    }
+    if !path.exists() {
+        std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+    }
+    persist_dir(&app, BOOKS_DIR_KEY, &path);
+    Ok(path.display().to_string())
+}
+
+// native picker for the books library folder
+#[tauri::command]
+async fn choose_books_dir(app: AppHandle) -> Result<Option<String>, String> {
+    let current = saved_dir(&app, BOOKS_DIR_KEY).unwrap_or_default();
+    let picked = app
+        .dialog()
+        .file()
+        .set_directory(if current.as_os_str().is_empty() {
+            std::env::current_dir().unwrap_or_default()
+        } else {
+            current.clone()
+        })
+        .set_title("Папка книг")
+        .blocking_pick_folder();
+    let Some(path) = picked.map(|p| p.into_path().map_err(|e| e.to_string())) else {
+        return Ok(None);
+    };
+    let path = path?;
+    persist_dir(&app, BOOKS_DIR_KEY, &path);
+    Ok(Some(path.display().to_string()))
+}
+
+// write a downloaded book into the library: books/<name>/book/<file>, the layout
+// the renderer's book/… paths expect. Files are markdown, so relative paths are
+// validated by safe_join against the book/ subfolder and no file escapes the book
+#[tauri::command]
+fn save_book(app: AppHandle, name: String, files: Vec<BookFile>) -> Result<SaveResult, String> {
+    let books_dir = saved_dir(&app, BOOKS_DIR_KEY).unwrap_or_default();
+    if books_dir.as_os_str().is_empty() {
+        return Err("папка книг не указана".to_string());
+    }
+    let name = sanitize_name(&name);
+    if name.is_empty() {
+        return Err("имя книги не подходит для папки".to_string());
+    }
+    let base = books_dir.join(&name);
+    let mut written = 0;
+    for file in &files {
+        let Some(target) = safe_join(&base.join("book"), &file.path) else {
+            return Err(format!("файл вне книги: {}", file.path));
+        };
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        std::fs::write(&target, &file.content).map_err(|e| e.to_string())?;
+        written += 1;
+    }
+    Ok(SaveResult {
+        ok: true,
+        root: Some(base.display().to_string()),
+        name: Some(name),
+        written: Some(written),
+        message: None,
+    })
 }
 
 fn menu_items(app: &AppHandle, ids: &[(&str, &str, Option<&str>)]) -> tauri::Result<Vec<MenuItem<Wry>>> {
@@ -250,6 +487,8 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &menu_items(app, &[("contents", "Оглавление книги", Some("CmdOrCtrl+O"))])?[0],
             &PredefinedMenuItem::separator(app)?,
             &menu_items(app, &[("choose-root", "Папка книги…", None)])?[0],
+            &menu_items(app, &[("choose-books-dir", "Папка книг…", None)])?[0],
+            &menu_items(app, &[("import-book", "Загрузить книгу из GitHub…", None)])?[0],
             &PredefinedMenuItem::separator(app)?,
             &PredefinedMenuItem::quit(app, Some("Выход"))?,
         ],
@@ -294,6 +533,11 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let root = resolve_root(&app.handle().clone());
+            // the book the app starts on belongs to the library list, so the
+            // switcher can return to it after a downloaded book becomes current
+            if !root.as_os_str().is_empty() {
+                remember_root(&app.handle().clone(), &root);
+            }
             app.manage(AppState {
                 root: RwLock::new(root),
             });
@@ -311,7 +555,15 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            get_config, read_file, write_file, choose_root
+            get_config,
+            read_file,
+            write_file,
+            choose_root,
+            list_books,
+            set_book_root,
+            set_books_dir,
+            choose_books_dir,
+            save_book
         ])
         .run(tauri::generate_context!())
         .expect("error while running Matan Viewer");

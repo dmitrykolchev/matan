@@ -35,13 +35,180 @@ function safeJoin(root, rel) {
   return p;
 }
 
-export function startServer({ distDir, root, port = 0 }) {
+// a book folder carries the book/ marker (toc.yaml or contents.md), same test as
+// the Rust side of the app
+function isBook(dir) {
+  return (
+    fs.existsSync(path.join(dir, 'book', 'toc.yaml')) ||
+    fs.existsSync(path.join(dir, 'book', 'contents.md'))
+  );
+}
+
+// the library folder name is a folder name: strip the characters Windows forbids,
+// refuse the dot entries, keep it short
+function sanitizeName(raw) {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/[<>:"/\\|?*]/g, '')
+    .replace(/[\x00-\x1f]/g, '')
+    .trim()
+    .replace(/[. ]+$/, '');
+  if (!cleaned || cleaned === '.' || cleaned === '..') return '';
+  return cleaned.slice(0, 60);
+}
+
+function readJson(req) {
   return new Promise((resolve) => {
+    let body = '';
+    req.on('data', (c) => {
+      body += c;
+    });
+    req.on('end', () => {
+      try {
+        resolve(JSON.parse(body || '{}'));
+      } catch {
+        resolve(null);
+      }
+    });
+  });
+}
+
+export function startServer({ distDir, root, booksDir = '', port = 0 }) {
+  return new Promise((resolve) => {
+    // the dev-mode server persists the library folder next to the project (the app
+    // itself writes into its own config dir); the saved choices win over the defaults
+    const settingsPath = path.join(path.dirname(distDir), 'dev-settings.json');
+    const readSettings = () => {
+      try {
+        return JSON.parse(fs.readFileSync(settingsPath, 'utf-8'));
+      } catch {
+        return {};
+      }
+    };
+    const writeSettings = (value) => {
+      try {
+        fs.writeFileSync(settingsPath, JSON.stringify(value));
+      } catch {
+        // a settings file that cannot be written keeps the file API working
+      }
+    };
+    const saved = readSettings();
+    if (saved.booksDir) booksDir = saved.booksDir;
+    if (saved.bookRoot) root = saved.bookRoot;
+
+    // the book the app starts on belongs to the library list, so the switcher can
+    // return to it after a downloaded book becomes current (the Rust side does the same)
+    const remember = (dir) => {
+      const settings = readSettings();
+      const list = settings.knownBooks || [];
+      if (!list.includes(dir)) list.push(dir);
+      settings.knownBooks = list;
+      writeSettings(settings);
+    };
+    if (isBook(root)) remember(root);
+
+    // books the app has opened (a book folder picked outside the library is
+    // remembered so the switcher can come back to it), same merge as the Rust side
+    const known = () => (readSettings().knownBooks || []).map(String);
+    const isBookPath = (dir) => dir && fs.existsSync(dir) && isBook(dir);
+    const listBooks = () => {
+      const entries = [];
+      const seen = new Set();
+      const add = (dir) => {
+        if (!isBookPath(dir) || seen.has(dir)) return;
+        seen.add(dir);
+        entries.push({ name: path.basename(dir), root: dir, current: dir === root });
+      };
+      if (booksDir && fs.existsSync(booksDir)) {
+        for (const name of fs.readdirSync(booksDir)) add(path.join(booksDir, name));
+      }
+      for (const dir of known()) add(dir);
+      add(root);
+      entries.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+      return entries;
+    };
+
     const server = http.createServer((req, res) => {
       const url = new URL(req.url, 'http://127.0.0.1');
 
       if (url.pathname === '/api/config') {
-        json(res, 200, { root, contents: 'book/contents.md', toc: 'book/toc.yaml' });
+        json(res, 200, { root, contents: 'book/contents.md', toc: 'book/toc.yaml', booksDir });
+        return;
+      }
+
+      // the books library: subfolders of the library folder with the book marker,
+      // plus the current book when it lives outside the library
+      if (url.pathname === '/api/books') {
+        json(res, 200, listBooks());
+        return;
+      }
+
+      if (url.pathname === '/api/booksdir' && req.method === 'POST') {
+        readJson(req).then((body) => {
+          const dir = (body && body.path) || '';
+          if (!dir) {
+            json(res, 400, { ok: false, message: 'папка книг не указана' });
+            return;
+          }
+          try {
+            fs.mkdirSync(dir, { recursive: true });
+            booksDir = dir;
+            const settings = readSettings();
+            settings.booksDir = dir;
+            writeSettings(settings);
+            json(res, 200, { ok: true, root: dir });
+          } catch (e) {
+            json(res, 400, { ok: false, message: String(e) });
+          }
+        });
+        return;
+      }
+
+      // repoint the app at a book from the library (the switcher, and the book
+      // just downloaded)
+      if (url.pathname === '/api/bookroot' && req.method === 'POST') {
+        readJson(req).then((body) => {
+          const dir = (body && body.root) || '';
+          if (!isBook(dir)) {
+            json(res, 400, { ok: false, message: 'не папка книги' });
+            return;
+          }
+          root = dir;
+          const settings = readSettings();
+          settings.bookRoot = dir;
+          writeSettings(settings);
+          remember(dir);
+          json(res, 200, { ok: true, root: dir });
+        });
+        return;
+      }
+
+      // write a downloaded book into the library: booksDir/<name>/book/<file>
+      if (url.pathname === '/api/book' && req.method === 'POST') {
+        readJson(req).then((body) => {
+          if (!booksDir) {
+            json(res, 400, { ok: false, message: 'папка книг не указана' });
+            return;
+          }
+          const name = sanitizeName(body && body.name);
+          if (!name) {
+            json(res, 400, { ok: false, message: 'имя книги не подходит для папки' });
+            return;
+          }
+          const base = path.join(booksDir, name);
+          let written = 0;
+          for (const file of (body && body.files) || []) {
+            const target = safeJoin(path.join(base, 'book'), file.path);
+            if (!target) {
+              json(res, 400, { ok: false, message: 'файл вне книги: ' + file.path });
+              return;
+            }
+            fs.mkdirSync(path.dirname(target), { recursive: true });
+            fs.writeFileSync(target, file.content, 'utf-8');
+            written += 1;
+          }
+          json(res, 200, { ok: true, root: base, name, written });
+        });
         return;
       }
 
@@ -118,6 +285,7 @@ if (isDirect) {
   startServer({
     distDir: path.join(projectDir, 'dist'),
     root: process.env.MATAN_ROOT || path.resolve(projectDir, '..'),
+    booksDir: process.env.MATAN_BOOKS || path.resolve(projectDir, '..', 'books'),
     port: 3110,
   }).then(({ port }) => {
     console.log(`Matan Viewer server on http://127.0.0.1:${port}`);

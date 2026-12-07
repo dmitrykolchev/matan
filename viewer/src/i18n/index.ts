@@ -47,6 +47,9 @@ export interface TranslationType {
     rootNotSet: string;
     chooseRoot: string;
     rootSet: string;
+    bookSwitch: string;
+    bookOpened: string;
+    bookSwitchFailed: string;
     // markdown editor toolbar (canonical BusinessUI blog editor set) and its tooltips
     editorToolbar: {
       h2: string;
@@ -131,6 +134,33 @@ export interface TranslationType {
     langEn: string;
     customBgLabel: string;
     resetDefaults: string;
+  };
+  library: {
+    title: string;
+    desc: string;
+    folder: string;
+    folderPlaceholder: string;
+    chooseFolder: string;
+    folderNotSet: string;
+    import: string;
+    importTitle: string;
+    repoUrl: string;
+    repoPlaceholder: string;
+    repoFolder: string;
+    repoFolderPlaceholder: string;
+    branch: string;
+    bookName: string;
+    scan: string;
+    scanFound: string;
+    scanNoBook: string;
+    download: string;
+    downloading: string;
+    downloaded: string;
+    failed: string;
+    existing: string;
+    books: string;
+    noBooks: string;
+    openBook: string;
   };
   viewTexts: {
     settings: {

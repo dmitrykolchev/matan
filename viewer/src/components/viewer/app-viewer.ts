@@ -6,10 +6,24 @@ import type { TranslationType } from '../../i18n';
 import { bookTitle, parseContents, plainHeadingText, Toc, TocChapter } from '../../domain/toc';
 import { tocFromYaml } from '../../domain/toc-yaml';
 import { parseMarkdownBlocks, MarkdownBlock } from '../common/markdown';
-import { chooseBookRoot, fetchConfig, isTauri, onAppShortcut, readFile, writeFile } from '../../domain/api';
+import {
+  chooseBookRoot,
+  chooseBooksDir,
+  fetchBooks,
+  fetchConfig,
+  isTauri,
+  onAppShortcut,
+  readFile,
+  setBookRoot,
+  setBooksDir,
+  writeFile,
+} from '../../domain/api';
+import type { BookEntry } from '../../domain/api';
+import type { BookImportDetail } from './viewer-github-dialog';
 import {
   iconCode,
   iconColumns,
+  iconDownload,
   iconEdit,
   iconEye,
   iconFolder,
@@ -29,11 +43,14 @@ import '../common/app-toolbar/app-toolbar';
 import '../common/app-toolbar-button/app-toolbar-button';
 import '../common/app-toolbar-separator/app-toolbar-separator';
 import type { MenuItemSelectDetail } from '../common/app-menu-item/app-menu-item';
+import type { SelectChangeDetail } from '../common/app-select/app-select';
 import '../common/app-menu/app-menu';
 import '../common/app-menu-header/app-menu-header';
 import '../common/app-menu-item/app-menu-item';
 import '../common/app-modal/app-modal';
+import '../common/app-select/app-select';
 import './viewer-settings-panel';
+import './viewer-github-dialog';
 import './viewer-unsaved-dialog';
 import baseStyles from '../../styles/base.css';
 import styles from './app-viewer.css';
@@ -91,10 +108,21 @@ export class AppViewer extends LitElement {
   @state() private activeHeadingIndex = 0;
   @state() private rootFound = true;
   @state() private rootPath = '';
+  // the books library: the folder the library lives in and the books in it,
+  // plus the GitHub import dialog
+  @state() private booksDir = '';
+  @state() private books: BookEntry[] = [];
+  // the last book switch result, shown under the switcher for a few seconds
+  @state() private bookStatus = '';
+  @state() private bookStatusKind: 'ok' | 'error' = 'ok';
+  @state() private importOpen = false;
+  private statusTimer?: number;
 
   private currentLang = store.customization.language;
   private contentsFile = 'book/contents.md';
-  private openPending: { chapter: TocChapter | null } | null = null;
+  // the pending switch behind the unsaved-changes dialog: a chapter, contents
+  // (chapter: null), or a book from the library (bookRoot)
+  private openPending: { chapter: TocChapter | null; bookRoot?: string } | null = null;
   // the content currently on disk: the editor buffer is dirty when it differs,
   // so a programmatic setValue (open, save, discard) never marks the document
   // unsaved — Monaco fires change on the load of a missing file too
@@ -151,6 +179,7 @@ export class AppViewer extends LitElement {
     if (this.unsubscribe) this.unsubscribe();
     window.removeEventListener('keydown', this.handleKey);
     if (this.previewTimer !== null) window.clearTimeout(this.previewTimer);
+    if (this.statusTimer !== undefined) window.clearTimeout(this.statusTimer);
     this.headingObserver?.disconnect();
     this.headingObserver = null;
   }
@@ -164,6 +193,8 @@ export class AppViewer extends LitElement {
     else if (name === 'contents') this.openContents();
     else if (name === 'settings') this.settingsOpen = true;
     else if (name === 'choose-root') void this.chooseRoot();
+    else if (name === 'choose-books-dir') void this.pickBooksDir();
+    else if (name === 'import-book') this.importOpen = true;
     else if (name === 'undo') this.editorCommand('undo');
     else if (name === 'redo') this.editorCommand('redo');
   };
@@ -190,8 +221,9 @@ export class AppViewer extends LitElement {
     this.missing = false;
     this.activeChapterId = null;
     this.activeHeadingIndex = 0;
+    // init opens the chapter the reader left in this book (per-book key) or its
+    // contents; opening contents here as well races the file read of that chapter
     await this.init();
-    this.openContents();
   }
 
   private handleKey = (e: KeyboardEvent) => {
@@ -229,11 +261,20 @@ export class AppViewer extends LitElement {
     localStorage.setItem(ZOOM_KEY, String(pct));
   }
 
+  // the last opened chapter is remembered per book (the key carries the book root):
+  // switching books opens the chapter the reader left in that book, and a key of
+  // one book can never open a file of another book
+  private lastKey(): string {
+    return `${LASTFILE_KEY}:${this.rootPath}`;
+  }
+
   private async init() {
     try {
       const cfg = await fetchConfig();
       this.contentsFile = cfg.contents;
       this.rootPath = cfg.root;
+      this.booksDir = cfg.booksDir ?? '';
+      void this.refreshBooks();
       // the hierarchy comes from the explicit TOC file when the book folder has
       // one (book/toc.yaml, DocFX-style: parts → chapters → sections); the
       // contents.md parser is the fallback for a book without toc.yaml
@@ -246,11 +287,11 @@ export class AppViewer extends LitElement {
       } else {
         this.toc = parseContents(contentsRes.content ?? '');
       }
-      const last = localStorage.getItem(LASTFILE_KEY);
-      if (last && this.toc) {
-        const chapter = this.toc.parts.flatMap((p) => p.chapters).find((c) => c.file === last);
-        if (chapter) void this.doOpen(chapter);
-      }
+      // the chapter the reader left in this book, otherwise the book's contents
+      const last = localStorage.getItem(this.lastKey());
+      const chapter = last && this.toc ? this.toc.parts.flatMap((p) => p.chapters).find((c) => c.file === last) : undefined;
+      if (chapter) void this.doOpen(chapter);
+      else this.openContents();
     } catch {
       // server unavailable: the sidebar stays empty
     }
@@ -266,6 +307,64 @@ export class AppViewer extends LitElement {
   private async chooseRoot() {
     const root = await chooseBookRoot();
     if (root) void this.reloadRoot();
+  }
+
+  // the library list is scanned on the app side (subfolders of the books folder
+  // with the book marker), the current book is kept in the list when it lives
+  // outside the library
+  private async refreshBooks() {
+    this.books = await fetchBooks();
+  }
+
+  // the books folder is picked in the app and typed in the browser dev mode;
+  // both persist it, and the library is re-scanned
+  private async saveBooksDir(path: string) {
+    const res = await setBooksDir(path);
+    if (res.ok && res.root) this.booksDir = res.root;
+    void this.refreshBooks();
+  }
+
+  private async pickBooksDir() {
+    const dir = await chooseBooksDir();
+    if (!dir) return;
+    this.booksDir = dir;
+    void this.refreshBooks();
+  }
+
+  // switch the app to a book of the library; unsaved changes are confirmed the
+  // same way as a chapter switch
+  private openBook(root: string) {
+    if (this.dirty) {
+      this.openPending = { chapter: null, bookRoot: root };
+      this.confirmOpen = true;
+      return;
+    }
+    void this.doOpenBook(root);
+  }
+
+  // the switch result is shown under the switcher and fades out: switching books
+  // has no other visible feedback when the sidebar is scrolled to a chapter
+  private showBookStatus(text: string, kind: 'ok' | 'error') {
+    this.bookStatus = text;
+    this.bookStatusKind = kind;
+    if (this.statusTimer !== undefined) window.clearTimeout(this.statusTimer);
+    this.statusTimer = window.setTimeout(() => {
+      this.bookStatus = '';
+    }, 6000);
+  }
+
+  private async doOpenBook(root: string) {
+    const t = getTranslation(this.currentLang).viewer;
+    const res = await setBookRoot(root);
+    if (!res.ok) {
+      this.showBookStatus(t.bookSwitchFailed.replace('{error}', res.message ?? ''), 'error');
+      return;
+    }
+    this.rootPath = res.root ?? root;
+    await this.reloadRoot();
+    void this.refreshBooks();
+    const name = (res.root ?? root).split(/[\\/]/).filter(Boolean).pop() ?? '';
+    this.showBookStatus(t.bookOpened.replace('{name}', name), 'ok');
   }
 
   // topic outline entries: heading blocks in document order, label stripped of
@@ -422,7 +521,7 @@ export class AppViewer extends LitElement {
     this.doc = { id: chapter.id, label: chapter.label, file: chapter.file };
     this.fileContentAndPreview(res.content ?? '', !res.ok);
     this.activeChapterId = chapter.id;
-    localStorage.setItem(LASTFILE_KEY, chapter.file);
+    localStorage.setItem(this.lastKey(), chapter.file);
     this.activeHeadingIndex = 0;
     requestAnimationFrame(() => {
       this.previewPane?.scrollTo({ top: 0 });
@@ -523,7 +622,8 @@ export class AppViewer extends LitElement {
     if (action === 'save') void this.save();
     // «Отменить изменения» returns the file content from disk
     if (!pending) return;
-    if (pending.chapter) void this.doOpen(pending.chapter);
+    if (pending.bookRoot) void this.doOpenBook(pending.bookRoot);
+    else if (pending.chapter) void this.doOpen(pending.chapter);
     else void this.openContents();
   }
 
@@ -639,6 +739,17 @@ export class AppViewer extends LitElement {
                 </app-button>
               `
             : ''}
+          <!-- GitHub book import, icon-only canonical button: the dialog of the
+               same form used from the settings page -->
+          <app-button
+            size="sm"
+            variant="icon"
+            aria-label="${t.library.importTitle}"
+            title="${t.library.importTitle}"
+            @click="${() => (this.importOpen = true)}"
+          >
+            <span slot="start">${iconDownload(15)}</span>
+          </app-button>
           <app-button
             size="sm"
             variant="icon"
@@ -653,6 +764,24 @@ export class AppViewer extends LitElement {
 
       <div class="body">
         <aside class="sidebar">
+          <!-- book switcher: canonical app-select of the library books, the value
+               is the folder the app is pointed at; a book switch goes through the
+               unsaved-changes dialog like a chapter switch -->
+          ${this.books.length
+            ? html`
+                <app-select
+                  class="book-switch"
+                  size="sm"
+                  label="${t.viewer.bookSwitch}"
+                  .options="${this.books.map((book) => ({ value: book.root, label: book.name }))}"
+                  .value="${this.rootPath}"
+                  @change="${(e: CustomEvent<SelectChangeDetail>) => this.openBook(e.detail.value)}"
+                ></app-select>
+              `
+            : ''}
+          ${this.bookStatus
+            ? html`<div class="book-status is-${this.bookStatusKind}">${this.bookStatus}</div>`
+            : ''}
           <!-- real links: every TOC row points at the book file it opens, so the
                sidebar is inspectable and the row carries its target. Clicks are
                intercepted (preventDefault) because the webview serves the app,
@@ -735,7 +864,17 @@ export class AppViewer extends LitElement {
         size="lg"
         @close="${() => (this.settingsOpen = false)}"
       >
-        <viewer-settings-panel></viewer-settings-panel>
+        <viewer-settings-panel
+          .booksDir="${this.booksDir}"
+          .books="${this.books}"
+          @save-books-dir="${(e: CustomEvent<{ value: string }>) => void this.saveBooksDir(e.detail.value)}"
+          @choose-books-dir="${() => void this.pickBooksDir()}"
+          @import-book="${() => {
+            this.settingsOpen = false;
+            this.importOpen = true;
+          }}"
+          @open-book="${(e: CustomEvent<{ root: string }>) => this.openBook(e.detail.root)}"
+        ></viewer-settings-panel>
         <!-- modal footer lives in app-modal's footer slot: the app-button is a
              self-styled component, it keeps its look after the modal is moved
              into the document portal -->
@@ -744,6 +883,31 @@ export class AppViewer extends LitElement {
           size="sm"
           variant="primary"
           @click="${() => (this.settingsOpen = false)}"
+        >
+          ${t.common.close}
+        </app-button>
+      </app-modal>
+
+      <app-modal
+        .open="${this.importOpen}"
+        .caption="${t.library.importTitle}"
+        size="md"
+        @close="${() => (this.importOpen = false)}"
+      >
+        <!-- the dialog reads the repository and writes the files through the app
+             file API; the host owns the library state, the book switch and closing -->
+        <viewer-github-dialog
+          .booksDir="${this.booksDir}"
+          .books="${this.books}"
+          @save-books-dir="${(e: CustomEvent<{ value: string }>) => void this.saveBooksDir(e.detail.value)}"
+          @choose-books-dir="${() => void this.pickBooksDir()}"
+          @book-imported="${(e: CustomEvent<BookImportDetail>) => this.openBook(e.detail.root)}"
+        ></viewer-github-dialog>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="primary"
+          @click="${() => (this.importOpen = false)}"
         >
           ${t.common.close}
         </app-button>

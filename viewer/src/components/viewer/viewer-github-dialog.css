@@ -1,0 +1,66 @@
+/* Загрузка книги из GitHub: форма диалога. Канонические контролы (app-input,
+   app-select, app-progress-bar, app-button) несут свою геометрию, здесь только
+   раскладка rows, статус и список найденных файлов */
+:host {
+  display: block;
+  width: 100%;
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+}
+
+.repo-info {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.file-list {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-subtle, #1a2438);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-secondary, #cbd5e1);
+  max-height: 150px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.file-list li {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--text-secondary, #cbd5e1);
+}
+
+.status.is-error {
+  color: var(--color-danger, #ef4444);
+}
+
+.status.is-ok {
+  color: var(--color-success, #10b981);
+}
+
+.actions-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}

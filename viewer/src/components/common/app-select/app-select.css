@@ -1,0 +1,162 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+:host {
+  display: block;
+  width: 100%;
+  position: relative;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  height: var(--control-height-md, 38px);
+  padding: 0 0.75rem;
+  background: var(--bg-surface, #111827);
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-md, 8px);
+  color: var(--text-primary, #f8fafc);
+  cursor: pointer;
+  user-select: none;
+  font-size: var(--control-font-md, 0.875rem);
+  line-height: 1.25;
+  transition: border-color var(--transition-fast, 150ms ease),
+              box-shadow var(--transition-fast, 150ms ease);
+}
+
+/* canonical control size scale (Priority E): md padding stays the historical value */
+.select-trigger.size-sm {
+  height: var(--control-height-sm, 30px);
+  padding: 0 0.6rem;
+  font-size: var(--control-font-sm, 0.8125rem);
+}
+
+.select-trigger.size-lg {
+  height: var(--control-height-lg, 44px);
+  padding: 0 1rem;
+  font-size: var(--control-font-lg, 1rem);
+}
+
+.select-trigger:focus-visible,
+.select-trigger.is-open {
+  border-color: var(--accent-primary, #6366f1);
+  box-shadow: 0 0 0 1px var(--accent-primary, #6366f1);
+}
+
+.select-trigger.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--bg-subtle, #1a2438);
+}
+
+.selected-value {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dot-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.chevron {
+  color: var(--text-muted, #64748b);
+  transition: transform var(--transition-fast, 150ms ease);
+  font-size: 0.75rem;
+}
+
+.is-open .chevron {
+  transform: rotate(180deg);
+}
+
+.dropdown-panel {
+  position: fixed;
+  z-index: 1;
+  background: var(--bg-surface-elevated, #162032);
+  border: 1px solid var(--border-strong, #334155);
+  border-radius: var(--radius-md, 8px);
+  box-shadow: var(--shadow-xl, 0 20px 25px -5px rgba(0, 0, 0, 0.5));
+  max-height: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  padding: 0.25rem;
+}
+
+.option-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-sm, 6px);
+  color: var(--text-primary, #f8fafc);
+  cursor: pointer;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  transition: background-color var(--transition-fast, 150ms ease);
+}
+
+.option-item:hover {
+  background: var(--bg-hover, #223049);
+}
+
+.option-item.is-selected {
+  background: var(--accent-soft, rgba(99, 102, 241, 0.15));
+  color: var(--accent-primary, #818cf8);
+  font-weight: 500;
+}
+
+.option-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+/* long labels stay on one line and truncate with ellipsis */
+.option-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* graphic elements from the canonical start / end slots of <app-option> */
+.option-slot-start,
+.option-slot-end {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.check-mark {
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+:host([hidden]) {
+  display: none;
+}
