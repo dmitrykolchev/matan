@@ -3,9 +3,9 @@
 // below chapter level), parsed in toc-yaml.ts; parseContents is the fallback for
 // a book folder without toc.yaml, building the same model from contents.md:
 // parts («Часть …»), chapters («### Глава N»), appendices («## Приложение X»)
-// and the subject index. The sidebar lists part labels and chapter links; the
-// section entries are the hierarchy of chapter structure, which the reader
-// shows in its document outline rail.
+// and the subject index. The sidebar lists every element of the TOC: part labels,
+// chapter links and the section rows under each chapter; the section rows are also
+// the hierarchy the document outline rail shows for the open chapter.
 
 export interface TocSection {
   /** '1.0', 'A.1' — heading number to match in the file; null for special items */
@@ -14,6 +14,8 @@ export interface TocSection {
   title: string | null;
   /** sidebar row text */
   label: string;
+  /** heading anchor slug of the section (toc.yaml href file#anchor, slug for contents.md) */
+  anchor: string | null;
 }
 
 export interface TocChapter {
@@ -130,10 +132,12 @@ export function parseContents(text: string): Toc {
 
     const sectionMatch = line.match(SECTION_ITEM);
     if (sectionMatch && currentChapter) {
+      const label = `${sectionMatch[1]}. ${sectionMatch[2]}`;
       currentChapter.sections.push({
         number: sectionMatch[1],
         title: null,
-        label: `${sectionMatch[1]}. ${sectionMatch[2]}`,
+        label,
+        anchor: headingSlug(label),
       });
       continue;
     }
@@ -144,6 +148,7 @@ export function parseContents(text: string): Toc {
         number: null,
         title: specialMatch[1],
         label: specialMatch[1],
+        anchor: headingSlug(specialMatch[1]),
       });
       continue;
     }

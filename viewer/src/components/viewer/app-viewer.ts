@@ -4,7 +4,7 @@ import { createRef, ref } from 'lit/directives/ref.js';
 import { store } from '../../state/store';
 import { getTranslation } from '../../i18n';
 import type { TranslationType } from '../../i18n';
-import { bookTitle, headingSlug, parseContents, plainHeadingText, Toc, TocChapter } from '../../domain/toc';
+import { bookTitle, headingSlug, parseContents, plainHeadingText, Toc, TocChapter, TocSection } from '../../domain/toc';
 import { tocFromYaml } from '../../domain/toc-yaml';
 import {
   buildAnnotationDocKey,
@@ -123,6 +123,8 @@ const LASTFILE_KEY = 'matanviewer_lastfile';
 const LAYOUT_KEY = 'matanviewer_layout_v1';
 const SCROLL_KEY_PREFIX = 'matanviewer_scroll:';
 const COLLAPSED_PARTS_PREFIX = 'matanviewer_parts:';
+// chapter section collapse: the same per-book list, keyed by the chapter id
+const COLLAPSED_CHAPTERS_PREFIX = 'matanviewer_chapters:';
 const COMPLETED_PREFIX = 'matanviewer_completed:';
 const STUDY_MODE_KEY = 'matanviewer_studymode';
 // editor view options (line numbers / word wrap) toggle from the editor toolbar
@@ -220,6 +222,7 @@ export class AppViewer extends LitElement {
   @state() private showBackToTop = false;
   @state() private tocFilter = '';
   @state() private collapsedParts: string[] = [];
+  @state() private collapsedChapters: string[] = [];
   @state() private lightbox: { src: string; alt: string } | null = null;
   @state() private studyMode = false;
   @state() private searchOpen = false;
@@ -638,11 +641,21 @@ export class AppViewer extends LitElement {
     } catch {
       decoded = rawAnchor;
     }
-    const targetSlug = headingSlug(decoded) || decoded.toLowerCase().trim();
     const heads = this.articleHeadings();
-    if (!heads || !targetSlug) return;
+    if (!heads) return;
     const list = Array.from(heads);
-    let idx = list.findIndex((h) => (h.getAttribute('data-slug') || '') === targetSlug);
+    // section rows pass the heading number («2.3», «Б.1»): the toc.yaml anchors are
+    // the slugs of the contents.md headings, which differ from the chapter headings,
+    // so the number is the reliable key
+    const number = /^(?:\d+\.\d+|[А-Яа-яA-Za-z]\.\d+)$/.test(decoded) ? decoded : null;
+    let idx = -1;
+    if (number) {
+      idx = list.findIndex((h) => (h.textContent || '').trim().startsWith(`${number}.`));
+    }
+    const targetSlug = headingSlug(decoded) || decoded.toLowerCase().trim();
+    if (idx < 0) {
+      idx = list.findIndex((h) => (h.getAttribute('data-slug') || '') === targetSlug);
+    }
     if (idx < 0) {
       idx = list.findIndex((h) => headingSlug(h.textContent || '') === targetSlug);
     }
@@ -907,6 +920,7 @@ export class AppViewer extends LitElement {
     this.annotationModal = null;
     this.style.setProperty('--read-progress', '0');
     this.loadCollapsedParts();
+    this.loadCollapsedChapters();
     this.loadCompletedChapters();
     this.bookMeta = emptyMeta();
     // the editor is cleared along with the document, so its change event must not
@@ -1651,6 +1665,37 @@ export class AppViewer extends LitElement {
     this.collapsedParts = next;
     try {
       localStorage.setItem(this.collapsedPartsKey(), JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private collapsedChaptersKey(): string {
+    return `${COLLAPSED_CHAPTERS_PREFIX}${this.rootPath}`;
+  }
+
+  private loadCollapsedChapters() {
+    if (!this.rootPath) {
+      this.collapsedChapters = [];
+      return;
+    }
+    try {
+      const parsed = JSON.parse(localStorage.getItem(this.collapsedChaptersKey()) ?? '[]') as unknown;
+      this.collapsedChapters = Array.isArray(parsed)
+        ? parsed.filter((item): item is string => typeof item === 'string')
+        : [];
+    } catch {
+      this.collapsedChapters = [];
+    }
+  }
+
+  private toggleChapterSections(id: string) {
+    const next = this.collapsedChapters.includes(id)
+      ? this.collapsedChapters.filter((item) => item !== id)
+      : [...this.collapsedChapters, id];
+    this.collapsedChapters = next;
+    try {
+      localStorage.setItem(this.collapsedChaptersKey(), JSON.stringify(next));
     } catch {
       // ignore storage errors
     }
@@ -2536,13 +2581,23 @@ export class AppViewer extends LitElement {
   private renderTocParts(t: TranslationType) {
     if (!this.toc) return nothing;
     const query = this.tocFilter.trim().toLowerCase();
+    const activeText = this.activeHeadingText();
+    // the filter matches chapter labels, files and the section labels of toc.yaml;
+    // a chapter whose section matches stays in the list with the matching sections
     const visibleParts = this.toc.parts
       .map((part) => {
         const chapters = query
-          ? part.chapters.filter(
-              (ch) => ch.label.toLowerCase().includes(query) || ch.file.toLowerCase().includes(query)
-            )
-          : part.chapters;
+          ? part.chapters
+              .map((ch) => {
+                const chapterMatch =
+                  ch.label.toLowerCase().includes(query) || ch.file.toLowerCase().includes(query);
+                const sections = chapterMatch
+                  ? ch.sections
+                  : ch.sections.filter((sec) => sec.label.toLowerCase().includes(query));
+                return chapterMatch || sections.length > 0 ? { ch, sections } : null;
+              })
+              .filter((entry): entry is { ch: TocChapter; sections: TocSection[] } => entry !== null)
+          : part.chapters.map((ch) => ({ ch, sections: ch.sections }));
         return { part, chapters };
       })
       .filter((entry) => !query || entry.chapters.length > 0);
@@ -2564,7 +2619,7 @@ export class AppViewer extends LitElement {
             <span class="toc-part-chevron">${collapsed ? iconChevronRight(13) : iconChevronDown(13)}</span>
             <span>${part.label}</span>
           </button>
-          ${collapsed ? '' : chapters.map((ch) => this.renderChapter(ch))}
+          ${collapsed ? '' : chapters.map(({ ch, sections }) => this.renderChapter(ch, sections, activeText))}
         `;
       })}
     `;
@@ -2726,29 +2781,91 @@ export class AppViewer extends LitElement {
 
   // one TOC row = one chapter link. Headings below chapter level are not listed
   // here: the document structure lives in the reader's outline rail
-  private renderChapter(ch: TocChapter) {
+  // chapter row: the chevron toggles the section list under the chapter, the link
+  // opens the chapter file; the section rows below are the toc.yaml grandchildren
+  private renderChapter(ch: TocChapter, sections: TocSection[], activeText: string) {
     const active = this.activeChapterId === ch.id;
     const completed = this.completedChapters.includes(ch.file);
+    const collapsed = !this.tocFilter.trim() && this.collapsedChapters.includes(ch.id);
+    return html`
+      <div class="toc-chapter-row">
+        ${sections.length
+          ? html`
+              <button
+                type="button"
+                class="toc-chapter-chevron ${collapsed ? 'is-collapsed' : ''}"
+                aria-expanded="${collapsed ? 'false' : 'true'}"
+                @click="${() => this.toggleChapterSections(ch.id)}"
+              >
+                ${collapsed ? iconChevronRight(12) : iconChevronDown(12)}
+              </button>
+            `
+          : html`<span class="toc-chapter-spacer"></span>`}
+        <a
+          class="toc-chapter ${active ? 'is-active' : ''} ${completed ? 'is-completed' : ''}"
+          href="${ch.file}"
+          title="${ch.file}"
+          aria-current="${active ? 'true' : 'false'}"
+          @click="${(e: MouseEvent) => {
+            e.preventDefault();
+            if (active) {
+              // re-clicking the active link scrolls the reader back to the top
+              this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+              return;
+            }
+            this.openDoc(ch);
+          }}"
+        >
+          <span class="toc-label">${ch.label}</span>
+          ${completed ? html`<span class="toc-chapter-done" title="${getTranslation(this.currentLang).viewer.completed}">${iconCheck(13)}</span>` : ''}
+        </a>
+      </div>
+      ${collapsed
+        ? ''
+        : sections.map((sec) => this.renderSection(ch, sec, activeText))}
+    `;
+  }
+
+  // one toc.yaml section row: opens the chapter at the heading, scrolls the open
+  // chapter to it, and marks itself active on the heading the reader is reading.
+  // The jump key is the section number («2.3», «Б.1») — the toc.yaml anchors are
+  // slugs of the contents.md headings, which differ from the chapter headings;
+  // the href keeps the anchor so the row stays inspectable
+  private renderSection(ch: TocChapter, sec: TocSection, activeText: string) {
+    const isCurrent = this.activeChapterId === ch.id;
+    const jump = sec.number ?? sec.anchor ?? '';
+    const active =
+      isCurrent &&
+      (sec.number
+        ? activeText.startsWith(`${sec.number}.`)
+        : sec.title !== null && activeText.toLowerCase() === plainHeadingText(sec.title).toLowerCase());
+    const href = `${ch.file}${sec.anchor ? `#${sec.anchor}` : ''}`;
     return html`
       <a
-        class="toc-chapter ${active ? 'is-active' : ''} ${completed ? 'is-completed' : ''}"
-        href="${ch.file}"
-        title="${ch.file}"
-        aria-current="${active ? 'true' : 'false'}"
+        class="toc-section ${isCurrent ? 'is-current' : ''} ${active ? 'is-active' : ''}"
+        href="${href}"
+        title="${sec.label}"
         @click="${(e: MouseEvent) => {
           e.preventDefault();
-          if (active) {
-            // re-clicking the active link scrolls the reader back to the top
-            this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+          if (isCurrent && jump) {
+            this.scrollToAnchor(jump);
             return;
           }
-          this.openDoc(ch);
+          this.openDoc(ch, jump || undefined);
         }}"
       >
-        <span class="toc-label">${ch.label}</span>
-        ${completed ? html`<span class="toc-chapter-done" title="${getTranslation(this.currentLang).viewer.completed}">${iconCheck(13)}</span>` : ''}
+        <span class="toc-section-label">${sec.label}</span>
       </a>
     `;
+  }
+
+  /** heading text the reader is reading (the scroll-spy target), normalized */
+  private activeHeadingText(): string {
+    if (this.mode === 'edit') return '';
+    const heads = this.articleHeadings();
+    if (!heads || heads.length === 0) return '';
+    const el = heads[this.activeHeadingIndex] ?? heads[0];
+    return plainHeadingText(el.textContent || '');
   }
 
   // the canonical BusinessUI blog-editor markdown toolbar: one app-toolbar row at

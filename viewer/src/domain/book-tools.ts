@@ -39,16 +39,19 @@ export interface DocumentStats {
 
 export type RefKind = 'def' | 'thm' | 'lem' | 'cor' | 'prop' | 'rem' | 'ex' | 'prob' | 'exr' | 'ans';
 
+// The keywords are Cyrillic: a leading `\b` never matches, because `\b` is built
+// from ASCII word characters (a Cyrillic letter is not a word character). A
+// lookbehind for "not a letter/digit" is the boundary that works.
 const INLINE_REF_PATTERNS: { kind: Exclude<RefKind, 'ans'>; re: RegExp }[] = [
-  { kind: 'def', re: /\b(?:определени[еяию]|опр\.)\s+(\d+\.\d+)\b/gi },
-  { kind: 'thm', re: /\b(?:теорем[аеуы]|теор\.)\s+(\d+\.\d+)\b/gi },
-  { kind: 'lem', re: /\b(?:лемм[аеуы])\s+(\d+\.\d+)\b/gi },
-  { kind: 'cor', re: /\b(?:следстви[еяию])\s+(\d+\.\d+)\b/gi },
-  { kind: 'prop', re: /\b(?:утверждени[еяию])\s+(\d+\.\d+)\b/gi },
-  { kind: 'rem', re: /\b(?:замечани[еяию]|зам\.)\s+(\d+\.\d+)\b/gi },
-  { kind: 'ex', re: /\b(?:пример[аеу]?)\s+(\d+\.\d+)\b/gi },
-  { kind: 'prob', re: /\b(?:задач[аеиу])\s+(\d+\.\d+)\b/gi },
-  { kind: 'exr', re: /\b(?:упражнени[еяию]|упр\.)\s+(\d+\.\d+)\b/gi },
+  { kind: 'def', re: /(?<![\wа-яё])(?:определени[еяию]|опр\.)\s+(\d+\.\d+)\b/giu },
+  { kind: 'thm', re: /(?<![\wа-яё])(?:теорем[аеуы]|теор\.)\s+(\d+\.\d+)\b/giu },
+  { kind: 'lem', re: /(?<![\wа-яё])(?:лемм[аеуы])\s+(\d+\.\d+)\b/giu },
+  { kind: 'cor', re: /(?<![\wа-яё])(?:следстви[еяию])\s+(\d+\.\d+)\b/giu },
+  { kind: 'prop', re: /(?<![\wа-яё])(?:утверждени[еяию])\s+(\d+\.\d+)\b/giu },
+  { kind: 'rem', re: /(?<![\wа-яё])(?:замечани[еяию]|зам\.)\s+(\d+\.\d+)\b/giu },
+  { kind: 'ex', re: /(?<![\wа-яё])(?:пример[аеу]?)\s+(\d+\.\d+)\b/giu },
+  { kind: 'prob', re: /(?<![\wа-яё])(?:задач[аеиу])\s+(\d+\.\d+)\b/giu },
+  { kind: 'exr', re: /(?<![\wа-яё])(?:упражнени[еяию]|упр\.)\s+(\d+\.\d+)\b/giu },
 ];
 
 export interface InlineRefHit {
