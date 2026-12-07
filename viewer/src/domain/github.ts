@@ -120,10 +120,14 @@ export async function fetchBranches(target: RepoTarget): Promise<string[]> {
 }
 
 // entries of one folder of the repository, recursing into subfolders; the GitHub
-// Contents API answers one request per directory
+// Contents API answers one request per directory. The book root stays the reference
+// for the relative path, so a picture inside images/ keeps its prefix (rel is the
+// path the file API writes the book with, and the markdown links of the book point
+// at images/pic.png)
 async function listEntries(
   target: RepoTarget,
   ref: string,
+  root: string,
   folder: string,
   depth: number,
   out: BookFileRef[]
@@ -136,20 +140,21 @@ async function listEntries(
     if (!entry || typeof entry.name !== 'string') continue;
     const entryPath = String(entry.path ?? entry.name);
     if (entry.type === 'dir') {
-      await listEntries(target, ref, entryPath, depth + 1, out);
+      await listEntries(target, ref, root, entryPath, depth + 1, out);
       continue;
     }
     if (entry.type !== 'file' || !entry.download_url) continue;
     const binary = IMAGE_EXT.test(entry.name);
     if (!binary && !BOOK_EXT.test(entry.name)) continue;
-    const rel = folder ? entryPath.slice(folder.length + 1) : entryPath;
+    const rel = root ? entryPath.slice(root.length + 1) : entryPath;
     if (rel) out.push({ rel, url: String(entry.download_url), binary });
   }
 }
 
 export async function fetchBookFolder(target: RepoTarget, ref: string, folder: string): Promise<BookFolder> {
   const files: BookFileRef[] = [];
-  await listEntries(target, ref, folder.replace(/^\/+|\/+$/g, ''), 0, files);
+  const root = folder.replace(/^\/+|\/+$/g, '');
+  await listEntries(target, ref, root, root, 0, files);
   const marker = files.some((f) => f.rel === 'toc.yaml' || f.rel === 'toc.yml' || f.rel === 'contents.md');
   files.sort((a, b) => a.rel.localeCompare(b.rel));
   return { files, marker };
