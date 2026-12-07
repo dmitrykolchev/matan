@@ -16,12 +16,14 @@ import {
   fetchOpenFiles,
   isTauri,
   onAppShortcut,
+  onOpenMdFile,
   readAny,
   readBookFile,
   readBookMeta,
   readFile,
   setBookRoot,
   setBooksDir,
+  startupFile,
   writeAny,
   writeFile,
 } from '../../domain/api';
@@ -222,6 +224,8 @@ export class AppViewer extends LitElement {
     window.addEventListener('keydown', this.handleKey);
     // in the Tauri shell, native menu items emit "shortcut" events
     onAppShortcut((name) => this.handleShortcut(name));
+    // macOS sends a double-clicked markdown file to the running app as an event
+    onOpenMdFile((path) => this.openMdFile(path));
     void this.init();
   }
 
@@ -268,11 +272,22 @@ export class AppViewer extends LitElement {
   private handleKey = (e: KeyboardEvent) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const k = e.key.toLowerCase();
-    // Ctrl+Shift+O opens a markdown file (the same as the menu item); Shift is
-    // allowed only for it, the other shortcuts keep refusing a shifted key
-    if (k === 'o' && e.shiftKey) {
+    // Ctrl+Shift+O opens a markdown file, Ctrl+Shift+G opens the «Открыть книгу»
+    // dialog, Ctrl+W / Ctrl+Shift+W close the book (the menu items do the same).
+    // Shift is allowed only for these three; WebView2 takes Ctrl+W before the native
+    // menu, so the page route is what fires in the packaged app, and the shifted
+    // shortcuts reach the menu on every platform
+    if ((k === 'o' && e.shiftKey) || (k === 'g' && e.shiftKey) || k === 'w') {
       e.preventDefault();
-      void this.pickMdFile();
+      if (k === 'o') {
+        void this.pickMdFile();
+        return;
+      }
+      if (k === 'g') {
+        this.bookOpen = true;
+        return;
+      }
+      this.closeBook();
       return;
     }
     if (e.shiftKey) return;
@@ -329,22 +344,18 @@ export class AppViewer extends LitElement {
     }
     void this.refreshBooks();
     this.openFiles = await fetchOpenFiles();
+    // the .md file association: the file the operating system started the app with
+    // opens as a document, the same route as a file picked with the dialog
+    const start = await startupFile();
+    if (start) void this.openMdFile(start);
   }
 
-  // the book the app is pointed at: read its metadata, rebuild the TOC (toc.yaml
-  // when the book folder has one, DocFX-style parts → chapters → sections;
-  // contents.md is the fallback) and open the chapter the reader left in this book,
-  // or its contents
-  private async loadBook() {
-    this.toc = null;
-    this.doc = null;
-    this.editorValue = '';
-    this.previewContent = '';
-    this.dirty = false;
-    this.missing = false;
-    this.activeChapterId = null;
-    this.activeHeadingIndex = 0;
-    this.bookMeta = emptyMeta();
+  // the metadata and the TOC of the book the app is pointed at (toc.yaml when the
+  // book folder has one, DocFX-style parts → chapters → sections; contents.md is the
+  // fallback and the marker). Reading the outline is kept apart from opening a
+  // document, so a file opened from the OS shows the book outline without stealing
+  // the document the reader is looking at
+  private async buildToc() {
     try {
       const tocRes = await readFile(this.tocFile);
       const contentsRes = await readFile(this.contentsFile);
@@ -358,13 +369,34 @@ export class AppViewer extends LitElement {
         this.toc = parseContents(contentsRes.content ?? '');
         this.toc.title = this.bookMeta.title || this.toc.title;
       }
-      const last = localStorage.getItem(this.lastKey());
-      const chapter = last && this.toc ? this.toc.parts.flatMap((p) => p.chapters).find((c) => c.file === last) : undefined;
-      if (chapter) void this.doOpen(chapter);
-      else this.openContents();
     } catch {
       // the book folder is not readable: the sidebar shows the folder prompt
     }
+  }
+
+  // the book the app is pointed at: rebuild the outline and open the chapter the
+  // reader left in this book, or its contents
+  private async loadBook() {
+    this.toc = null;
+    this.doc = null;
+    this.editorValue = '';
+    this.previewContent = '';
+    this.dirty = false;
+    this.missing = false;
+    this.activeChapterId = null;
+    this.activeHeadingIndex = 0;
+    this.bookMeta = emptyMeta();
+    // the editor is cleared along with the document, so its change event must not
+    // read the previous file as an unsaved edit against the old savedContent
+    this.savedContent = '';
+    await this.buildToc();
+    // this.toc is narrowed to null by the reset above, so the outline is read through
+    // a typed local after buildToc has filled it
+    const toc = this.toc as Toc | null;
+    const last = localStorage.getItem(this.lastKey());
+    const chapter = last && toc ? toc.parts.flatMap((p) => p.chapters).find((c) => c.file === last) : undefined;
+    if (chapter) void this.doOpen(chapter);
+    else this.openContents();
     this.screen = 'book';
   }
 
@@ -705,6 +737,9 @@ export class AppViewer extends LitElement {
     this.fileContentAndPreview(res.content ?? '', false);
     this.activeChapterId = this.doc.id;
     this.activeHeadingIndex = 0;
+    // the app may start on a file from the OS with no book loaded: build the book
+    // outline for the sidebar, the file stays the open document
+    if (!this.toc && this.rootPath) void this.buildToc();
     this.openFiles = await changeOpenFile(path, 'add');
     requestAnimationFrame(() => {
       this.previewPane?.scrollTo({ top: 0 });

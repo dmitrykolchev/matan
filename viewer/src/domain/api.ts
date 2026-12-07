@@ -240,6 +240,23 @@ export async function saveBook(name: string, files: BookFile[]): Promise<SaveRes
   return res.json();
 }
 
+// the file the operating system handed to the app (the .md file association): the
+// renderer takes it once at start; the event carries files opened while the app runs
+export async function startupFile(): Promise<string | null> {
+  if (isTauri()) return invoke('startup_file');
+  const res = await fetch('/api/startupfile');
+  if (!res.ok) return null;
+  const body = await res.json();
+  return body.path ?? null;
+}
+
+export function onOpenMdFile(handler: (path: string) => void): void {
+  if (!isTauri()) return;
+  void import('@tauri-apps/api/event').then(({ listen }) => {
+    listen<string>('open-md-file', (event) => handler(event.payload)).catch(() => undefined);
+  });
+}
+
 // menu items in the native menu bar emit "shortcut" events from Rust
 export function onAppShortcut(handler: (name: string) => void): void {
   if (!isTauri()) return;

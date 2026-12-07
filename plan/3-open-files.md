@@ -1,6 +1,6 @@
 # Задача 3. Открытие отдельных `.md` файлов
 
-Статус: реализовано, не проверено.
+Статус: проверено (девелоперский режим и установленное приложение, `v1.3.0`).
 
 ## Что нужно
 
@@ -30,6 +30,13 @@
   (`add_open_file`). Кнопка-иконка и меню есть только в Tauri, в браузере
   — поле пути.
 - Меню: «Файл → Открыть файл…» с `Ctrl+Shift+O`, обработчик `open-file`.
+- Файл можно открыть и из операционной системы: `bundle.fileAssociations`
+  объявляет `md`/`markdown` (mimeType `text/markdown`), Windows — ассоциация в
+  реестре, macOS — `CFBundleDocumentTypes` + open-file event, Linux — `MimeTypes`
+  в `.desktop`. Путь приходит как аргумент запуска (`md_arg` → команда
+  `startup_file`, renderer забирает его один раз) или событием `open-md-file`;
+  `tauri-plugin-single-instance` передаёт аргументы повторного запуска
+  работающему окну.
 
 ## Шаги
 
@@ -43,20 +50,32 @@
 4. `app-viewer.ts`: `OpenDoc.external`, чтение/запись по флагу, раздел панели,
    открытие файла, удаление из списка, `handleShortcut('open-file')`, диалог
    пути для браузера.
-5. i18n ru/en: `viewer.openFile`, `viewer.openFiles`, `viewer.removeFile`,
+5. Ассоциация: `fileAssociations` в `tauri.conf.json`, `md_path`/`md_arg` +
+   команда `startup_file` (Rust), `RunEvent::Opened` на macOS,
+   `tauri-plugin-single-instance`, `startupFile`/`onOpenMdFile` (`api.ts`),
+   вызов в `init()` и `connectedCallback`; `/api/startupfile` в dev-режиме.
+6. i18n ru/en: `viewer.openFile`, `viewer.openFiles`, `viewer.removeFile`,
    `viewer.noOpenFiles`, `viewer.filePath`.
-6. README (корень и `viewer/`): открытие файла, раздел панели, список.
+7. README (корень и `viewer/`): открытие файла, раздел панели, список,
+   ассоциация `.md`.
 
 ## Как проверять
 
 - Дев-режим: поле пути (файл вне книги, например `E:\Matan\README.md`), файл
   открывается, правка помечает документ несохранённым, сохранение пишет файл;
   после перезапуска страницы список остаётся (dev-settings.json).
+- Дев-режим, файл от ОС: `POST /api/startupfile` с путём, перезагрузка страницы —
+  файл открыт как документ, строка активна, brand книги показан
+  (`E:\TEMP\opencode\cdp-start.mjs`, шаг 10).
 - Пакетное приложение: диалог выбирает `.md` вне папки книги, файл открывается;
-  раздел панели показывает имена, активный подсвечен; пункт меню и
-  `Ctrl+Shift+O` открывают диалог; переход на главу книги и обратно проходит
-  через диалог несохранённых изменений; список живёт после перезапуска
-  приложения (`settings.json`).
+  раздел панели показывает имена, активный подсвечен; `Ctrl+Shift+O` открывает
+  системный диалог (окно «Открыть Markdown-файл»); переход на главу книги и
+  обратно проходит через диалог несохранённых изменений; список живёт после
+  перезапуска приложения (`settings.json`).
+- Ассоциация: после установки `HKCU\Software\Classes\.md` = `Markdown document`,
+  `shell\open\command` = `matan-viewer.exe "%1"`; запуск
+  `matan-viewer.exe E:\TEMP\opencode\test-open.md` открывает файл как документ
+  (`E:\TEMP\opencode\cdp-pack-open.mjs`).
 - Регрессия: стартовый экран, переключатель книг, загрузка из GitHub.
 
 ## Заметки
@@ -68,3 +87,14 @@
   рейл «Структура документа» работает по его заголовкам.
 - `lastKey` запоминает главу книги; внешний файл запоминается списком
   `openFiles`, его открытие не перекрывает главу книги.
+- Проверено: дев-режим (`cdp-start.mjs`, `cdp-labels.mjs`) — поле пути открывает
+  `E:\Matan\README.md`, `Ctrl+Shift+O` открывает диалог пути, строки
+  `README.md`/`test-open.md` активны, `POST /api/startupfile` + перезагрузка
+  открывает файл как внешний документ (`external: true`, `file-row is-active`),
+  brand книги показан; пакетное приложение (`cdp-installed.mjs`,
+  `cdp-installed5.mjs`) — запуск `matan-viewer.exe test-open.md` открывает файл
+  (`doc.external`, `rows: 1`, `chip: Сохранено`), `Ctrl+Shift+O` поднимает окно
+  «Открыть Markdown-файл», `Ctrl+Shift+W`/`Ctrl+W` закрывают книгу, список
+  `openFiles` возвращается после перезапуска (`settings.json`), реестр:
+  `HKCU\Software\Classes\.md` = `Markdown document`,
+  `shell\open\command` = `matan-viewer.exe "%1"`.

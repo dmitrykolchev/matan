@@ -1,5 +1,5 @@
 use std::path::{Component, Path, PathBuf};
-use std::sync::RwLock;
+use std::sync::{Mutex, RwLock};
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -22,6 +22,10 @@ const BOOKS_DIR_KEY: &str = "booksDir";
 
 struct AppState {
     root: RwLock<PathBuf>,
+    // the markdown file the operating system handed to the app: the file association
+    // starts the app with the file as its argument (Windows, Linux), macOS sends an
+    // open-file event; the renderer takes the start file once and opens it
+    startup: Mutex<Option<String>>,
 }
 
 #[derive(Serialize)]
@@ -153,6 +157,21 @@ fn folder_name(path: &Path) -> String {
     path.file_name()
         .map(|name| name.to_string_lossy().to_string())
         .unwrap_or_else(|| path.display().to_string())
+}
+
+// a repository layout puts the book in a subfolder named book: the book is named by
+// its own folder, not by that subfolder
+fn book_name(book: &Path) -> String {
+    let name = folder_name(book);
+    if name != "book" {
+        return name;
+    }
+    let parent = book.parent().map(folder_name).unwrap_or_default();
+    if parent.is_empty() {
+        name
+    } else {
+        parent
+    }
 }
 
 // the library folder name must not escape the library: strip the characters
@@ -380,6 +399,31 @@ fn write_file(state: State<'_, AppState>, path: String, content: String) -> File
 // the text formats the app can write (the reader edits markdown)
 const EDIT_EXT: [&str; 3] = ["md", "markdown", "txt"];
 
+// a markdown file the operating system handed to the app: the extension filter is the
+// one the file picker uses, and the file has to be on disk
+fn md_path(candidate: &Path) -> Option<String> {
+    let extension = candidate
+        .extension()
+        .map(|ext| ext.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    if !EDIT_EXT.contains(&extension.as_str()) || !candidate.is_file() {
+        return None;
+    }
+    Some(candidate.display().to_string())
+}
+
+// the file association launches the app with the file as one of its arguments
+// (Windows and Linux), so the start file is read from the command line
+fn md_arg() -> Option<String> {
+    std::env::args().skip(1).find_map(|arg| md_path(&PathBuf::from(arg)))
+}
+
+// the renderer takes the start file once, so opening it again is not repeated
+#[tauri::command]
+fn startup_file(state: State<'_, AppState>) -> Option<String> {
+    state.startup.lock().unwrap().take()
+}
+
 // a file the reader picked with the system dialog lives outside the book root, so
 // it is read and written by its absolute path; writing is limited to the text
 // formats the app edits, so a pick cannot overwrite a binary file
@@ -551,7 +595,7 @@ fn add_book(entries: &mut Vec<BookEntry>, seen: &mut Vec<PathBuf>, path: PathBuf
     }
     seen.push(book.clone());
     entries.push(BookEntry {
-        name: folder_name(&book),
+        name: book_name(&book),
         root: book.display().to_string(),
         current: book == current,
         cover: cover_rel(&book),
@@ -700,7 +744,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &menu_items(app, &[("save", "Сохранить", Some("CmdOrCtrl+S"))])?[0],
             &menu_items(app, &[("contents", "Оглавление книги", Some("CmdOrCtrl+O"))])?[0],
             &menu_items(app, &[("open-file", "Открыть файл…", Some("CmdOrCtrl+Shift+O"))])?[0],
-            &menu_items(app, &[("close-book", "Закрыть книгу", Some("CmdOrCtrl+W"))])?[0],
+            &menu_items(app, &[("close-book", "Закрыть книгу", Some("CmdOrCtrl+Shift+W"))])?[0],
             &PredefinedMenuItem::separator(app)?,
             &menu_items(app, &[("open-book", "Открыть книгу…", Some("CmdOrCtrl+Shift+G"))])?[0],
             &menu_items(app, &[("choose-books-dir", "Папка книг…", None)])?[0],
@@ -744,8 +788,20 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 }
 
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_single_instance::init(|app, args, _env| {
+            // a second instance does not start: the arguments of the new launch go to
+            // the running one, so a double-clicked markdown file opens in the window
+            // that is already on screen
+            if let Some(path) = args
+                .iter()
+                .skip(1)
+                .find_map(|arg| md_path(&PathBuf::from(arg)))
+            {
+                let _ = app.emit("open-md-file", path);
+            }
+        }))
         .setup(|app| {
             let root = resolve_root(&app.handle().clone());
             // the book the app starts on belongs to the library list, so the
@@ -755,6 +811,7 @@ pub fn run() {
             }
             app.manage(AppState {
                 root: RwLock::new(root),
+                startup: Mutex::new(md_arg()),
             });
             app.set_menu(build_menu(app.handle())?)?;
             Ok(())
@@ -777,19 +834,36 @@ pub fn run() {
             read_any,
             write_file,
             write_any,
+            startup_file,
             choose_root,
             choose_md_file,
             list_open_files,
             add_open_file,
             remove_open_file,
-            write_file,
-            choose_root,
             list_books,
             set_book_root,
             set_books_dir,
             choose_books_dir,
             save_book
         ])
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
         .expect("error while running Matan Viewer");
+    app.run(|app_handle, event| {
+        // macOS delivers a double-clicked markdown file to the running app as an
+        // open-file event (the variant exists only on macOS); Windows and Linux pass
+        // the associated file as a command-line argument, read in setup
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Opened { urls } = event {
+            if let Some(path) = urls
+                .iter()
+                .find_map(|url| url.to_file_path().ok().and_then(|file| md_path(&file)))
+            {
+                let _ = app_handle.emit("open-md-file", path);
+            }
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = (app_handle, event);
+        }
+    });
 }

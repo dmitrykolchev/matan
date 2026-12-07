@@ -98,6 +98,9 @@ function readJson(req) {
 
 export function startServer({ distDir, root, booksDir = '', port = 0 }) {
   return new Promise((resolve) => {
+    // the file the "started" app was handed by the OS (the .md association); the
+    // browser has no file association, so the dev-mode harness posts a path here
+    let startup = '';
     // the dev-mode server persists the library folder next to the project (the app
     // itself writes into its own config dir); the saved choices win over the defaults
     const settingsPath = path.join(path.dirname(distDir), 'dev-settings.json');
@@ -145,7 +148,13 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
         const book = dir ? bookBase(dir) : null;
         if (!book || seen.has(book)) return;
         seen.add(book);
-        entries.push({ name: path.basename(book), root: book, current: book === root, cover: coverRel(book) });
+        // a repository layout names the book by its own folder, not by the book/
+        // subfolder inside it
+        const base = path.basename(book);
+        const name = base === 'book' && path.basename(path.dirname(book))
+          ? path.basename(path.dirname(book))
+          : base;
+        entries.push({ name, root: book, current: book === root, cover: coverRel(book) });
       };
       if (booksDir && fs.existsSync(booksDir)) {
         for (const name of fs.readdirSync(booksDir)) add(path.join(booksDir, name));
@@ -302,6 +311,22 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
           return;
         }
         json(res, 405, { ok: false });
+        return;
+      }
+
+      // the dev-mode stand-in for the file association: the app is "started with" a
+      // file, the renderer takes it once. POST sets the path, GET takes it
+      if (url.pathname === '/api/startupfile') {
+        if (req.method === 'POST') {
+          readJson(req).then((body) => {
+            startup = (body && body.path) || '';
+            json(res, 200, { ok: true });
+          });
+          return;
+        }
+        const taken = startup;
+        startup = '';
+        json(res, 200, { path: taken || null });
         return;
       }
 
