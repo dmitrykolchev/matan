@@ -3,12 +3,13 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { store } from '../../../state/store';
 import { getTranslation } from '../../../i18n';
 import { headingSlug } from '../../../domain/toc';
-import { iconCopy } from '../icons';
+import { iconBookOpen, iconCopy, iconEye, iconEyeOff } from '../icons';
 import {
   parseMarkdownBlocks,
   renderInlineMarkdown,
   renderMath,
   isSafeImageSrc,
+  InlineRenderOptions,
   MarkdownBlock,
   MarkdownCell,
   MarkdownListItem,
@@ -24,28 +25,128 @@ interface ListListNode {
   children: ListListNode[];
 }
 
+type CalloutKind = 'is-definition' | 'is-theorem' | 'is-example' | 'is-exercise' | null;
+type SpoilerKind = 'proof' | 'solution' | null;
+
+interface ParagraphMeta {
+  calloutClass: CalloutKind;
+  ownRefKey: string | null;
+  exerciseNum: string | null;
+  spoilerKind: SpoilerKind;
+}
+
+interface SpoilerRange {
+  key: string;
+  startLine: number;
+  endLine: number;
+}
+
+const STATEMENT_KIND_TO_PREFIX: Record<string, string> = {
+  'Определение': 'def',
+  'Теорема': 'thm',
+  'Лемма': 'lem',
+  'Следствие': 'cor',
+  'Утверждение': 'prop',
+  'Пример': 'ex',
+  'Задача': 'prob',
+};
+
+function classifyParagraph(text: string): ParagraphMeta {
+  const trimmed = (text || '').trim();
+  if (/^\*Доказательство\.?\*/.test(trimmed)) {
+    return { calloutClass: null, ownRefKey: null, exerciseNum: null, spoilerKind: 'proof' };
+  }
+  if (/^\*Решение\.?\*/.test(trimmed)) {
+    return { calloutClass: null, ownRefKey: null, exerciseNum: null, spoilerKind: 'solution' };
+  }
+  const exr = /^\*\*Упр\.\s+(\d+\.\d+)/.exec(trimmed);
+  if (exr) {
+    return {
+      calloutClass: 'is-exercise',
+      ownRefKey: `exr:${exr[1]}`,
+      exerciseNum: exr[1],
+      spoilerKind: null,
+    };
+  }
+  const def = /^\*\*Определение(?:\s+(\d+\.\d+))?/.exec(trimmed);
+  if (def) {
+    return {
+      calloutClass: 'is-definition',
+      ownRefKey: def[1] ? `def:${def[1]}` : null,
+      exerciseNum: null,
+      spoilerKind: null,
+    };
+  }
+  const thm = /^\*\*(Теорема|Лемма|Следствие|Утверждение|Аксиома)(?:\s+(\d+\.\d+))?/.exec(trimmed);
+  if (thm) {
+    const prefix = STATEMENT_KIND_TO_PREFIX[thm[1]];
+    return {
+      calloutClass: 'is-theorem',
+      ownRefKey: prefix && thm[2] ? `${prefix}:${thm[2]}` : null,
+      exerciseNum: null,
+      spoilerKind: null,
+    };
+  }
+  const ex = /^\*\*(Пример|Задача)(?:\s+(\d+\.\d+))?/.exec(trimmed);
+  if (ex) {
+    const prefix = STATEMENT_KIND_TO_PREFIX[ex[1]];
+    return {
+      calloutClass: 'is-example',
+      ownRefKey: prefix && ex[2] ? `${prefix}:${ex[2]}` : null,
+      exerciseNum: null,
+      spoilerKind: null,
+    };
+  }
+  return { calloutClass: null, ownRefKey: null, exerciseNum: null, spoilerKind: null };
+}
+
+function classifyQuote(block: MarkdownBlock): string {
+  const firstText = (block.blocks?.[0]?.text ?? block.text ?? '').trim();
+  if (/^\*\*(?:Типичная ошибка|Осторожно)/.test(firstText)) return 'is-warning';
+  if (/^\*\*Историческая/.test(firstText)) return 'is-history';
+  if (/^\*\*(?:Замечание|Зачем это нужно|Геометрический смысл|Физический смысл|Интуиция)/.test(firstText)) {
+    return 'is-remark';
+  }
+  return '';
+}
+
+function blockEndsWithQED(block: MarkdownBlock): boolean {
+  const txt = (block.text || '').trim();
+  if (txt.endsWith('∎') || txt.endsWith('\u220e') || txt.endsWith('\\square') || txt.endsWith('\\blacksquare')) {
+    return true;
+  }
+  if (block.blocks?.length) {
+    return blockEndsWithQED(block.blocks[block.blocks.length - 1]);
+  }
+  return false;
+}
+
+function isSpoilerStopBlock(block: MarkdownBlock): boolean {
+  if (
+    block.type === 'h1' ||
+    block.type === 'h2' ||
+    block.type === 'h3' ||
+    block.type === 'h4' ||
+    block.type === 'h5' ||
+    block.type === 'h6' ||
+    block.type === 'hr' ||
+    block.type === 'quote'
+  ) {
+    return true;
+  }
+  if (block.type === 'p') {
+    const meta = classifyParagraph(block.text || '');
+    if (meta.calloutClass || meta.spoilerKind) return true;
+    if (/^\*\*Литература\b/.test((block.text || '').trim())) return true;
+  }
+  return false;
+}
+
 /**
  * Canonical markdown renderer web component: headings, paragraphs, quotes,
- * bullet / numbered lists, checklists (display-only checkboxes, interactive
- * when `editable` is set — then a `checklist-toggle` event carries
- * `{ line, checked }`), GFM pipe tables, LaTeX math (KaTeX: inline `$...$` and
- * `\( ... \)`, display `$$...$$`, `\[ ... \]`, plus a line opening with
- * `\( … \)` treated as a display formula) and fenced code blocks with a copy
- * action, Markdown images — inline `![alt](src)` and a standalone image line as a
- * centered figure with the alt text as caption (sources: http(s), app routes and
- * embedded data:image URIs). The
- * markdown source is passed as the `content` property or declared directly as
- * light-DOM children; the component owns its prose styling. KaTeX layout rules
- * ship in the component stylesheet; the KaTeX @font-face declarations live in
- * the document stylesheet (index.css) — a font face inside a shadow root is not
- * used by that shadow tree, which is why integrals and large delimiters need
- * the document scope to render at their proper sizes.
- * A blockquote keeps its inner structure: the `>` prefix is stripped from every
- * consecutive quote line (the empty quote line `>` separates the inner paragraphs),
- * so a whole run of quote lines is one quote, a `$$` formula inside a quote stays a
- * display block, an empty quote line renders as a blank line (`p.empty-line`), and
- * markup nested inside `**bold**` / `*italic*` / `~~strike~~`
- * (`**Непрерывность $f$ в точке $c$**`) is rendered as math.
+ * bullet / numbered lists, checklists, GFM pipe tables, LaTeX math (KaTeX),
+ * fenced code blocks, images, textbook callouts, Study Mode collapsible
+ * proofs/solutions, clickable cross-references, and line-level scrolling.
  */
 @customElement('app-markdown')
 export class AppMarkdown extends LitElement {
@@ -54,20 +155,23 @@ export class AppMarkdown extends LitElement {
   /** Checklist checkboxes are interactive and emit `checklist-toggle` when true. */
   @property({ type: Boolean }) editable = false;
 
-  /**
-   * Text zoom for the prose: a CSS zoom applied to the prose box, so every text
-   * size, KaTeX glyph and inner spacing scales together (1 = canonical rendering,
-   * pixel-identical). Auto width resolves against the container, so scaled text
-   * re-wraps inside the same visual width instead of overflowing.
-   */
+  /** Self-check study mode: collapse proofs and solutions behind toggle buttons. */
+  @property({ type: Boolean }) studyMode = false;
+
+  /** Known cross-reference keys (e.g. `thm:1.2`, `def:1.15`, `ans:1.7`) in the active book. */
+  @property({ attribute: false }) knownRefs: Set<string> | null = null;
+
+  /** Text zoom for the prose (1 = canonical rendering). */
   @property({ type: Number }) scale = 1;
 
   @state() private currentLang = store.customization.language;
   @state() private copiedBlockKey: string | null = null;
-  // markdown declared as light-DOM children, captured from the slot
   @state() private slottedText = '';
+  @state() private revealedSpoilers: string[] = [];
 
   private unsubscribe?: () => void;
+  private spoilerRanges: SpoilerRange[] = [];
+  private jumpTimer: number | null = null;
 
   static styles = [styles, katexStyles];
 
@@ -82,6 +186,55 @@ export class AppMarkdown extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this.unsubscribe) this.unsubscribe();
+    if (this.jumpTimer !== null) {
+      window.clearTimeout(this.jumpTimer);
+      this.jumpTimer = null;
+    }
+  }
+
+  protected willUpdate(changed: Map<PropertyKey, unknown>) {
+    if (changed.has('content') || changed.has('studyMode')) {
+      this.revealedSpoilers = [];
+    }
+  }
+
+  /** Scroll the nearest rendered block at or before `lineNumber` into view and briefly highlight it. */
+  public async scrollToLine(lineNumber: number): Promise<boolean> {
+    if (this.studyMode && this.spoilerRanges.length > 0) {
+      const toReveal = this.spoilerRanges
+        .filter((r) => lineNumber >= r.startLine && lineNumber <= r.endLine && !this.revealedSpoilers.includes(r.key))
+        .map((r) => r.key);
+      if (toReveal.length > 0) {
+        this.revealedSpoilers = [...this.revealedSpoilers, ...toReveal];
+        await this.updateComplete;
+      }
+    }
+
+    const els = Array.from(this.shadowRoot?.querySelectorAll('[data-line]') ?? []) as HTMLElement[];
+    let best: HTMLElement | null = null;
+    let bestLine = -1;
+    for (const el of els) {
+      const l = Number(el.dataset.line);
+      if (!Number.isFinite(l) || l <= 0) continue;
+      if (l <= lineNumber && l >= bestLine) {
+        best = el;
+        bestLine = l;
+      }
+    }
+    if (!best && els.length > 0) best = els[0];
+    if (!best) return false;
+
+    for (const prev of this.shadowRoot?.querySelectorAll('.is-jump-target') ?? []) {
+      prev.classList.remove('is-jump-target');
+    }
+    best.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    best.classList.add('is-jump-target');
+    if (this.jumpTimer !== null) window.clearTimeout(this.jumpTimer);
+    this.jumpTimer = window.setTimeout(() => {
+      best?.classList.remove('is-jump-target');
+      this.jumpTimer = null;
+    }, 1800);
+    return true;
   }
 
   private handleSlotChange(e: Event) {
@@ -102,6 +255,14 @@ export class AppMarkdown extends LitElement {
     }
   }
 
+  private toggleSpoiler(key: string) {
+    if (this.revealedSpoilers.includes(key)) {
+      this.revealedSpoilers = this.revealedSpoilers.filter((k) => k !== key);
+    } else {
+      this.revealedSpoilers = [...this.revealedSpoilers, key];
+    }
+  }
+
   private emitChecklistToggle(line: number, checked: boolean) {
     if (!this.editable) return;
     this.dispatchEvent(
@@ -115,6 +276,22 @@ export class AppMarkdown extends LitElement {
 
   private handleProseClick(e: MouseEvent) {
     const target = e.target as Element | null;
+    const refBtn = target?.closest('[data-ref]') as HTMLElement | null;
+    if (refBtn) {
+      const key = refBtn.getAttribute('data-ref') || '';
+      if (key) {
+        e.preventDefault();
+        this.dispatchEvent(
+          new CustomEvent('ref-click', {
+            detail: { key },
+            bubbles: true,
+            composed: true,
+          })
+        );
+      }
+      return;
+    }
+
     const img = target?.closest('img.prose-img') as HTMLImageElement | null;
     if (img) {
       this.dispatchEvent(
@@ -140,6 +317,11 @@ export class AppMarkdown extends LitElement {
     );
   }
 
+  private inlineOpts(skipRefKey: string | null = null): InlineRenderOptions | undefined {
+    if (!this.knownRefs || this.knownRefs.size === 0) return undefined;
+    return { knownRefs: this.knownRefs, skipRefKey };
+  }
+
   /** Stack-based nesting from the parser levels: each item attaches to the deepest open parent. */
   private buildListTree(items: MarkdownListItem[]): ListListNode[] {
     const root: ListListNode[] = [];
@@ -158,18 +340,25 @@ export class AppMarkdown extends LitElement {
 
   private renderListBlock(block: MarkdownBlock): TemplateResult {
     const nodes = this.buildListTree(block.items || []);
-    return this.renderListLevel(nodes, block.type === 'ol', block.type === 'checklist');
+    return this.renderListLevel(nodes, block.type === 'ol', block.type === 'checklist', block.startLine);
   }
 
-  private renderListLevel(nodes: ListListNode[], ordered: boolean, checklist: boolean): TemplateResult {
+  private renderListLevel(
+    nodes: ListListNode[],
+    ordered: boolean,
+    checklist: boolean,
+    startLine?: number
+  ): TemplateResult {
     const rows = nodes.map((node) => this.renderListRow(node, checklist));
-    if (checklist) return html`<ul class="prose-checklist">${rows}</ul>`;
-    return ordered ? html`<ol>${rows}</ol>` : html`<ul>${rows}</ul>`;
+    const lineAttr = startLine ?? '';
+    if (checklist) return html`<ul class="prose-checklist" data-line="${lineAttr}">${rows}</ul>`;
+    return ordered
+      ? html`<ol data-line="${lineAttr}">${rows}</ol>`
+      : html`<ul data-line="${lineAttr}">${rows}</ul>`;
   }
 
   private renderListRow(node: ListListNode, checklist: boolean): TemplateResult {
     const it = node.item;
-    // a nested list keeps its own marker type (bullets under numbers render as ul)
     const nested = node.children.length
       ? this.renderListLevel(
           node.children,
@@ -187,52 +376,54 @@ export class AppMarkdown extends LitElement {
               if (it.line !== undefined) this.emitChecklistToggle(it.line, e.detail.checked);
             }}"
           >
-            <span>${renderInlineMarkdown(it.text)}</span>
+            <span>${renderInlineMarkdown(it.text, 0, this.inlineOpts())}</span>
           </app-checkbox>
           ${nested}
         </li>
       `;
     }
-    return html`<li>${renderInlineMarkdown(it.text)}${nested}</li>`;
+    return html`<li>${renderInlineMarkdown(it.text, 0, this.inlineOpts())}${nested}</li>`;
   }
 
   /** One parsed block rendered to prose markup; `key` namespaces the code-block copy state. */
   private renderBlock(block: MarkdownBlock, key: string): TemplateResult {
     const t = getTranslation(this.currentLang);
+    const lineAttr = block.startLine ?? '';
     switch (block.type) {
       case 'h1': {
         const slug = headingSlug(block.text || '');
-        return html`<h1 id="${slug}" data-slug="${slug}">${renderInlineMarkdown(block.text || '')}</h1>`;
+        return html`<h1 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '')}</h1>`;
       }
       case 'h2': {
         const slug = headingSlug(block.text || '');
-        return html`<h2 id="${slug}" data-slug="${slug}">${renderInlineMarkdown(block.text || '')}</h2>`;
+        return html`<h2 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '')}</h2>`;
       }
       case 'h3': {
         const slug = headingSlug(block.text || '');
-        return html`<h3 id="${slug}" data-slug="${slug}">${renderInlineMarkdown(block.text || '')}</h3>`;
+        return html`<h3 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '')}</h3>`;
       }
       case 'h4': {
         const slug = headingSlug(block.text || '');
-        return html`<h4 id="${slug}" data-slug="${slug}">${renderInlineMarkdown(block.text || '')}</h4>`;
+        return html`<h4 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '')}</h4>`;
       }
       case 'h5': {
         const slug = headingSlug(block.text || '');
-        return html`<h5 id="${slug}" data-slug="${slug}">${renderInlineMarkdown(block.text || '')}</h5>`;
+        return html`<h5 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '')}</h5>`;
       }
       case 'h6': {
         const slug = headingSlug(block.text || '');
-        return html`<h6 id="${slug}" data-slug="${slug}">${renderInlineMarkdown(block.text || '')}</h6>`;
+        return html`<h6 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '')}</h6>`;
       }
       case 'hr':
-        return html`<hr class="prose-hr" />`;
+        return html`<hr class="prose-hr" data-line="${lineAttr}" />`;
       case 'quote': {
-        // nested blocks (the `>` prefix stripped): paragraphs, `$$` display math,
-        // lists, tables, code, images and nested quotes keep their own structure
+        const quoteMod = classifyQuote(block);
+        const remMatch = /^\*\*Замечание\s+(\d+\.\d+)/.exec((block.blocks?.[0]?.text ?? block.text ?? '').trim());
+        const skipRefKey = remMatch ? `rem:${remMatch[1]}` : null;
         const inner = block.blocks?.length
-          ? block.blocks.map((child, cIdx) => this.renderBlock(child, `${key}-${cIdx}`))
-          : renderInlineMarkdown(block.text || '');
-        return html`<div class="prose-quote">${inner}</div>`;
+          ? block.blocks.map((child, cIdx) => this.renderBlockWithSkip(child, `${key}-${cIdx}`, skipRefKey))
+          : renderInlineMarkdown(block.text || '', 0, this.inlineOpts(skipRefKey));
+        return html`<div class="prose-quote ${quoteMod}" data-line="${lineAttr}">${inner}</div>`;
       }
       case 'ul':
         return this.renderListBlock(block);
@@ -243,11 +434,10 @@ export class AppMarkdown extends LitElement {
       case 'image': {
         const src = (block.text || '').trim();
         if (!isSafeImageSrc(src)) {
-          // unsafe source keeps the alt text, no broken image icon
-          return html`<div class="prose-quote">${block.alt || ''}</div>`;
+          return html`<div class="prose-quote" data-line="${lineAttr}">${block.alt || ''}</div>`;
         }
         return html`
-          <figure class="image-figure">
+          <figure class="image-figure" data-line="${lineAttr}">
             <img class="prose-img" src="${src}" alt="${block.alt || ''}" loading="lazy" />
             ${block.alt ? html`<figcaption class="image-caption">${block.alt}</figcaption>` : ''}
           </figure>
@@ -258,7 +448,7 @@ export class AppMarkdown extends LitElement {
         const isCopied = this.copiedBlockKey === mathKey;
         const latex = block.text || '';
         return html`
-          <div class="math-wrap">
+          <div class="math-wrap" data-line="${lineAttr}">
             <div class="math-block">${renderMath(latex, true)}</div>
             <button
               type="button"
@@ -277,12 +467,15 @@ export class AppMarkdown extends LitElement {
         const alignClass = (align: MarkdownCell['align']) =>
           align === 'center' ? 'cell-center' : align === 'right' ? 'cell-right' : '';
         return html`
-          <div class="table-wrap">
+          <div class="table-wrap" data-line="${lineAttr}">
             <table class="prose-table">
               <thead>
                 <tr>
                   ${(block.header || []).map(
-                    (cell) => html`<th class="${alignClass(cell.align)}">${renderInlineMarkdown(cell.text)}</th>`
+                    (cell) =>
+                      html`<th class="${alignClass(cell.align)}">
+                        ${renderInlineMarkdown(cell.text, 0, this.inlineOpts())}
+                      </th>`
                   )}
                 </tr>
               </thead>
@@ -291,7 +484,10 @@ export class AppMarkdown extends LitElement {
                   (row) => html`
                     <tr>
                       ${row.map(
-                        (cell) => html`<td class="${alignClass(cell.align)}">${renderInlineMarkdown(cell.text)}</td>`
+                        (cell) =>
+                          html`<td class="${alignClass(cell.align)}">
+                            ${renderInlineMarkdown(cell.text, 0, this.inlineOpts())}
+                          </td>`
                       )}
                     </tr>
                   `
@@ -305,7 +501,7 @@ export class AppMarkdown extends LitElement {
         const copyKey = key;
         const isCopied = this.copiedBlockKey === copyKey;
         return html`
-          <div class="code-block-wrap">
+          <div class="code-block-wrap" data-line="${lineAttr}">
             <div class="code-block-head">
               <span>${block.lang || 'snippet'}</span>
               <app-button
@@ -321,16 +517,110 @@ export class AppMarkdown extends LitElement {
           </div>
         `;
       }
-      case 'p':
-        // the empty quote line `>` is an empty paragraph: it renders as a blank
-        // line in the output, so the quote shows the same paragraph breaks as its
-        // markdown source
-        return block.text
-          ? html`<p>${renderInlineMarkdown(block.text)}</p>`
-          : html`<p class="empty-line" aria-hidden="true"></p>`;
+      case 'p': {
+        if (!block.text) {
+          return html`<p class="empty-line" aria-hidden="true" data-line="${lineAttr}"></p>`;
+        }
+        const meta = classifyParagraph(block.text);
+        const hasAnswer = Boolean(meta.exerciseNum && this.knownRefs?.has(`ans:${meta.exerciseNum}`));
+        const opts = this.inlineOpts(meta.ownRefKey);
+        return html`
+          <p class="${meta.calloutClass ? `prose-callout ${meta.calloutClass}` : ''}" data-line="${lineAttr}">
+            ${renderInlineMarkdown(block.text, 0, opts)}
+            ${hasAnswer
+              ? html`
+                  <button
+                    type="button"
+                    class="exercise-ans-btn"
+                    data-ref="ans:${meta.exerciseNum}"
+                    title="${t.markdown.showAnswer}"
+                  >
+                    ${iconBookOpen(12)}
+                    <span>${t.markdown.showAnswer}</span>
+                  </button>
+                `
+              : ''}
+          </p>
+        `;
+      }
       default:
-        return html`<p>${renderInlineMarkdown(block.text || '')}</p>`;
+        return html`<p data-line="${lineAttr}">${renderInlineMarkdown(block.text || '', 0, this.inlineOpts())}</p>`;
     }
+  }
+
+  /** Overload helper to let `quote` pass `skipRefKey` into nested `p` blocks cleanly. */
+  private renderBlockWithSkip(block: MarkdownBlock, key: string, skipRefKey: string | null): TemplateResult {
+    if (block.type === 'p' && skipRefKey) {
+      const lineAttr = block.startLine ?? '';
+      if (!block.text) return html`<p class="empty-line" aria-hidden="true" data-line="${lineAttr}"></p>`;
+      return html`<p data-line="${lineAttr}">${renderInlineMarkdown(block.text, 0, this.inlineOpts(skipRefKey))}</p>`;
+    }
+    return this.renderBlock(block, key);
+  }
+
+  private renderBlocksWithStudyMode(blocks: MarkdownBlock[]): TemplateResult[] {
+    const t = getTranslation(this.currentLang);
+    this.spoilerRanges = [];
+    if (!this.studyMode) {
+      return blocks.map((block, bIdx) => this.renderBlock(block, `md-${bIdx}`));
+    }
+
+    const out: TemplateResult[] = [];
+    let i = 0;
+    while (i < blocks.length) {
+      const block = blocks[i];
+      const meta = block.type === 'p' ? classifyParagraph(block.text || '') : null;
+
+      if (meta?.spoilerKind) {
+        const spoilerKey = `sp-${block.startLine ?? i}-${meta.spoilerKind}`;
+        const group: MarkdownBlock[] = [block];
+        let j = i + 1;
+        if (!blockEndsWithQED(block)) {
+          while (j < blocks.length) {
+            const candidate = blocks[j];
+            if (isSpoilerStopBlock(candidate)) break;
+            group.push(candidate);
+            j += 1;
+            if (blockEndsWithQED(candidate)) break;
+          }
+        }
+        const startLine = block.startLine ?? 0;
+        const endLine = group[group.length - 1].startLine ?? startLine;
+        this.spoilerRanges.push({ key: spoilerKey, startLine, endLine });
+
+        const isRevealed = this.revealedSpoilers.includes(spoilerKey);
+        const label =
+          meta.spoilerKind === 'proof'
+            ? isRevealed
+              ? t.markdown.hideProof
+              : t.markdown.showProof
+            : isRevealed
+              ? t.markdown.hideSolution
+              : t.markdown.showSolution;
+
+        out.push(html`
+          <div class="study-spoiler ${isRevealed ? 'is-open' : ''}" data-line="${startLine}">
+            <button
+              type="button"
+              class="study-spoiler-btn"
+              @click="${() => this.toggleSpoiler(spoilerKey)}"
+            >
+              ${isRevealed ? iconEyeOff(14) : iconEye(14)}
+              <span>${label}</span>
+            </button>
+            <div class="study-spoiler-body" ?hidden="${!isRevealed}">
+              ${group.map((gb, gIdx) => this.renderBlock(gb, `${spoilerKey}-${gIdx}`))}
+            </div>
+          </div>
+        `);
+        i = j;
+        continue;
+      }
+
+      out.push(this.renderBlock(block, `md-${i}`));
+      i += 1;
+    }
+    return out;
   }
 
   render() {
@@ -339,15 +629,14 @@ export class AppMarkdown extends LitElement {
 
     if (blocks.length === 0) return html`<slot @slotchange="${(e: Event) => this.handleSlotChange(e)}"></slot>`;
 
-    // dynamic value travels through a CSS variable (§6): .prose applies
-    // zoom: var(--md-scale), so the scale change re-wraps text in place
     const scale = Number.isFinite(this.scale) ? Math.min(3, Math.max(0.5, this.scale)) : 1;
 
     return html`
       <slot @slotchange="${(e: Event) => this.handleSlotChange(e)}"></slot>
       <div class="prose" style="--md-scale: ${scale}" @click="${(e: MouseEvent) => this.handleProseClick(e)}">
-        ${blocks.map((block, bIdx) => this.renderBlock(block, `md-${bIdx}`))}
+        ${this.renderBlocksWithStudyMode(blocks)}
       </div>
     `;
   }
 }
+

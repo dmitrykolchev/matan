@@ -42,26 +42,96 @@ function stripCodiconFace(cssText: string): string {
 
 const monacoShadowCss = stripCodiconFace(monacoCssText);
 
+// Custom CSS layer appended after Monaco's bundled CSS in both shadowRoot and
+// widgetsLayer so hardcoded VS Code hex values (QuickInput highlights, keybinding
+// badges, default Segoe UI widget fonts, context menu shadows/radii) follow the
+// active application theme tokens cleanly.
+const monacoThemeOverridesCss = `
+.monaco-component,
+.monaco-component.context-view.fixed,
+.quick-input-widget,
+.monaco-menu {
+  font-family: var(--font-sans, 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+}
+.context-view.monaco-menu-container {
+  border-radius: var(--radius-md, 8px);
+  box-shadow: var(--shadow-lg, 0 10px 25px rgba(0, 0, 0, 0.35));
+}
+.monaco-menu {
+  border-radius: var(--radius-md, 8px);
+}
+.monaco-menu .monaco-action-bar.vertical {
+  padding: 4px 0;
+}
+.monaco-menu .monaco-action-bar.vertical .action-menu-item {
+  border-radius: var(--radius-sm, 6px);
+}
+.monaco-menu .monaco-action-bar.vertical .action-item.disabled .action-label,
+.monaco-menu .monaco-action-bar.vertical .action-item.disabled .keybinding {
+  color: var(--vscode-disabledForeground) !important;
+}
+.monaco-menu .monaco-action-bar.vertical .keybinding {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.75em;
+  color: var(--vscode-descriptionForeground);
+  opacity: 0.85;
+}
+.quick-input-widget {
+  border-radius: var(--radius-lg, 12px) !important;
+  box-shadow: var(--shadow-xl, 0 20px 30px rgba(0, 0, 0, 0.45)) !important;
+  overflow: hidden;
+}
+.quick-input-widget .quick-input-titlebar {
+  border-bottom: 1px solid var(--vscode-pickerGroup-border, var(--border-subtle, #334155));
+}
+.quick-input-widget .monaco-highlighted-label .highlight,
+.vs .quick-input-widget .monaco-list-row.focused .monaco-highlighted-label .highlight,
+.vs-dark .quick-input-widget .monaco-list-row.focused .monaco-highlighted-label .highlight,
+.hc-black .quick-input-widget .monaco-list-row.focused .monaco-highlighted-label .highlight,
+.hc-light .quick-input-widget .monaco-list-row.focused .monaco-highlighted-label .highlight {
+  color: var(--vscode-list-highlightForeground, var(--accent-primary, #6366f1)) !important;
+}
+.monaco-keybinding > .monaco-keybinding-key {
+  background-color: var(--vscode-keybindingLabel-background) !important;
+  border-color: var(--vscode-keybindingLabel-border) !important;
+  border-bottom-color: var(--vscode-keybindingLabel-bottomBorder) !important;
+  color: var(--vscode-keybindingLabel-foreground) !important;
+  box-shadow: none !important;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+}
+`;
+
 function injectMonacoStyles(shadowRoot: ShadowRoot) {
-  const st = document.createElement('style');
-  st.textContent = monacoShadowCss;
-  shadowRoot.appendChild(st);
+  const base = document.createElement('style');
+  base.setAttribute('data-monaco-base', '');
+  base.textContent = monacoShadowCss;
+  shadowRoot.appendChild(base);
+
+  const overrides = document.createElement('style');
+  overrides.setAttribute('data-monaco-overrides', '');
+  overrides.textContent = monacoThemeOverridesCss;
+  shadowRoot.appendChild(overrides);
 }
 
-// Monaco's overflow/context widgets (find-widget tooltips, suggest popups) render
-// inside the shadow root: they paint in the component's stacking context and get
-// covered by the modal surface. A light-DOM layer anchored at the editor host rect
-// hosts the context-view element — Monaco positions widget children with offsets
-// relative to that anchor, so geometry is preserved. The stylesheet is copied
-// because the light DOM does not see the shadow-root styles. The layer is click-
-// transparent (pointer-events: none); the context-view re-enables its own events.
+// Monaco's overflow/context widgets (context menus, find-widget tooltips, suggest
+// popups) render inside the shadow root: they paint in the component's stacking
+// context and get covered by the modal surface. A light-DOM layer anchored at the
+// editor host rect hosts the context-view element — Monaco positions widget
+// children with offsets relative to that anchor, so geometry is preserved. Styles
+// (including dynamic .monaco-colors) are synchronized into this layer so menus
+// and popups receive up-to-date --vscode-* CSS custom properties.
 const widgetsLayers = new WeakMap<ShadowRoot, HTMLElement>();
 
-function syncWidgetsLayer(shadowRoot: ShadowRoot, hostEl: HTMLElement): HTMLElement {
+function syncWidgetsLayer(
+  shadowRoot: ShadowRoot,
+  hostEl: HTMLElement,
+  baseTheme: Monaco.editor.BuiltinTheme = 'vs-dark'
+): HTMLElement {
   let layer = widgetsLayers.get(shadowRoot);
   if (!layer) {
     layer = document.createElement('div');
     const st = document.createElement('style');
+    st.setAttribute('data-monaco-base', '');
     st.textContent = monacoShadowCss;
     layer.appendChild(st);
     // hover tooltips must not wrap: a two-line tooltip ("Close (Escape)") grows
@@ -70,20 +140,29 @@ function syncWidgetsLayer(shadowRoot: ShadowRoot, hostEl: HTMLElement): HTMLElem
     // hover rule sets white-space: pre-wrap with higher specificity, so nowrap is
     // important.
     const nowrap = document.createElement('style');
+    nowrap.setAttribute('data-monaco-nowrap', '');
     nowrap.textContent =
       '.monaco-hover .markdown-hover > .hover-contents:not(.code-hover-contents)' +
       '{ word-wrap: normal; overflow-wrap: normal; white-space: nowrap; }' +
       '.monaco-hover .hover-contents { white-space: nowrap !important; }';
     layer.appendChild(nowrap);
+
+    const overrides = document.createElement('style');
+    overrides.setAttribute('data-monaco-overrides', '');
+    overrides.textContent = monacoThemeOverridesCss;
+    layer.appendChild(overrides);
+
     document.body.appendChild(layer);
     widgetsLayers.set(shadowRoot, layer);
   }
+  layer.className = `monaco-component ${baseTheme}`;
   const r = hostEl.getBoundingClientRect();
   layer.style.cssText =
     'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width +
-    'px;height:' + r.height + 'px;z-index:10000;pointer-events:none;';
+    'px;height:' + r.height + 'px;z-index:10000;pointer-events:none;' +
+    'color:var(--vscode-foreground, var(--text-primary));';
   // marker for the modal portal's Escape guard: keys typed in this layer belong to
-  // the code editor (find widget, suggest popup), not to the modal
+  // the code editor (find widget, suggest popup, context menu), not to the modal
   layer.setAttribute('data-code-editor-widgets', '');
   return layer;
 }
@@ -96,35 +175,59 @@ function removeWidgetsLayer(shadowRoot: ShadowRoot) {
   }
 }
 
-// Monaco injects its runtime styles (context-view popup layer, widget motion
-// rules) into document.head; shadow DOM does not see head styles, so every
-// monaco style added to head is mirrored as a fresh <style> into every mounted
-// instance's shadow root. The clones are plain elements without the vite dev id,
-// so the dev client never dedupes them away.
+// Monaco injects runtime styles (context-view popup layer, global menu styles,
+// widget motion rules) into document.head; shadow DOM does not see head styles, so
+// matching styles are mirrored (and updated in place when mutated) inside every
+// mounted instance's shadow root right before the overrides block.
 const editorShadowRoots = new Set<ShadowRoot>();
-const mirroredStyleTexts = new Set<string>();
+const headStyleClones = new WeakMap<HTMLStyleElement, WeakMap<ShadowRoot, HTMLStyleElement>>();
 
-function isMonacoStyle(text: string): boolean {
-  return text.includes('.monaco-editor') || text.includes('.context-view') || text.includes('.monaco-component');
+function isMonacoHeadStyle(style: HTMLStyleElement): boolean {
+  if (style.hasAttribute('data-vite-dev-id') || style.hasAttribute('data-monaco-context-layer')) {
+    return false;
+  }
+  const text = style.textContent || '';
+  return (
+    text.includes('.monaco-') ||
+    text.includes('.context-view') ||
+    text.includes('.quick-input') ||
+    text.includes('.codicon') ||
+    text.includes('--vscode-')
+  );
 }
 
-function mirrorStyleToRoots(text: string) {
-  if (mirroredStyleTexts.has(text)) {
-    return;
+function syncHeadStyleToRoot(src: HTMLStyleElement, sr: ShadowRoot) {
+  let rootMap = headStyleClones.get(src);
+  if (!rootMap) {
+    rootMap = new WeakMap<ShadowRoot, HTMLStyleElement>();
+    headStyleClones.set(src, rootMap);
   }
-  mirroredStyleTexts.add(text);
-  for (const sr of editorShadowRoots) {
-    const st = document.createElement('style');
-    st.textContent = text;
-    sr.appendChild(st);
+  let clone = rootMap.get(sr);
+  const text = src.textContent || '';
+  if (!clone || !clone.isConnected) {
+    clone = document.createElement('style');
+    clone.setAttribute('data-monaco-head-mirror', '');
+    clone.textContent = text;
+    const overrides = sr.querySelector('style[data-monaco-overrides]');
+    if (overrides) {
+      sr.insertBefore(clone, overrides);
+    } else {
+      sr.appendChild(clone);
+    }
+    rootMap.set(sr, clone);
+  } else if (clone.textContent !== text) {
+    clone.textContent = text;
   }
 }
 
-function mirrorHeadStyles() {
-  for (const s of Array.from(document.head.querySelectorAll('style'))) {
-    const t = s.textContent || '';
-    if (isMonacoStyle(t)) {
-      mirrorStyleToRoots(t);
+function syncAllHeadStyles(targetRoot?: ShadowRoot) {
+  const headStyles = Array.from(document.head.querySelectorAll('style'));
+  const roots = targetRoot ? [targetRoot] : Array.from(editorShadowRoots);
+  for (const s of headStyles) {
+    if (isMonacoHeadStyle(s)) {
+      for (const sr of roots) {
+        syncHeadStyleToRoot(s, sr);
+      }
     }
   }
 }
@@ -136,27 +239,40 @@ function startHeadObserver() {
     return;
   }
   headObserverStarted = true;
-  mirrorHeadStyles();
+  syncAllHeadStyles();
   const observer = new MutationObserver((records) => {
     for (const rec of records) {
-      for (const node of Array.from(rec.addedNodes)) {
-        if (node instanceof HTMLStyleElement) {
-          const t = node.textContent || '';
-          if (isMonacoStyle(t)) {
-            mirrorStyleToRoots(t);
+      if (rec.type === 'childList') {
+        for (const node of Array.from(rec.addedNodes)) {
+          if (node instanceof HTMLStyleElement && isMonacoHeadStyle(node)) {
+            for (const sr of editorShadowRoots) {
+              syncHeadStyleToRoot(node, sr);
+            }
+          }
+        }
+        if (rec.target instanceof HTMLStyleElement && isMonacoHeadStyle(rec.target)) {
+          for (const sr of editorShadowRoots) {
+            syncHeadStyleToRoot(rec.target, sr);
+          }
+        }
+      } else if (rec.type === 'characterData') {
+        const parentStyle = rec.target.parentElement;
+        if (parentStyle instanceof HTMLStyleElement && isMonacoHeadStyle(parentStyle)) {
+          for (const sr of editorShadowRoots) {
+            syncHeadStyleToRoot(parentStyle, sr);
           }
         }
       }
     }
   });
-  observer.observe(document.head, { childList: true, subtree: true });
+  observer.observe(document.head, { childList: true, subtree: true, characterData: true });
 }
 
 function registerShadowRoot(shadowRoot: ShadowRoot) {
   editorShadowRoots.add(shadowRoot);
   startHeadObserver();
   ensureContextViewLayer();
-  mirrorHeadStyles();
+  syncAllHeadStyles(shadowRoot);
 }
 
 // Monaco's body-level context-view host (popups that leave the editor DOM) sits
@@ -171,21 +287,14 @@ function ensureContextViewLayer() {
   }
   contextViewLayerAdded = true;
   const st = document.createElement('style');
+  st.setAttribute('data-monaco-context-layer', '');
   st.textContent = '.context-view { z-index: 10000; }';
   document.head.appendChild(st);
 }
 
-let workerEnvConfigured = false;
-
-// Monaco's stock themes (vs / vs-dark) carry their own palette that clashes with
-// the app tokens. A custom theme is defined from the component's computed CSS
-// tokens — editor surface, text, line numbers, cursor, selection, suggestion
-// popup and scrollbars all follow the active application theme.
-function hexOf(color: string): string {
-  // Monaco validates every theme color with /^#?([0-9a-fA-F]{6})([0-9a-fA-F]{2})?$/ —
-  // a shorthand token value (#fff) throws "Illegal value for token color" and the
-  // editor fails to create. Any CSS color is normalized here: 3/4-digit shorthand
-  // expanded, rgb()/rgba() (comma or space syntax) converted, alpha kept as 8 digits.
+// Monaco validates every theme color with /^#?([0-9a-fA-F]{6})([0-9a-fA-F]{2})?$/ —
+// a shorthand token value (#fff) or rgba() throws "Illegal value for token color".
+function hexOf(color: string, fallback = '#1e1e1e'): string {
   const t = color.trim();
   const hex = t.replace(/^#/, '');
   if (/^[0-9a-fA-F]{6}$/.test(hex)) {
@@ -214,88 +323,307 @@ function hexOf(color: string): string {
       return out;
     }
   }
-  return '#1e1e1e';
+  return fallback;
 }
 
-// Canonical palettes for the theme property. The application tokens drive the
-// editor when the requested base matches the active app theme; on a mismatch the
-// fixed palette of that base is used, because reading the same tokens in both
-// bases makes the theme attribute change nothing (the background stays identical).
-const DARK_PALETTE = {
+function alphaHex(color: string, alpha2: string): string {
+  return color.slice(0, 7) + alpha2;
+}
+
+interface ThemePalette {
+  bg: string;
+  elevated: string;
+  canvas: string;
+  subtle: string;
+  hover: string;
+  active: string;
+  fg: string;
+  fgSecondary: string;
+  muted: string;
+  borderSubtle: string;
+  borderStrong: string;
+  accent: string;
+  onAccent: string;
+}
+
+const DARK_PALETTE: ThemePalette = {
   bg: '#111827',
-  fg: '#f8fafc',
-  accent: '#6366f1',
-  muted: '#64748b',
-  subtle: '#334155',
+  elevated: '#162032',
   canvas: '#090d16',
-  highlight: '#1a2438',
+  subtle: '#1a2438',
+  hover: '#223049',
+  active: '#2b3d5c',
+  fg: '#f8fafc',
+  fgSecondary: '#94a3b8',
+  muted: '#64748b',
+  borderSubtle: '#1e293b',
+  borderStrong: '#334155',
+  accent: '#6366f1',
+  onAccent: '#ffffff',
 };
 
-const LIGHT_PALETTE = {
+const LIGHT_PALETTE: ThemePalette = {
   bg: '#ffffff',
-  fg: '#0f172a',
-  accent: '#6366f1',
-  muted: '#64748b',
-  subtle: '#e2e8f0',
+  elevated: '#ffffff',
   canvas: '#f8fafc',
-  highlight: '#f1f5f9',
+  subtle: '#f1f5f9',
+  hover: '#e2e8f0',
+  active: '#cbd5e1',
+  fg: '#0f172a',
+  fgSecondary: '#475569',
+  muted: '#64748b',
+  borderSubtle: '#e2e8f0',
+  borderStrong: '#cbd5e1',
+  accent: '#6366f1',
+  onAccent: '#ffffff',
 };
 
 let themeSeq = 0;
 
-function appThemeIsLight(): boolean {
-  return document.documentElement.getAttribute('data-theme') === 'light';
-}
-
-// Each instance owns its theme name: monaco.editor.setTheme and defineTheme are
-// global, so a shared name makes a theme change in one editor repaint every
-// other editor on the page.
-function defineAppTheme(monaco: typeof Monaco, host: HTMLElement, dark: boolean, name: string) {
-  const useTokens = dark !== appThemeIsLight();
-  const cs = getComputedStyle(host);
-  const v = (token: string, fallback: string) => (cs.getPropertyValue(token).trim() || fallback);
-  const p = useTokens
-    ? {
-        bg: hexOf(v('--bg-surface', DARK_PALETTE.bg)),
-        fg: hexOf(v('--text-primary', DARK_PALETTE.fg)),
-        accent: hexOf(v('--accent-primary', DARK_PALETTE.accent)),
-        muted: hexOf(v('--text-muted', DARK_PALETTE.muted)),
-        subtle: hexOf(v('--border-subtle', DARK_PALETTE.subtle)),
-        canvas: hexOf(v('--bg-canvas', DARK_PALETTE.canvas)),
-        highlight: hexOf(v('--bg-subtle', DARK_PALETTE.highlight)),
-      }
+// Each instance owns its theme name: monaco.editor.defineTheme is global, so
+// per-instance names keep independent theme properties isolated when needed.
+function defineAppTheme(
+  monaco: typeof Monaco,
+  host: HTMLElement,
+  dark: boolean,
+  name: string
+): Monaco.editor.BuiltinTheme {
+  const isDocDark = document.documentElement.classList.contains('dark');
+  const useTokens = dark === isDocDark;
+  const isHighContrast =
+    useTokens && document.documentElement.getAttribute('data-theme') === 'high-contrast';
+  const baseTheme: Monaco.editor.BuiltinTheme = isHighContrast
+    ? dark
+      ? 'hc-black'
+      : 'hc-light'
     : dark
-    ? DARK_PALETTE
-    : LIGHT_PALETTE;
+    ? 'vs-dark'
+    : 'vs';
+
+  const fallback = dark ? DARK_PALETTE : LIGHT_PALETTE;
+  const cs = getComputedStyle(host);
+  const tok = (token: string, fb: string) => hexOf(cs.getPropertyValue(token) || fb, fb);
+
+  const p: ThemePalette = useTokens
+    ? {
+        bg: tok('--bg-surface', fallback.bg),
+        elevated: tok('--bg-surface-elevated', fallback.elevated),
+        canvas: tok('--bg-canvas', fallback.canvas),
+        subtle: tok('--bg-subtle', fallback.subtle),
+        hover: tok('--bg-hover', fallback.hover),
+        active: tok('--bg-active', fallback.active),
+        fg: tok('--text-primary', fallback.fg),
+        fgSecondary: tok('--text-secondary', fallback.fgSecondary),
+        muted: tok('--text-muted', fallback.muted),
+        borderSubtle: tok('--border-subtle', fallback.borderSubtle),
+        borderStrong: tok('--border-strong', fallback.borderStrong),
+        accent: tok('--accent-primary', fallback.accent),
+        onAccent: tok('--text-on-accent', fallback.onAccent),
+      }
+    : fallback;
+
+  const colors: Record<string, string> = {
+    'foreground': p.fg,
+    'disabledForeground': alphaHex(p.muted, '99'),
+    'descriptionForeground': p.fgSecondary,
+    'focusBorder': p.accent,
+    'widget.border': p.borderStrong,
+    'widget.shadow': dark ? '#00000080' : '#0f172a24',
+    'selection.background': alphaHex(p.accent, '40'),
+
+    'editor.background': p.bg,
+    'editor.foreground': p.fg,
+    'editorLineNumber.foreground': p.muted,
+    'editorLineNumber.activeForeground': p.fg,
+    'editor.lineHighlightBackground': p.subtle,
+    'editor.selectionBackground': alphaHex(p.accent, dark ? '38' : '2c'),
+    'editor.inactiveSelectionBackground': alphaHex(p.accent, dark ? '22' : '1a'),
+    'editor.selectionHighlightBackground': alphaHex(p.borderSubtle, '70'),
+    'editor.findMatchBackground': alphaHex(p.accent, '48'),
+    'editor.findMatchHighlightBackground': alphaHex(p.accent, '28'),
+    'editor.findMatchBorder': p.accent,
+    'editorCursor.foreground': p.accent,
+    'editorGutter.background': p.bg,
+    'editorBracketMatch.background': alphaHex(p.accent, '26'),
+    'editorBracketMatch.border': p.accent,
+
+    'editorWidget.background': p.elevated,
+    'editorWidget.foreground': p.fg,
+    'editorWidget.border': p.borderStrong,
+    'editorHoverWidget.background': p.elevated,
+    'editorHoverWidget.foreground': p.fg,
+    'editorHoverWidget.border': p.borderStrong,
+    'editorSuggestWidget.background': p.elevated,
+    'editorSuggestWidget.foreground': p.fg,
+    'editorSuggestWidget.border': p.borderStrong,
+    'editorSuggestWidget.selectedBackground': p.hover,
+    'editorSuggestWidget.selectedForeground': p.fg,
+    'editorSuggestWidget.highlightForeground': p.accent,
+    'editorSuggestWidget.focusHighlightForeground': p.accent,
+
+    // Context menu (.context-view / .monaco-menu)
+    'menu.background': p.elevated,
+    'menu.foreground': p.fg,
+    'menu.border': p.borderStrong,
+    'menu.separatorBackground': p.borderSubtle,
+    'menu.selectionBackground': p.hover,
+    'menu.selectionForeground': p.fg,
+    'menu.selectionBorder': isHighContrast ? p.accent : p.hover,
+
+    // Command palette & Quick Pick (.quick-input-widget)
+    'quickInput.background': p.elevated,
+    'quickInput.foreground': p.fg,
+    'quickInputTitle.background': p.subtle,
+    'quickInputList.focusBackground': p.hover,
+    'quickInputList.focusForeground': p.fg,
+    'quickInputList.focusIconForeground': p.accent,
+    'quickInputList.focusHighlightForeground': p.accent,
+    'pickerGroup.border': p.borderSubtle,
+    'pickerGroup.foreground': p.accent,
+
+    // Lists & dropdowns inside widgets
+    'list.hoverBackground': p.hover,
+    'list.hoverForeground': p.fg,
+    'list.activeSelectionBackground': p.active,
+    'list.activeSelectionForeground': p.fg,
+    'list.inactiveSelectionBackground': p.subtle,
+    'list.inactiveSelectionForeground': p.fg,
+    'list.focusBackground': p.hover,
+    'list.focusForeground': p.fg,
+    'list.focusOutline': isHighContrast ? p.accent : alphaHex(p.accent, '66'),
+    'list.highlightForeground': p.accent,
+    'list.focusHighlightForeground': p.accent,
+    'dropdown.background': p.elevated,
+    'dropdown.foreground': p.fg,
+    'dropdown.border': p.borderStrong,
+
+    // Inputs, toggles, buttons, badges, keybindings
+    'input.background': p.canvas,
+    'input.foreground': p.fg,
+    'input.border': p.borderStrong,
+    'input.placeholderForeground': p.muted,
+    'inputOption.activeBorder': p.accent,
+    'inputOption.activeBackground': alphaHex(p.accent, '2e'),
+    'inputOption.activeForeground': p.fg,
+    'button.background': p.accent,
+    'button.foreground': p.onAccent,
+    'button.hoverBackground': p.accent,
+    'badge.background': p.accent,
+    'badge.foreground': p.onAccent,
+    'progressBar.background': p.accent,
+    'keybindingLabel.background': p.subtle,
+    'keybindingLabel.foreground': p.fgSecondary,
+    'keybindingLabel.border': p.borderSubtle,
+    'keybindingLabel.bottomBorder': p.borderStrong,
+
+    // Scrollbars
+    'scrollbar.shadow': '#00000000',
+    'scrollbarSlider.background': alphaHex(p.muted, '55'),
+    'scrollbarSlider.hoverBackground': alphaHex(p.muted, '85'),
+    'scrollbarSlider.activeBackground': alphaHex(p.muted, 'b5'),
+  };
+
+  if (isHighContrast) {
+    colors['contrastBorder'] = p.borderStrong;
+    colors['contrastActiveBorder'] = p.accent;
+  }
 
   monaco.editor.defineTheme(name, {
-    base: dark ? 'vs-dark' : 'vs',
+    base: baseTheme,
     inherit: true,
     rules: [],
-    colors: {
-      'editor.background': p.bg,
-      'editor.foreground': p.fg,
-      'editorLineNumber.foreground': p.muted,
-      'editorLineNumber.activeForeground': p.fg,
-      'editor.lineHighlightBackground': p.highlight,
-      'editor.selectionBackground': p.subtle,
-      'editor.selectionHighlightBackground': p.subtle + '60',
-      'editorCursor.foreground': p.accent,
-      'editorGutter.background': p.bg,
-      'editorWidget.background': p.canvas,
-      'editorWidget.foreground': p.fg,
-      'editorWidget.border': p.subtle,
-      'editorSuggestWidget.background': p.canvas,
-      'editorSuggestWidget.foreground': p.fg,
-      'editorSuggestWidget.border': p.subtle,
-      'editorSuggestWidget.selectedBackground': p.highlight,
-      'editorSuggestWidget.highlightForeground': p.accent,
-      'editorBracketMatch.background': p.subtle,
-      'editorBracketMatch.border': p.accent,
-      'scrollbar.shadow': '#00000000',
-      'scrollbarSlider.background': p.muted + '60',
-      'scrollbarSlider.hoverBackground': p.muted + '90',
-      'scrollbarSlider.activeBackground': p.muted + 'c0',
+    colors,
+  });
+
+  return baseTheme;
+}
+
+let workerEnvConfigured = false;
+let latexCompletionRegistered = false;
+
+const LATEX_SNIPPETS: { label: string; insertText: string; detail: string }[] = [
+  { label: '\\mathbb{R}', insertText: '\\mathbb{R}', detail: 'Вещественные числа ℝ' },
+  { label: '\\mathbb{N}', insertText: '\\mathbb{N}', detail: 'Натуральные числа ℕ' },
+  { label: '\\mathbb{Z}', insertText: '\\mathbb{Z}', detail: 'Целые числа ℤ' },
+  { label: '\\mathbb{Q}', insertText: '\\mathbb{Q}', detail: 'Рациональные числа ℚ' },
+  { label: '\\mathbb{C}', insertText: '\\mathbb{C}', detail: 'Комплексные числа ℂ' },
+  { label: '\\mathcal{P}', insertText: '\\mathcal{P}($1)', detail: 'Булеан / семейство' },
+  { label: '\\forall', insertText: '\\forall ', detail: 'Квантор всеобщности ∀' },
+  { label: '\\exists', insertText: '\\exists ', detail: 'Квантор существования ∃' },
+  { label: '\\varepsilon', insertText: '\\varepsilon', detail: 'Эпсилон ε' },
+  { label: '\\delta', insertText: '\\delta', detail: 'Дельта δ' },
+  { label: '\\varphi', insertText: '\\varphi', detail: 'Фи φ' },
+  { label: '\\lambda', insertText: '\\lambda', detail: 'Лямбда λ' },
+  { label: '\\infty', insertText: '\\infty', detail: 'Бесконечность ∞' },
+  { label: '\\varnothing', insertText: '\\varnothing', detail: 'Пустое множество ∅' },
+  { label: '\\in', insertText: '\\in ', detail: 'Принадлежит ∈' },
+  { label: '\\notin', insertText: '\\notin ', detail: 'Не принадлежит ∉' },
+  { label: '\\subseteq', insertText: '\\subseteq ', detail: 'Подмножество ⊆' },
+  { label: '\\subset', insertText: '\\subset ', detail: 'Строгое подмножество ⊂' },
+  { label: '\\cup', insertText: '\\cup ', detail: 'Объединение ∪' },
+  { label: '\\cap', insertText: '\\cap ', detail: 'Пересечение ∩' },
+  { label: '\\setminus', insertText: '\\setminus ', detail: 'Разность множеств \\' },
+  { label: '\\le', insertText: '\\le ', detail: 'Меньше или равно ≤' },
+  { label: '\\ge', insertText: '\\ge ', detail: 'Больше или равно ≥' },
+  { label: '\\neq', insertText: '\\neq ', detail: 'Не равно ≠' },
+  { label: '\\approx', insertText: '\\approx ', detail: 'Приближённо равно ≈' },
+  { label: '\\equiv', insertText: '\\equiv ', detail: 'Тождественно / сравнимо ≡' },
+  { label: '\\to', insertText: '\\to ', detail: 'Стремится / отображение →' },
+  { label: '\\mapsto', insertText: '\\mapsto ', detail: 'Отображает ↦' },
+  { label: '\\Rightarrow', insertText: '\\Rightarrow ', detail: 'Следует ⇒' },
+  { label: '\\Leftrightarrow', insertText: '\\Leftrightarrow ', detail: 'Равносильно ⇔' },
+  { label: '\\frac', insertText: '\\frac{$1}{$2}', detail: 'Дробь a/b' },
+  { label: '\\sqrt', insertText: '\\sqrt{$1}', detail: 'Квадратный корень' },
+  { label: '\\lim', insertText: '\\lim_{$1 \\to $2} ', detail: 'Предел' },
+  { label: '\\sum', insertText: '\\sum_{$1}^{$2} ', detail: 'Сумма' },
+  { label: '\\prod', insertText: '\\prod_{$1}^{$2} ', detail: 'Произведение' },
+  { label: '\\int', insertText: '\\int_{$1}^{$2} $3\\,dx', detail: 'Определённый интеграл' },
+  { label: '\\sup', insertText: '\\sup ', detail: 'Супремум' },
+  { label: '\\inf', insertText: '\\inf ', detail: 'Инфимум' },
+  { label: '\\operatorname', insertText: '\\operatorname{$1}', detail: 'Оператор (Dom, sgn, …)' },
+  { label: '\\text', insertText: '\\text{$1}', detail: 'Текст внутри формулы' },
+  {
+    label: '\\begin{cases}',
+    insertText: '\\begin{cases}\n  $1, & $2 \\\\\\\\\n  $3, & $4\n\\end{cases}',
+    detail: 'Фигурная скобка (кусочное задание)',
+  },
+  {
+    label: '\\begin{pmatrix}',
+    insertText: '\\begin{pmatrix}\n  $1 & $2 \\\\\\\\\n  $3 & $4\n\\end{pmatrix}',
+    detail: 'Матрица в круглых скобках',
+  },
+];
+
+function registerLatexCompletions(monaco: typeof Monaco) {
+  if (latexCompletionRegistered) return;
+  latexCompletionRegistered = true;
+  monaco.languages.registerCompletionItemProvider('markdown', {
+    triggerCharacters: ['\\'],
+    provideCompletionItems: (model, position) => {
+      const linePrefix = model.getValueInRange({
+        startLineNumber: position.lineNumber,
+        startColumn: 1,
+        endLineNumber: position.lineNumber,
+        endColumn: position.column,
+      });
+      const match = /\\[a-zA-Z]*$/.exec(linePrefix);
+      if (!match) return { suggestions: [] };
+      const range = {
+        startLineNumber: position.lineNumber,
+        endLineNumber: position.lineNumber,
+        startColumn: position.column - match[0].length,
+        endColumn: position.column,
+      };
+      return {
+        suggestions: LATEX_SNIPPETS.map((item) => ({
+          label: item.label,
+          kind: monaco.languages.CompletionItemKind.Snippet,
+          detail: item.detail,
+          insertText: item.insertText,
+          insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+          range,
+        })),
+      };
     },
   });
 }
@@ -346,6 +674,10 @@ export class AppCodeEditor extends LitElement {
   private layerResizeHandler: (() => void) | null = null;
   private layerObserver: ResizeObserver | null = null;
   private contextViewObserver: MutationObserver | null = null;
+  private docThemeObserver: MutationObserver | null = null;
+  private mirrorStylesFn: (() => void) | null = null;
+  private themeRefreshRaf: number | null = null;
+  private currentBaseTheme: Monaco.editor.BuiltinTheme = 'vs-dark';
   private internalValueSet = false;
   private suppressScrollEvent = false;
   // per-instance Monaco theme name (theme definitions are global in Monaco)
@@ -371,18 +703,19 @@ export class AppCodeEditor extends LitElement {
     registerShadowRoot(root);
 
     configureWorkerEnv();
+    registerLatexCompletions(monaco);
 
     this.themeName = 'projectflow-' + ++themeSeq;
-    defineAppTheme(monaco, this, this.theme === 'dark', this.themeName);
+    this.currentBaseTheme = defineAppTheme(monaco, this, this.theme === 'dark', this.themeName);
 
     const hostEl = root.querySelector('.editor-host') as HTMLElement;
-    // Monaco renders its widgets (find-widget tooltips, suggest popups) inside the
-    // shadow root, where they paint in the component's stacking context and get
-    // covered by the modal surface. fixedOverflowWidgets makes them position:fixed;
-    // overflowWidgetsDomNode moves them into the light-DOM layer anchored at the
-    // editor host rect (styles copied there), and the context-view element is
-    // relocated to the same anchor so hover tooltips escape the shadow tree.
-    const widgetsLayer = syncWidgetsLayer(root, hostEl);
+    // Monaco renders its widgets (find-widget tooltips, suggest popups, context
+    // menus) inside the shadow root, where they paint in the component's stacking
+    // context and get covered by the modal surface. fixedOverflowWidgets makes them
+    // position:fixed; overflowWidgetsDomNode moves them into the light-DOM layer
+    // anchored at the editor host rect, and the context-view element is relocated
+    // to the same anchor so context menus and hover tooltips escape the shadow tree.
+    const widgetsLayer = syncWidgetsLayer(root, hostEl, this.currentBaseTheme);
     const editor = monaco.editor.create(hostEl, {
       value: this.value,
       language: this.language,
@@ -404,29 +737,49 @@ export class AppCodeEditor extends LitElement {
     });
     this.editor = editor;
 
-    // Monaco creates its context-view host lazily inside the shadow root; relocate
-    // it (and any later instance) into the light-DOM layer so hover tooltips paint
-    // above the modal surface instead of in the component's stacking context. The
-    // theme variables (--vscode-editorHoverWidget-background and friends) live on
-    // .monaco-component rules injected into the shadow root, so every shadow style
-    // is mirrored into the layer as well — without them the moved widgets render
-    // with transparent backgrounds. The find widget stays inside Monaco's container:
-    // moving its DOM node out breaks Monaco's layout (the widget renders clipped on
-    // first open). Clickability comes from the portal backdrop going click-through
-    // when an editor is in the modal (see app-modal-portal).
+    // Reconcile every dynamic <style> in shadowRoot (notably Monaco's
+    // `.monaco-colors` sheet and head-mirrored runtime styles) into widgetsLayer
+    // in place so theme changes immediately update `--vscode-*` CSS variables
+    // for relocated `.context-view` menus without leaving stale theme sheets.
+    const layerStyleClones = new Map<HTMLStyleElement, HTMLStyleElement>();
     const mirrorStylesToLayer = () => {
-      const mirrored = new Set(
-        Array.from(widgetsLayer.querySelectorAll('style')).map((s) => s.textContent || '')
-      );
+      const overridesNode = widgetsLayer.querySelector('style[data-monaco-overrides]');
+      const activeSources = new Set<HTMLStyleElement>();
       for (const st of Array.from(root.querySelectorAll('style'))) {
+        if (st.hasAttribute('data-monaco-base') || st.hasAttribute('data-monaco-overrides')) {
+          continue;
+        }
+        // Only mirror top-level shadow styles and head mirrors (widget-owned
+        // stylesheets inside overflow/context containers stay inside their DOM).
+        if (st.parentNode !== root) {
+          continue;
+        }
+        activeSources.add(st);
         const text = st.textContent || '';
-        if (!mirrored.has(text)) {
-          const clone = document.createElement('style');
+        let clone = layerStyleClones.get(st);
+        if (!clone || !clone.isConnected) {
+          clone = document.createElement('style');
+          if (st.className) clone.className = st.className;
+          clone.setAttribute('data-monaco-shadow-mirror', '');
           clone.textContent = text;
-          widgetsLayer.appendChild(clone);
+          if (overridesNode) {
+            widgetsLayer.insertBefore(clone, overridesNode);
+          } else {
+            widgetsLayer.appendChild(clone);
+          }
+          layerStyleClones.set(st, clone);
+        } else if (clone.textContent !== text) {
+          clone.textContent = text;
+        }
+      }
+      for (const [src, clone] of Array.from(layerStyleClones.entries())) {
+        if (!activeSources.has(src)) {
+          clone.remove();
+          layerStyleClones.delete(src);
         }
       }
     };
+    this.mirrorStylesFn = mirrorStylesToLayer;
 
     const relocateContextView = () => {
       const cv = root.querySelector('.context-view') as HTMLElement | null;
@@ -439,10 +792,22 @@ export class AppCodeEditor extends LitElement {
 
     relocateContextView();
     const contextViewWatcher = new MutationObserver(relocateContextView);
-    contextViewWatcher.observe(root, { childList: true, subtree: true });
+    contextViewWatcher.observe(root, { childList: true, subtree: true, characterData: true });
     this.contextViewObserver = contextViewWatcher;
 
-    const syncLayer = () => syncWidgetsLayer(root, hostEl);
+    // Re-sync Monaco's custom theme even when switching between themes of the same
+    // light/dark family (dark → cyberpunk → matrix → high-contrast, light → barbie)
+    // or changing accent colors, background presets, and custom color overrides.
+    const docThemeWatcher = new MutationObserver(() => {
+      this.scheduleThemeRefresh();
+    });
+    docThemeWatcher.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'data-accent', 'data-bg', 'class', 'style'],
+    });
+    this.docThemeObserver = docThemeWatcher;
+
+    const syncLayer = () => syncWidgetsLayer(root, hostEl, this.currentBaseTheme);
     // the layer anchor follows every host geometry change (modal open, layout, resize)
     const observer = new ResizeObserver(syncLayer);
     observer.observe(hostEl);
@@ -480,6 +845,32 @@ export class AppCodeEditor extends LitElement {
     this.ready = true;
   }
 
+  private scheduleThemeRefresh() {
+    if (this.themeRefreshRaf !== null) {
+      cancelAnimationFrame(this.themeRefreshRaf);
+    }
+    this.themeRefreshRaf = requestAnimationFrame(() => {
+      this.themeRefreshRaf = null;
+      void this.applyCurrentTheme();
+    });
+  }
+
+  private async applyCurrentTheme() {
+    if (!this.editor || !this.isConnected) return;
+    const monaco = await loadMonaco();
+    if (!this.editor || !this.isConnected) return;
+
+    this.currentBaseTheme = defineAppTheme(monaco, this, this.theme === 'dark', this.themeName);
+    this.editor.updateOptions({ theme: this.themeName });
+
+    const root = this.shadowRoot;
+    const hostEl = root?.querySelector('.editor-host') as HTMLElement | null;
+    if (root && hostEl) {
+      syncWidgetsLayer(root, hostEl, this.currentBaseTheme);
+    }
+    this.mirrorStylesFn?.();
+  }
+
   protected updated(changed: Map<string, unknown>) {
     if (!this.editor) return;
 
@@ -497,12 +888,7 @@ export class AppCodeEditor extends LitElement {
       }
     }
     if (changed.has('theme')) {
-      void import('monaco-editor').then((monaco) => {
-        defineAppTheme(monaco, this, this.theme === 'dark', this.themeName);
-        // per-editor option, not the global monaco.editor.setTheme: a shared
-        // global theme repaints every editor on the page from one attribute change
-        this.editor?.updateOptions({ theme: this.themeName });
-      });
+      this.scheduleThemeRefresh();
     }
     if (changed.has('readonly') || changed.has('fontSize')) {
       this.editor.updateOptions({
@@ -544,9 +930,22 @@ export class AppCodeEditor extends LitElement {
     });
   }
 
+  public revealLine(lineNumber: number): void {
+    if (!this.editor) return;
+    const lineCount = this.editor.getModel()?.getLineCount() ?? 1;
+    const clamped = Math.max(1, Math.min(lineCount, Math.round(lineNumber)));
+    this.editor.revealLineInCenter(clamped);
+    this.editor.setPosition({ lineNumber: clamped, column: 1 });
+    this.editor.focus();
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
     editorShadowRoots.delete(this.shadowRoot!);
+    if (this.themeRefreshRaf !== null) {
+      cancelAnimationFrame(this.themeRefreshRaf);
+      this.themeRefreshRaf = null;
+    }
     if (this.layerResizeHandler) {
       window.removeEventListener('resize', this.layerResizeHandler);
       this.layerResizeHandler = null;
@@ -559,6 +958,11 @@ export class AppCodeEditor extends LitElement {
       this.contextViewObserver.disconnect();
       this.contextViewObserver = null;
     }
+    if (this.docThemeObserver) {
+      this.docThemeObserver.disconnect();
+      this.docThemeObserver = null;
+    }
+    this.mirrorStylesFn = null;
     removeWidgetsLayer(this.shadowRoot!);
     if (this.editor) {
       this.editor.dispose();

@@ -35,11 +35,23 @@ import type { BookEntry, OpenFile } from '../../domain/api';
 import { clearBookImageCache, coverUrl, resolveImages } from '../../domain/book-images';
 import { emptyMeta, parseBookMeta } from '../../domain/book-meta';
 import type { BookMeta } from '../../domain/book-meta';
+import {
+  analyzeMarkdownDocument,
+  buildBookRefIndex,
+  searchBookFiles,
+  type BookFileContent,
+  type BookRefEntry,
+  type BookSearchMatch,
+} from '../../domain/book-tools';
 import type { BookImportDetail, BookOpenDetail } from './viewer-open-book-dialog';
 import {
+  iconAlertTriangle,
   iconArrowLeft,
   iconArrowRight,
   iconArrowUp,
+  iconBookOpen,
+  iconCheck,
+  iconCheckCircle,
   iconChevronDown,
   iconChevronRight,
   iconCode,
@@ -48,6 +60,7 @@ import {
   iconEye,
   iconFileText,
   iconFolder,
+  iconGraduationCap,
   iconLink,
   iconList,
   iconLogOut,
@@ -65,6 +78,7 @@ import {
   iconZoomOut,
 } from '../common/icons';
 import '../common/app-markdown/app-markdown';
+import type { AppMarkdown } from '../common/app-markdown/app-markdown';
 import '../common/app-code-editor/app-code-editor';
 import type { AppCodeEditor } from '../common/app-code-editor/app-code-editor';
 import '../common/app-button/app-button';
@@ -75,6 +89,7 @@ import type { MenuItemSelectDetail } from '../common/app-menu-item/app-menu-item
 import type { SelectChangeDetail } from '../common/app-select/app-select';
 import '../common/app-menu/app-menu';
 import '../common/app-menu-header/app-menu-header';
+import '../common/app-menu-divider/app-menu-divider';
 import '../common/app-menu-item/app-menu-item';
 import '../common/app-modal/app-modal';
 import '../common/app-select/app-select';
@@ -97,6 +112,8 @@ const LASTFILE_KEY = 'matanviewer_lastfile';
 const LAYOUT_KEY = 'matanviewer_layout_v1';
 const SCROLL_KEY_PREFIX = 'matanviewer_scroll:';
 const COLLAPSED_PARTS_PREFIX = 'matanviewer_parts:';
+const COMPLETED_PREFIX = 'matanviewer_completed:';
+const STUDY_MODE_KEY = 'matanviewer_studymode';
 // editor view options (line numbers / word wrap) toggle from the editor toolbar
 // settings menu; they persist like the reader zoom
 const MDOPTS_KEY = 'matanviewer_mdopts';
@@ -114,6 +131,7 @@ interface OpenDoc {
 interface OutlineItem {
   level: number;
   label: string;
+  line?: number;
 }
 
 type NavTarget =
@@ -192,11 +210,23 @@ export class AppViewer extends LitElement {
   @state() private tocFilter = '';
   @state() private collapsedParts: string[] = [];
   @state() private lightbox: { src: string; alt: string } | null = null;
+  @state() private studyMode = false;
+  @state() private searchOpen = false;
+  @state() private searchQuery = '';
+  @state() private searchResults: BookSearchMatch[] = [];
+  @state() private searchingBook = false;
+  @state() private refEntry: BookRefEntry | null = null;
+  @state() private refMissingKey: string | null = null;
+  @state() private completedChapters: string[] = [];
+  @state() private knownRefKeys: Set<string> = new Set();
   private statusTimer?: number;
 
   private currentLang = store.customization.language;
   private contentsFile = 'contents.md';
   private tocFile = 'toc.yaml';
+  private bookFilesCache: BookFileContent[] | null = null;
+  private bookFilesRoot = '';
+  private bookRefIndex: Map<string, BookRefEntry> = new Map();
   // the pending switch behind the unsaved-changes dialog: a chapter, contents
   // (chapter: null), a book-relative file (bookFile), a book from the library (bookRoot),
   // a picked file (mdPath), closing the book (close), or closing the window (quit)
@@ -204,6 +234,7 @@ export class AppViewer extends LitElement {
     chapter: TocChapter | null;
     bookFile?: string;
     anchor?: string;
+    line?: number;
     bookRoot?: string;
     mdPath?: string;
     close?: boolean;
@@ -264,6 +295,7 @@ export class AppViewer extends LitElement {
     super.connectedCallback();
     const storedZoom = Number(localStorage.getItem(ZOOM_KEY));
     if (ZOOM_SCALES.includes(storedZoom)) this.readerScale = storedZoom;
+    this.studyMode = localStorage.getItem(STUDY_MODE_KEY) === '1';
     try {
       const layout = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}') as {
         sidebarOpen?: boolean;
@@ -372,6 +404,10 @@ export class AppViewer extends LitElement {
   // the mounted editor component (null while Monaco is lazily loading)
   private editorEl(): AppCodeEditor | null {
     return (this.shadowRoot?.querySelector('app-code-editor') as AppCodeEditor | null) ?? null;
+  }
+
+  private markdownEl(): AppMarkdown | null {
+    return (this.shadowRoot?.querySelector('app-markdown') as AppMarkdown | null) ?? null;
   }
 
   private handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -544,12 +580,22 @@ export class AppViewer extends LitElement {
     if (frames > 1) requestAnimationFrame(() => this.applySavedScroll(top, frames - 1));
   }
 
-  private async scrollAfterLoad(anchor?: string) {
-    const md = this.shadowRoot?.querySelector('app-markdown') as
-      | (HTMLElement & { updateComplete?: Promise<unknown> })
-      | null;
+  private async scrollAfterLoad(anchor?: string, line?: number) {
+    const md = this.markdownEl();
     await (md?.updateComplete ?? Promise.resolve());
     requestAnimationFrame(() => {
+      if (line && line > 0) {
+        if (this.mode !== 'edit') {
+          void md?.scrollToLine(line).then(() => {
+            this.updateReadingProgress();
+            this.settleSpy();
+          });
+        }
+        if (this.mode !== 'view') {
+          this.editorEl()?.revealLine(line);
+        }
+        return;
+      }
       if (anchor) {
         this.scrollToAnchor(anchor);
         return;
@@ -636,6 +682,17 @@ export class AppViewer extends LitElement {
       this.lightbox = null;
       return;
     }
+    if (e.key === 'Escape' && this.searchOpen) {
+      e.preventDefault();
+      this.searchOpen = false;
+      return;
+    }
+    if (e.key === 'Escape' && (this.refEntry || this.refMissingKey)) {
+      e.preventDefault();
+      this.refEntry = null;
+      this.refMissingKey = null;
+      return;
+    }
     if (e.key === 'F11') {
       e.preventDefault();
       if (this.screen === 'book') this.toggleZenMode();
@@ -647,7 +704,10 @@ export class AppViewer extends LitElement {
       !this.settingsOpen &&
       !this.bookOpen &&
       !this.pathOpen &&
-      !this.confirmOpen
+      !this.confirmOpen &&
+      !this.searchOpen &&
+      !this.refEntry &&
+      !this.refMissingKey
     ) {
       this.toggleZenMode();
       return;
@@ -662,6 +722,9 @@ export class AppViewer extends LitElement {
       !this.bookOpen &&
       !this.pathOpen &&
       !this.confirmOpen &&
+      !this.searchOpen &&
+      !this.refEntry &&
+      !this.refMissingKey &&
       !this.lightbox
     ) {
       const target = (e.composedPath()[0] as HTMLElement | undefined) ?? null;
@@ -683,10 +746,14 @@ export class AppViewer extends LitElement {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const k = e.key.toLowerCase();
     // Ctrl+Shift+O opens a markdown file, Ctrl+Shift+G opens the «Открыть книгу»
-    // dialog, Ctrl+W / Ctrl+Shift+W close the book (the menu items do the same).
-    // Shift is allowed only for these three; WebView2 takes Ctrl+W before the native
-    // menu, so the page route is what fires in the packaged app, and the shifted
-    // shortcuts reach the menu on every platform
+    // dialog, Ctrl+Shift+F opens full-text Book Search, Ctrl+W closes the book.
+    if (k === 'f' && e.shiftKey) {
+      if (this.screen === 'book') {
+        e.preventDefault();
+        void this.openBookSearch();
+      }
+      return;
+    }
     if ((k === 'o' && e.shiftKey) || (k === 'g' && e.shiftKey) || k === 'w') {
       e.preventDefault();
       if (k === 'o') {
@@ -807,8 +874,18 @@ export class AppViewer extends LitElement {
     this.activeHeadingIndex = 0;
     this.tocFilter = '';
     this.showBackToTop = false;
+    this.searchOpen = false;
+    this.searchQuery = '';
+    this.searchResults = [];
+    this.refEntry = null;
+    this.refMissingKey = null;
+    this.bookFilesCache = null;
+    this.bookFilesRoot = '';
+    this.bookRefIndex = new Map();
+    this.knownRefKeys = new Set();
     this.style.setProperty('--read-progress', '0');
     this.loadCollapsedParts();
+    this.loadCompletedChapters();
     this.bookMeta = emptyMeta();
     // the editor is cleared along with the document, so its change event must not
     // read the previous file as an unsaved edit against the old savedContent
@@ -822,6 +899,7 @@ export class AppViewer extends LitElement {
     if (chapter) void this.doOpen(chapter);
     else this.openContents();
     this.screen = 'book';
+    void this.ensureBookCorpus();
   }
 
   // the folder picker is only available in the Tauri shell
@@ -970,17 +1048,18 @@ export class AppViewer extends LitElement {
   }
 
   // topic outline entries: heading blocks in document order, label stripped of
-  // inline markdown markup (the same order as the heading elements app-markdown
-  // renders in its shadow tree, as in the BusinessUI blog reader rail)
+  // inline markdown markup, carrying 1-based source line for editor navigation
   private outlineItems(source: string): OutlineItem[] {
     const items: OutlineItem[] = [];
     const walk = (blocks: MarkdownBlock[]) => {
       for (const block of blocks) {
         if (/^h[1-6]$/.test(block.type)) {
-          items.push({ level: Number(block.type.slice(1)), label: plainHeadingText(block.text || '') });
+          items.push({
+            level: Number(block.type.slice(1)),
+            label: plainHeadingText(block.text || ''),
+            line: block.startLine,
+          });
         } else if (block.type === 'quote' && block.blocks) {
-          // headings nested inside quotes are real heading elements in the shadow
-          // tree, so the outline must keep them in the same order
           walk(block.blocks);
         }
       }
@@ -1049,10 +1128,16 @@ export class AppViewer extends LitElement {
   }
 
   private scrollToHeading(index: number) {
-    const target = this.articleHeadings()?.[index];
-    if (!target) return;
     this.activeHeadingIndex = index;
-    this.alignToTop(target);
+    if (this.mode !== 'edit') {
+      const target = this.articleHeadings()?.[index];
+      if (target) this.alignToTop(target);
+    }
+    if (this.mode !== 'view') {
+      const outlineSource = this.mode === 'edit' ? this.editorValue : this.previewContent;
+      const item = this.outlineItems(outlineSource)[index];
+      if (item?.line) this.editorEl()?.revealLine(item.line);
+    }
   }
 
   // content-visibility skips off-screen blocks, so a block that is about to be
@@ -1078,17 +1163,20 @@ export class AppViewer extends LitElement {
     });
   }
 
-  private openContents(anchor?: string) {
+  private openContents(anchor?: string, line?: number) {
     if (this.doc?.id === 'contents') {
-      // contents is already open: opening it again scrolls the reader back to
-      // the top of the book (or the requested anchor)
-      if (anchor) this.scrollToAnchor(anchor);
-      else this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+      if (line && line > 0) {
+        if (this.mode !== 'edit') void this.markdownEl()?.scrollToLine(line);
+        if (this.mode !== 'view') this.editorEl()?.revealLine(line);
+      } else if (anchor) {
+        this.scrollToAnchor(anchor);
+      } else {
+        this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       return;
     }
     if (this.dirty) {
-      // contents.md is a book file too: confirm before leaving an unsaved document
-      this.openPending = { chapter: null, anchor };
+      this.openPending = { chapter: null, anchor, line };
       this.confirmOpen = true;
       return;
     }
@@ -1098,7 +1186,7 @@ export class AppViewer extends LitElement {
     void (async () => {
       const res = await readFile(this.contentsFile);
       await this.fileContentAndPreview(res.content ?? '', !res.ok);
-      await this.scrollAfterLoad(anchor);
+      await this.scrollAfterLoad(anchor, line);
     })();
   }
 
@@ -1121,16 +1209,16 @@ export class AppViewer extends LitElement {
   }
 
   // a TOC chapter link: open the chapter file the link points to
-  private openDoc(chapter: TocChapter, anchor?: string) {
+  private openDoc(chapter: TocChapter, anchor?: string, line?: number) {
     if (this.dirty) {
-      this.openPending = { chapter, anchor };
+      this.openPending = { chapter, anchor, line };
       this.confirmOpen = true;
       return;
     }
-    void this.doOpen(chapter, anchor);
+    void this.doOpen(chapter, anchor, line);
   }
 
-  private async doOpen(chapter: TocChapter, anchor?: string) {
+  private async doOpen(chapter: TocChapter, anchor?: string, line?: number) {
     this.saveScrollPos();
     const res = await readFile(chapter.file);
     this.doc = { id: chapter.id, label: chapter.label, file: chapter.file };
@@ -1138,27 +1226,27 @@ export class AppViewer extends LitElement {
     this.activeChapterId = chapter.id;
     localStorage.setItem(this.lastKey(), chapter.file);
     this.activeHeadingIndex = 0;
-    await this.scrollAfterLoad(anchor);
+    await this.scrollAfterLoad(anchor, line);
   }
 
   // open any book-relative markdown file linked inside prose (e.g. appendix not listed in TOC)
-  private openBookFile(file: string, anchor?: string) {
+  private openBookFile(file: string, anchor?: string, line?: number) {
     if (this.dirty) {
-      this.openPending = { chapter: null, bookFile: file, anchor };
+      this.openPending = { chapter: null, bookFile: file, anchor, line };
       this.confirmOpen = true;
       return;
     }
-    void this.doOpenBookFile(file, anchor);
+    void this.doOpenBookFile(file, anchor, line);
   }
 
-  private async doOpenBookFile(file: string, anchor?: string) {
+  private async doOpenBookFile(file: string, anchor?: string, line?: number) {
     this.saveScrollPos();
     const res = await readFile(file);
     this.doc = { id: `file:${file}`, label: file, file };
     await this.fileContentAndPreview(res.content ?? '', !res.ok);
     this.activeChapterId = this.doc.id;
     this.activeHeadingIndex = 0;
-    await this.scrollAfterLoad(anchor);
+    await this.scrollAfterLoad(anchor, line);
   }
 
   // «Открыть файл…»: in the Tauri shell the system dialog picks a markdown file
@@ -1301,8 +1389,212 @@ export class AppViewer extends LitElement {
       ? await writeAny(this.doc.file, this.editorValue)
       : await writeFile(this.doc.file, this.editorValue);
     if (res.ok) {
+      if (!this.doc.external && this.bookFilesCache && this.bookFilesRoot === this.rootPath) {
+        const idx = this.bookFilesCache.findIndex((f) => f.file === this.doc!.file);
+        if (idx >= 0) {
+          this.bookFilesCache[idx] = { ...this.bookFilesCache[idx], content: this.editorValue };
+        } else {
+          this.bookFilesCache.push({ file: this.doc.file, label: this.doc.label, content: this.editorValue });
+        }
+        this.bookRefIndex = buildBookRefIndex(this.bookFilesCache);
+        this.knownRefKeys = new Set(this.bookRefIndex.keys());
+      }
       await this.fileContentAndPreview(this.editorValue, false);
       this.requestUpdate();
+    }
+  }
+
+  private toggleStudyMode() {
+    this.studyMode = !this.studyMode;
+    try {
+      localStorage.setItem(STUDY_MODE_KEY, this.studyMode ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private completedKey(): string {
+    return `${COMPLETED_PREFIX}${this.rootPath}`;
+  }
+
+  private loadCompletedChapters() {
+    if (!this.rootPath) {
+      this.completedChapters = [];
+      return;
+    }
+    try {
+      const parsed = JSON.parse(localStorage.getItem(this.completedKey()) ?? '[]') as unknown;
+      this.completedChapters = Array.isArray(parsed)
+        ? parsed.filter((item): item is string => typeof item === 'string')
+        : [];
+    } catch {
+      this.completedChapters = [];
+    }
+  }
+
+  private toggleChapterCompleted(file?: string) {
+    if (!file || !this.rootPath) return;
+    const next = this.completedChapters.includes(file)
+      ? this.completedChapters.filter((f) => f !== file)
+      : [...this.completedChapters, file];
+    this.completedChapters = next;
+    try {
+      localStorage.setItem(this.completedKey(), JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private async ensureBookCorpus(force = false): Promise<BookFileContent[]> {
+    const rootAtStart = this.rootPath;
+    if (!rootAtStart) return [];
+    if (!force && this.bookFilesCache && this.bookFilesRoot === rootAtStart) {
+      return this.bookFilesCache;
+    }
+
+    const candidates: { file: string; label: string }[] = [
+      { file: this.contentsFile, label: getTranslation(this.currentLang).viewer.contentsDoc },
+    ];
+    const seen = new Set<string>([this.contentsFile]);
+    for (const part of this.toc?.parts ?? []) {
+      for (const ch of part.chapters) {
+        if (!seen.has(ch.file)) {
+          seen.add(ch.file);
+          candidates.push({ file: ch.file, label: ch.label });
+        }
+      }
+    }
+    if (!seen.has('appendix_B.md')) {
+      candidates.push({ file: 'appendix_B.md', label: 'Приложение B' });
+    }
+
+    const loaded = await Promise.all(
+      candidates.map(async (entry) => {
+        const res = await readFile(entry.file);
+        if (!res.ok) return null;
+        return { file: entry.file, label: entry.label, content: res.content ?? '' };
+      })
+    );
+    if (this.rootPath !== rootAtStart) return [];
+
+    const files = loaded.filter((f): f is BookFileContent => f !== null);
+    this.bookFilesCache = files;
+    this.bookFilesRoot = rootAtStart;
+    this.bookRefIndex = buildBookRefIndex(files);
+    this.knownRefKeys = new Set(this.bookRefIndex.keys());
+    return files;
+  }
+
+  private async openBookSearch() {
+    this.searchOpen = true;
+    await this.updateComplete;
+    const input = this.shadowRoot?.querySelector('.search-modal-input') as HTMLInputElement | null;
+    input?.focus();
+    input?.select();
+    this.searchingBook = true;
+    const files = await this.ensureBookCorpus();
+    this.searchingBook = false;
+    this.updateBookSearch(this.searchQuery, files);
+  }
+
+  private updateBookSearch(query: string, files?: BookFileContent[]) {
+    this.searchQuery = query;
+    const corpus = files ?? this.bookFilesCache ?? [];
+    if (query.trim().length < 2) {
+      this.searchResults = [];
+      return;
+    }
+    this.searchResults = searchBookFiles(corpus, query, 120);
+  }
+
+  private async openRefModal(key: string) {
+    await this.ensureBookCorpus();
+    const entry = this.bookRefIndex.get(key) ?? null;
+    if (entry) {
+      this.refEntry = entry;
+      this.refMissingKey = null;
+    } else {
+      this.refEntry = null;
+      this.refMissingKey = key;
+    }
+  }
+
+  private jumpToLocation(file: string, line?: number, anchor?: string) {
+    this.searchOpen = false;
+    this.refEntry = null;
+    this.refMissingKey = null;
+
+    if (this.doc && !this.doc.external && this.doc.file === file) {
+      if (line && line > 0) {
+        if (this.mode !== 'edit') void this.markdownEl()?.scrollToLine(line);
+        if (this.mode !== 'view') this.editorEl()?.revealLine(line);
+      } else if (anchor) {
+        this.scrollToAnchor(anchor);
+      }
+      return;
+    }
+
+    if (file === this.contentsFile) {
+      this.openContents(anchor, line);
+      return;
+    }
+    const chapter = this.toc?.parts.flatMap((p) => p.chapters).find((c) => c.file === file);
+    if (chapter) {
+      this.openDoc(chapter, anchor, line);
+      return;
+    }
+    this.openBookFile(file, anchor, line);
+  }
+
+  private insertTextbookSnippet(key: string) {
+    switch (key) {
+      case 'definition':
+        this.applyToolbarSnippet('\n**Определение 1.1.** ', '.\n', 'Текст определения');
+        break;
+      case 'theorem':
+        this.applyToolbarSnippet('\n**Теорема 1.1.** ', '.\n', 'Формулировка теоремы');
+        break;
+      case 'proof':
+        this.applyToolbarSnippet('\n*Доказательство.* ', ' $\\square$ ∎\n', 'Ход доказательства');
+        break;
+      case 'remark':
+        this.applyToolbarSnippet('\n> **Замечание.** ', '\n', 'Пояснение или комментарий');
+        break;
+      case 'example':
+        this.applyToolbarSnippet(
+          '\n**Пример 1.1.** ',
+          '.\n\n*Решение.* Подробное решение...\n',
+          'Условие примера'
+        );
+        break;
+      case 'exercise':
+        this.applyToolbarSnippet('\n**Упр. 1.1.** ', '\n', 'Формулировка упражнения');
+        break;
+      case 'realSet':
+        this.applyToolbarSnippet('$', '$', '\\mathbb{R}');
+        break;
+      case 'quantifiers':
+        this.applyToolbarSnippet('$', '$', '\\forall \\varepsilon > 0 \\; \\exists \\delta > 0');
+        break;
+      case 'limit':
+        this.applyToolbarSnippet('$', '$', '\\lim_{x \\to x_0} f(x) = L');
+        break;
+      case 'sum':
+        this.applyToolbarSnippet('$', '$', '\\sum_{n=1}^{\\infty} a_n');
+        break;
+      case 'integral':
+        this.applyToolbarSnippet('$$\n', '\n$$', '\\int_{a}^{b} f(x)\\,dx');
+        break;
+      case 'fraction':
+        this.applyToolbarSnippet('$', '$', '\\frac{a}{b}');
+        break;
+      case 'cases':
+        this.applyToolbarSnippet(
+          '$$\nf(x) = \\begin{cases}\n  ',
+          ', & x \\ge 0, \\\\\n  0, & x < 0\n\\end{cases}\n$$',
+          'x^2'
+        );
+        break;
     }
   }
 
@@ -1412,18 +1704,21 @@ export class AppViewer extends LitElement {
         void this.refreshBooks();
       }
     } else if (pending.mdPath) void this.doOpenMd(pending.mdPath);
-    else if (pending.bookFile) void this.doOpenBookFile(pending.bookFile, pending.anchor);
+    else if (pending.bookFile) void this.doOpenBookFile(pending.bookFile, pending.anchor, pending.line);
     else if (pending.bookRoot) void this.doOpenBook(pending.bookRoot);
-    else if (pending.chapter) void this.doOpen(pending.chapter, pending.anchor);
-    else void this.openContents(pending.anchor);
+    else if (pending.chapter) void this.doOpen(pending.chapter, pending.anchor, pending.line);
+    else void this.openContents(pending.anchor, pending.line);
   }
 
   render() {
     const t = getTranslation(this.currentLang);
-    const outline = this.mode === 'edit' ? [] : this.outlineItems(this.previewContent);
+    const outlineSource = this.mode === 'edit' ? this.editorValue : this.previewContent;
+    const outline = this.outlineItems(outlineSource);
     const showSidebar = this.sidebarOpen && !this.zenMode;
     const showOutline = outline.length > 0 && this.outlineOpen && !this.zenMode;
     const isQuitConfirm = Boolean(this.openPending?.quit);
+    const canMarkChapter = Boolean(this.doc && !this.doc.external && this.doc.id !== 'contents');
+    const isCurrentCompleted = canMarkChapter && this.completedChapters.includes(this.doc!.file);
     // the brand subtitle is the book being read, the library on the start screen
     const brandSub = this.screen === 'book' ? (this.toc ? this.toc.title : '') : t.library.title;
 
@@ -1493,6 +1788,39 @@ export class AppViewer extends LitElement {
             >
               <span slot="start">${this.zenMode ? iconMinimize(15) : iconMaximize(15)}</span>
             </app-button>
+            <app-button
+              size="sm"
+              variant="icon"
+              aria-label="${t.viewer.bookSearch}"
+              title="${t.viewer.bookSearch}"
+              @click="${() => void this.openBookSearch()}"
+            >
+              <span slot="start">${iconSearch(15)}</span>
+            </app-button>
+            <app-button
+              class="mode-btn ${this.studyMode ? 'is-active' : ''}"
+              size="sm"
+              variant="icon"
+              aria-label="${this.studyMode ? t.viewer.studyModeActive : t.viewer.studyMode}"
+              title="${this.studyMode ? t.viewer.studyModeActive : t.viewer.studyMode}"
+              @click="${() => this.toggleStudyMode()}"
+            >
+              <span slot="start">${iconGraduationCap(15)}</span>
+            </app-button>
+            ${canMarkChapter
+              ? html`
+                  <app-button
+                    class="mode-btn ${isCurrentCompleted ? 'is-completed-btn' : ''}"
+                    size="sm"
+                    variant="icon"
+                    aria-label="${isCurrentCompleted ? t.viewer.completed : t.viewer.markCompleted}"
+                    title="${isCurrentCompleted ? t.viewer.completed : t.viewer.markCompleted}"
+                    @click="${() => this.toggleChapterCompleted(this.doc!.file)}"
+                  >
+                    <span slot="start">${iconCheckCircle(15, isCurrentCompleted)}</span>
+                  </app-button>
+                `
+              : ''}
           </div>
           <div class="mode-switch">
             <!-- icon-only mode buttons in the canonical icon-button style, the same
@@ -1704,6 +2032,7 @@ export class AppViewer extends LitElement {
                 `
               )
             : html`<div class="files-empty">${t.viewer.noOpenFiles}</div>`}
+          ${this.toc ? this.renderBookProgress(t) : ''}
           ${this.toc
             ? html`
                 <div class="toc-search">
@@ -1992,6 +2321,82 @@ export class AppViewer extends LitElement {
         </app-button>
       </app-modal>
 
+      <app-modal
+        .open="${this.searchOpen}"
+        .caption="${t.viewer.bookSearchTitle}"
+        size="lg"
+        @close="${() => (this.searchOpen = false)}"
+      >
+        <div class="search-modal">
+          <div class="search-modal-bar">
+            <span class="search-modal-icon">${iconSearch(15)}</span>
+            <input
+              type="search"
+              class="search-modal-input"
+              .value="${this.searchQuery}"
+              placeholder="${t.viewer.bookSearchPlaceholder}"
+              aria-label="${t.viewer.bookSearchPlaceholder}"
+              @input="${(e: InputEvent) => this.updateBookSearch((e.target as HTMLInputElement).value)}"
+            />
+          </div>
+          ${this.renderBookSearchResults(t)}
+        </div>
+        <app-button slot="footer" size="sm" variant="secondary" @click="${() => (this.searchOpen = false)}">
+          ${t.common.close}
+        </app-button>
+      </app-modal>
+
+      <app-modal
+        .open="${Boolean(this.refEntry || this.refMissingKey)}"
+        .caption="${this.refEntry?.title ?? t.viewer.refModalTitle}"
+        size="md"
+        @close="${() => {
+          this.refEntry = null;
+          this.refMissingKey = null;
+        }}"
+      >
+        ${this.refEntry
+          ? html`
+              <div class="ref-meta">
+                <span>${this.refEntry.chapterLabel}</span>
+                <span class="mono">${this.refEntry.file}:${this.refEntry.line}</span>
+              </div>
+              <app-markdown
+                .content="${this.refEntry.markdown}"
+                .knownRefs="${this.knownRefKeys}"
+                @ref-click="${(e: CustomEvent<{ key: string }>) => void this.openRefModal(e.detail.key)}"
+              ></app-markdown>
+            `
+          : html`<div class="search-empty">${t.viewer.refNotFound}</div>`}
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="secondary"
+          @click="${() => {
+            this.refEntry = null;
+            this.refMissingKey = null;
+          }}"
+        >
+          ${t.common.close}
+        </app-button>
+        ${this.refEntry
+          ? html`
+              <app-button
+                slot="footer"
+                size="sm"
+                variant="primary"
+                @click="${() => {
+                  const entry = this.refEntry;
+                  if (entry) this.jumpToLocation(entry.file, entry.line, entry.headingSlug);
+                }}"
+              >
+                <span slot="start">${iconBookOpen(14)}</span>
+                <span>${t.viewer.refGoToSource}</span>
+              </app-button>
+            `
+          : ''}
+      </app-modal>
+
       ${this.lightbox
         ? html`
             <div
@@ -2059,6 +2464,61 @@ export class AppViewer extends LitElement {
     `;
   }
 
+  private renderBookProgress(t: TranslationType) {
+    if (!this.toc) return nothing;
+    const allChapters = this.toc.parts.flatMap((p) => p.chapters);
+    if (allChapters.length === 0) return nothing;
+    const done = allChapters.filter((ch) => this.completedChapters.includes(ch.file)).length;
+    const pct = Math.round((done / allChapters.length) * 100);
+    return html`
+      <div class="book-progress">
+        <div class="book-progress-row">
+          <span>${t.viewer.readingProgress.replace('{done}', String(done)).replace('{total}', String(allChapters.length))}</span>
+          <span class="mono">${pct}%</span>
+        </div>
+        <div class="book-progress-track">
+          <div class="book-progress-fill" style="width: ${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderBookSearchResults(t: TranslationType) {
+    if (this.searchingBook) {
+      return html`<div class="search-empty">…</div>`;
+    }
+    if (this.searchQuery.trim().length < 2) {
+      return html`<div class="search-empty">${t.viewer.bookSearchPrompt}</div>`;
+    }
+    if (this.searchResults.length === 0) {
+      return html`<div class="search-empty">${t.viewer.bookSearchEmpty}</div>`;
+    }
+    const fileCount = new Set(this.searchResults.map((r) => r.file)).size;
+    return html`
+      <div class="search-count">
+        ${t.viewer.bookSearchMatches.replace('{n}', String(this.searchResults.length)).replace('{f}', String(fileCount))}
+      </div>
+      <div class="search-results">
+        ${this.searchResults.map(
+          (m) => html`
+            <button
+              type="button"
+              class="search-result-row"
+              @click="${() => this.jumpToLocation(m.file, m.line, m.headingSlug)}"
+            >
+              <div class="search-result-head">
+                <span class="search-result-chapter">${m.chapterLabel}</span>
+                <span class="search-result-loc mono">${m.file}:${m.line}</span>
+              </div>
+              <div class="search-result-heading">${m.headingLabel}</div>
+              <div class="search-result-excerpt">${m.excerpt}</div>
+            </button>
+          `
+        )}
+      </div>
+    `;
+  }
+
   private renderPreviewShell(t: TranslationType) {
     return html`
       <div class="preview-shell">
@@ -2070,7 +2530,10 @@ export class AppViewer extends LitElement {
             .content="${this.previewContent}"
             .scale="${this.readerScale / 100}"
             .editable="${Boolean(this.doc && !this.missing)}"
+            .studyMode="${this.studyMode}"
+            .knownRefs="${this.knownRefKeys}"
             @doc-link="${(e: CustomEvent<{ href: string }>) => this.handleDocLink(e.detail.href)}"
+            @ref-click="${(e: CustomEvent<{ key: string }>) => void this.openRefModal(e.detail.key)}"
             @checklist-toggle="${(e: CustomEvent<{ line: number; checked: boolean }>) =>
               this.handleChecklistToggle(e.detail.line, e.detail.checked)}"
             @image-click="${(e: CustomEvent<{ src: string; alt: string }>) => (this.lightbox = e.detail)}"
@@ -2097,34 +2560,54 @@ export class AppViewer extends LitElement {
 
   private renderChapterNav(t: TranslationType) {
     const { prev, next } = this.adjacentChapters();
-    if (!prev && !next) return nothing;
+    const canMark = Boolean(this.doc && !this.doc.external && this.doc.id !== 'contents');
+    const isDone = canMark && this.completedChapters.includes(this.doc!.file);
+    if (!prev && !next && !canMark) return nothing;
     return html`
-      <nav class="chapter-nav" aria-label="${t.viewer.tocTitle}">
-        ${prev
+      <div class="chapter-footer">
+        ${canMark
           ? html`
               <button
                 type="button"
-                class="chapter-nav-btn is-prev"
-                @click="${() => this.navigateChapter(prev)}"
+                class="chapter-complete-btn ${isDone ? 'is-done' : ''}"
+                @click="${() => this.toggleChapterCompleted(this.doc!.file)}"
               >
-                <span class="chapter-nav-dir">${iconArrowLeft(14)}<span>${t.viewer.prevChapter}</span></span>
-                <span class="chapter-nav-title">${prev.kind === 'contents' ? prev.label : prev.chapter.label}</span>
+                ${iconCheckCircle(15, isDone)}
+                <span>${isDone ? t.viewer.completed : t.viewer.markCompleted}</span>
               </button>
             `
           : ''}
-        ${next
+        ${prev || next
           ? html`
-              <button
-                type="button"
-                class="chapter-nav-btn is-next"
-                @click="${() => this.navigateChapter(next)}"
-              >
-                <span class="chapter-nav-dir"><span>${t.viewer.nextChapter}</span>${iconArrowRight(14)}</span>
-                <span class="chapter-nav-title">${next.kind === 'contents' ? next.label : next.chapter.label}</span>
-              </button>
+              <nav class="chapter-nav" aria-label="${t.viewer.tocTitle}">
+                ${prev
+                  ? html`
+                      <button
+                        type="button"
+                        class="chapter-nav-btn is-prev"
+                        @click="${() => this.navigateChapter(prev)}"
+                      >
+                        <span class="chapter-nav-dir">${iconArrowLeft(14)}<span>${t.viewer.prevChapter}</span></span>
+                        <span class="chapter-nav-title">${prev.kind === 'contents' ? prev.label : prev.chapter.label}</span>
+                      </button>
+                    `
+                  : ''}
+                ${next
+                  ? html`
+                      <button
+                        type="button"
+                        class="chapter-nav-btn is-next"
+                        @click="${() => this.navigateChapter(next)}"
+                      >
+                        <span class="chapter-nav-dir"><span>${t.viewer.nextChapter}</span>${iconArrowRight(14)}</span>
+                        <span class="chapter-nav-title">${next.kind === 'contents' ? next.label : next.chapter.label}</span>
+                      </button>
+                    `
+                  : ''}
+              </nav>
             `
           : ''}
-      </nav>
+      </div>
     `;
   }
 
@@ -2132,9 +2615,10 @@ export class AppViewer extends LitElement {
   // here: the document structure lives in the reader's outline rail
   private renderChapter(ch: TocChapter) {
     const active = this.activeChapterId === ch.id;
+    const completed = this.completedChapters.includes(ch.file);
     return html`
       <a
-        class="toc-chapter ${active ? 'is-active' : ''}"
+        class="toc-chapter ${active ? 'is-active' : ''} ${completed ? 'is-completed' : ''}"
         href="${ch.file}"
         title="${ch.file}"
         aria-current="${active ? 'true' : 'false'}"
@@ -2149,18 +2633,18 @@ export class AppViewer extends LitElement {
         }}"
       >
         <span class="toc-label">${ch.label}</span>
+        ${completed ? html`<span class="toc-chapter-done" title="${getTranslation(this.currentLang).viewer.completed}">${iconCheck(13)}</span>` : ''}
       </a>
     `;
   }
 
   // the canonical BusinessUI blog-editor markdown toolbar: one app-toolbar row at
-  // size sm with app-toolbar-button and app-toolbar-separator children, the same
-  // heading / text / code / quote / list / link / table / divider / find / settings
-  // groups as the blog editor, plus the KaTeX formula group the book needs
+  // size sm with app-toolbar-button and app-toolbar-separator children, plus
+  // the Textbook («Учебник») authoring snippets palette
   private renderMarkdownToolbar(v: TranslationType['viewer']) {
     const b = v.editorToolbar;
     const tips = b.tips;
-    // the table snippet headers follow the interface language
+    const sn = b.snippets;
     const table = `\n| ${b.tableColumn} 1 | ${b.tableColumn} 2 |\n| :--- | ---: |\n| A | 100 |\n`;
     return html`
       <app-toolbar class="editor-toolbar" size="sm">
@@ -2207,6 +2691,33 @@ export class AppViewer extends LitElement {
           aria-label="${tips.formulaBlock}"
           @click="${() => this.applyToolbarSnippet('\n$$\n', '\n$$\n', 'a^2 + b^2 = c^2')}"
         >${b.formulaBlock}</app-toolbar-button>
+        <app-toolbar-separator></app-toolbar-separator>
+        <app-toolbar-button
+          aria-label="${tips.matan}"
+          title="${tips.matan}"
+          @select="${(e: CustomEvent<MenuItemSelectDetail>) => this.insertTextbookSnippet(e.detail.value)}"
+        >
+          <span slot="start">${iconGraduationCap(13)}</span>
+          <span>${b.matan}</span>
+          <app-menu-header label="${sn.headerBlocks}"></app-menu-header>
+          <app-menu-item value="definition" label="${sn.definition}"></app-menu-item>
+          <app-menu-item value="theorem" label="${sn.theorem}"></app-menu-item>
+          <app-menu-item value="proof" label="${sn.proof}"></app-menu-item>
+          <app-menu-item value="remark" label="${sn.remark}"></app-menu-item>
+          <app-menu-item value="example" label="${sn.example}"></app-menu-item>
+          <app-menu-item value="exercise" label="${sn.exercise}"></app-menu-item>
+          <app-menu-divider></app-menu-divider>
+          <app-menu-header label="${sn.headerSets}"></app-menu-header>
+          <app-menu-item value="realSet" label="${sn.realSet}"></app-menu-item>
+          <app-menu-item value="quantifiers" label="${sn.quantifiers}"></app-menu-item>
+          <app-menu-divider></app-menu-divider>
+          <app-menu-header label="${sn.headerCalculus}"></app-menu-header>
+          <app-menu-item value="limit" label="${sn.limit}"></app-menu-item>
+          <app-menu-item value="sum" label="${sn.sum}"></app-menu-item>
+          <app-menu-item value="integral" label="${sn.integral}"></app-menu-item>
+          <app-menu-item value="fraction" label="${sn.fraction}"></app-menu-item>
+          <app-menu-item value="cases" label="${sn.cases}"></app-menu-item>
+        </app-toolbar-button>
         <app-toolbar-separator></app-toolbar-separator>
         <app-toolbar-button
           aria-label="${tips.quote}"
@@ -2282,6 +2793,13 @@ export class AppViewer extends LitElement {
   private renderEditor() {
     const t = getTranslation(this.currentLang);
     const dark = store.isDarkFamily();
+    const stats = analyzeMarkdownDocument(this.editorValue);
+    const issueMsg =
+      stats.issue?.kind === 'dollar'
+        ? t.viewer.mathUnclosedDollar
+        : stats.issue?.kind === 'block'
+          ? t.viewer.mathUnclosedBlock
+          : t.viewer.mathUnmatchedBrace;
     return html`
       ${this.renderMarkdownToolbar(t.viewer)}
       <app-code-editor
@@ -2300,8 +2818,32 @@ export class AppViewer extends LitElement {
           this.schedulePreview();
         }}"
       ></app-code-editor>
+      <div class="editor-statusbar">
+        <div class="editor-stats">
+          <span>${t.viewer.wordsCount.replace('{n}', String(stats.words))}</span>
+          <span>${t.viewer.readTime.replace('{n}', String(stats.readingMinutes))}</span>
+          <span>${t.viewer.formulasCount.replace('{n}', String(stats.formulas))}</span>
+        </div>
+        ${stats.issue
+          ? html`
+              <button
+                type="button"
+                class="editor-diag is-warn"
+                @click="${() => this.editorEl()?.revealLine(stats.issue!.line)}"
+              >
+                ${iconAlertTriangle(13)}
+                <span>${t.viewer.mathWarning.replace('{line}', String(stats.issue.line)).replace('{msg}', issueMsg)}</span>
+              </button>
+            `
+          : html`
+              <span class="editor-diag is-ok">
+                ${iconCheck(13)}
+                <span>${t.viewer.mathOk}</span>
+              </span>
+            `}
+      </div>
       ${this.missing
-        ? html`<div class="missing-note mono">${getTranslation(this.currentLang).viewer.createFileHint}</div>`
+        ? html`<div class="missing-note mono">${t.viewer.createFileHint}</div>`
         : nothing}
     `;
   }

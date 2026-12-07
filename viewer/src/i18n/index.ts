@@ -12,6 +12,11 @@ export interface TranslationType {
     copyCode: string;
     copiedCode: string;
     copyMath: string;
+    showProof: string;
+    hideProof: string;
+    showSolution: string;
+    hideSolution: string;
+    showAnswer: string;
   };
   viewer: {
     appName: string;
@@ -73,6 +78,28 @@ export interface TranslationType {
     tocNoMatches: string;
     printDoc: string;
     closeImage: string;
+    bookSearch: string;
+    bookSearchTitle: string;
+    bookSearchPlaceholder: string;
+    bookSearchPrompt: string;
+    bookSearchEmpty: string;
+    bookSearchMatches: string;
+    studyMode: string;
+    studyModeActive: string;
+    markCompleted: string;
+    completed: string;
+    readingProgress: string;
+    refModalTitle: string;
+    refGoToSource: string;
+    refNotFound: string;
+    wordsCount: string;
+    formulasCount: string;
+    readTime: string;
+    mathOk: string;
+    mathWarning: string;
+    mathUnclosedDollar: string;
+    mathUnclosedBlock: string;
+    mathUnmatchedBrace: string;
     // markdown editor toolbar (canonical BusinessUI blog editor set) and its tooltips
     editorToolbar: {
       h2: string;
@@ -90,11 +117,30 @@ export interface TranslationType {
       link: string;
       table: string;
       hr: string;
+      matan: string;
       search: string;
       settings: string;
       lineNumbers: string;
       wordWrap: string;
       tableColumn: string;
+      snippets: {
+        headerBlocks: string;
+        headerSets: string;
+        headerCalculus: string;
+        definition: string;
+        theorem: string;
+        proof: string;
+        remark: string;
+        example: string;
+        exercise: string;
+        realSet: string;
+        quantifiers: string;
+        limit: string;
+        sum: string;
+        integral: string;
+        fraction: string;
+        cases: string;
+      };
       tips: {
         h2: string;
         h3: string;
@@ -111,6 +157,7 @@ export interface TranslationType {
         link: string;
         table: string;
         hr: string;
+        matan: string;
         search: string;
         settings: string;
       };

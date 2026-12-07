@@ -1184,3 +1184,23 @@ export function iconArrowUp(size: number | IconSize = 16): TemplateResult {
     </svg>
   `;
 }
+
+export function iconGraduationCap(size: number | IconSize = 16): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+      <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+    </svg>
+  `;
+}
+
+export function iconCheckCircle(size: number | IconSize = 16, filled = false): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/>
+      <path d="m9 12 2 2 4-4" stroke="${filled ? '#ffffff' : 'currentColor'}"/>
+    </svg>
+  `;
+}

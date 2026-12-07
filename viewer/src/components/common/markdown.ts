@@ -1,6 +1,7 @@
 import { html, TemplateResult } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { renderToString } from 'katex';
+import { findInlineRefs } from '../../domain/book-tools';
 
 export interface MarkdownCell {
   text: string;
@@ -19,6 +20,8 @@ export interface MarkdownListItem {
 
 export interface MarkdownBlock {
   type: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'quote' | 'ul' | 'ol' | 'checklist' | 'code' | 'table' | 'math' | 'hr' | 'image';
+  /** 1-based source line where this block starts. */
+  startLine?: number;
   text?: string;
   lang?: string;
   // image block: alt text (figcaption), text carries the src
@@ -165,6 +168,7 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
     }
 
     if (trimmed.startsWith('```')) {
+      const startLine = offset + i + 1;
       const lang = trimmed.slice(3).trim();
       const codeLines: string[] = [];
       i += 1;
@@ -173,7 +177,7 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
         i += 1;
       }
       i += 1;
-      blocks.push({ type: 'code', lang, text: codeLines.join('\n') });
+      blocks.push({ type: 'code', lang, text: codeLines.join('\n'), startLine });
       continue;
     }
 
@@ -181,21 +185,23 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
     // as caption, not inline math/link inside a paragraph
     const imageLine = /^!\[([^\]\n]*)\]\(([^)\s\n]+)\)$/.exec(trimmed);
     if (imageLine) {
-      blocks.push({ type: 'image', text: imageLine[2], alt: imageLine[1] });
+      blocks.push({ type: 'image', text: imageLine[2], alt: imageLine[1], startLine: offset + i + 1 });
       i += 1;
       continue;
     }
 
     if (trimmed.startsWith('$$')) {
+      const startLine = offset + i + 1;
       const fence = readMathFence(lines, i, '$$', '$$');
-      blocks.push({ type: 'math', text: fence.text });
+      blocks.push({ type: 'math', text: fence.text, startLine });
       i = fence.next;
       continue;
     }
 
     if (trimmed.startsWith('\\[')) {
+      const startLine = offset + i + 1;
       const fence = readMathFence(lines, i, '\\[', '\\]');
-      blocks.push({ type: 'math', text: fence.text });
+      blocks.push({ type: 'math', text: fence.text, startLine });
       i = fence.next;
       continue;
     }
@@ -203,14 +209,15 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
     // a line that opens with \( is a display formula: the LaTeX convention used
     // for standalone equations (\( ... \) spanning lines, closing on the last line)
     if (trimmed.startsWith('\\(')) {
+      const startLine = offset + i + 1;
       const fence = readMathFence(lines, i, '\\(', '\\)');
-      blocks.push({ type: 'math', text: fence.text });
+      blocks.push({ type: 'math', text: fence.text, startLine });
       i = fence.next;
       continue;
     }
 
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
-      blocks.push({ type: 'hr' });
+      blocks.push({ type: 'hr', startLine: offset + i + 1 });
       i += 1;
       continue;
     }
@@ -221,19 +228,13 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
       blocks.push({
         type: `h${headingMatch[1].length}` as MarkdownBlock['type'],
         text: headingMatch[2],
+        startLine: offset + i + 1,
       });
       i += 1;
       continue;
     }
 
     if (isQuoteLine(trimmed)) {
-      // a blockquote keeps its inner structure: strip the `>` prefix and parse the
-      // inner lines as blocks. Every consecutive quote line is one block, including
-      // the empty quote line `>` — it becomes an empty inner line, so the paragraphs,
-      // lists and fences it separates stay separate blocks. Folding quote lines into
-      // one paragraph let inline `$ ... $` pair the `$` of a `$$` fence with the
-      // formula that follows, so a whole run of prose ended up rendered as KaTeX math
-      // (spaces eaten by TeX).
       const quoteLines: string[] = [];
       const start = i;
       while (i < lines.length && isQuoteLine(lines[i].trim())) {
@@ -251,15 +252,14 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
           type: 'quote',
           text: quoteLines.filter((line) => line).join(' '),
           blocks: innerBlocks,
+          startLine: offset + start + 1,
         });
       }
       continue;
     }
 
     if (LIST_MARKER.test(trimmed)) {
-      // one list block: consecutive marker lines, indentation kept as nesting levels
-      // (2 spaces = one level); a top-level line of a different marker type starts a
-      // sibling list block, deeper jumps are clamped to parent + 1
+      const startLine = offset + i + 1;
       const items: MarkdownListItem[] = [];
       const firstKind = classifyListItem(trimmed);
       let prevLevel = 0;
@@ -282,15 +282,16 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
       }
       blocks.push(
         firstKind === 'check'
-          ? { type: 'checklist', items }
+          ? { type: 'checklist', items, startLine }
           : firstKind === 'ol'
-            ? { type: 'ol', items }
-            : { type: 'ul', items },
+            ? { type: 'ol', items, startLine }
+            : { type: 'ul', items, startLine },
       );
       continue;
     }
 
     if (trimmed.startsWith('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1].trim())) {
+      const startLine = offset + i + 1;
       const aligns = cellAlignsFromSeparator(lines[i + 1].trim());
       const headerCells = splitTableRow(trimmed);
       const header: MarkdownCell[] = headerCells.map((text, cIdx) => ({
@@ -304,10 +305,11 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
         rows.push(cells.map((text, cIdx) => ({ text, align: aligns[cIdx] || 'left' })));
         i += 1;
       }
-      blocks.push({ type: 'table', header, rows });
+      blocks.push({ type: 'table', header, rows, startLine });
       continue;
     }
 
+    const startLine = offset + i + 1;
     const paraLines: string[] = [trimmed];
     i += 1;
     while (
@@ -331,7 +333,7 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
       paraLines.push(lines[i].trim());
       i += 1;
     }
-    blocks.push({ type: 'p', text: paraLines.join(' ') });
+    blocks.push({ type: 'p', text: paraLines.join(' '), startLine });
   }
 
   return blocks;
@@ -386,68 +388,103 @@ const MAX_INLINE_DEPTH = 6;
  * KaTeX (which collapses the spaces of the text it is fed). The content of a
  * bold / italic / strike span is parsed again, so markup nested inside formatting
  * (`**Непрерывность $f$ в точке $c$**`) keeps working. */
-export function renderInlineMarkdown(text: string, depth = 0): (string | TemplateResult)[] {
+export interface InlineRenderOptions {
+  knownRefs?: Set<string> | null;
+  skipRefKey?: string | null;
+  inLink?: boolean;
+}
+
+function renderPlainWithRefs(text: string, opts?: InlineRenderOptions): string | (string | TemplateResult)[] {
+  const known = opts?.knownRefs;
+  if (!known || known.size === 0 || opts?.inLink) return text;
+  const hits = findInlineRefs(text).filter((h) => h.key !== opts?.skipRefKey && known.has(h.key));
+  if (hits.length === 0) return text;
+
+  const out: (string | TemplateResult)[] = [];
+  let cursor = 0;
+  for (const hit of hits) {
+    if (hit.start > cursor) out.push(text.slice(cursor, hit.start));
+    out.push(
+      html`<button type="button" class="prose-ref" data-ref="${hit.key}">${hit.text}</button>`
+    );
+    cursor = hit.end;
+  }
+  if (cursor < text.length) out.push(text.slice(cursor));
+  return out;
+}
+
+export function renderInlineMarkdown(
+  text: string,
+  depth = 0,
+  opts?: InlineRenderOptions
+): (string | TemplateResult)[] {
   const tokens = text.split(
     /(!\[[^\]\n]*\]\([^)\s\n]+\)|`[^`]+`|\[[^\]\n]+\]\([^)\s\n]+\)|\*\*[^*]+\*\*|~~[^~]+~~|\*[^*\n]+\*|\$\$[^$\n]*\$\$|\$(?!\$)[^$\n]*\$(?!\$)|\\\((?:\\.|[^\n\\])*?\\\))/g
   );
-  return tokens.map((part) => {
+  return tokens.flatMap((part): (string | TemplateResult)[] => {
     // inner content of formatting spans is parsed again (math, code, links inside bold)
-    const nested = (inner: string) =>
-      depth < MAX_INLINE_DEPTH ? renderInlineMarkdown(inner, depth + 1) : inner;
+    const nested = (inner: string, nextOpts?: InlineRenderOptions) =>
+      depth < MAX_INLINE_DEPTH ? renderInlineMarkdown(inner, depth + 1, nextOpts ?? opts) : [inner];
     const imageMatch = /^!\[([^\]\n]*)\]\(([^)\s\n]+)\)$/.exec(part);
     if (imageMatch) {
       const [, alt, src] = imageMatch;
       if (isSafeImageSrc(src)) {
-        return html`<img class="prose-img" src="${src.trim()}" alt="${alt}" loading="lazy" />`;
+        return [html`<img class="prose-img" src="${src.trim()}" alt="${alt}" loading="lazy" />`];
       }
       // unsafe source keeps the alt text visible instead of a broken image icon
-      return alt;
+      return [alt];
     }
     if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
-      return html`<code>${part.slice(1, -1)}</code>`;
+      return [html`<code>${part.slice(1, -1)}</code>`];
     }
     const linkMatch = /^\[([^\]\n]+)\]\(([^)\s\n]+)\)$/.exec(part);
     if (linkMatch) {
       const [, label, rawHref] = linkMatch;
       const href = rawHref.trim();
+      const linkOpts = opts ? { ...opts, inLink: true } : { inLink: true };
       if (isInternalDocHref(href)) {
-        return html`<a
-          class="prose-link is-internal"
-          href="${href}"
-          data-internal-href="${href}"
-          >${nested(label)}</a
-        >`;
+        return [
+          html`<a
+            class="prose-link is-internal"
+            href="${href}"
+            data-internal-href="${href}"
+            >${nested(label, linkOpts)}</a
+          >`,
+        ];
       }
       if (isSafeHref(href)) {
         const isExternal = href.startsWith('http://') || href.startsWith('https://');
-        return html`<a
-          class="prose-link"
-          href="${href}"
-          target="${isExternal ? '_blank' : '_self'}"
-          rel="${isExternal ? 'noopener noreferrer' : ''}"
-          >${nested(label)}</a
-        >`;
+        return [
+          html`<a
+            class="prose-link"
+            href="${href}"
+            target="${isExternal ? '_blank' : '_self'}"
+            rel="${isExternal ? 'noopener noreferrer' : ''}"
+            >${nested(label, linkOpts)}</a
+          >`,
+        ];
       }
-      return label;
+      return [label];
     }
     if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
-      return html`<strong>${nested(part.slice(2, -2))}</strong>`;
+      return [html`<strong>${nested(part.slice(2, -2))}</strong>`];
     }
     if (part.startsWith('~~') && part.endsWith('~~') && part.length >= 4) {
-      return html`<del>${nested(part.slice(2, -2))}</del>`;
+      return [html`<del>${nested(part.slice(2, -2))}</del>`];
     }
     if (part.startsWith('*') && part.endsWith('*') && part.length >= 3) {
-      return html`<em>${nested(part.slice(1, -1))}</em>`;
+      return [html`<em>${nested(part.slice(1, -1))}</em>`];
     }
     if (part.startsWith('$$') && part.endsWith('$$') && part.length >= 5) {
-      return renderMath(part.slice(2, -2), true);
+      return [renderMath(part.slice(2, -2), true)];
     }
     if (part.startsWith('$') && part.endsWith('$') && part.length >= 3) {
-      return renderMath(part.slice(1, -1), false);
+      return [renderMath(part.slice(1, -1), false)];
     }
     if (part.startsWith('\\(') && part.endsWith('\\)') && part.length >= 4) {
-      return renderMath(part.slice(2, -2), false);
+      return [renderMath(part.slice(2, -2), false)];
     }
-    return part;
+    const withRefs = renderPlainWithRefs(part, opts);
+    return Array.isArray(withRefs) ? withRefs : [withRefs];
   });
 }
