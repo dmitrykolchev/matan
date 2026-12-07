@@ -72,6 +72,7 @@ import {
   iconGraduationCap,
   iconLink,
   iconList,
+  iconInfo,
   iconLogOut,
   iconMaximize,
   iconMessageSquare,
@@ -107,6 +108,7 @@ import type { InputChangeDetail } from '../common/app-input/app-input';
 import './viewer-settings-panel';
 import './viewer-open-book-dialog';
 import './viewer-unsaved-dialog';
+import './viewer-remove-book-dialog';
 import baseStyles from '../../styles/base.css';
 import styles from './app-viewer.css';
 
@@ -158,6 +160,9 @@ interface BookTile {
   title: string;
   authors: string;
   chapters: number;
+  // the metadata read from book.yaml; an empty map means the book has no metadata
+  // file, and the tile shows no info control
+  meta: BookMeta;
 }
 
 /**
@@ -200,6 +205,13 @@ export class AppViewer extends LitElement {
   @state() private books: BookEntry[] = [];
   // the metadata of the open book (book.yaml of its folder), for the topbar title
   @state() private bookMeta: BookMeta = emptyMeta();
+  // the metadata card: a tile whose book.yaml the reader opened via the info control
+  @state() private metaOpen = false;
+  @state() private metaTile: BookTile | null = null;
+  // the book whose removal from the library the reader is asked to confirm
+  @state() private removeOpen = false;
+  @state() private removeName = '';
+  @state() private removeRoot = '';
   // the app is on the start screen (the library tiles) or reading a book
   @state() private screen: 'start' | 'book' = 'start';
   // the tiles of the start screen: the library books with the cover, the title and
@@ -975,6 +987,7 @@ export class AppViewer extends LitElement {
         title,
         authors: meta.authors.join(', '),
         chapters,
+        meta,
       });
     }
     this.books = withMeta;
@@ -1046,8 +1059,19 @@ export class AppViewer extends LitElement {
   }
 
   // taking a book out of the library list: the files on disk stay, the shell drops
-  // the entry. The current book closes first, and closing it with unsaved changes
-  // goes through the same dialog as «Закрыть книгу»
+  // the entry; the removal is confirmed in a dialog, and the current book closes
+  // first (its unsaved changes go through the same dialog as «Закрыть книгу»)
+  // the info control shows only for a book whose book.yaml has any field
+  private hasMeta(tile: BookTile): boolean {
+    const m = tile.meta;
+    return Boolean(m.title || m.subtitle || m.authors.length || m.edition || m.description || m.language || m.license || m.version || m.updated);
+  }
+
+  private openMeta(tile: BookTile) {
+    this.metaTile = tile;
+    this.metaOpen = true;
+  }
+
   private removeTile(tile: BookTile) {
     if (tile.current) {
       if (this.dirty) {
@@ -1058,7 +1082,23 @@ export class AppViewer extends LitElement {
       this.saveScrollPos();
       this.screen = 'start';
     }
-    void removeBook(tile.root).then(() => this.refreshBooks());
+    this.removeRoot = tile.root;
+    this.removeName = tile.title || tile.name;
+    this.removeOpen = true;
+  }
+
+  private cancelRemove() {
+    this.removeOpen = false;
+    this.removeRoot = '';
+    this.removeName = '';
+  }
+
+  private confirmRemove() {
+    const root = this.removeRoot;
+    this.removeOpen = false;
+    this.removeRoot = '';
+    this.removeName = '';
+    if (root) void removeBook(root).then(() => this.refreshBooks());
   }
 
   // topic outline entries: heading blocks in document order, label stripped of
@@ -2247,6 +2287,22 @@ export class AppViewer extends LitElement {
                         >
                           <span slot="start">${iconX(14)}</span>
                         </app-button>
+                         ${this.hasMeta(tile)
+                           ? html`
+                              <!-- the book carries book.yaml: the info control in the
+                                   bottom-right corner opens the metadata card -->
+                              <app-button
+                                class="tile-info"
+                                size="xs"
+                                variant="ghost"
+                                aria-label="${t.library.info}"
+                                title="${t.library.info}"
+                                @click="${() => this.openMeta(tile)}"
+                              >
+                                <span slot="start">${iconInfo(14)}</span>
+                              </app-button>
+                            `
+                          : ''}
                       </div>
                     `
                   )}
@@ -2352,6 +2408,77 @@ export class AppViewer extends LitElement {
           }}"
         >
           ${t.viewer.openFile}
+        </app-button>
+      </app-modal>
+
+      <!-- the metadata card: every field of book.yaml, the chapter count and the
+           book folder; the reader opens it from the info control on the tile -->
+      <app-modal
+        .open="${this.metaOpen}"
+        .caption="${t.library.metaTitle}"
+        size="md"
+        @close="${() => (this.metaOpen = false)}"
+      >
+        ${this.metaTile
+          ? html`
+              <div class="meta-card">
+                ${this.metaTile.cover
+                  ? html`<div class="meta-cover" style="background-image: url(${this.metaTile.cover})"></div>`
+                  : ''}
+                <dl class="meta-list">
+                  <dt>${t.library.metaTitleLabel}</dt>
+                  <dd>${this.metaTile.meta.title || this.metaTile.title}</dd>
+                  ${this.metaTile.meta.subtitle
+                    ? html`<dt>${t.library.metaSubtitle}</dt><dd>${this.metaTile.meta.subtitle}</dd>`
+                    : ''}
+                  ${this.metaTile.meta.authors.length
+                    ? html`<dt>${t.library.metaAuthors}</dt><dd>${this.metaTile.meta.authors.join(', ')}</dd>`
+                    : ''}
+                  ${this.metaTile.meta.edition
+                    ? html`<dt>${t.library.metaEdition}</dt><dd>${this.metaTile.meta.edition}</dd>`
+                    : ''}
+                  ${this.metaTile.meta.description
+                    ? html`<dt>${t.library.metaDescription}</dt><dd>${this.metaTile.meta.description}</dd>`
+                    : ''}
+                  ${this.metaTile.meta.language
+                    ? html`<dt>${t.library.metaLanguage}</dt><dd>${this.metaTile.meta.language}</dd>`
+                    : ''}
+                  ${this.metaTile.meta.license
+                    ? html`<dt>${t.library.metaLicense}</dt><dd>${this.metaTile.meta.license}</dd>`
+                    : ''}
+                  ${this.metaTile.meta.version
+                    ? html`<dt>${t.library.metaVersion}</dt><dd>${this.metaTile.meta.version}</dd>`
+                    : ''}
+                  ${this.metaTile.meta.updated
+                    ? html`<dt>${t.library.metaUpdated}</dt><dd>${this.metaTile.meta.updated}</dd>`
+                    : ''}
+                  <dt>${t.library.metaChapters}</dt>
+                  <dd>${this.metaTile.chapters}</dd>
+                  ${this.metaTile.meta.cover
+                    ? html`<dt>${t.library.metaCover}</dt><dd>${this.metaTile.meta.cover}</dd>`
+                    : ''}
+                  <dt>${t.library.metaFolder}</dt>
+                  <dd>${this.metaTile.root}</dd>
+                </dl>
+              </div>
+            `
+          : ''}
+      </app-modal>
+
+      <!-- taking a book out of the library is confirmed the same way as an
+           unsaved switch: a small app-modal with the yes/no pair -->
+      <app-modal
+        .open="${this.removeOpen}"
+        .caption="${t.library.removeTitle}"
+        size="sm"
+        hideclose
+      >
+        <viewer-remove-book-dialog .name="${this.removeName}"></viewer-remove-book-dialog>
+        <app-button slot="footer" size="sm" variant="secondary" @click="${() => this.cancelRemove()}">
+          ${t.viewer.cancel}
+        </app-button>
+        <app-button slot="footer" size="sm" variant="danger" @click="${() => void this.confirmRemove()}">
+          ${t.library.remove}
         </app-button>
       </app-modal>
 

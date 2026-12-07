@@ -280,6 +280,23 @@ export interface TranslationType {
     chapters: string;
     current: string;
     remove: string;
+    info: string;
+    removeTitle: string;
+    removeConfirm: string;
+    metaTitle: string;
+    metaTitleLabel: string;
+    metaSubtitle: string;
+    metaAuthors: string;
+    metaEdition: string;
+    metaDescription: string;
+    metaLanguage: string;
+    metaLicense: string;
+    metaVersion: string;
+    metaUpdated: string;
+    metaChapters: string;
+    metaCover: string;
+    metaFolder: string;
+    noMeta: string;
   };
   viewTexts: {
     settings: {

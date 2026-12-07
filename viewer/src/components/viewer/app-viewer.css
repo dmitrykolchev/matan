@@ -408,6 +408,56 @@
   --text-primary: var(--color-danger, #ef4444);
 }
 
+/* the metadata control is the same ghost size in the bottom-right corner, quiet
+   until hovered; it only appears on tiles whose book has book.yaml */
+.tile-info {
+  position: absolute;
+  bottom: 0.4rem;
+  right: 0.4rem;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.tile-info:hover {
+  --bg-hover: var(--accent-soft, rgba(99, 102, 241, 0.16));
+  --text-primary: var(--text-primary, #f8fafc);
+}
+
+/* the metadata card: a cover thumbnail and the field list of book.yaml */
+.meta-card {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.meta-cover {
+  flex-shrink: 0;
+  width: 88px;
+  height: 124px;
+  border-radius: var(--radius-md, 8px);
+  background-size: cover;
+  background-position: center;
+  border: 1px solid var(--border-subtle, #334155);
+}
+
+.meta-list {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 0.8rem;
+  font-size: 0.84rem;
+}
+
+.meta-list dt {
+  color: var(--text-muted, #94a3b8);
+  font-weight: 600;
+}
+
+.meta-list dd {
+  margin: 0;
+  color: var(--text-primary, #f8fafc);
+  overflow-wrap: anywhere;
+}
+
 /* the action tiles (download from GitHub, pick a book folder) carry an icon
    instead of a cover, and are marked by a dashed border; they are one button, so
    the button reset the book tile gives its tile-open carries lives here */
