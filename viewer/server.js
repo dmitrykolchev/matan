@@ -96,7 +96,7 @@ function readJson(req) {
   });
 }
 
-export function startServer({ distDir, root, booksDir = '', port = 0, host = '0.0.0.0', viteMiddleware = null }) {
+export function startServer({ distDir, root, booksDir = '', port = 0, host = '127.0.0.1', viteMiddleware = null }) {
   return new Promise((resolve) => {
     // the file the "started" app was handed by the OS (the .md association); the
     // browser has no file association, so the dev-mode harness posts a path here
@@ -464,7 +464,10 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '0.
   });
 }
 
-// direct run: `node server.js` — single-process dev server (Vite middleware + API) or production dist + API
+// direct run: `node server.js` — the dev-mode file API on 127.0.0.1:3110 (the
+// renderer is served by vite on 3101 and proxies /api here) plus the dist preview
+// once the renderer is built. NODE_ENV=production runs the built app as one process:
+// the static renderer from dist and the file API, on the host PORT and HOST give
 const selfPath = path.resolve(fileURLToPath(import.meta.url));
 const isDirect = process.argv[1] && path.resolve(process.argv[1]) === selfPath;
 if (isDirect) {
@@ -472,7 +475,7 @@ if (isDirect) {
   const isProd = process.env.NODE_ENV === 'production';
   Promise.resolve()
     .then(async () => {
-      if (isProd) return null;
+      if (!isProd) return null;
       const { createServer } = await import('vite');
       const vite = await createServer({
         root: projectDir,
@@ -486,12 +489,12 @@ if (isDirect) {
         distDir: path.join(projectDir, 'dist'),
         root: process.env.MATAN_ROOT || path.resolve(projectDir, '..'),
         booksDir: process.env.MATAN_BOOKS || path.resolve(projectDir, '..', 'books'),
-        port: Number(process.env.PORT) || 3000,
-        host: '0.0.0.0',
+        port: Number(process.env.PORT) || (isProd ? 3000 : 3110),
+        host: process.env.HOST || '127.0.0.1',
         viteMiddleware,
       })
     )
     .then(({ port }) => {
-      console.log(`Matan Viewer server on http://0.0.0.0:${port}`);
+      console.log(`Matan Viewer server on http://127.0.0.1:${port}`);
     });
 }

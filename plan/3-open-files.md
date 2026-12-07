@@ -81,7 +81,10 @@
 - Кнопка убрать строку: `app-button size="xs" variant="ghost"`, 24×24, бордер
   прозрачный (`E:\TEMP\opencode\cdp-files.mjs`, снимки `f-light.png`,
   `f-cyber.png`); кнопка «Открыть файл…» в заголовке раздела остаётся
-  `size="sm" variant="icon"` (30×30).
+  `size="sm" variant="icon"` (30×30). То же в пакетном приложении
+  (`cdp-pack-files2.mjs`: открыть `E:\Matan\README.md` из приложения, ряд
+  `README.md` с кнопкой 24×24 ghost, клик убирает строку; снимки
+  `pf2-light.png`, `pf2-cyber.png`).
 - Регрессия: стартовый экран, переключатель книг, загрузка из GitHub.
 
 ## Заметки

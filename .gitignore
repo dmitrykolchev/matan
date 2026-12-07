@@ -16,6 +16,7 @@ build/
 *.out
 
 # Matan Viewer: зависимости и сборка
+node_modules/
 viewer/node_modules/
 viewer/dist/
 viewer/release/

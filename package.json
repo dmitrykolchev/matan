@@ -6,9 +6,11 @@
     "viewer"
   ],
   "scripts": {
-    "dev": "node viewer/server.js",
+    "dev": "npm --prefix viewer run dev",
+    "server": "npm --prefix viewer run server",
     "build": "npm --prefix viewer run build",
     "lint": "npm --prefix viewer run lint",
-    "start": "NODE_ENV=production node viewer/server.js"
+    "tauri": "npm --prefix viewer run tauri",
+    "dist": "npm --prefix viewer run dist"
   }
 }
