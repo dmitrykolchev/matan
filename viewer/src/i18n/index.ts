@@ -172,6 +172,7 @@ export interface TranslationType {
     noBooks: string;
     chapters: string;
     current: string;
+    remove: string;
   };
   viewTexts: {
     settings: {

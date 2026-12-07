@@ -21,6 +21,7 @@ import {
   readBookFile,
   readBookMeta,
   readFile,
+  removeBook,
   setBookRoot,
   setBooksDir,
   startupFile,
@@ -175,6 +176,8 @@ export class AppViewer extends LitElement {
     bookRoot?: string;
     mdPath?: string;
     close?: boolean;
+    // taking the current book out of the list behind the unsaved-changes dialog
+    removeRoot?: string;
   } | null = null;
   // the content currently on disk: the editor buffer is dirty when it differs,
   // so a programmatic setValue (open, save, discard) never marks the document
@@ -524,6 +527,21 @@ export class AppViewer extends LitElement {
     void this.refreshBooks();
   }
 
+  // taking a book out of the library list: the files on disk stay, the shell drops
+  // the entry. The current book closes first, and closing it with unsaved changes
+  // goes through the same dialog as «Закрыть книгу»
+  private removeTile(tile: BookTile) {
+    if (tile.current) {
+      if (this.dirty) {
+        this.openPending = { chapter: null, close: true, removeRoot: tile.root };
+        this.confirmOpen = true;
+        return;
+      }
+      this.screen = 'start';
+    }
+    void removeBook(tile.root).then(() => this.refreshBooks());
+  }
+
   // topic outline entries: heading blocks in document order, label stripped of
   // inline markdown markup (the same order as the heading elements app-markdown
   // renders in its shadow tree, as in the BusinessUI blog reader rail)
@@ -856,7 +874,13 @@ export class AppViewer extends LitElement {
     if (!pending) return;
     if (pending.close) {
       this.screen = 'start';
-      void this.refreshBooks();
+      // taking the book out of the list after the dialog: the shell drops the
+      // entry, the files on disk stay, and the tiles are rebuilt from the list
+      if (pending.removeRoot) {
+        void removeBook(pending.removeRoot).then(() => this.refreshBooks());
+      } else {
+        void this.refreshBooks();
+      }
     } else if (pending.mdPath) void this.doOpenMd(pending.mdPath);
     else if (pending.bookRoot) void this.doOpenBook(pending.bookRoot);
     else if (pending.chapter) void this.doOpen(pending.chapter);
@@ -901,29 +925,33 @@ export class AppViewer extends LitElement {
           ${this.screen === 'book'
             ? html`
           <div class="mode-switch">
-            <!-- icon-only mode buttons: tooltips and aria-labels carry the labels -->
-            <button
-              type="button"
+            <!-- icon-only mode buttons in the canonical icon-button style, the same
+                 geometry as the settings control; the active mode is marked through
+                 the canonical --icon-btn-* custom properties -->
+            <app-button
               class="mode-btn ${this.mode === 'view' ? 'is-active' : ''}"
+              size="sm"
+              variant="icon"
               aria-label="${t.viewer.viewMode}"
               title="${t.viewer.viewMode}"
               @click="${() => (this.mode = 'view')}"
             >
-              ${iconEye(16)}
-            </button>
-            <button
-              type="button"
+              <span slot="start">${iconEye(15)}</span>
+            </app-button>
+            <app-button
               class="mode-btn ${this.mode === 'edit' ? 'is-active' : ''}"
+              size="sm"
+              variant="icon"
               aria-label="${t.viewer.editMode}"
               title="${t.viewer.editMode}"
               @click="${() => (this.mode = 'edit')}"
             >
-              ${iconEdit(16)}
-            </button>
+              <span slot="start">${iconEdit(15)}</span>
+            </app-button>
           </div>
           <app-button
             size="sm"
-            variant="primary"
+            variant="icon"
             aria-label="${t.viewer.save}"
             title="${t.viewer.save}"
             ?disabled="${!this.dirty}"
@@ -1165,24 +1193,39 @@ export class AppViewer extends LitElement {
                 <div class="tiles">
                   ${this.tiles.map(
                     (tile) => html`
-                      <button
-                        type="button"
-                        class="tile"
-                        title="${tile.name}"
-                        @click="${() => this.openBook(tile.root)}"
-                      >
-                        <span
-                          class="tile-cover ${tile.cover ? 'has-image' : ''}"
-                          style="${tile.cover ? `background-image: url(${tile.cover})` : ''}"
-                          >${tile.cover ? '' : tile.name.slice(0, 1).toUpperCase()}</span
+                      <!-- the tile is the catalog card: one button carries the cover,
+                           the title, the authors and the chapter count; the reader takes
+                           the book out of the library list with the round control in the
+                           top-right corner of the card -->
+                      <div class="tile" title="${tile.name}">
+                        <button
+                          type="button"
+                          class="tile-open"
+                          @click="${() => this.openBook(tile.root)}"
                         >
-                        <span class="tile-title">${tile.title || tile.name}</span>
-                        ${tile.authors ? html`<span class="tile-authors">${tile.authors}</span>` : ''}
-                        <span class="tile-meta">
-                          ${t.library.chapters.replace('{n}', String(tile.chapters))}
-                        </span>
-                        ${tile.current ? html`<span class="tile-current">${t.library.current}</span>` : ''}
-                      </button>
+                          <span
+                            class="tile-cover ${tile.cover ? 'has-image' : ''}"
+                            style="${tile.cover ? `background-image: url(${tile.cover})` : ''}"
+                            >${tile.cover ? '' : tile.name.slice(0, 1).toUpperCase()}</span
+                          >
+                          <span class="tile-title">${tile.title || tile.name}</span>
+                          ${tile.authors ? html`<span class="tile-authors">${tile.authors}</span>` : ''}
+                          <span class="tile-meta">
+                            ${t.library.chapters.replace('{n}', String(tile.chapters))}
+                          </span>
+                          ${tile.current ? html`<span class="tile-current">${t.library.current}</span>` : ''}
+                        </button>
+                        <app-button
+                          class="tile-remove"
+                          size="xs"
+                          variant="ghost"
+                          aria-label="${t.library.remove}"
+                          title="${t.library.remove}"
+                          @click="${() => this.removeTile(tile)}"
+                        >
+                          <span slot="start">${iconX(14)}</span>
+                        </app-button>
+                      </div>
                     `
                   )}
                   <button

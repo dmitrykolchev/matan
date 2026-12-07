@@ -167,6 +167,7 @@ export const en: TranslationType = {
     noBooks: 'The library has no books yet',
     chapters: '{n} chapters',
     current: 'Opened',
+    remove: 'Remove from the list',
   },
   viewTexts: {
     settings: {

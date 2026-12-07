@@ -19,6 +19,9 @@ const TOC_REL: &str = "toc.yaml";
 // with the book marker) and receives the books downloaded from GitHub
 const BOOK_ROOT_KEY: &str = "bookRoot";
 const BOOKS_DIR_KEY: &str = "booksDir";
+// the books taken out of the library list: the files on disk stay, only the list
+// entry is dropped
+const REMOVED_BOOKS_KEY: &str = "removedBooks";
 
 struct AppState {
     root: RwLock<PathBuf>,
@@ -223,6 +226,35 @@ fn remember_root(app: &AppHandle, root: &Path) {
             }
         }
     }
+}
+
+// settings.json is rewritten whole, so a key update keeps the other keys
+fn write_settings(app: &AppHandle, value: &serde_json::Value) {
+    let Some(path) = settings_file(app) else {
+        return;
+    };
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(text) = serde_json::to_string(value) {
+        let _ = std::fs::write(path, text);
+    }
+}
+
+// books taken out of the library list: the files on disk stay, the list entry is
+// dropped, and the scan of the books folder is filtered by this list so the book
+// does not come back on the next scan
+fn removed_books(app: &AppHandle) -> Vec<PathBuf> {
+    settings_value(app)
+        .get(REMOVED_BOOKS_KEY)
+        .and_then(|value| value.as_array())
+        .map(|array| {
+            array
+                .iter()
+                .filter_map(|item| item.as_str().map(PathBuf::from))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 
@@ -585,12 +617,22 @@ async fn choose_root(app: AppHandle, state: State<'_, AppState>) -> Result<Optio
 
 // the library scan, the remembered books and the current book, merged and
 // deduplicated; a path that is not a book root (a repo folder with examples/analysis,
-// a book subfolder) is normalized by book_base the same way the picker normalizes
-fn add_book(entries: &mut Vec<BookEntry>, seen: &mut Vec<PathBuf>, path: PathBuf, current: &Path) {
+// a book subfolder) is normalized by book_base the same way the picker normalizes.
+// Books the reader took out of the list are skipped
+fn add_book(
+    entries: &mut Vec<BookEntry>,
+    seen: &mut Vec<PathBuf>,
+    path: PathBuf,
+    current: &Path,
+    removed: &[PathBuf],
+) {
     let Some(book) = book_base(&path) else {
         return;
     };
     if seen.iter().any(|known| known == &book) {
+        return;
+    }
+    if removed.iter().any(|taken| taken == &book) {
         return;
     }
     seen.push(book.clone());
@@ -608,19 +650,20 @@ fn add_book(entries: &mut Vec<BookEntry>, seen: &mut Vec<PathBuf>, path: PathBuf
 #[tauri::command]
 fn list_books(app: AppHandle, state: State<'_, AppState>) -> Vec<BookEntry> {
     let root = state.root.read().unwrap().clone();
+    let removed = removed_books(&app);
     let mut entries: Vec<BookEntry> = Vec::new();
     let mut seen: Vec<PathBuf> = Vec::new();
     if let Some(dir) = saved_dir(&app, BOOKS_DIR_KEY) {
         if let Ok(reads) = std::fs::read_dir(&dir) {
             for entry in reads.flatten() {
-                add_book(&mut entries, &mut seen, entry.path(), &root);
+                add_book(&mut entries, &mut seen, entry.path(), &root, &removed);
             }
         }
     }
     for known in known_roots(&app) {
-        add_book(&mut entries, &mut seen, known, &root);
+        add_book(&mut entries, &mut seen, known, &root, &removed);
     }
-    add_book(&mut entries, &mut seen, root.clone(), &root);
+    add_book(&mut entries, &mut seen, root.clone(), &root, &removed);
     entries.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
     entries
 }
@@ -636,6 +679,20 @@ fn set_book_root(app: AppHandle, state: State<'_, AppState>, root: String) -> Re
     *state.root.write().unwrap() = base.clone();
     persist_dir(&app, BOOK_ROOT_KEY, &base);
     remember_root(&app, &base);
+    // opening a book that was taken out of the list brings it back: the removal
+    // covers the list, not the files, and the reader asked for this book
+    let mut value = settings_value(&app);
+    if value.is_object() {
+        if let Some(array) = value.get(REMOVED_BOOKS_KEY).and_then(|v| v.as_array()) {
+            let kept: Vec<serde_json::Value> = array
+                .iter()
+                .filter(|item| item.as_str().map(PathBuf::from) != Some(base.clone()))
+                .cloned()
+                .collect();
+            value[REMOVED_BOOKS_KEY] = json!(kept);
+            write_settings(&app, &value);
+        }
+    }
     Ok(base.display().to_string())
 }
 
@@ -674,6 +731,30 @@ async fn choose_books_dir(app: AppHandle) -> Result<Option<String>, String> {
     let path = path?;
     persist_dir(&app, BOOKS_DIR_KEY, &path);
     Ok(Some(path.display().to_string()))
+}
+
+// take a book out of the library list: the files on disk are untouched, the entry
+// goes into removedBooks and the remembered book is dropped. The scan of the books
+// folder filters by removedBooks, so the book does not reappear
+#[tauri::command]
+fn remove_book(app: AppHandle, state: State<'_, AppState>, root: String) -> Vec<BookEntry> {
+    let path = PathBuf::from(&root);
+    let book = book_base(&path).unwrap_or(path);
+    let mut removed = removed_books(&app);
+    if !removed.iter().any(|taken| taken == &book) {
+        removed.push(book.clone());
+    }
+    let mut known = known_roots(&app);
+    known.retain(|known| known != &book);
+    let mut value = settings_value(&app);
+    if value.is_object() {
+        value[REMOVED_BOOKS_KEY] =
+            json!(removed.iter().map(|p| p.display().to_string()).collect::<Vec<_>>());
+        value["knownBooks"] =
+            json!(known.iter().map(|p| p.display().to_string()).collect::<Vec<_>>());
+        write_settings(&app, &value);
+    }
+    list_books(app, state)
 }
 
 // write a downloaded book into the library: books/<name>/<file> — the layout the
@@ -844,6 +925,7 @@ pub fn run() {
             set_book_root,
             set_books_dir,
             choose_books_dir,
+            remove_book,
             save_book
         ])
         .build(tauri::generate_context!())

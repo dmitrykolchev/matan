@@ -211,6 +211,19 @@ export async function fetchBooks(): Promise<BookEntry[]> {
   return res.json();
 }
 
+// take a book out of the library list (the files on disk stay); the refreshed list
+// comes back
+export async function removeBook(root: string): Promise<BookEntry[]> {
+  if (isTauri()) return invoke('remove_book', { root });
+  const res = await fetch('/api/bookremove', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ root }),
+  });
+  if (!res.ok) return fetchBooks();
+  return res.json();
+}
+
 // repoint the app at a book from the library (the switcher, the downloaded book)
 export async function setBookRoot(root: string): Promise<SaveResult> {
   if (isTauri()) {

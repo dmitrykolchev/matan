@@ -139,15 +139,19 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
     // books the app has opened (a book folder picked outside the library is
     // remembered so the switcher can come back to it), same merge as the Rust side
     const known = () => (readSettings().knownBooks || []).map(String);
+    // the books taken out of the list; the same key as the settings.json of the app
+    const removedList = () => (readSettings().removedBooks || []).map(String);
     const listBooks = () => {
       const entries = [];
       const seen = new Set();
+      const removed = removedList();
       const add = (dir) => {
         // a folder that is not a book root (a repo folder with examples/analysis,
         // a book subfolder) is normalized the same way as in the app
         const book = dir ? bookBase(dir) : null;
         if (!book || seen.has(book)) return;
         seen.add(book);
+        if (removed.includes(book)) return;
         // a repository layout names the book by its own folder, not by the book/
         // subfolder inside it
         const base = path.basename(book);
@@ -201,7 +205,28 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
         return;
       }
 
-      // repoint the app at a book from the library (the switcher, and the book
+      // take a book out of the library list: the files on disk stay, the entry
+      // goes into removedBooks and the remembered book is dropped, same behavior
+      // as the app's remove_book
+      if (url.pathname === '/api/bookremove' && req.method === 'POST') {
+        readJson(req).then((body) => {
+          const book = bookBase((body && body.root) || '');
+          if (!book) {
+            json(res, 400, { ok: false, message: 'книга не указана' });
+            return;
+          }
+          const settings = readSettings();
+          const removed = settings.removedBooks || [];
+          if (!removed.includes(book)) removed.push(book);
+          settings.removedBooks = removed;
+          settings.knownBooks = (settings.knownBooks || []).filter((dir) => dir !== book);
+          writeSettings(settings);
+          json(res, 200, listBooks());
+        });
+        return;
+      }
+
+
       // just downloaded); the folder is normalized by bookBase as in the app
       if (url.pathname === '/api/bookroot' && req.method === 'POST') {
         readJson(req).then((body) => {
@@ -213,6 +238,9 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
           root = book;
           const settings = readSettings();
           settings.bookRoot = book;
+          // opening a book that was taken out of the list brings it back: the
+          // removal covers the list, not the files
+          settings.removedBooks = (settings.removedBooks || []).filter((dir) => dir !== book);
           writeSettings(settings);
           remember(book);
           json(res, 200, { ok: true, root: book });

@@ -167,6 +167,7 @@ export const ru: TranslationType = {
     noBooks: 'В библиотеке пока нет книг',
     chapters: '{n} глав',
     current: 'Открыта',
+    remove: 'Убрать из списка',
   },
   viewTexts: {
     settings: {
