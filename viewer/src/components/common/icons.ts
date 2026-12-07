@@ -1133,4 +1133,54 @@ export function iconTrendingUp(size: number | IconSize = 16): TemplateResult {
   `;
 }
 
+export function iconMinimize(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="4 14 10 14 10 20"/>
+      <polyline points="20 10 14 10 14 4"/>
+      <line x1="14" y1="10" x2="21" y2="3"/>
+      <line x1="3" y1="21" x2="10" y2="14"/>
+    </svg>
+  `;
+}
 
+export function iconPanelLeft(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="18" height="18" rx="2"/>
+      <line x1="9" y1="3" x2="9" y2="21"/>
+    </svg>
+  `;
+}
+
+export function iconPanelRight(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="18" height="18" rx="2"/>
+      <line x1="15" y1="3" x2="15" y2="21"/>
+    </svg>
+  `;
+}
+
+export function iconArrowRight(size: number | IconSize = 16): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="5" y1="12" x2="19" y2="12"/>
+      <polyline points="12 5 19 12 12 19"/>
+    </svg>
+  `;
+}
+
+export function iconArrowUp(size: number | IconSize = 16): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="12" y1="19" x2="12" y2="5"/>
+      <polyline points="5 12 12 5 19 12"/>
+    </svg>
+  `;
+}

@@ -1,0 +1,5 @@
+{
+  "name": "Matan Viewer",
+  "description": "Math textbook viewer and editor for viewing and editing Markdown textbooks with KaTeX math rendering and Monaco editor.",
+  "requestFramePermissions": []
+}

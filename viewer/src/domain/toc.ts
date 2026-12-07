@@ -171,3 +171,20 @@ export function plainHeadingText(raw: string): string {
     .trim();
 }
 
+/** GitHub/DocFX-compatible heading anchor slug matching scripts/gen-toc.mjs */
+export function headingSlug(raw: string): string {
+  return raw
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\$[^$]*\$/g, '')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/~~([^~]+)~~/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/\\[a-zA-Z]+/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[\s]+/g, '-')
+    .replace(/[^\p{L}\p{N}-]/gu, '');
+}
+

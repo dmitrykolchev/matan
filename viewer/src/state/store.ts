@@ -1,4 +1,14 @@
-import { AccentColor, BackgroundPreset, DensityMode, SupportedLang, ThemeBaseColors, ThemeMode, UserCustomization } from '../types';
+import {
+  AccentColor,
+  BackgroundPreset,
+  DensityMode,
+  ReaderFont,
+  ReaderWidth,
+  SupportedLang,
+  ThemeBaseColors,
+  ThemeMode,
+  UserCustomization,
+} from '../types';
 
 // Theme constants and the theme-application pipeline are copied verbatim from
 // BusinessUI src/state/store.ts — the viewer renders every BusinessUI visual
@@ -16,6 +26,8 @@ const defaultCustomization: UserCustomization = {
   customBgColor: '#0c101d',
   themeOverrides: {},
   language: 'ru',
+  readerWidth: 'standard',
+  readerFont: 'sans',
 };
 
 export const THEME_DEFAULT_BASE_COLORS: Record<ThemeMode, ThemeBaseColors> = {
@@ -483,6 +495,21 @@ class ViewerStore {
     root.style.setProperty('--control-icon-sm', '16px');
     root.style.setProperty('--control-icon-md', '20px');
     root.style.setProperty('--control-icon-lg', '24px');
+
+    const widthMap: Record<ReaderWidth, string> = {
+      narrow: '60ch',
+      standard: '76ch',
+      wide: '100%',
+    };
+    const fontMap: Record<ReaderFont, string> = {
+      sans: 'var(--font-sans, inherit)',
+      serif: "Georgia, 'Times New Roman', Cambria, serif",
+      mono: "var(--font-mono, 'JetBrains Mono', monospace)",
+    };
+    const rw = this.customization.readerWidth || 'standard';
+    const rf = this.customization.readerFont || 'sans';
+    root.style.setProperty('--reader-max-width', widthMap[rw] ?? '76ch');
+    root.style.setProperty('--reader-font-family', fontMap[rf] ?? fontMap.sans);
   }
 
   public setTheme(theme: ThemeMode): void {
@@ -617,6 +644,20 @@ class ViewerStore {
 
   public setDensity(density: DensityMode): void {
     this.customization.density = density;
+    this.applyThemeAndCustomization();
+    this.saveCustomization();
+    this.notify();
+  }
+
+  public setReaderWidth(width: ReaderWidth): void {
+    this.customization.readerWidth = width;
+    this.applyThemeAndCustomization();
+    this.saveCustomization();
+    this.notify();
+  }
+
+  public setReaderFont(font: ReaderFont): void {
+    this.customization.readerFont = font;
     this.applyThemeAndCustomization();
     this.saveCustomization();
     this.notify();

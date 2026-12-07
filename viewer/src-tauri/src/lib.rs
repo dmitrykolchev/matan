@@ -1,10 +1,11 @@
 use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, RwLock};
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
-use tauri::{AppHandle, Emitter, Manager, State, Wry};
+use tauri::{AppHandle, Emitter, Manager, State, WindowEvent, Wry};
 use tauri_plugin_dialog::DialogExt;
 
 // the book folder is the app root. The navigation source is toc.yaml
@@ -29,6 +30,9 @@ struct AppState {
     // starts the app with the file as its argument (Windows, Linux), macOS sends an
     // open-file event; the renderer takes the start file once and opens it
     startup: Mutex<Option<String>>,
+    // dirty state mirrored from the renderer so closing the window warns about unsaved edits
+    dirty: AtomicBool,
+    force_close: AtomicBool,
 }
 
 #[derive(Serialize)]
@@ -121,17 +125,10 @@ fn saved_dir(app: &AppHandle, key: &str) -> Option<PathBuf> {
 }
 
 fn persist_dir(app: &AppHandle, key: &str, dir: &Path) {
-    if let Some(path) = settings_file(app) {
-        if let Some(parent) = path.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        let mut value = settings_value(app);
-        if value.is_object() {
-            value[key] = json!(dir.display().to_string());
-            if let Ok(text) = serde_json::to_string(&value) {
-                let _ = std::fs::write(path, text);
-            }
-        }
+    let mut value = settings_value(app);
+    if value.is_object() {
+        value[key] = json!(dir.display().to_string());
+        write_settings(app, &value);
     }
 }
 
@@ -196,10 +193,10 @@ fn sanitize_name(raw: &str) -> String {
 // books the app has opened: a book outside the library (a picked book folder) is
 // remembered, so the switcher can come back to it after a book from the library
 // becomes the current one
-fn known_roots(app: &AppHandle) -> Vec<PathBuf> {
-    settings_value(app)
+fn known_roots_from(value: &serde_json::Value) -> Vec<PathBuf> {
+    value
         .get("knownBooks")
-        .and_then(|value| value.as_array())
+        .and_then(|v| v.as_array())
         .map(|array| {
             array
                 .iter()
@@ -209,26 +206,23 @@ fn known_roots(app: &AppHandle) -> Vec<PathBuf> {
         .unwrap_or_default()
 }
 
+fn known_roots(app: &AppHandle) -> Vec<PathBuf> {
+    known_roots_from(&settings_value(app))
+}
+
 fn remember_root(app: &AppHandle, root: &Path) {
-    let mut list = known_roots(app);
+    let mut value = settings_value(app);
+    let mut list = known_roots_from(&value);
     if !list.iter().any(|known| known == root) {
         list.push(root.to_path_buf());
     }
-    if let Some(path) = settings_file(app) {
-        if let Some(parent) = path.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        let mut value = settings_value(app);
-        if value.is_object() {
-            value["knownBooks"] = json!(list.iter().map(|p| p.display().to_string()).collect::<Vec<_>>());
-            if let Ok(text) = serde_json::to_string(&value) {
-                let _ = std::fs::write(path, text);
-            }
-        }
+    if value.is_object() {
+        value["knownBooks"] = json!(list.iter().map(|p| p.display().to_string()).collect::<Vec<_>>());
+        write_settings(app, &value);
     }
 }
 
-// settings.json is rewritten whole, so a key update keeps the other keys
+// settings.json is rewritten atomically via a temp file + rename so concurrent writes never truncate
 fn write_settings(app: &AppHandle, value: &serde_json::Value) {
     let Some(path) = settings_file(app) else {
         return;
@@ -237,17 +231,25 @@ fn write_settings(app: &AppHandle, value: &serde_json::Value) {
         let _ = std::fs::create_dir_all(parent);
     }
     if let Ok(text) = serde_json::to_string(value) {
-        let _ = std::fs::write(path, text);
+        let tmp = path.with_extension("json.tmp");
+        if std::fs::write(&tmp, &text).is_ok() {
+            if std::fs::rename(&tmp, &path).is_err() {
+                let _ = std::fs::write(&path, text);
+                let _ = std::fs::remove_file(&tmp);
+            }
+        } else {
+            let _ = std::fs::write(&path, text);
+        }
     }
 }
 
 // books taken out of the library list: the files on disk stay, the list entry is
 // dropped, and the scan of the books folder is filtered by this list so the book
 // does not come back on the next scan
-fn removed_books(app: &AppHandle) -> Vec<PathBuf> {
-    settings_value(app)
+fn removed_books_from(value: &serde_json::Value) -> Vec<PathBuf> {
+    value
         .get(REMOVED_BOOKS_KEY)
-        .and_then(|value| value.as_array())
+        .and_then(|v| v.as_array())
         .map(|array| {
             array
                 .iter()
@@ -255,6 +257,10 @@ fn removed_books(app: &AppHandle) -> Vec<PathBuf> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+fn removed_books(app: &AppHandle) -> Vec<PathBuf> {
+    removed_books_from(&settings_value(app))
 }
 
 
@@ -336,13 +342,29 @@ fn meta_mtime_ms(meta: &std::fs::Metadata) -> Option<u64> {
 
 #[tauri::command]
 fn get_config(app: AppHandle, state: State<'_, AppState>) -> Config {
-    let root = state.root.read().unwrap().clone();
+    let root = state.root.read().unwrap_or_else(|e| e.into_inner()).clone();
     let books_dir = saved_dir(&app, BOOKS_DIR_KEY).unwrap_or_default();
     Config {
         root: root.display().to_string(),
         contents: CONTENTS_REL.to_string(),
         toc: TOC_REL.to_string(),
         books_dir: books_dir.display().to_string(),
+    }
+}
+
+#[tauri::command]
+fn set_dirty(state: State<'_, AppState>, dirty: bool) {
+    state.dirty.store(dirty, Ordering::SeqCst);
+}
+
+#[tauri::command]
+fn confirm_close(app: AppHandle, state: State<'_, AppState>) {
+    state.dirty.store(false, Ordering::SeqCst);
+    state.force_close.store(true, Ordering::SeqCst);
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.close();
+    } else {
+        app.exit(0);
     }
 }
 
@@ -384,8 +406,11 @@ fn read_bytes_at(root: &Path, path: &str) -> BinaryResult {
 }
 
 #[tauri::command]
-fn read_file(state: State<'_, AppState>, path: String) -> FileResult {
-    read_text_at(&state.root.read().unwrap(), &path)
+async fn read_file(state: State<'_, AppState>, path: String) -> Result<FileResult, String> {
+    let root = state.root.read().unwrap_or_else(|e| e.into_inner()).clone();
+    tauri::async_runtime::spawn_blocking(move || read_text_at(&root, &path))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 // a binary file of a book (the cover, a picture the markdown links to): the bytes
@@ -393,39 +418,56 @@ fn read_file(state: State<'_, AppState>, path: String) -> FileResult {
 // given per call, so the open book and any other book of the library read the same
 // way — the start screen reads the title and the chapter count of every book too
 #[tauri::command]
-fn read_book_file(root: String, path: String) -> FileResult {
-    let Some(base) = book_base(&PathBuf::from(&root)) else {
-        return FileResult::default();
-    };
-    read_text_at(&base, &path)
+async fn read_book_file(root: String, path: String) -> Result<FileResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(base) = book_base(&PathBuf::from(&root)) else {
+            return FileResult::default();
+        };
+        read_text_at(&base, &path)
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-fn read_book_binary(root: String, path: String) -> BinaryResult {
-    let Some(base) = book_base(&PathBuf::from(&root)) else {
-        return BinaryResult::default();
-    };
-    read_bytes_at(&base, &path)
+async fn read_book_binary(root: String, path: String) -> Result<BinaryResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(base) = book_base(&PathBuf::from(&root)) else {
+            return BinaryResult::default();
+        };
+        read_bytes_at(&base, &path)
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-fn write_file(state: State<'_, AppState>, path: String, content: String) -> FileResult {
-    let root = state.root.read().unwrap().clone();
-    let Some(target) = safe_join(&root, &path) else {
-        return FileResult::default();
-    };
-    match std::fs::write(&target, content) {
-        Ok(_) => {
-            let meta = std::fs::metadata(&target).ok();
-            FileResult {
-                ok: true,
-                content: None,
-                size: meta.as_ref().map(|m| m.len()),
-                mtime_ms: meta.as_ref().and_then(|m| meta_mtime_ms(m)),
+async fn write_file(state: State<'_, AppState>, path: String, content: String) -> Result<FileResult, String> {
+    let root = state.root.read().unwrap_or_else(|e| e.into_inner()).clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(target) = safe_join(&root, &path) else {
+            return FileResult::default();
+        };
+        if let Some(parent) = target.parent() {
+            if std::fs::create_dir_all(parent).is_err() {
+                return FileResult::default();
             }
         }
-        Err(_) => FileResult::default(),
-    }
+        match std::fs::write(&target, content) {
+            Ok(_) => {
+                let meta = std::fs::metadata(&target).ok();
+                FileResult {
+                    ok: true,
+                    content: None,
+                    size: meta.as_ref().map(|m| m.len()),
+                    mtime_ms: meta.as_ref().and_then(|m| meta_mtime_ms(m)),
+                }
+            }
+            Err(_) => FileResult::default(),
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 // the text formats the app can write (the reader edits markdown)
@@ -453,39 +495,48 @@ fn md_arg() -> Option<String> {
 // the renderer takes the start file once, so opening it again is not repeated
 #[tauri::command]
 fn startup_file(state: State<'_, AppState>) -> Option<String> {
-    state.startup.lock().unwrap().take()
+    state.startup.lock().unwrap_or_else(|e| e.into_inner()).take()
 }
 
 // a file the reader picked with the system dialog lives outside the book root, so
 // it is read and written by its absolute path; writing is limited to the text
 // formats the app edits, so a pick cannot overwrite a binary file
 #[tauri::command]
-fn read_any(path: String) -> FileResult {
-    read_text(&PathBuf::from(&path))
+async fn read_any(path: String) -> Result<FileResult, String> {
+    tauri::async_runtime::spawn_blocking(move || read_text(&PathBuf::from(&path)))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-fn write_any(path: String, content: String) -> FileResult {
-    let extension = PathBuf::from(&path)
-        .extension()
-        .map(|ext| ext.to_string_lossy().to_lowercase())
-        .unwrap_or_default();
-    if !EDIT_EXT.contains(&extension.as_str()) {
-        return FileResult::default();
-    }
-    let target = PathBuf::from(&path);
-    match std::fs::write(&target, content) {
-        Ok(_) => {
-            let meta = std::fs::metadata(&target).ok();
-            FileResult {
-                ok: true,
-                content: None,
-                size: meta.as_ref().map(|m| m.len()),
-                mtime_ms: meta.as_ref().and_then(|m| meta_mtime_ms(m)),
-            }
+async fn write_any(path: String, content: String) -> Result<FileResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let extension = PathBuf::from(&path)
+            .extension()
+            .map(|ext| ext.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        if !EDIT_EXT.contains(&extension.as_str()) {
+            return FileResult::default();
         }
-        Err(_) => FileResult::default(),
-    }
+        let target = PathBuf::from(&path);
+        if let Some(parent) = target.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        match std::fs::write(&target, content) {
+            Ok(_) => {
+                let meta = std::fs::metadata(&target).ok();
+                FileResult {
+                    ok: true,
+                    content: None,
+                    size: meta.as_ref().map(|m| m.len()),
+                    mtime_ms: meta.as_ref().and_then(|m| meta_mtime_ms(m)),
+                }
+            }
+            Err(_) => FileResult::default(),
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 // the list of files the reader has opened: absolute paths, the freshest first,
@@ -590,7 +641,7 @@ async fn choose_md_file(app: AppHandle) -> Result<Option<String>, String> {
 // folder picker; async so the blocking dialog does not run on the main thread
 #[tauri::command]
 async fn choose_root(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
-    let current = state.root.read().unwrap().clone();
+    let current = state.root.read().unwrap_or_else(|e| e.into_inner()).clone();
     let picked = app
         .dialog()
         .file()
@@ -609,7 +660,7 @@ async fn choose_root(app: AppHandle, state: State<'_, AppState>) -> Result<Optio
     // the repo root with examples/analysis) is the same book: normalize it so the
     // renderer's paths resolve, and remember it for the next start
     let root = book_base(&chosen).unwrap_or_else(|| chosen.clone());
-    *state.root.write().unwrap() = root.clone();
+    *state.root.write().unwrap_or_else(|e| e.into_inner()) = root.clone();
     persist_dir(&app, BOOK_ROOT_KEY, &root);
     remember_root(&app, &root);
     Ok(Some(root.display().to_string()))
@@ -647,25 +698,32 @@ fn add_book(
 // the books library: subfolders of the library folder that carry the book marker,
 // plus the remembered books (book folders picked outside the library) and the
 // current book, so the switcher always shows what the app can open
-#[tauri::command]
-fn list_books(app: AppHandle, state: State<'_, AppState>) -> Vec<BookEntry> {
-    let root = state.root.read().unwrap().clone();
-    let removed = removed_books(&app);
+fn collect_books(app: &AppHandle, root: &Path) -> Vec<BookEntry> {
+    let settings = settings_value(app);
+    let removed = removed_books_from(&settings);
     let mut entries: Vec<BookEntry> = Vec::new();
     let mut seen: Vec<PathBuf> = Vec::new();
-    if let Some(dir) = saved_dir(&app, BOOKS_DIR_KEY) {
+    if let Some(dir) = settings.get(BOOKS_DIR_KEY).and_then(|v| v.as_str()).map(PathBuf::from) {
         if let Ok(reads) = std::fs::read_dir(&dir) {
             for entry in reads.flatten() {
-                add_book(&mut entries, &mut seen, entry.path(), &root, &removed);
+                add_book(&mut entries, &mut seen, entry.path(), root, &removed);
             }
         }
     }
-    for known in known_roots(&app) {
-        add_book(&mut entries, &mut seen, known, &root, &removed);
+    for known in known_roots_from(&settings) {
+        add_book(&mut entries, &mut seen, known, root, &removed);
     }
-    add_book(&mut entries, &mut seen, root.clone(), &root, &removed);
+    add_book(&mut entries, &mut seen, root.to_path_buf(), root, &removed);
     entries.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
     entries
+}
+
+#[tauri::command]
+async fn list_books(app: AppHandle, state: State<'_, AppState>) -> Result<Vec<BookEntry>, String> {
+    let root = state.root.read().unwrap_or_else(|e| e.into_inner()).clone();
+    tauri::async_runtime::spawn_blocking(move || collect_books(&app, &root))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 // repoint the app at a book from the library: the same normalization as the folder
@@ -676,7 +734,7 @@ fn set_book_root(app: AppHandle, state: State<'_, AppState>, root: String) -> Re
     let Some(base) = book_base(&path) else {
         return Err("не папка книги".to_string());
     };
-    *state.root.write().unwrap() = base.clone();
+    *state.root.write().unwrap_or_else(|e| e.into_inner()) = base.clone();
     persist_dir(&app, BOOK_ROOT_KEY, &base);
     remember_root(&app, &base);
     // opening a book that was taken out of the list brings it back: the removal
@@ -737,24 +795,29 @@ async fn choose_books_dir(app: AppHandle) -> Result<Option<String>, String> {
 // goes into removedBooks and the remembered book is dropped. The scan of the books
 // folder filters by removedBooks, so the book does not reappear
 #[tauri::command]
-fn remove_book(app: AppHandle, state: State<'_, AppState>, root: String) -> Vec<BookEntry> {
-    let path = PathBuf::from(&root);
-    let book = book_base(&path).unwrap_or(path);
-    let mut removed = removed_books(&app);
-    if !removed.iter().any(|taken| taken == &book) {
-        removed.push(book.clone());
-    }
-    let mut known = known_roots(&app);
-    known.retain(|known| known != &book);
-    let mut value = settings_value(&app);
-    if value.is_object() {
-        value[REMOVED_BOOKS_KEY] =
-            json!(removed.iter().map(|p| p.display().to_string()).collect::<Vec<_>>());
-        value["knownBooks"] =
-            json!(known.iter().map(|p| p.display().to_string()).collect::<Vec<_>>());
-        write_settings(&app, &value);
-    }
-    list_books(app, state)
+async fn remove_book(app: AppHandle, state: State<'_, AppState>, root: String) -> Result<Vec<BookEntry>, String> {
+    let current_root = state.root.read().unwrap_or_else(|e| e.into_inner()).clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let path = PathBuf::from(&root);
+        let book = book_base(&path).unwrap_or(path);
+        let mut value = settings_value(&app);
+        let mut removed = removed_books_from(&value);
+        if !removed.iter().any(|taken| taken == &book) {
+            removed.push(book.clone());
+        }
+        let mut known = known_roots_from(&value);
+        known.retain(|known| known != &book);
+        if value.is_object() {
+            value[REMOVED_BOOKS_KEY] =
+                json!(removed.iter().map(|p| p.display().to_string()).collect::<Vec<_>>());
+            value["knownBooks"] =
+                json!(known.iter().map(|p| p.display().to_string()).collect::<Vec<_>>());
+            write_settings(&app, &value);
+        }
+        collect_books(&app, &current_root)
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 // write a downloaded book into the library: books/<name>/<file> — the layout the
@@ -763,7 +826,7 @@ fn remove_book(app: AppHandle, state: State<'_, AppState>, root: String) -> Vec<
 // safe_join against the book folder and no file escapes it; a base64 file (an
 // image) is decoded before writing
 #[tauri::command]
-fn save_book(app: AppHandle, name: String, files: Vec<BookFile>) -> Result<SaveResult, String> {
+async fn save_book(app: AppHandle, name: String, files: Vec<BookFile>) -> Result<SaveResult, String> {
     let books_dir = saved_dir(&app, BOOKS_DIR_KEY).unwrap_or_default();
     if books_dir.as_os_str().is_empty() {
         return Err("папка книг не указана".to_string());
@@ -772,34 +835,38 @@ fn save_book(app: AppHandle, name: String, files: Vec<BookFile>) -> Result<SaveR
     if name.is_empty() {
         return Err("имя книги не подходит для папки".to_string());
     }
-    let base = books_dir.join(&name);
-    let mut written = 0;
-    for file in &files {
-        let Some(target) = safe_join(&base, &file.path) else {
-            return Err(format!("файл вне книги: {}", file.path));
-        };
-        if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-        let bytes = match file.encoding.as_deref() {
-            Some("base64") => {
-                use base64::Engine;
-                base64::engine::general_purpose::STANDARD
-                    .decode(&file.content)
-                    .map_err(|e| format!("файл {path} не декодирован: {e}", path = file.path))?
+    tauri::async_runtime::spawn_blocking(move || {
+        let base = books_dir.join(&name);
+        let mut written = 0;
+        for file in &files {
+            let Some(target) = safe_join(&base, &file.path) else {
+                return Err(format!("файл вне книги: {}", file.path));
+            };
+            if let Some(parent) = target.parent() {
+                std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
             }
-            _ => file.content.as_bytes().to_vec(),
-        };
-        std::fs::write(&target, bytes).map_err(|e| e.to_string())?;
-        written += 1;
-    }
-    Ok(SaveResult {
-        ok: true,
-        root: Some(base.display().to_string()),
-        name: Some(name),
-        written: Some(written),
-        message: None,
+            let bytes = match file.encoding.as_deref() {
+                Some("base64") => {
+                    use base64::Engine;
+                    base64::engine::general_purpose::STANDARD
+                        .decode(&file.content)
+                        .map_err(|e| format!("файл {path} не декодирован: {e}", path = file.path))?
+                }
+                _ => file.content.as_bytes().to_vec(),
+            };
+            std::fs::write(&target, bytes).map_err(|e| e.to_string())?;
+            written += 1;
+        }
+        Ok(SaveResult {
+            ok: true,
+            root: Some(base.display().to_string()),
+            name: Some(name),
+            written: Some(written),
+            message: None,
+        })
     })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 fn menu_items(app: &AppHandle, ids: &[(&str, &str, Option<&str>)]) -> tauri::Result<Vec<MenuItem<Wry>>> {
@@ -830,7 +897,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &menu_items(app, &[("open-book", "Открыть книгу…", Some("CmdOrCtrl+Shift+G"))])?[0],
             &menu_items(app, &[("choose-books-dir", "Папка книг…", None)])?[0],
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::quit(app, Some("Выход"))?,
+            &menu_items(app, &[("quit", "Выход", Some("CmdOrCtrl+Q"))])?[0],
         ],
     )?;
     let edit = Submenu::with_items(
@@ -893,9 +960,20 @@ pub fn run() {
             app.manage(AppState {
                 root: RwLock::new(root),
                 startup: Mutex::new(md_arg()),
+                dirty: AtomicBool::new(false),
+                force_close: AtomicBool::new(false),
             });
             app.set_menu(build_menu(app.handle())?)?;
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let state = window.state::<AppState>();
+                if !state.force_close.load(Ordering::SeqCst) && state.dirty.load(Ordering::SeqCst) {
+                    api.prevent_close();
+                    let _ = window.emit("close-requested", ());
+                }
+            }
         })
         .on_menu_event(|app, event| {
             let id = event.id().as_ref().to_string();
@@ -903,12 +981,21 @@ pub fn run() {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.reload();
                 }
+            } else if id == "quit" {
+                let state = app.state::<AppState>();
+                if state.dirty.load(Ordering::SeqCst) {
+                    let _ = app.emit("close-requested", ());
+                } else {
+                    app.exit(0);
+                }
             } else {
                 let _ = app.emit("shortcut", id);
             }
         })
         .invoke_handler(tauri::generate_handler![
             get_config,
+            set_dirty,
+            confirm_close,
             read_file,
             read_book_file,
             read_book_binary,

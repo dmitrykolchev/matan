@@ -277,3 +277,22 @@ export function onAppShortcut(handler: (name: string) => void): void {
     listen<string>('shortcut', (event) => handler(event.payload)).catch(() => undefined);
   });
 }
+
+// mirror unsaved state to the Tauri shell so window close prompts before losing edits
+export function setDirtyState(dirty: boolean): void {
+  if (!isTauri()) return;
+  void invoke('set_dirty', { dirty }).catch(() => undefined);
+}
+
+export async function confirmWindowClose(): Promise<void> {
+  if (!isTauri()) return;
+  await invoke('confirm_close');
+}
+
+export function onCloseRequested(handler: () => void): void {
+  if (!isTauri()) return;
+  void import('@tauri-apps/api/event').then(({ listen }) => {
+    listen('close-requested', () => handler()).catch(() => undefined);
+  });
+}
+

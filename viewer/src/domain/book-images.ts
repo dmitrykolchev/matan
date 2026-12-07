@@ -33,18 +33,41 @@ function mimeOf(src: string): string {
   return MIME[ext] ?? 'application/octet-stream';
 }
 
-// root + file path -> data URL, cached (the same picture is read once)
+// root + file path -> data URL, bounded LRU cache (max 80 images to avoid unbounded RAM growth)
+const MAX_CACHE_ENTRIES = 80;
 const cache = new Map<string, string>();
+
+export function clearBookImageCache(root?: string): void {
+  if (!root) {
+    cache.clear();
+    return;
+  }
+  const prefix = `${root}#`;
+  for (const key of cache.keys()) {
+    if (key.startsWith(prefix)) cache.delete(key);
+  }
+}
 
 async function dataUrl(root: string, path: string): Promise<string> {
   const key = `${root}#${path}`;
   const cached = cache.get(key);
-  if (cached) return cached;
+  if (cached !== undefined) {
+    // refresh LRU recency
+    cache.delete(key);
+    cache.set(key, cached);
+    return cached;
+  }
   // the book folder is passed per read, so the open book and any book of the
   // library go through the same call
   const res = await readBookBinary(root, path);
   const url = res.ok && res.content ? `data:${mimeOf(path)};base64,${res.content}` : '';
-  cache.set(key, url);
+  if (url) {
+    if (cache.size >= MAX_CACHE_ENTRIES) {
+      const oldest = cache.keys().next().value;
+      if (oldest !== undefined) cache.delete(oldest);
+    }
+    cache.set(key, url);
+  }
   return url;
 }
 
@@ -67,11 +90,10 @@ export async function resolveImages(content: string, root: string): Promise<stri
     if (isBookImage(src)) srcs.add(src);
   }
   if (srcs.size === 0) return content;
+  const srcList = Array.from(srcs);
+  const resolvedList = await Promise.all(srcList.map((src) => dataUrl(root, src)));
   const urls = new Map<string, string>();
-  for (const src of srcs) {
-    // images live next to the markdown, in the book folder
-    urls.set(src, await dataUrl(root, src));
-  }
+  srcList.forEach((src, idx) => urls.set(src, resolvedList[idx]));
   return content.replace(IMAGE_REF, (whole, src: string) => {
     const url = urls.get(src);
     return url ? whole.replace(`(${src})`, `(${url})`) : whole;

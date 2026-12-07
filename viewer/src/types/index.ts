@@ -11,6 +11,10 @@ export type AccentColor = 'indigo' | 'emerald' | 'cyan' | 'violet' | 'amber';
 
 export type BackgroundPreset = 'default' | 'midnight' | 'obsidian' | 'nordic' | 'forest' | 'custom';
 
+export type ReaderWidth = 'narrow' | 'standard' | 'wide';
+
+export type ReaderFont = 'sans' | 'serif' | 'mono';
+
 export interface ThemeBaseColors {
   bgCanvas: string;
   bgSurface: string;
@@ -27,4 +31,6 @@ export interface UserCustomization {
   customBgColor: string;
   themeOverrides?: Partial<Record<ThemeMode, Partial<ThemeBaseColors>>>;
   language: SupportedLang;
+  readerWidth?: ReaderWidth;
+  readerFont?: ReaderFont;
 }

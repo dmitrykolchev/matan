@@ -347,6 +347,7 @@ export class AppCodeEditor extends LitElement {
   private layerObserver: ResizeObserver | null = null;
   private contextViewObserver: MutationObserver | null = null;
   private internalValueSet = false;
+  private suppressScrollEvent = false;
   // per-instance Monaco theme name (theme definitions are global in Monaco)
   private themeName = '';
 
@@ -462,6 +463,20 @@ export class AppCodeEditor extends LitElement {
       );
     });
 
+    editor.onDidScrollChange((e) => {
+      if (!e.scrollTopChanged || this.suppressScrollEvent) return;
+      const layoutHeight = editor.getLayoutInfo().height;
+      const maxScroll = Math.max(0, e.scrollHeight - layoutHeight);
+      const fraction = maxScroll > 0 ? Math.min(1, Math.max(0, e.scrollTop / maxScroll)) : 0;
+      this.dispatchEvent(
+        new CustomEvent<{ fraction: number }>('editor-scroll', {
+          detail: { fraction },
+          bubbles: true,
+          composed: true,
+        })
+      );
+    });
+
     this.ready = true;
   }
 
@@ -516,6 +531,17 @@ export class AppCodeEditor extends LitElement {
     if (action) {
       void action.run();
     }
+  }
+
+  public setScrollFraction(fraction: number): void {
+    if (!this.editor) return;
+    const clamped = Math.min(1, Math.max(0, fraction));
+    const maxScroll = Math.max(0, this.editor.getScrollHeight() - this.editor.getLayoutInfo().height);
+    this.suppressScrollEvent = true;
+    this.editor.setScrollTop(clamped * maxScroll);
+    requestAnimationFrame(() => {
+      this.suppressScrollEvent = false;
+    });
   }
 
   disconnectedCallback() {

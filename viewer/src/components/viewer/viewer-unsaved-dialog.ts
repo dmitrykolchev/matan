@@ -1,5 +1,5 @@
 import { LitElement, html } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import { store } from '../../state/store';
 import { getTranslation } from '../../i18n';
 import styles from './viewer-unsaved-dialog.css';
@@ -11,6 +11,7 @@ import styles from './viewer-unsaved-dialog.css';
  */
 @customElement('viewer-unsaved-dialog')
 export class ViewerUnsavedDialog extends LitElement {
+  @property({ type: Boolean }) quit = false;
   @state() private currentLang = store.customization.language;
 
   private unsubscribe?: () => void;
@@ -34,6 +35,6 @@ export class ViewerUnsavedDialog extends LitElement {
     const t = getTranslation(this.currentLang);
     // the action buttons live in app-modal's footer slot (see app-viewer), the
     // component ships the dialog text with its own styles
-    return html`<p class="text">${t.viewer.unsavedText}</p>`;
+    return html`<p class="text">${this.quit ? t.viewer.unsavedQuitText : t.viewer.unsavedText}</p>`;
   }
 }

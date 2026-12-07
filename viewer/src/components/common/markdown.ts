@@ -344,7 +344,7 @@ export function parseMarkdownBlocks(raw: string): MarkdownBlock[] {
   return parseBlocks((raw || '').split('\n'), 0);
 }
 
-function isSafeHref(url: string): boolean {
+function isSafeExternalHref(url: string): boolean {
   const trimmed = url.trim();
   return (
     trimmed.startsWith('https://') ||
@@ -354,10 +354,26 @@ function isSafeHref(url: string): boolean {
   );
 }
 
-/** Image sources accept the safe hrefs plus embedded data:image URIs (files picked in the editor are embedded as base64, no backend exists). */
+/** Safe book-relative markdown paths (`chapter_02.md`, `appendix_B.md#sec`) and `#anchor` links. */
+export function isInternalDocHref(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed || /\s/.test(trimmed)) return false;
+  if (isSafeExternalHref(trimmed)) return false;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) return false;
+  if (trimmed.startsWith('/')) return false;
+  const pathPart = trimmed.split('#')[0];
+  if (pathPart && pathPart.split(/[\\/]/).some((seg) => seg === '..')) return false;
+  return trimmed.startsWith('#') || /^[A-Za-z0-9_./-]+(#[^\s]*)?$/.test(trimmed);
+}
+
+function isSafeHref(url: string): boolean {
+  return isSafeExternalHref(url) || isInternalDocHref(url);
+}
+
+/** Image sources accept external/app hrefs plus embedded data:image URIs. */
 export function isSafeImageSrc(url: string): boolean {
   const trimmed = url.trim();
-  return isSafeHref(trimmed) || trimmed.startsWith('data:image/');
+  return isSafeExternalHref(trimmed) || trimmed.startsWith('data:image/');
 }
 
 /** Nesting limit for inline markup parsed inside bold / italic / strike spans. */
@@ -392,7 +408,16 @@ export function renderInlineMarkdown(text: string, depth = 0): (string | Templat
     }
     const linkMatch = /^\[([^\]\n]+)\]\(([^)\s\n]+)\)$/.exec(part);
     if (linkMatch) {
-      const [, label, href] = linkMatch;
+      const [, label, rawHref] = linkMatch;
+      const href = rawHref.trim();
+      if (isInternalDocHref(href)) {
+        return html`<a
+          class="prose-link is-internal"
+          href="${href}"
+          data-internal-href="${href}"
+          >${nested(label)}</a
+        >`;
+      }
       if (isSafeHref(href)) {
         const isExternal = href.startsWith('http://') || href.startsWith('https://');
         return html`<a
@@ -400,7 +425,7 @@ export function renderInlineMarkdown(text: string, depth = 0): (string | Templat
           href="${href}"
           target="${isExternal ? '_blank' : '_self'}"
           rel="${isExternal ? 'noopener noreferrer' : ''}"
-          >${label}</a
+          >${nested(label)}</a
         >`;
       }
       return label;

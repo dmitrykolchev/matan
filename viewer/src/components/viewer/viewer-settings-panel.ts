@@ -349,6 +349,56 @@ export class ViewerSettingsPanel extends LitElement {
           </div>
         </app-section-card>
 
+        <!-- Reading Typography -->
+        <app-section-card variant="panel" caption="${t.settings.reading}">
+          <p class="section-desc">${t.settings.readingDesc}</p>
+          <div class="options-grid">
+            ${(
+              [
+                { key: 'narrow', label: t.settings.widthNarrow, desc: t.settings.widthNarrowDesc },
+                { key: 'standard', label: t.settings.widthStandard, desc: t.settings.widthStandardDesc },
+                { key: 'wide', label: t.settings.widthWide, desc: t.settings.widthWideDesc },
+              ] as const
+            ).map(
+              (opt) => html`
+                <div
+                  class="option-card ${(c.readerWidth || 'standard') === opt.key ? 'is-active' : ''}"
+                  @click="${() => store.setReaderWidth(opt.key)}"
+                >
+                  <div class="option-card-header">
+                    <span>${opt.label}</span>
+                    ${(c.readerWidth || 'standard') === opt.key ? '✓' : ''}
+                  </div>
+                  <p class="option-card-desc">${opt.desc}</p>
+                </div>
+              `
+            )}
+          </div>
+          <p class="section-desc" style="margin-top: 0.9rem;">${t.settings.readingFont}</p>
+          <div class="options-grid">
+            ${(
+              [
+                { key: 'sans', label: t.settings.fontSans, desc: t.settings.fontSansDesc },
+                { key: 'serif', label: t.settings.fontSerif, desc: t.settings.fontSerifDesc },
+                { key: 'mono', label: t.settings.fontMono, desc: t.settings.fontMonoDesc },
+              ] as const
+            ).map(
+              (opt) => html`
+                <div
+                  class="option-card ${(c.readerFont || 'sans') === opt.key ? 'is-active' : ''}"
+                  @click="${() => store.setReaderFont(opt.key)}"
+                >
+                  <div class="option-card-header">
+                    <span>${opt.label}</span>
+                    ${(c.readerFont || 'sans') === opt.key ? '✓' : ''}
+                  </div>
+                  <p class="option-card-desc">${opt.desc}</p>
+                </div>
+              `
+            )}
+          </div>
+        </app-section-card>
+
         <!-- Book library: the books folder setting and the library list. The import
              of a book lives on the start screen. The canonical controls carry their
              geometry; the rows are layout only -->

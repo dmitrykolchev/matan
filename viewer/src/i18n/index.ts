@@ -11,13 +11,19 @@ export interface TranslationType {
   markdown: {
     copyCode: string;
     copiedCode: string;
+    copyMath: string;
   };
   viewer: {
     appName: string;
     tocTitle: string;
     contentsDoc: string;
     viewMode: string;
+    splitMode: string;
     editMode: string;
+    toggleSidebar: string;
+    toggleOutline: string;
+    zenMode: string;
+    exitZenMode: string;
     save: string;
     saved: string;
     unsaved: string;
@@ -31,8 +37,11 @@ export interface TranslationType {
     settings: string;
     unsavedTitle: string;
     unsavedText: string;
+    unsavedQuitText: string;
     saveAndOpen: string;
+    saveAndQuit: string;
     discard: string;
+    discardAndQuit: string;
     cancel: string;
     openContents: string;
     chapterFile: string;
@@ -57,6 +66,13 @@ export interface TranslationType {
     removeFile: string;
     filePath: string;
     pathPlaceholder: string;
+    prevChapter: string;
+    nextChapter: string;
+    backToTop: string;
+    tocFilterPlaceholder: string;
+    tocNoMatches: string;
+    printDoc: string;
+    closeImage: string;
     // markdown editor toolbar (canonical BusinessUI blog editor set) and its tooltips
     editorToolbar: {
       h2: string;
@@ -139,6 +155,22 @@ export interface TranslationType {
     language: string;
     langRu: string;
     langEn: string;
+    reading: string;
+    readingDesc: string;
+    readingWidth: string;
+    widthNarrow: string;
+    widthNarrowDesc: string;
+    widthStandard: string;
+    widthStandardDesc: string;
+    widthWide: string;
+    widthWideDesc: string;
+    readingFont: string;
+    fontSans: string;
+    fontSansDesc: string;
+    fontSerif: string;
+    fontSerifDesc: string;
+    fontMono: string;
+    fontMonoDesc: string;
     customBgLabel: string;
     resetDefaults: string;
   };

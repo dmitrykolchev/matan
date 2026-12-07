@@ -3,7 +3,7 @@ import { customElement, state } from 'lit/decorators.js';
 import { store } from '../../state/store';
 import { getTranslation } from '../../i18n';
 import type { TranslationType } from '../../i18n';
-import { bookTitle, parseContents, plainHeadingText, Toc, TocChapter } from '../../domain/toc';
+import { bookTitle, headingSlug, parseContents, plainHeadingText, Toc, TocChapter } from '../../domain/toc';
 import { tocFromYaml } from '../../domain/toc-yaml';
 import { parseMarkdownBlocks, MarkdownBlock } from '../common/markdown';
 import {
@@ -11,11 +11,13 @@ import {
   chooseBookRoot,
   chooseBooksDir,
   chooseMdFile,
+  confirmWindowClose,
   fetchBooks,
   fetchConfig,
   fetchOpenFiles,
   isTauri,
   onAppShortcut,
+  onCloseRequested,
   onOpenMdFile,
   readAny,
   readBookFile,
@@ -24,16 +26,22 @@ import {
   removeBook,
   setBookRoot,
   setBooksDir,
+  setDirtyState,
   startupFile,
   writeAny,
   writeFile,
 } from '../../domain/api';
 import type { BookEntry, OpenFile } from '../../domain/api';
-import { coverUrl, resolveImages } from '../../domain/book-images';
+import { clearBookImageCache, coverUrl, resolveImages } from '../../domain/book-images';
 import { emptyMeta, parseBookMeta } from '../../domain/book-meta';
 import type { BookMeta } from '../../domain/book-meta';
 import type { BookImportDetail, BookOpenDetail } from './viewer-open-book-dialog';
 import {
+  iconArrowLeft,
+  iconArrowRight,
+  iconArrowUp,
+  iconChevronDown,
+  iconChevronRight,
   iconCode,
   iconColumns,
   iconEdit,
@@ -43,7 +51,12 @@ import {
   iconLink,
   iconList,
   iconLogOut,
+  iconMaximize,
+  iconMinimize,
+  iconPanelLeft,
+  iconPanelRight,
   iconPlus,
+  iconPrinter,
   iconSave,
   iconSearch,
   iconSettings,
@@ -81,6 +94,9 @@ const ZOOM_STEP = 5;
 
 const ZOOM_KEY = 'matanviewer_zoom';
 const LASTFILE_KEY = 'matanviewer_lastfile';
+const LAYOUT_KEY = 'matanviewer_layout_v1';
+const SCROLL_KEY_PREFIX = 'matanviewer_scroll:';
+const COLLAPSED_PARTS_PREFIX = 'matanviewer_parts:';
 // editor view options (line numbers / word wrap) toggle from the editor toolbar
 // settings menu; they persist like the reader zoom
 const MDOPTS_KEY = 'matanviewer_mdopts';
@@ -99,6 +115,10 @@ interface OutlineItem {
   level: number;
   label: string;
 }
+
+type NavTarget =
+  | { kind: 'contents'; label: string }
+  | { kind: 'chapter'; chapter: TocChapter };
 
 // one start-screen tile: a book of the library with what the tile shows — the
 // cover read through the file API (a data: URL), the title and the authors of the
@@ -129,9 +149,14 @@ export class AppViewer extends LitElement {
   @state() private editorValue = '';
   @state() private dirty = false;
   @state() private missing = false;
-  // view and edit are the two topbar icon buttons; the split (side-by-side)
-  // mode is not offered in this viewer
-  @state() private mode: 'view' | 'edit' = 'view';
+  @state() private mode: 'view' | 'split' | 'edit' = 'view';
+  @state() private sidebarOpen = true;
+  @state() private outlineOpen = true;
+  @state() private zenMode = false;
+  @state() private sidebarWidth = 300;
+  @state() private outlineWidth = 250;
+  @state() private splitRatio = 0.5;
+  @state() private resizingKind: 'sidebar' | 'outline' | 'split' | null = null;
   @state() private readerScale = 100;
   @state() private settingsOpen = false;
   @state() private confirmOpen = false;
@@ -163,19 +188,26 @@ export class AppViewer extends LitElement {
   // the path dialog of the browser dev mode: there is no system file picker
   @state() private pathOpen = false;
   @state() private pathValue = '';
+  @state() private showBackToTop = false;
+  @state() private tocFilter = '';
+  @state() private collapsedParts: string[] = [];
+  @state() private lightbox: { src: string; alt: string } | null = null;
   private statusTimer?: number;
 
   private currentLang = store.customization.language;
   private contentsFile = 'contents.md';
   private tocFile = 'toc.yaml';
   // the pending switch behind the unsaved-changes dialog: a chapter, contents
-  // (chapter: null), a book from the library (bookRoot), a picked file (mdPath),
-  // or closing the book (close)
+  // (chapter: null), a book-relative file (bookFile), a book from the library (bookRoot),
+  // a picked file (mdPath), closing the book (close), or closing the window (quit)
   private openPending: {
     chapter: TocChapter | null;
+    bookFile?: string;
+    anchor?: string;
     bookRoot?: string;
     mdPath?: string;
     close?: boolean;
+    quit?: boolean;
     // taking the current book out of the list behind the unsaved-changes dialog
     removeRoot?: string;
   } | null = null;
@@ -184,27 +216,80 @@ export class AppViewer extends LitElement {
   // unsaved — Monaco fires change on the load of a missing file too
   private savedContent = '';
   private previewTimer: number | null = null;
+  private scrollSaveTimer: number | null = null;
+  private syncLock: 'editor' | 'preview' | null = null;
+  private syncUnlockFrame: number | null = null;
+  private resizeCleanup: (() => void) | null = null;
   private unsubscribe?: () => void;
   // the preview pane is the outline scroll-spy scroller
   private previewPane: HTMLElement | null = null;
 
   static styles = [baseStyles, styles];
 
+  private setDirty(dirty: boolean) {
+    if (this.dirty === dirty) return;
+    this.dirty = dirty;
+    setDirtyState(dirty);
+  }
+
   protected updated(changed: Map<string, unknown>) {
-    // the pane is re-created when the display mode changes (view ⇄ edit), and
+    this.style.setProperty('--sidebar-width', `${this.sidebarWidth}px`);
+    this.style.setProperty('--outline-width', `${this.outlineWidth}px`);
+    this.style.setProperty('--split-ratio', `${this.splitRatio}`);
+
+    // the pane is re-created when the display mode changes (view ⇄ split ⇄ edit), and
     // app-markdown replaces its heading elements when the content changes; the
     // scroll-spy observer is rebuilt in both cases, never on a scroll event
     const root = this.shadowRoot as ShadowRoot | null;
     const pane = (root?.querySelector('.preview-pane') as HTMLElement | null) ?? null;
     const paneChanged = pane !== this.previewPane;
+    if (paneChanged && this.previewPane) {
+      this.previewPane.removeEventListener('scroll', this.handlePreviewScroll);
+    }
     this.previewPane = pane;
-    if (paneChanged || changed.has('previewContent')) void this.watchHeadings();
+    if (paneChanged && pane) {
+      pane.addEventListener('scroll', this.handlePreviewScroll, { passive: true });
+    }
+    if (paneChanged || changed.has('previewContent')) {
+      void this.watchHeadings();
+      this.updateReadingProgress();
+    }
+    if (changed.has('activeHeadingIndex') || paneChanged) {
+      const activeOutline = root?.querySelector('.outline-item.is-active') as HTMLElement | null;
+      activeOutline?.scrollIntoView({ block: 'nearest' });
+    }
   }
 
   connectedCallback() {
     super.connectedCallback();
     const storedZoom = Number(localStorage.getItem(ZOOM_KEY));
     if (ZOOM_SCALES.includes(storedZoom)) this.readerScale = storedZoom;
+    try {
+      const layout = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}') as {
+        sidebarOpen?: boolean;
+        outlineOpen?: boolean;
+        sidebarWidth?: number;
+        outlineWidth?: number;
+        splitRatio?: number;
+        mode?: string;
+      };
+      if (typeof layout.sidebarOpen === 'boolean') this.sidebarOpen = layout.sidebarOpen;
+      if (typeof layout.outlineOpen === 'boolean') this.outlineOpen = layout.outlineOpen;
+      if (typeof layout.sidebarWidth === 'number' && Number.isFinite(layout.sidebarWidth)) {
+        this.sidebarWidth = Math.min(520, Math.max(220, layout.sidebarWidth));
+      }
+      if (typeof layout.outlineWidth === 'number' && Number.isFinite(layout.outlineWidth)) {
+        this.outlineWidth = Math.min(380, Math.max(180, layout.outlineWidth));
+      }
+      if (typeof layout.splitRatio === 'number' && Number.isFinite(layout.splitRatio)) {
+        this.splitRatio = Math.min(0.75, Math.max(0.25, layout.splitRatio));
+      }
+      if (layout.mode === 'view' || layout.mode === 'split' || layout.mode === 'edit') {
+        this.mode = layout.mode;
+      }
+    } catch {
+      // ignore corrupt layout config
+    }
     // the persisted editor options win over the defaults, same as the zoom
     try {
       const stored = JSON.parse(localStorage.getItem(MDOPTS_KEY) ?? '{}') as {
@@ -225,10 +310,21 @@ export class AppViewer extends LitElement {
       this.requestUpdate();
     });
     window.addEventListener('keydown', this.handleKey);
+    window.addEventListener('beforeunload', this.handleBeforeUnload);
     // in the Tauri shell, native menu items emit "shortcut" events
     onAppShortcut((name) => this.handleShortcut(name));
     // macOS sends a double-clicked markdown file to the running app as an event
     onOpenMdFile((path) => this.openMdFile(path));
+    // Tauri close guard prompts when there are unsaved edits
+    onCloseRequested(() => {
+      if (this.dirty) {
+        this.openPending = { chapter: null, quit: true };
+        this.confirmOpen = true;
+      } else {
+        this.saveScrollPos();
+        void confirmWindowClose();
+      }
+    });
     void this.init();
   }
 
@@ -236,8 +332,14 @@ export class AppViewer extends LitElement {
     super.disconnectedCallback();
     if (this.unsubscribe) this.unsubscribe();
     window.removeEventListener('keydown', this.handleKey);
+    window.removeEventListener('beforeunload', this.handleBeforeUnload);
+    this.previewPane?.removeEventListener('scroll', this.handlePreviewScroll);
     if (this.previewTimer !== null) window.clearTimeout(this.previewTimer);
+    if (this.scrollSaveTimer !== null) window.clearTimeout(this.scrollSaveTimer);
+    if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
     if (this.statusTimer !== undefined) window.clearTimeout(this.statusTimer);
+    this.resizeCleanup?.();
+    this.resizeCleanup = null;
     this.headingObserver?.disconnect();
     this.headingObserver = null;
   }
@@ -272,7 +374,312 @@ export class AppViewer extends LitElement {
     return (this.shadowRoot?.querySelector('app-code-editor') as AppCodeEditor | null) ?? null;
   }
 
+  private handleBeforeUnload = (e: BeforeUnloadEvent) => {
+    this.saveScrollPos();
+    if (this.dirty) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  };
+
+  private saveLayout() {
+    try {
+      localStorage.setItem(
+        LAYOUT_KEY,
+        JSON.stringify({
+          sidebarOpen: this.sidebarOpen,
+          outlineOpen: this.outlineOpen,
+          sidebarWidth: this.sidebarWidth,
+          outlineWidth: this.outlineWidth,
+          splitRatio: this.splitRatio,
+          mode: this.mode,
+        })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private setMode(mode: 'view' | 'split' | 'edit') {
+    if (this.mode === mode) return;
+    if (this.mode !== 'edit') this.saveScrollPos();
+    this.mode = mode;
+    this.saveLayout();
+  }
+
+  private toggleSidebar() {
+    if (this.zenMode) this.zenMode = false;
+    this.sidebarOpen = !this.sidebarOpen;
+    this.saveLayout();
+  }
+
+  private toggleOutline() {
+    if (this.zenMode) this.zenMode = false;
+    this.outlineOpen = !this.outlineOpen;
+    this.saveLayout();
+  }
+
+  private toggleZenMode() {
+    this.zenMode = !this.zenMode;
+  }
+
+  private startResize(kind: 'sidebar' | 'outline' | 'split', e: PointerEvent) {
+    e.preventDefault();
+    this.resizeCleanup?.();
+    const startX = e.clientX;
+    const startSidebar = this.sidebarWidth;
+    const startOutline = this.outlineWidth;
+    const startRatio = this.splitRatio;
+    const contentEl = this.shadowRoot?.querySelector('.content') as HTMLElement | null;
+    const contentWidth = contentEl ? Math.max(240, contentEl.getBoundingClientRect().width) : 800;
+
+    this.resizingKind = kind;
+
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      if (kind === 'sidebar') {
+        this.sidebarWidth = Math.round(Math.min(520, Math.max(220, startSidebar + dx)));
+      } else if (kind === 'outline') {
+        this.outlineWidth = Math.round(Math.min(380, Math.max(180, startOutline - dx)));
+      } else {
+        this.splitRatio = Math.min(0.75, Math.max(0.25, startRatio + dx / contentWidth));
+      }
+    };
+
+    const stop = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+      this.resizingKind = null;
+      this.resizeCleanup = null;
+      this.saveLayout();
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+    this.resizeCleanup = stop;
+  }
+
+  private updateReadingProgress() {
+    const pane = this.previewPane;
+    if (!pane) {
+      this.style.setProperty('--read-progress', '0');
+      if (this.showBackToTop) this.showBackToTop = false;
+      return;
+    }
+    const maxScroll = Math.max(0, pane.scrollHeight - pane.clientHeight);
+    const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, pane.scrollTop / maxScroll)) : 0;
+    this.style.setProperty('--read-progress', ratio.toFixed(4));
+    const shouldShow = pane.scrollTop > 300;
+    if (shouldShow !== this.showBackToTop) this.showBackToTop = shouldShow;
+  }
+
+  private handlePreviewScroll = () => {
+    this.updateReadingProgress();
+
+    if (this.scrollSaveTimer !== null) window.clearTimeout(this.scrollSaveTimer);
+    this.scrollSaveTimer = window.setTimeout(() => {
+      this.scrollSaveTimer = null;
+      this.saveScrollPos();
+    }, 250);
+
+    if (this.mode !== 'split' || this.syncLock === 'editor') return;
+    const pane = this.previewPane;
+    if (!pane) return;
+    const maxScroll = Math.max(1, pane.scrollHeight - pane.clientHeight);
+    const fraction = Math.min(1, Math.max(0, pane.scrollTop / maxScroll));
+    this.syncLock = 'preview';
+    this.editorEl()?.setScrollFraction(fraction);
+    if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
+    this.syncUnlockFrame = requestAnimationFrame(() => {
+      this.syncLock = null;
+      this.syncUnlockFrame = null;
+    });
+  };
+
+  private handleEditorScroll(fraction: number) {
+    if (this.mode !== 'split' || this.syncLock === 'preview') return;
+    const pane = this.previewPane;
+    if (!pane) return;
+    const maxScroll = Math.max(0, pane.scrollHeight - pane.clientHeight);
+    this.syncLock = 'editor';
+    pane.scrollTop = fraction * maxScroll;
+    if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
+    this.syncUnlockFrame = requestAnimationFrame(() => {
+      this.syncLock = null;
+      this.syncUnlockFrame = null;
+    });
+  }
+
+  private scrollKey(doc = this.doc): string | null {
+    if (!doc?.file) return null;
+    return doc.external ? `${SCROLL_KEY_PREFIX}ext:${doc.file}` : `${SCROLL_KEY_PREFIX}${this.rootPath}:${doc.file}`;
+  }
+
+  private saveScrollPos() {
+    const key = this.scrollKey();
+    const pane = this.previewPane;
+    if (!key || !pane || this.mode === 'edit') return;
+    const top = Math.round(pane.scrollTop);
+    try {
+      if (top > 0) localStorage.setItem(key, String(top));
+      else localStorage.removeItem(key);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private readSavedScrollPos(doc = this.doc): number {
+    const key = this.scrollKey(doc);
+    if (!key) return 0;
+    const val = Number(localStorage.getItem(key) || '0');
+    return Number.isFinite(val) && val > 0 ? val : 0;
+  }
+
+  private applySavedScroll(top: number, frames = 4) {
+    const pane = this.previewPane;
+    if (!pane) return;
+    pane.scrollTop = top;
+    if (frames > 1) requestAnimationFrame(() => this.applySavedScroll(top, frames - 1));
+  }
+
+  private async scrollAfterLoad(anchor?: string) {
+    const md = this.shadowRoot?.querySelector('app-markdown') as
+      | (HTMLElement & { updateComplete?: Promise<unknown> })
+      | null;
+    await (md?.updateComplete ?? Promise.resolve());
+    requestAnimationFrame(() => {
+      if (anchor) {
+        this.scrollToAnchor(anchor);
+        return;
+      }
+      const saved = this.readSavedScrollPos();
+      if (saved > 0) {
+        this.applySavedScroll(saved, 4);
+      } else {
+        this.previewPane?.scrollTo({ top: 0 });
+      }
+      this.updateReadingProgress();
+      this.settleSpy();
+    });
+  }
+
+  private scrollToAnchor(rawAnchor: string) {
+    let decoded = rawAnchor;
+    try {
+      decoded = decodeURIComponent(rawAnchor);
+    } catch {
+      decoded = rawAnchor;
+    }
+    const targetSlug = headingSlug(decoded) || decoded.toLowerCase().trim();
+    const heads = this.articleHeadings();
+    if (!heads || !targetSlug) return;
+    const list = Array.from(heads);
+    let idx = list.findIndex((h) => (h.getAttribute('data-slug') || '') === targetSlug);
+    if (idx < 0) {
+      idx = list.findIndex((h) => headingSlug(h.textContent || '') === targetSlug);
+    }
+    if (idx < 0) {
+      idx = list.findIndex((h) => {
+        const s = h.getAttribute('data-slug') || '';
+        return s.startsWith(targetSlug) || targetSlug.startsWith(s);
+      });
+    }
+    if (idx >= 0) {
+      this.activeHeadingIndex = idx;
+      this.alignToTop(list[idx]);
+      this.settleSpy();
+    }
+  }
+
+  private handleDocLink(href: string) {
+    const trimmed = href.trim();
+    if (!trimmed) return;
+    const hashIdx = trimmed.indexOf('#');
+    const rawFile = hashIdx >= 0 ? trimmed.slice(0, hashIdx) : trimmed;
+    const anchor = hashIdx >= 0 ? trimmed.slice(hashIdx + 1) : undefined;
+    const filePart = rawFile.replace(/^\.\//, '');
+
+    if (!filePart) {
+      if (anchor) this.scrollToAnchor(anchor);
+      return;
+    }
+
+    if (filePart === this.contentsFile) {
+      if (this.doc?.id === 'contents') {
+        if (anchor) this.scrollToAnchor(anchor);
+        else this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      this.openContents(anchor);
+      return;
+    }
+
+    const chapter = this.toc?.parts.flatMap((p) => p.chapters).find((c) => c.file === filePart);
+    if (chapter) {
+      if (this.activeChapterId === chapter.id) {
+        if (anchor) this.scrollToAnchor(anchor);
+        else this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      this.openDoc(chapter, anchor);
+      return;
+    }
+
+    this.openBookFile(filePart, anchor);
+  }
+
   private handleKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && this.lightbox) {
+      e.preventDefault();
+      this.lightbox = null;
+      return;
+    }
+    if (e.key === 'F11') {
+      e.preventDefault();
+      if (this.screen === 'book') this.toggleZenMode();
+      return;
+    }
+    if (
+      e.key === 'Escape' &&
+      this.zenMode &&
+      !this.settingsOpen &&
+      !this.bookOpen &&
+      !this.pathOpen &&
+      !this.confirmOpen
+    ) {
+      this.toggleZenMode();
+      return;
+    }
+    if (
+      this.screen === 'book' &&
+      e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.shiftKey &&
+      !this.settingsOpen &&
+      !this.bookOpen &&
+      !this.pathOpen &&
+      !this.confirmOpen &&
+      !this.lightbox
+    ) {
+      const target = (e.composedPath()[0] as HTMLElement | undefined) ?? null;
+      const inEditable =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable ||
+        Boolean(target?.closest?.('.monaco-editor'));
+      if (!inEditable && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        const { prev, next } = this.adjacentChapters();
+        const dest = e.key === 'ArrowLeft' ? prev : next;
+        if (dest) {
+          e.preventDefault();
+          this.navigateChapter(dest);
+          return;
+        }
+      }
+    }
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const k = e.key.toLowerCase();
     // Ctrl+Shift+O opens a markdown file, Ctrl+Shift+G opens the «Открыть книгу»
@@ -294,7 +701,17 @@ export class AppViewer extends LitElement {
       return;
     }
     if (e.shiftKey) return;
-    if (k === 's') {
+    if (k === 'b') {
+      if (this.screen === 'book') {
+        e.preventDefault();
+        this.toggleSidebar();
+      }
+    } else if (k === 'p') {
+      if (this.screen === 'book' && this.doc && this.mode !== 'edit') {
+        e.preventDefault();
+        this.printDocument();
+      }
+    } else if (k === 's') {
       e.preventDefault();
       void this.save();
     } else if (k === '=' || k === '+') {
@@ -384,10 +801,14 @@ export class AppViewer extends LitElement {
     this.doc = null;
     this.editorValue = '';
     this.previewContent = '';
-    this.dirty = false;
+    this.setDirty(false);
     this.missing = false;
     this.activeChapterId = null;
     this.activeHeadingIndex = 0;
+    this.tocFilter = '';
+    this.showBackToTop = false;
+    this.style.setProperty('--read-progress', '0');
+    this.loadCollapsedParts();
     this.bookMeta = emptyMeta();
     // the editor is cleared along with the document, so its change event must not
     // read the previous file as an unsaved edit against the old savedContent
@@ -501,13 +922,16 @@ export class AppViewer extends LitElement {
   }
 
   private async doOpenBook(root: string) {
+    this.saveScrollPos();
     const t = getTranslation(this.currentLang).viewer;
     const res = await setBookRoot(root);
     if (!res.ok) {
       this.showBookStatus(t.bookSwitchFailed.replace('{error}', res.message ?? ''), 'error');
       return;
     }
+    clearBookImageCache(this.rootPath);
     this.rootPath = res.root ?? root;
+    clearBookImageCache(this.rootPath);
     await this.loadBook();
     void this.refreshBooks();
     const name = (res.root ?? root).split(/[\\/]/).filter(Boolean).pop() ?? '';
@@ -523,6 +947,8 @@ export class AppViewer extends LitElement {
       this.confirmOpen = true;
       return;
     }
+    this.saveScrollPos();
+    this.zenMode = false;
     this.screen = 'start';
     void this.refreshBooks();
   }
@@ -537,6 +963,7 @@ export class AppViewer extends LitElement {
         this.confirmOpen = true;
         return;
       }
+      this.saveScrollPos();
       this.screen = 'start';
     }
     void removeBook(tile.root).then(() => this.refreshBooks());
@@ -651,36 +1078,38 @@ export class AppViewer extends LitElement {
     });
   }
 
-  private openContents() {
+  private openContents(anchor?: string) {
     if (this.doc?.id === 'contents') {
       // contents is already open: opening it again scrolls the reader back to
-      // the top of the book, so the menu item and sidebar button always have a
-      // visible effect
-      this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+      // the top of the book (or the requested anchor)
+      if (anchor) this.scrollToAnchor(anchor);
+      else this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     if (this.dirty) {
       // contents.md is a book file too: confirm before leaving an unsaved document
-      this.openPending = { chapter: null };
+      this.openPending = { chapter: null, anchor };
       this.confirmOpen = true;
       return;
     }
+    this.saveScrollPos();
     this.doc = { id: 'contents', label: getTranslation(this.currentLang).viewer.contentsDoc, file: this.contentsFile };
     this.activeChapterId = 'contents';
     void (async () => {
       const res = await readFile(this.contentsFile);
-      this.fileContentAndPreview(res.content ?? '', !res.ok);
+      await this.fileContentAndPreview(res.content ?? '', !res.ok);
+      await this.scrollAfterLoad(anchor);
     })();
   }
 
-  private fileContentAndPreview(content: string, missing: boolean) {
+  private async fileContentAndPreview(content: string, missing: boolean) {
     this.savedContent = content;
     this.editorValue = content;
     this.missing = missing;
-    this.dirty = false;
+    this.setDirty(false);
     // the editor keeps the raw markdown, the preview gets the pictures: a
     // relative image path is read through the file API as a data: URL
-    void this.setPreview(content);
+    await this.setPreview(content);
   }
 
   // the preview content is the markdown with every book image resolved; the read
@@ -692,26 +1121,44 @@ export class AppViewer extends LitElement {
   }
 
   // a TOC chapter link: open the chapter file the link points to
-  private openDoc(chapter: TocChapter) {
+  private openDoc(chapter: TocChapter, anchor?: string) {
     if (this.dirty) {
-      this.openPending = { chapter };
+      this.openPending = { chapter, anchor };
       this.confirmOpen = true;
       return;
     }
-    void this.doOpen(chapter);
+    void this.doOpen(chapter, anchor);
   }
 
-  private async doOpen(chapter: TocChapter) {
+  private async doOpen(chapter: TocChapter, anchor?: string) {
+    this.saveScrollPos();
     const res = await readFile(chapter.file);
     this.doc = { id: chapter.id, label: chapter.label, file: chapter.file };
-    this.fileContentAndPreview(res.content ?? '', !res.ok);
+    await this.fileContentAndPreview(res.content ?? '', !res.ok);
     this.activeChapterId = chapter.id;
     localStorage.setItem(this.lastKey(), chapter.file);
     this.activeHeadingIndex = 0;
-    requestAnimationFrame(() => {
-      this.previewPane?.scrollTo({ top: 0 });
-      this.settleSpy();
-    });
+    await this.scrollAfterLoad(anchor);
+  }
+
+  // open any book-relative markdown file linked inside prose (e.g. appendix not listed in TOC)
+  private openBookFile(file: string, anchor?: string) {
+    if (this.dirty) {
+      this.openPending = { chapter: null, bookFile: file, anchor };
+      this.confirmOpen = true;
+      return;
+    }
+    void this.doOpenBookFile(file, anchor);
+  }
+
+  private async doOpenBookFile(file: string, anchor?: string) {
+    this.saveScrollPos();
+    const res = await readFile(file);
+    this.doc = { id: `file:${file}`, label: file, file };
+    await this.fileContentAndPreview(res.content ?? '', !res.ok);
+    this.activeChapterId = this.doc.id;
+    this.activeHeadingIndex = 0;
+    await this.scrollAfterLoad(anchor);
   }
 
   // «Открыть файл…»: in the Tauri shell the system dialog picks a markdown file
@@ -739,6 +1186,7 @@ export class AppViewer extends LitElement {
   }
 
   private async doOpenMd(path: string) {
+    this.saveScrollPos();
     const t = getTranslation(this.currentLang).viewer;
     const res = await readAny(path);
     if (!res.ok) {
@@ -752,17 +1200,14 @@ export class AppViewer extends LitElement {
       file: path,
       external: true,
     };
-    this.fileContentAndPreview(res.content ?? '', false);
+    await this.fileContentAndPreview(res.content ?? '', false);
     this.activeChapterId = this.doc.id;
     this.activeHeadingIndex = 0;
     // the app may start on a file from the OS with no book loaded: build the book
     // outline for the sidebar, the file stays the open document
     if (!this.toc && this.rootPath) void this.buildToc();
     this.openFiles = await changeOpenFile(path, 'add');
-    requestAnimationFrame(() => {
-      this.previewPane?.scrollTo({ top: 0 });
-      this.settleSpy();
-    });
+    await this.scrollAfterLoad();
   }
 
   // a row of the opened-files list: open the file again, drop it from the list
@@ -856,12 +1301,87 @@ export class AppViewer extends LitElement {
       ? await writeAny(this.doc.file, this.editorValue)
       : await writeFile(this.doc.file, this.editorValue);
     if (res.ok) {
-      this.fileContentAndPreview(this.editorValue, false);
+      await this.fileContentAndPreview(this.editorValue, false);
       this.requestUpdate();
     }
   }
 
-  private handleConfirm(action: 'save' | 'discard' | 'cancel') {
+  private collapsedPartsKey(): string {
+    return `${COLLAPSED_PARTS_PREFIX}${this.rootPath}`;
+  }
+
+  private loadCollapsedParts() {
+    if (!this.rootPath) {
+      this.collapsedParts = [];
+      return;
+    }
+    try {
+      const parsed = JSON.parse(localStorage.getItem(this.collapsedPartsKey()) ?? '[]') as unknown;
+      this.collapsedParts = Array.isArray(parsed)
+        ? parsed.filter((item): item is string => typeof item === 'string')
+        : [];
+    } catch {
+      this.collapsedParts = [];
+    }
+  }
+
+  private togglePart(label: string) {
+    const next = this.collapsedParts.includes(label)
+      ? this.collapsedParts.filter((item) => item !== label)
+      : [...this.collapsedParts, label];
+    this.collapsedParts = next;
+    try {
+      localStorage.setItem(this.collapsedPartsKey(), JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private adjacentChapters(): { prev: NavTarget | null; next: NavTarget | null } {
+    if (!this.toc || !this.doc || this.doc.external) return { prev: null, next: null };
+    const chapters = this.toc.parts.flatMap((p) => p.chapters);
+    if (chapters.length === 0) return { prev: null, next: null };
+    if (this.doc.id === 'contents') {
+      return { prev: null, next: { kind: 'chapter', chapter: chapters[0] } };
+    }
+    const idx = chapters.findIndex((c) => c.id === this.activeChapterId || c.file === this.doc?.file);
+    if (idx < 0) return { prev: null, next: null };
+    const prev: NavTarget =
+      idx === 0
+        ? { kind: 'contents', label: getTranslation(this.currentLang).viewer.tocTitle }
+        : { kind: 'chapter', chapter: chapters[idx - 1] };
+    const next: NavTarget | null =
+      idx + 1 < chapters.length ? { kind: 'chapter', chapter: chapters[idx + 1] } : null;
+    return { prev, next };
+  }
+
+  private navigateChapter(target: NavTarget) {
+    if (target.kind === 'contents') this.openContents();
+    else this.openDoc(target.chapter);
+  }
+
+  private handleChecklistToggle(line: number, checked: boolean) {
+    if (!this.doc || this.missing) return;
+    const eol = this.editorValue.includes('\r\n') ? '\r\n' : '\n';
+    const lines = this.editorValue.split(/\r?\n/);
+    const current = lines[line];
+    if (current === undefined) return;
+    const updated = current.replace(/^(\s*(?:[-*+]|\d+\.)\s+)\[[ xX]\]/, `$1[${checked ? 'x' : ' '}]`);
+    if (updated === current) return;
+    lines[line] = updated;
+    const next = lines.join(eol);
+    this.editorValue = next;
+    this.setDirty(next !== this.savedContent);
+    void this.setPreview(next);
+  }
+
+  private printDocument() {
+    if (this.screen === 'book' && this.doc && this.mode !== 'edit') {
+      window.print();
+    }
+  }
+
+  private async handleConfirm(action: 'save' | 'discard' | 'cancel') {
     this.confirmOpen = false;
     if (action === 'cancel') {
       this.openPending = null;
@@ -869,10 +1389,20 @@ export class AppViewer extends LitElement {
     }
     const pending = this.openPending;
     this.openPending = null;
-    if (action === 'save') void this.save();
+    if (action === 'save') {
+      await this.save();
+      if (this.dirty && pending?.quit) return;
+    }
     // «Отменить изменения» returns the file content from disk
     if (!pending) return;
+    if (pending.quit) {
+      this.saveScrollPos();
+      await confirmWindowClose();
+      return;
+    }
     if (pending.close) {
+      this.saveScrollPos();
+      this.zenMode = false;
       this.screen = 'start';
       // taking the book out of the list after the dialog: the shell drops the
       // entry, the files on disk stay, and the tiles are rebuilt from the list
@@ -882,14 +1412,18 @@ export class AppViewer extends LitElement {
         void this.refreshBooks();
       }
     } else if (pending.mdPath) void this.doOpenMd(pending.mdPath);
+    else if (pending.bookFile) void this.doOpenBookFile(pending.bookFile, pending.anchor);
     else if (pending.bookRoot) void this.doOpenBook(pending.bookRoot);
-    else if (pending.chapter) void this.doOpen(pending.chapter);
-    else void this.openContents();
+    else if (pending.chapter) void this.doOpen(pending.chapter, pending.anchor);
+    else void this.openContents(pending.anchor);
   }
 
   render() {
     const t = getTranslation(this.currentLang);
     const outline = this.mode === 'edit' ? [] : this.outlineItems(this.previewContent);
+    const showSidebar = this.sidebarOpen && !this.zenMode;
+    const showOutline = outline.length > 0 && this.outlineOpen && !this.zenMode;
+    const isQuitConfirm = Boolean(this.openPending?.quit);
     // the brand subtitle is the book being read, the library on the start screen
     const brandSub = this.screen === 'book' ? (this.toc ? this.toc.title : '') : t.library.title;
 
@@ -924,6 +1458,42 @@ export class AppViewer extends LitElement {
                no document, no mode, no zoom and no chapter to save -->
           ${this.screen === 'book'
             ? html`
+          <div class="panel-controls">
+            <app-button
+              class="mode-btn ${showSidebar ? 'is-active' : ''}"
+              size="sm"
+              variant="icon"
+              aria-label="${t.viewer.toggleSidebar}"
+              title="${t.viewer.toggleSidebar}"
+              @click="${() => this.toggleSidebar()}"
+            >
+              <span slot="start">${iconPanelLeft(15)}</span>
+            </app-button>
+            ${outline.length > 0
+              ? html`
+                  <app-button
+                    class="mode-btn ${showOutline ? 'is-active' : ''}"
+                    size="sm"
+                    variant="icon"
+                    aria-label="${t.viewer.toggleOutline}"
+                    title="${t.viewer.toggleOutline}"
+                    @click="${() => this.toggleOutline()}"
+                  >
+                    <span slot="start">${iconPanelRight(15)}</span>
+                  </app-button>
+                `
+              : ''}
+            <app-button
+              class="mode-btn ${this.zenMode ? 'is-active' : ''}"
+              size="sm"
+              variant="icon"
+              aria-label="${this.zenMode ? t.viewer.exitZenMode : t.viewer.zenMode}"
+              title="${this.zenMode ? t.viewer.exitZenMode : t.viewer.zenMode}"
+              @click="${() => this.toggleZenMode()}"
+            >
+              <span slot="start">${this.zenMode ? iconMinimize(15) : iconMaximize(15)}</span>
+            </app-button>
+          </div>
           <div class="mode-switch">
             <!-- icon-only mode buttons in the canonical icon-button style, the same
                  geometry as the settings control; the active mode is marked through
@@ -934,9 +1504,19 @@ export class AppViewer extends LitElement {
               variant="icon"
               aria-label="${t.viewer.viewMode}"
               title="${t.viewer.viewMode}"
-              @click="${() => (this.mode = 'view')}"
+              @click="${() => this.setMode('view')}"
             >
               <span slot="start">${iconEye(15)}</span>
+            </app-button>
+            <app-button
+              class="mode-btn ${this.mode === 'split' ? 'is-active' : ''}"
+              size="sm"
+              variant="icon"
+              aria-label="${t.viewer.splitMode}"
+              title="${t.viewer.splitMode}"
+              @click="${() => this.setMode('split')}"
+            >
+              <span slot="start">${iconColumns(15)}</span>
             </app-button>
             <app-button
               class="mode-btn ${this.mode === 'edit' ? 'is-active' : ''}"
@@ -944,7 +1524,7 @@ export class AppViewer extends LitElement {
               variant="icon"
               aria-label="${t.viewer.editMode}"
               title="${t.viewer.editMode}"
-              @click="${() => (this.mode = 'edit')}"
+              @click="${() => this.setMode('edit')}"
             >
               <span slot="start">${iconEdit(15)}</span>
             </app-button>
@@ -1001,6 +1581,16 @@ export class AppViewer extends LitElement {
               <span slot="start">${iconZoomIn(15)}</span>
             </app-toolbar-button>
           </app-toolbar>
+          <app-button
+            size="sm"
+            variant="icon"
+            aria-label="${t.viewer.printDoc}"
+            title="${t.viewer.printDoc}"
+            ?disabled="${!this.doc || this.mode === 'edit'}"
+            @click="${() => this.printDocument()}"
+          >
+            <span slot="start">${iconPrinter(15)}</span>
+          </app-button>
           `
             : ''}
           <!-- opening a book is the entry the start screen uses (its action tile) and
@@ -1043,10 +1633,12 @@ export class AppViewer extends LitElement {
         </div>
       </header>
 
-      <div class="body">
+      <div class="body ${this.resizingKind ? 'is-resizing' : ''}">
         <!-- the book screen is sidebar + reader; the start screen replaces the
              whole body with the library tiles -->
         ${this.screen === 'book'
+          ? html`
+        ${showSidebar
           ? html`
         <aside class="sidebar">
           <!-- book switcher: canonical app-select of the library books, the value
@@ -1112,6 +1704,35 @@ export class AppViewer extends LitElement {
                 `
               )
             : html`<div class="files-empty">${t.viewer.noOpenFiles}</div>`}
+          ${this.toc
+            ? html`
+                <div class="toc-search">
+                  <span class="toc-search-icon">${iconSearch(14)}</span>
+                  <input
+                    type="search"
+                    class="toc-search-input"
+                    .value="${this.tocFilter}"
+                    placeholder="${t.viewer.tocFilterPlaceholder}"
+                    aria-label="${t.viewer.tocFilterPlaceholder}"
+                    @input="${(e: InputEvent) => {
+                      this.tocFilter = (e.target as HTMLInputElement).value;
+                    }}"
+                  />
+                  ${this.tocFilter
+                    ? html`
+                        <button
+                          type="button"
+                          class="toc-search-clear"
+                          aria-label="${t.common.close}"
+                          @click="${() => (this.tocFilter = '')}"
+                        >
+                          ${iconX(13)}
+                        </button>
+                      `
+                    : ''}
+                </div>
+              `
+            : ''}
           <!-- real links: every TOC row points at the book file it opens, so the
                sidebar is inspectable and the row carries its target. Clicks are
                intercepted (preventDefault) because the webview serves the app,
@@ -1128,14 +1749,7 @@ export class AppViewer extends LitElement {
             ${t.viewer.tocTitle}
           </a>
           ${this.toc
-            ? html`
-                ${this.toc.parts.map(
-                  (part) => html`
-                    <div class="toc-part">${part.label}</div>
-                    ${part.chapters.map((ch) => this.renderChapter(ch))}
-                  `
-                )}
-              `
+            ? this.renderTocParts(t)
             : this.rootFound
               ? html`<div class="sidebar-loading">…</div>`
               : html`
@@ -1159,13 +1773,38 @@ export class AppViewer extends LitElement {
                   </div>
                 `}
         </aside>
+        <div
+          class="resizer is-sidebar ${this.resizingKind === 'sidebar' ? 'is-dragging' : ''}"
+          role="separator"
+          aria-orientation="vertical"
+          @pointerdown="${(e: PointerEvent) => this.startResize('sidebar', e)}"
+        ></div>
+        `
+          : ''}
 
-        <main class="content">
+        <main class="content ${this.mode === 'split' ? 'is-split' : ''} ${this.zenMode ? 'is-zen' : ''}">
           ${this.mode === 'view'
-            ? html`<div class="preview-pane"><app-markdown .content="${this.previewContent}" .scale="${this.readerScale / 100}"></app-markdown></div>`
-            : html`<div class="editor-pane">${this.renderEditor()}</div>`}
-          ${outline.length > 0
+            ? this.renderPreviewShell(t)
+            : this.mode === 'split'
+              ? html`
+                  <div class="editor-pane">${this.renderEditor()}</div>
+                  <div
+                    class="resizer is-split ${this.resizingKind === 'split' ? 'is-dragging' : ''}"
+                    role="separator"
+                    aria-orientation="vertical"
+                    @pointerdown="${(e: PointerEvent) => this.startResize('split', e)}"
+                  ></div>
+                  ${this.renderPreviewShell(t)}
+                `
+              : html`<div class="editor-pane">${this.renderEditor()}</div>`}
+          ${showOutline
             ? html`
+                <div
+                  class="resizer is-outline ${this.resizingKind === 'outline' ? 'is-dragging' : ''}"
+                  role="separator"
+                  aria-orientation="vertical"
+                  @pointerdown="${(e: PointerEvent) => this.startResize('outline', e)}"
+                ></div>
                 <aside class="reader-outline" aria-label="${t.viewer.outlineTitle}">
                   <div class="outline-title">${iconList(14)}<span>${t.viewer.outlineTitle}</span></div>
                   <nav class="outline-list">
@@ -1341,17 +1980,151 @@ export class AppViewer extends LitElement {
         size="sm"
         hideclose
       >
-        <viewer-unsaved-dialog></viewer-unsaved-dialog>
-        <app-button slot="footer" size="sm" variant="secondary" @click="${() => this.handleConfirm('cancel')}">
+        <viewer-unsaved-dialog .quit="${isQuitConfirm}"></viewer-unsaved-dialog>
+        <app-button slot="footer" size="sm" variant="secondary" @click="${() => void this.handleConfirm('cancel')}">
           ${t.viewer.cancel}
         </app-button>
-        <app-button slot="footer" size="sm" variant="danger" @click="${() => this.handleConfirm('discard')}">
-          ${t.viewer.discard}
+        <app-button slot="footer" size="sm" variant="danger" @click="${() => void this.handleConfirm('discard')}">
+          ${isQuitConfirm ? t.viewer.discardAndQuit : t.viewer.discard}
         </app-button>
-        <app-button slot="footer" size="sm" variant="primary" @click="${() => this.handleConfirm('save')}">
-          ${t.viewer.saveAndOpen}
+        <app-button slot="footer" size="sm" variant="primary" @click="${() => void this.handleConfirm('save')}">
+          ${isQuitConfirm ? t.viewer.saveAndQuit : t.viewer.saveAndOpen}
         </app-button>
       </app-modal>
+
+      ${this.lightbox
+        ? html`
+            <div
+              class="lightbox-backdrop"
+              role="dialog"
+              aria-modal="true"
+              aria-label="${this.lightbox.alt || t.viewer.closeImage}"
+              @click="${(e: MouseEvent) => {
+                if (e.target === e.currentTarget) this.lightbox = null;
+              }}"
+            >
+              <button
+                type="button"
+                class="lightbox-close"
+                aria-label="${t.viewer.closeImage}"
+                title="${t.viewer.closeImage}"
+                @click="${() => (this.lightbox = null)}"
+              >
+                ${iconX(18)}
+              </button>
+              <figure class="lightbox-figure">
+                <img class="lightbox-img" src="${this.lightbox.src}" alt="${this.lightbox.alt}" />
+                ${this.lightbox.alt ? html`<figcaption class="lightbox-caption">${this.lightbox.alt}</figcaption>` : ''}
+              </figure>
+            </div>
+          `
+        : ''}
+    `;
+  }
+
+  private renderTocParts(t: TranslationType) {
+    if (!this.toc) return nothing;
+    const query = this.tocFilter.trim().toLowerCase();
+    const visibleParts = this.toc.parts
+      .map((part) => {
+        const chapters = query
+          ? part.chapters.filter(
+              (ch) => ch.label.toLowerCase().includes(query) || ch.file.toLowerCase().includes(query)
+            )
+          : part.chapters;
+        return { part, chapters };
+      })
+      .filter((entry) => !query || entry.chapters.length > 0);
+
+    if (query && visibleParts.length === 0) {
+      return html`<div class="toc-empty">${t.viewer.tocNoMatches}</div>`;
+    }
+
+    return html`
+      ${visibleParts.map(({ part, chapters }) => {
+        const collapsed = !query && this.collapsedParts.includes(part.label);
+        return html`
+          <button
+            type="button"
+            class="toc-part ${collapsed ? 'is-collapsed' : ''}"
+            aria-expanded="${collapsed ? 'false' : 'true'}"
+            @click="${() => this.togglePart(part.label)}"
+          >
+            <span class="toc-part-chevron">${collapsed ? iconChevronRight(13) : iconChevronDown(13)}</span>
+            <span>${part.label}</span>
+          </button>
+          ${collapsed ? '' : chapters.map((ch) => this.renderChapter(ch))}
+        `;
+      })}
+    `;
+  }
+
+  private renderPreviewShell(t: TranslationType) {
+    return html`
+      <div class="preview-shell">
+        <div class="read-progress-track" aria-hidden="true">
+          <div class="read-progress-fill"></div>
+        </div>
+        <div class="preview-pane">
+          <app-markdown
+            .content="${this.previewContent}"
+            .scale="${this.readerScale / 100}"
+            .editable="${Boolean(this.doc && !this.missing)}"
+            @doc-link="${(e: CustomEvent<{ href: string }>) => this.handleDocLink(e.detail.href)}"
+            @checklist-toggle="${(e: CustomEvent<{ line: number; checked: boolean }>) =>
+              this.handleChecklistToggle(e.detail.line, e.detail.checked)}"
+            @image-click="${(e: CustomEvent<{ src: string; alt: string }>) => (this.lightbox = e.detail)}"
+          ></app-markdown>
+          ${this.renderChapterNav(t)}
+        </div>
+        ${this.showBackToTop
+          ? html`
+              <button
+                type="button"
+                class="back-to-top"
+                aria-label="${t.viewer.backToTop}"
+                title="${t.viewer.backToTop}"
+                @click="${() => this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' })}"
+              >
+                ${iconArrowUp(14)}
+                <span>${t.viewer.backToTop}</span>
+              </button>
+            `
+          : ''}
+      </div>
+    `;
+  }
+
+  private renderChapterNav(t: TranslationType) {
+    const { prev, next } = this.adjacentChapters();
+    if (!prev && !next) return nothing;
+    return html`
+      <nav class="chapter-nav" aria-label="${t.viewer.tocTitle}">
+        ${prev
+          ? html`
+              <button
+                type="button"
+                class="chapter-nav-btn is-prev"
+                @click="${() => this.navigateChapter(prev)}"
+              >
+                <span class="chapter-nav-dir">${iconArrowLeft(14)}<span>${t.viewer.prevChapter}</span></span>
+                <span class="chapter-nav-title">${prev.kind === 'contents' ? prev.label : prev.chapter.label}</span>
+              </button>
+            `
+          : ''}
+        ${next
+          ? html`
+              <button
+                type="button"
+                class="chapter-nav-btn is-next"
+                @click="${() => this.navigateChapter(next)}"
+              >
+                <span class="chapter-nav-dir"><span>${t.viewer.nextChapter}</span>${iconArrowRight(14)}</span>
+                <span class="chapter-nav-title">${next.kind === 'contents' ? next.label : next.chapter.label}</span>
+              </button>
+            `
+          : ''}
+      </nav>
     `;
   }
 
@@ -1520,9 +2293,10 @@ export class AppViewer extends LitElement {
         folding="off"
         font-size="${Math.round(14 * (this.readerScale / 100))}"
         title="${t.viewer.findInText}"
+        @editor-scroll="${(e: CustomEvent<{ fraction: number }>) => this.handleEditorScroll(e.detail.fraction)}"
         @change="${(e: CustomEvent<{ value: string }>) => {
           this.editorValue = e.detail.value;
-          this.dirty = e.detail.value !== this.savedContent;
+          this.setDirty(e.detail.value !== this.savedContent);
           this.schedulePreview();
         }}"
       ></app-code-editor>

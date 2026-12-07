@@ -2,6 +2,7 @@ import { LitElement, html, TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { store } from '../../../state/store';
 import { getTranslation } from '../../../i18n';
+import { headingSlug } from '../../../domain/toc';
 import { iconCopy } from '../icons';
 import {
   parseMarkdownBlocks,
@@ -112,6 +113,33 @@ export class AppMarkdown extends LitElement {
     );
   }
 
+  private handleProseClick(e: MouseEvent) {
+    const target = e.target as Element | null;
+    const img = target?.closest('img.prose-img') as HTMLImageElement | null;
+    if (img) {
+      this.dispatchEvent(
+        new CustomEvent('image-click', {
+          detail: { src: img.currentSrc || img.src, alt: img.alt || '' },
+          bubbles: true,
+          composed: true,
+        })
+      );
+      return;
+    }
+    const anchor = target?.closest('a[data-internal-href]') as HTMLAnchorElement | null;
+    if (!anchor) return;
+    const href = anchor.getAttribute('data-internal-href') || '';
+    if (!href) return;
+    e.preventDefault();
+    this.dispatchEvent(
+      new CustomEvent('doc-link', {
+        detail: { href },
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
   /** Stack-based nesting from the parser levels: each item attaches to the deepest open parent. */
   private buildListTree(items: MarkdownListItem[]): ListListNode[] {
     const root: ListListNode[] = [];
@@ -172,18 +200,30 @@ export class AppMarkdown extends LitElement {
   private renderBlock(block: MarkdownBlock, key: string): TemplateResult {
     const t = getTranslation(this.currentLang);
     switch (block.type) {
-      case 'h1':
-        return html`<h1>${renderInlineMarkdown(block.text || '')}</h1>`;
-      case 'h2':
-        return html`<h2>${renderInlineMarkdown(block.text || '')}</h2>`;
-      case 'h3':
-        return html`<h3>${renderInlineMarkdown(block.text || '')}</h3>`;
-      case 'h4':
-        return html`<h4>${renderInlineMarkdown(block.text || '')}</h4>`;
-      case 'h5':
-        return html`<h5>${renderInlineMarkdown(block.text || '')}</h5>`;
-      case 'h6':
-        return html`<h6>${renderInlineMarkdown(block.text || '')}</h6>`;
+      case 'h1': {
+        const slug = headingSlug(block.text || '');
+        return html`<h1 id="${slug}" data-slug="${slug}">${renderInlineMarkdown(block.text || '')}</h1>`;
+      }
+      case 'h2': {
+        const slug = headingSlug(block.text || '');
+        return html`<h2 id="${slug}" data-slug="${slug}">${renderInlineMarkdown(block.text || '')}</h2>`;
+      }
+      case 'h3': {
+        const slug = headingSlug(block.text || '');
+        return html`<h3 id="${slug}" data-slug="${slug}">${renderInlineMarkdown(block.text || '')}</h3>`;
+      }
+      case 'h4': {
+        const slug = headingSlug(block.text || '');
+        return html`<h4 id="${slug}" data-slug="${slug}">${renderInlineMarkdown(block.text || '')}</h4>`;
+      }
+      case 'h5': {
+        const slug = headingSlug(block.text || '');
+        return html`<h5 id="${slug}" data-slug="${slug}">${renderInlineMarkdown(block.text || '')}</h5>`;
+      }
+      case 'h6': {
+        const slug = headingSlug(block.text || '');
+        return html`<h6 id="${slug}" data-slug="${slug}">${renderInlineMarkdown(block.text || '')}</h6>`;
+      }
       case 'hr':
         return html`<hr class="prose-hr" />`;
       case 'quote': {
@@ -213,8 +253,26 @@ export class AppMarkdown extends LitElement {
           </figure>
         `;
       }
-      case 'math':
-        return html`<div class="math-block">${renderMath(block.text || '', true)}</div>`;
+      case 'math': {
+        const mathKey = `math-${key}`;
+        const isCopied = this.copiedBlockKey === mathKey;
+        const latex = block.text || '';
+        return html`
+          <div class="math-wrap">
+            <div class="math-block">${renderMath(latex, true)}</div>
+            <button
+              type="button"
+              class="math-copy-btn ${isCopied ? 'is-copied' : ''}"
+              title="${isCopied ? t.markdown.copiedCode : t.markdown.copyMath}"
+              aria-label="${isCopied ? t.markdown.copiedCode : t.markdown.copyMath}"
+              @click="${() => this.copySnippet(mathKey, latex)}"
+            >
+              ${iconCopy(13)}
+              <span>${isCopied ? t.markdown.copiedCode : 'LaTeX'}</span>
+            </button>
+          </div>
+        `;
+      }
       case 'table': {
         const alignClass = (align: MarkdownCell['align']) =>
           align === 'center' ? 'cell-center' : align === 'right' ? 'cell-right' : '';
@@ -287,7 +345,7 @@ export class AppMarkdown extends LitElement {
 
     return html`
       <slot @slotchange="${(e: Event) => this.handleSlotChange(e)}"></slot>
-      <div class="prose" style="--md-scale: ${scale}">
+      <div class="prose" style="--md-scale: ${scale}" @click="${(e: MouseEvent) => this.handleProseClick(e)}">
         ${blocks.map((block, bIdx) => this.renderBlock(block, `md-${bIdx}`))}
       </div>
     `;

@@ -96,7 +96,7 @@ function readJson(req) {
   });
 }
 
-export function startServer({ distDir, root, booksDir = '', port = 0 }) {
+export function startServer({ distDir, root, booksDir = '', port = 0, host = '0.0.0.0', viteMiddleware = null }) {
   return new Promise((resolve) => {
     // the file the "started" app was handed by the OS (the .md association); the
     // browser has no file association, so the dev-mode harness posts a path here
@@ -433,6 +433,14 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
         return;
       }
 
+      if (viteMiddleware) {
+        viteMiddleware(req, res, () => {
+          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('Not found');
+        });
+        return;
+      }
+
       // static files from dist (renderer build); '/' is index.html
       const rel = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
       const p = safeJoin(distDir, rel);
@@ -445,7 +453,7 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
       fs.createReadStream(p).pipe(res);
     });
 
-    server.listen(port, '127.0.0.1', () => {
+    server.listen(port, host, () => {
       const handle = { port: server.address().port, server };
       // Electron can repoint the file root at a book folder chosen by the user
       handle.setRoot = (newRoot) => {
@@ -456,17 +464,34 @@ export function startServer({ distDir, root, booksDir = '', port = 0 }) {
   });
 }
 
-// direct run: `node server.js` — the dev-mode API (+ dist preview when built)
+// direct run: `node server.js` — single-process dev server (Vite middleware + API) or production dist + API
 const selfPath = path.resolve(fileURLToPath(import.meta.url));
 const isDirect = process.argv[1] && path.resolve(process.argv[1]) === selfPath;
 if (isDirect) {
   const projectDir = path.dirname(selfPath);
-  startServer({
-    distDir: path.join(projectDir, 'dist'),
-    root: process.env.MATAN_ROOT || path.resolve(projectDir, '..'),
-    booksDir: process.env.MATAN_BOOKS || path.resolve(projectDir, '..', 'books'),
-    port: 3110,
-  }).then(({ port }) => {
-    console.log(`Matan Viewer server on http://127.0.0.1:${port}`);
-  });
+  const isProd = process.env.NODE_ENV === 'production';
+  Promise.resolve()
+    .then(async () => {
+      if (isProd) return null;
+      const { createServer } = await import('vite');
+      const vite = await createServer({
+        root: projectDir,
+        server: { middlewareMode: true, hmr: false },
+        appType: 'spa',
+      });
+      return vite.middlewares;
+    })
+    .then((viteMiddleware) =>
+      startServer({
+        distDir: path.join(projectDir, 'dist'),
+        root: process.env.MATAN_ROOT || path.resolve(projectDir, '..'),
+        booksDir: process.env.MATAN_BOOKS || path.resolve(projectDir, '..', 'books'),
+        port: Number(process.env.PORT) || 3000,
+        host: '0.0.0.0',
+        viteMiddleware,
+      })
+    )
+    .then(({ port }) => {
+      console.log(`Matan Viewer server on http://0.0.0.0:${port}`);
+    });
 }

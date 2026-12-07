@@ -15,6 +15,10 @@ slot {
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
+  width: 100%;
+  max-width: var(--reader-max-width, 76ch);
+  margin: 0 auto;
+  font-family: var(--reader-font-family, var(--font-sans, inherit));
   font-size: 0.94rem;
   line-height: 1.65;
   color: var(--text-primary);
@@ -34,6 +38,7 @@ slot {
   font-weight: 650;
   letter-spacing: -0.01em;
   color: var(--text-primary);
+  scroll-margin-top: 1rem;
 }
 
 .prose h1 {
@@ -192,6 +197,47 @@ slot {
   margin-top: 0;
 }
 
+.math-wrap {
+  position: relative;
+}
+
+.math-copy-btn {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-subtle, #1e293b);
+  background: var(--bg-surface, #111827);
+  color: var(--text-muted, #94a3b8);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.7rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--transition-fast, 150ms ease),
+              color var(--transition-fast, 150ms ease),
+              border-color var(--transition-fast, 150ms ease);
+}
+
+.math-wrap:hover .math-copy-btn,
+.math-copy-btn:focus-visible,
+.math-copy-btn.is-copied {
+  opacity: 1;
+}
+
+.math-copy-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-primary, #6366f1);
+}
+
+.math-copy-btn.is-copied {
+  color: var(--color-success, #10b981);
+  border-color: var(--color-success, #10b981);
+}
+
 .math-block {
   /* overflow-x: auto forces the second axis to auto as well (visible is not
      allowed on one axis when the other scrolls), and a display formula's margins
@@ -215,6 +261,7 @@ slot {
   border-radius: var(--radius-md, 8px);
   border: 1px solid var(--border-subtle, #1e293b);
   background: var(--bg-subtle, rgba(15, 23, 42, 0.65));
+  cursor: zoom-in;
 }
 
 .image-figure {
@@ -337,4 +384,26 @@ slot {
 
 :host([hidden]) {
   display: none;
+}
+
+@media print {
+  .prose {
+    max-width: 100%;
+    zoom: 1 !important;
+    color: #000000;
+  }
+  .prose p,
+  .prose li,
+  .prose-quote,
+  .math-block,
+  .table-wrap,
+  .code-block-wrap,
+  .checklist-row {
+    content-visibility: visible;
+    contain-intrinsic-size: none;
+  }
+  .math-copy-btn,
+  .code-block-head app-button {
+    display: none;
+  }
 }

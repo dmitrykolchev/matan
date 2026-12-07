@@ -1,0 +1,14 @@
+{
+  "name": "matan-workspace",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "viewer"
+  ],
+  "scripts": {
+    "dev": "node viewer/server.js",
+    "build": "npm --prefix viewer run build",
+    "lint": "npm --prefix viewer run lint",
+    "start": "NODE_ENV=production node viewer/server.js"
+  }
+}

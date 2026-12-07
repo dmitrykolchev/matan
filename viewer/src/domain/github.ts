@@ -151,10 +151,42 @@ async function listEntries(
   }
 }
 
+function rawUrl(target: RepoTarget, ref: string, entryPath: string): string {
+  const encodedPath = entryPath.split('/').map(encodeURIComponent).join('/');
+  return `https://raw.githubusercontent.com/${encodeURIComponent(target.owner)}/${encodeURIComponent(target.repo)}/${encodeURIComponent(ref)}/${encodedPath}`;
+}
+
 export async function fetchBookFolder(target: RepoTarget, ref: string, folder: string): Promise<BookFolder> {
   const files: BookFileRef[] = [];
   const root = folder.replace(/^\/+|\/+$/g, '');
-  await listEntries(target, ref, root, root, 0, files);
+  let usedTree = false;
+  try {
+    // Git Trees API fetches the whole folder structure in 1 API call instead of N folder calls
+    const tree = await apiJson(`${apiRoot(target.owner, target.repo)}/git/trees/${encodeURIComponent(ref)}?recursive=1`);
+    if (tree && !tree.truncated && Array.isArray(tree.tree)) {
+      const prefix = root ? `${root}/` : '';
+      for (const entry of tree.tree) {
+        if (!entry || entry.type !== 'blob' || typeof entry.path !== 'string') continue;
+        if (prefix && !entry.path.startsWith(prefix)) continue;
+        const rel = prefix ? entry.path.slice(prefix.length) : entry.path;
+        if (!rel) continue;
+        const depth = rel.split('/').length - 1;
+        if (depth > 3) continue;
+        const fileName = rel.split('/').pop() ?? rel;
+        const binary = IMAGE_EXT.test(fileName);
+        if (!binary && !BOOK_EXT.test(fileName)) continue;
+        files.push({ rel, url: rawUrl(target, ref, entry.path), binary });
+        if (files.length > 400) break;
+      }
+      usedTree = true;
+    }
+  } catch {
+    // fall back to Contents API when Trees API is unavailable or truncated
+  }
+  if (!usedTree) {
+    files.length = 0;
+    await listEntries(target, ref, root, root, 0, files);
+  }
   const marker = files.some((f) => f.rel === 'toc.yaml' || f.rel === 'toc.yml' || f.rel === 'contents.md');
   files.sort((a, b) => a.rel.localeCompare(b.rel));
   return { files, marker };
