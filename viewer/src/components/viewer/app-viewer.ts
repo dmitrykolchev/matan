@@ -1278,12 +1278,11 @@ export class AppViewer extends LitElement {
         <!-- one dialog for both sources of a book: a GitHub repository (the dialog
              reads the repository and writes the files through the app file API) and
              a book folder on the computer (the host reads the folder and remembers
-             it). The host owns the library state, the book switch and closing -->
+             it). The host owns the library state, the book switch and closing; the
+             books folder is the settings panel's control, the dialog writes into it -->
         <viewer-open-book-dialog
           .booksDir="${this.booksDir}"
           .books="${this.books}"
-          @save-books-dir="${(e: CustomEvent<{ value: string }>) => void this.saveBooksDir(e.detail.value)}"
-          @choose-books-dir="${() => void this.pickBooksDir()}"
           @book-imported="${(e: CustomEvent<BookImportDetail>) => this.openFromDialog(e.detail.root)}"
           @book-opened="${(e: CustomEvent<BookOpenDetail>) => this.openFromDialog(e.detail.root)}"
         ></viewer-open-book-dialog>

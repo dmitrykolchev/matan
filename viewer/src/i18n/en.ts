@@ -143,7 +143,7 @@ export const en: TranslationType = {
     folder: 'Books folder',
     folderPlaceholder: 'C:\\Users\\user\\Books',
     chooseFolder: 'Choose the books folder…',
-    folderNotSet: 'The books folder is not set',
+    folderNotSet: 'The books folder is not set: choose it in the settings',
     open: 'Open a book…',
     openHint: 'from a GitHub repository or from a folder',
     openTitle: 'Open a book',

@@ -143,7 +143,7 @@ export const ru: TranslationType = {
     folder: 'Папка книг',
     folderPlaceholder: 'C:\\Users\\user\\Books',
     chooseFolder: 'Выбрать папку книг…',
-    folderNotSet: 'Папка книг не указана',
+    folderNotSet: 'Папка книг не указана: задайте её в настройках',
     open: 'Открыть книгу…',
     openHint: 'из GitHub-репозитория или из папки',
     openTitle: 'Открыть книгу',

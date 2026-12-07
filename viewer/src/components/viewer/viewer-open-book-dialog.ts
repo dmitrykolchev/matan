@@ -216,38 +216,6 @@ export class ViewerOpenBookDialog extends LitElement {
 
     return html`
       <div class="dialog">
-        <app-input
-          label="${t.folder}"
-          .value="${this.booksDir}"
-          placeholder="${t.folderPlaceholder}"
-          @change="${(e: CustomEvent<InputChangeDetail>) => {
-            this.booksDir = e.detail.value;
-            this.dispatchEvent(
-              new CustomEvent('save-books-dir', {
-                detail: { value: e.detail.value },
-                bubbles: true,
-                composed: true,
-              })
-            );
-          }}"
-        ></app-input>
-        ${isTauri()
-          ? html`
-              <div class="actions-row">
-                <app-button
-                  size="sm"
-                  variant="outline"
-                  @click="${() =>
-                    this.dispatchEvent(
-                      new CustomEvent('choose-books-dir', { bubbles: true, composed: true })
-                    )}"
-                >
-                  ${t.chooseFolder}
-                </app-button>
-              </div>
-            `
-          : ''}
-
         <!-- one field for both sources: a GitHub repository (download into the
              library) or the path of a book folder on the computer (open in place) -->
         <app-input
@@ -288,6 +256,13 @@ export class ViewerOpenBookDialog extends LitElement {
                 .value="${this.name}"
                 @change="${(e: CustomEvent<InputChangeDetail>) => (this.name = e.detail.value)}"
               ></app-input>
+
+              <!-- the books folder is one setting of the app (the settings panel owns
+                   it), the dialog only writes into it: without it there is no place to
+                   download the book, so the note points to the settings -->
+              ${this.booksDir
+                ? ''
+                : html`<div class="path-hint">${t.folderNotSet}</div>`}
 
               <div class="actions-row">
                 <app-button
