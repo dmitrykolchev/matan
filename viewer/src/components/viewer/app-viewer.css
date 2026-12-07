@@ -422,6 +422,37 @@
   --text-primary: var(--text-primary, #f8fafc);
 }
 
+/* the first-launch demo books modal: the question, the download progress and the
+   result line, colored by the result kind */
+.demo-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.demo-text {
+  margin: 0;
+  color: var(--text-primary, #f8fafc);
+  font-size: 0.88rem;
+}
+
+.demo-status {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.demo-status.info {
+  color: var(--text-secondary, #94a3b8);
+}
+
+.demo-status.ok {
+  color: var(--color-success, #10b981);
+}
+
+.demo-status.error {
+  color: var(--color-danger, #ef4444);
+}
+
 /* the metadata card: a cover thumbnail and the field list of book.yaml */
 .meta-card {
   display: flex;

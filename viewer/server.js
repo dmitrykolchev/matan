@@ -205,6 +205,24 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
         return;
       }
 
+      // first launch: has the reader already been asked to download the demo books,
+      // the same single key as the settings.json of the app
+      if (url.pathname === '/api/demoasked') {
+        if (req.method === 'GET') {
+          json(res, 200, { asked: readSettings().demoAsked === true });
+          return;
+        }
+        if (req.method === 'POST') {
+          readJson(req).then((body) => {
+            const settings = readSettings();
+            settings.demoAsked = body && body.asked === true;
+            writeSettings(settings);
+            json(res, 200, { asked: settings.demoAsked });
+          });
+          return;
+        }
+      }
+
       // take a book out of the library list: the files on disk stay, the entry
       // goes into removedBooks and the remembered book is dropped, same behavior
       // as the app's remove_book

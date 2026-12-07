@@ -297,6 +297,12 @@ export interface TranslationType {
     metaCover: string;
     metaFolder: string;
     noMeta: string;
+    demoTitle: string;
+    demoText: string;
+    demoDownload: string;
+    demoLater: string;
+    demoNeedDir: string;
+    demoDone: string;
   };
   viewTexts: {
     settings: {

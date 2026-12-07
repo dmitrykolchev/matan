@@ -292,6 +292,12 @@ export const ru: TranslationType = {
     metaCover: 'Обложка',
     metaFolder: 'Папка',
     noMeta: 'У этой книги нет book.yaml',
+    demoTitle: 'Демо-книги',
+    demoText: 'Загрузить демо-книги из репозитория dmitrykolchev/matan (папка examples)?',
+    demoDownload: 'Загрузить демо-книги',
+    demoLater: 'Не сейчас',
+    demoNeedDir: 'Сначала укажите папку книг в настройках',
+    demoDone: 'Демо-книги загружены: {n}',
   },
   viewTexts: {
     settings: {

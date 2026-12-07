@@ -23,6 +23,7 @@ import {
   confirmWindowClose,
   fetchBooks,
   fetchConfig,
+  fetchDemoAsked,
   fetchOpenFiles,
   isTauri,
   onAppShortcut,
@@ -35,6 +36,7 @@ import {
   removeBook,
   setBookRoot,
   setBooksDir,
+  setDemoAsked,
   setDirtyState,
   startupFile,
   writeAny,
@@ -52,6 +54,7 @@ import {
   type BookRefEntry,
   type BookSearchMatch,
 } from '../../domain/book-tools';
+import { loadDemoBooks } from '../../domain/demo-books';
 import type { BookImportDetail, BookOpenDetail } from './viewer-open-book-dialog';
 import {
   iconAlertTriangle,
@@ -103,6 +106,7 @@ import '../common/app-menu-header/app-menu-header';
 import '../common/app-menu-divider/app-menu-divider';
 import '../common/app-menu-item/app-menu-item';
 import '../common/app-modal/app-modal';
+import '../common/app-progress-bar/app-progress-bar';
 import '../common/app-input/app-input';
 import type { InputChangeDetail } from '../common/app-input/app-input';
 import './viewer-settings-panel';
@@ -212,6 +216,14 @@ export class AppViewer extends LitElement {
   @state() private removeOpen = false;
   @state() private removeName = '';
   @state() private removeRoot = '';
+  // first launch: the app asks once whether to import the demo books of the
+  // repository (folder examples/); the answer is kept in settings
+  @state() private demoOpen = false;
+  @state() private demoBusy = false;
+  @state() private demoDone = 0;
+  @state() private demoTotal = 0;
+  @state() private demoStatus = '';
+  @state() private demoKind: 'info' | 'ok' | 'error' = 'info';
   // the app is on the start screen (the library tiles) or reading a book
   @state() private screen: 'start' | 'book' = 'start';
   // the tiles of the start screen: the library books with the cover, the title and
@@ -867,6 +879,11 @@ export class AppViewer extends LitElement {
       // server unavailable: the start screen stays empty
     }
     void this.refreshBooks();
+    // the first launch asks once whether to import the demo books of the repository
+    const asked = await fetchDemoAsked().catch(() => true);
+    if (!asked) {
+      this.demoOpen = true;
+    }
     this.openFiles = await fetchOpenFiles();
     // the .md file association: the file the operating system started the app with
     // opens as a document, the same route as a file picked with the dialog
@@ -1099,6 +1116,55 @@ export class AppViewer extends LitElement {
     this.removeRoot = '';
     this.removeName = '';
     if (root) void removeBook(root).then(() => this.refreshBooks());
+  }
+
+  // the demo books of the repository (the folder examples/ holds one book per
+  // subfolder): asked on first launch, the answer goes to settings, so the question
+  // comes once. On accept the library folder is secured (the native picker when it
+  // is not set) and every book folder of examples/ is downloaded through GitHub
+  private demoNo() {
+    this.demoOpen = false;
+    void setDemoAsked(true);
+  }
+
+  private async demoYes() {
+    if (this.demoBusy) return;
+    const t = getTranslation(this.currentLang);
+    if (!this.booksDir) {
+      const picked = await chooseBooksDir();
+      if (picked) {
+        const res = await setBooksDir(picked);
+        if (res.ok && res.root) this.booksDir = res.root;
+      }
+      if (!this.booksDir) {
+        this.demoKind = 'error';
+        this.demoStatus = t.library.demoNeedDir;
+        return;
+      }
+    }
+    this.demoBusy = true;
+    this.demoDone = 0;
+    this.demoTotal = 0;
+    this.demoStatus = '';
+    try {
+      const books = await loadDemoBooks((done, total) => {
+        this.demoDone = done;
+        this.demoTotal = total;
+        this.demoStatus = t.library.downloading
+          .replace('{done}', String(done))
+          .replace('{total}', String(total));
+      });
+      await setDemoAsked(true);
+      this.demoKind = 'ok';
+      this.demoStatus = t.library.demoDone.replace('{n}', String(books.length));
+      this.demoOpen = false;
+      void this.refreshBooks();
+    } catch (e) {
+      this.demoKind = 'error';
+      this.demoStatus = t.library.failed.replace('{error}', String(e));
+    } finally {
+      this.demoBusy = false;
+    }
   }
 
   // topic outline entries: heading blocks in document order, label stripped of
@@ -2479,6 +2545,47 @@ export class AppViewer extends LitElement {
         </app-button>
         <app-button slot="footer" size="sm" variant="danger" @click="${() => void this.confirmRemove()}">
           ${t.library.remove}
+        </app-button>
+      </app-modal>
+
+      <!-- the first launch asks to import the demo books of the repository (the
+           folder examples/, one book per subfolder); the answer is kept in the
+           settings, so the question comes once -->
+      <app-modal
+        .open="${this.demoOpen}"
+        .caption="${t.library.demoTitle}"
+        size="md"
+        @close="${() => this.demoNo()}"
+      >
+        <div class="demo-body">
+          <p class="demo-text">${t.library.demoText}</p>
+          ${this.demoBusy
+            ? html`<app-progress-bar
+                size="sm"
+                show-label
+                .value="${this.demoTotal > 0 ? Math.round((this.demoDone / this.demoTotal) * 100) : 0}"
+              ></app-progress-bar>`
+            : ''}
+          ${this.demoStatus
+            ? html`<p class="demo-status ${this.demoKind}">${this.demoStatus}</p>`
+            : ''}
+        </div>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="secondary"
+          @click="${() => this.demoNo()}"
+        >
+          ${t.library.demoLater}
+        </app-button>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="primary"
+          ?disabled="${this.demoBusy}"
+          @click="${() => void this.demoYes()}"
+        >
+          ${t.library.demoDownload}
         </app-button>
       </app-modal>
 

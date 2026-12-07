@@ -217,6 +217,29 @@ export async function setBooksDir(path: string): Promise<SaveResult> {
   return res.json();
 }
 
+// first launch: has the reader already been asked to download the demo books;
+// the answer is stored in settings.json (the Rust commands get_demo_asked and
+// set_demo_asked, the dev server the /api/demoasked key)
+export async function fetchDemoAsked(): Promise<boolean> {
+  if (isTauri()) return invoke('get_demo_asked');
+  const res = await fetch('/api/demoasked');
+  if (!res.ok) return false;
+  const body = await res.json();
+  return body.asked === true;
+}
+
+export async function setDemoAsked(asked: boolean): Promise<void> {
+  if (isTauri()) {
+    await invoke('set_demo_asked', { asked });
+    return;
+  }
+  await fetch('/api/demoasked', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ asked }),
+  });
+}
+
 // the library list: subfolders of the library with the book marker, plus the
 // current book when it lives outside the library
 export async function fetchBooks(): Promise<BookEntry[]> {

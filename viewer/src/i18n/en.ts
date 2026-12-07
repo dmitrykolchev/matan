@@ -292,6 +292,12 @@ export const en: TranslationType = {
     metaCover: 'Cover',
     metaFolder: 'Folder',
     noMeta: 'This book has no book.yaml',
+    demoTitle: 'Demo books',
+    demoText: 'Download the demo books from the repository dmitrykolchev/matan (the folder examples)?',
+    demoDownload: 'Download the demo books',
+    demoLater: 'Not now',
+    demoNeedDir: 'Set the books folder in the settings first',
+    demoDone: 'Demo books downloaded: {n}',
   },
   viewTexts: {
     settings: {

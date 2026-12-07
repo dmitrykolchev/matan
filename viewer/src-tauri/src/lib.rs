@@ -804,6 +804,28 @@ fn set_books_dir(app: AppHandle, dir: String) -> Result<String, String> {
     Ok(path.display().to_string())
 }
 
+// first launch: has the reader already been asked to download the demo books
+// (the question is asked once, the answer is kept in settings.json)
+const DEMO_ASKED_KEY: &str = "demoAsked";
+
+#[tauri::command]
+fn get_demo_asked(app: AppHandle) -> bool {
+    settings_value(&app)
+        .get(DEMO_ASKED_KEY)
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+}
+
+#[tauri::command]
+fn set_demo_asked(app: AppHandle, asked: bool) -> bool {
+    let mut value = settings_value(&app);
+    if value.is_object() {
+        value[DEMO_ASKED_KEY] = json!(asked);
+        write_settings(&app, &value);
+    }
+    asked
+}
+
 // native picker for the books library folder
 #[tauri::command]
 async fn choose_books_dir(app: AppHandle) -> Result<Option<String>, String> {
@@ -1048,6 +1070,8 @@ pub fn run() {
             list_books,
             set_book_root,
             set_books_dir,
+            get_demo_asked,
+            set_demo_asked,
             choose_books_dir,
             remove_book,
             save_book
