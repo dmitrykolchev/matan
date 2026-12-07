@@ -1,10 +1,7 @@
 {
-  "name": "matan-workspace",
+  "name": "matan-root",
   "private": true,
   "type": "module",
-  "workspaces": [
-    "viewer"
-  ],
   "scripts": {
     "dev": "npm --prefix viewer run dev",
     "server": "npm --prefix viewer run server",
