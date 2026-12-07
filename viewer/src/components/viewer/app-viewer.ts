@@ -1097,9 +1097,11 @@ export class AppViewer extends LitElement {
                       }}"
                       >${file.name}</a
                     >
+                    <!-- the row drops the file from the list: a borderless ghost
+                         control, smaller than the row controls of the head -->
                     <app-button
-                      size="sm"
-                      variant="icon"
+                      size="xs"
+                      variant="ghost"
                       aria-label="${t.viewer.removeFile}"
                       title="${t.viewer.removeFile}"
                       @click="${() => void this.removeOpenFile(file.path)}"

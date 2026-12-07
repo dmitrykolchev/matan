@@ -161,8 +161,8 @@
 }
 
 /* opened files: the head row (title + the «open a file» button) and one row per
-   file. The link is the canonical TOC-row shape, the remove button is an icon
-   app-button at the end of the row */
+   file. The link is the canonical TOC-row shape, the remove button is a borderless
+   ghost app-button (size xs) at the end of the row */
 .files-head {
   display: flex;
   align-items: center;
