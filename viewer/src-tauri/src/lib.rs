@@ -125,6 +125,9 @@ fn saved_dir(app: &AppHandle, key: &str) -> Option<PathBuf> {
 }
 
 fn persist_dir(app: &AppHandle, key: &str, dir: &Path) {
+    let Ok(_guard) = SETTINGS_LOCK.lock() else {
+        return;
+    };
     let mut value = settings_value(app);
     if value.is_object() {
         value[key] = json!(dir.display().to_string());
@@ -211,6 +214,9 @@ fn known_roots(app: &AppHandle) -> Vec<PathBuf> {
 }
 
 fn remember_root(app: &AppHandle, root: &Path) {
+    let Ok(_guard) = SETTINGS_LOCK.lock() else {
+        return;
+    };
     let mut value = settings_value(app);
     let mut list = known_roots_from(&value);
     if !list.iter().any(|known| known == root) {
@@ -413,6 +419,28 @@ async fn read_file(state: State<'_, AppState>, path: String) -> Result<FileResul
         .map_err(|e| e.to_string())
 }
 
+// the markdown files of the open book root (book-relative paths, sorted): the
+// renderer builds the book-wide search and the cross-reference index over every
+// markdown file of the folder, not only the chapters listed in toc.yaml
+#[tauri::command]
+fn list_book_markdown(state: State<'_, AppState>) -> Vec<String> {
+    let root = state.root.read().unwrap_or_else(|e| e.into_inner()).clone();
+    let Ok(entries) = std::fs::read_dir(&root) else {
+        return vec![];
+    };
+    let mut files: Vec<String> = entries
+        .filter_map(|entry| entry.ok())
+        .filter(|entry| entry.file_type().map(|kind| kind.is_file()).unwrap_or(false))
+        .map(|entry| entry.file_name().to_string_lossy().to_string())
+        .filter(|name| {
+            let lower = name.to_lowercase();
+            lower.ends_with(".md") || lower.ends_with(".markdown")
+        })
+        .collect();
+    files.sort();
+    files
+}
+
 // a binary file of a book (the cover, a picture the markdown links to): the bytes
 // travel as base64 and the renderer turns them into a data: URL. The book folder is
 // given per call, so the open book and any other book of the library read the same
@@ -564,6 +592,10 @@ async fn write_any(path: String, content: String) -> Result<FileResult, String> 
 const OPEN_FILES_KEY: &str = "openFiles";
 const OPEN_FILES_MAX: usize = 20;
 
+// serializes the read-modify-write cycles over settings.json (a settings save
+// and an open-file update arriving together must not lose each other's change)
+static SETTINGS_LOCK: Mutex<()> = Mutex::new(());
+
 fn open_paths(app: &AppHandle) -> Vec<String> {
     settings_value(app)
         .get(OPEN_FILES_KEY)
@@ -573,17 +605,15 @@ fn open_paths(app: &AppHandle) -> Vec<String> {
 }
 
 fn set_open_paths(app: &AppHandle, list: Vec<String>) {
-    if let Some(file) = settings_file(app) {
-        if let Some(parent) = file.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        let mut value = settings_value(app);
-        if value.is_object() {
-            value[OPEN_FILES_KEY] = json!(list);
-            if let Ok(text) = serde_json::to_string(&value) {
-                let _ = std::fs::write(file, text);
-            }
-        }
+    let Ok(_guard) = SETTINGS_LOCK.lock() else {
+        return;
+    };
+    let mut value = settings_value(app);
+    if value.is_object() {
+        value[OPEN_FILES_KEY] = json!(list);
+        // the atomic temp-file + rename write: a concurrent settings save never
+        // sees a truncated settings.json
+        write_settings(app, &value);
     }
 }
 
@@ -1054,6 +1084,7 @@ pub fn run() {
             set_dirty,
             confirm_close,
             read_file,
+            list_book_markdown,
             read_book_file,
             read_book_binary,
             read_any,

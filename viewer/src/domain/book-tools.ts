@@ -34,24 +34,28 @@ export interface DocumentStats {
   words: number;
   readingMinutes: number;
   formulas: number;
-  issue: MathDiagnostic | null;
+  /** every math delimiter / brace balance issue found, in document order. */
+  issues: MathDiagnostic[];
 }
 
 export type RefKind = 'def' | 'thm' | 'lem' | 'cor' | 'prop' | 'rem' | 'ex' | 'prob' | 'exr' | 'ans';
 
 // The keywords are Cyrillic: a leading `\b` never matches, because `\b` is built
 // from ASCII word characters (a Cyrillic letter is not a word character). A
-// lookbehind for "not a letter/digit" is the boundary that works.
+// lookbehind for "not a letter/digit" is the boundary that works. The number
+// accepts any depth («1.2», «1.2.3») and letter-prefixed appendix numbers
+// («Б.1», «B.2»), in Russian and English books.
+const NUM = String.raw`(?:\d+(?:\.\d+)+|[A-Za-zА-Яа-я]\.\d+(?:\.\d+)*)`;
 const INLINE_REF_PATTERNS: { kind: Exclude<RefKind, 'ans'>; re: RegExp }[] = [
-  { kind: 'def', re: /(?<![\wа-яё])(?:определени[еяию]|опр\.)\s+(\d+\.\d+)\b/giu },
-  { kind: 'thm', re: /(?<![\wа-яё])(?:теорем[аеуы]|теор\.)\s+(\d+\.\d+)\b/giu },
-  { kind: 'lem', re: /(?<![\wа-яё])(?:лемм[аеуы])\s+(\d+\.\d+)\b/giu },
-  { kind: 'cor', re: /(?<![\wа-яё])(?:следстви[еяию])\s+(\d+\.\d+)\b/giu },
-  { kind: 'prop', re: /(?<![\wа-яё])(?:утверждени[еяию])\s+(\d+\.\d+)\b/giu },
-  { kind: 'rem', re: /(?<![\wа-яё])(?:замечани[еяию]|зам\.)\s+(\d+\.\d+)\b/giu },
-  { kind: 'ex', re: /(?<![\wа-яё])(?:пример[аеу]?)\s+(\d+\.\d+)\b/giu },
-  { kind: 'prob', re: /(?<![\wа-яё])(?:задач[аеиу])\s+(\d+\.\d+)\b/giu },
-  { kind: 'exr', re: /(?<![\wа-яё])(?:упражнени[еяию]|упр\.)\s+(\d+\.\d+)\b/giu },
+  { kind: 'def', re: new RegExp(String.raw`(?<![\wа-яё])(?:определени[еяию]|опр\.|definitions?)\s+(${NUM})\b`, 'giu') },
+  { kind: 'thm', re: new RegExp(String.raw`(?<![\wа-яё])(?:теорем[аеуы]|теор\.|theorems?)\s+(${NUM})\b`, 'giu') },
+  { kind: 'lem', re: new RegExp(String.raw`(?<![\wа-яё])(?:лемм[аеуы]|lemmas?)\s+(${NUM})\b`, 'giu') },
+  { kind: 'cor', re: new RegExp(String.raw`(?<![\wа-яё])(?:следстви[еяию]|corollar(?:y|ies))\s+(${NUM})\b`, 'giu') },
+  { kind: 'prop', re: new RegExp(String.raw`(?<![\wа-яё])(?:утверждени[еяию]|propositions?)\s+(${NUM})\b`, 'giu') },
+  { kind: 'rem', re: new RegExp(String.raw`(?<![\wа-яё])(?:замечани[еяию]|зам\.|remarks?)\s+(${NUM})\b`, 'giu') },
+  { kind: 'ex', re: new RegExp(String.raw`(?<![\wа-яё])(?:пример[аеу]?|examples?)\s+(${NUM})\b`, 'giu') },
+  { kind: 'prob', re: new RegExp(String.raw`(?<![\wа-яё])(?:задач[аеиу]|problems?)\s+(${NUM})\b`, 'giu') },
+  { kind: 'exr', re: new RegExp(String.raw`(?<![\wа-яё])(?:упражнени[еяию]|упр\.|exercises?)\s+(${NUM})\b`, 'giu') },
 ];
 
 export interface InlineRefHit {
@@ -88,23 +92,25 @@ export function findInlineRefs(text: string): InlineRefHit[] {
 }
 
 const DEF_START_PATTERNS: { kind: RefKind; label: string; re: RegExp }[] = [
-  { kind: 'def', label: 'Определение', re: /^\*\*Определение\s+(\d+\.\d+)/ },
-  { kind: 'thm', label: 'Теорема', re: /^\*\*Теорема\s+(\d+\.\d+)/ },
-  { kind: 'lem', label: 'Лемма', re: /^\*\*Лемма\s+(\d+\.\d+)/ },
-  { kind: 'cor', label: 'Следствие', re: /^\*\*Следствие\s+(\d+\.\d+)/ },
-  { kind: 'prop', label: 'Утверждение', re: /^\*\*Утверждение\s+(\d+\.\d+)/ },
-  { kind: 'ex', label: 'Пример', re: /^\*\*Пример\s+(\d+\.\d+)/ },
-  { kind: 'prob', label: 'Задача', re: /^\*\*Задача\s+(\d+\.\d+)/ },
-  { kind: 'exr', label: 'Упражнение', re: /^\*\*Упр\.\s+(\d+\.\d+)/ },
-  { kind: 'rem', label: 'Замечание', re: /^>\s*\*\*Замечание\s+(\d+\.\d+)/ },
+  { kind: 'def', label: 'Определение', re: new RegExp(String.raw`^\*\*(?:Определение|Definition)\s+(${NUM})`) },
+  { kind: 'thm', label: 'Теорема', re: new RegExp(String.raw`^\*\*(?:Теорема|Theorem)\s+(${NUM})`) },
+  { kind: 'lem', label: 'Лемма', re: new RegExp(String.raw`^\*\*(?:Лемма|Lemma)\s+(${NUM})`) },
+  { kind: 'cor', label: 'Следствие', re: new RegExp(String.raw`^\*\*(?:Следствие|Corollary)\s+(${NUM})`) },
+  { kind: 'prop', label: 'Утверждение', re: new RegExp(String.raw`^\*\*(?:Утверждение|Proposition)\s+(${NUM})`) },
+  { kind: 'ex', label: 'Пример', re: new RegExp(String.raw`^\*\*(?:Пример|Example)\s+(${NUM})`) },
+  { kind: 'prob', label: 'Задача', re: new RegExp(String.raw`^\*\*(?:Задача|Problem)\s+(${NUM})`) },
+  { kind: 'exr', label: 'Упражнение', re: new RegExp(String.raw`^\*\*(?:Упр\.|Ex\.|Exercise)\s+(${NUM})`) },
+  { kind: 'rem', label: 'Замечание', re: new RegExp(String.raw`^>\s*\*\*(?:Замечание|Remark)\s+(${NUM})`) },
 ];
 
 const STATEMENT_BOUNDARY_RE =
-  /^(?:#{1,6}\s|---|___|\*\*\*|\*\*(?:Определение|Теорема|Лемма|Следствие|Утверждение|Пример|Задача|Упр\.|Литература)\b|\*(?:Доказательство|Решение)\.|>\s*\*\*Замечание\b)/;
+  /^(?:#{1,6}\s|---|___|\*\*\*|\*\*(?:Определение|Definition|Теорема|Theorem|Лемма|Lemma|Следствие|Corollary|Утверждение|Proposition|Пример|Example|Задача|Problem|Упр\.|Ex\.|Exercise|Литература|References)\b|\*(?:Доказательство|Proof|Решение|Solution)\.|>\s*\*\*(?:Замечание|Remark)\b)/;
 
-/** Build an index of textbook definitions, theorems, remarks, examples, exercises, and Appendix B answers. */
-export function buildBookRefIndex(files: BookFileContent[]): Map<string, BookRefEntry> {
-  const index = new Map<string, BookRefEntry>();
+/** Build an index of textbook definitions, theorems, remarks, examples, exercises, and Appendix B answers.
+ * Every occurrence is kept: when numbering restarts between parts, a key maps to
+ * all its statements, and the caller picks the one in the current document first. */
+export function buildBookRefIndex(files: BookFileContent[]): Map<string, BookRefEntry[]> {
+  const index = new Map<string, BookRefEntry[]>();
 
   for (const fileObj of files) {
     const isAppendixB = /(^|\/)appendix_B\.md$/i.test(fileObj.file);
@@ -154,17 +160,17 @@ export function buildBookRefIndex(files: BookFileContent[]): Map<string, BookRef
           j += 1;
         }
 
-        if (!index.has(key)) {
-          index.set(key, {
-            key,
-            title: `${pat.label} ${num}`,
-            file: fileObj.file,
-            chapterLabel: fileObj.label,
-            line: i + 1,
-            headingSlug: lastSlug,
-            markdown: snippetLines.join('\n').trim(),
-          });
-        }
+        const list = index.get(key) ?? [];
+        list.push({
+          key,
+          title: `${pat.label} ${num}`,
+          file: fileObj.file,
+          chapterLabel: fileObj.label,
+          line: i + 1,
+          headingSlug: lastSlug,
+          markdown: snippetLines.join('\n').trim(),
+        });
+        index.set(key, list);
         break;
       }
     }
@@ -220,7 +226,7 @@ export function searchBookFiles(files: BookFileContent[], rawQuery: string, limi
   return matches;
 }
 
-/** Compute word count, reading time, formula count, and first math delimiter / brace balance error. */
+/** Compute word count, reading time, formula count, and every math delimiter / brace balance issue. */
 export function analyzeMarkdownDocument(source: string): DocumentStats {
   const lines = (source || '').split(/\r?\n/);
   let inCodeFence = false;
@@ -232,13 +238,15 @@ export function analyzeMarkdownDocument(source: string): DocumentStats {
   let inlineMathStart = 1;
   let braceDepth = 0;
   let firstBraceIssueLine: number | null = null;
-  let firstDiagnostic: MathDiagnostic | null = null;
+  const diagnostics: MathDiagnostic[] = [];
 
   let formulas = 0;
   let wordCount = 0;
 
   const setDiag = (line: number, kind: MathDiagnostic['kind']) => {
-    if (!firstDiagnostic) firstDiagnostic = { line, kind };
+    const prev = diagnostics[diagnostics.length - 1];
+    if (prev && prev.line === line && prev.kind === kind) return;
+    diagnostics.push({ line, kind });
   };
 
   for (let idx = 0; idx < lines.length; idx++) {
@@ -377,6 +385,6 @@ export function analyzeMarkdownDocument(source: string): DocumentStats {
     words: wordCount,
     readingMinutes: wordCount > 0 ? Math.max(1, Math.round(wordCount / 180)) : 0,
     formulas,
-    issue: firstDiagnostic,
+    issues: diagnostics,
   };
 }

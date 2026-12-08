@@ -94,6 +94,17 @@ export async function readBookBinary(root: string, path: string): Promise<Binary
   return res.json();
 }
 
+// the markdown files of the opened book (book-relative paths, sorted): the
+// corpus for the book-wide search and the cross-reference index includes every
+// markdown file of the folder, not only the chapters listed in toc.yaml
+export async function listBookMarkdown(): Promise<string[]> {
+  if (isTauri()) return invoke('list_book_markdown');
+  const res = await fetch('/api/bookmd');
+  if (!res.ok) return [];
+  const body = (await res.json().catch(() => [])) as unknown;
+  return Array.isArray(body) ? body.filter((p): p is string => typeof p === 'string') : [];
+}
+
 // the metadata file of a book of the library (book.yaml in the book folder);
 // a book without the file gives the empty map
 export async function readBookMeta(root: string): Promise<BookMeta> {

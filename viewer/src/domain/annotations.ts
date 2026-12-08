@@ -32,14 +32,27 @@ export interface AnnotationAnchorRequest {
 
 const ANNOTATIONS_PREFIX = 'matanviewer_annotations:';
 
+// the annotation storage key of a document: the stable per-book key (not the
+// absolute folder path) keeps the notes attached to the book when its folder is
+// renamed or moved
 export function buildAnnotationDocKey(
-  rootPath: string,
+  bookKey: string,
   doc: { file: string; external?: boolean } | null | undefined
 ): string | null {
   if (!doc?.file) return null;
   return doc.external
     ? `${ANNOTATIONS_PREFIX}ext:${doc.file}`
-    : `${ANNOTATIONS_PREFIX}${rootPath}:${doc.file}`;
+    : `${ANNOTATIONS_PREFIX}${bookKey}:${doc.file}`;
+}
+
+// the pre-bookKey storage key (absolute book path): kept to migrate existing
+// notes forward on first open
+export function legacyAnnotationDocKey(
+  rootPath: string,
+  doc: { file: string; external?: boolean } | null | undefined
+): string | null {
+  if (!rootPath || !doc?.file || doc.external) return null;
+  return `${ANNOTATIONS_PREFIX}${rootPath}:${doc.file}`;
 }
 
 export function loadAnnotations(docKey: string | null): TextAnnotation[] {

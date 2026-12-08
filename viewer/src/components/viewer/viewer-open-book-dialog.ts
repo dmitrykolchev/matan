@@ -229,7 +229,7 @@ export class ViewerOpenBookDialog extends LitElement {
         return;
       }
       const bytes = Uint8Array.from(atob(res.content), (c) => c.charCodeAt(0));
-      const book = bookFromZip(bytes);
+      const book = await bookFromZip(bytes);
       this.zipFiles = book.files;
       this.zipMarker = book.marker;
       this.kind = book.marker ? 'info' : 'error';

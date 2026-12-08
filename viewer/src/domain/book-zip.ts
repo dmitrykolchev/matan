@@ -1,12 +1,13 @@
 // A book archive: a .zip file whose structure mirrors the book folder — the book
 // files (toc.yaml, contents.md, chapters, book.yaml, cover) in one root folder,
-// the pictures under images/. The archive is read as bytes through the shell API,
-// unzipped here, and the files are handed to saveBook the same way a GitHub
-// download hands them. Entries under a single root folder are normalized: the
-// root prefix is dropped, so the archive root becomes the book folder. Directories
-// and the OS junk (macOS resource forks, Thumbs.db) are skipped.
+// the pictures under images/. The archive bytes travel as base64 through the
+// shell API and are unzipped in a dedicated worker: unzipSync on the UI thread
+// blocks the interface for seconds on a large archive (a textbook with
+// pictures). Entries under a single root folder are normalized: the root prefix
+// is dropped, so the archive root becomes the book folder. Directories and the
+// OS junk (macOS resource forks, Thumbs.db) are skipped; the backslash path
+// separator of old Windows archivers is normalized to '/'.
 
-import { unzipSync } from 'fflate';
 import type { BookFile } from './api.ts';
 
 export interface ZipBook {
@@ -25,15 +26,29 @@ function isText(path: string): boolean {
 }
 
 function isJunk(path: string): boolean {
-  const name = path.split('/').filter(Boolean).pop() ?? '';
-  return name.startsWith('__MACOSX/') || path.startsWith('__MACOSX/') || name === '.DS_Store' || name === 'Thumbs.db';
+  const segments = path.split('/').filter(Boolean);
+  const name = segments[segments.length - 1] ?? '';
+  return segments.includes('__MACOSX') || name === '.DS_Store' || name === 'Thumbs.db';
 }
 
-export function bookFromZip(bytes: Uint8Array): ZipBook {
-  const entries = unzipSync(bytes);
+// base64 of a Uint8Array in chunks: spreading a whole file into
+// String.fromCharCode overflows the call stack (the cover is ~30 kB)
+function toBase64(data: Uint8Array): string {
+  let bin = '';
+  const CHUNK = 8192;
+  for (let i = 0; i < data.length; i += CHUNK) {
+    bin += String.fromCharCode(...data.subarray(i, i + CHUNK));
+  }
+  return btoa(bin);
+}
+
+// the pure part of the unzip: kept apart so the worker and direct callers share it
+export function entriesToBook(entries: Record<string, Uint8Array>): ZipBook {
   const files: BookFile[] = [];
   const kept: { path: string; data: Uint8Array }[] = [];
-  for (const [path, data] of Object.entries(entries)) {
+  for (const [rawPath, data] of Object.entries(entries)) {
+    // old Windows archivers separate the path with a backslash
+    const path = rawPath.replace(/\\/g, '/');
     if (!path || path.endsWith('/')) continue; // directory entries
     if (isJunk(path)) continue;
     kept.push({ path, data });
@@ -56,17 +71,35 @@ export function bookFromZip(bytes: Uint8Array): ZipBook {
     if (isText(rel)) {
       files.push({ path: rel, content: new TextDecoder().decode(file.data) });
     } else {
-      // base64 of a Uint8Array in chunks: spreading a whole file into
-      // String.fromCharCode overflows the call stack (the cover is ~30 kB)
-      let bin = '';
-      const CHUNK = 8192;
-      for (let i = 0; i < file.data.length; i += CHUNK) {
-        bin += String.fromCharCode.apply(null, Array.from(file.data.subarray(i, i + CHUNK)));
-      }
-      files.push({ path: rel, content: btoa(bin), encoding: 'base64' });
+      files.push({ path: rel, content: toBase64(file.data), encoding: 'base64' });
     }
   }
   return { files, marker };
+}
+
+// unzip entries in a worker so the UI thread stays responsive; resolves with the
+// raw entry map (the demo-book importer regroups a whole repo archive by itself)
+export function unzipInWorker(bytes: Uint8Array): Promise<Record<string, Uint8Array>> {
+  const worker = zipWorker();
+  return new Promise((resolve, reject) => {
+    worker.onmessage = (e: MessageEvent<{ entries?: Record<string, Uint8Array>; error?: string }>) => {
+      if (e.data.error) reject(new Error(e.data.error));
+      else resolve(e.data.entries ?? {});
+    };
+    worker.onerror = (e) => reject(new Error(e.message || 'unzip failed'));
+    worker.postMessage(bytes, [bytes.buffer]);
+  });
+}
+
+export async function bookFromZip(bytes: Uint8Array): Promise<ZipBook> {
+  return entriesToBook(await unzipInWorker(bytes));
+}
+
+let worker: Worker | null = null;
+
+function zipWorker(): Worker {
+  worker ??= new Worker(new URL('./zip-worker.ts', import.meta.url), { type: 'module' });
+  return worker;
 }
 
 /** the library name from the archive name: analysis.zip → analysis */

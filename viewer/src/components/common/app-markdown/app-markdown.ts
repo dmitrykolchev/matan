@@ -1,4 +1,4 @@
-import { LitElement, html, TemplateResult } from 'lit';
+import { LitElement, html, nothing, TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { store } from '../../../state/store';
 import { getTranslation } from '../../../i18n';
@@ -80,23 +80,34 @@ interface SelectionBarState {
 
 const STATEMENT_KIND_TO_PREFIX: Record<string, string> = {
   'Определение': 'def',
+  'Definition': 'def',
   'Теорема': 'thm',
+  'Theorem': 'thm',
   'Лемма': 'lem',
+  'Lemma': 'lem',
   'Следствие': 'cor',
+  'Corollary': 'cor',
   'Утверждение': 'prop',
+  'Proposition': 'prop',
   'Пример': 'ex',
+  'Example': 'ex',
   'Задача': 'prob',
+  'Problem': 'prob',
 };
+
+// statement numbers accept any depth («1.2», «1.2.3») and letter-prefixed
+// appendix numbers («Б.1», «B.2»)
+const STMT_NUM = String.raw`(\d+(?:\.\d+)+|[A-Za-zА-Яа-я]\.\d+(?:\.\d+)*)`;
 
 function classifyParagraph(text: string): ParagraphMeta {
   const trimmed = (text || '').trim();
-  if (/^\*Доказательство\.?\*/.test(trimmed)) {
+  if (/^\*(?:Доказательство|Proof)\.?\*/i.test(trimmed)) {
     return { calloutClass: null, ownRefKey: null, exerciseNum: null, spoilerKind: 'proof' };
   }
-  if (/^\*Решение\.?\*/.test(trimmed)) {
+  if (/^\*(?:Решение|Solution)\.?\*/i.test(trimmed)) {
     return { calloutClass: null, ownRefKey: null, exerciseNum: null, spoilerKind: 'solution' };
   }
-  const exr = /^\*\*Упр\.\s+(\d+\.\d+)/.exec(trimmed);
+  const exr = new RegExp(String.raw`^\*\*(?:Упр\.|Ex\.|Exercise)\s+${STMT_NUM}`).exec(trimmed);
   if (exr) {
     return {
       calloutClass: 'is-exercise',
@@ -105,7 +116,7 @@ function classifyParagraph(text: string): ParagraphMeta {
       spoilerKind: null,
     };
   }
-  const def = /^\*\*Определение(?:\s+(\d+\.\d+))?/.exec(trimmed);
+  const def = new RegExp(String.raw`^\*\*(?:Определение|Definition)(?:\s+${STMT_NUM})?`).exec(trimmed);
   if (def) {
     return {
       calloutClass: 'is-definition',
@@ -114,7 +125,9 @@ function classifyParagraph(text: string): ParagraphMeta {
       spoilerKind: null,
     };
   }
-  const thm = /^\*\*(Теорема|Лемма|Следствие|Утверждение|Аксиома)(?:\s+(\d+\.\d+))?/.exec(trimmed);
+  const thm = new RegExp(
+    String.raw`^\*\*(Теорема|Theorem|Лемма|Lemma|Следствие|Corollary|Утверждение|Proposition|Аксиома|Axiom)(?:\s+${STMT_NUM})?`
+  ).exec(trimmed);
   if (thm) {
     const prefix = STATEMENT_KIND_TO_PREFIX[thm[1]];
     return {
@@ -124,7 +137,9 @@ function classifyParagraph(text: string): ParagraphMeta {
       spoilerKind: null,
     };
   }
-  const ex = /^\*\*(Пример|Задача)(?:\s+(\d+\.\d+))?/.exec(trimmed);
+  const ex = new RegExp(
+    String.raw`^\*\*(Пример|Example|Задача|Problem)(?:\s+${STMT_NUM})?`
+  ).exec(trimmed);
   if (ex) {
     const prefix = STATEMENT_KIND_TO_PREFIX[ex[1]];
     return {
@@ -963,9 +978,10 @@ export class AppMarkdown extends LitElement {
     const rows = nodes.map((node) => this.renderListRow(node, checklist));
     const lineAttr = startLine ?? '';
     if (checklist) return html`<ul class="prose-checklist" data-line="${lineAttr}">${rows}</ul>`;
-    return ordered
-      ? html`<ol data-line="${lineAttr}">${rows}</ol>`
-      : html`<ul data-line="${lineAttr}">${rows}</ul>`;
+    if (!ordered) return html`<ul data-line="${lineAttr}">${rows}</ul>`;
+    // keep the source numbering: a list that starts at «3.» renders 3, 4, …
+    const firstNum = nodes[0]?.item.num;
+    return html`<ol data-line="${lineAttr}" start="${firstNum !== undefined && firstNum !== 1 ? firstNum : nothing}">${rows}</ol>`;
   }
 
   private renderListRow(node: ListListNode, checklist: boolean): TemplateResult {
@@ -1028,7 +1044,7 @@ export class AppMarkdown extends LitElement {
         return html`<hr class="prose-hr" data-line="${lineAttr}" />`;
       case 'quote': {
         const quoteMod = classifyQuote(block);
-        const remMatch = /^\*\*Замечание\s+(\d+\.\d+)/.exec((block.blocks?.[0]?.text ?? block.text ?? '').trim());
+        const remMatch = /^\*\*(?:Замечание|Remark)\s+(\d+(?:\.\d+)+|[A-Za-zА-Яа-я]\.\d+(?:\.\d+)*)/.exec((block.blocks?.[0]?.text ?? block.text ?? '').trim());
         const skipRefKey = remMatch ? `rem:${remMatch[1]}` : null;
         const inner = block.blocks?.length
           ? block.blocks.map((child, cIdx) => this.renderBlockWithSkip(child, `${key}-${cIdx}`, skipRefKey))
@@ -1131,11 +1147,13 @@ export class AppMarkdown extends LitElement {
         if (!block.text) {
           return html`<p class="empty-line" aria-hidden="true" data-line="${lineAttr}"></p>`;
         }
+        // the statement kind (definition, theorem, …) styles the surrounding
+        // callout group, not the paragraph itself
         const meta = classifyParagraph(block.text);
         const hasAnswer = Boolean(meta.exerciseNum && this.knownRefs?.has(`ans:${meta.exerciseNum}`));
         const opts = this.inlineOpts(meta.ownRefKey);
         return html`
-          <p class="${meta.calloutClass ? `prose-callout ${meta.calloutClass}` : ''}" data-line="${lineAttr}">
+          <p data-line="${lineAttr}">
             ${renderInlineMarkdown(block.text, 0, opts)}
             ${hasAnswer
               ? html`
@@ -1293,11 +1311,58 @@ export class AppMarkdown extends LitElement {
     return this.renderInnerBlock(block, key);
   }
 
+  // a statement callout (definition, theorem, example, exercise) spans every
+  // block up to the first blank line: the bullet list right under the statement
+  // paragraph belongs to it, the prose paragraph after the blank line does not.
+  // Maps the index of the opening statement block to the run end and callout kind.
+  private calloutGroups(blocks: MarkdownBlock[]): Map<number, { end: number; kind: string }> {
+    const groups = new Map<number, { end: number; kind: string }>();
+    for (let i = 0; i < blocks.length; i++) {
+      const meta = blocks[i].type === 'p' ? classifyParagraph(blocks[i].text || '') : null;
+      if (!meta?.calloutClass) continue;
+      let end = i;
+      for (let j = i + 1; j < blocks.length; j++) {
+        const b = blocks[j];
+        if (b.blankBefore) break;
+        if (b.type.startsWith('h') || b.type === 'hr' || b.type === 'quote') break;
+        if (b.type === 'p') {
+          const next = classifyParagraph(b.text || '');
+          if (next.calloutClass || next.spoilerKind) break;
+        }
+        end = j;
+      }
+      groups.set(i, { end, kind: meta.calloutClass });
+    }
+    return groups;
+  }
+
+  // the blocks of one statement callout inside a single styled box
+  private renderCalloutGroup(blocks: MarkdownBlock[], start: number, end: number, kind: string): TemplateResult {
+    return html`
+      <div class="prose-callout ${kind}">
+        ${blocks.slice(start, end + 1).map((b, k) => this.renderBlock(b, `co-${start + k}`))}
+      </div>
+    `;
+  }
+
   private renderBlocksWithStudyMode(blocks: MarkdownBlock[]): TemplateResult[] {
     const t = getTranslation(this.currentLang);
     this.spoilerRanges = [];
+    const calloutGroups = this.calloutGroups(blocks);
     if (!this.studyMode) {
-      return blocks.map((block, bIdx) => this.renderBlock(block, `md-${bIdx}`));
+      const out: TemplateResult[] = [];
+      let i = 0;
+      while (i < blocks.length) {
+        const group = calloutGroups.get(i);
+        if (group) {
+          out.push(this.renderCalloutGroup(blocks, i, group.end, group.kind));
+          i = group.end + 1;
+          continue;
+        }
+        out.push(this.renderBlock(blocks[i], `md-${i}`));
+        i += 1;
+      }
+      return out;
     }
 
     const out: TemplateResult[] = [];
@@ -1305,6 +1370,15 @@ export class AppMarkdown extends LitElement {
     while (i < blocks.length) {
       const block = blocks[i];
       const meta = block.type === 'p' ? classifyParagraph(block.text || '') : null;
+
+      // a statement callout renders as one box (the run never starts inside a
+      // spoiler: it breaks at the proof/solution paragraph)
+      const callout = calloutGroups.get(i);
+      if (callout) {
+        out.push(this.renderCalloutGroup(blocks, i, callout.end, callout.kind));
+        i = callout.end + 1;
+        continue;
+      }
 
       if (meta?.spoilerKind) {
         const spoilerKey = `sp-${block.startLine ?? i}-${meta.spoilerKind}`;

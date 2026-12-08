@@ -1,11 +1,15 @@
 // Demo books of the repository: the folder examples/ of
 // https://github.com/dmitrykolchev/matan holds one subfolder per book, each with
 // the book marker (toc.yaml / contents.md) in its root. The app asks the reader on
-// first launch to import them; the download reuses the GitHub machinery of the
-// open-book dialog (Trees API listing + raw file fetch + save_book writing).
+// first launch to import them. The download fetches the ready branch archive from
+// codeload.github.com (one request, not rate-limited like the GitHub API), unzips
+// it in a worker and writes every examples/<book>/ folder as a book — instead of
+// walking the Trees API and fetching each file separately (dozens of requests that
+// exhaust the 60-requests/hour anonymous API limit on repeated checks).
 
-import { fetchBookFiles, fetchBookFolder, fetchRepoInfo } from './github';
-import type { BookFileRef } from './github';
+import { fetchRepoInfo } from './github';
+import { unzipInWorker } from './book-zip';
+import type { BookFile } from './api';
 import { saveBook } from './api';
 
 export const DEMO_TARGET = { owner: 'dmitrykolchev', repo: 'matan' };
@@ -17,46 +21,73 @@ export interface DemoBook {
   written: number;
 }
 
-// the book folders under examples/: subfolders whose root carries the marker;
-// loose files at the folder root (README.md, archives) are not books
-export function groupDemoBooks(files: BookFileRef[]): Map<string, BookFileRef[]> {
-  const groups = new Map<string, BookFileRef[]>();
-  for (const file of files) {
-    const parts = file.rel.split('/');
-    if (parts.length < 2) continue;
-    const book = parts[0];
-    const list = groups.get(book) ?? [];
-    list.push({ ...file, rel: parts.slice(1).join('/') });
-    groups.set(book, list);
+// the branch archive endpoint: serves the whole repo as one .zip, no API limit
+function codeloadUrl(owner: string, repo: string, ref: string): string {
+  return `https://codeload.github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/zip/refs/heads/${encodeURIComponent(ref)}`;
+}
+
+const TEXT_EXT = ['.md', '.markdown', '.txt', '.yaml', '.yml', '.json', '.html'];
+
+function isText(path: string): boolean {
+  const dot = path.lastIndexOf('.');
+  return dot >= 0 && TEXT_EXT.includes(path.slice(dot).toLowerCase());
+}
+
+function toBase64(data: Uint8Array): string {
+  let bin = '';
+  const CHUNK = 8192;
+  for (let i = 0; i < data.length; i += CHUNK) {
+    bin += String.fromCharCode(...data.subarray(i, i + CHUNK));
   }
-  const books = new Map<string, BookFileRef[]>();
-  for (const [name, list] of groups) {
-    if (list.some((f) => f.rel === 'toc.yaml' || f.rel === 'toc.yml' || f.rel === 'contents.md')) {
-      books.set(name, list);
-    }
-  }
-  return books;
+  return btoa(bin);
 }
 
 // download every demo book of the repository folder into the library; progress is
-// reported once per fetched file over all books
+// reported once per book over all books
 export async function loadDemoBooks(
   onProgress: (done: number, total: number, rel: string) => void
 ): Promise<DemoBook[]> {
   const ref = (await fetchRepoInfo(DEMO_TARGET)).defaultBranch;
-  const folder = await fetchBookFolder(DEMO_TARGET, ref, DEMO_FOLDER);
-  const books = groupDemoBooks(folder.files);
-  const total = folder.files.filter((f) => f.rel.includes('/')).length;
+  const res = await fetch(codeloadUrl(DEMO_TARGET.owner, DEMO_TARGET.repo, ref));
+  if (!res.ok) throw new Error(`архив репозитория не загружен (HTTP ${res.status})`);
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  // entries look like `${repo}-${ref}/examples/<book>/<file>`: the archive root
+  // folder is dropped, the rest is grouped per book
+  const entries = await unzipInWorker(bytes);
+  const books = new Map<string, BookFile[]>();
+  for (const [rawPath, data] of Object.entries(entries)) {
+    const path = rawPath.replace(/\\/g, '/');
+    if (!path || path.endsWith('/')) continue; // directory entries
+    const parts = path.split('/').filter(Boolean);
+    const rel = parts.slice(1).join('/');
+    if (!rel.startsWith(`${DEMO_FOLDER}/`)) continue;
+    const sub = rel.slice(DEMO_FOLDER.length + 1);
+    const slash = sub.indexOf('/');
+    if (slash <= 0) continue; // loose files at the examples/ root are not books
+    const book = sub.slice(0, slash);
+    const file = sub.slice(slash + 1);
+    if (!file || file === '.DS_Store' || file === 'Thumbs.db') continue;
+    const list = books.get(book) ?? [];
+    list.push(
+      isText(file)
+        ? { path: file, content: new TextDecoder().decode(data) }
+        : { path: file, content: toBase64(data), encoding: 'base64' }
+    );
+    books.set(book, list);
+  }
+
+  const marked = [...books.entries()].filter(([, files]) =>
+    files.some((f) => f.path === 'toc.yaml' || f.path === 'toc.yml' || f.path === 'contents.md')
+  );
+  const total = marked.reduce((sum, [, files]) => sum + files.length, 0);
   const out: DemoBook[] = [];
   let done = 0;
-  for (const [name, files] of books) {
-    const content = await fetchBookFiles(files, (d) => {
-      onProgress(done + d, total, name + '/' + files[d - 1].rel);
-    });
+  for (const [name, files] of marked) {
     done += files.length;
-    const res = await saveBook(name, content);
+    onProgress(done, total, name);
+    const res = await saveBook(name, files);
     if (!res.ok) throw new Error(`книга «${name}» не записана (${res.message ?? 'save failed'})`);
-    out.push({ name: res.name ?? name, root: res.root ?? '', written: res.written ?? content.length });
+    out.push({ name: res.name ?? name, root: res.root ?? '', written: res.written ?? files.length });
   }
   return out;
 }

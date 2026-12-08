@@ -119,18 +119,26 @@ slot {
   color: var(--text-primary);
 }
 
+/* display must stay block: a flex container blockifies its li children, and the
+   ::marker (bullet / number) renders only for display: list-item — a flex ul/ol
+   loses every marker. The row gap is li margins instead of flex gap */
 .prose ul,
 .prose ol {
   margin: 0;
   padding-left: 1.35rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
   color: var(--text-primary);
 }
 
+.prose li {
+  margin: 0.4rem 0 0;
+}
+
+.prose li:first-child {
+  margin-top: 0;
+}
+
 /* Nested lists render inside the parent li — the ul/ol padding-left gives the
-   level indent, the row gap above separates the child list from its parent line */
+   level indent, the margin above separates the child list from its parent line */
 .prose li > ul,
 .prose li > ol {
   margin-top: 0.4rem;
@@ -362,9 +370,10 @@ slot {
    costs 2 ms. content-visibility keeps the off-screen blocks out of hit-testing,
    layout and paint (measured: 158 ms → 22 ms), and contain-intrinsic-size keeps
    the scroll geometry stable while blocks are skipped. Headings are deliberately
-   NOT skipped: the outline scroll-spy measures heading positions. */
+   NOT skipped: the outline scroll-spy measures heading positions. List items are
+   NOT skipped either: Chromium does not paint the ::marker of a list item with
+   content-visibility, so bullets and numbers would vanish. */
 .prose p,
-.prose li,
 .prose-quote,
 .math-block,
 .table-wrap,
@@ -394,7 +403,6 @@ slot {
     color: #000000;
   }
   .prose p,
-  .prose li,
   .prose-quote,
   .math-block,
   .table-wrap,
@@ -445,6 +453,13 @@ slot {
 .prose-callout.is-exercise {
   border-left-color: #f59e0b;
   background: color-mix(in srgb, #f59e0b 6%, var(--bg-surface, transparent));
+}
+
+/* the callout box holds the whole statement (paragraphs, lists, formulas up to
+   the first blank line): the inner blocks stack with a small rhythm instead of
+   the prose column gap */
+.prose-callout > * + * {
+  margin-top: 0.45rem;
 }
 
 .prose-quote.is-warning {

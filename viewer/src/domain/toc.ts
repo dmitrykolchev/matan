@@ -3,9 +3,9 @@
 // below chapter level), parsed in toc-yaml.ts; parseContents is the fallback for
 // a book folder without toc.yaml, building the same model from contents.md:
 // parts («Часть …»), chapters («### Глава N»), appendices («## Приложение X»)
-// and the subject index. The sidebar lists part labels and chapter links; the
-// section entries are the hierarchy of chapter structure, which the reader
-// shows in its document outline rail.
+// and the subject index. The sidebar lists part labels, chapter links and the
+// chapter's section rows; the section entries are also the hierarchy of chapter
+// structure, which the reader shows in its document outline rail.
 
 export interface TocSection {
   /** '1.0', 'A.1' — heading number to match in the file; null for special items */
@@ -14,6 +14,9 @@ export interface TocSection {
   title: string | null;
   /** sidebar row text */
   label: string;
+  /** toc.yaml href anchor (file#anchor) — the slug to scroll to; null when the
+      section is matched by its number (contents.md fallback sections) */
+  anchor: string | null;
 }
 
 export interface TocChapter {
@@ -40,8 +43,8 @@ const CHAPTER_HEADING = /^###\s+Глава\s+(\d+)\.\s*(.+)$/;
 const APPENDIX_HEADING = /^##\s+Приложение\s+([А-ЯA-Za-z])\.\s*(.+)$/;
 const INDEX_HEADING = /^##\s+Предметный указатель\s*$/;
 const PART_HEADING = /^##\s+(Часть\s+.+)$/;
-// section list item: '- 1.0. ...', '- Б.1. ...'
-const SECTION_ITEM = /^-\s+(\d+\.\d+|[А-Яа-яA-Za-z]\.\d+)\.\s*(.+)$/;
+// section list item: '- 1.0. ...', '- 1.2.3. ...', '- Б.1. ...'
+const SECTION_ITEM = /^-\s+(\d+(?:\.\d+)+|[А-Яа-яA-Za-z]\.\d+(?:\.\d+)*)\.\s*(.+)$/;
 // special list item: '- **Примеры задач с подробными решениями**'
 const SPECIAL_ITEM = /^-\s+\*\*(.+?)\*\*\s*$/;
 
@@ -134,6 +137,7 @@ export function parseContents(text: string): Toc {
         number: sectionMatch[1],
         title: null,
         label: `${sectionMatch[1]}. ${sectionMatch[2]}`,
+        anchor: null,
       });
       continue;
     }
@@ -144,6 +148,7 @@ export function parseContents(text: string): Toc {
         number: null,
         title: specialMatch[1],
         label: specialMatch[1],
+        anchor: null,
       });
       continue;
     }
@@ -186,5 +191,22 @@ export function headingSlug(raw: string): string {
     .trim()
     .replace(/[\s]+/g, '-')
     .replace(/[^\p{L}\p{N}-]/gu, '');
+}
+
+/**
+ * A stable per-book key (FNV-1a, 8 hex chars) for persisting reader data
+ * (annotations, progress, scroll positions, UI state). It is derived from the
+ * book identity (title + chapter file list), not from the absolute folder
+ * path: renaming or moving the book folder keeps the key, so the reader's
+ * notes and progress survive the move.
+ */
+export function stableBookKey(title: string, files: string[]): string {
+  const input = `${title.trim()}\n${[...files].sort().join('\n')}`;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
 }
 

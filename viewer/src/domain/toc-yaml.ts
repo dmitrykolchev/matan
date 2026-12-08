@@ -94,9 +94,9 @@ function chapterId(href: string): string {
   return file;
 }
 
-// section number from the row label: '1.0. …' → '1.0', 'Б.1. …' → 'Б.1'
+// section number from the row label: '1.0. …' → '1.0', '1.2.3. …' → '1.2.3', 'Б.1. …' → 'Б.1'
 function sectionNumber(name: string): string | null {
-  const match = name.match(/^(\d+\.\d+|[А-Яа-яA-Za-z]\.\d+)\./);
+  const match = name.match(/^(\d+(?:\.\d+)+|[А-Яа-яA-Za-z]\.\d+(?:\.\d+)*)\./);
   return match ? match[1] : null;
 }
 
@@ -127,10 +127,16 @@ export function tocFromYaml(text: string): Toc {
       for (const sec of childItems(ch)) {
         const name = typeof sec['name'] === 'string' ? (sec['name'] as string) : '';
         const number = sectionNumber(name);
+        // the section href is the file#anchor the row scrolls to; the number
+        // stays the fallback key (the anchors of contents.md headings and the
+        // chapter headings do not always coincide)
+        const href = sec['href'];
+        const anchor = typeof href === 'string' ? (href.split('#')[1] ?? null) : null;
         const entry: TocSection = {
           number,
           title: number === null && name !== '' ? name : null,
           label: name,
+          anchor,
         };
         chapter.sections.push(entry);
       }

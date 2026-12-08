@@ -16,12 +16,18 @@ export interface MarkdownListItem {
   level?: number;
   /** Numbered marker (`1.`) for this item — a nested list keeps its own marker type. */
   ordered?: boolean;
+  /** The literal number of an ordered item (`3.` → 3): the rendered <ol> starts
+      from it, so a list that begins at «3.» in the source is not renumbered to 1. */
+  num?: number;
 }
 
 export interface MarkdownBlock {
   type: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'quote' | 'ul' | 'ol' | 'checklist' | 'code' | 'table' | 'math' | 'hr' | 'image';
   /** 1-based source line where this block starts. */
   startLine?: number;
+  /** a blank source line separates this block from the previous one: statement
+      callouts (definitions, theorems) span every block up to the first blank line */
+  blankBefore?: boolean;
   text?: string;
   lang?: string;
   // image block: alt text (figcaption), text carries the src
@@ -147,12 +153,21 @@ export function renderMath(latex: string, displayMode: boolean): TemplateResult 
 function parseBlocks(lines: string[], offset: number, inQuote = false): MarkdownBlock[] {
   const blocks: MarkdownBlock[] = [];
   let i = 0;
+  // whether a blank line separates the next pushed block from the previous one:
+  // statement callouts in the renderer span every block up to the first blank line
+  let blankPending = !inQuote;
+  const push = (block: MarkdownBlock) => {
+    block.blankBefore = blankPending;
+    blankPending = false;
+    blocks.push(block);
+  };
 
   while (i < lines.length) {
     const line = lines[i];
     const trimmed = line.trim();
 
     if (!trimmed) {
+      blankPending = true;
       // inside a quote the empty `>` line is a blank paragraph: keep it as an
       // empty paragraph block so the rendered quote shows the empty line between
       // its paragraphs. Consecutive empty quote lines collapse into one, and a
@@ -160,7 +175,7 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
       if (inQuote && blocks.length) {
         const last = blocks[blocks.length - 1];
         if (last.type !== 'p' || last.text) {
-          blocks.push({ type: 'p', text: '' });
+          push({ type: 'p', text: '' });
         }
       }
       i += 1;
@@ -177,7 +192,7 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
         i += 1;
       }
       i += 1;
-      blocks.push({ type: 'code', lang, text: codeLines.join('\n'), startLine });
+      push({ type: 'code', lang, text: codeLines.join('\n'), startLine });
       continue;
     }
 
@@ -185,7 +200,7 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
     // as caption, not inline math/link inside a paragraph
     const imageLine = /^!\[([^\]\n]*)\]\(([^)\s\n]+)\)$/.exec(trimmed);
     if (imageLine) {
-      blocks.push({ type: 'image', text: imageLine[2], alt: imageLine[1], startLine: offset + i + 1 });
+      push({ type: 'image', text: imageLine[2], alt: imageLine[1], startLine: offset + i + 1 });
       i += 1;
       continue;
     }
@@ -193,7 +208,7 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
     if (trimmed.startsWith('$$')) {
       const startLine = offset + i + 1;
       const fence = readMathFence(lines, i, '$$', '$$');
-      blocks.push({ type: 'math', text: fence.text, startLine });
+      push({ type: 'math', text: fence.text, startLine });
       i = fence.next;
       continue;
     }
@@ -201,7 +216,7 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
     if (trimmed.startsWith('\\[')) {
       const startLine = offset + i + 1;
       const fence = readMathFence(lines, i, '\\[', '\\]');
-      blocks.push({ type: 'math', text: fence.text, startLine });
+      push({ type: 'math', text: fence.text, startLine });
       i = fence.next;
       continue;
     }
@@ -211,13 +226,13 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
     if (trimmed.startsWith('\\(')) {
       const startLine = offset + i + 1;
       const fence = readMathFence(lines, i, '\\(', '\\)');
-      blocks.push({ type: 'math', text: fence.text, startLine });
+      push({ type: 'math', text: fence.text, startLine });
       i = fence.next;
       continue;
     }
 
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
-      blocks.push({ type: 'hr', startLine: offset + i + 1 });
+      push({ type: 'hr', startLine: offset + i + 1 });
       i += 1;
       continue;
     }
@@ -225,7 +240,7 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
     // ATX heading: `# ` .. `###### `, level = hash count (7+ hashes stay a paragraph)
     const headingMatch = /^(#{1,6}) (.*)$/.exec(trimmed);
     if (headingMatch) {
-      blocks.push({
+      push({
         type: `h${headingMatch[1].length}` as MarkdownBlock['type'],
         text: headingMatch[2],
         startLine: offset + i + 1,
@@ -248,7 +263,7 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
       }
       // a quote made only of empty `>` lines has nothing to render: consume the lines
       if (innerBlocks.length) {
-        blocks.push({
+        push({
           type: 'quote',
           text: quoteLines.filter((line) => line).join(' '),
           blocks: innerBlocks,
@@ -266,21 +281,33 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
       while (i < lines.length) {
         const raw = lines[i];
         const cur = raw.trim();
-        if (!cur || !LIST_MARKER.test(cur)) break;
+        if (!cur || !LIST_MARKER.test(cur)) {
+          // a non-marker line indented under the previous item continues it (the
+          // paragraph-joining space keeps inline markup valid); a line at the list
+          // margin ends the list
+          if (cur && items.length > 0 && leadingIndent(raw) >= 2) {
+            items[items.length - 1].text += ` ${cur}`;
+            i += 1;
+            continue;
+          }
+          break;
+        }
         const level = Math.min(prevLevel + 1, Math.floor(leadingIndent(raw) / 2));
         const kind = classifyListItem(cur);
         if (level === 0 && kind !== firstKind) break;
+        const numMatch = /^(\d+)\./.exec(cur);
         items.push({
           text: stripListMarker(cur),
           checked: kind === 'check' ? cur[3].toLowerCase() === 'x' : undefined,
           line: offset + i,
           level,
           ordered: kind === 'ol',
+          num: numMatch ? Number(numMatch[1]) : undefined,
         });
         prevLevel = level;
         i += 1;
       }
-      blocks.push(
+      push(
         firstKind === 'check'
           ? { type: 'checklist', items, startLine }
           : firstKind === 'ol'
@@ -305,7 +332,7 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
         rows.push(cells.map((text, cIdx) => ({ text, align: aligns[cIdx] || 'left' })));
         i += 1;
       }
-      blocks.push({ type: 'table', header, rows, startLine });
+      push({ type: 'table', header, rows, startLine });
       continue;
     }
 
@@ -333,7 +360,7 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
       paraLines.push(lines[i].trim());
       i += 1;
     }
-    blocks.push({ type: 'p', text: paraLines.join(' '), startLine });
+    push({ type: 'p', text: paraLines.join(' '), startLine });
   }
 
   return blocks;

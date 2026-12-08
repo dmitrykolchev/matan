@@ -113,7 +113,10 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
     };
     const writeSettings = (value) => {
       try {
-        fs.writeFileSync(settingsPath, JSON.stringify(value));
+        // atomic write: a concurrent request never sees a truncated settings file
+        const tmp = settingsPath + '.tmp';
+        fs.writeFileSync(tmp, JSON.stringify(value));
+        fs.renameSync(tmp, settingsPath);
       } catch {
         // a settings file that cannot be written keeps the file API working
       }
@@ -171,6 +174,16 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
 
     const server = http.createServer((req, res) => {
       const url = new URL(req.url, 'http://127.0.0.1');
+
+      // the by-absolute-path endpoints read and write anywhere on the disk: they
+      // answer loopback clients only. The server binds 127.0.0.1 by default, but
+      // a forwarded/proxied port must not turn them into a network file API
+      const isLoopback = (r) =>
+        ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(r.socket.remoteAddress ?? '');
+      if ((url.pathname === '/api/anyfile' || url.pathname === '/api/anybinary') && !isLoopback(req)) {
+        json(res, 403, { ok: false });
+        return;
+      }
 
       if (url.pathname === '/api/config') {
         json(res, 200, { root, contents: 'contents.md', toc: 'toc.yaml', booksDir });
@@ -319,6 +332,22 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
         json(res, 200, found
           ? { ok: true, content: fs.readFileSync(p).toString('base64'), size: fs.statSync(p).size }
           : { ok: false });
+        return;
+      }
+
+      // the markdown files of the opened book (book-relative paths, sorted): the
+      // renderer builds the book-wide search and cross-reference corpus over every
+      // markdown file, not only the chapters listed in toc.yaml
+      if (url.pathname === '/api/bookmd') {
+        const base = bookBase(root);
+        let files = [];
+        if (base && fs.existsSync(base)) {
+          files = fs
+            .readdirSync(base)
+            .filter((f) => fs.statSync(path.join(base, f)).isFile() && /\.(md|markdown)$/i.test(f))
+            .sort();
+        }
+        json(res, 200, files);
         return;
       }
 
@@ -483,6 +512,11 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
     });
 
     server.listen(port, host, () => {
+      if (host !== '127.0.0.1' && host !== '::1' && host !== 'localhost') {
+        console.warn(
+          `matan-viewer: serving on ${host} — the /api/anyfile and /api/anybinary endpoints stay loopback-only, but the book file API is exposed to the network`
+        );
+      }
       const handle = { port: server.address().port, server };
       // Electron can repoint the file root at a book folder chosen by the user
       handle.setRoot = (newRoot) => {

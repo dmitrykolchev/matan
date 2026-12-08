@@ -4,11 +4,12 @@ import { createRef, ref } from 'lit/directives/ref.js';
 import { store } from '../../state/store';
 import { getTranslation } from '../../i18n';
 import type { TranslationType } from '../../i18n';
-import { bookTitle, headingSlug, parseContents, plainHeadingText, Toc, TocChapter } from '../../domain/toc';
+import { bookTitle, headingSlug, parseContents, plainHeadingText, stableBookKey, Toc, TocChapter, TocSection } from '../../domain/toc';
 import { tocFromYaml } from '../../domain/toc-yaml';
 import {
   buildAnnotationDocKey,
   createAnnotationId,
+  legacyAnnotationDocKey,
   loadAnnotations,
   saveAnnotations,
   type AnnotationAnchorRequest,
@@ -32,6 +33,7 @@ import {
   readAny,
   readBookFile,
   readBookMeta,
+  listBookMarkdown,
   readFile,
   removeBook,
   setBookRoot,
@@ -127,6 +129,7 @@ const LASTFILE_KEY = 'matanviewer_lastfile';
 const LAYOUT_KEY = 'matanviewer_layout_v1';
 const SCROLL_KEY_PREFIX = 'matanviewer_scroll:';
 const COLLAPSED_PARTS_PREFIX = 'matanviewer_parts:';
+const COLLAPSED_CHAPTERS_PREFIX = 'matanviewer_chapters:';
 const COMPLETED_PREFIX = 'matanviewer_completed:';
 const STUDY_MODE_KEY = 'matanviewer_studymode';
 // editor view options (line numbers / word wrap) toggle from the editor toolbar
@@ -177,6 +180,12 @@ interface BookTile {
  * identical to the BusinessUI blog reader, and the full BusinessUI theme system
  * (all six themes, accents, presets, density).
  */
+// the stable identity of a TOC section row: its number when it has one, else the
+// exact title of the special item, else the row label
+function tocSectionKey(sec: TocSection): string {
+  return sec.number ?? sec.title ?? sec.label;
+}
+
 @customElement('app-viewer')
 export class AppViewer extends LitElement {
   @state() private toc: Toc | null = null;
@@ -241,6 +250,12 @@ export class AppViewer extends LitElement {
   @state() private showBackToTop = false;
   @state() private tocFilter = '';
   @state() private collapsedParts: string[] = [];
+  @state() private collapsedChapters: string[] = [];
+  @state() private notice = '';
+  private noticeTimer: number | null = null;
+  // the stable per-book key (title + chapter files hash): reader data persists
+  // under it, so moving the book folder does not orphan annotations and progress
+  private bookKey = '';
   @state() private lightbox: { src: string; alt: string } | null = null;
   @state() private studyMode = false;
   @state() private searchOpen = false;
@@ -266,7 +281,7 @@ export class AppViewer extends LitElement {
   private tocFile = 'toc.yaml';
   private bookFilesCache: BookFileContent[] | null = null;
   private bookFilesRoot = '';
-  private bookRefIndex: Map<string, BookRefEntry> = new Map();
+  private bookRefIndex: Map<string, BookRefEntry[]> = new Map();
   // the pending switch behind the unsaved-changes dialog: a chapter, contents
   // (chapter: null), a book-relative file (bookFile), a book from the library (bookRoot),
   // a picked file (mdPath), closing the book (close), or closing the window (quit)
@@ -589,7 +604,7 @@ export class AppViewer extends LitElement {
 
   private scrollKey(doc = this.doc): string | null {
     if (!doc?.file) return null;
-    return doc.external ? `${SCROLL_KEY_PREFIX}ext:${doc.file}` : `${SCROLL_KEY_PREFIX}${this.rootPath}:${doc.file}`;
+    return doc.external ? `${SCROLL_KEY_PREFIX}ext:${doc.file}` : `${SCROLL_KEY_PREFIX}${this.bookKey}:${doc.file}`;
   }
 
   private saveScrollPos() {
@@ -660,10 +675,10 @@ export class AppViewer extends LitElement {
     const heads = this.articleHeadings();
     if (!heads) return;
     const list = Array.from(heads);
-    // section rows pass the heading number («2.3», «Б.1»): the toc.yaml anchors are
-    // the slugs of the contents.md headings, which differ from the chapter headings,
-    // so the number is the reliable key
-    const number = /^(?:\d+\.\d+|[А-Яа-яA-Za-z]\.\d+)$/.test(decoded) ? decoded : null;
+    // section rows pass the heading number («2.3», «1.2.3», «Б.1», «B.2»): the
+    // toc.yaml anchors are the slugs of the contents.md headings, which differ
+    // from the chapter headings, so the number is the reliable key
+    const number = /^(?:\d+(?:\.\d+)+|[А-Яа-яA-Za-z]\.\d+(?:\.\d+)*)$/.test(decoded) ? decoded : null;
     let idx = -1;
     if (number) {
       idx = list.findIndex((h) => (h.textContent || '').trim().startsWith(`${number}.`));
@@ -859,11 +874,11 @@ export class AppViewer extends LitElement {
     localStorage.setItem(ZOOM_KEY, String(pct));
   }
 
-  // the last opened chapter is remembered per book (the key carries the book root):
-  // switching books opens the chapter the reader left in that book, and a key of
-  // one book can never open a file of another book
+  // the last opened chapter is remembered per book (the key carries the stable
+  // book key): switching books opens the chapter the reader left in that book,
+  // and a key of one book can never open a file of another book
   private lastKey(): string {
-    return `${LASTFILE_KEY}:${this.rootPath}`;
+    return `${LASTFILE_KEY}:${this.bookKey}`;
   }
 
   // the app opens on the start screen: the config gives the books folder and the
@@ -940,13 +955,21 @@ export class AppViewer extends LitElement {
     this.docAnnotations = [];
     this.annotationModal = null;
     this.style.setProperty('--read-progress', '0');
-    this.loadCollapsedParts();
-    this.loadCompletedChapters();
     this.bookMeta = emptyMeta();
     // the editor is cleared along with the document, so its change event must not
     // read the previous file as an unsaved edit against the old savedContent
     this.savedContent = '';
     await this.buildToc();
+    // the stable book key is derived from the book identity, not the folder path:
+    // annotations, progress and UI state survive renaming or moving the book
+    const tocForKey = this.toc as Toc | null;
+    this.bookKey = tocForKey
+      ? stableBookKey(tocForKey.title, tocForKey.parts.flatMap((p) => p.chapters.map((c) => c.file)))
+      : stableBookKey(this.rootPath, []);
+    this.migrateLegacyBookKeys();
+    this.loadCollapsedParts();
+    this.loadCollapsedChapters();
+    this.loadCompletedChapters();
     // this.toc is narrowed to null by the reset above, so the outline is read through
     // a typed local after buildToc has filled it
     const toc = this.toc as Toc | null;
@@ -956,6 +979,42 @@ export class AppViewer extends LitElement {
     else this.openContents();
     this.screen = 'book';
     void this.ensureBookCorpus();
+  }
+
+  // reader data used to be keyed by the absolute book folder path; the first open
+  // of a book under its stable key copies the legacy entries forward so existing
+  // notes, progress and positions are not lost
+  private migrateLegacyBookKeys() {
+    if (!this.rootPath || !this.bookKey) return;
+    const pairs: [string, string][] = [
+      [this.lastKey(), `${LASTFILE_KEY}:${this.rootPath}`],
+      [this.completedKey(), `${COMPLETED_PREFIX}${this.rootPath}`],
+      [this.collapsedPartsKey(), `${COLLAPSED_PARTS_PREFIX}${this.rootPath}`],
+    ];
+    for (const [next, legacy] of pairs) {
+      if (localStorage.getItem(next) !== null) continue;
+      const value = localStorage.getItem(legacy);
+      if (value !== null) {
+        try {
+          localStorage.setItem(next, value);
+        } catch {
+          // ignore storage errors
+        }
+      }
+    }
+    const scrollLegacy = `${SCROLL_KEY_PREFIX}${this.rootPath}:`;
+    const scrollNext = `${SCROLL_KEY_PREFIX}${this.bookKey}:`;
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith(scrollLegacy)) continue;
+      const file = key.slice(scrollLegacy.length);
+      if (localStorage.getItem(scrollNext + file) !== null) continue;
+      try {
+        localStorage.setItem(scrollNext + file, localStorage.getItem(key) ?? '');
+      } catch {
+        // ignore storage errors
+      }
+    }
   }
 
   // the folder picker is only available in the Tauri shell
@@ -1049,8 +1108,10 @@ export class AppViewer extends LitElement {
     this.saveScrollPos();
     const res = await setBookRoot(root);
     if (!res.ok) {
-      // a failed switch stays on the current screen; the topbar and the book list
-      // keep their state, there is no sidebar status line
+      // the book folder was moved or deleted: say so instead of silently staying
+      // on the current screen — the tile click visibly does nothing otherwise
+      const t = getTranslation(this.currentLang);
+      this.showNotice(res.message ? `${t.viewer.bookOpenFailed}: ${res.message}` : t.viewer.bookOpenFailed);
       return;
     }
     clearBookImageCache(this.rootPath);
@@ -1058,6 +1119,17 @@ export class AppViewer extends LitElement {
     clearBookImageCache(this.rootPath);
     await this.loadBook();
     void this.refreshBooks();
+  }
+
+  // a transient notification: book-open failures and similar one-off events that
+  // have no other status surface
+  private showNotice(text: string) {
+    this.notice = text;
+    if (this.noticeTimer !== null) window.clearTimeout(this.noticeTimer);
+    this.noticeTimer = window.setTimeout(() => {
+      this.notice = '';
+      this.noticeTimer = null;
+    }, 6000);
   }
 
   // closing a book returns to the start screen; the book folder stays the app root,
@@ -1551,7 +1623,7 @@ export class AppViewer extends LitElement {
   }
 
   private completedKey(): string {
-    return `${COMPLETED_PREFIX}${this.rootPath}`;
+    return `${COMPLETED_PREFIX}${this.bookKey}`;
   }
 
   private loadCompletedChapters() {
@@ -1601,8 +1673,13 @@ export class AppViewer extends LitElement {
         }
       }
     }
-    if (!seen.has('appendix_B.md')) {
-      candidates.push({ file: 'appendix_B.md', label: 'Приложение B' });
+    // every other markdown file of the book folder (appendix_A.md, glossary.md, …)
+    // joins the corpus for the book-wide search and the cross-reference index
+    for (const file of await listBookMarkdown()) {
+      if (!seen.has(file)) {
+        seen.add(file);
+        candidates.push({ file, label: file });
+      }
     }
 
     const loaded = await Promise.all(
@@ -1646,7 +1723,11 @@ export class AppViewer extends LitElement {
 
   private async openRefModal(key: string) {
     await this.ensureBookCorpus();
-    const entry = this.bookRefIndex.get(key) ?? null;
+    const entries = this.bookRefIndex.get(key);
+    // a key can index several statements (numbering restarted between parts):
+    // the one in the document the reader is looking at wins
+    const entry =
+      entries?.find((e) => e.file === this.doc?.file) ?? entries?.[0] ?? null;
     if (entry) {
       this.refEntry = entry;
       this.refMissingKey = null;
@@ -1684,28 +1765,29 @@ export class AppViewer extends LitElement {
   }
 
   private insertTextbookSnippet(key: string) {
+    const sn = getTranslation(this.currentLang).viewer.editorToolbar.snippets;
     switch (key) {
       case 'definition':
-        this.applyToolbarSnippet('\n**Определение 1.1.** ', '.\n', 'Текст определения');
+        this.applyToolbarSnippet(`\n${sn.definitionPrefix}`, '.\n', sn.definitionBody);
         break;
       case 'theorem':
-        this.applyToolbarSnippet('\n**Теорема 1.1.** ', '.\n', 'Формулировка теоремы');
+        this.applyToolbarSnippet(`\n${sn.theoremPrefix}`, '.\n', sn.theoremBody);
         break;
       case 'proof':
-        this.applyToolbarSnippet('\n*Доказательство.* ', ' $\\square$ ∎\n', 'Ход доказательства');
+        this.applyToolbarSnippet(`\n${sn.proofPrefix}`, ' $\\square$ ∎\n', sn.proofBody);
         break;
       case 'remark':
-        this.applyToolbarSnippet('\n> **Замечание.** ', '\n', 'Пояснение или комментарий');
+        this.applyToolbarSnippet(`\n${sn.remarkPrefix}`, '\n', sn.remarkBody);
         break;
       case 'example':
         this.applyToolbarSnippet(
-          '\n**Пример 1.1.** ',
-          '.\n\n*Решение.* Подробное решение...\n',
-          'Условие примера'
+          `\n${sn.examplePrefix}`,
+          `.\n\n${sn.exampleSolution}\n`,
+          sn.exampleBody
         );
         break;
       case 'exercise':
-        this.applyToolbarSnippet('\n**Упр. 1.1.** ', '\n', 'Формулировка упражнения');
+        this.applyToolbarSnippet(`\n${sn.exercisePrefix}`, '\n', sn.exerciseBody);
         break;
       case 'realSet':
         this.applyToolbarSnippet('$', '$', '\\mathbb{R}');
@@ -1736,7 +1818,7 @@ export class AppViewer extends LitElement {
   }
 
   private collapsedPartsKey(): string {
-    return `${COLLAPSED_PARTS_PREFIX}${this.rootPath}`;
+    return `${COLLAPSED_PARTS_PREFIX}${this.bookKey}`;
   }
 
   private loadCollapsedParts() {
@@ -1761,6 +1843,37 @@ export class AppViewer extends LitElement {
     this.collapsedParts = next;
     try {
       localStorage.setItem(this.collapsedPartsKey(), JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private collapsedChaptersKey(): string {
+    return `${COLLAPSED_CHAPTERS_PREFIX}${this.bookKey}`;
+  }
+
+  private loadCollapsedChapters() {
+    if (!this.bookKey) {
+      this.collapsedChapters = [];
+      return;
+    }
+    try {
+      const parsed = JSON.parse(localStorage.getItem(this.collapsedChaptersKey()) ?? '[]') as unknown;
+      this.collapsedChapters = Array.isArray(parsed)
+        ? parsed.filter((item): item is string => typeof item === 'string')
+        : [];
+    } catch {
+      this.collapsedChapters = [];
+    }
+  }
+
+  private toggleChapterCollapsed(id: string) {
+    const next = this.collapsedChapters.includes(id)
+      ? this.collapsedChapters.filter((item) => item !== id)
+      : [...this.collapsedChapters, id];
+    this.collapsedChapters = next;
+    try {
+      localStorage.setItem(this.collapsedChaptersKey(), JSON.stringify(next));
     } catch {
       // ignore storage errors
     }
@@ -2753,6 +2866,10 @@ export class AppViewer extends LitElement {
             </div>
           `
         : ''}
+
+      ${this.notice
+        ? html`<div class="app-notice" role="status">${this.notice}</div>`
+        : ''}
     `;
   }
 
@@ -2763,7 +2880,10 @@ export class AppViewer extends LitElement {
       .map((part) => {
         const chapters = query
           ? part.chapters.filter(
-              (ch) => ch.label.toLowerCase().includes(query) || ch.file.toLowerCase().includes(query)
+              (ch) =>
+                ch.label.toLowerCase().includes(query) ||
+                ch.file.toLowerCase().includes(query) ||
+                ch.sections.some((sec) => sec.label.toLowerCase().includes(query))
             )
           : part.chapters;
         return { part, chapters };
@@ -2947,34 +3067,96 @@ export class AppViewer extends LitElement {
     `;
   }
 
-  // one TOC row = one chapter link. Headings below chapter level are not listed
-  // here: the document structure lives in the reader's outline rail
-  // chapter link of the book TOC (toc.yaml parts → chapters); the section rows of
-  // toc.yaml are not listed in the sidebar — the chapter structure lives in the
-  // document outline rail on the right
+  // a TOC chapter row: the chapter link plus its sections (the toc.yaml items
+  // grandchildren; contents.md fallback builds the same section list). Clicking a
+  // section opens the chapter and scrolls to the heading — by the href anchor, or
+  // by the section number, which is the reliable key. The chevron collapses the
+  // chapter's sections (persisted per book).
   private renderChapter(ch: TocChapter) {
     const active = this.activeChapterId === ch.id;
     const completed = this.completedChapters.includes(ch.file);
+    const collapsed = !this.tocFilter && this.collapsedChapters.includes(ch.id);
+    const activeKey = this.activeSectionKey(ch);
+    const query = this.tocFilter.trim().toLowerCase();
+    const sections = query ? ch.sections.filter((sec) => sec.label.toLowerCase().includes(query)) : ch.sections;
+    return html`
+      <div class="toc-chapter-wrap ${collapsed ? 'is-collapsed' : ''}">
+        <div class="toc-chapter-row">
+          <button
+            type="button"
+            class="toc-chapter-chevron"
+            aria-expanded="${collapsed ? 'false' : 'true'}"
+            title="${collapsed ? getTranslation(this.currentLang).viewer.expandSections : getTranslation(this.currentLang).viewer.collapseSections}"
+            @click="${() => this.toggleChapterCollapsed(ch.id)}"
+          >
+            ${collapsed ? iconChevronRight(12) : iconChevronDown(12)}
+          </button>
+          <a
+            class="toc-chapter ${active ? 'is-active' : ''} ${completed ? 'is-completed' : ''}"
+            href="${ch.file}"
+            title="${ch.file}"
+            aria-current="${active ? 'true' : 'false'}"
+            @click="${(e: MouseEvent) => {
+              e.preventDefault();
+              if (active) {
+                // re-clicking the active link scrolls the reader back to the top
+                this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+              }
+              this.openDoc(ch);
+            }}"
+          >
+            <span class="toc-label">${ch.label}</span>
+            ${completed ? html`<span class="toc-chapter-done" title="${getTranslation(this.currentLang).viewer.completed}">${iconCheck(13)}</span>` : ''}
+          </a>
+        </div>
+        ${collapsed
+          ? ''
+          : html`
+              <div class="toc-sections">
+                ${sections.map((sec) => this.renderTocSection(ch, sec, tocSectionKey(sec) === activeKey))}
+              </div>
+            `}
+      </div>
+    `;
+  }
+
+  private renderTocSection(ch: TocChapter, sec: TocSection, isActive: boolean) {
+    const target = sec.anchor || sec.number || sec.title || undefined;
     return html`
       <a
-        class="toc-chapter ${active ? 'is-active' : ''} ${completed ? 'is-completed' : ''}"
-        href="${ch.file}"
-        title="${ch.file}"
-        aria-current="${active ? 'true' : 'false'}"
+        class="toc-section ${isActive ? 'is-active' : ''}"
+        href="${ch.file}${sec.anchor ? `#${sec.anchor}` : ''}"
+        title="${sec.label}"
         @click="${(e: MouseEvent) => {
           e.preventDefault();
-          if (active) {
-            // re-clicking the active link scrolls the reader back to the top
-            this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+          if (this.activeChapterId === ch.id) {
+            if (target) this.scrollToAnchor(target);
             return;
           }
-          this.openDoc(ch);
+          this.openDoc(ch, target);
         }}"
       >
-        <span class="toc-label">${ch.label}</span>
-        ${completed ? html`<span class="toc-chapter-done" title="${getTranslation(this.currentLang).viewer.completed}">${iconCheck(13)}</span>` : ''}
+        <span class="toc-section-label">${sec.label}</span>
       </a>
     `;
+  }
+
+  // the section of the active chapter the reader is currently in (scroll-spy):
+  // the current heading text starts with the section number, matches its title,
+  // or carries the href anchor as its slug
+  private activeSectionKey(ch: TocChapter): string | null {
+    if (this.activeChapterId !== ch.id || ch.sections.length === 0) return null;
+    const head = this.articleHeadings()?.[this.activeHeadingIndex];
+    if (!head) return null;
+    const text = (head.textContent || '').trim();
+    const slug = head.getAttribute('data-slug') || '';
+    for (const sec of ch.sections) {
+      if (sec.anchor && slug === sec.anchor) return tocSectionKey(sec);
+      if (sec.number && text.startsWith(`${sec.number}.`)) return tocSectionKey(sec);
+      if (sec.title && text.includes(sec.title)) return tocSectionKey(sec);
+    }
+    return null;
   }
 
   // the canonical BusinessUI blog-editor markdown toolbar: one app-toolbar row at
@@ -3133,10 +3315,11 @@ export class AppViewer extends LitElement {
     const t = getTranslation(this.currentLang);
     const dark = store.isDarkFamily();
     const stats = analyzeMarkdownDocument(this.editorValue);
+    const issue = stats.issues[0];
     const issueMsg =
-      stats.issue?.kind === 'dollar'
+      issue?.kind === 'dollar'
         ? t.viewer.mathUnclosedDollar
-        : stats.issue?.kind === 'block'
+        : issue?.kind === 'block'
           ? t.viewer.mathUnclosedBlock
           : t.viewer.mathUnmatchedBrace;
     return html`
@@ -3163,15 +3346,20 @@ export class AppViewer extends LitElement {
           <span>${t.viewer.readTime.replace('{n}', String(stats.readingMinutes))}</span>
           <span>${t.viewer.formulasCount.replace('{n}', String(stats.formulas))}</span>
         </div>
-        ${stats.issue
+        ${issue
           ? html`
               <button
                 type="button"
                 class="editor-diag is-warn"
-                @click="${() => this.editorEl()?.revealLine(stats.issue!.line)}"
+                @click="${() => this.editorEl()?.revealLine(issue.line)}"
               >
                 ${iconAlertTriangle(13)}
-                <span>${t.viewer.mathWarning.replace('{line}', String(stats.issue.line)).replace('{msg}', issueMsg)}</span>
+                <span>
+                  ${t.viewer.mathWarning.replace('{line}', String(issue.line)).replace('{msg}', issueMsg)}
+                  ${stats.issues.length > 1
+                    ? ` ${t.viewer.mathMoreIssues.replace('{n}', String(stats.issues.length - 1))}`
+                    : ''}
+                </span>
               </button>
             `
           : html`
@@ -3188,12 +3376,24 @@ export class AppViewer extends LitElement {
   }
 
   private loadDocAnnotations(doc = this.doc) {
-    this.docAnnotations = loadAnnotations(buildAnnotationDocKey(this.rootPath, doc));
+    const key = buildAnnotationDocKey(this.bookKey, doc);
+    // one-time migration from the absolute-path key the notes used to live under
+    if (key && !doc?.external) {
+      const legacy = legacyAnnotationDocKey(this.rootPath, doc);
+      if (legacy && localStorage.getItem(key) === null && localStorage.getItem(legacy) !== null) {
+        try {
+          localStorage.setItem(key, localStorage.getItem(legacy) ?? '');
+        } catch {
+          // ignore storage errors
+        }
+      }
+    }
+    this.docAnnotations = loadAnnotations(key);
   }
 
   private persistDocAnnotations(next: TextAnnotation[]) {
     this.docAnnotations = next;
-    saveAnnotations(buildAnnotationDocKey(this.rootPath, this.doc), next);
+    saveAnnotations(buildAnnotationDocKey(this.bookKey, this.doc), next);
   }
 
   private async openAnnotationComposer(anchor: AnnotationAnchorRequest) {

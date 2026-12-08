@@ -84,6 +84,9 @@ export interface TranslationType {
     backToTop: string;
     tocFilterPlaceholder: string;
     tocNoMatches: string;
+    expandSections: string;
+    collapseSections: string;
+    bookOpenFailed: string;
     printDoc: string;
     closeImage: string;
     bookSearch: string;
@@ -105,6 +108,7 @@ export interface TranslationType {
     readTime: string;
     mathOk: string;
     mathWarning: string;
+    mathMoreIssues: string;
     mathUnclosedDollar: string;
     mathUnclosedBlock: string;
     mathUnmatchedBrace: string;
@@ -163,6 +167,19 @@ export interface TranslationType {
         integral: string;
         fraction: string;
         cases: string;
+        definitionPrefix: string;
+        definitionBody: string;
+        theoremPrefix: string;
+        theoremBody: string;
+        proofPrefix: string;
+        proofBody: string;
+        remarkPrefix: string;
+        remarkBody: string;
+        examplePrefix: string;
+        exampleBody: string;
+        exampleSolution: string;
+        exercisePrefix: string;
+        exerciseBody: string;
       };
       tips: {
         h2: string;
