@@ -193,11 +193,11 @@ the environment variable `MATAN_ROOT`.
   Clicking a tile opens the book (through the unsaved-changes dialog, like a
   chapter switch).
 - Above the tiles there is a library search field and a row of sort buttons:
-  “Recent”, “By title”, “By progress” (`libraryFilter`, `librarySort`).
+  “Recent”, “Title”, “Progress” (`libraryFilter`, `librarySort`).
   Search keeps the tiles where the query appears in the title, the authors or
-  the folder name; sorting rearranges the tiles, “By progress” puts first the
+  the folder name; sorting rearranges the tiles, “Progress” puts first the
   books with the most chapters marked as read.
-- **One way into a book**: the “Open book…” tile (the same icon-button in
+- **One way into a book**: the “Open a book…” tile (the same icon-button in
   the header and the menu **File → Open book…**, `Ctrl+Shift+G`). The dialog
   takes one field — a GitHub repository URL or a path to a book folder; a URL
   opens the repository fields, a path — the folder buttons.
@@ -238,7 +238,7 @@ the environment variable `MATAN_ROOT`.
 - **Drag and drop into the window** (Tauri): `onDrop` and the
   `inspect_dropped_path` command determine what is dropped: a folder with a
   book marker opens as a book, a `.md` file opens as a document, a `.zip`
-  goes into the “Open book” dialog with the path filled in; anything else
+  goes into the “Open a book” dialog with the path filled in; anything else
   gets the hint “Drop an .md file, a book .zip archive, or a book folder”.
 - **Demo books on first launch**: the “Demo books” dialog offers to load the
   books of the `examples` folder of this repository (`dmitrykolchev/matan`).
