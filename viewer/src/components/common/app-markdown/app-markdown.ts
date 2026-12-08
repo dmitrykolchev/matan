@@ -5,6 +5,8 @@ import { getTranslation } from '../../../i18n';
 import { headingSlug } from '../../../domain/toc';
 import {
   AnnotationAnchorRequest,
+  AnnotationCategory,
+  normalizeAnnotationCategory,
   normalizeAnnotationText,
   resolveAnnotationLine,
   stripBlockMarkdownForSnippet,
@@ -17,8 +19,10 @@ import {
   iconEdit,
   iconEye,
   iconEyeOff,
+  iconHelpCircle,
   iconMessageSquare,
   iconPlus,
+  iconStar,
   iconTrash,
 } from '../icons';
 import {
@@ -425,6 +429,18 @@ export class AppMarkdown extends LitElement {
     }
   }
 
+  /** Expand all saved annotations in the active document. */
+  public expandAllAnnotations() {
+    this.expandedAnnIds = this.annotations.map((a) => a.id);
+  }
+
+  /** Collapse all expanded annotations in the active document. */
+  public collapseAllAnnotations() {
+    if (this.expandedAnnIds.length > 0) {
+      this.expandedAnnIds = [];
+    }
+  }
+
   /** Expand an annotation, reveal any enclosing Study Mode spoiler, and scroll to it. */
   public async revealAndScrollToAnnotation(id: string): Promise<boolean> {
     this.expandAnnotation(id);
@@ -696,7 +712,7 @@ export class AppMarkdown extends LitElement {
       parent.normalize();
     }
     for (const k of Array.from(sr.querySelectorAll('.katex.is-ann-highlighted'))) {
-      k.classList.remove('is-ann-highlighted');
+      k.classList.remove('is-ann-highlighted', 'is-cat-note', 'is-cat-important', 'is-cat-question');
     }
   }
 
@@ -731,6 +747,7 @@ export class AppMarkdown extends LitElement {
 
       for (const match of matches) {
         const isExpanded = this.expandedAnnIds.includes(match.ann.id);
+        const cat = normalizeAnnotationCategory(match.ann.category);
         let anchorAfterNode: Node | null = null;
 
         // Iterate overlapping runs from right to left as well.
@@ -742,7 +759,7 @@ export class AppMarkdown extends LitElement {
           if (run.inKatex) {
             const katexEl = run.node.parentElement?.closest('.katex');
             if (katexEl) {
-              katexEl.classList.add('is-ann-highlighted');
+              katexEl.classList.add('is-ann-highlighted', `is-cat-${cat}`);
               if (!anchorAfterNode) anchorAfterNode = katexEl;
             }
             continue;
@@ -770,7 +787,7 @@ export class AppMarkdown extends LitElement {
           }
 
           const mark = document.createElement('mark');
-          mark.className = `prose-ann-mark ${isExpanded ? 'is-active' : ''}`;
+          mark.className = `prose-ann-mark is-cat-${cat} ${isExpanded ? 'is-active' : ''}`;
           mark.dataset.annId = match.ann.id;
           mark.title = isExpanded ? t.collapseNote : t.expandNote;
 
@@ -785,13 +802,18 @@ export class AppMarkdown extends LitElement {
         if (anchorAfterNode && anchorAfterNode.parentNode) {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = `prose-ann-inline-btn ${isExpanded ? 'is-active' : ''}`;
+          btn.className = `prose-ann-inline-btn is-cat-${cat} ${isExpanded ? 'is-active' : ''}`;
           btn.dataset.annId = match.ann.id;
-          btn.title = isExpanded ? t.collapseNote : t.expandNote;
-          btn.setAttribute('aria-label', isExpanded ? t.collapseNote : t.expandNote);
+          const catLabel = this.categoryLabel(cat, t);
+          btn.title = `${catLabel} — ${isExpanded ? t.collapseNote : t.expandNote}`;
+          btn.setAttribute('aria-label', `${catLabel}: ${isExpanded ? t.collapseNote : t.expandNote}`);
           btn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
           btn.innerHTML =
-            '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+            cat === 'important'
+              ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+              : cat === 'question'
+                ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+                : '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
           anchorAfterNode.parentNode.insertBefore(btn, anchorAfterNode.nextSibling);
         }
       }
@@ -1012,7 +1034,26 @@ export class AppMarkdown extends LitElement {
     return html`<li>${renderInlineMarkdown(it.text, 0, this.inlineOpts())}${nested}</li>`;
   }
 
-  private renderInnerBlock(block: MarkdownBlock, key: string): TemplateResult {
+  private renderMathCopyBtn(block: MarkdownBlock, key: string): TemplateResult {
+    const t = getTranslation(this.currentLang);
+    const mathKey = `math-${key}`;
+    const isCopied = this.copiedBlockKey === mathKey;
+    const latex = block.text || '';
+    return html`
+      <button
+        type="button"
+        class="math-copy-btn ${isCopied ? 'is-copied' : ''}"
+        title="${isCopied ? t.markdown.copiedCode : t.markdown.copyMath}"
+        aria-label="${isCopied ? t.markdown.copiedCode : t.markdown.copyMath}"
+        @click="${() => this.copySnippet(mathKey, latex)}"
+      >
+        ${iconCopy(13)}
+        <span>${isCopied ? t.markdown.copiedCode : 'LaTeX'}</span>
+      </button>
+    `;
+  }
+
+  private renderInnerBlock(block: MarkdownBlock, key: string, omitMathCopy = false): TemplateResult {
     const t = getTranslation(this.currentLang);
     const lineAttr = block.startLine ?? '';
     switch (block.type) {
@@ -1070,22 +1111,11 @@ export class AppMarkdown extends LitElement {
         `;
       }
       case 'math': {
-        const mathKey = `math-${key}`;
-        const isCopied = this.copiedBlockKey === mathKey;
         const latex = block.text || '';
         return html`
           <div class="math-wrap" data-line="${lineAttr}">
             <div class="math-block">${renderMath(latex, true)}</div>
-            <button
-              type="button"
-              class="math-copy-btn ${isCopied ? 'is-copied' : ''}"
-              title="${isCopied ? t.markdown.copiedCode : t.markdown.copyMath}"
-              aria-label="${isCopied ? t.markdown.copiedCode : t.markdown.copyMath}"
-              @click="${() => this.copySnippet(mathKey, latex)}"
-            >
-              ${iconCopy(13)}
-              <span>${isCopied ? t.markdown.copiedCode : 'LaTeX'}</span>
-            </button>
+            ${omitMathCopy ? '' : this.renderMathCopyBtn(block, key)}
           </div>
         `;
       }
@@ -1178,42 +1208,38 @@ export class AppMarkdown extends LitElement {
 
   /** One parsed block wrapped with annotation indicator + expandable Markdown cards when applicable. */
   private renderBlock(block: MarkdownBlock, key: string): TemplateResult {
-    const inner = this.renderInnerBlock(block, key);
     const isEmpty = block.type === 'p' && !block.text;
     const line = block.startLine;
-    if (isEmpty || block.type === 'hr' || !line) return inner;
+    if (isEmpty || block.type === 'hr' || !line) {
+      return this.renderInnerBlock(block, key);
+    }
 
     const blockAnns = this.resolvedBlockAnns.get(line) ?? [];
-    if (!this.annotatable && blockAnns.length === 0) return inner;
+    if (!this.annotatable && blockAnns.length === 0) {
+      return this.renderInnerBlock(block, key);
+    }
 
+    const isMath = block.type === 'math';
+    const isCode = block.type === 'code';
+    const inner = this.renderInnerBlock(block, key, isMath);
     const t = getTranslation(this.currentLang).markdown;
     const expanded = blockAnns.filter((a) => this.expandedAnnIds.includes(a.id));
     const hasParagraphAnn = blockAnns.some((a) => a.targetType === 'paragraph');
     const anyOpen = expanded.length > 0;
     const snippet = stripBlockMarkdownForSnippet(block);
 
+    const hasImportant = blockAnns.some((a) => normalizeAnnotationCategory(a.category) === 'important');
+    const hasQuestion = blockAnns.some((a) => normalizeAnnotationCategory(a.category) === 'question');
+    const indicatorCat: AnnotationCategory = hasImportant ? 'important' : hasQuestion ? 'question' : 'note';
+
     return html`
       <div
-        class="prose-block ${blockAnns.length > 0 ? 'has-anns' : ''} ${hasParagraphAnn ? 'has-paragraph-ann' : ''} ${anyOpen ? 'has-open-ann' : ''}"
+        class="prose-block ${this.annotatable ? 'is-annotatable' : ''} ${isMath ? 'is-math-block' : ''} ${isCode ? 'is-code-block' : ''} ${blockAnns.length > 0 ? 'has-anns' : ''} ${hasParagraphAnn ? 'has-paragraph-ann' : ''} ${anyOpen ? 'has-open-ann' : ''}"
         data-ann-block="${line}"
       >
         <div class="prose-block-body">${inner}</div>
         <div class="ann-block-actions">
-          ${blockAnns.length > 0
-            ? html`
-                <button
-                  type="button"
-                  class="ann-indicator-btn ${anyOpen ? 'is-open' : ''}"
-                  title="${anyOpen ? t.collapseNote : t.expandNote}"
-                  aria-label="${t.notesCountLabel.replace('{n}', String(blockAnns.length))}"
-                  aria-expanded="${anyOpen ? 'true' : 'false'}"
-                  @click="${() => this.toggleBlockAnnotations(blockAnns)}"
-                >
-                  ${iconMessageSquare(13)}
-                  <span class="ann-indicator-count">${blockAnns.length}</span>
-                </button>
-              `
-            : ''}
+          ${isMath ? this.renderMathCopyBtn(block, key) : ''}
           ${this.annotatable
             ? html`
                 <button
@@ -1233,6 +1259,21 @@ export class AppMarkdown extends LitElement {
                 </button>
               `
             : ''}
+          ${blockAnns.length > 0
+            ? html`
+                <button
+                  type="button"
+                  class="ann-indicator-btn is-cat-${indicatorCat} ${anyOpen ? 'is-open' : ''}"
+                  title="${anyOpen ? t.collapseNote : t.expandNote}"
+                  aria-label="${t.notesCountLabel.replace('{n}', String(blockAnns.length))}"
+                  aria-expanded="${anyOpen ? 'true' : 'false'}"
+                  @click="${() => this.toggleBlockAnnotations(blockAnns)}"
+                >
+                  ${this.categoryIcon(indicatorCat, 13)}
+                  <span class="ann-indicator-count">${blockAnns.length}</span>
+                </button>
+              `
+            : ''}
         </div>
         ${expanded.length > 0
           ? html`
@@ -1245,7 +1286,20 @@ export class AppMarkdown extends LitElement {
     `;
   }
 
+  private categoryIcon(cat: AnnotationCategory, size = 12): TemplateResult {
+    if (cat === 'important') return iconStar(size);
+    if (cat === 'question') return iconHelpCircle(size);
+    return iconMessageSquare(size);
+  }
+
+  private categoryLabel(cat: AnnotationCategory, t: ReturnType<typeof getTranslation>['markdown']): string {
+    if (cat === 'important') return t.categoryImportant;
+    if (cat === 'question') return t.categoryQuestion;
+    return t.categoryNote;
+  }
+
   private renderAnnotationCard(ann: TextAnnotation, t: ReturnType<typeof getTranslation>['markdown']): TemplateResult {
+    const cat = normalizeAnnotationCategory(ann.category);
     const phrasePreview =
       ann.targetType === 'phrase' && ann.phrase
         ? ann.phrase.length > 72
@@ -1254,12 +1308,17 @@ export class AppMarkdown extends LitElement {
         : t.noteTargetParagraph;
 
     return html`
-      <article class="ann-card" data-ann-id="${ann.id}">
+      <article class="ann-card is-cat-${cat}" data-ann-id="${ann.id}">
         <header class="ann-card-head">
-          <span class="ann-card-target ${ann.targetType === 'phrase' ? 'is-phrase' : ''}" title="${ann.phrase ?? ''}">
-            ${iconMessageSquare(12)}
-            <span>${phrasePreview}</span>
-          </span>
+          <div class="ann-card-meta">
+            <span class="ann-card-cat is-cat-${cat}">
+              ${this.categoryIcon(cat, 11)}
+              <span>${this.categoryLabel(cat, t)}</span>
+            </span>
+            <span class="ann-card-target ${ann.targetType === 'phrase' ? 'is-phrase' : ''}" title="${ann.phrase ?? ''}">
+              <span>${phrasePreview}</span>
+            </span>
+          </div>
           <div class="ann-card-tools">
             ${this.annotatable
               ? html`

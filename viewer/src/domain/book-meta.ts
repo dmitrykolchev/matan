@@ -101,3 +101,43 @@ export function parseBookMeta(text: string): BookMeta {
   }
   return meta;
 }
+
+function yamlScalar(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return '""';
+  if (/[:#"'{}[\],&*?|>\-%@`!\n\r]/.test(trimmed) || trimmed.startsWith(' ') || trimmed.endsWith(' ')) {
+    return JSON.stringify(trimmed);
+  }
+  return trimmed;
+}
+
+/** Serialize BookMeta into the canonical minimal book.yaml format expected by parseBookMeta. */
+export function serializeBookMeta(meta: BookMeta): string {
+  const lines: string[] = [];
+  const pushField = (key: string, val: string) => {
+    const trimmed = val.trim();
+    if (trimmed) lines.push(`${key}: ${yamlScalar(trimmed)}`);
+  };
+
+  pushField('title', meta.title);
+  pushField('subtitle', meta.subtitle);
+  const authors = meta.authors.map((a) => a.trim()).filter(Boolean);
+  if (authors.length === 1) {
+    lines.push(`authors: ${yamlScalar(authors[0])}`);
+  } else if (authors.length > 1) {
+    lines.push('authors:');
+    for (const author of authors) {
+      lines.push(`  - ${yamlScalar(author)}`);
+    }
+  }
+  pushField('edition', meta.edition);
+  pushField('description', meta.description);
+  pushField('cover', meta.cover);
+  pushField('language', meta.language);
+  pushField('license', meta.license);
+  pushField('version', meta.version);
+  pushField('updated', meta.updated);
+
+  return lines.length > 0 ? `${lines.join('\n')}\n` : '';
+}
+

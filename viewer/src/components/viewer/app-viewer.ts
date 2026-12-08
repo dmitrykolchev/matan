@@ -8,11 +8,14 @@ import { bookTitle, headingSlug, parseContents, plainHeadingText, stableBookKey,
 import { tocFromYaml } from '../../domain/toc-yaml';
 import {
   buildAnnotationDocKey,
+  countChapterAnnotations,
   createAnnotationId,
   legacyAnnotationDocKey,
   loadAnnotations,
+  normalizeAnnotationCategory,
   saveAnnotations,
   type AnnotationAnchorRequest,
+  type AnnotationCategory,
   type TextAnnotation,
 } from '../../domain/annotations';
 import {
@@ -58,11 +61,12 @@ import {
   setUpdateCheck,
   startupFile,
   writeAny,
+  writeBookFile,
   writeFile,
 } from '../../domain/api';
 import type { BookEntry, OpenFile } from '../../domain/api';
 import { clearBookImageCache, coverUrl, resolveImages } from '../../domain/book-images';
-import { emptyMeta, parseBookMeta } from '../../domain/book-meta';
+import { emptyMeta, parseBookMeta, serializeBookMeta } from '../../domain/book-meta';
 import type { BookMeta } from '../../domain/book-meta';
 import {
   analyzeMarkdownDocument,
@@ -86,6 +90,8 @@ import {
   iconCheckCircle,
   iconChevronDown,
   iconChevronRight,
+  iconChevronsDown,
+  iconChevronsUp,
   iconCode,
   iconColumns,
   iconDownload,
@@ -95,10 +101,11 @@ import {
   iconFolder,
   iconFolderOpen,
   iconGraduationCap,
+  iconHelpCircle,
   iconImage,
+  iconInfo,
   iconLink,
   iconList,
-  iconInfo,
   iconLogOut,
   iconMaximize,
   iconMessageSquare,
@@ -110,6 +117,7 @@ import {
   iconSave,
   iconSearch,
   iconSettings,
+  iconStar,
   iconTrash,
   iconX,
   iconZoomIn,
@@ -153,9 +161,13 @@ const COLLAPSED_PARTS_PREFIX = 'matanviewer_parts:';
 const COLLAPSED_CHAPTERS_PREFIX = 'matanviewer_chapters:';
 const COMPLETED_PREFIX = 'matanviewer_completed:';
 const STUDY_MODE_KEY = 'matanviewer_studymode';
+const LAST_OPENED_KEY = 'matanviewer_lastopened_v1';
+const LIBRARY_SORT_KEY = 'matanviewer_library_sort_v1';
 // editor view options (line numbers / word wrap) toggle from the editor toolbar
 // settings menu; they persist like the reader zoom
 const MDOPTS_KEY = 'matanviewer_mdopts';
+
+type LibrarySort = 'recent' | 'title' | 'progress';
 
 // the opened document: a book file (path relative to the book root) or a file the
 // reader picked outside the book (external, an absolute path)
@@ -179,7 +191,7 @@ type NavTarget =
 
 // one start-screen tile: a book of the library with what the tile shows — the
 // cover read through the file API (a data: URL), the title and the authors of the
-// metadata, the number of chapters, and whether the app is pointed at this book
+// metadata, the number of chapters, reading progress, and whether the app is pointed at it
 interface BookTile {
   name: string;
   root: string;
@@ -188,9 +200,23 @@ interface BookTile {
   title: string;
   authors: string;
   chapters: number;
-  // the metadata read from book.yaml; an empty map means the book has no metadata
-  // file, and the tile shows no info control
+  doneChapters: number;
+  progressPct: number;
+  lastOpenedAt: number;
+  bookKey: string;
   meta: BookMeta;
+}
+
+function computeBookKey(
+  metaTitle: string,
+  contentsText: string,
+  parsedToc: Toc | null,
+  rootPath: string
+): string {
+  if (!parsedToc) return stableBookKey(rootPath, []);
+  const title = metaTitle || bookTitle(contentsText) || parsedToc.title;
+  const files = parsedToc.parts.flatMap((p) => p.chapters.map((c) => c.file));
+  return stableBookKey(title, files);
 }
 
 /**
@@ -242,6 +268,10 @@ export class AppViewer extends LitElement {
   // the metadata card: a tile whose book.yaml the reader opened via the info control
   @state() private metaOpen = false;
   @state() private metaTile: BookTile | null = null;
+  @state() private metaEditMode = false;
+  @state() private metaDraft: BookMeta = emptyMeta();
+  @state() private metaAuthorsText = '';
+  @state() private metaSaving = false;
   // the book whose removal from the library the reader is asked to confirm
   @state() private removeOpen = false;
   @state() private removeName = '';
@@ -267,6 +297,8 @@ export class AppViewer extends LitElement {
   // the tiles of the start screen: the library books with the cover, the title and
   // the chapter count read from the book folder
   @state() private tiles: BookTile[] = [];
+  @state() private libraryFilter = '';
+  @state() private librarySort: LibrarySort = 'recent';
   // the last book switch result, shown under the switcher for a few seconds
 
   // the «Открыть книгу» dialog (GitHub URL or a book folder path)
@@ -297,12 +329,16 @@ export class AppViewer extends LitElement {
   @state() private completedChapters: string[] = [];
   @state() private knownRefKeys: Set<string> = new Set();
   @state() private docAnnotations: TextAnnotation[] = [];
+  @state() private chapterAnnCounts: Record<string, number> = {};
+  @state() private notesSearch = '';
+  @state() private notesCategoryFilter: 'all' | AnnotationCategory = 'all';
   @state() private bookmarks: BookBookmark[] = [];
   @state() private railTab: 'outline' | 'notes' | 'bookmarks' = 'outline';
   @state() private dragOver = false;
   @state() private annotationModal: {
     editingId: string | null;
     anchor: AnnotationAnchorRequest;
+    category: AnnotationCategory;
     markdown: string;
     tab: 'write' | 'preview';
   } | null = null;
@@ -386,6 +422,10 @@ export class AppViewer extends LitElement {
     const storedZoom = Number(localStorage.getItem(ZOOM_KEY));
     if (ZOOM_SCALES.includes(storedZoom)) this.readerScale = storedZoom;
     this.studyMode = localStorage.getItem(STUDY_MODE_KEY) === '1';
+    const storedSort = localStorage.getItem(LIBRARY_SORT_KEY);
+    if (storedSort === 'recent' || storedSort === 'title' || storedSort === 'progress') {
+      this.librarySort = storedSort;
+    }
     try {
       const layout = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}') as {
         sidebarOpen?: boolean;
@@ -1063,6 +1103,9 @@ export class AppViewer extends LitElement {
     this.bookRefIndex = new Map();
     this.knownRefKeys = new Set();
     this.docAnnotations = [];
+    this.chapterAnnCounts = {};
+    this.notesSearch = '';
+    this.notesCategoryFilter = 'all';
     this.bookmarks = [];
     this.annotationModal = null;
     this.style.setProperty('--read-progress', '0');
@@ -1078,9 +1121,11 @@ export class AppViewer extends LitElement {
       ? stableBookKey(tocForKey.title, tocForKey.parts.flatMap((p) => p.chapters.map((c) => c.file)))
       : stableBookKey(this.rootPath, []);
     this.migrateLegacyBookKeys();
+    if (this.rootPath) this.recordBookOpened(this.bookKey);
     this.loadCollapsedParts();
     this.loadCollapsedChapters();
     this.loadCompletedChapters();
+    this.refreshChapterAnnCounts();
     this.bookmarks = loadBookmarks(this.bookKey);
     // this.toc is narrowed to null by the reset above, so the outline is read through
     // a typed local after buildToc has filled it
@@ -1091,6 +1136,87 @@ export class AppViewer extends LitElement {
     else this.openContents();
     this.screen = 'book';
     void this.ensureBookCorpus();
+  }
+
+  private readLastOpenedMap(): Record<string, number> {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LAST_OPENED_KEY) ?? '{}') as unknown;
+      if (!raw || typeof raw !== 'object') return {};
+      const out: Record<string, number> = {};
+      for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+        if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+      }
+      return out;
+    } catch {
+      return {};
+    }
+  }
+
+  private recordBookOpened(bookKey: string) {
+    if (!bookKey) return;
+    const map = this.readLastOpenedMap();
+    map[bookKey] = Date.now();
+    try {
+      localStorage.setItem(LAST_OPENED_KEY, JSON.stringify(map));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private migrateBookKeyStorage(oldKey: string, newKey: string) {
+    if (!oldKey || !newKey || oldKey === newKey) return;
+    const exactPairs: [string, string][] = [
+      [`${LASTFILE_KEY}:${oldKey}`, `${LASTFILE_KEY}:${newKey}`],
+      [`${COMPLETED_PREFIX}${oldKey}`, `${COMPLETED_PREFIX}${newKey}`],
+      [`${COLLAPSED_PARTS_PREFIX}${oldKey}`, `${COLLAPSED_PARTS_PREFIX}${newKey}`],
+      [`${COLLAPSED_CHAPTERS_PREFIX}${oldKey}`, `${COLLAPSED_CHAPTERS_PREFIX}${newKey}`],
+      [`matanviewer_bookmarks:${oldKey}`, `matanviewer_bookmarks:${newKey}`],
+    ];
+    for (const [from, to] of exactPairs) {
+      const val = localStorage.getItem(from);
+      if (val !== null && localStorage.getItem(to) === null) {
+        try {
+          localStorage.setItem(to, val);
+          localStorage.removeItem(from);
+        } catch {
+          // ignore storage errors
+        }
+      }
+    }
+    const prefixPairs: [string, string][] = [
+      [`${SCROLL_KEY_PREFIX}${oldKey}:`, `${SCROLL_KEY_PREFIX}${newKey}:`],
+      [`matanviewer_annotations:${oldKey}:`, `matanviewer_annotations:${newKey}:`],
+    ];
+    for (const [oldPrefix, newPrefix] of prefixPairs) {
+      const toMove: { from: string; to: string; val: string }[] = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith(oldPrefix)) continue;
+        const suffix = key.slice(oldPrefix.length);
+        const target = newPrefix + suffix;
+        if (localStorage.getItem(target) === null) {
+          toMove.push({ from: key, to: target, val: localStorage.getItem(key) ?? '' });
+        }
+      }
+      for (const item of toMove) {
+        try {
+          localStorage.setItem(item.to, item.val);
+          localStorage.removeItem(item.from);
+        } catch {
+          // ignore storage errors
+        }
+      }
+    }
+    const opened = this.readLastOpenedMap();
+    if (opened[oldKey] && !opened[newKey]) {
+      opened[newKey] = opened[oldKey];
+      delete opened[oldKey];
+      try {
+        localStorage.setItem(LAST_OPENED_KEY, JSON.stringify(opened));
+      } catch {
+        // ignore storage errors
+      }
+    }
   }
 
   // reader data used to be keyed by the absolute book folder path; the first open
@@ -1144,14 +1270,32 @@ export class AppViewer extends LitElement {
     void this.refreshBooks();
   }
 
+  private readTileCompletedSet(bookKey: string, rootPath: string): Set<string> {
+    const keys = [`${COMPLETED_PREFIX}${bookKey}`, `${COMPLETED_PREFIX}${rootPath}`];
+    for (const k of keys) {
+      try {
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw) as unknown;
+        if (Array.isArray(parsed)) {
+          return new Set(parsed.filter((item): item is string => typeof item === 'string'));
+        }
+      } catch {
+        // ignore corrupt storage
+      }
+    }
+    return new Set();
+  }
+
   // the library list is scanned on the app side (subfolders of the books folder
   // with the book marker), the current book is kept in the list when it lives
   // outside the library; the metadata (book.yaml), the title of contents.md and the
-  // chapter count are read per book, so the tiles and the settings list show them
+  // chapter count + reading progress are read per book
   private async refreshBooks() {
     const entries = await fetchBooks();
     const tiles: BookTile[] = [];
     const withMeta: BookEntry[] = [];
+    const lastOpenedMap = this.readLastOpenedMap();
     for (const entry of entries) {
       const [contents, toc, meta] = await Promise.all([
         readBookFile(entry.root, 'contents.md'),
@@ -1159,9 +1303,15 @@ export class AppViewer extends LitElement {
         readBookMeta(entry.root),
       ]);
       const source = toc.ok ? toc.content ?? '' : contents.content ?? '';
-      const chapters = (toc.ok ? tocFromYaml(source) : parseContents(source)).parts
-        .flatMap((part) => part.chapters)
-        .length;
+      const parsedToc = toc.ok ? tocFromYaml(source) : parseContents(source);
+      const chapterFiles = parsedToc.parts.flatMap((part) => part.chapters.map((ch) => ch.file));
+      const chapters = chapterFiles.length;
+      const tileBookKey = computeBookKey(meta.title, contents.content ?? '', parsedToc, entry.root);
+      const doneSet = this.readTileCompletedSet(tileBookKey, entry.root);
+      const doneChapters = chapterFiles.filter((file) => doneSet.has(file)).length;
+      const progressPct = chapters > 0 ? Math.round((doneChapters / chapters) * 100) : 0;
+      const lastOpenedAt =
+        lastOpenedMap[tileBookKey] ?? lastOpenedMap[entry.root] ?? (entry.current ? Date.now() : 0);
       // the metadata wins over the name of the folder and the heading of contents.md;
       // the cover the metadata names wins over the cover.* file found in the folder
       const title = meta.title || bookTitle(contents.content ?? '');
@@ -1175,6 +1325,10 @@ export class AppViewer extends LitElement {
         title,
         authors: meta.authors.join(', '),
         chapters,
+        doneChapters,
+        progressPct,
+        lastOpenedAt,
+        bookKey: tileBookKey,
         meta,
       });
     }
@@ -1262,15 +1416,137 @@ export class AppViewer extends LitElement {
   // taking a book out of the library list: the files on disk stay, the shell drops
   // the entry; the removal is confirmed in a dialog, and the current book closes
   // first (its unsaved changes go through the same dialog as «Закрыть книгу»)
-  // the info control shows only for a book whose book.yaml has any field
   private hasMeta(tile: BookTile): boolean {
     const m = tile.meta;
     return Boolean(m.title || m.subtitle || m.authors.length || m.edition || m.description || m.language || m.license || m.version || m.updated);
   }
 
-  private openMeta(tile: BookTile) {
+  private setLibrarySort(sort: LibrarySort) {
+    if (this.librarySort === sort) return;
+    this.librarySort = sort;
+    try {
+      localStorage.setItem(LIBRARY_SORT_KEY, sort);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private filteredAndSortedTiles(): BookTile[] {
+    const q = this.libraryFilter.trim().toLowerCase();
+    const filtered = q
+      ? this.tiles.filter(
+          (tile) =>
+            (tile.title || tile.name).toLowerCase().includes(q) ||
+            tile.name.toLowerCase().includes(q) ||
+            tile.authors.toLowerCase().includes(q) ||
+            tile.meta.subtitle.toLowerCase().includes(q) ||
+            tile.meta.description.toLowerCase().includes(q)
+        )
+      : [...this.tiles];
+
+    if (this.librarySort === 'title') {
+      return filtered.sort((a, b) =>
+        (a.title || a.name).localeCompare(b.title || b.name, this.currentLang)
+      );
+    }
+    if (this.librarySort === 'progress') {
+      return filtered.sort(
+        (a, b) =>
+          b.progressPct - a.progressPct ||
+          b.doneChapters - a.doneChapters ||
+          (a.title || a.name).localeCompare(b.title || b.name, this.currentLang)
+      );
+    }
+    return filtered.sort(
+      (a, b) =>
+        b.lastOpenedAt - a.lastOpenedAt ||
+        (b.current ? 1 : 0) - (a.current ? 1 : 0) ||
+        (a.title || a.name).localeCompare(b.title || b.name, this.currentLang)
+    );
+  }
+
+  private openMeta(tile: BookTile, editMode = false) {
     this.metaTile = tile;
+    this.metaDraft = {
+      ...tile.meta,
+      title: tile.meta.title || tile.title || tile.name,
+      authors: [...tile.meta.authors],
+    };
+    this.metaAuthorsText = tile.meta.authors.join(', ');
+    this.metaEditMode = editMode;
+    this.metaSaving = false;
     this.metaOpen = true;
+  }
+
+  private async saveMetaModal() {
+    const tile = this.metaTile;
+    if (!tile || this.metaSaving) return;
+    const t = getTranslation(this.currentLang);
+    this.metaSaving = true;
+    try {
+      const authors = this.metaAuthorsText
+        .split(',')
+        .map((a) => a.trim())
+        .filter(Boolean);
+      const nextMeta: BookMeta = {
+        ...this.metaDraft,
+        title: this.metaDraft.title.trim(),
+        subtitle: this.metaDraft.subtitle.trim(),
+        authors,
+        edition: this.metaDraft.edition.trim(),
+        description: this.metaDraft.description.trim(),
+        language: this.metaDraft.language.trim(),
+        license: this.metaDraft.license.trim(),
+        version: this.metaDraft.version.trim(),
+        updated: new Date().toISOString().slice(0, 10),
+      };
+      const yaml = serializeBookMeta(nextMeta);
+      const res = await writeBookFile(tile.root, 'book.yaml', yaml);
+      if (!res.ok) {
+        this.showNotice(t.library.metaSaveFailed);
+        return;
+      }
+
+      const [contentsRes, tocRes] = await Promise.all([
+        readBookFile(tile.root, this.contentsFile),
+        readBookFile(tile.root, this.tocFile),
+      ]);
+      const source = tocRes.ok ? tocRes.content ?? '' : contentsRes.content ?? '';
+      const parsedToc = tocRes.ok ? tocFromYaml(source) : parseContents(source);
+      const newKey = computeBookKey(nextMeta.title, contentsRes.content ?? '', parsedToc, tile.root);
+      this.migrateBookKeyStorage(tile.bookKey, newKey);
+
+      if (tile.current || tile.root === this.rootPath) {
+        this.bookMeta = nextMeta;
+        if (this.toc) {
+          const fallbackTitle = bookTitle(contentsRes.content ?? '') || parsedToc.title;
+          this.toc = { ...this.toc, title: nextMeta.title || fallbackTitle };
+        }
+        this.bookKey = newKey;
+        this.loadCollapsedParts();
+        this.loadCollapsedChapters();
+        this.loadCompletedChapters();
+        this.bookmarks = loadBookmarks(this.bookKey);
+        this.refreshChapterAnnCounts();
+        this.loadDocAnnotations();
+      }
+
+      await this.refreshBooks();
+      const updatedTile = this.tiles.find((item) => item.root === tile.root) ?? {
+        ...tile,
+        title: nextMeta.title || tile.title,
+        authors: nextMeta.authors.join(', '),
+        bookKey: newKey,
+        meta: nextMeta,
+      };
+      this.metaTile = updatedTile;
+      this.metaEditMode = false;
+      this.showNotice(t.library.metaSaved);
+    } catch {
+      this.showNotice(t.library.metaSaveFailed);
+    } finally {
+      this.metaSaving = false;
+    }
   }
 
   private removeTile(tile: BookTile) {
@@ -2599,77 +2875,159 @@ export class AppViewer extends LitElement {
         </main>
         `
           : html`
-              <!-- start screen: a tile per book of the library (the cover the book
-                   ships, the title of contents.md, the chapter count) and one action
-                   tile: open a book, from a GitHub repository or from a folder -->
+              <!-- start screen: library search, sort controls, book tiles with progress &
+                   metadata controls, plus action tile to open a book -->
               <div class="start-screen">
-                <div class="tiles">
-                  ${this.tiles.map(
-                    (tile) => html`
-                      <!-- the tile is the catalog card: one button carries the cover,
-                           the title, the authors and the chapter count; the reader takes
-                           the book out of the library list with the round control in the
-                           top-right corner of the card -->
-                      <div class="tile" title="${tile.name}">
-                        <button
-                          type="button"
-                          class="tile-open"
-                          @click="${() => this.openBook(tile.root)}"
-                        >
-                          <span
-                            class="tile-cover ${tile.cover ? 'has-image' : ''}"
-                            style="${tile.cover ? `background-image: url(${tile.cover})` : ''}"
-                            >${tile.cover ? '' : tile.name.slice(0, 1).toUpperCase()}</span
-                          >
-                          <span class="tile-title">${tile.title || tile.name}</span>
-                          ${tile.authors ? html`<span class="tile-authors">${tile.authors}</span>` : ''}
-                          <span class="tile-meta">
-                            ${t.library.chapters.replace('{n}', String(tile.chapters))}
-                          </span>
-                          ${tile.current ? html`<span class="tile-current">${t.library.current}</span>` : ''}
-                        </button>
-                        <app-button
-                          class="tile-remove"
-                          size="xs"
-                          variant="ghost"
-                          aria-label="${t.library.remove}"
-                          title="${t.library.remove}"
-                          @click="${() => this.removeTile(tile)}"
-                        >
-                          <span slot="start">${iconX(14)}</span>
-                        </app-button>
-                         ${this.hasMeta(tile)
-                           ? html`
-                              <!-- the book carries book.yaml: the info control in the
-                                   bottom-right corner opens the metadata card -->
-                              <app-button
-                                class="tile-info"
-                                size="xs"
-                                variant="ghost"
-                                aria-label="${t.library.info}"
-                                title="${t.library.info}"
-                                @click="${() => this.openMeta(tile)}"
+                ${this.tiles.length > 0
+                  ? html`
+                      <div class="library-toolbar">
+                        <div class="library-search">
+                          <span class="toc-search-icon">${iconSearch(14)}</span>
+                          <input
+                            type="search"
+                            class="toc-search-input library-search-input"
+                            .value="${this.libraryFilter}"
+                            placeholder="${t.library.searchPlaceholder}"
+                            aria-label="${t.library.searchPlaceholder}"
+                            @input="${(e: InputEvent) => {
+                              this.libraryFilter = (e.target as HTMLInputElement).value;
+                            }}"
+                          />
+                          ${this.libraryFilter
+                            ? html`
+                                <button
+                                  type="button"
+                                  class="toc-search-clear"
+                                  aria-label="${t.common.close}"
+                                  @click="${() => (this.libraryFilter = '')}"
+                                >
+                                  ${iconX(13)}
+                                </button>
+                              `
+                            : ''}
+                        </div>
+                        <div class="library-sort" role="group" aria-label="${t.library.sortLabel}">
+                          <span class="library-sort-label">${t.library.sortLabel}:</span>
+                          ${(['recent', 'title', 'progress'] as const).map((sortKey) => {
+                            const label =
+                              sortKey === 'recent'
+                                ? t.library.sortRecent
+                                : sortKey === 'title'
+                                  ? t.library.sortTitle
+                                  : t.library.sortProgress;
+                            return html`
+                              <button
+                                type="button"
+                                class="library-sort-btn ${this.librarySort === sortKey ? 'is-active' : ''}"
+                                @click="${() => this.setLibrarySort(sortKey)}"
                               >
-                                <span slot="start">${iconInfo(14)}</span>
-                              </app-button>
-                            `
-                          : ''}
+                                ${label}
+                              </button>
+                            `;
+                          })}
+                        </div>
                       </div>
                     `
-                  )}
-                  <button
-                    type="button"
-                    class="tile tile-action"
-                    @click="${() => (this.bookOpen = true)}"
-                  >
-                    <span class="tile-cover">${iconFolder(28)}</span>
-                    <span class="tile-title">${t.library.open}</span>
-                    <span class="tile-meta">${t.library.openHint}</span>
-                  </button>
-                </div>
-                ${this.tiles.length
-                  ? ''
-                  : html`<div class="start-empty">${t.library.noBooks}</div>`}
+                  : ''}
+                ${(() => {
+                  const visibleTiles = this.filteredAndSortedTiles();
+                  return html`
+                    <div class="tiles">
+                      ${visibleTiles.map(
+                        (tile) => html`
+                          <div class="tile" title="${tile.name}">
+                            <button
+                              type="button"
+                              class="tile-open"
+                              @click="${() => this.openBook(tile.root)}"
+                            >
+                              <span
+                                class="tile-cover ${tile.cover ? 'has-image' : ''}"
+                                style="${tile.cover ? `background-image: url(${tile.cover})` : ''}"
+                                >${tile.cover ? '' : tile.name.slice(0, 1).toUpperCase()}</span
+                              >
+                              <span class="tile-title">${tile.title || tile.name}</span>
+                              ${tile.authors ? html`<span class="tile-authors">${tile.authors}</span>` : ''}
+                              <span class="tile-meta">
+                                ${t.library.chapters.replace('{n}', String(tile.chapters))}
+                              </span>
+                              ${tile.chapters > 0
+                                ? html`
+                                    <span class="tile-progress">
+                                      <span class="tile-progress-row">
+                                        <span>${t.library.tileProgress
+                                          .replace('{done}', String(tile.doneChapters))
+                                          .replace('{total}', String(tile.chapters))}</span>
+                                        <span class="mono">${tile.progressPct}%</span>
+                                      </span>
+                                      <span class="tile-progress-track">
+                                        <span class="tile-progress-fill" style="width: ${tile.progressPct}%"></span>
+                                      </span>
+                                    </span>
+                                  `
+                                : ''}
+                            </button>
+                            <app-button
+                              class="tile-remove"
+                              size="xs"
+                              variant="ghost"
+                              aria-label="${t.library.remove}"
+                              title="${t.library.remove}"
+                              @click="${() => this.removeTile(tile)}"
+                            >
+                              <span slot="start">${iconX(14)}</span>
+                            </app-button>
+                            <div class="tile-footer">
+                              <span class="tile-footer-left">
+                                ${tile.current ? html`<span class="tile-current">${t.library.current}</span>` : ''}
+                              </span>
+                              <div class="tile-footer-actions">
+                                ${isTauri()
+                                  ? html`
+                                      <app-button
+                                        class="tile-footer-btn"
+                                        size="xs"
+                                        variant="ghost"
+                                        aria-label="${t.library.revealFolder}"
+                                        title="${t.library.revealFolder}"
+                                        @click="${() => void revealBookDir(tile.root)}"
+                                      >
+                                        <span slot="start">${iconFolderOpen(14)}</span>
+                                      </app-button>
+                                    `
+                                  : ''}
+                                <app-button
+                                  class="tile-footer-btn"
+                                  size="xs"
+                                  variant="ghost"
+                                  aria-label="${t.library.info}"
+                                  title="${t.library.info}"
+                                  @click="${() => this.openMeta(tile)}"
+                                >
+                                  <span slot="start">${this.hasMeta(tile) ? iconInfo(14) : iconEdit(14)}</span>
+                                </app-button>
+                              </div>
+                            </div>
+                          </div>
+                        `
+                      )}
+                      <button
+                        type="button"
+                        class="tile tile-action"
+                        @click="${() => (this.bookOpen = true)}"
+                      >
+                        <span class="tile-cover">${iconFolder(28)}</span>
+                        <span class="tile-title">${t.library.open}</span>
+                        <span class="tile-meta">${t.library.openHint}</span>
+                      </button>
+                    </div>
+                    ${this.tiles.length === 0
+                      ? html`<div class="start-empty">${t.library.noBooks}</div>`
+                      : visibleTiles.length === 0
+                        ? html`<div class="start-empty">${t.library.searchEmpty}</div>`
+                        : ''}
+                  `;
+                })()}
               </div>
             `}
       </div>
@@ -2798,58 +3156,199 @@ export class AppViewer extends LitElement {
         </app-button>
       </app-modal>
 
-      <!-- the metadata card: every field of book.yaml, the chapter count and the
-           book folder; the reader opens it from the info control on the tile -->
+      <!-- the metadata card: inspect or edit book.yaml fields and jump to folder -->
       <app-modal
         .open="${this.metaOpen}"
         .caption="${t.library.metaTitle}"
         size="md"
-        @close="${() => (this.metaOpen = false)}"
+        @close="${() => {
+          this.metaOpen = false;
+          this.metaEditMode = false;
+        }}"
       >
         ${this.metaTile
+          ? this.metaEditMode
+            ? html`
+                <div class="meta-edit-form">
+                  <app-input
+                    label="${t.library.metaTitleLabel}"
+                    .value="${this.metaDraft.title}"
+                    @change="${(e: CustomEvent<InputChangeDetail>) => {
+                      this.metaDraft = { ...this.metaDraft, title: e.detail.value };
+                    }}"
+                  ></app-input>
+                  <app-input
+                    label="${t.library.metaSubtitle}"
+                    .value="${this.metaDraft.subtitle}"
+                    @change="${(e: CustomEvent<InputChangeDetail>) => {
+                      this.metaDraft = { ...this.metaDraft, subtitle: e.detail.value };
+                    }}"
+                  ></app-input>
+                  <app-input
+                    label="${t.library.metaAuthors}"
+                    .value="${this.metaAuthorsText}"
+                    placeholder="${t.library.metaAuthorsHint}"
+                    @change="${(e: CustomEvent<InputChangeDetail>) => {
+                      this.metaAuthorsText = e.detail.value;
+                    }}"
+                  ></app-input>
+                  <div class="meta-edit-row">
+                    <app-input
+                      label="${t.library.metaEdition}"
+                      .value="${this.metaDraft.edition}"
+                      @change="${(e: CustomEvent<InputChangeDetail>) => {
+                        this.metaDraft = { ...this.metaDraft, edition: e.detail.value };
+                      }}"
+                    ></app-input>
+                    <app-input
+                      label="${t.library.metaLanguage}"
+                      .value="${this.metaDraft.language}"
+                      placeholder="ru / en"
+                      @change="${(e: CustomEvent<InputChangeDetail>) => {
+                        this.metaDraft = { ...this.metaDraft, language: e.detail.value };
+                      }}"
+                    ></app-input>
+                  </div>
+                  <div class="meta-edit-row">
+                    <app-input
+                      label="${t.library.metaVersion}"
+                      .value="${this.metaDraft.version}"
+                      @change="${(e: CustomEvent<InputChangeDetail>) => {
+                        this.metaDraft = { ...this.metaDraft, version: e.detail.value };
+                      }}"
+                    ></app-input>
+                    <app-input
+                      label="${t.library.metaLicense}"
+                      .value="${this.metaDraft.license}"
+                      @change="${(e: CustomEvent<InputChangeDetail>) => {
+                        this.metaDraft = { ...this.metaDraft, license: e.detail.value };
+                      }}"
+                    ></app-input>
+                  </div>
+                  <label class="meta-field-label">
+                    <span>${t.library.metaDescription}</span>
+                    <textarea
+                      class="meta-textarea"
+                      rows="3"
+                      .value="${this.metaDraft.description}"
+                      @input="${(e: InputEvent) => {
+                        this.metaDraft = {
+                          ...this.metaDraft,
+                          description: (e.target as HTMLTextAreaElement).value,
+                        };
+                      }}"
+                    ></textarea>
+                  </label>
+                </div>
+              `
+            : html`
+                <div class="meta-card">
+                  ${this.metaTile.cover
+                    ? html`<div class="meta-cover" style="background-image: url(${this.metaTile.cover})"></div>`
+                    : ''}
+                  <div class="meta-body">
+                    ${this.hasMeta(this.metaTile)
+                      ? ''
+                      : html`<div class="meta-missing-hint">${t.library.noMeta}</div>`}
+                    <dl class="meta-list">
+                      <dt>${t.library.metaTitleLabel}</dt>
+                      <dd>${this.metaTile.meta.title || this.metaTile.title || this.metaTile.name}</dd>
+                      ${this.metaTile.meta.subtitle
+                        ? html`<dt>${t.library.metaSubtitle}</dt><dd>${this.metaTile.meta.subtitle}</dd>`
+                        : ''}
+                      ${this.metaTile.meta.authors.length
+                        ? html`<dt>${t.library.metaAuthors}</dt><dd>${this.metaTile.meta.authors.join(', ')}</dd>`
+                        : ''}
+                      ${this.metaTile.meta.edition
+                        ? html`<dt>${t.library.metaEdition}</dt><dd>${this.metaTile.meta.edition}</dd>`
+                        : ''}
+                      ${this.metaTile.meta.description
+                        ? html`<dt>${t.library.metaDescription}</dt><dd>${this.metaTile.meta.description}</dd>`
+                        : ''}
+                      ${this.metaTile.meta.language
+                        ? html`<dt>${t.library.metaLanguage}</dt><dd>${this.metaTile.meta.language}</dd>`
+                        : ''}
+                      ${this.metaTile.meta.license
+                        ? html`<dt>${t.library.metaLicense}</dt><dd>${this.metaTile.meta.license}</dd>`
+                        : ''}
+                      ${this.metaTile.meta.version
+                        ? html`<dt>${t.library.metaVersion}</dt><dd>${this.metaTile.meta.version}</dd>`
+                        : ''}
+                      ${this.metaTile.meta.updated
+                        ? html`<dt>${t.library.metaUpdated}</dt><dd>${this.metaTile.meta.updated}</dd>`
+                        : ''}
+                      <dt>${t.library.metaChapters}</dt>
+                      <dd>${this.metaTile.chapters}</dd>
+                      ${this.metaTile.meta.cover
+                        ? html`<dt>${t.library.metaCover}</dt><dd>${this.metaTile.meta.cover}</dd>`
+                        : ''}
+                      <dt>${t.library.metaFolder}</dt>
+                      <dd>${this.metaTile.root}</dd>
+                    </dl>
+                  </div>
+                </div>
+              `
+          : ''}
+        ${isTauri() && this.metaTile
           ? html`
-              <div class="meta-card">
-                ${this.metaTile.cover
-                  ? html`<div class="meta-cover" style="background-image: url(${this.metaTile.cover})"></div>`
-                  : ''}
-                <dl class="meta-list">
-                  <dt>${t.library.metaTitleLabel}</dt>
-                  <dd>${this.metaTile.meta.title || this.metaTile.title}</dd>
-                  ${this.metaTile.meta.subtitle
-                    ? html`<dt>${t.library.metaSubtitle}</dt><dd>${this.metaTile.meta.subtitle}</dd>`
-                    : ''}
-                  ${this.metaTile.meta.authors.length
-                    ? html`<dt>${t.library.metaAuthors}</dt><dd>${this.metaTile.meta.authors.join(', ')}</dd>`
-                    : ''}
-                  ${this.metaTile.meta.edition
-                    ? html`<dt>${t.library.metaEdition}</dt><dd>${this.metaTile.meta.edition}</dd>`
-                    : ''}
-                  ${this.metaTile.meta.description
-                    ? html`<dt>${t.library.metaDescription}</dt><dd>${this.metaTile.meta.description}</dd>`
-                    : ''}
-                  ${this.metaTile.meta.language
-                    ? html`<dt>${t.library.metaLanguage}</dt><dd>${this.metaTile.meta.language}</dd>`
-                    : ''}
-                  ${this.metaTile.meta.license
-                    ? html`<dt>${t.library.metaLicense}</dt><dd>${this.metaTile.meta.license}</dd>`
-                    : ''}
-                  ${this.metaTile.meta.version
-                    ? html`<dt>${t.library.metaVersion}</dt><dd>${this.metaTile.meta.version}</dd>`
-                    : ''}
-                  ${this.metaTile.meta.updated
-                    ? html`<dt>${t.library.metaUpdated}</dt><dd>${this.metaTile.meta.updated}</dd>`
-                    : ''}
-                  <dt>${t.library.metaChapters}</dt>
-                  <dd>${this.metaTile.chapters}</dd>
-                  ${this.metaTile.meta.cover
-                    ? html`<dt>${t.library.metaCover}</dt><dd>${this.metaTile.meta.cover}</dd>`
-                    : ''}
-                  <dt>${t.library.metaFolder}</dt>
-                  <dd>${this.metaTile.root}</dd>
-                </dl>
-              </div>
+              <app-button
+                slot="footer"
+                size="sm"
+                variant="secondary"
+                @click="${() => {
+                  if (this.metaTile) void revealBookDir(this.metaTile.root);
+                }}"
+              >
+                <span slot="start">${iconFolderOpen(14)}</span>
+                <span>${t.library.revealFolder}</span>
+              </app-button>
             `
           : ''}
+        ${this.metaEditMode
+          ? html`
+              <app-button
+                slot="footer"
+                size="sm"
+                variant="secondary"
+                @click="${() => (this.metaEditMode = false)}"
+              >
+                ${t.library.metaCancel}
+              </app-button>
+              <app-button
+                slot="footer"
+                size="sm"
+                variant="primary"
+                ?disabled="${this.metaSaving}"
+                @click="${() => void this.saveMetaModal()}"
+              >
+                <span slot="start">${iconCheck(14)}</span>
+                <span>${t.library.metaSave}</span>
+              </app-button>
+            `
+          : html`
+              <app-button
+                slot="footer"
+                size="sm"
+                variant="secondary"
+                @click="${() => {
+                  if (this.metaTile) this.openMeta(this.metaTile, true);
+                }}"
+              >
+                <span slot="start">${iconEdit(14)}</span>
+                <span>${t.library.metaEdit}</span>
+              </app-button>
+              <app-button
+                slot="footer"
+                size="sm"
+                variant="primary"
+                @click="${() => {
+                  this.metaOpen = false;
+                  this.metaEditMode = false;
+                }}"
+              >
+                ${t.common.close}
+              </app-button>
+            `}
       </app-modal>
 
       <!-- taking a book out of the library is confirmed the same way as an
@@ -3320,8 +3819,10 @@ export class AppViewer extends LitElement {
   // by the section number, which is the reliable key. The chevron collapses the
   // chapter's sections (persisted per book).
   private renderChapter(ch: TocChapter) {
+    const t = getTranslation(this.currentLang);
     const active = this.activeChapterId === ch.id;
     const completed = this.completedChapters.includes(ch.file);
+    const noteCount = this.chapterAnnCounts[ch.file] ?? 0;
     const collapsed = !this.tocFilter && this.collapsedChapters.includes(ch.id);
     const activeKey = this.activeSectionKey(ch);
     const query = this.tocFilter.trim().toLowerCase();
@@ -3333,7 +3834,7 @@ export class AppViewer extends LitElement {
             type="button"
             class="toc-chapter-chevron"
             aria-expanded="${collapsed ? 'false' : 'true'}"
-            title="${collapsed ? getTranslation(this.currentLang).viewer.expandSections : getTranslation(this.currentLang).viewer.collapseSections}"
+            title="${collapsed ? t.viewer.expandSections : t.viewer.collapseSections}"
             @click="${() => this.toggleChapterCollapsed(ch.id)}"
           >
             ${collapsed ? iconChevronRight(12) : iconChevronDown(12)}
@@ -3354,7 +3855,20 @@ export class AppViewer extends LitElement {
             }}"
           >
             <span class="toc-label">${ch.label}</span>
-            ${completed ? html`<span class="toc-chapter-done" title="${getTranslation(this.currentLang).viewer.completed}">${iconCheck(13)}</span>` : ''}
+            <span class="toc-chapter-badges">
+              ${noteCount > 0
+                ? html`
+                    <span
+                      class="toc-chapter-notes"
+                      title="${t.markdown.notesCountLabel.replace('{n}', String(noteCount))}"
+                    >
+                      ${iconMessageSquare(11)}
+                      <span>${noteCount}</span>
+                    </span>
+                  `
+                : ''}
+              ${completed ? html`<span class="toc-chapter-done" title="${t.viewer.completed}">${iconCheck(13)}</span>` : ''}
+            </span>
           </a>
         </div>
         ${collapsed
@@ -3645,6 +4159,21 @@ export class AppViewer extends LitElement {
     `;
   }
 
+  private refreshChapterAnnCounts() {
+    if (!this.toc || !this.bookKey) {
+      this.chapterAnnCounts = {};
+      return;
+    }
+    const counts: Record<string, number> = {};
+    for (const part of this.toc.parts) {
+      for (const ch of part.chapters) {
+        if (counts[ch.file] !== undefined) continue;
+        counts[ch.file] = countChapterAnnotations(this.bookKey, this.rootPath, ch.file);
+      }
+    }
+    this.chapterAnnCounts = counts;
+  }
+
   private loadDocAnnotations(doc = this.doc) {
     const key = buildAnnotationDocKey(this.bookKey, doc);
     // one-time migration from the absolute-path key the notes used to live under
@@ -3659,17 +4188,24 @@ export class AppViewer extends LitElement {
       }
     }
     this.docAnnotations = loadAnnotations(key);
+    if (doc?.file && !doc.external) {
+      this.chapterAnnCounts = { ...this.chapterAnnCounts, [doc.file]: this.docAnnotations.length };
+    }
   }
 
   private persistDocAnnotations(next: TextAnnotation[]) {
     this.docAnnotations = next;
     saveAnnotations(buildAnnotationDocKey(this.bookKey, this.doc), next);
+    if (this.doc?.file && !this.doc.external) {
+      this.chapterAnnCounts = { ...this.chapterAnnCounts, [this.doc.file]: next.length };
+    }
   }
 
   private async openAnnotationComposer(anchor: AnnotationAnchorRequest) {
     this.annotationModal = {
       editingId: null,
       anchor,
+      category: anchor.category ?? 'note',
       markdown: '',
       tab: 'write',
     };
@@ -3682,12 +4218,14 @@ export class AppViewer extends LitElement {
       editingId: ann.id,
       anchor: {
         targetType: ann.targetType,
+        category: normalizeAnnotationCategory(ann.category),
         blockLine: ann.blockLine,
         blockSnippet: ann.blockSnippet,
         phrase: ann.phrase,
         phrasePrefix: ann.phrasePrefix,
         phraseSuffix: ann.phraseSuffix,
       },
+      category: normalizeAnnotationCategory(ann.category),
       markdown: ann.markdown,
       tab: 'write',
     };
@@ -3711,7 +4249,7 @@ export class AppViewer extends LitElement {
     let targetId = modal.editingId;
     if (targetId) {
       const next = this.docAnnotations.map((a) =>
-        a.id === targetId ? { ...a, markdown: body, updatedAt: now } : a
+        a.id === targetId ? { ...a, category: modal.category, markdown: body, updatedAt: now } : a
       );
       this.persistDocAnnotations(next);
     } else {
@@ -3719,6 +4257,7 @@ export class AppViewer extends LitElement {
       const created: TextAnnotation = {
         id: targetId,
         targetType: modal.anchor.targetType,
+        category: modal.category,
         blockLine: modal.anchor.blockLine,
         blockSnippet: modal.anchor.blockSnippet,
         phrase: modal.anchor.phrase,
@@ -3765,6 +4304,27 @@ export class AppViewer extends LitElement {
     });
   }
 
+  private categoryIcon(cat: AnnotationCategory, size = 12) {
+    if (cat === 'important') return iconStar(size);
+    if (cat === 'question') return iconHelpCircle(size);
+    return iconMessageSquare(size);
+  }
+
+  private categoryLabel(cat: AnnotationCategory, t: TranslationType): string {
+    if (cat === 'important') return t.markdown.categoryImportant;
+    if (cat === 'question') return t.markdown.categoryQuestion;
+    return t.markdown.categoryNote;
+  }
+
+  private expandAllNotes() {
+    if (this.mode === 'edit') this.setMode('view');
+    void this.updateComplete.then(() => this.markdownEl()?.expandAllAnnotations());
+  }
+
+  private collapseAllNotes() {
+    this.markdownEl()?.collapseAllAnnotations();
+  }
+
   private renderNotesRail(t: TranslationType) {
     const exportBtn = html`
       <button
@@ -3782,59 +4342,162 @@ export class AppViewer extends LitElement {
         ${exportBtn}
       `;
     }
-    const sorted = [...this.docAnnotations].sort((a, b) => a.blockLine - b.blockLine || a.createdAt - b.createdAt);
+
+    const catCounts: Record<AnnotationCategory, number> = { note: 0, important: 0, question: 0 };
+    for (const ann of this.docAnnotations) {
+      catCounts[normalizeAnnotationCategory(ann.category)] += 1;
+    }
+
+    const q = this.notesSearch.trim().toLowerCase();
+    const filtered = this.docAnnotations
+      .filter((ann) => {
+        const cat = normalizeAnnotationCategory(ann.category);
+        if (this.notesCategoryFilter !== 'all' && cat !== this.notesCategoryFilter) return false;
+        if (!q) return true;
+        return (
+          ann.markdown.toLowerCase().includes(q) ||
+          (ann.phrase ?? '').toLowerCase().includes(q) ||
+          ann.blockSnippet.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => a.blockLine - b.blockLine || a.createdAt - b.createdAt);
+
     return html`
-      <div class="notes-rail-list">
-        ${sorted.map((ann) => {
-          const anchorLabel =
-            ann.targetType === 'phrase' && ann.phrase
-              ? `«${ann.phrase}»`
-              : ann.blockSnippet || t.viewer.annotationTargetParagraph;
-          const previewText = ann.markdown.replace(/\s+/g, ' ').trim();
-          return html`
-            <div class="notes-rail-item">
+      <div class="notes-rail-controls">
+        <div class="toc-search notes-rail-search">
+          <span class="toc-search-icon">${iconSearch(13)}</span>
+          <input
+            type="search"
+            class="toc-search-input"
+            .value="${this.notesSearch}"
+            placeholder="${t.viewer.notesSearchPlaceholder}"
+            aria-label="${t.viewer.notesSearchPlaceholder}"
+            @input="${(e: InputEvent) => {
+              this.notesSearch = (e.target as HTMLInputElement).value;
+            }}"
+          />
+          ${this.notesSearch
+            ? html`
+                <button
+                  type="button"
+                  class="toc-search-clear"
+                  aria-label="${t.common.close}"
+                  @click="${() => (this.notesSearch = '')}"
+                >
+                  ${iconX(12)}
+                </button>
+              `
+            : ''}
+        </div>
+        <div class="notes-filter-row" role="group" aria-label="${t.viewer.annotationCategoryLabel}">
+          <button
+            type="button"
+            class="notes-filter-btn ${this.notesCategoryFilter === 'all' ? 'is-active' : ''}"
+            @click="${() => (this.notesCategoryFilter = 'all')}"
+          >
+            <span>${t.viewer.notesFilterAll}</span>
+            <span class="mono">${this.docAnnotations.length}</span>
+          </button>
+          ${(['note', 'important', 'question'] as const).map(
+            (cat) => html`
               <button
                 type="button"
-                class="notes-rail-jump"
-                title="${t.viewer.annotationJump}"
+                class="notes-filter-btn is-cat-${cat} ${this.notesCategoryFilter === cat ? 'is-active' : ''}"
+                @click="${() => (this.notesCategoryFilter = cat)}"
+              >
+                ${this.categoryIcon(cat, 11)}
+                <span>${this.categoryLabel(cat, t)}</span>
+                <span class="mono">${catCounts[cat]}</span>
+              </button>
+            `
+          )}
+        </div>
+        <div class="notes-bulk-row">
+          <button type="button" class="notes-bulk-btn" @click="${() => this.expandAllNotes()}">
+            ${iconChevronsDown(12)}
+            <span>${t.viewer.expandAllNotes}</span>
+          </button>
+          <button type="button" class="notes-bulk-btn" @click="${() => this.collapseAllNotes()}">
+            ${iconChevronsUp(12)}
+            <span>${t.viewer.collapseAllNotes}</span>
+          </button>
+        </div>
+      </div>
+
+      ${filtered.length === 0
+        ? html`
+            <div class="notes-rail-empty">
+              <div>${t.viewer.notesFilterEmpty}</div>
+              <button
+                type="button"
+                class="notes-reset-btn"
                 @click="${() => {
-                  if (this.mode === 'edit') this.setMode('view');
-                  void this.updateComplete.then(() => this.markdownEl()?.revealAndScrollToAnnotation(ann.id));
+                  this.notesSearch = '';
+                  this.notesCategoryFilter = 'all';
                 }}"
               >
-                <div class="notes-rail-meta">
-                  <span class="notes-rail-kind">
-                    ${ann.targetType === 'phrase' ? t.viewer.annotationTargetPhrase : t.viewer.annotationTargetParagraph}
-                    · L${ann.blockLine}
-                  </span>
-                </div>
-                <div class="notes-rail-anchor ${ann.targetType === 'phrase' ? 'is-phrase' : ''}">${anchorLabel}</div>
-                <div class="notes-rail-excerpt">${previewText}</div>
+                ${t.viewer.notesResetFilter}
               </button>
-              <div class="notes-rail-actions">
-                <button
-                  type="button"
-                  class="notes-rail-tool"
-                  title="${t.markdown.editNote}"
-                  aria-label="${t.markdown.editNote}"
-                  @click="${() => void this.openAnnotationEditor(ann)}"
-                >
-                  ${iconEdit(12)}
-                </button>
-                <button
-                  type="button"
-                  class="notes-rail-tool is-danger"
-                  title="${t.markdown.deleteNote}"
-                  aria-label="${t.markdown.deleteNote}"
-                  @click="${() => this.deleteAnnotation(ann.id)}"
-                >
-                  ${iconTrash(12)}
-                </button>
-              </div>
             </div>
-          `;
-        })}
-      </div>
+          `
+        : html`
+            <div class="notes-rail-list">
+              ${filtered.map((ann) => {
+                const cat = normalizeAnnotationCategory(ann.category);
+                const anchorLabel =
+                  ann.targetType === 'phrase' && ann.phrase
+                    ? `«${ann.phrase}»`
+                    : ann.blockSnippet || t.viewer.annotationTargetParagraph;
+                const previewText = ann.markdown.replace(/\s+/g, ' ').trim();
+                return html`
+                  <div class="notes-rail-item is-cat-${cat}">
+                    <button
+                      type="button"
+                      class="notes-rail-jump"
+                      title="${t.viewer.annotationJump}"
+                      @click="${() => {
+                        if (this.mode === 'edit') this.setMode('view');
+                        void this.updateComplete.then(() => this.markdownEl()?.revealAndScrollToAnnotation(ann.id));
+                      }}"
+                    >
+                      <div class="notes-rail-meta">
+                        <span class="notes-rail-cat is-cat-${cat}">
+                          ${this.categoryIcon(cat, 11)}
+                          <span>${this.categoryLabel(cat, t)}</span>
+                        </span>
+                        <span class="notes-rail-kind">
+                          ${ann.targetType === 'phrase' ? t.viewer.annotationTargetPhrase : t.viewer.annotationTargetParagraph}
+                          · L${ann.blockLine}
+                        </span>
+                      </div>
+                      <div class="notes-rail-anchor ${ann.targetType === 'phrase' ? 'is-phrase' : ''}">${anchorLabel}</div>
+                      <div class="notes-rail-excerpt">${previewText}</div>
+                    </button>
+                    <div class="notes-rail-actions">
+                      <button
+                        type="button"
+                        class="notes-rail-tool"
+                        title="${t.markdown.editNote}"
+                        aria-label="${t.markdown.editNote}"
+                        @click="${() => void this.openAnnotationEditor(ann)}"
+                      >
+                        ${iconEdit(12)}
+                      </button>
+                      <button
+                        type="button"
+                        class="notes-rail-tool is-danger"
+                        title="${t.markdown.deleteNote}"
+                        aria-label="${t.markdown.deleteNote}"
+                        @click="${() => this.deleteAnnotation(ann.id)}"
+                      >
+                        ${iconTrash(12)}
+                      </button>
+                    </div>
+                  </div>
+                `;
+              })}
+            </div>
+          `}
       ${exportBtn}
     `;
   }
@@ -3968,7 +4631,8 @@ export class AppViewer extends LitElement {
   }
 
   private async exportStudyNotes() {
-    const t = getTranslation(this.currentLang).viewer;
+    const tr = getTranslation(this.currentLang);
+    const t = tr.viewer;
     if (!this.bookKey) return;
     const chapters: { file: string; label: string }[] = [
       { file: this.contentsFile, label: t.contentsDoc },
@@ -3994,6 +4658,11 @@ export class AppViewer extends LitElement {
         phraseLabel: t.annotationTargetPhrase,
         paragraphLabel: t.annotationTargetParagraph,
         empty: t.exportNotesEmpty,
+        categories: {
+          note: tr.markdown.categoryNote,
+          important: tr.markdown.categoryImportant,
+          question: tr.markdown.categoryQuestion,
+        },
       },
     });
     if (md.includes(t.exportNotesEmpty) && this.bookmarks.length === 0) {
@@ -4144,6 +4813,23 @@ export class AppViewer extends LitElement {
           ${contextText
             ? html`<div class="ann-modal-quote ${isPhrase ? 'is-phrase' : ''}">${contextText}</div>`
             : ''}
+        </div>
+
+        <div class="ann-cat-picker" role="group" aria-label="${t.viewer.annotationCategoryLabel}">
+          ${(['note', 'important', 'question'] as const).map(
+            (cat) => html`
+              <button
+                type="button"
+                class="ann-cat-btn is-cat-${cat} ${modal.category === cat ? 'is-active' : ''}"
+                @click="${() => {
+                  if (this.annotationModal) this.annotationModal = { ...this.annotationModal, category: cat };
+                }}"
+              >
+                ${this.categoryIcon(cat, 13)}
+                <span>${this.categoryLabel(cat, t)}</span>
+              </button>
+            `
+          )}
         </div>
 
         <div class="ann-modal-tabs" role="tablist">

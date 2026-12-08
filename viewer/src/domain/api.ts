@@ -85,6 +85,21 @@ export async function readBookFile(root: string, path: string): Promise<FileResu
   return res.json();
 }
 
+export async function writeBookFile(
+  root: string,
+  path: string,
+  content: string
+): Promise<FileResult> {
+  if (isTauri()) return invoke('write_book_file', { root, path, content });
+  const res = await fetch('/api/bookfile', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ root, path, content }),
+  });
+  if (!res.ok) return { ok: false };
+  return res.json();
+}
+
 export async function readBookBinary(root: string, path: string): Promise<BinaryResult> {
   if (isTauri()) return invoke('read_book_binary', { root, path });
   const res = await fetch(
@@ -409,10 +424,10 @@ export async function inspectDroppedPath(path: string): Promise<DropTarget> {
   return { kind: 'unknown', path };
 }
 
-export async function revealBookDir(): Promise<boolean> {
+export async function revealBookDir(root?: string): Promise<boolean> {
   if (!isTauri()) return false;
   try {
-    await invoke('reveal_book_dir');
+    await invoke('reveal_book_dir', { root: root && root.trim() ? root.trim() : null });
     return true;
   } catch {
     return false;

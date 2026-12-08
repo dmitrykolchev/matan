@@ -474,6 +474,46 @@ async fn read_book_file(root: String, path: String) -> Result<FileResult, String
     .map_err(|e| e.to_string())
 }
 
+const BOOK_WRITE_EXT: [&str; 5] = ["yaml", "yml", "md", "markdown", "txt"];
+
+#[tauri::command]
+async fn write_book_file(root: String, path: String, content: String) -> Result<FileResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(base) = book_base(&PathBuf::from(&root)) else {
+            return FileResult::default();
+        };
+        let extension = PathBuf::from(&path)
+            .extension()
+            .map(|ext| ext.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        if !BOOK_WRITE_EXT.contains(&extension.as_str()) {
+            return FileResult::default();
+        }
+        let Some(target) = safe_join(&base, &path) else {
+            return FileResult::default();
+        };
+        if let Some(parent) = target.parent() {
+            if std::fs::create_dir_all(parent).is_err() {
+                return FileResult::default();
+            }
+        }
+        match std::fs::write(&target, content) {
+            Ok(_) => {
+                let meta = std::fs::metadata(&target).ok();
+                FileResult {
+                    ok: true,
+                    content: None,
+                    size: meta.as_ref().map(|m| m.len()),
+                    mtime_ms: meta.as_ref().and_then(|m| meta_mtime_ms(m)),
+                }
+            }
+            Err(_) => FileResult::default(),
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 async fn read_book_binary(root: String, path: String) -> Result<BinaryResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -1045,9 +1085,17 @@ fn open_folder(dir: &Path) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn reveal_book_dir(state: State<'_, AppState>) -> Result<(), String> {
-    let root = state.root.read().unwrap_or_else(|e| e.into_inner()).clone();
-    open_folder(&root)
+fn reveal_book_dir(state: State<'_, AppState>, root: Option<String>) -> Result<(), String> {
+    if let Some(target_root) = root {
+        let trimmed = target_root.trim();
+        if !trimmed.is_empty() {
+            let candidate = PathBuf::from(trimmed);
+            let resolved = book_base(&candidate).unwrap_or(candidate);
+            return open_folder(&resolved);
+        }
+    }
+    let current = state.root.read().unwrap_or_else(|e| e.into_inner()).clone();
+    open_folder(&current)
 }
 
 #[derive(Serialize)]
@@ -1426,6 +1474,7 @@ pub fn run() {
             read_file,
             list_book_markdown,
             read_book_file,
+            write_book_file,
             read_book_binary,
             read_any,
             write_file,

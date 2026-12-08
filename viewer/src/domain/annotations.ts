@@ -1,10 +1,18 @@
 import type { MarkdownBlock } from '../components/common/markdown';
 
 export type AnnotationTargetType = 'paragraph' | 'phrase';
+export type AnnotationCategory = 'note' | 'important' | 'question';
+
+export function normalizeAnnotationCategory(value: unknown): AnnotationCategory {
+  if (value === 'important' || value === 'question') return value;
+  return 'note';
+}
 
 export interface TextAnnotation {
   id: string;
   targetType: AnnotationTargetType;
+  /** Semantic category: neutral note, important/exam, or question/unclear. */
+  category?: AnnotationCategory;
   /** 1-based startLine from parseMarkdownBlocks. */
   blockLine: number;
   /** Normalized plain-text snippet of the target block (for resilient re-anchoring). */
@@ -23,6 +31,7 @@ export interface TextAnnotation {
 
 export interface AnnotationAnchorRequest {
   targetType: AnnotationTargetType;
+  category?: AnnotationCategory;
   blockLine: number;
   blockSnippet: string;
   phrase?: string;
@@ -62,10 +71,26 @@ export function loadAnnotations(docKey: string | null): TextAnnotation[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isValidAnnotation);
+    return parsed.filter(isValidAnnotation).map((item) => ({
+      ...item,
+      category: normalizeAnnotationCategory(item.category),
+    }));
   } catch {
     return [];
   }
+}
+
+/** Count saved annotations for a chapter, falling back to legacy path-keyed storage if needed. */
+export function countChapterAnnotations(bookKey: string, rootPath: string, file: string): number {
+  const key = buildAnnotationDocKey(bookKey, { file });
+  if (key && localStorage.getItem(key) !== null) {
+    return loadAnnotations(key).length;
+  }
+  const legacy = legacyAnnotationDocKey(rootPath, { file });
+  if (legacy && localStorage.getItem(legacy) !== null) {
+    return loadAnnotations(legacy).length;
+  }
+  return 0;
 }
 
 export function saveAnnotations(docKey: string | null, items: TextAnnotation[]): void {

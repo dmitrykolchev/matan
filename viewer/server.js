@@ -393,9 +393,31 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
         return;
       }
 
-      // the start screen reads the metadata (title, chapter count, cover) of every
-      // book of the library, not only the opened one, so the book folder is per call
+      // the start screen reads and updates metadata (title, chapter count, cover, book.yaml)
+      // of any book in the library, not only the opened one, so the book folder is per call
       if (url.pathname === '/api/bookfile') {
+        if (req.method === 'PUT') {
+          readJson(req, EDIT_JSON_LIMIT).then((body) => {
+            if (!body || body.__tooLarge) {
+              json(res, body?.__tooLarge ? 413 : 400, { ok: false });
+              return;
+            }
+            const dir = bookBase(String(body.root || ''));
+            const rel = String(body.path || '');
+            const ext = path.extname(rel).toLowerCase();
+            const allowedExt = new Set(['.yaml', '.yml', '.md', '.markdown', '.txt']);
+            const p = dir && allowedExt.has(ext) ? safeJoin(dir, rel) : null;
+            if (!p) {
+              json(res, 400, { ok: false });
+              return;
+            }
+            fs.mkdirSync(path.dirname(p), { recursive: true });
+            fs.writeFileSync(p, String(body.content ?? ''), 'utf8');
+            const st = fs.statSync(p);
+            json(res, 200, { ok: true, size: st.size, mtimeMs: st.mtimeMs });
+          });
+          return;
+        }
         const dir = bookBase(url.searchParams.get('root') || '');
         const p = dir ? safeJoin(dir, url.searchParams.get('path') || '') : null;
         if (!p || !fs.existsSync(p) || fs.statSync(p).isDirectory()) {

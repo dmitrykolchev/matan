@@ -25,6 +25,9 @@ export interface TranslationType {
     collapseNote: string;
     editNote: string;
     deleteNote: string;
+    categoryNote: string;
+    categoryImportant: string;
+    categoryQuestion: string;
   };
   viewer: {
     appName: string;
@@ -127,6 +130,13 @@ export interface TranslationType {
     annotationSave: string;
     annotationDelete: string;
     annotationJump: string;
+    annotationCategoryLabel: string;
+    notesFilterAll: string;
+    notesSearchPlaceholder: string;
+    notesFilterEmpty: string;
+    notesResetFilter: string;
+    expandAllNotes: string;
+    collapseAllNotes: string;
     bookmarksTab: string;
     bookmarkAdd: string;
     bookmarkRemove: string;
@@ -331,6 +341,20 @@ export interface TranslationType {
     metaCover: string;
     metaFolder: string;
     noMeta: string;
+    searchPlaceholder: string;
+    searchEmpty: string;
+    sortLabel: string;
+    sortRecent: string;
+    sortTitle: string;
+    sortProgress: string;
+    tileProgress: string;
+    revealFolder: string;
+    metaEdit: string;
+    metaSave: string;
+    metaCancel: string;
+    metaSaved: string;
+    metaSaveFailed: string;
+    metaAuthorsHint: string;
     demoTitle: string;
     demoText: string;
     demoDownload: string;

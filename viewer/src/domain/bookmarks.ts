@@ -1,4 +1,4 @@
-import { loadAnnotations, TextAnnotation } from './annotations';
+import { loadAnnotations, normalizeAnnotationCategory, type AnnotationCategory, type TextAnnotation } from './annotations';
 
 export interface BookBookmark {
   id: string;
@@ -74,6 +74,7 @@ export interface StudyNotesExportOptions {
     notesSection: string;
     phraseLabel: string;
     paragraphLabel: string;
+    categories?: Record<AnnotationCategory, string>;
     empty: string;
   };
 }
@@ -111,8 +112,11 @@ export function buildStudyNotesMarkdown(opts: StudyNotesExportOptions): string {
       lines.push(`### ${group.label} (\`${group.file}\`)`, '');
       for (const ann of group.items) {
         const kind = ann.targetType === 'phrase' ? opts.labels.phraseLabel : opts.labels.paragraphLabel;
+        const cat = normalizeAnnotationCategory(ann.category);
+        const catLabel = opts.labels.categories?.[cat];
+        const prefix = catLabel ? `[${catLabel}] ` : '';
         const quote = (ann.targetType === 'phrase' && ann.phrase ? ann.phrase : ann.blockSnippet).trim();
-        lines.push(`**${kind}** *(L${ann.blockLine})*`);
+        lines.push(`**${prefix}${kind}** *(L${ann.blockLine})*`);
         if (quote) {
           lines.push(`> ${quote}`);
         }
