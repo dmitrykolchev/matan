@@ -417,6 +417,58 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
         return;
       }
 
+      if (url.pathname === '/api/bookimage' && req.method === 'POST') {
+        readJson(req, EDIT_JSON_LIMIT).then((body) => {
+          if (!body || body.__tooLarge) {
+            json(res, body?.__tooLarge ? 413 : 400, { ok: false, message: 'payload too large' });
+            return;
+          }
+          const base = bookBase(root) || root;
+          if (!base || !fs.existsSync(base)) {
+            json(res, 400, { ok: false, message: 'папка книги не найдена' });
+            return;
+          }
+          const rawName = String(body.filename || 'image.png');
+          const ext = path.extname(rawName).toLowerCase();
+          const allowedExt = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg']);
+          if (!allowedExt.has(ext)) {
+            json(res, 400, { ok: false, message: 'неподдерживаемый формат изображения' });
+            return;
+          }
+          const rawStem = path.basename(rawName, ext);
+          const cleanedStem = sanitizeName(rawStem)
+            .replace(/[^a-zA-Zа-яА-ЯёЁ0-9_-]/g, '-')
+            .replace(/^-+|-+$/g, '');
+          const stem = cleanedStem || 'image';
+
+          const rawContent = String(body.content || '');
+          const base64Part = rawContent.includes(';base64,') ? rawContent.split(';base64,')[1] : rawContent;
+          const bytes = Buffer.from(base64Part.trim(), 'base64');
+          if (!bytes.length) {
+            json(res, 400, { ok: false, message: 'пустое изображение' });
+            return;
+          }
+
+          const imagesDir = path.join(base, 'images');
+          fs.mkdirSync(imagesDir, { recursive: true });
+          let candidate = `${stem}${ext}`;
+          let idx = 2;
+          while (fs.existsSync(path.join(imagesDir, candidate)) && idx < 1000) {
+            candidate = `${stem}-${idx}${ext}`;
+            idx += 1;
+          }
+          const rel = `images/${candidate}`;
+          const target = safeJoin(base, rel);
+          if (!target) {
+            json(res, 400, { ok: false, message: 'недопустимый путь' });
+            return;
+          }
+          fs.writeFileSync(target, bytes);
+          json(res, 200, { ok: true, path: rel, name: candidate, size: bytes.length });
+        });
+        return;
+      }
+
       // the markdown files of the opened book (book-relative paths, sorted): the
       // renderer builds the book-wide search and cross-reference corpus over every
       // markdown file in the folder and its subfolders, not only top-level chapters

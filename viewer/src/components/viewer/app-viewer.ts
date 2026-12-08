@@ -15,6 +15,13 @@ import {
   type AnnotationAnchorRequest,
   type TextAnnotation,
 } from '../../domain/annotations';
+import {
+  buildStudyNotesMarkdown,
+  createBookmarkId,
+  loadBookmarks,
+  saveBookmarks,
+  type BookBookmark,
+} from '../../domain/bookmarks';
 import { parseMarkdownBlocks, MarkdownBlock } from '../common/markdown';
 import {
   changeOpenFile,
@@ -28,9 +35,11 @@ import {
   fetchDemoAsked,
   fetchOpenFiles,
   fetchUpdateCheck,
+  inspectDroppedPath,
   isTauri,
   onAppShortcut,
   onCloseRequested,
+  onDropPaths,
   onOpenMdFile,
   openReleases,
   readAny,
@@ -39,6 +48,9 @@ import {
   listBookMarkdown,
   readFile,
   removeBook,
+  revealBookDir,
+  saveBookImage,
+  saveTextFile,
   setBookRoot,
   setBooksDir,
   setDemoAsked,
@@ -62,12 +74,13 @@ import {
 } from '../../domain/book-tools';
 import { loadDemoBooks } from '../../domain/demo-books';
 import { compareVersions, DAY_MS, fetchLatestRelease } from '../../domain/update';
-import type { BookImportDetail, BookOpenDetail } from './viewer-open-book-dialog';
+import type { BookImportDetail, BookOpenDetail, ViewerOpenBookDialog } from './viewer-open-book-dialog';
 import {
   iconAlertTriangle,
   iconArrowLeft,
   iconArrowRight,
   iconArrowUp,
+  iconBookmark,
   iconBookOpen,
   iconCheck,
   iconCheckCircle,
@@ -75,11 +88,14 @@ import {
   iconChevronRight,
   iconCode,
   iconColumns,
+  iconDownload,
   iconEdit,
   iconEye,
   iconFileText,
   iconFolder,
+  iconFolderOpen,
   iconGraduationCap,
+  iconImage,
   iconLink,
   iconList,
   iconInfo,
@@ -102,7 +118,7 @@ import {
 import '../common/app-markdown/app-markdown';
 import type { AppMarkdown } from '../common/app-markdown/app-markdown';
 import '../common/app-code-editor/app-code-editor';
-import type { AppCodeEditor } from '../common/app-code-editor/app-code-editor';
+import type { AppCodeEditor, CodeEditorImagePasteDetail } from '../common/app-code-editor/app-code-editor';
 import '../common/app-button/app-button';
 import '../common/app-toolbar/app-toolbar';
 import '../common/app-toolbar-button/app-toolbar-button';
@@ -281,7 +297,9 @@ export class AppViewer extends LitElement {
   @state() private completedChapters: string[] = [];
   @state() private knownRefKeys: Set<string> = new Set();
   @state() private docAnnotations: TextAnnotation[] = [];
-  @state() private railTab: 'outline' | 'notes' = 'outline';
+  @state() private bookmarks: BookBookmark[] = [];
+  @state() private railTab: 'outline' | 'notes' | 'bookmarks' = 'outline';
+  @state() private dragOver = false;
   @state() private annotationModal: {
     editingId: string | null;
     anchor: AnnotationAnchorRequest;
@@ -289,6 +307,9 @@ export class AppViewer extends LitElement {
     tab: 'write' | 'preview';
   } | null = null;
   private annTextareaRef = createRef<HTMLTextAreaElement>();
+  private imageInputRef = createRef<HTMLInputElement>();
+  private openDialogRef = createRef<ViewerOpenBookDialog>();
+  private shortcutTimestamps = new Map<string, number>();
 
   private currentLang = store.customization.language;
   private contentsFile = 'contents.md';
@@ -412,8 +433,13 @@ export class AppViewer extends LitElement {
     });
     window.addEventListener('keydown', this.handleKey);
     window.addEventListener('beforeunload', this.handleBeforeUnload);
+    this.addEventListener('dragover', this.handleHostDragOver);
+    this.addEventListener('dragleave', this.handleHostDragLeave);
+    this.addEventListener('drop', this.handleHostDrop);
     // in the Tauri shell, native menu items emit "shortcut" events
     onAppShortcut((name) => this.handleShortcut(name));
+    // OS drag-and-drop onto the Tauri window
+    onDropPaths((paths) => void this.handleDroppedPaths(paths));
     // macOS sends a double-clicked markdown file to the running app as an event
     onOpenMdFile((path) => this.openMdFile(path));
     // Tauri close guard prompts when there are unsaved edits
@@ -434,6 +460,9 @@ export class AppViewer extends LitElement {
     if (this.unsubscribe) this.unsubscribe();
     window.removeEventListener('keydown', this.handleKey);
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
+    this.removeEventListener('dragover', this.handleHostDragOver);
+    this.removeEventListener('dragleave', this.handleHostDragLeave);
+    this.removeEventListener('drop', this.handleHostDrop);
     this.previewPane?.removeEventListener('scroll', this.handlePreviewScroll);
     if (this.previewTimer !== null) window.clearTimeout(this.previewTimer);
     if (this.scrollSaveTimer !== null) window.clearTimeout(this.scrollSaveTimer);
@@ -444,7 +473,15 @@ export class AppViewer extends LitElement {
     this.headingObserver = null;
   }
 
-  // native menu items: save, contents, zoom, settings, folder picker
+  private dedupeShortcut(name: string): boolean {
+    const now = Date.now();
+    const prev = this.shortcutTimestamps.get(name) ?? 0;
+    if (now - prev < 180) return true;
+    this.shortcutTimestamps.set(name, now);
+    return false;
+  }
+
+  // native menu items: save, contents, zoom, settings, folder picker, textbook tools
   private handleShortcut = (name: string) => {
     if (name === 'save') void this.save();
     else if (name === 'zoom-in') this.zoomStep(1);
@@ -460,6 +497,29 @@ export class AppViewer extends LitElement {
     else if (name === 'choose-books-dir') void this.pickBooksDir();
     else if (name === 'undo') this.editorCommand('undo');
     else if (name === 'redo') this.editorCommand('redo');
+    else if (name === 'book-search') {
+      if (this.screen === 'book' && !this.dedupeShortcut('book-search')) void this.openBookSearch();
+    } else if (name === 'toggle-bookmark') {
+      if (this.screen === 'book' && !this.dedupeShortcut('toggle-bookmark')) this.toggleBookmark();
+    } else if (name === 'export-notes') {
+      if (this.screen === 'book') void this.exportStudyNotes();
+    } else if (name === 'zen') {
+      if (this.screen === 'book' && !this.dedupeShortcut('zen')) this.toggleZenMode();
+    } else if (name === 'toggle-sidebar') {
+      if (this.screen === 'book' && !this.dedupeShortcut('toggle-sidebar')) this.toggleSidebar();
+    } else if (name === 'study-mode') {
+      if (this.screen === 'book') this.toggleStudyMode();
+    } else if (name === 'toggle-completed') {
+      if (this.screen === 'book' && this.doc && !this.doc.external && this.doc.id !== 'contents') {
+        this.toggleChapterCompleted(this.doc.file);
+      }
+    } else if (name === 'prev-chapter' || name === 'next-chapter') {
+      if (this.screen === 'book' && !this.dedupeShortcut(name)) {
+        const { prev, next } = this.adjacentChapters();
+        const dest = name === 'prev-chapter' ? prev : next;
+        if (dest) this.navigateChapter(dest);
+      }
+    }
   };
 
   // the native Правка menu routes undo/redo to the Monaco instance
@@ -773,7 +833,7 @@ export class AppViewer extends LitElement {
     }
     if (e.key === 'F11') {
       e.preventDefault();
-      if (this.screen === 'book') this.toggleZenMode();
+      if (this.screen === 'book' && !this.dedupeShortcut('zen')) this.toggleZenMode();
       return;
     }
     if (
@@ -816,7 +876,8 @@ export class AppViewer extends LitElement {
         const dest = e.key === 'ArrowLeft' ? prev : next;
         if (dest) {
           e.preventDefault();
-          this.navigateChapter(dest);
+          const sc = e.key === 'ArrowLeft' ? 'prev-chapter' : 'next-chapter';
+          if (!this.dedupeShortcut(sc)) this.navigateChapter(dest);
           return;
         }
       }
@@ -828,7 +889,7 @@ export class AppViewer extends LitElement {
     if (k === 'f' && e.shiftKey) {
       if (this.screen === 'book') {
         e.preventDefault();
-        void this.openBookSearch();
+        if (!this.dedupeShortcut('book-search')) void this.openBookSearch();
       }
       return;
     }
@@ -849,7 +910,12 @@ export class AppViewer extends LitElement {
     if (k === 'b') {
       if (this.screen === 'book') {
         e.preventDefault();
-        this.toggleSidebar();
+        if (!this.dedupeShortcut('toggle-sidebar')) this.toggleSidebar();
+      }
+    } else if (k === 'd') {
+      if (this.screen === 'book') {
+        e.preventDefault();
+        if (!this.dedupeShortcut('toggle-bookmark')) this.toggleBookmark();
       }
     } else if (k === 'p') {
       if (this.screen === 'book' && this.doc && this.mode !== 'edit') {
@@ -997,6 +1063,7 @@ export class AppViewer extends LitElement {
     this.bookRefIndex = new Map();
     this.knownRefKeys = new Set();
     this.docAnnotations = [];
+    this.bookmarks = [];
     this.annotationModal = null;
     this.style.setProperty('--read-progress', '0');
     this.bookMeta = emptyMeta();
@@ -1014,6 +1081,7 @@ export class AppViewer extends LitElement {
     this.loadCollapsedParts();
     this.loadCollapsedChapters();
     this.loadCompletedChapters();
+    this.bookmarks = loadBookmarks(this.bookKey);
     // this.toc is narrowed to null by the reset above, so the outline is read through
     // a typed local after buildToc has filled it
     const toc = this.toc as Toc | null;
@@ -1636,6 +1704,16 @@ export class AppViewer extends LitElement {
 
   private async save() {
     if (!this.doc || !this.dirty) return;
+    // a browser-dropped file has only a basename and no disk path: download it instead
+    const isDropOnly = Boolean(this.doc.external && this.doc.id.startsWith('drop:'));
+    if (isDropOnly) {
+      const saved = await saveTextFile(this.doc.file, this.editorValue);
+      if (saved) {
+        await this.fileContentAndPreview(this.editorValue, false);
+        this.requestUpdate();
+      }
+      return;
+    }
     // a book file is written through the root-restricted API, a picked file is
     // written by its absolute path
     const res = this.doc.external
@@ -2011,13 +2089,19 @@ export class AppViewer extends LitElement {
     const outlineSource = this.mode === 'edit' ? this.editorValue : this.previewContent;
     const outline = this.outlineItems(outlineSource);
     const hasOutline = outline.length > 0;
-    const hasNotes = this.docAnnotations.length > 0;
-    const canShowRightRail = hasOutline || hasNotes;
+    const canShowRightRail = Boolean(this.doc);
     const showSidebar = this.sidebarOpen && !this.zenMode;
     const showOutline = canShowRightRail && this.outlineOpen && !this.zenMode;
-    const activeRailTab: 'outline' | 'notes' = this.railTab === 'notes' || !hasOutline ? 'notes' : 'outline';
+    const activeRailTab: 'outline' | 'notes' | 'bookmarks' =
+      this.railTab === 'bookmarks'
+        ? 'bookmarks'
+        : this.railTab === 'notes' || !hasOutline
+          ? 'notes'
+          : 'outline';
     const isQuitConfirm = Boolean(this.openPending?.quit);
     const canMarkChapter = Boolean(this.doc && !this.doc.external && this.doc.id !== 'contents');
+    const canBookmark = Boolean(this.doc && !this.doc.external && this.bookKey);
+    const isBookmarked = canBookmark && this.isCurrentBookmarked();
     const isCurrentCompleted = canMarkChapter && this.completedChapters.includes(this.doc!.file);
     // the brand subtitle is the book being read, the library on the start screen
     const brandSub = this.screen === 'book' ? (this.toc ? this.toc.title : '') : t.library.title;
@@ -2118,6 +2202,20 @@ export class AppViewer extends LitElement {
                     @click="${() => this.toggleChapterCompleted(this.doc!.file)}"
                   >
                     <span slot="start">${iconCheckCircle(15, isCurrentCompleted)}</span>
+                  </app-button>
+                `
+              : ''}
+            ${canBookmark
+              ? html`
+                  <app-button
+                    class="mode-btn ${isBookmarked ? 'is-active' : ''}"
+                    size="sm"
+                    variant="icon"
+                    aria-label="${isBookmarked ? t.viewer.bookmarkRemove : t.viewer.bookmarkAdd}"
+                    title="${isBookmarked ? t.viewer.bookmarkRemove : t.viewer.bookmarkAdd}"
+                    @click="${() => this.toggleBookmark()}"
+                  >
+                    <span slot="start">${iconBookmark(15, isBookmarked)}</span>
                   </app-button>
                 `
               : ''}
@@ -2234,6 +2332,19 @@ export class AppViewer extends LitElement {
           >
             <span slot="start">${iconFolder(15)}</span>
           </app-button>
+          ${isTauri() && this.rootPath
+            ? html`
+                <app-button
+                  size="sm"
+                  variant="icon"
+                  aria-label="${t.viewer.revealBookFolder}"
+                  title="${t.viewer.revealBookFolder}"
+                  @click="${() => void revealBookDir()}"
+                >
+                  <span slot="start">${iconFolderOpen(15)}</span>
+                </app-button>
+              `
+            : ''}
           <!-- closing the book returns to the start screen (the menu item and
                Ctrl+W do the same), so it lives only on the book screen -->
           ${this.screen === 'book'
@@ -2448,6 +2559,19 @@ export class AppViewer extends LitElement {
                         ? html`<span class="outline-tab-count">${this.docAnnotations.length}</span>`
                         : ''}
                     </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      class="outline-tab-btn ${activeRailTab === 'bookmarks' ? 'is-active' : ''}"
+                      aria-selected="${activeRailTab === 'bookmarks' ? 'true' : 'false'}"
+                      @click="${() => (this.railTab = 'bookmarks')}"
+                    >
+                      ${iconBookmark(13, false)}
+                      <span>${t.viewer.bookmarksTab}</span>
+                      ${this.bookmarks.length > 0
+                        ? html`<span class="outline-tab-count">${this.bookmarks.length}</span>`
+                        : ''}
+                    </button>
                   </div>
                   ${activeRailTab === 'outline'
                     ? html`
@@ -2466,7 +2590,9 @@ export class AppViewer extends LitElement {
                           )}
                         </nav>
                       `
-                    : this.renderNotesRail(t)}
+                    : activeRailTab === 'notes'
+                      ? this.renderNotesRail(t)
+                      : this.renderBookmarksRail(t)}
                 </aside>
               `
             : ''}
@@ -2619,6 +2745,7 @@ export class AppViewer extends LitElement {
              it). The host owns the library state, the book switch and closing; the
              books folder is the settings panel's control, the dialog writes into it -->
         <viewer-open-book-dialog
+          ${ref(this.openDialogRef)}
           .booksDir="${this.booksDir}"
           .books="${this.books}"
           @book-imported="${(e: CustomEvent<BookImportDetail>) => this.openFromDialog(e.detail.root)}"
@@ -2980,6 +3107,10 @@ export class AppViewer extends LitElement {
           `
         : ''}
 
+      ${this.dragOver
+        ? html`<div class="drop-overlay" aria-hidden="true">${t.viewer.dropUnsupported}</div>`
+        : ''}
+
       ${this.notice
         ? html`<div class="app-notice" role="status">${this.notice}</div>`
         : ''}
@@ -3087,7 +3218,10 @@ export class AppViewer extends LitElement {
         <div class="read-progress-track" aria-hidden="true">
           <div class="read-progress-fill"></div>
         </div>
-        <div class="preview-pane">
+        <div
+          class="preview-pane"
+          @dblclick="${(e: MouseEvent) => void this.handlePreviewDblClick(e)}"
+        >
           <app-markdown
             .content="${this.previewContent}"
             .scale="${this.readerScale / 100}"
@@ -3380,6 +3514,14 @@ export class AppViewer extends LitElement {
           <span slot="start">${iconLink(13)}</span>
         </app-toolbar-button>
         <app-toolbar-button
+          aria-label="${tips.image}"
+          title="${tips.image}"
+          @click="${() => this.imageInputRef.value?.click()}"
+        >
+          <span slot="start">${iconImage(13)}</span>
+          <span>${b.image}</span>
+        </app-toolbar-button>
+        <app-toolbar-button
           aria-label="${tips.table}"
           @click="${() => this.applyToolbarSnippet(table, '', '')}"
         >
@@ -3438,6 +3580,13 @@ export class AppViewer extends LitElement {
           : t.viewer.mathUnmatchedBrace;
     return html`
       ${this.renderMarkdownToolbar(t.viewer)}
+      <input
+        ${ref(this.imageInputRef)}
+        type="file"
+        accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
+        hidden
+        @change="${(e: Event) => void this.handleImageFilePick(e)}"
+      />
       <app-code-editor
         .value="${this.editorValue}"
         language="markdown"
@@ -3448,6 +3597,8 @@ export class AppViewer extends LitElement {
         font-size="${Math.round(14 * (this.readerScale / 100))}"
         title="${t.viewer.findInText}"
         @editor-scroll="${(e: CustomEvent<{ fraction: number }>) => this.handleEditorScroll(e.detail.fraction)}"
+        @image-paste="${(e: CustomEvent<CodeEditorImagePasteDetail>) =>
+          void this.insertImageAsset(e.detail.name, e.detail.base64)}"
         @change="${(e: CustomEvent<{ value: string }>) => {
           this.editorValue = e.detail.value;
           this.setDirty(e.detail.value !== this.savedContent);
@@ -3615,8 +3766,21 @@ export class AppViewer extends LitElement {
   }
 
   private renderNotesRail(t: TranslationType) {
+    const exportBtn = html`
+      <button
+        type="button"
+        class="rail-export-btn"
+        @click="${() => void this.exportStudyNotes()}"
+      >
+        ${iconDownload(13)}
+        <span>${t.viewer.exportNotes}</span>
+      </button>
+    `;
     if (this.docAnnotations.length === 0) {
-      return html`<div class="notes-rail-empty">${t.viewer.annotationsEmpty}</div>`;
+      return html`
+        <div class="notes-rail-empty">${t.viewer.annotationsEmpty}</div>
+        ${exportBtn}
+      `;
     }
     const sorted = [...this.docAnnotations].sort((a, b) => a.blockLine - b.blockLine || a.createdAt - b.createdAt);
     return html`
@@ -3671,7 +3835,298 @@ export class AppViewer extends LitElement {
           `;
         })}
       </div>
+      ${exportBtn}
     `;
+  }
+
+  private renderBookmarksRail(t: TranslationType) {
+    const exportBtn = html`
+      <button
+        type="button"
+        class="rail-export-btn"
+        @click="${() => void this.exportStudyNotes()}"
+      >
+        ${iconDownload(13)}
+        <span>${t.viewer.exportNotes}</span>
+      </button>
+    `;
+    if (this.bookmarks.length === 0) {
+      return html`
+        <div class="notes-rail-empty">${t.viewer.bookmarksEmpty}</div>
+        ${exportBtn}
+      `;
+    }
+    return html`
+      <div class="notes-rail-list">
+        ${this.bookmarks.map(
+          (bm) => html`
+            <div class="notes-rail-item">
+              <button
+                type="button"
+                class="notes-rail-jump"
+                @click="${() => this.jumpToBookmark(bm)}"
+              >
+                <div class="notes-rail-meta">
+                  <span class="notes-rail-kind">${bm.chapterLabel}</span>
+                </div>
+                <div class="notes-rail-anchor">${bm.headingLabel || bm.file}</div>
+              </button>
+              <div class="notes-rail-actions">
+                <button
+                  type="button"
+                  class="notes-rail-tool is-danger"
+                  title="${t.viewer.bookmarkDelete}"
+                  aria-label="${t.viewer.bookmarkDelete}"
+                  @click="${() => this.deleteBookmark(bm.id)}"
+                >
+                  ${iconTrash(12)}
+                </button>
+              </div>
+            </div>
+          `
+        )}
+      </div>
+      ${exportBtn}
+    `;
+  }
+
+  private currentBookmarkTarget(): {
+    file: string;
+    chapterLabel: string;
+    headingSlug: string;
+    headingLabel: string;
+    scrollTop: number;
+  } | null {
+    if (!this.doc || this.doc.external) return null;
+    const head = this.articleHeadings()?.[this.activeHeadingIndex];
+    const headingLabel = (head?.textContent || '').trim();
+    const slug = head?.getAttribute('data-slug') || (headingLabel ? headingSlug(headingLabel) : '');
+    return {
+      file: this.doc.file,
+      chapterLabel: this.doc.label,
+      headingSlug: slug,
+      headingLabel: headingLabel || this.doc.label,
+      scrollTop: Math.round(this.previewPane?.scrollTop ?? 0),
+    };
+  }
+
+  private isCurrentBookmarked(): boolean {
+    const cur = this.currentBookmarkTarget();
+    if (!cur) return false;
+    return this.bookmarks.some(
+      (b) =>
+        b.file === cur.file &&
+        (cur.headingSlug ? b.headingSlug === cur.headingSlug : !b.headingSlug && Math.abs(b.scrollTop - cur.scrollTop) < 120)
+    );
+  }
+
+  private toggleBookmark() {
+    const cur = this.currentBookmarkTarget();
+    if (!cur || !this.bookKey) return;
+    const t = getTranslation(this.currentLang).viewer;
+    const existing = this.bookmarks.find(
+      (b) =>
+        b.file === cur.file &&
+        (cur.headingSlug ? b.headingSlug === cur.headingSlug : !b.headingSlug && Math.abs(b.scrollTop - cur.scrollTop) < 120)
+    );
+    if (existing) {
+      this.bookmarks = this.bookmarks.filter((b) => b.id !== existing.id);
+      saveBookmarks(this.bookKey, this.bookmarks);
+      this.showNotice(t.bookmarkRemoved);
+      return;
+    }
+    const created: BookBookmark = {
+      id: createBookmarkId(),
+      file: cur.file,
+      chapterLabel: cur.chapterLabel,
+      headingSlug: cur.headingSlug,
+      headingLabel: cur.headingLabel,
+      scrollTop: cur.scrollTop,
+      createdAt: Date.now(),
+    };
+    this.bookmarks = [created, ...this.bookmarks];
+    saveBookmarks(this.bookKey, this.bookmarks);
+    this.showNotice(t.bookmarkAdded);
+  }
+
+  private deleteBookmark(id: string) {
+    this.bookmarks = this.bookmarks.filter((b) => b.id !== id);
+    saveBookmarks(this.bookKey, this.bookmarks);
+  }
+
+  private jumpToBookmark(bm: BookBookmark) {
+    if (this.mode === 'edit') this.setMode('view');
+    if (bm.headingSlug) {
+      this.jumpToLocation(bm.file, undefined, bm.headingSlug);
+      return;
+    }
+    if (this.doc && !this.doc.external && this.doc.file === bm.file) {
+      this.previewPane?.scrollTo({ top: bm.scrollTop, behavior: 'smooth' });
+      return;
+    }
+    this.jumpToLocation(bm.file);
+  }
+
+  private async exportStudyNotes() {
+    const t = getTranslation(this.currentLang).viewer;
+    if (!this.bookKey) return;
+    const chapters: { file: string; label: string }[] = [
+      { file: this.contentsFile, label: t.contentsDoc },
+    ];
+    const seen = new Set<string>([this.contentsFile]);
+    for (const part of this.toc?.parts ?? []) {
+      for (const ch of part.chapters) {
+        if (!seen.has(ch.file)) {
+          seen.add(ch.file);
+          chapters.push({ file: ch.file, label: ch.label });
+        }
+      }
+    }
+    const md = buildStudyNotesMarkdown({
+      bookTitle: this.toc?.title || this.bookMeta.title || 'Book',
+      bookKey: this.bookKey,
+      chapters,
+      bookmarks: this.bookmarks,
+      labels: {
+        heading: t.annotationsTab,
+        bookmarksSection: t.bookmarksTab,
+        notesSection: t.annotationsTab,
+        phraseLabel: t.annotationTargetPhrase,
+        paragraphLabel: t.annotationTargetParagraph,
+        empty: t.exportNotesEmpty,
+      },
+    });
+    if (md.includes(t.exportNotesEmpty) && this.bookmarks.length === 0) {
+      this.showNotice(t.exportNotesEmpty);
+      return;
+    }
+    const safeTitle = (this.toc?.title || 'study').replace(/[^a-zA-Zа-яА-ЯёЁ0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'study';
+    const ok = await saveTextFile(`${safeTitle}-notes.md`, md);
+    if (ok) this.showNotice(t.exportNotesDone);
+  }
+
+  private async handlePreviewDblClick(e: MouseEvent) {
+    if (!this.doc || this.missing) return;
+    const path = e.composedPath();
+    const hitInteractive = path.some(
+      (node) =>
+        node instanceof Element &&
+        node.matches(
+          'button, a, input, textarea, select, img, .ann-drawer, .ann-block-actions, .prose-ann-inline-btn, .study-spoiler-btn, .code-copy-btn, .math-copy-btn, .exercise-ans-btn'
+        )
+    );
+    if (hitInteractive) return;
+    const lineEl = path.find(
+      (node): node is HTMLElement => node instanceof HTMLElement && Boolean(node.dataset?.line)
+    );
+    const line = Number(lineEl?.dataset.line);
+    if (!Number.isFinite(line) || line <= 0) return;
+    if (this.mode === 'view') {
+      this.setMode('split');
+      await this.updateComplete;
+    }
+    this.editorEl()?.revealLine(line);
+  }
+
+  private async handleImageFilePick(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let binary = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    await this.insertImageAsset(file.name, btoa(binary));
+  }
+
+  private async insertImageAsset(filename: string, base64: string) {
+    const t = getTranslation(this.currentLang).viewer;
+    const res = await saveBookImage(filename, base64);
+    if (!res.ok || !res.path) {
+      this.showNotice(res.message ? `${t.imageSaveFailed}: ${res.message}` : t.imageSaveFailed);
+      return;
+    }
+    clearBookImageCache(this.rootPath);
+    const alt = filename.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'image';
+    this.editorEl()?.insertText(`![${alt}](${res.path})`);
+    void this.setPreview(this.editorValue);
+    this.showNotice(t.imageSaved.replace('{path}', res.path));
+  }
+
+  private handleHostDragOver = (e: DragEvent) => {
+    if (!e.dataTransfer?.types?.includes('Files')) return;
+    e.preventDefault();
+    if (!this.dragOver) this.dragOver = true;
+  };
+
+  private handleHostDragLeave = (e: DragEvent) => {
+    if (e.relatedTarget === null || !this.contains(e.relatedTarget as Node)) {
+      this.dragOver = false;
+    }
+  };
+
+  private handleHostDrop = (e: DragEvent) => {
+    this.dragOver = false;
+    const files = e.dataTransfer?.files;
+    if (!files || files.length === 0) return;
+    e.preventDefault();
+    if (isTauri()) return;
+    void this.handleBrowserDropFile(files[0]);
+  };
+
+  private async handleBrowserDropFile(file: File) {
+    const t = getTranslation(this.currentLang).viewer;
+    if (/\.zip$/i.test(file.name)) {
+      const buf = await file.arrayBuffer();
+      this.bookOpen = true;
+      await this.updateComplete;
+      await this.openDialogRef.value?.loadDroppedZip(file.name, new Uint8Array(buf));
+      return;
+    }
+    if (/\.(md|markdown|txt)$/i.test(file.name)) {
+      const text = await file.text();
+      this.saveScrollPos();
+      this.screen = 'book';
+      this.doc = {
+        id: `drop:${file.name}`,
+        label: file.name,
+        file: file.name,
+        external: true,
+      };
+      this.docAnnotations = [];
+      await this.fileContentAndPreview(text, false);
+      this.activeChapterId = this.doc.id;
+      this.activeHeadingIndex = 0;
+      await this.scrollAfterLoad();
+      return;
+    }
+    this.showNotice(t.dropUnsupported);
+  }
+
+  private async handleDroppedPaths(paths: string[]) {
+    const t = getTranslation(this.currentLang).viewer;
+    for (const rawPath of paths) {
+      const info = await inspectDroppedPath(rawPath);
+      if (info.kind === 'book') {
+        this.openBook(info.path);
+        return;
+      }
+      if (info.kind === 'md') {
+        this.openMdFile(info.path);
+        return;
+      }
+      if (info.kind === 'zip') {
+        this.bookOpen = true;
+        await this.updateComplete;
+        await this.openDialogRef.value?.openWithZipPath(info.path);
+        return;
+      }
+    }
+    this.showNotice(t.dropUnsupported);
   }
 
   private renderAnnotationModalBody(t: TranslationType) {

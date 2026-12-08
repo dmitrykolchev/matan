@@ -11,6 +11,12 @@ export interface CodeEditorChangeDetail {
   value: string;
 }
 
+export interface CodeEditorImagePasteDetail {
+  name: string;
+  base64: string;
+  mimeType: string;
+}
+
 // Monaco is loaded lazily (dynamic import splits it into its own chunk). Its CSS
 // cannot rely on bundler css-import injection: the project's litCssPlugin turns
 // every .css import into a lit CSSResult that is never injected, and shadow DOM
@@ -680,6 +686,8 @@ export class AppCodeEditor extends LitElement {
   private currentBaseTheme: Monaco.editor.BuiltinTheme = 'vs-dark';
   private internalValueSet = false;
   private suppressScrollEvent = false;
+  private pendingRevealLine: number | null = null;
+  private pasteCleanup: (() => void) | null = null;
   // per-instance Monaco theme name (theme definitions are global in Monaco)
   private themeName = '';
 
@@ -842,7 +850,45 @@ export class AppCodeEditor extends LitElement {
       );
     });
 
+    const onPaste = (e: ClipboardEvent) => {
+      if (this.readonly || !e.clipboardData) return;
+      const items = Array.from(e.clipboardData.items ?? []);
+      const imgItem = items.find((item) => item.kind === 'file' && item.type.startsWith('image/'));
+      const file = imgItem?.getAsFile();
+      if (!file) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const mimeType = file.type || 'image/png';
+      const rawExt = mimeType.split('/')[1]?.split('+')[0]?.toLowerCase() || 'png';
+      const ext = rawExt === 'jpeg' ? 'jpg' : rawExt;
+      const fallbackName = `pasted-${Date.now()}.${ext}`;
+      const name = file.name && file.name !== 'image.png' ? file.name : fallbackName;
+      void file.arrayBuffer().then((buf) => {
+        const bytes = new Uint8Array(buf);
+        let binary = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+        }
+        const base64 = btoa(binary);
+        this.dispatchEvent(
+          new CustomEvent<CodeEditorImagePasteDetail>('image-paste', {
+            detail: { name, base64, mimeType },
+            bubbles: true,
+            composed: true,
+          })
+        );
+      });
+    };
+    hostEl.addEventListener('paste', onPaste, true);
+    this.pasteCleanup = () => hostEl.removeEventListener('paste', onPaste, true);
+
     this.ready = true;
+    if (this.pendingRevealLine !== null) {
+      const targetLine = this.pendingRevealLine;
+      this.pendingRevealLine = null;
+      requestAnimationFrame(() => this.revealLine(targetLine));
+    }
   }
 
   private scheduleThemeRefresh() {
@@ -931,11 +977,43 @@ export class AppCodeEditor extends LitElement {
   }
 
   public revealLine(lineNumber: number): void {
-    if (!this.editor) return;
+    if (!this.editor) {
+      this.pendingRevealLine = lineNumber;
+      return;
+    }
     const lineCount = this.editor.getModel()?.getLineCount() ?? 1;
     const clamped = Math.max(1, Math.min(lineCount, Math.round(lineNumber)));
     this.editor.revealLineInCenter(clamped);
     this.editor.setPosition({ lineNumber: clamped, column: 1 });
+    this.editor.focus();
+  }
+
+  public insertText(text: string): void {
+    if (!this.editor) return;
+    const model = this.editor.getModel();
+    if (!model) return;
+    const sel = this.editor.getSelection();
+    const startOffset = sel
+      ? model.getOffsetAt({ lineNumber: sel.startLineNumber, column: sel.startColumn })
+      : model.getValueLength();
+    const endOffset = sel
+      ? model.getOffsetAt({ lineNumber: sel.endLineNumber, column: sel.endColumn })
+      : model.getValueLength();
+    const pos = model.getPositionAt(endOffset);
+    this.editor.executeEdits('insert-text', [
+      {
+        range: {
+          startLineNumber: sel ? sel.startLineNumber : pos.lineNumber,
+          startColumn: sel ? sel.startColumn : pos.column,
+          endLineNumber: sel ? sel.endLineNumber : pos.lineNumber,
+          endColumn: sel ? sel.endColumn : pos.column,
+        },
+        text,
+        forceMoveMarkers: true,
+      },
+    ]);
+    const nextPos = model.getPositionAt(startOffset + text.length);
+    this.editor.setPosition(nextPos);
     this.editor.focus();
   }
 
@@ -962,6 +1040,8 @@ export class AppCodeEditor extends LitElement {
       this.docThemeObserver.disconnect();
       this.docThemeObserver = null;
     }
+    this.pasteCleanup?.();
+    this.pasteCleanup = null;
     this.mirrorStylesFn = null;
     removeWidgetsLayer(this.shadowRoot!);
     if (this.editor) {

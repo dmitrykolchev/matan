@@ -204,6 +204,43 @@ export class ViewerOpenBookDialog extends LitElement {
     return /\.zip$/i.test(value.trim());
   }
 
+  public async openWithZipPath(path: string): Promise<void> {
+    this.source = path;
+    this.name = zipBookName(path);
+    this.files = [];
+    this.marker = false;
+    this.zipFiles = [];
+    this.zipMarker = false;
+    this.status = '';
+    await this.scanZip();
+  }
+
+  public async loadDroppedZip(filename: string, bytes: Uint8Array): Promise<void> {
+    this.source = filename;
+    this.name = zipBookName(filename);
+    this.files = [];
+    this.marker = false;
+    this.zipFiles = [];
+    this.zipMarker = false;
+    this.status = '';
+    this.busy = true;
+    try {
+      const book = await bookFromZip(bytes);
+      this.zipFiles = book.files;
+      this.zipMarker = book.marker;
+      this.kind = book.marker ? 'info' : 'error';
+      this.status = book.marker
+        ? this.t.scanFound.replace('{n}', String(book.files.length))
+        : this.t.scanNoBook;
+    } catch (e) {
+      this.zipFiles = [];
+      this.zipMarker = false;
+      this.fail(e);
+    } finally {
+      this.busy = false;
+    }
+  }
+
   private async pickZip() {
     const file = await chooseZipFile();
     if (file) {

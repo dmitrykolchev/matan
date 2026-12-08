@@ -1016,6 +1016,202 @@ async fn remove_book(app: AppHandle, state: State<'_, AppState>, root: String) -
     .map_err(|e| e.to_string())
 }
 
+fn open_folder(dir: &Path) -> Result<(), String> {
+    if dir.as_os_str().is_empty() || !dir.exists() {
+        return Err("папка книги не найдена".to_string());
+    }
+    let spawned = {
+        #[cfg(target_os = "windows")]
+        {
+            std::process::Command::new("explorer").arg(dir).spawn()
+        }
+        #[cfg(target_os = "macos")]
+        {
+            std::process::Command::new("open").arg(dir).spawn()
+        }
+        #[cfg(target_os = "linux")]
+        {
+            std::process::Command::new("xdg-open").arg(dir).spawn()
+        }
+        #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+        {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::Unsupported,
+                "no opener for this platform",
+            ))
+        }
+    };
+    spawned.map(|_| ()).map_err(|e| format!("не удалось открыть папку: {e}"))
+}
+
+#[tauri::command]
+fn reveal_book_dir(state: State<'_, AppState>) -> Result<(), String> {
+    let root = state.root.read().unwrap_or_else(|e| e.into_inner()).clone();
+    open_folder(&root)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DropTarget {
+    kind: String,
+    path: String,
+}
+
+#[tauri::command]
+fn inspect_dropped_path(path: String) -> DropTarget {
+    let p = PathBuf::from(&path);
+    if p.is_dir() {
+        if let Some(base) = book_base(&p) {
+            return DropTarget {
+                kind: "book".to_string(),
+                path: base.display().to_string(),
+            };
+        }
+        return DropTarget {
+            kind: "unknown".to_string(),
+            path,
+        };
+    }
+    if let Some(md) = md_path(&p) {
+        return DropTarget {
+            kind: "md".to_string(),
+            path: md,
+        };
+    }
+    let ext = p
+        .extension()
+        .map(|e| e.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    if ext == "zip" && p.is_file() {
+        return DropTarget {
+            kind: "zip".to_string(),
+            path,
+        };
+    }
+    DropTarget {
+        kind: "unknown".to_string(),
+        path,
+    }
+}
+
+const IMAGE_EXT: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "svg"];
+
+#[tauri::command]
+async fn save_book_image(
+    state: State<'_, AppState>,
+    filename: String,
+    data_base64: String,
+) -> Result<SaveResult, String> {
+    let root = state.root.read().unwrap_or_else(|e| e.into_inner()).clone();
+    if root.as_os_str().is_empty() || !root.exists() {
+        return Ok(SaveResult {
+            ok: false,
+            message: Some("папка книги не найдена".to_string()),
+            ..Default::default()
+        });
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let path_obj = Path::new(&filename);
+        let ext = path_obj
+            .extension()
+            .map(|e| e.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        if !IMAGE_EXT.contains(&ext.as_str()) {
+            return Ok(SaveResult {
+                ok: false,
+                message: Some("неподдерживаемый формат изображения".to_string()),
+                ..Default::default()
+            });
+        }
+        let raw_stem = path_obj
+            .file_stem()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let cleaned_stem: String = sanitize_name(&raw_stem)
+            .chars()
+            .map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '-' })
+            .collect();
+        let stem = cleaned_stem.trim_matches('-');
+        let stem = if stem.is_empty() { "image" } else { stem };
+
+        let encoded = data_base64
+            .split_once(";base64,")
+            .map(|(_, b)| b)
+            .unwrap_or(&data_base64)
+            .trim();
+        let bytes = {
+            use base64::Engine;
+            base64::engine::general_purpose::STANDARD
+                .decode(encoded)
+                .map_err(|e| format!("изображение не декодировано: {e}"))?
+        };
+        if bytes.is_empty() || bytes.len() > 16 * 1024 * 1024 {
+            return Ok(SaveResult {
+                ok: false,
+                message: Some("недопустимый размер изображения".to_string()),
+                ..Default::default()
+            });
+        }
+
+        let images_dir = root.join("images");
+        std::fs::create_dir_all(&images_dir).map_err(|e| e.to_string())?;
+
+        let mut candidate = format!("{stem}.{ext}");
+        let mut idx = 2usize;
+        while images_dir.join(&candidate).exists() && idx < 1000 {
+            candidate = format!("{stem}-{idx}.{ext}");
+            idx += 1;
+        }
+        let rel = format!("images/{candidate}");
+        let Some(target) = safe_join(&root, &rel) else {
+            return Ok(SaveResult {
+                ok: false,
+                message: Some("недопустимый путь изображения".to_string()),
+                ..Default::default()
+            });
+        };
+        std::fs::write(&target, &bytes).map_err(|e| e.to_string())?;
+        Ok(SaveResult {
+            ok: true,
+            root: Some(rel),
+            name: Some(candidate),
+            written: Some(bytes.len()),
+            message: None,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn save_text_dialog(
+    app: AppHandle,
+    default_name: String,
+    content: String,
+) -> Result<bool, String> {
+    let file_name = sanitize_name(&default_name);
+    let file_name = if file_name.is_empty() {
+        "study-notes.md".to_string()
+    } else {
+        file_name
+    };
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter("Markdown", &["md"])
+        .set_file_name(&file_name)
+        .blocking_save_file();
+    let Some(chosen) = picked else {
+        return Ok(false);
+    };
+    let target = chosen.into_path().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || std::fs::write(&target, content))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
 // write a downloaded book into the library: books/<name>/<file> — the layout the
 // renderer's paths expect, so a downloaded book is the whole bundle: the markdown,
 // the cover and the images the markdown links to. Relative paths are validated by
@@ -1092,6 +1288,9 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &PredefinedMenuItem::separator(app)?,
             &menu_items(app, &[("open-book", "Открыть книгу…", Some("CmdOrCtrl+Shift+G"))])?[0],
             &menu_items(app, &[("choose-books-dir", "Папка книг…", None)])?[0],
+            &menu_items(app, &[("reveal-book", "Открыть папку книги", None)])?[0],
+            &PredefinedMenuItem::separator(app)?,
+            &menu_items(app, &[("export-notes", "Экспорт конспекта (.md)…", None)])?[0],
             &PredefinedMenuItem::separator(app)?,
             &menu_items(app, &[("quit", "Выход", Some("CmdOrCtrl+Q"))])?[0],
         ],
@@ -1110,11 +1309,28 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &PredefinedMenuItem::select_all(app, Some("Выделить всё"))?,
         ],
     )?;
+    let book = Submenu::with_items(
+        app,
+        "Учебник",
+        true,
+        &[
+            &menu_items(app, &[("book-search", "Поиск по книге…", Some("CmdOrCtrl+Shift+F"))])?[0],
+            &menu_items(app, &[("toggle-bookmark", "Закладка", Some("CmdOrCtrl+D"))])?[0],
+            &menu_items(app, &[("study-mode", "Режим самопроверки", None)])?[0],
+            &menu_items(app, &[("toggle-completed", "Отметить главу изученной", None)])?[0],
+            &PredefinedMenuItem::separator(app)?,
+            &menu_items(app, &[("prev-chapter", "Предыдущая глава", Some("Alt+Left"))])?[0],
+            &menu_items(app, &[("next-chapter", "Следующая глава", Some("Alt+Right"))])?[0],
+        ],
+    )?;
     let view = Submenu::with_items(
         app,
         "Вид",
         true,
         &[
+            &menu_items(app, &[("toggle-sidebar", "Оглавление", Some("CmdOrCtrl+B"))])?[0],
+            &menu_items(app, &[("zen", "Режим фокуса", Some("F11"))])?[0],
+            &PredefinedMenuItem::separator(app)?,
             &menu_items(app, &[("zoom-in", "Увеличить текст", Some("CmdOrCtrl+Plus"))])?[0],
             &menu_items(app, &[("zoom-out", "Уменьшить текст", Some("CmdOrCtrl+-"))])?[0],
             &menu_items(app, &[("zoom-reset", "Сбросить масштаб", Some("CmdOrCtrl+0"))])?[0],
@@ -1128,7 +1344,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         true,
         &[&menu_items(app, &[("settings", "Тема и палитра…", Some("CmdOrCtrl+,"))])?[0]],
     )?;
-    Menu::with_items(app, &[&file, &edit, &view, &settings])
+    Menu::with_items(app, &[&file, &edit, &book, &view, &settings])
 }
 
 pub fn run() {
@@ -1163,12 +1379,24 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                let state = window.state::<AppState>();
-                if !state.force_close.load(Ordering::SeqCst) && state.dirty.load(Ordering::SeqCst) {
-                    api.prevent_close();
-                    let _ = window.emit("close-requested", ());
+            match event {
+                WindowEvent::CloseRequested { api, .. } => {
+                    let state = window.state::<AppState>();
+                    if !state.force_close.load(Ordering::SeqCst) && state.dirty.load(Ordering::SeqCst) {
+                        api.prevent_close();
+                        let _ = window.emit("close-requested", ());
+                    }
                 }
+                WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => {
+                    let list: Vec<String> = paths
+                        .iter()
+                        .map(|p| p.display().to_string())
+                        .collect();
+                    if !list.is_empty() {
+                        let _ = window.emit("drop-paths", list);
+                    }
+                }
+                _ => {}
             }
         })
         .on_menu_event(|app, event| {
@@ -1177,6 +1405,9 @@ pub fn run() {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.reload();
                 }
+            } else if id == "reveal-book" {
+                let root = app.state::<AppState>().root.read().unwrap_or_else(|e| e.into_inner()).clone();
+                let _ = open_folder(&root);
             } else if id == "quit" {
                 let state = app.state::<AppState>();
                 if state.dirty.load(Ordering::SeqCst) {
@@ -1218,7 +1449,11 @@ pub fn run() {
             open_releases,
             choose_books_dir,
             remove_book,
-            save_book
+            save_book,
+            save_book_image,
+            save_text_dialog,
+            reveal_book_dir,
+            inspect_dropped_path
         ])
         .build(tauri::generate_context!())
         .expect("error while running Matan Viewer");

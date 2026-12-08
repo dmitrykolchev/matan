@@ -127,6 +127,21 @@ export interface TranslationType {
     annotationSave: string;
     annotationDelete: string;
     annotationJump: string;
+    bookmarksTab: string;
+    bookmarkAdd: string;
+    bookmarkRemove: string;
+    bookmarkAdded: string;
+    bookmarkRemoved: string;
+    bookmarksEmpty: string;
+    bookmarkDelete: string;
+    exportNotes: string;
+    exportNotesDone: string;
+    exportNotesEmpty: string;
+    revealBookFolder: string;
+    imageSaved: string;
+    imageSaveFailed: string;
+    dropBookOpened: string;
+    dropUnsupported: string;
     // markdown editor toolbar (canonical BusinessUI blog editor set) and its tooltips
     editorToolbar: {
       h2: string;
@@ -142,6 +157,7 @@ export interface TranslationType {
       list: string;
       checklist: string;
       link: string;
+      image: string;
       table: string;
       hr: string;
       matan: string;
@@ -195,6 +211,7 @@ export interface TranslationType {
         list: string;
         checklist: string;
         link: string;
+        image: string;
         table: string;
         hr: string;
         matan: string;

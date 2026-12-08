@@ -388,3 +388,78 @@ export function onCloseRequested(handler: () => void): void {
   });
 }
 
+export interface DropTarget {
+  kind: 'book' | 'md' | 'zip' | 'unknown';
+  path: string;
+}
+
+export function onDropPaths(handler: (paths: string[]) => void): void {
+  if (!isTauri()) return;
+  void import('@tauri-apps/api/event').then(({ listen }) => {
+    listen<string[]>('drop-paths', (event) => {
+      if (Array.isArray(event.payload)) handler(event.payload);
+    }).catch(() => undefined);
+  });
+}
+
+export async function inspectDroppedPath(path: string): Promise<DropTarget> {
+  if (isTauri()) return invoke('inspect_dropped_path', { path });
+  if (/\.(md|markdown|txt)$/i.test(path)) return { kind: 'md', path };
+  if (/\.zip$/i.test(path)) return { kind: 'zip', path };
+  return { kind: 'unknown', path };
+}
+
+export async function revealBookDir(): Promise<boolean> {
+  if (!isTauri()) return false;
+  try {
+    await invoke('reveal_book_dir');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function saveBookImage(
+  filename: string,
+  base64: string
+): Promise<{ ok: boolean; path?: string; message?: string }> {
+  if (isTauri()) {
+    try {
+      const res = await invoke<SaveResult>('save_book_image', {
+        filename,
+        dataBase64: base64,
+      });
+      return { ok: res.ok, path: res.root, message: res.message };
+    } catch (e) {
+      return { ok: false, message: String(e) };
+    }
+  }
+  const res = await fetch('/api/bookimage', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ filename, content: base64 }),
+  });
+  return res.json().catch(() => ({ ok: false }));
+}
+
+export async function saveTextFile(defaultName: string, content: string): Promise<boolean> {
+  if (isTauri()) {
+    try {
+      return await invoke<boolean>('save_text_dialog', { defaultName, content });
+    } catch {
+      return false;
+    }
+  }
+  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = defaultName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}
+
+
