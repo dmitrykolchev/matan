@@ -5,6 +5,8 @@ V. A. Zorich's course) and the desktop app **Matan Viewer** for reading and
 editing it.
 
 *This README is also available in Russian: [README_ru.md](README_ru.md).*
+*Privacy policy: [PRIVACY_POLICY.md](PRIVACY_POLICY.md) — the app collects no
+personal data.*
 
 ## Repository layout
 
