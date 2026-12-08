@@ -68,6 +68,7 @@ export default defineConfig(() => {
     server: {
       host: '127.0.0.1',
       port: 3101,
+      allowedHosts: true,
       // dev mode: the renderer is served by vite, the file API by server.js
       proxy: {
         '/api': {

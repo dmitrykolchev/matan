@@ -419,24 +419,41 @@ async fn read_file(state: State<'_, AppState>, path: String) -> Result<FileResul
         .map_err(|e| e.to_string())
 }
 
+fn collect_markdown_files(base: &Path, dir: &Path, out: &mut Vec<String>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().to_string();
+        if name.starts_with('.') || name == "node_modules" {
+            continue;
+        }
+        let Ok(ft) = entry.file_type() else {
+            continue;
+        };
+        if ft.is_dir() {
+            collect_markdown_files(base, &path, out);
+        } else if ft.is_file() {
+            let lower = name.to_lowercase();
+            if lower.ends_with(".md") || lower.ends_with(".markdown") {
+                if let Ok(rel) = path.strip_prefix(base) {
+                    let normalized = rel.to_string_lossy().replace('\\', "/");
+                    out.push(normalized);
+                }
+            }
+        }
+    }
+}
+
 // the markdown files of the open book root (book-relative paths, sorted): the
 // renderer builds the book-wide search and the cross-reference index over every
-// markdown file of the folder, not only the chapters listed in toc.yaml
+// markdown file of the folder and its subfolders, not only top-level chapters
 #[tauri::command]
 fn list_book_markdown(state: State<'_, AppState>) -> Vec<String> {
     let root = state.root.read().unwrap_or_else(|e| e.into_inner()).clone();
-    let Ok(entries) = std::fs::read_dir(&root) else {
-        return vec![];
-    };
-    let mut files: Vec<String> = entries
-        .filter_map(|entry| entry.ok())
-        .filter(|entry| entry.file_type().map(|kind| kind.is_file()).unwrap_or(false))
-        .map(|entry| entry.file_name().to_string_lossy().to_string())
-        .filter(|name| {
-            let lower = name.to_lowercase();
-            lower.ends_with(".md") || lower.ends_with(".markdown")
-        })
-        .collect();
+    let mut files = Vec::new();
+    collect_markdown_files(&root, &root, &mut files);
     files.sort();
     files
 }
@@ -596,20 +613,26 @@ const OPEN_FILES_MAX: usize = 20;
 // and an open-file update arriving together must not lose each other's change)
 static SETTINGS_LOCK: Mutex<()> = Mutex::new(());
 
-fn open_paths(app: &AppHandle) -> Vec<String> {
-    settings_value(app)
+fn open_paths_from(value: &serde_json::Value) -> Vec<String> {
+    value
         .get(OPEN_FILES_KEY)
-        .and_then(|value| value.as_array())
+        .and_then(|v| v.as_array())
         .map(|array| array.iter().filter_map(|item| item.as_str().map(String::from)).collect())
         .unwrap_or_default()
 }
 
-fn set_open_paths(app: &AppHandle, list: Vec<String>) {
+fn open_paths(app: &AppHandle) -> Vec<String> {
+    open_paths_from(&settings_value(app))
+}
+
+fn update_open_paths(app: &AppHandle, mut update: impl FnMut(&mut Vec<String>)) {
     let Ok(_guard) = SETTINGS_LOCK.lock() else {
         return;
     };
     let mut value = settings_value(app);
     if value.is_object() {
+        let mut list = open_paths_from(&value);
+        update(&mut list);
         value[OPEN_FILES_KEY] = json!(list);
         // the atomic temp-file + rename write: a concurrent settings save never
         // sees a truncated settings.json
@@ -647,11 +670,11 @@ fn list_open_files(app: AppHandle) -> Vec<OpenFile> {
 
 // the file joins the list at the front; a path that is already listed moves up
 fn remember_open_file(app: &AppHandle, path: &str) {
-    let mut list = open_paths(app);
-    list.retain(|known| known != path);
-    list.insert(0, path.to_string());
-    list.truncate(OPEN_FILES_MAX);
-    set_open_paths(app, list);
+    update_open_paths(app, |list| {
+        list.retain(|known| known != path);
+        list.insert(0, path.to_string());
+        list.truncate(OPEN_FILES_MAX);
+    });
 }
 
 #[tauri::command]
@@ -662,9 +685,9 @@ fn add_open_file(app: AppHandle, path: String) -> Vec<OpenFile> {
 
 #[tauri::command]
 fn remove_open_file(app: AppHandle, path: String) -> Vec<OpenFile> {
-    let mut list = open_paths(&app);
-    list.retain(|known| known != &path);
-    set_open_paths(&app, list);
+    update_open_paths(app, |list| {
+        list.retain(|known| known != &path);
+    });
     open_files_list(&app)
 }
 
@@ -804,16 +827,18 @@ fn set_book_root(app: AppHandle, state: State<'_, AppState>, root: String) -> Re
     remember_root(&app, &base);
     // opening a book that was taken out of the list brings it back: the removal
     // covers the list, not the files, and the reader asked for this book
-    let mut value = settings_value(&app);
-    if value.is_object() {
-        if let Some(array) = value.get(REMOVED_BOOKS_KEY).and_then(|v| v.as_array()) {
-            let kept: Vec<serde_json::Value> = array
-                .iter()
-                .filter(|item| item.as_str().map(PathBuf::from) != Some(base.clone()))
-                .cloned()
-                .collect();
-            value[REMOVED_BOOKS_KEY] = json!(kept);
-            write_settings(&app, &value);
+    if let Ok(_guard) = SETTINGS_LOCK.lock() {
+        let mut value = settings_value(&app);
+        if value.is_object() {
+            if let Some(array) = value.get(REMOVED_BOOKS_KEY).and_then(|v| v.as_array()) {
+                let kept: Vec<serde_json::Value> = array
+                    .iter()
+                    .filter(|item| item.as_str().map(PathBuf::from) != Some(base.clone()))
+                    .cloned()
+                    .collect();
+                value[REMOVED_BOOKS_KEY] = json!(kept);
+                write_settings(&app, &value);
+            }
         }
     }
     Ok(base.display().to_string())
@@ -848,6 +873,9 @@ fn get_demo_asked(app: AppHandle) -> bool {
 
 #[tauri::command]
 fn set_demo_asked(app: AppHandle, asked: bool) -> bool {
+    let Ok(_guard) = SETTINGS_LOCK.lock() else {
+        return asked;
+    };
     let mut value = settings_value(&app);
     if value.is_object() {
         value[DEMO_ASKED_KEY] = json!(asked);
@@ -966,19 +994,21 @@ async fn remove_book(app: AppHandle, state: State<'_, AppState>, root: String) -
     tauri::async_runtime::spawn_blocking(move || {
         let path = PathBuf::from(&root);
         let book = book_base(&path).unwrap_or(path);
-        let mut value = settings_value(&app);
-        let mut removed = removed_books_from(&value);
-        if !removed.iter().any(|taken| taken == &book) {
-            removed.push(book.clone());
-        }
-        let mut known = known_roots_from(&value);
-        known.retain(|known| known != &book);
-        if value.is_object() {
-            value[REMOVED_BOOKS_KEY] =
-                json!(removed.iter().map(|p| p.display().to_string()).collect::<Vec<_>>());
-            value["knownBooks"] =
-                json!(known.iter().map(|p| p.display().to_string()).collect::<Vec<_>>());
-            write_settings(&app, &value);
+        if let Ok(_guard) = SETTINGS_LOCK.lock() {
+            let mut value = settings_value(&app);
+            let mut removed = removed_books_from(&value);
+            if !removed.iter().any(|taken| taken == &book) {
+                removed.push(book.clone());
+            }
+            let mut known = known_roots_from(&value);
+            known.retain(|known| known != &book);
+            if value.is_object() {
+                value[REMOVED_BOOKS_KEY] =
+                    json!(removed.iter().map(|p| p.display().to_string()).collect::<Vec<_>>());
+                value["knownBooks"] =
+                    json!(known.iter().map(|p| p.display().to_string()).collect::<Vec<_>>());
+                write_settings(&app, &value);
+            }
         }
         collect_books(&app, &current_root)
     })

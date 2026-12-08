@@ -91,16 +91,16 @@ export function findInlineRefs(text: string): InlineRefHit[] {
   return deduped;
 }
 
-const DEF_START_PATTERNS: { kind: RefKind; label: string; re: RegExp }[] = [
-  { kind: 'def', label: 'Определение', re: new RegExp(String.raw`^\*\*(?:Определение|Definition)\s+(${NUM})`) },
-  { kind: 'thm', label: 'Теорема', re: new RegExp(String.raw`^\*\*(?:Теорема|Theorem)\s+(${NUM})`) },
-  { kind: 'lem', label: 'Лемма', re: new RegExp(String.raw`^\*\*(?:Лемма|Lemma)\s+(${NUM})`) },
-  { kind: 'cor', label: 'Следствие', re: new RegExp(String.raw`^\*\*(?:Следствие|Corollary)\s+(${NUM})`) },
-  { kind: 'prop', label: 'Утверждение', re: new RegExp(String.raw`^\*\*(?:Утверждение|Proposition)\s+(${NUM})`) },
-  { kind: 'ex', label: 'Пример', re: new RegExp(String.raw`^\*\*(?:Пример|Example)\s+(${NUM})`) },
-  { kind: 'prob', label: 'Задача', re: new RegExp(String.raw`^\*\*(?:Задача|Problem)\s+(${NUM})`) },
-  { kind: 'exr', label: 'Упражнение', re: new RegExp(String.raw`^\*\*(?:Упр\.|Ex\.|Exercise)\s+(${NUM})`) },
-  { kind: 'rem', label: 'Замечание', re: new RegExp(String.raw`^>\s*\*\*(?:Замечание|Remark)\s+(${NUM})`) },
+const DEF_START_PATTERNS: { kind: RefKind; re: RegExp }[] = [
+  { kind: 'def', re: new RegExp(String.raw`^\*\*(Определение|Definition)\s+(${NUM})`) },
+  { kind: 'thm', re: new RegExp(String.raw`^\*\*(Теорема|Theorem)\s+(${NUM})`) },
+  { kind: 'lem', re: new RegExp(String.raw`^\*\*(Лемма|Lemma)\s+(${NUM})`) },
+  { kind: 'cor', re: new RegExp(String.raw`^\*\*(Следствие|Corollary)\s+(${NUM})`) },
+  { kind: 'prop', re: new RegExp(String.raw`^\*\*(Утверждение|Proposition)\s+(${NUM})`) },
+  { kind: 'ex', re: new RegExp(String.raw`^\*\*(Пример|Example)\s+(${NUM})`) },
+  { kind: 'prob', re: new RegExp(String.raw`^\*\*(Задача|Problem)\s+(${NUM})`) },
+  { kind: 'exr', re: new RegExp(String.raw`^\*\*(Упр\.|Ex\.|Exercise)\s+(${NUM})`) },
+  { kind: 'rem', re: new RegExp(String.raw`^>\s*\*\*(Замечание|Remark)\s+(${NUM})`) },
 ];
 
 const STATEMENT_BOUNDARY_RE =
@@ -130,7 +130,8 @@ export function buildBookRefIndex(files: BookFileContent[]): Map<string, BookRef
         if (!m) continue;
 
         const kind: RefKind = isAppendixB && pat.kind === 'exr' ? 'ans' : pat.kind;
-        const num = m[1];
+        const label = m[1];
+        const num = m[2];
         const key = `${kind}:${num}`;
 
         const snippetLines: string[] = [lines[i]];
@@ -163,7 +164,7 @@ export function buildBookRefIndex(files: BookFileContent[]): Map<string, BookRef
         const list = index.get(key) ?? [];
         list.push({
           key,
-          title: `${pat.label} ${num}`,
+          title: `${label} ${num}`,
           file: fileObj.file,
           chapterLabel: fileObj.label,
           line: i + 1,

@@ -265,6 +265,7 @@ export class AppViewer extends LitElement {
   @state() private collapsedParts: string[] = [];
   @state() private collapsedChapters: string[] = [];
   @state() private notice = '';
+  @state() private diagIndex = 0;
   private noticeTimer: number | null = null;
   // the stable per-book key (title + chapter files hash): reader data persists
   // under it, so moving the book folder does not orphan annotations and progress
@@ -1653,6 +1654,8 @@ export class AppViewer extends LitElement {
       }
       await this.fileContentAndPreview(this.editorValue, false);
       this.requestUpdate();
+    } else {
+      this.showNotice(getTranslation(this.currentLang).viewer.saveFailed);
     }
   }
 
@@ -3425,7 +3428,8 @@ export class AppViewer extends LitElement {
     const t = getTranslation(this.currentLang);
     const dark = store.isDarkFamily();
     const stats = analyzeMarkdownDocument(this.editorValue);
-    const issue = stats.issues[0];
+    const activeDiagIdx = stats.issues.length > 0 ? this.diagIndex % stats.issues.length : 0;
+    const issue = stats.issues[activeDiagIdx];
     const issueMsg =
       issue?.kind === 'dollar'
         ? t.viewer.mathUnclosedDollar
@@ -3461,13 +3465,18 @@ export class AppViewer extends LitElement {
               <button
                 type="button"
                 class="editor-diag is-warn"
-                @click="${() => this.editorEl()?.revealLine(issue.line)}"
+                @click="${() => {
+                  this.editorEl()?.revealLine(issue.line);
+                  if (stats.issues.length > 1) {
+                    this.diagIndex = (activeDiagIdx + 1) % stats.issues.length;
+                  }
+                }}"
               >
                 ${iconAlertTriangle(13)}
                 <span>
                   ${t.viewer.mathWarning.replace('{line}', String(issue.line)).replace('{msg}', issueMsg)}
                   ${stats.issues.length > 1
-                    ? ` ${t.viewer.mathMoreIssues.replace('{n}', String(stats.issues.length - 1))}`
+                    ? ` (${activeDiagIdx + 1}/${stats.issues.length} · ${t.viewer.mathMoreIssues.replace('{n}', String(stats.issues.length - 1))})`
                     : ''}
                 </span>
               </button>

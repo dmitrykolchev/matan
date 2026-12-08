@@ -77,18 +77,33 @@ export function entriesToBook(entries: Record<string, Uint8Array>): ZipBook {
   return { files, marker };
 }
 
+let unzipQueue: Promise<unknown> = Promise.resolve();
+
 // unzip entries in a worker so the UI thread stays responsive; resolves with the
-// raw entry map (the demo-book importer regroups a whole repo archive by itself)
+// raw entry map (the demo-book importer regroups a whole repo archive by itself).
+// Tasks are serialized so concurrent calls never overwrite the worker handlers.
 export function unzipInWorker(bytes: Uint8Array): Promise<Record<string, Uint8Array>> {
-  const worker = zipWorker();
-  return new Promise((resolve, reject) => {
-    worker.onmessage = (e: MessageEvent<{ entries?: Record<string, Uint8Array>; error?: string }>) => {
-      if (e.data.error) reject(new Error(e.data.error));
-      else resolve(e.data.entries ?? {});
-    };
-    worker.onerror = (e) => reject(new Error(e.message || 'unzip failed'));
-    worker.postMessage(bytes, [bytes.buffer]);
-  });
+  const run = () =>
+    new Promise<Record<string, Uint8Array>>((resolve, reject) => {
+      const w = zipWorker();
+      const cleanup = () => {
+        w.onmessage = null;
+        w.onerror = null;
+      };
+      w.onmessage = (e: MessageEvent<{ entries?: Record<string, Uint8Array>; error?: string }>) => {
+        cleanup();
+        if (e.data.error) reject(new Error(e.data.error));
+        else resolve(e.data.entries ?? {});
+      };
+      w.onerror = (e) => {
+        cleanup();
+        reject(new Error(e.message || 'unzip failed'));
+      };
+      w.postMessage(bytes, [bytes.buffer]);
+    });
+  const task = unzipQueue.then(run, run);
+  unzipQueue = task.catch(() => {});
+  return task;
 }
 
 export async function bookFromZip(bytes: Uint8Array): Promise<ZipBook> {

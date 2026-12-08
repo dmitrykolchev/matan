@@ -47,9 +47,22 @@ function toBase64(data: Uint8Array): string {
 export async function loadDemoBooks(
   onProgress: (done: number, total: number, rel: string) => void
 ): Promise<DemoBook[]> {
-  const ref = (await fetchRepoInfo(DEMO_TARGET)).defaultBranch;
-  const res = await fetch(codeloadUrl(DEMO_TARGET.owner, DEMO_TARGET.repo, ref));
-  if (!res.ok) throw new Error(`архив репозитория не загружен (HTTP ${res.status})`);
+  let refs: string[];
+  try {
+    refs = [(await fetchRepoInfo(DEMO_TARGET)).defaultBranch];
+  } catch {
+    refs = ['main', 'master'];
+  }
+  let res: Response | null = null;
+  for (const ref of refs) {
+    const attempt = await fetch(codeloadUrl(DEMO_TARGET.owner, DEMO_TARGET.repo, ref));
+    if (attempt.ok) {
+      res = attempt;
+      break;
+    }
+    res = attempt;
+  }
+  if (!res || !res.ok) throw new Error(`архив репозитория не загружен (HTTP ${res?.status ?? 0})`);
   const bytes = new Uint8Array(await res.arrayBuffer());
   // entries look like `${repo}-${ref}/examples/<book>/<file>`: the archive root
   // folder is dropped, the rest is grouped per book

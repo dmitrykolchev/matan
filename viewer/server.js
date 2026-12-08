@@ -91,20 +91,62 @@ function sanitizeName(raw) {
   return cleaned.slice(0, 60);
 }
 
-function readJson(req) {
+const DEFAULT_JSON_LIMIT = 2 * 1024 * 1024;
+const EDIT_JSON_LIMIT = 16 * 1024 * 1024;
+const BOOK_JSON_LIMIT = 64 * 1024 * 1024;
+
+function readJson(req, maxBytes = DEFAULT_JSON_LIMIT) {
   return new Promise((resolve) => {
-    let body = '';
+    const chunks = [];
+    let size = 0;
+    let settled = false;
     req.on('data', (c) => {
-      body += c;
+      if (settled) return;
+      size += c.length;
+      if (size > maxBytes) {
+        settled = true;
+        chunks.length = 0;
+        req.destroy();
+        resolve({ __tooLarge: true });
+        return;
+      }
+      chunks.push(c);
     });
     req.on('end', () => {
+      if (settled) return;
+      settled = true;
       try {
-        resolve(JSON.parse(body || '{}'));
+        const text = Buffer.concat(chunks).toString('utf8');
+        resolve(JSON.parse(text || '{}'));
       } catch {
         resolve(null);
       }
     });
+    req.on('error', () => {
+      if (!settled) {
+        settled = true;
+        resolve(null);
+      }
+    });
   });
+}
+
+function collectMarkdownFiles(base, dir, out) {
+  let entries = [];
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      collectMarkdownFiles(base, full, out);
+    } else if (entry.isFile() && /\.(md|markdown)$/i.test(entry.name)) {
+      out.push(path.relative(base, full).split(path.sep).join('/'));
+    }
+  }
 }
 
 export function startServer({ distDir, root, booksDir = '', port = 0, host = '127.0.0.1', viteMiddleware = null }) {
@@ -318,7 +360,11 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
       // write a downloaded book into the library: booksDir/<name>/<file>, the layout
       // the renderer's paths expect (the markdown, the cover, the images)
       if (url.pathname === '/api/book' && req.method === 'POST') {
-        readJson(req).then((body) => {
+        readJson(req, BOOK_JSON_LIMIT).then((body) => {
+          if (body && body.__tooLarge) {
+            json(res, 413, { ok: false, message: 'payload too large' });
+            return;
+          }
           if (!booksDir) {
             json(res, 400, { ok: false, message: 'папка книг не указана' });
             return;
@@ -373,15 +419,13 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
 
       // the markdown files of the opened book (book-relative paths, sorted): the
       // renderer builds the book-wide search and cross-reference corpus over every
-      // markdown file, not only the chapters listed in toc.yaml
+      // markdown file in the folder and its subfolders, not only top-level chapters
       if (url.pathname === '/api/bookmd') {
         const base = bookBase(root);
-        let files = [];
+        const files = [];
         if (base && fs.existsSync(base)) {
-          files = fs
-            .readdirSync(base)
-            .filter((f) => fs.statSync(path.join(base, f)).isFile() && /\.(md|markdown)$/i.test(f))
-            .sort();
+          collectMarkdownFiles(base, base, files);
+          files.sort();
         }
         json(res, 200, files);
         return;
@@ -416,8 +460,12 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
           return;
         }
         if (req.method === 'PUT') {
-          readJson(req).then((body) => {
-            const file = (body && body.path) || '';
+          readJson(req, EDIT_JSON_LIMIT).then((body) => {
+            if (!body || body.__tooLarge) {
+              json(res, body?.__tooLarge ? 413 : 400, { ok: false });
+              return;
+            }
+            const file = body.path || '';
             if (!file || !EDIT_EXT.includes(path.extname(file).toLowerCase())) {
               json(res, 200, { ok: false });
               return;
@@ -501,20 +549,20 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
           return;
         }
         if (req.method === 'PUT') {
-          let body = '';
-          req.on('data', (c) => {
-            body += c;
-          });
-          req.on('end', () => {
+          readJson(req, EDIT_JSON_LIMIT).then((body) => {
+            if (!body || body.__tooLarge) {
+              json(res, body?.__tooLarge ? 413 : 400, { ok: false });
+              return;
+            }
             try {
-              const { path: rel, content } = JSON.parse(body);
+              const { path: rel, content } = body;
               const p = safeJoin(root, rel);
               if (!p) {
                 json(res, 403, { ok: false });
                 return;
               }
               fs.mkdirSync(path.dirname(p), { recursive: true });
-              fs.writeFileSync(p, content, 'utf-8');
+              fs.writeFileSync(p, typeof content === 'string' ? content : '', 'utf-8');
               const st = fs.statSync(p);
               json(res, 200, { ok: true, size: st.size, mtimeMs: st.mtimeMs });
             } catch {
@@ -571,14 +619,26 @@ const selfPath = path.resolve(fileURLToPath(import.meta.url));
 const isDirect = process.argv[1] && path.resolve(process.argv[1]) === selfPath;
 if (isDirect) {
   const projectDir = path.dirname(selfPath);
+  const useVite = process.argv.includes('--vite');
   const isProd = process.env.NODE_ENV === 'production';
+  const isWeb = useVite || isProd;
+  const portFlagIdx = process.argv.indexOf('--port');
+  const cliPort = portFlagIdx >= 0 ? Number(process.argv[portFlagIdx + 1]) : 0;
+  const envPort =
+    useVite &&
+    process.env.PORT &&
+    process.env.PORT === process.env.NGINX_PORT &&
+    process.env.DEFAULT_APP_PORT
+      ? Number(process.env.DEFAULT_APP_PORT)
+      : Number(process.env.PORT);
+  const listenPort = cliPort || envPort || (isWeb ? 3000 : 3110);
   Promise.resolve()
     .then(async () => {
-      if (!isProd) return null;
+      if (!useVite) return null;
       const { createServer } = await import('vite');
       const vite = await createServer({
         root: projectDir,
-        server: { middlewareMode: true, hmr: false },
+        server: { middlewareMode: true, hmr: false, allowedHosts: true },
         appType: 'spa',
       });
       return vite.middlewares;
@@ -588,12 +648,13 @@ if (isDirect) {
         distDir: path.join(projectDir, 'dist'),
         root: process.env.MATAN_ROOT || path.resolve(projectDir, '..'),
         booksDir: process.env.MATAN_BOOKS || path.resolve(projectDir, '..', 'books'),
-        port: Number(process.env.PORT) || (isProd ? 3000 : 3110),
-        host: process.env.HOST || '127.0.0.1',
+        port: listenPort,
+        host: process.env.HOST || (isWeb ? '0.0.0.0' : '127.0.0.1'),
         viteMiddleware,
       })
     )
     .then(({ port }) => {
-      console.log(`Matan Viewer server on http://127.0.0.1:${port}`);
+      const displayHost = process.env.HOST || (isWeb ? '0.0.0.0' : '127.0.0.1');
+      console.log(`Matan Viewer server on http://${displayHost}:${port}`);
     });
 }
