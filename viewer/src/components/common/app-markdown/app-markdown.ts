@@ -159,7 +159,8 @@ function classifyParagraph(text: string): ParagraphMeta {
 function classifyQuote(block: MarkdownBlock): string {
   const firstText = (block.blocks?.[0]?.text ?? block.text ?? '').trim();
   if (/^\*\*(?:Типичная ошибка|Осторожно)/.test(firstText)) return 'is-warning';
-  if (/^\*\*Историческая/.test(firstText)) return 'is-history';
+  // the historical-note quote exists in Russian and English books
+  if (/^\*\*(?:Историческая|Historical)/.test(firstText)) return 'is-history';
   if (/^\*\*(?:Замечание|Зачем это нужно|Геометрический смысл|Физический смысл|Интуиция)/.test(firstText)) {
     return 'is-remark';
   }

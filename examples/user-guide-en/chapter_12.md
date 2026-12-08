@@ -1,0 +1,122 @@
+# Chapter 12. Editor, settings, and book format
+
+## 12.1. Editor mode
+
+A book is a folder of Markdown files, and it can be edited right in the app.
+The mode switchers in the header: view, split (reader and editor side by
+side), and editor. In split mode the chapter text is typed on the left and
+read on the right; the divider is dragged.
+
+![Split mode: reader and editor](images/gs-split.png)
+
+The editor is a full Monaco editor with Markdown highlighting: lines, line
+numbers (optional), word wrap, saving with `Ctrl+S`. The structure panel
+links the modes: clicking a heading of the chapter's table of contents puts
+the editor cursor on the line of that heading, and vice versa, editing the
+contents is visible at once.
+
+Files opened separately (the folder button in the header, `Ctrl+Shift+O`,
+double-clicking a `.md` file when the app is assigned to Markdown) work in the
+same modes: they are read, edited, saved. Close a document — `Ctrl+W`; with
+unsaved changes the app asks: «Save and open», «Discard changes» or
+«Cancel» — the last option keeps you in the document.
+
+## 12.2. Images from the clipboard
+
+`Ctrl+V` in the editor pastes an image from the clipboard: the app saves it
+into the book's `images/` folder (the file gets the name
+`paste-<time>.png` and the same name the source gave the snapshot), writes
+the line `![name](images/paste-....png)` into the text, and says where the
+file landed. The image is made by a screen capture, copied from a browser or
+from a graphics editor — formats png, jpg, gif, webp, svg. The image becomes
+part of the book: it is read in the reader, lies next to the chapters, and
+goes into the book's zip archive.
+
+## 12.3. Formula checking
+
+The editor status line watches the mathematical markup: the app counts
+formulas and checks that `$`, `$$`, `\[` and `\]` and the braces inside
+formulas are balanced. All is well — the line says «Formulas & braces
+balanced». There is a problem — the line names the line number and the
+reason («unclosed $ delimiter», «unclosed $$ block», «unmatched curly
+braces { }»); if there are several problems, a counter like `2/3 (2 more)`
+shows on the right, and clicking the line jumps to the next problem, putting
+the editor cursor on its line.
+
+![The status line: a warning about an unclosed brace](images/gs-editor-diag.png)
+
+## 12.4. Settings
+
+The settings menu (the gear in the header, `Ctrl+,`) governs the interface
+language (Russian and English), the theme and base colors, interface
+density, the library folder, editor parameters (line numbers, wrapping) and
+reading typography (column width, font). The library folder is set once:
+downloaded books are written there, and the start screen is built from it.
+
+![The app settings](images/gs-settings.png)
+
+At the bottom of the settings is the «Updates» row: the app version, the date
+of the last check, its result, and the «Check for updates» button. At
+launch the app asks GitHub about the latest repository release, no more than
+once a day — the check day is remembered in the settings. If the release is
+newer, the «A new version is available» dialog offers to open the releases
+page, where the installer for your system lies; the app cannot replace
+itself, the installer must be downloaded by hand. A manual check from the
+settings works the same day: it also marks the day as checked.
+
+## 12.5. Hotkeys
+
+* `Ctrl+Shift+G` — the «Open a book» dialog;
+* `Ctrl+Shift+O` — open an `.md` file;
+* `Ctrl+Shift+F` — search across the whole book;
+* `Ctrl+W` — close the book or document;
+* `Ctrl+B` — the table-of-contents panel;
+* `F11` / `Esc` — focus mode;
+* `Alt+→`, `Alt+←` — chapters;
+* `Ctrl+=`, `Ctrl+-`, `Ctrl+0` — text zoom;
+* `Ctrl+S` — save; `Ctrl+P` — print;
+* `Ctrl+D` — bookmark and remove bookmark (chapter 7);
+* `Ctrl+V` — paste an image from the clipboard in the editor (chapter 12);
+* `Ctrl+,` — settings.
+
+## 12.6. Book format
+
+A book is a folder with a navigation marker: `toc.yaml` or `contents.md`.
+The fullest form:
+
+```text
+book/
+  toc.yaml        parts and chapters: name + href, a chapter has subsections
+  contents.md     the table of contents in markdown (the book marker)
+  book.yaml       metadata: title, subtitle, authors, edition,
+                  description, cover, language, license, version, updated
+  cover.jpg       the tile cover (or cover.png, cover.webp)
+  chapter_01.md   chapters
+  images/         the images the markup links to
+```
+
+Chapter markup is ordinary Markdown with the extensions the app understands:
+LaTeX formulas (`$...$` and `$$...$$` blocks), tables, lists, checklists
+`- [ ]`, fenced code, images `![caption](images/x.png)`. Callouts are
+recognized by their first words:
+
+* `**Definition 2.1.**`, `**Theorem 2.2.**`, `**Lemma 2.3.**`,
+  `**Corollary 2.4.**`, `**Claim 2.5.**`, `**Axiom 2.6.**`,
+  `**Example 2.7.**`, `**Problem 2.8.**`, `**Ex. 2.9.**`
+  (the number gives the cross-reference key; in parentheses you can write
+  the callout name — it stays in the text);
+* a callout must be an ordinary paragraph, not a quote: only a paragraph
+  gets the color and the link key; «Remark N.M» is the exception, it is
+  formatted as a quote `> **Remark 5.1.** ...`;
+* `*Proof.*` and `*Solution.*` are foldable blocks;
+* links of the form "theorem 2.2", "def. 2.1", "remark 2.8", "ex. 2.6"
+  become clickable.
+
+A book can be sent as an archive (the structure is that of the folder,
+chapter 2) or placed in a GitHub repository: the app finds it both in the
+subfolder `book` and in the `examples/...` layout.
+
+> **Tip.** Start your own notes book: a folder, `toc.yaml`, chapters with
+> definitions and problems. The app becomes a working notebook: checklists,
+> annotations, search across all chapters and cross-reference links — all on
+> your own files.

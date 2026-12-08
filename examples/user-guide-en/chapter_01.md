@@ -1,0 +1,80 @@
+# Chapter 1. About the app and about this book
+
+**Matan Viewer** is an app for reading textbooks in Markdown: with formulas,
+images, a table of contents, full-book search, and your own notes. It runs on
+Windows, macOS and Linux, needs no internet after installation, and opens books
+that live in a folder on your computer, are downloaded from GitHub, or arrive
+as an archive.
+
+This book is designed as a textbook with a guide. Parts I–III and V explain
+the app step by step; part IV is a short course in mathematical analysis,
+typeset with the very markup the app understands, demonstrating it live. Read
+parts IV and III together: every theorem comes with a note on how to work with
+it in study mode.
+
+Installation is simple: download the installer for your system (or, on
+Windows, the portable file — it runs without installation), launch it and
+follow the prompts. After installation the app opens with the library start
+screen.
+
+The interface speaks Russian and English: the language is switched in the
+settings (`Ctrl+,`). The screenshots of this guide are taken in the Russian
+interface; the labels quoted here are the English ones, and the buttons are
+recognized by their icons and places.
+
+## 1.1. Demo books
+
+The first launch asks one question:
+
+![First launch: the offer to load demo books](images/gs-demo.png)
+
+The app offers to load the demo books of the `dmitrykolchev/matan` repository
+(the `examples` folder). Accept if you want four books right away: the
+mathematical analysis textbook, this guide, its Russian version, and a
+mini-book with a cover and images that demonstrates the book format. The
+«Not now» button declines
+politely: the app never returns to this question, and you can load the demo
+books later by hand at any time (chapter 2).
+
+If the library folder is not set yet, the app asks for it first — point to any
+folder where keeping books is convenient for you. The answer about demo books
+is stored in the settings, so the dialog appears exactly once.
+
+## 1.2. The start screen
+
+The library greets you with tiles: one per book.
+
+![The library start screen](images/gs-start.png)
+
+Above the tiles there is a library search field and a row of sort buttons:
+«Recent», «Title», «Progress». Search keeps the tiles whose title,
+authors or folder name contain the query; sorting rearranges them, and
+«Progress» puts first the books you have read the most.
+
+![Library search and sorting](images/gs-library-filter.png)
+
+A tile has four places of control:
+
+* clicking the tile opens the book;
+* the `(i)` icon in the bottom right corner — the book metadata card (title,
+  subtitle, authors, edition, description, language, license, version,
+  updated date, number of chapters and folder). The icon shows only for books
+  with a `book.yaml` file;
+* the `X` icon in the top right corner — remove the book from the library
+  list. Removal is confirmed by a dialog and only by confirmation; the book
+  files on disk stay untouched, and the book returns to the list if its
+  folder is opened again;
+* the pencil icon — editing metadata: the card turns into a form of fields
+  (title, subtitle, authors separated by commas, edition, language, license,
+  version, description) and a «Reveal in Explorer / Finder» button. «Save»
+  writes the book's `book.yaml` and, if the book is open, changes the window
+  title and the tiles; the «Updated» field gets today's date.
+
+![The metadata editing form](images/gs-meta-edit.png)
+
+The last tile — «Open a book…»: it opens the dialog that fills the library
+(chapter 2).
+
+> **Tip.** Remove everything you are not reading from the list, and the
+> library becomes short and clear: tiles sort by title, the current book is
+> marked with the «Opened» label.

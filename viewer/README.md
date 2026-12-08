@@ -101,12 +101,18 @@ npm run dist      # = tauri build: пакеты для текущей ОС (view
 dmitrykolchev/matan (папка examples)?» с парой «Не сейчас» / «Загрузить
 демо-книги». Ответ (в обоих случаях) записывается в settings (`demoAsked`),
 поэтому вопрос приходит один раз. При загрузке приложение берёт default branch
-через GitHub API, листит папку `examples` (Trees API), находит подпапки-книги
-(признак `toc.yaml`/`contents.md` в корне подпапки; файлы вроде `README.md` и
-архивов в корне `examples` не книги) и для каждой качает файлы и пишет их через
+через GitHub API, качает архив ветки с `codeload.github.com` одним запросом и
+распаковывает его `fflate` (вебview не может качать codeload напрямую: хост не
+присылает `Access-Control-Allow-Origin` для адреса приложения, поэтому
+загрузка идёт через шелл — `tauri-plugin-http` с allow-списком GitHub-хостов в
+capabilities, в dev-режиме `/api/zip?url=…` локального сервера). Из архива
+берутся подпапки `examples`, содержащие признак книги
+(`toc.yaml`/`contents.md` в корне подпапки; файлы вроде `README.md` и архивы
+в корне `examples` не книги): учебник `analysis`, руководства `user-guide` и
+`user-guide-en`, `cover-book`. Для каждой книги файлы пишутся через
 `save_book` в `папка_книг/имя_подпапки` (текст — строками, картинки — base64).
 Если папка книг не задана, в Tauri сначала открывается системный выбор папки.
-Модуль — `viewer/src/domain/demo-books.ts` (`groupDemoBooks`, `loadDemoBooks`).
+Модуль — `viewer/src/domain/demo-books.ts` (`loadDemoBooks`).
 
 Загрузка книги из GitHub: URL репозитория
 (формы `https://github.com/owner/repo`, `owner/repo`, `git@github.com:owner/repo.git`,

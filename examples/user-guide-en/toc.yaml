@@ -1,0 +1,58 @@
+- name: "Part I. First steps"
+  items:
+    - name: "Chapter 1. About the app and about this book"
+      href: chapter_01.md
+      items:
+        - name: "1.1. Demo books"
+          href: chapter_01.md#11-demo-books
+        - name: "1.2. The start screen"
+          href: chapter_01.md#12-the-start-screen
+    - name: "Chapter 2. How to open a book"
+      href: chapter_02.md
+      items:
+        - name: "2.1. A book from GitHub"
+          href: chapter_02.md#21-a-book-from-github
+        - name: "2.2. A book from a folder"
+          href: chapter_02.md#22-a-book-from-a-folder
+        - name: "2.3. A book from a zip archive"
+          href: chapter_02.md#23-a-book-from-a-zip-archive
+        - name: "2.4. Drag and drop"
+          href: chapter_02.md#24-drag-and-drop
+- name: "Part II. Reading and tools"
+  items:
+    - name: "Chapter 3. Table of contents and navigation"
+      href: chapter_03.md
+    - name: "Chapter 4. The reader"
+      href: chapter_04.md
+    - name: "Chapter 5. Search and cross-reference links"
+      href: chapter_05.md
+- name: "Part III. Studying"
+  items:
+    - name: "Chapter 6. Study mode"
+      href: chapter_06.md
+    - name: "Chapter 7. Annotations"
+      href: chapter_07.md
+- name: "Part IV. Foundations of analysis"
+  items:
+    - name: "Chapter 8. Real numbers"
+      href: chapter_08.md
+      items:
+        - name: "8.1. Field and order axioms"
+          href: chapter_08.md#81-field-and-order-axioms
+        - name: "8.2. Completeness and supremum"
+          href: chapter_08.md#82-completeness-and-supremum
+    - name: "Chapter 9. Sequences and limits"
+      href: chapter_09.md
+      items:
+        - name: "9.1. The definition of a limit"
+          href: chapter_09.md#91-the-definition-of-a-limit
+        - name: "9.2. The Cauchy criterion"
+          href: chapter_09.md#92-the-cauchy-criterion
+    - name: "Chapter 10. Continuity"
+      href: chapter_10.md
+    - name: "Chapter 11. The derivative"
+      href: chapter_11.md
+- name: "Part V. Working with files"
+  items:
+    - name: "Chapter 12. Editor, settings, and book format"
+      href: chapter_12.md

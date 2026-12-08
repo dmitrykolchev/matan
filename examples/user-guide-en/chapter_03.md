@@ -1,0 +1,35 @@
+# Chapter 3. Table of contents and navigation
+
+On the left is the book's table-of-contents panel: parts and chapters, in the
+order they appear in the book's table of contents (`toc.yaml` or
+`contents.md`). Clicking a chapter opens it; the current chapter is
+highlighted, and a finished chapter carries a checkmark — so you can see what
+you have already read.
+
+![The book table of contents in the left panel](images/gs-filter.png)
+
+At the top of the panel there is a quick filter row: type "Real numbers" and
+only the matching chapters stay in the contents; clear the field and the whole
+table of contents returns. Parts of the list collapse so that a long book does
+not spill outside the window.
+
+Navigation without the mouse:
+
+* `Alt+→` — next chapter, `Alt+←` — previous chapter;
+* `Ctrl+B` — show or hide the table-of-contents panel;
+* the «Back to top» button appears at the bottom of the page when you have scrolled
+  far, and one touch returns you to the start of the chapter.
+
+The app takes care of your place in the book:
+
+* the last opened chapter is remembered for each book — coming back, you land
+  where you stopped;
+* the scroll position of a chapter is restored if you left for another book
+  and returned.
+
+On the right is the structure panel of the current chapter: headings in order.
+Clicking a heading scrolls the text to it, and in editor mode it puts the
+editor cursor on the line of that heading (chapter 12).
+
+> **Tip.** The table of contents of the book you are editing changes as soon
+> as you save the file: the app rereads the contents and rebuilds the panel.

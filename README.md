@@ -1,418 +1,448 @@
 # Matan
 
-Учебник по математическому анализу (курс для первого курса университета, по
-образцу курса В. А. Зорича) и десктопное приложение **Matan Viewer** для его
-просмотра и редактирования.
+A mathematical analysis textbook (a first-year university course, modeled on
+V. A. Zorich's course) and the desktop app **Matan Viewer** for reading and
+editing it.
 
-## Состав репозитория
+*This README is also available in Russian: [README_ru.md](README_ru.md).*
+
+## Repository layout
 
 ```
-examples/analysis/   учебник (папка книги)
-  book.yaml          метаданные книги (название, авторы, издание, обложка, …)
-  toc.yaml           оглавление (источник навигации вьювера, DocFX-style)
-  contents.md        оглавление по тексту (источник toc.yaml, fallback навигации)
-  chapter_XX.md      главы (номер с двумя цифрами: chapter_01.md, chapter_02.md…)
-  appendix_A.md      приложения; кириллические буквы mapped: А→A, Б→B, В→C
-  index.md           предметный указатель
-  cover.jpg          необязательная обложка книги (см. ниже)
-  images/            картинки, на которые ссылается разметка (необязательно)
-examples/cover-book/ пример книги с обложкой и картинками
-examples/user-guide/ руководство пользователя (книга-демо с снимками экрана)
-viewer/              приложение Matan Viewer (инструкция по сборке — viewer/README.md)
+examples/analysis/   the textbook (a book folder)
+  book.yaml          book metadata (title, authors, edition, cover, …)
+  toc.yaml           table of contents (the viewer navigation source, DocFX-style)
+  contents.md        table of contents in markdown (the source of toc.yaml, navigation fallback)
+  chapter_XX.md      chapters (two-digit number: chapter_01.md, chapter_02.md…)
+  appendix_A.md      appendices; Cyrillic letters mapped: А→A, Б→B, В→C
+  index.md           the index of terms
+  cover.jpg          the optional book cover (see below)
+  images/            the images the markup links to (optional)
+examples/cover-book/ an example book with a cover and images
+examples/user-guide/ the user guide (a demo book with screen screenshots, Russian)
+examples/user-guide-en/ the user guide, English edition (the same book, translated)
+viewer/              the Matan Viewer app (build instructions — viewer/README.md)
 ```
 
-## Формат книги
+## Book format
 
-Книга — папка: `toc.yaml`, `contents.md`, главы, обложка и картинки лежат в ней
-(учебник — `examples/analysis/`). Пути в оглавлении и в разметке относительны
-этой папки: `chapter_01.md`, `images/parabola.png`.
+A book is a folder: `toc.yaml`, `contents.md`, chapters, the cover and images
+live in it (the textbook is `examples/analysis/`). Paths in the table of
+contents and in the markup are relative to this folder: `chapter_01.md`,
+`images/parabola.png`.
 
-- Каждая глава — отдельный файл `chapter_NN.md`.
-- Раздел главы — заголовок второго уровня с номером:
-  `## 1.2. Операции над множествами…`.
-- Спецразделы главы — заголовки `## Примеры задач с подробными решениями` и
-  `## Задачи для самостоятельной работы` (в оглавлении они заданы жирным).
-- Шкала сложности задач: ● базовый, ◐ средний, ★ повышенный.
-- Формулы — KaTeX (`$…$`, `$$…$$`), вьювер рендерит их в превью.
+- Every chapter is a separate file `chapter_NN.md`.
+- A chapter section is a second-level heading with a number:
+  `## 1.2. Operations on sets…`.
+- Special chapter sections are the headings
+  `## Problem examples with detailed solutions` and
+  `## Problems for independent work` (in the table of contents they are bold).
+- The problem difficulty scale: ● basic, ◐ medium, ★ advanced.
+- Formulas are KaTeX (`$…$`, `$$…$$`); the viewer renders them in the preview.
 
-### Оглавление (toc.yaml)
+### Table of contents (toc.yaml)
 
-Явный источник боковой навигации — `toc.yaml` в формате DocFX/Diplodoc
-(DocFX `toc.yml`): список элементов, каждый с `name` (текст строки), `href`
-(файл книги) и `items` (вложенные элементы). Верхний уровень — части,
-children — главы (`href: chapter_01.md`), grandchildren — заголовки ниже
-уровня глав (`href: chapter_01.md#10-элементы-…`).
+The explicit source of the sidebar navigation is `toc.yaml` in the
+DocFX/Diplodoc format (DocFX `toc.yml`): a list of elements, each with `name`
+(the row text), `href` (a book file) and `items` (nested elements). The top
+level is parts, children are chapters (`href: chapter_01.md`), grandchildren
+are headings below the chapter level (`href: chapter_01.md#10-elements-…`).
 
 ```yaml
-- name: "Часть I. Введение в анализ. Множества, числа, логика"
+- name: "Part I. Introduction to analysis. Sets, numbers, logic"
   items:
-    - name: "Глава 1. Множества, отображения, элементы математической логики"
+    - name: "Chapter 1. Sets, mappings, elements of mathematical logic"
       href: chapter_01.md
       items:
-        - name: "1.0. Элементы логической символики…"
-          href: chapter_01.md#10-элементы-логической-символики-…
+        - name: "1.0. Elements of logical symbolism…"
+          href: chapter_01.md#10-elements-of-logical-symbolism-…
 ```
 
-Файл создаётся из `contents.md` командой `node viewer/scripts/gen-toc.mjs`
-(якоря — slug заголовка как в GitHub) и правится вместе с ней. Если `toc.yaml`
-в папке книги нет, вьювер строит ту же иерархию из `contents.md` по
-каноническим конструкциям:
+The file is generated from `contents.md` by the command
+`node viewer/scripts/gen-toc.mjs` (anchors are the heading slug as on GitHub)
+and is edited together with it. If `toc.yaml` is not in the book folder, the
+viewer builds the same hierarchy from `contents.md` from the canonical
+constructs:
 
-| Запись в contents.md                    | Значение                                        |
+| Entry in contents.md                      | Meaning                                          |
 |-----------------------------------------|-------------------------------------------------|
-| `## Часть I. Введение в анализ…`        | часть (заголовок группы в оглавлении)           |
-| `### Глава 1. Множества…`               | глава → файл `chapter_01.md`                    |
-| `- 1.0. Элементы логической символики…` | раздел главы (структура документа)              |
-| `- Б.1. Указания к задачам…`            | раздел приложения (буква → латинская в имени)   |
-| `- **Примеры задач с подробными решениями**` | спецраздел главы                          |
-| `## Приложение А. Указания и ответы`    | приложение → `appendix_A.md`                    |
-| `## Предметный указатель`               | → `index.md`                                    |
+| `## Part I. Introduction to analysis…`  | part (a group heading in the contents)           |
+| `### Chapter 1. Sets…`                  | chapter → file `chapter_01.md`                  |
+| `- 1.0. Elements of logical symbolism…` | a chapter section (the document structure)       |
+| `- B.1. Hints to problems…`             | an appendix section (the letter → Latin in name) |
+| `- **Problem examples with detailed solutions**` | a special chapter section          |
+| `## Appendix A. Hints and answers`      | appendix → `appendix_A.md`                      |
+| `## Index of terms`                     | → `index.md`                                    |
 
-Правило: **главы нумеруются как в оглавлении, файл всегда `chapter_NN.md` с
-двумю цифрами.** Если файла главы нет, вьювер покажет «Файл не найден», а
-сохранение создаст файл — так можно постепенно наполнять книгу.
+The rule: **chapters are numbered as in the table of contents, the file is
+always `chapter_NN.md` with two digits.** If a chapter file is missing, the
+viewer shows “File not found”, and saving creates the file — this is how a
+book can be filled in gradually.
 
-### Метаданные книги (book.yaml)
+### Book metadata (book.yaml)
 
-В папке книги лежит факультативный файл `book.yaml` — metadata книги, YAML-карта
-`key: value` (тот же минимальный YAML, что `toc.yaml`):
+In the book folder there is an optional file `book.yaml` — the book metadata,
+a YAML map `key: value` (the same minimal YAML as `toc.yaml`):
 
 ```yaml
-title: "Учебник по математическому анализу"
-subtitle: "Курс для первого курса университета"
+title: "A textbook on mathematical analysis"
+subtitle: "A course for the first year of university"
 authors:
-  - "Дмитрий Колчев"
-edition: "1-е издание"
-description: "Классический уровень строгости по образцу курса В. А. Зорича…"
-cover: cover.jpg          # путь внутри папки книги
-language: ru
+  - "Dmitry Kolchev"
+edition: "1st edition"
+description: "The classic level of rigor, modeled on V. A. Zorich's course…"
+cover: cover.jpg          # a path inside the book folder
+language: en
 license: MIT
 version: "1.2"
-updated: 2026-12-07
+updated: 2026-12-08
 ```
 
-Все поля необязательные. Вьювер показывает `title` (важнее заголовка
-`contents.md`), авторов и число глав на плитке стартового экрана, строку
-metadata (авторы · издание · версия · updated · язык · лицензия) в списке книг
-настроек; `cover` задаёт обложку плитки и важнее файла `cover.*`. При загрузке
-книги из GitHub `book.yaml` качается вместе с текстом и картинками.
+All fields are optional. The viewer shows `title` (overriding the
+`contents.md` heading), the authors and the number of chapters on the start
+screen tile, the metadata line (authors · edition · version · updated ·
+language · license) in the settings book list; `cover` sets the tile cover and
+overrides the `cover.*` file. When a book is downloaded from GitHub,
+`book.yaml` is downloaded together with the text and the images.
 
-### Обложка и картинки (необязательная часть книги)
+### Cover and images (the optional part of a book)
 
-- **Обложка** — файл `cover.jpg` в папке книги (принимаются также `cover.jpeg`,
-  `cover.png`, `cover.webp`; имя можно задать полем `cover` в `book.yaml`). Вьювер
-  показывает её плиткой на стартовом экране; книга без обложки показывает первую
-  букву своего имени.
-- **Картинки** лежат рядом с текстом, в папке книги (обычно `images/`), и ссылка
-  в разметке пишется относительно папки книги:
-  `![Рис. 1. Парабола](images/parabola.png)`. Ссылка на своей строке становится
-  блоком-картинкой. Путь книги приложение читает через свой файловый API и
-  подставляет в `<img>` data: URL (картинка читается один раз и запоминается),
-  поэтому картинка видна и в Tauri, и в браузере. Ссылка на отсутствующий файл
-  оставляет в тексте свой alt-текст, вместо сломанной иконки.
-- При загрузке книги из GitHub качается **весь комплект**: текст (`md`, `yaml`,
-  `txt`), обложка и картинки. Подпапки репозитория сохраняются: файл пишется по
-  своему относительному пути в `папка_книг/имя/…`, поэтому картинка из
-  `examples/книга/images/parabola.png` попадает в `имя/images/parabola.png` и
-  ссылка `![…](images/parabola.png)` из главы находится.
+- **The cover** is a file `cover.jpg` in the book folder (`cover.jpeg`,
+  `cover.png`, `cover.webp` are accepted too; the name can be set by the
+  `cover` field in `book.yaml`). The viewer shows it as the start-screen
+  tile; a book without a cover shows the first letter of its name.
+- **Images** live next to the text, in the book folder (usually `images/`),
+  and the link in the markup is written relative to the book folder:
+  `![Fig. 1. Parabola](images/parabola.png)`. A link on its own line becomes
+  an image block. The app reads the book path through its file API and
+  substitutes a data: URL into `<img>` (the image is read once and cached),
+  so the image is visible both in Tauri and in the browser. A link to a
+  missing file keeps its alt text in the text, instead of a broken icon.
+- When a book is downloaded from GitHub, the **whole set** is downloaded:
+  the text (`md`, `yaml`, `txt`), the cover and the images. Repository
+  subfolders are preserved: a file is written by its relative path into
+  `books folder/name/…`, so the image from
+  `examples/book/images/parabola.png` lands in `name/images/parabola.png`
+  and the link `![…](images/parabola.png)` from the chapter is found.
 
-### Пример книги: examples/cover-book
+### Example book: examples/cover-book
 
-Мини-книга из двух глав, которая показывает факультативы — metadata, обложку и
-картинки. Её папка и есть папка книги, поэтому в диалоге загрузки она
-указывается напрямую:
+A mini-book of two chapters that shows the optional parts — metadata, the
+cover and images. Its folder is the book folder, so the download dialog
+points at it directly:
 
 ```
 examples/cover-book/
-  book.yaml           метаданные: название, авторы, cover: cover.png
-  cover.png           обложка (плитка стартового экрана)
-  toc.yaml            оглавление (части → главы)
-  contents.md         # Тестовая книга с обложкой — название книги
-  chapter_01.md       глава со ссылками на images/parabola.png, images/slope.png
-                      и ссылкой на отсутствующий файл (проверка alt-текста)
+  book.yaml           metadata: title, authors, cover: cover.png
+  cover.png           the cover (the start-screen tile)
+  toc.yaml            table of contents (parts → chapters)
+  contents.md         # A test book with a cover — the book title
+  chapter_01.md       a chapter with links to images/parabola.png, images/slope.png
+                      and a link to a missing file (the alt-text check)
   chapter_02.md
   images/             parabola.png, slope.png
 ```
 
-Загрузите книгу в приложении: URL `https://github.com/dmitrykolchev/matan`,
-папка книги `examples/cover-book` — в библиотеке появится книга «cover-book»
-с обложкой на плитке, картинки откроются внутри глав.
+Load the book in the app: URL `https://github.com/dmitrykolchev/matan`, book
+folder `examples/cover-book` — the library gets a book “cover-book” with a
+cover on its tile, and the images open inside the chapters.
 
-## Matan Viewer — использование
+## Matan Viewer — usage
 
-Запуск (подробности сборки — в `viewer/README.md`):
+Running (build details are in `viewer/README.md`, currently Russian only):
 
 ```powershell
 cd viewer
-npm start          # tauri dev — приложение (нужен Rust)
-# или в браузере: npm run server + npm run dev, открыть http://127.0.0.1:3101
+npm start          # tauri dev — the app (Rust required)
+# or in the browser: npm run server + npm run dev, open http://127.0.0.1:3101
 ```
 
-Книга ищется в папке, соседней с программой; корень задаётся переменной
-окружения `MATAN_ROOT`.
+The book is looked for in the folder next to the program; the root is set by
+the environment variable `MATAN_ROOT`.
 
-### Оглавление и навигация
+### Table of contents and navigation
 
-- При открытии папки книги вьювер читает `toc.yaml` и строит из него
-  иерархию оглавления (части → главы → разделы); без `toc.yaml` — из
-  `contents.md`.
-- **Оглавление** слева — список ровно до уровня ссылок: метки частей («Часть I…»,
-  «Приложения», «Предметный указатель») и **ссылки на главы**. Каждая строка —
-  настоящая ссылка на файл главы (`href="chapter_01.md"`), поэтому строка
-  показывает, что она открывает (подсказка и `title` — путь файла).
-- Клик по ссылке открывает файл главы; повторный клик по активной ссылке
-  прокручивает читалку к началу главы.
-- Заголовки ниже уровня глав (разделы `## N.M.`) в оглавлении не перечисляются:
-  структура открытого документа показана справа — **Структура документа**
-  (document outline): все заголовки главы; активный отслеживается при прокрутке
-  (scroll-spy) и подсвечивается; клик по пункту прокручивает к нему.
-- Верхняя строка оглавления (иконка глаза) открывает сам `contents.md`; повторное
-  нажатие прокручивает к началу книги.
-- Переключатель **«Книга»** над оглавлением открывает любую книгу библиотеки;
-  открытая книга помечена галочкой, переход проходит через диалог несохранённых
-  изменений. В каждой книге запоминается последняя открытая глава, поэтому
-  возврат к книге открывает её на той же главе.
+- When a book folder is opened, the viewer reads `toc.yaml` and builds the
+  contents hierarchy from it (parts → chapters → sections); without
+  `toc.yaml` — from `contents.md`.
+- **Table of contents** on the left — the list down to the level of links
+  only: part labels (“Part I…”, “Appendices”, “Index of terms”) and **links
+  to chapters**. Every row is a real link to the chapter file
+  (`href="chapter_01.md"`), so the row shows what it opens (tooltip and
+  `title` — the file path).
+- Clicking a link opens the chapter file; clicking an active link again
+  scrolls the reader to the start of the chapter.
+- Headings below the chapter level (sections `## N.M.`) are not listed in the
+  contents: the structure of the open document is shown on the right —
+  **Document structure** (document outline): all chapter headings; the active
+  one is tracked while scrolling (scroll-spy) and highlighted; clicking an
+  item scrolls to it.
+- The top row of the contents (the eye icon) opens `contents.md` itself;
+  pressing it again scrolls to the start of the book.
+- The **“Book” switcher** above the contents opens any book of the library;
+  the open book is marked with a check, and the switch goes through the
+  unsaved-changes dialog. The last opened chapter is remembered in every
+  book, so returning to a book opens it on the same chapter.
 
-### Стартовый экран и библиотека книг
+### Start screen and book library
 
-- Приложение открывается на **стартовом экране**: плитка на каждую книгу
-  библиотеки — обложка книги (или первая буква имени, если обложки нет),
-  название из `book.yaml` (или первого заголовка `contents.md`), авторы, число
-  глав и отметка «Открыта». Клик по плитке открывает книгу (через диалог
-  несохранённых изменений, как переход по главе).
-- Над плитками — поле поиска по библиотеке и ряд сортировки: «Недавние»,
-  «По названию», «По прогрессу» (`libraryFilter`, `librarySort`). Поиск
-  оставляет плитки, где запрос встречается в названии, авторах или имени
-  папки; сортировка переставляет плитки, «По прогрессу» ставит в начало
-  книги с наибольшим числом отмеченных глав.
-- **Один вход в книгу**: плитка «Открыть книгу…» (та же кнопка-иконка в шапке и
-  меню «Файл → Открыть книгу…», `Ctrl+Shift+G`). Диалог принимает одно поле —
-  GitHub URL репозитория или путь к папке книги; URL открывает поля репозитория,
-  путь — кнопки папки.
-- URL: «Найти файлы книги» перечисляет указанную папку репозитория через GitHub
-  Contents API (рекурсивно) и проверяет признак книги — `toc.yaml` или
-  `contents.md`; «Загрузить» качает `.md`/`.yaml`/`.txt` и картинки
-  (`.png`/`.jpg`/`.jpeg`/`.gif`/`.webp`/`.svg`/`.bmp`/`.ico`) с
-  `raw.githubusercontent.com` (полоса прогресса по файлам) и пишет весь
-  комплект в `папка_книг/имя/…`, затем открывает книгу.
-- Путь: книга открывается там, где лежит, без копирования в библиотеку.
-  Приложение нормализует папку к папке книги (файлы книги лежат прямо в ней),
-  запоминает её, и плитка книги появляется на стартовом экране. В Tauri поле
-  заполняет системный диалог выбора папок; в dev-режиме путь печатают.
-- **Закрыть книгу** (иконка в шапке, меню «Файл → Закрыть книгу», `Ctrl+W`)
-  возвращает на стартовый экран; папка книги остаётся выбранной, последняя
-  открытая глава каждой книги запоминается.
-- **Папка книг** — одна папка, где живут книги: каждая книга это подпапка с
-  `toc.yaml` (или `contents.md`). Задаётся в настройках (поле +
-  системный диалог), меню «Файл → Папка книг…», запоминается. В разделе
-  «Библиотека книг» настроек только это поле и его выбор: список книг там
-  убран, книги показываются плитками на стартовом экране. Книги, открытые
-  из папки вне библиотеки, тоже остаются в списке.
-- Плитка с обложкой читает обложку через файловый API приложения (как и
-  картинки глав), поэтому книга видна со своей обложкой в Tauri и в браузере.
-- Значок `(i)` в правом нижнем углу плитки — карточка метаданных книги из
-  `book.yaml` (название, подзаголовок, авторы, издание, описание, язык,
-  лицензия, версия, дата обновления, число глав, папка). Значок показан
-  только у книг с `book.yaml`. Кнопка «Редактировать» превращает карточку
-  в форму правки тех же полей (авторы — через запятую); «Сохранить» пишет
-  `book.yaml` книги (`writeBookFile` / `write_book_file`), ставит поле
-  `updated` сегодняшней датой, пересчитывает ключ книги и переносит данные
-  читателя (заметки, закладки, прогресс, чек-листы) со старого ключа на
-  новый; открытая книга меняет заголовок. Кнопка «Показать в проводнике /
-  Finder» открывает папку книги (`reveal_book_dir`).
-- **Перетаскивание в окно** (Tauri): `onDrop` и команда `inspect_dropped_path`
-  определяют, что брошено: папка с признаком книги открывается как книга,
-  `.md` файл открывается как документ, `.zip` попадает в диалог «Открыть
-  книгу» с подставленным путём; остальное — подсказка «Перетащите .md файл,
-  .zip архив книги или папку книги».
-- **Демо-книги при первом запуске**: диалог «Демо-книги» предлагает
-  загрузить книги из папки `examples` этого репозитория
-  (`dmitrykolchev/matan`). Загружаются все подпапки с признаком книги:
-  учебник `analysis`, руководство `user-guide`, `cover-book`. Архив ветки
-  качается с `codeload.github.com` одним запросом — этот хост не присылает
-  `Access-Control-Allow-Origin` для адреса приложения, поэтому загрузка
-  идёт через шелл: в Tauri через `tauri-plugin-http` (capabilities
-  разрешают только хосты GitHub), в dev-режиме через `/api/zip?url=…`
-  локального сервера. Ответ («Не сейчас» или «Загрузить демо-книги»)
-  запоминается в ключе `demoAsked` настроек, диалог появляется один раз;
-  если папка книг пуста, сначала запрашивается её выбор.
-- **Проверка новой версии**: при запуске приложение спрашивает у GitHub
-  последний релиз `dmitrykolchev/matan` — не чаще одного раза в день, время
-  проверки хранится в ключе `updateCheckAt` настроек, поэтому за день
-  запрос уходит один раз (день отмечается и при неудачной проверке, и при
-  ручной). Если релиз новее текущей версии, диалог «Доступна новая версия»
-  предлагает открыть страницу релизов, где скачивается установщик платформы:
-  в приложении она открывается системным браузером, в браузере — вкладкой.
-  Ряд «Обновления» в настройках показывает версию приложения, дату последней
-  проверки, её результат и кнопку «Проверить наличие обновлений».
-- **«Убрать из списка»** — кнопка X в правом верхнем углу плитки: книга
-  исчезает со стартового экрана и из переключателя, файлы на диске остаются.
-  Убранные книги — ключ `removedBooks` в `settings.json`; книга возвращается
-  в список, когда её папку открывают. Убранную текущую книгу приложение
-  сначала закрывает (диалог несохранённых изменений при правке).
+- The app opens on the **start screen**: a tile for every book of the
+  library — the book cover (or the first letter of the name, if there is no
+  cover), the title from `book.yaml` (or the first heading of
+  `contents.md`), the authors, the number of chapters and the “Open” mark.
+  Clicking a tile opens the book (through the unsaved-changes dialog, like a
+  chapter switch).
+- Above the tiles there is a library search field and a row of sort buttons:
+  “Recent”, “By title”, “By progress” (`libraryFilter`, `librarySort`).
+  Search keeps the tiles where the query appears in the title, the authors or
+  the folder name; sorting rearranges the tiles, “By progress” puts first the
+  books with the most chapters marked as read.
+- **One way into a book**: the “Open book…” tile (the same icon-button in
+  the header and the menu **File → Open book…**, `Ctrl+Shift+G`). The dialog
+  takes one field — a GitHub repository URL or a path to a book folder; a URL
+  opens the repository fields, a path — the folder buttons.
+- URL: “Find the book files” lists the given repository folder through the
+  GitHub Contents API (recursively) and checks the book marker — `toc.yaml`
+  or `contents.md`; “Download” fetches `.md`/`.yaml`/`.txt` and images
+  (`.png`/`.jpg`/`.jpeg`/`.gif`/`.webp`/`.svg`/`.bmp`/`.ico`) from
+  `raw.githubusercontent.com` (the progress bar runs over files) and writes
+  the whole set into `books folder/name/…`, then opens the book.
+- Path: the book opens where it lies, without copying into the library. The
+  app normalizes the folder to the book folder (the book files lie directly
+  in it), remembers it, and its tile appears on the start screen. In Tauri
+  the field is filled by the system folder picker; in the dev mode the path
+  is typed.
+- **Close the book** (the icon in the header, the menu **File → Close the
+  book**, `Ctrl+W`) returns to the start screen; the book folder stays
+  selected, the last opened chapter of every book is remembered.
+- **The books folder** is one folder where books live: each book is a
+  subfolder with `toc.yaml` (or `contents.md`). It is set in the settings
+  (field + system dialog), the menu **File → Books folder…**, and
+  remembered. The “Book library” section of the settings has only this field
+  and its picker: the book list there is removed, books are shown as tiles on
+  the start screen. Books opened from a folder outside the library stay in
+  the list too.
+- A tile with a cover reads the cover through the app file API (as chapter
+  images do), so the book is seen with its cover in Tauri and in the browser.
+- The `(i)` icon in the bottom right corner of the tile — the book metadata
+  card from `book.yaml` (title, subtitle, authors, edition, description,
+  language, license, version, updated date, number of chapters, folder). The
+  icon shows only for books with `book.yaml`. The “Edit” button turns the
+  card into a form for editing the same fields (authors — separated by
+  commas); “Save” writes the book's `book.yaml` (`writeBookFile` /
+  `write_book_file`), sets the `updated` field to today's date, recomputes
+  the book key and moves the reader data (notes, bookmarks, progress,
+  checklists) from the old key to the new one; an open book changes its
+  title. The “Reveal in Explorer / Finder” button opens the book folder
+  (`reveal_book_dir`).
+- **Drag and drop into the window** (Tauri): `onDrop` and the
+  `inspect_dropped_path` command determine what is dropped: a folder with a
+  book marker opens as a book, a `.md` file opens as a document, a `.zip`
+  goes into the “Open book” dialog with the path filled in; anything else
+  gets the hint “Drop an .md file, a book .zip archive, or a book folder”.
+- **Demo books on first launch**: the “Demo books” dialog offers to load the
+  books of the `examples` folder of this repository (`dmitrykolchev/matan`).
+  Every subfolder with a book marker is downloaded: the textbook `analysis`,
+  the guides `user-guide` (Russian) and `user-guide-en` (English),
+  `cover-book`. The branch archive is downloaded from
+  `codeload.github.com` in one request — this host sends no
+  `Access-Control-Allow-Origin` for the app origin, so the download goes
+  through the shell: in Tauri via `tauri-plugin-http` (the capabilities allow
+  the GitHub hosts only), in the dev mode via `/api/zip?url=…` of the local
+  server. The answer (“Not now” or “Download the demo books”) is stored in
+  the `demoAsked` key of the settings, the dialog appears once; if the books
+  folder is empty, its selection is asked for first.
+- **New version check**: at launch the app asks GitHub for the latest release
+  of `dmitrykolchev/matan` — no more than once a day, the check time is
+  stored in the `updateCheckAt` key of the settings, so a day sends one
+  request (the day is marked on a failed check and on a manual one too). If
+  the release is newer than the current version, the “A new version is
+  available” dialog offers to open the releases page, where the installer for
+  the platform is downloaded: in the app it opens in the system browser, in
+  the browser — in a tab. The “Updates” row in the settings shows the app
+  version, the date of the last check, its result and the “Check for
+  updates” button.
+- **“Take out of the list”** — the X button in the top right corner of the
+  tile: the book disappears from the start screen and from the switcher, the
+  files on disk stay. Removed books are the `removedBooks` key in
+  `settings.json`; a book returns to the list when its folder is opened. The
+  app closes a removed current book first (the unsaved-changes dialog when
+  editing).
 
-### GitHub: что принимает диалог
+### GitHub: what the dialog accepts
 
-- URL принимается в форме `https://github.com/owner/repo`, `owner/repo`,
-  `git@github.com:owner/repo.git` или ссылки `/tree/<ветка>/<папка>` /
-  `/blob/<ветка>/<папка>/<файл>` — из неё берутся ветка и папка книги. Ветка
-  выбирается из списка (по умолчанию default branch), имя книги в библиотеке
-  задаётся по умолчанию именем репозитория.
-- Только публичные репозитории, токен не нужен: `api.github.com` и
-  `raw.githubusercontent.com` отдают CORS-заголовок `*`, поэтому запросы
-  работают и в WebView2, и в браузере. Лимит неавторизованного API — 60 запросов
-  в час, качание файлов под лимит не попадает.
-- Пример книги для проверки: `https://github.com/dmitrykolchev/matan`, папка
-  `examples/cover-book` (обложка + картинки, см. выше).
+- A URL is accepted as `https://github.com/owner/repo`, `owner/repo`,
+  `git@github.com:owner/repo.git` or a `/tree/<branch>/<folder>` /
+  `/blob/<branch>/<folder>/<file>` link — the branch and the book folder are
+  taken from it. The branch is chosen from a list (default branch by
+  default), the book name in the library defaults to the repository name.
+- Public repositories only, no token needed: `api.github.com` and
+  `raw.githubusercontent.com` serve the CORS header `*`, so requests work in
+  WebView2 and in the browser. The unauthenticated API limit is 60 requests
+  per hour, downloading files stays under the limit.
+- A book to test with: `https://github.com/dmitrykolchev/matan`, folder
+  `examples/cover-book` (cover + images, see above).
 
-### Режимы
+### Modes
 
-Кнопки в шапке — только с иконками (подсказки при наведении):
+The header buttons have icons only (tooltips on hover):
 
-- **Просмотр** (иконка глаза) — форматированное Markdown-превью (KaTeX, кодовые
-  блоки с кнопкой копирования, картинки книги); длинные главы с формулами
-  прокручиваются колесом без фризов (вне экрана блоки исключены из hit-теста и
-  отрисовки), формулы при этом не выделяются мышкой;
-- **Редактор** (иконка карандаша) — исходник Markdown (Monaco) с панелью
-  инструментов, как в редакторе блога BusinessUI: `H2` `H3` `H4`, `B` `I`,
-  «Код», «Блок кода», строчная формула `$…$` и формула отдельным блоком
-  `$$…$$`, «Цитата», «Список», «Чек-лист», «Ссылка» (иконка), «Таблица»,
-  «Разделитель», поиск по тексту (иконка) и меню настроек редактора (номера
-  строк, перенос строк — выбор запоминается). Кнопки вставляют Markdown-сниппет
-  вокруг выделения (или плейсхолдер, если ничего не выделено) и прокручивают
-  курсор к вставленному тексту; вставка сразу помечает документ несохранённым.
-  `Ctrl+V` в редакторе вставляет картинку из буфера: она пишется в `images/`
-  книги (`save_book_image` / `/api/bookimage`, имя `paste-<время>.png`) и в
-  текст попадает строка `![имя](images/…)`. Строка состояния редактора
-  (`analyzeMarkdownDocument`) считает слова, время чтения и формулы и
-  проверяет баланс `$`, `$$`, `\\[`, `\\]` и фигурных скобок; при проблеме
-  она называет строку и причину, а клик по ней переносит курсор к следующей
-  проблеме (`diagIndex`).
-- **Открыть книгу…** (иконка папки) — диалог с одним полем: GitHub URL репозитория
-  или путь к папке книги; **Закрыть книгу** (иконка выхода) — возврат на
-  стартовый экран; **Настройки** (шестерёнка) — темы, цвета, плотность, язык,
-  библиотека книг и обновления. Кнопки просмотра, редактора, сохранения и масштаба стоят
-  только на экране книги: стартовому экрану документ не нужен.
+- **View** (the eye icon) — formatted Markdown preview (KaTeX, code blocks
+  with a copy button, book images); long chapters with formulas scroll with
+  the wheel without freezes (off-screen blocks are excluded from hit-testing
+  and painting), formulas are not selectable by mouse then;
+- **Editor** (the pencil icon) — the Markdown source (Monaco) with a toolbar,
+  as in the BusinessUI blog editor: `H2` `H3` `H4`, `B` `I`, “Code”, “Code
+  block”, inline formula `$…$` and a formula as a block `$$…$$`, “Quote”,
+  “List”, “Checklist”, “Link” (icon), “Table”, “Divider”, search in the text
+  (icon) and the editor settings menu (line numbers, word wrap — the choice
+  is remembered). Buttons insert a Markdown snippet around the selection (or
+  a placeholder, if nothing is selected) and scroll the cursor to the
+  inserted text; inserting marks the document unsaved at once. `Ctrl+V` in
+  the editor pastes an image from the clipboard: it is written into the
+  book's `images/` (`save_book_image` / `/api/bookimage`, the name
+  `paste-<time>.png`) and the line `![name](images/…)` goes into the text.
+  The editor status line (`analyzeMarkdownDocument`) counts words, reading
+  time and formulas and checks the balance of `$`, `$$`, `\[`, `\]` and
+  braces; on a problem it names the line and the reason, and clicking it
+  moves the cursor to the next problem (`diagIndex`).
+- **Open book…** (the folder icon) — a dialog with one field: a GitHub
+  repository URL or a path to a book folder; **Close the book** (the exit
+  icon) — a return to the start screen; **Settings** (the gear) — themes,
+  colors, density, language, the book library and updates. The view, editor,
+  save and zoom buttons stand on the book screen only: the start screen needs
+  no document.
 
-### Заметки, закладки и конспект
+### Notes, bookmarks and the study notes
 
-- Заметка привязывается к фразе (выделение в читателе) или к абзацу (кнопка
-  у абзаца) и хранится в `localStorage` под ключом книги
-  (`matanviewer_annotations:<bookKey>`). У заметки есть категория — «Заметка»,
-  «Важное» или «Вопрос» (`category`), выбираемая при создании.
-- Правая панель (вкладка «Заметки») над списком имеет поле поиска
-  (`notesSearch`, ищет по тексту заметки и по тексту места, к которому она
-  привязана) и ряд фильтр-кнопок: «Все» и по кнопке на категорию с числом
-  заметок (`notesCategoryFilter`); «Сбросить фильтр» возвращает полный
-  список. Кнопки «Развернуть все» и «Свернуть все» (`expandAllNotes`,
-  `collapseAllNotes`) раскрывают и сворачивают все заметки списка сразу.
-- Закладка сохраняет текущее место (`Ctrl+D`, иконка закладки в шапке):
-  файл, главу, заголовок и прокрутку; список закладок — вкладка «Закладки»
-  правой панели, переход по закладке возвращает к тому же месту, удаление —
-  та же кнопка. Закладки — ключ `matanviewer_bookmarks:<bookKey>`.
-- Кнопка «Экспорт конспекта (.md)» собирает закладки и заметки книги в один
-  markdown-файл (`buildStudyNotesMarkdown`) и сохраняет его диалогом «Сохранить
-  как» (`saveTextFile` / `save_text_dialog`); при пустом списке экспорт
-  сообщает, что экспортировать нечего.
-- Все данные читателя (заметки, закладки, прогресс глав, чек-листы)
-  переносятся вместе с книгой: смена метаданных пересчитывает ключ книги и
-  переносит ключи хранилища (`migrateBookKeyStorage`).
+- A note is attached to a phrase (a selection in the reader) or to a
+  paragraph (the button next to a paragraph) and is stored in `localStorage`
+  under the book key (`matanviewer_annotations:<bookKey>`). A note has a
+  category — “Note”, “Important / exam” or “Question / unclear”
+  (`category`), chosen when it is created.
+- The right panel (the “Notes” tab) above the list has a search field
+  (`notesSearch`, searching the note text and the text of the place it is
+  attached to) and a row of filter buttons: “All” and one button per
+  category with the number of notes (`notesCategoryFilter`); “Reset filter”
+  returns the full list. The “Expand all” and “Collapse all” buttons
+  (`expandAllNotes`, `collapseAllNotes`) expand and collapse every note of
+  the list at once.
+- A bookmark saves the current place (`Ctrl+D`, the bookmark icon in the
+  header): file, chapter, heading and scroll; the bookmark list is the
+  “Bookmarks” tab of the right panel, following a bookmark returns to the
+  same place, removing it is the same button. Bookmarks are the key
+  `matanviewer_bookmarks:<bookKey>`.
+- The “Export notes (.md)” button collects the book's bookmarks and notes
+  into one markdown file (`buildStudyNotesMarkdown`) and saves it with the
+  “Save as” dialog (`saveTextFile` / `save_text_dialog`); with an empty list
+  the export reports that there is nothing to export.
+- All reader data (notes, bookmarks, chapter progress, checklists) travel
+  with the book: changing the metadata recomputes the book key and moves the
+  storage keys (`migrateBookKeyStorage`).
 
-### Сохранение
+### Saving
 
-- `Ctrl+S` (меню «Файл → Сохранить», иконка диска в шапке) записывает файл книги
-  или открытый файл (запись разрешена для `.md`, `.markdown`, `.txt`).
-  Индикатор в шапке показывает «Сохранено» / «Не сохранено».
-- При переходе к другому файлу с несохранёнными изменениями — диалог:
-  «Сохранить и открыть», «Отменить изменения», «Отмена».
-- Missing-файл (глава без файла) сохраняется и создаёт файл.
+- `Ctrl+S` (the menu **File → Save**, the disk icon in the header) writes the
+  book file or the open file (writing is allowed for `.md`, `.markdown`,
+  `.txt`). The header indicator shows “Saved” / “Not saved”.
+- Moving to another file with unsaved changes gives a dialog: “Save and
+  open”, “Discard changes”, “Cancel”.
+- A missing file (a chapter without a file) is saved and creates the file.
 
-### Открытые файлы
+### Opened files
 
-- **Открыть файл…** (меню «Файл → Открыть файл…», `Ctrl+Shift+O`, кнопка «+»
-  в разделе панели) открывает Markdown-файл вне папки книги: в Tauri — системный
-  диалог с фильтром `md`/`markdown`, в браузере (dev-режим) — диалог с полем
-  пути. Файл читается и пишется по своему абсолютному пути.
-- Раздел **«Открытые файлы»** стоит в боковой панели над оглавлением книги:
-  строка на каждый файл, активный подсвечен, клик открывает файл снова, кнопка ×
-  убирает строку из списка. Файла нет на диске — строка зачёркнута.
-- Список хранит сторона оболочки (`openFiles` в `settings.json` приложения и в
-  `dev-settings.json` dev-сервера), поэтому он переживает перезапуск; поведение
-  одинаково в Tauri и в браузере. Открытый файл не участвует в оглавлении книги
-  и не меняет корень книги, рейл «Структура документа» работает по его заголовкам.
+- **Open a file…** (the menu **File → Open a file…**, `Ctrl+Shift+O`, the “+”
+  button in the panel section) opens a Markdown file outside the book folder:
+  in Tauri — a system dialog with the `md`/`markdown` filter, in the browser
+  (dev mode) — a dialog with a path field. The file is read and written by
+  its own absolute path.
+- The **“Opened files”** section sits in the sidebar above the book contents:
+  a row per file, the active one highlighted, a click opens the file again,
+  the × button removes the row from the list. A file missing on disk shows
+  the row struck through.
+- The list is stored by the shell side (`openFiles` in the app
+  `settings.json` and in the dev server `dev-settings.json`), so it survives
+  restarts; the behavior is the same in Tauri and in the browser. An opened
+  file does not take part in the book contents and does not change the book
+  root, the “Document structure” rail works on its headings.
 
-### Открытие файла из операционной системы
+### Opening a file from the operating system
 
-Приложение регистрируется как обработчик `.md` и `.markdown` (mimeType
-`text/markdown`), поэтому файл открывается двойным щелчком:
+The app registers as a handler of `.md` and `.markdown` (mimeType
+`text/markdown`), so a file opens by double click:
 
-- **Windows** — установщик записывает ассоциацию в реестр (`Markdown document` с
-  иконкой приложения), двойной щелчок запускает `matan-viewer.exe "<файл>"`.
-  Повторный щелчок при запущенном приложении передаёт файл работающему окну
-  (second instance передаёт аргументы).
-- **macOS** — `CFBundleDocumentTypes` в `Info.plist`, файл приходит как
+- **Windows** — the installer writes the association into the registry
+  (“Markdown document” with the app icon), double click launches
+  `matan-viewer.exe "<file>"`. A second double click while the app is running
+  hands the file to the working window (the second instance passes the
+  arguments).
+- **macOS** — `CFBundleDocumentTypes` in `Info.plist`, the file arrives as an
   open-file event.
-- **Linux** — `MimeTypes=text/markdown` в `.desktop`, файл приходит аргументом.
+- **Linux** — `MimeTypes=text/markdown` in the `.desktop`, the file arrives
+  as an argument.
 
-Файл открывается как документ (в разделе «Открытые файлы» появляется строка),
-книга рядом с ним показывает своё оглавление. Открывать можно только
-`md`/`markdown`/`txt`, файл должен быть на диске.
+The file opens as a document (a row appears in the “Opened files” section),
+the book next to it shows its table of contents. Only
+`md`/`markdown`/`txt` can be opened, and the file must be on disk.
 
-### Масштаб текста (как в блог-читалке BusinessUI)
+### Text zoom (as in the BusinessUI blog reader)
 
-- Кнопки Zoom Out / Zoom In меняют масштаб текста превью шагом 5%
-  (диапазон 90–200%), кнопка «100%» — пресеты 90/100/110/125/150/175/200.
-- `Ctrl+Plus` / `Ctrl+Minus` / `Ctrl+0` — увеличить/уменьшить/сбросить.
-- Масштаб запоминается между запусками.
+- The Zoom Out / Zoom In buttons change the preview text zoom by a 5% step
+  (the range 90–200%), the “100%” button — the presets 90/100/110/125/150/175/200.
+- `Ctrl+Plus` / `Ctrl+Minus` / `Ctrl+0` — increase/decrease/reset.
+- The zoom is remembered between launches.
 
-### Тема и настройки
+### Theme and settings
 
-Кнопка «Настройки» в шапке (в приложении — также меню «Настройки → Тема и
-палитра…», `Ctrl+,`) открывает «Настройки интерфейса» — полную систему тем BusinessUI:
+The “Settings” button in the header (in the app also the menu
+**Settings → Theme and palette…**, `Ctrl+,`) opens “Interface settings” — the
+full BusinessUI theme system:
 
-- 6 тем: Тёмная, Светлая (по умолчанию), Киберпанк (Неон), Матрица (Терминал),
-  Барби (Гламур), Высокий контраст (AAA);
-- фоновые пресеты (Стандартный, Полночь, Обсидиан, Нордик, Лес) — для всех тем,
-  плюс «Свой цвет»;
-- акцентные цвета (Indigo/Emerald/Cyan/Violet/Amber, для dark/light),
-  базовые цвета текущей темы и готовые палитры;
-- плотность интерфейса (Комфортная/Компактная) и язык (Русский/English);
-- ряд «Обновления» — версия приложения, дата последней проверки и её результат,
-  кнопка «Проверить наличие обновлений» (при запуске GitHub спрашивается не
-  чаще одного раза в день);
-- редактор Monaco наследует светлую/тёмную базовую гамму активной темы.
+- 6 themes: Dark, Light (default), Cyberpunk (Neon), Matrix (Terminal),
+  Barbie (Glamour), High contrast (AAA);
+- background presets (Standard, Midnight, Obsidian, Nordic, Forest) — for all
+  themes, plus “Custom color”;
+- accent colors (Indigo/Emerald/Cyan/Violet/Amber, for dark/light), the base
+  colors of the current theme and ready palettes;
+- interface density (Comfortable/Compact) and language (Русский/English);
+- the “Updates” row — the app version, the date of the last check and its
+  result, the “Check for updates” button (at launch GitHub is asked no more
+  than once a day);
+- the Monaco editor inherits the light/dark base palette of the active theme.
 
-Настройки и масштаб хранятся в localStorage приложения; «Сбросить к настройкам
-по умолчанию» возвращает светлую тему.
+Settings and zoom are stored in the app localStorage; “Reset to defaults”
+returns the light theme.
 
-## Релизы
+## Releases
 
-Готовые установщики для Windows, macOS и Linux собираются GitHub Actions по
-тегу `v*` (см. `.github/workflows/release.yml` и раздел «Релизы» в
+Ready installers for Windows, macOS and Linux are built by GitHub Actions on
+a tag `v*` (see `.github/workflows/release.yml` and the “Releases” section of
 `viewer/README.md`).
 
-Приложение можно использовать **без установки**: интерфейс целиком встроен в
-исполняемый файл, достаточно скачать и запустить один файл:
+The app can be used **without installation**: the whole interface is embedded
+in the executable, one file is enough to download and run:
 
-- **Windows**: `Matan.Viewer_<версия>_windows_x64_portable.zip` — распаковать и
-  запустить `matan-viewer.exe` (нужен WebView2 Runtime, он есть в Windows 10/11);
-- **Linux**: `Matan.Viewer_<версия>_amd64.AppImage` — `chmod +x` и запустить;
-- **macOS**: `Matan.Viewer_<версия>_x64.app.tar.gz` или `_aarch64.app.tar.gz` —
-  распаковать `Matan Viewer.app` и запустить; неподписанное приложение открывается
-  правым кликом → «Открыть» (Gatekeeper).
+- **Windows**: `Matan.Viewer_<version>_windows_x64_portable.zip` — unpack and
+  run `matan-viewer.exe` (the WebView2 Runtime is required, it is present in
+  Windows 10/11);
+- **Linux**: `Matan.Viewer_<version>_amd64.AppImage` — `chmod +x` and run;
+- **macOS**: `Matan.Viewer_<version>_x64.app.tar.gz` or `_aarch64.app.tar.gz`
+  — unpack `Matan Viewer.app` and run; an unsigned app opens by right click →
+  “Open” (Gatekeeper).
 
-Настройки, выбранный корень книги, папка книг и список открытых книг
-(`bookRoot`, `booksDir`, `knownBooks` в `settings.json`) хранятся в
-конфигурационном каталоге пользователя (не рядом с файлом), книгу приложение
-находит по соседней папке, `MATAN_ROOT` или сохранённому выбору, так что
-портативный запуск работает рядом с книгой.
+Settings, the chosen book root, the books folder and the list of open books
+(`bookRoot`, `booksDir`, `knownBooks` in `settings.json`) live in the user
+configuration directory (not next to the file), the app finds the book by the
+neighboring folder, `MATAN_ROOT` or the saved choice, so the portable launch
+works next to the book.
 
-После установки приложение должно найти книгу: оно ищет папку книги рядом с
-собой, по переменной окружения `MATAN_ROOT` или по сохранённому выбору. Если
-приложение установлено отдельно от книги, стартовый экран и боковая панель
-предложат **Открыть книгу…** — тот же вход, что и плитка стартового экрана,
-кнопка-иконка папки в шапке и меню **Файл → Открыть книгу…** (`Ctrl+Shift+G`):
-диалог принимает путь к папке книги (в Tauri поле заполняет системный выбор
-папки) или GitHub URL. Подойдёт папка книги (содержащая `toc.yaml` или
-`contents.md`), папка `book` репозитория, и корень репозитория с учебником в
-`examples/analysis` — выбор нормализуется к папке книги и запоминается.
+After installation the app should find the book: it looks for the book folder
+next to itself, by the environment variable `MATAN_ROOT` or by the saved
+choice. If the app is installed away from the book, the start screen and the
+sidebar offer **Open book…** — the same entry as the start-screen tile, the
+folder icon-button in the header and the menu **File → Open book…**
+(`Ctrl+Shift+G`): the dialog takes a path to a book folder (in Tauri the
+field is filled by the system folder picker) or a GitHub URL. A book folder
+(containing `toc.yaml` or `contents.md`), a repository `book` folder, and a
+repository root with the textbook in `examples/analysis` all work — the
+choice is normalized to the book folder and remembered.
