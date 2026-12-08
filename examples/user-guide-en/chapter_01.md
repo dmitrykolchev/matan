@@ -14,8 +14,9 @@ it in study mode.
 
 Installation is simple: download the installer for your system (or, on
 Windows, the portable file — it runs without installation), launch it and
-follow the prompts. After installation the app opens with the library start
-screen.
+follow the prompts. On macOS the downloaded app is checked by Gatekeeper: the
+build is ad-hoc signed, so the first launch opens the app by right click →
+“Open”. After installation the app opens with the library start screen.
 
 The interface speaks Russian and English: the language is switched in the
 settings (`Ctrl+,`). The screenshots of this guide are taken in the Russian
