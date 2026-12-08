@@ -2,9 +2,6 @@
   "name": "matan-root",
   "private": true,
   "type": "module",
-  "workspaces": [
-    "viewer"
-  ],
   "scripts": {
     "dev": "npm --prefix viewer run dev:web",
     "start": "node viewer/server.js --prod",
