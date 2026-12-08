@@ -431,6 +431,15 @@ in the executable, one file is enough to download and run:
   certificate, no notarization), so the first launch opens by right click →
   “Open” (Gatekeeper).
 
+Windows code signing goes through the SignPath Foundation (the free
+open-source certificate): `viewer/src-tauri/signpath-sign.ps1` is the
+`bundle.windows.signCommand` in `tauri.conf.json`, and the release workflow
+passes the SignPath secrets (`SIGNPATH_API_TOKEN`, `SIGNPATH_ORGANIZATION_ID`,
+`SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`); every `.exe` and
+`.msi` is submitted to SignPath, signed and replaced. Without the secrets the
+Windows build stays unsigned and the pipeline works as before. macOS builds are
+ad-hoc signed, Linux builds are unsigned.
+
 Settings, the chosen book root, the books folder and the list of open books
 (`bookRoot`, `booksDir`, `knownBooks` in `settings.json`) live in the user
 configuration directory (not next to the file), the app finds the book by the

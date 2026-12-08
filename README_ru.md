@@ -405,6 +405,15 @@ npm start          # tauri dev — приложение (нужен Rust)
   сертификата Apple и нотификации), первый запуск открывается правым кликом →
   «Открыть» (Gatekeeper).
 
+Подпись Windows идёт через SignPath Foundation (бесплатный сертификат для
+open-source): `viewer/src-tauri/signpath-sign.ps1` — это `bundle.windows.signCommand`
+в `tauri.conf.json`, релизный workflow передаёт секреты SignPath
+(`SIGNPATH_API_TOKEN`, `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`,
+`SIGNPATH_SIGNING_POLICY_SLUG`); каждый `.exe` и `.msi` отправляется в SignPath,
+подписывается и заменяется. Без секретов сборка Windows остаётся неподписанной,
+конвейер работает как раньше. Сборки macOS подписаны ad-hoc, сборки Linux
+неподписаны.
+
 Настройки, выбранный корень книги, папка книг и список открытых книг
 (`bookRoot`, `booksDir`, `knownBooks` в `settings.json`) хранятся в
 конфигурационном каталоге пользователя (не рядом с файлом), книгу приложение
