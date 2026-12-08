@@ -401,8 +401,9 @@ npm start          # tauri dev — приложение (нужен Rust)
   запустить `matan-viewer.exe` (нужен WebView2 Runtime, он есть в Windows 10/11);
 - **Linux**: `Matan.Viewer_<версия>_amd64.AppImage` — `chmod +x` и запустить;
 - **macOS**: `Matan.Viewer_<версия>_x64.app.tar.gz` или `_aarch64.app.tar.gz` —
-  распаковать `Matan Viewer.app` и запустить; неподписанное приложение открывается
-  правым кликом → «Открыть» (Gatekeeper).
+  распаковать `Matan Viewer.app` и запустить; сборка подписана ad-hoc (без
+  сертификата Apple и нотификации), первый запуск открывается правым кликом →
+  «Открыть» (Gatekeeper).
 
 Настройки, выбранный корень книги, папка книг и список открытых книг
 (`bookRoot`, `booksDir`, `knownBooks` в `settings.json`) хранятся в

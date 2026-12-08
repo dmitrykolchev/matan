@@ -56,7 +56,7 @@ jobs:
           projectPath: viewer
           tagName: ${{ github.ref_name }}
           releaseName: 'Matan Viewer ${{ github.ref_name }}'
-          releaseBody: 'Просмотр и редактор учебника: Windows, macOS и Linux. Билды не подписаны и не нотифицированы. Без установки: portable-exe (Windows), AppImage (Linux), .app из tar.gz (macOS).'
+          releaseBody: 'Textbook reader and editor: Windows, macOS and Linux. macOS builds are ad-hoc signed (no Apple certificate, no notarization): open the app with right click → Open on first launch. No installation needed: portable exe (Windows), AppImage (Linux), .app from the tar.gz (macOS).'
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}

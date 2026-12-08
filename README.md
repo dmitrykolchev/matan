@@ -427,7 +427,8 @@ in the executable, one file is enough to download and run:
   Windows 10/11);
 - **Linux**: `Matan.Viewer_<version>_amd64.AppImage` — `chmod +x` and run;
 - **macOS**: `Matan.Viewer_<version>_x64.app.tar.gz` or `_aarch64.app.tar.gz`
-  — unpack `Matan Viewer.app` and run; an unsigned app opens by right click →
+  — unpack `Matan Viewer.app` and run; the build is ad-hoc signed (no Apple
+  certificate, no notarization), so the first launch opens by right click →
   “Open” (Gatekeeper).
 
 Settings, the chosen book root, the books folder and the list of open books
