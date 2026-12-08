@@ -7,7 +7,7 @@
   ],
   "scripts": {
     "dev": "npm --prefix viewer run dev:web",
-    "start": "NODE_ENV=production node viewer/server.js",
+    "start": "node viewer/server.js --prod",
     "server": "npm --prefix viewer run server",
     "build": "npm --prefix viewer run build",
     "lint": "npm --prefix viewer run lint",

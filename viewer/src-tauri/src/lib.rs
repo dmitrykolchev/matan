@@ -725,7 +725,7 @@ fn add_open_file(app: AppHandle, path: String) -> Vec<OpenFile> {
 
 #[tauri::command]
 fn remove_open_file(app: AppHandle, path: String) -> Vec<OpenFile> {
-    update_open_paths(app, |list| {
+    update_open_paths(&app, |list| {
         list.retain(|known| known != &path);
     });
     open_files_list(&app)

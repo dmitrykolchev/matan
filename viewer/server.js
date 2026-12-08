@@ -687,14 +687,15 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
 
 // direct run: `node server.js` — the dev-mode file API on 127.0.0.1:3110 (the
 // renderer is served by vite on 3101 and proxies /api here) plus the dist preview
-// once the renderer is built. NODE_ENV=production runs the built app as one process:
-// the static renderer from dist and the file API, on the host PORT and HOST give
+// once the renderer is built. NODE_ENV=production (or the --prod flag, which every
+// shell can pass) runs the built app as one process: the static renderer from dist
+// and the file API, on the host PORT and HOST give
 const selfPath = path.resolve(fileURLToPath(import.meta.url));
 const isDirect = process.argv[1] && path.resolve(process.argv[1]) === selfPath;
 if (isDirect) {
   const projectDir = path.dirname(selfPath);
   const useVite = process.argv.includes('--vite');
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
   const isWeb = useVite || isProd;
   const portFlagIdx = process.argv.indexOf('--port');
   const cliPort = portFlagIdx >= 0 ? Number(process.argv[portFlagIdx + 1]) : 0;
