@@ -251,6 +251,49 @@ export async function setDemoAsked(asked: boolean): Promise<void> {
   });
 }
 
+// the time of the last version check (unix ms, 0 when the app never checked); the
+// single key lives in settings.json (the Rust commands get_update_check and
+// set_update_check, the dev server the /api/updatecheck key)
+export async function fetchUpdateCheck(): Promise<number> {
+  if (isTauri()) return invoke('get_update_check');
+  const res = await fetch('/api/updatecheck');
+  if (!res.ok) return 0;
+  const body = await res.json();
+  return Number(body.at) || 0;
+}
+
+export async function setUpdateCheck(at: number): Promise<void> {
+  if (isTauri()) {
+    await invoke('set_update_check', { at });
+    return;
+  }
+  await fetch('/api/updatecheck', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ at }),
+  });
+}
+
+// the version of the running app: the package info of the Tauri shell, the
+// package.json of the dev server
+export async function fetchAppVersion(): Promise<string> {
+  if (isTauri()) return invoke('get_app_version');
+  const res = await fetch('/api/version');
+  if (!res.ok) return '0.0.0';
+  const body = await res.json();
+  return String(body.version ?? '0.0.0');
+}
+
+// the release page of the repository: the Tauri shell opens it in a separate
+// webview window, the browser dev mode opens a tab
+export async function openReleases(): Promise<void> {
+  if (isTauri()) {
+    await invoke('open_releases');
+    return;
+  }
+  window.open('https://github.com/dmitrykolchev/matan/releases/latest', '_blank');
+}
+
 // the library list: subfolders of the library with the book marker, plus the
 // current book when it lives outside the library
 export async function fetchBooks(): Promise<BookEntry[]> {

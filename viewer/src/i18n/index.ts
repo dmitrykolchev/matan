@@ -320,6 +320,17 @@ export interface TranslationType {
     demoLater: string;
     demoNeedDir: string;
     demoDone: string;
+    updateTitle: string;
+    updateText: string;
+    updateLater: string;
+    updateOpen: string;
+    updatesTitle: string;
+    updatesCurrent: string;
+    updatesLast: string;
+    updatesNew: string;
+    updatesLatest: string;
+    updatesCheck: string;
+    updateCheckFail: string;
   };
   viewTexts: {
     settings: {

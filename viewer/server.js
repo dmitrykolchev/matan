@@ -27,6 +27,17 @@ function json(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
+// the version of the app in dev mode: the version field of the package.json next to
+// this file, the same source the Tauri package info reads in the app
+function appVersion() {
+  try {
+    const file = path.join(path.dirname(fileURLToPath(import.meta.url)), 'package.json');
+    return JSON.parse(fs.readFileSync(file, 'utf8')).version || '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+}
+
 // join the requested relative path into the root, rejecting traversal outside
 function safeJoin(root, rel) {
   if (!rel) return null;
@@ -216,6 +227,31 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
           }
         });
         return;
+      }
+
+      // the version of the app in dev mode: the version field of package.json,
+      // the same source the Tauri package info uses
+      if (url.pathname === '/api/version') {
+        json(res, 200, { version: appVersion() });
+        return;
+      }
+
+      // update check: the time of the last version check (unix ms), the same single
+      // key as settings.json of the app
+      if (url.pathname === '/api/updatecheck') {
+        if (req.method === 'GET') {
+          json(res, 200, { at: Number(readSettings().updateCheckAt) || 0 });
+          return;
+        }
+        if (req.method === 'POST') {
+          readJson(req).then((body) => {
+            const settings = readSettings();
+            settings.updateCheckAt = Number(body && body.at) || 0;
+            writeSettings(settings);
+            json(res, 200, { at: settings.updateCheckAt });
+          });
+          return;
+        }
       }
 
       // first launch: has the reader already been asked to download the demo books,

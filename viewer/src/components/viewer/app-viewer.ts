@@ -22,14 +22,17 @@ import {
   chooseBooksDir,
   chooseMdFile,
   confirmWindowClose,
+  fetchAppVersion,
   fetchBooks,
   fetchConfig,
   fetchDemoAsked,
   fetchOpenFiles,
+  fetchUpdateCheck,
   isTauri,
   onAppShortcut,
   onCloseRequested,
   onOpenMdFile,
+  openReleases,
   readAny,
   readBookFile,
   readBookMeta,
@@ -40,6 +43,7 @@ import {
   setBooksDir,
   setDemoAsked,
   setDirtyState,
+  setUpdateCheck,
   startupFile,
   writeAny,
   writeFile,
@@ -57,6 +61,7 @@ import {
   type BookSearchMatch,
 } from '../../domain/book-tools';
 import { loadDemoBooks } from '../../domain/demo-books';
+import { compareVersions, DAY_MS, fetchLatestRelease } from '../../domain/update';
 import type { BookImportDetail, BookOpenDetail } from './viewer-open-book-dialog';
 import {
   iconAlertTriangle,
@@ -233,6 +238,14 @@ export class AppViewer extends LitElement {
   @state() private demoTotal = 0;
   @state() private demoStatus = '';
   @state() private demoKind: 'info' | 'ok' | 'error' = 'info';
+  // release updates: the version of the running app, the latest release of the
+  // repository, the time of the last check (unix ms), and what that check found;
+  // GitHub is asked at startup only when a day has passed since the last check
+  @state() private appVersion = '0.0.0';
+  @state() private latestVersion = '';
+  @state() private updateCheckedAt = 0;
+  @state() private updateState: 'idle' | 'latest' | 'new' | 'fail' = 'idle';
+  @state() private updateOpen = false;
   // the app is on the start screen (the library tiles) or reading a book
   @state() private screen: 'start' | 'book' = 'start';
   // the tiles of the start screen: the library books with the cover, the title and
@@ -900,10 +913,40 @@ export class AppViewer extends LitElement {
       this.demoOpen = true;
     }
     this.openFiles = await fetchOpenFiles();
+    // release updates: the version of the running app and the time of the last
+    // check come from the shell, GitHub is asked only when a day has passed since
+    // that check, so the startup check never runs more than once a day
+    this.appVersion = await fetchAppVersion().catch(() => '0.0.0');
+    this.updateCheckedAt = await fetchUpdateCheck().catch(() => 0);
+    if (Date.now() - this.updateCheckedAt >= DAY_MS) {
+      void this.checkForUpdate();
+    }
     // the .md file association: the file the operating system started the app with
     // opens as a document, the same route as a file picked with the dialog
     const start = await startupFile();
     if (start) void this.openMdFile(start);
+  }
+
+  // the version check: GitHub answers with the latest release of the repository.
+  // The day is marked as checked whether the check succeeded or not, so a startup
+  // check stays at most once a day and a failed check does not repeat itself; a
+  // newer release opens the dialog that leads to the release page
+  private async checkForUpdate(): Promise<void> {
+    const now = Date.now();
+    this.updateCheckedAt = now;
+    void setUpdateCheck(now).catch(() => {});
+    const latest = await fetchLatestRelease();
+    if (!latest) {
+      this.updateState = 'fail';
+      return;
+    }
+    this.latestVersion = latest.version;
+    if (compareVersions(latest.version, this.appVersion) > 0) {
+      this.updateState = 'new';
+      this.updateOpen = true;
+    } else {
+      this.updateState = 'latest';
+    }
   }
 
   // the metadata and the TOC of the book the app is pointed at (toc.yaml when the
@@ -2513,6 +2556,41 @@ export class AppViewer extends LitElement {
           @save-books-dir="${(e: CustomEvent<{ value: string }>) => void this.saveBooksDir(e.detail.value)}"
           @choose-books-dir="${() => void this.pickBooksDir()}"
         ></viewer-settings-panel>
+        <!-- updates: GitHub is asked for the latest release at startup, at most once
+             a day; the row tells what the last check found and a check can be run by
+             hand, which marks the day as checked too -->
+        <div class="updates-row">
+          <div class="updates-info">
+            <div class="updates-title">${t.library.updatesTitle}</div>
+            <div class="updates-current">
+              ${t.library.updatesCurrent.replace('{v}', this.appVersion)}
+            </div>
+            <div class="updates-last">
+              ${t.library.updatesLast.replace(
+                '{d}',
+                this.updateCheckedAt
+                  ? new Date(this.updateCheckedAt).toLocaleDateString(this.currentLang === 'ru' ? 'ru-RU' : 'en-GB')
+                  : '—',
+              )}
+            </div>
+            ${this.updateState === 'new'
+              ? html`<div class="updates-new">${t.library.updatesNew.replace('{v}', this.latestVersion)}</div>`
+              : ''}
+            ${this.updateState === 'latest'
+              ? html`<div class="updates-latest">${t.library.updatesLatest}</div>`
+              : ''}
+            ${this.updateState === 'fail'
+              ? html`<div class="updates-fail">${t.library.updateCheckFail}</div>`
+              : ''}
+          </div>
+          <app-button
+            size="sm"
+            variant="secondary"
+            @click="${() => void this.checkForUpdate()}"
+          >
+            ${t.library.updatesCheck}
+          </app-button>
+        </div>
         <!-- modal footer lives in app-modal's footer slot: the app-button is a
              self-styled component, it keeps its look after the modal is moved
              into the document portal -->
@@ -2699,6 +2777,38 @@ export class AppViewer extends LitElement {
           @click="${() => void this.demoYes()}"
         >
           ${t.library.demoDownload}
+        </app-button>
+      </app-modal>
+
+      <!-- a newer release of the app: the startup check asks GitHub at most once a
+           day, and the dialog leads to the release page, where the installer of the
+           platform is downloaded (the app cannot replace its own files by itself) -->
+      <app-modal
+        .open="${this.updateOpen}"
+        .caption="${t.library.updateTitle}"
+        size="md"
+        @close="${() => (this.updateOpen = false)}"
+      >
+        <div class="demo-body">
+          <p class="demo-text">
+            ${t.library.updateText.replace('{v}', this.latestVersion).replace('{cur}', this.appVersion)}
+          </p>
+        </div>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="secondary"
+          @click="${() => (this.updateOpen = false)}"
+        >
+          ${t.library.updateLater}
+        </app-button>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="primary"
+          @click="${() => void openReleases()}"
+        >
+          ${t.library.updateOpen}
         </app-button>
       </app-modal>
 

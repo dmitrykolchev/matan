@@ -315,6 +315,18 @@ export const en: TranslationType = {
     demoLater: 'Not now',
     demoNeedDir: 'Set the books folder in the settings first',
     demoDone: 'Demo books downloaded: {n}',
+    updateTitle: 'A new version is available',
+    updateText:
+      'Matan Viewer {v} is available — you are using {cur}. Open the release page to read the notes and download the installer?',
+    updateLater: 'Later',
+    updateOpen: 'Open the release page',
+    updatesTitle: 'Updates',
+    updatesCurrent: 'Current version: {v}',
+    updatesLast: 'Last check: {d}',
+    updatesNew: 'Version {v} is available',
+    updatesLatest: 'You are using the latest version',
+    updatesCheck: 'Check for updates',
+    updateCheckFail: 'GitHub is not available: the check failed',
   },
   viewTexts: {
     settings: {

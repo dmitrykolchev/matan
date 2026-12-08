@@ -453,6 +453,51 @@
   color: var(--color-danger, #ef4444);
 }
 
+/* updates: the version row under the settings panel — the version of the app, the
+   date of the last check and what it found, plus the button of a manual check */
+.updates-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border-subtle, #334155);
+}
+
+.updates-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.updates-title {
+  color: var(--text-primary, #f8fafc);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.updates-current,
+.updates-last {
+  color: var(--text-secondary, #94a3b8);
+  font-size: 0.8rem;
+}
+
+.updates-new {
+  color: var(--accent-primary, #6366f1);
+  font-size: 0.84rem;
+}
+
+.updates-latest {
+  color: var(--color-success, #10b981);
+  font-size: 0.84rem;
+}
+
+.updates-fail {
+  color: var(--color-danger, #ef4444);
+  font-size: 0.84rem;
+}
+
 /* the metadata card: a cover thumbnail and the field list of book.yaml */
 .meta-card {
   display: flex;

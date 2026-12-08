@@ -315,6 +315,18 @@ export const ru: TranslationType = {
     demoLater: 'Не сейчас',
     demoNeedDir: 'Сначала укажите папку книг в настройках',
     demoDone: 'Демо-книги загружены: {n}',
+    updateTitle: 'Доступна новая версия',
+    updateText:
+      'Доступна Matan Viewer {v} — у вас {cur}. Открыть страницу релизов, чтобы прочитать описание и скачать установщик?',
+    updateLater: 'Позже',
+    updateOpen: 'Открыть страницу релизов',
+    updatesTitle: 'Обновления',
+    updatesCurrent: 'Текущая версия: {v}',
+    updatesLast: 'Последняя проверка: {d}',
+    updatesNew: 'Доступна версия {v}',
+    updatesLatest: 'Вы используете самую свежую версию',
+    updatesCheck: 'Проверить наличие обновлений',
+    updateCheckFail: 'GitHub недоступен: проверка не удалась',
   },
   viewTexts: {
     settings: {

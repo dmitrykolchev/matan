@@ -856,6 +856,85 @@ fn set_demo_asked(app: AppHandle, asked: bool) -> bool {
     asked
 }
 
+// update check: the app looks for a newer release on GitHub, at most once a day;
+// the time of the last check (unix milliseconds) lives in settings.json, so the
+// startup check runs only when a day has passed since the previous one
+const UPDATE_CHECK_KEY: &str = "updateCheckAt";
+
+#[tauri::command]
+fn get_update_check(app: AppHandle) -> i64 {
+    settings_value(&app)
+        .get(UPDATE_CHECK_KEY)
+        .and_then(|v| v.as_i64())
+        .unwrap_or(0)
+}
+
+#[tauri::command]
+fn set_update_check(app: AppHandle, at: i64) -> i64 {
+    let Ok(_guard) = SETTINGS_LOCK.lock() else {
+        return at;
+    };
+    let mut value = settings_value(&app);
+    if value.is_object() {
+        value[UPDATE_CHECK_KEY] = json!(at);
+        write_settings(&app, &value);
+    }
+    at
+}
+
+// the version of the running app: tauri.conf.json puts it in the package info
+#[tauri::command]
+fn get_app_version(app: AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
+// the release page of the repository: the app asks the operating system to open it
+// in the system browser, because the app's own webview is not a browser and the
+// installer of the platform is downloaded there; the standard opener of each
+// platform is used, and a failed open is written to a log next to the settings
+const RELEASES_URL: &str = "https://github.com/dmitrykolchev/matan/releases/latest";
+
+fn open_url(url: &str) -> Result<(), String> {
+    let spawned = {
+        #[cfg(target_os = "windows")]
+        {
+            std::process::Command::new("cmd").args(["/C", "start", "", url]).spawn()
+        }
+        #[cfg(target_os = "macos")]
+        {
+            std::process::Command::new("open").arg(url).spawn()
+        }
+        #[cfg(target_os = "linux")]
+        {
+            std::process::Command::new("xdg-open").arg(url).spawn()
+        }
+        #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+        {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::Unsupported,
+                "no opener for this platform",
+            ))
+        }
+    };
+    match spawned {
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("the release page did not open: {e}")),
+    }
+}
+
+#[tauri::command]
+fn open_releases(app: AppHandle) -> String {
+    match open_url(RELEASES_URL) {
+        Ok(()) => "opened".to_string(),
+        Err(text) => {
+            if let Ok(dir) = app.path().app_config_dir() {
+                let _ = std::fs::write(dir.join("release-page.log"), text.clone());
+            }
+            text
+        }
+    }
+}
+
 // native picker for the books library folder
 #[tauri::command]
 async fn choose_books_dir(app: AppHandle) -> Result<Option<String>, String> {
@@ -1103,6 +1182,10 @@ pub fn run() {
             set_books_dir,
             get_demo_asked,
             set_demo_asked,
+            get_update_check,
+            set_update_check,
+            get_app_version,
+            open_releases,
             choose_books_dir,
             remove_book,
             save_book
