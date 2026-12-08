@@ -65,8 +65,6 @@ jobs:
           SIGNPATH_VERSION: ${{ github.ref_name }}
         with:
           projectPath: viewer
-          # keep the bundle files on disk, the attestation step below signs them
-          deleteArtifacts: false
           tagName: ${{ github.ref_name }}
           releaseName: 'Matan Viewer ${{ github.ref_name }}'
           releaseBody: 'Textbook reader and editor: Windows, macOS and Linux. macOS builds are ad-hoc signed (no Apple certificate, no notarization): open the app with right click → Open on first launch. No installation needed: portable exe (Windows), AppImage (Linux), .app from the tar.gz (macOS).'
