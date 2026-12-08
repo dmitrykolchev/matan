@@ -1398,6 +1398,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_single_instance::init(|app, args, _env| {
             // a second instance does not start: the arguments of the new launch go to
             // the running one, so a double-clicked markdown file opens in the window

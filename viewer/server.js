@@ -238,6 +238,36 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
         return;
       }
 
+      // the archive of a branch: codeload.github.com answers without the CORS
+      // header for the app origin, so a webview fetch is blocked and the dev mode
+      // downloads the archive here (node has no CORS). The host is fixed, so the
+      // endpoint never turns into a general fetch proxy
+      if (url.pathname === '/api/zip' && req.method === 'GET') {
+        const target = url.searchParams.get('url') || '';
+        let host = '';
+        try {
+          host = new URL(target).host;
+        } catch {
+          host = '';
+        }
+        if (host !== 'codeload.github.com' && host !== 'api.github.com' && host !== 'raw.githubusercontent.com') {
+          json(res, 400, { ok: false, message: 'недопустимый адрес архива' });
+          return;
+        }
+        fetch(target)
+          .then(async (up) => {
+            if (!up.ok) {
+              json(res, 502, { ok: false, message: `архив не загружен (HTTP ${up.status})` });
+              return;
+            }
+            const buf = Buffer.from(await up.arrayBuffer());
+            res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': String(buf.length) });
+            res.end(buf);
+          })
+          .catch((e) => json(res, 502, { ok: false, message: String(e) }));
+        return;
+      }
+
       if (url.pathname === '/api/config') {
         json(res, 200, { root, contents: 'contents.md', toc: 'toc.yaml', booksDir });
         return;

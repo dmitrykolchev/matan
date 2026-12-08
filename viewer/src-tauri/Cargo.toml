@@ -11,6 +11,10 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
+# the demo-book archive is fetched through the shell: codeload.github.com does not
+# send the CORS header, so a webview fetch is blocked and the download goes through
+# the Tauri HTTP plugin (the dev mode proxies the same URL through server.js)
+tauri-plugin-http = "2"
 # the second launch of the app (a double-clicked .md file) hands its arguments to the
 # running instance, so the file opens in the window that is already on screen
 tauri-plugin-single-instance = "2"

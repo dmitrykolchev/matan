@@ -8,7 +8,8 @@
 // exhaust the 60-requests/hour anonymous API limit on repeated checks).
 
 import { fetchRepoInfo } from './github';
-import { unzipInWorker } from './book-zip';
+import { isTauri } from './api';
+import { unzipSync } from 'fflate';
 import type { BookFile } from './api';
 import { saveBook } from './api';
 
@@ -44,6 +45,25 @@ function toBase64(data: Uint8Array): string {
 
 // download every demo book of the repository folder into the library; progress is
 // reported once per book over all books
+// the archive bytes: the webview cannot fetch codeload.github.com (the host sends no
+// Access-Control-Allow-Origin for the app origin), so the download goes through the
+// shell — the Tauri HTTP plugin, whose capability allows the GitHub hosts only, and
+// in the browser dev mode the proxy endpoint of the local server
+async function fetchArchiveBytes(url: string): Promise<Uint8Array> {
+  if (isTauri()) {
+    const { fetch: tauriFetch } = await import('@tauri-apps/plugin-http');
+    const res = await tauriFetch(url);
+    if (!res.ok) throw new Error(`архив репозитория не загружен (HTTP ${res.status})`);
+    return new Uint8Array(await res.arrayBuffer());
+  }
+  const res = await fetch('/api/zip?url=' + encodeURIComponent(url));
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.message ?? `архив репозитория не загружен (HTTP ${res.status})`);
+  }
+  return new Uint8Array(await res.arrayBuffer());
+}
+
 export async function loadDemoBooks(
   onProgress: (done: number, total: number, rel: string) => void
 ): Promise<DemoBook[]> {
@@ -53,20 +73,21 @@ export async function loadDemoBooks(
   } catch {
     refs = ['main', 'master'];
   }
-  let res: Response | null = null;
+  let bytes: Uint8Array | null = null;
   for (const ref of refs) {
-    const attempt = await fetch(codeloadUrl(DEMO_TARGET.owner, DEMO_TARGET.repo, ref));
-    if (attempt.ok) {
-      res = attempt;
+    try {
+      bytes = await fetchArchiveBytes(codeloadUrl(DEMO_TARGET.owner, DEMO_TARGET.repo, ref));
       break;
+    } catch {
+      bytes = null;
     }
-    res = attempt;
   }
-  if (!res || !res.ok) throw new Error(`архив репозитория не загружен (HTTP ${res?.status ?? 0})`);
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  // entries look like `${repo}-${ref}/examples/<book>/<file>`: the archive root
-  // folder is dropped, the rest is grouped per book
-  const entries = await unzipInWorker(bytes);
+  if (!bytes) throw new Error('архив репозитория не загружен');
+  // the archive is unpacked on the main thread: in the dev mode vite serves the
+  // module worker with its HMR client injected, and the worker never loads, so the
+  // worker path cannot be used here. The repo archive is a few seconds of fflate
+  // work, and the modal shows the progress of the write after it
+  const entries = unzipSync(bytes);
   const books = new Map<string, BookFile[]>();
   for (const [rawPath, data] of Object.entries(entries)) {
     const path = rawPath.replace(/\\/g, '/');
