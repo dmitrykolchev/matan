@@ -7,9 +7,13 @@ on:
 
 jobs:
   release:
-    # the token needs write permission (tauri-action creates the release)
+    # the token needs write permission (tauri-action creates the release),
+    # id-token + attestations are for the GitHub artifact attestations below
     permissions:
       contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     strategy:
       # a failed platform must not cancel the other builds
       fail-fast: false
@@ -61,6 +65,8 @@ jobs:
           SIGNPATH_VERSION: ${{ github.ref_name }}
         with:
           projectPath: viewer
+          # keep the bundle files on disk, the attestation step below signs them
+          deleteArtifacts: false
           tagName: ${{ github.ref_name }}
           releaseName: 'Matan Viewer ${{ github.ref_name }}'
           releaseBody: 'Textbook reader and editor: Windows, macOS and Linux. macOS builds are ad-hoc signed (no Apple certificate, no notarization): open the app with right click → Open on first launch. No installation needed: portable exe (Windows), AppImage (Linux), .app from the tar.gz (macOS).'
@@ -86,3 +92,38 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload ${{ github.ref_name }} ${{ env.PORTABLE_ZIP }} --clobber
+
+      # GitHub artifact attestations (Sigstore public-good instance, signed with
+      # the workflow's OIDC identity): build provenance for every release asset.
+      # A user verifies a downloaded file with, e.g.:
+      #   gh attestation verify Matan.Viewer_1.3.8_amd64.deb --repo dmitrykolchev/matan
+      # continue-on-error keeps the release publishing working even if the
+      # attestation service is unavailable.
+      - name: Attest Linux assets
+        if: runner.os == 'Linux'
+        continue-on-error: true
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            viewer/src-tauri/target/release/bundle/deb/*.deb
+            viewer/src-tauri/target/release/bundle/rpm/*.rpm
+            viewer/src-tauri/target/release/bundle/AppImage/*.AppImage
+
+      - name: Attest macOS assets
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            viewer/src-tauri/target/*/release/bundle/*.app.tar.gz
+            viewer/src-tauri/target/*/release/bundle/dmg/*.dmg
+
+      - name: Attest Windows assets
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            viewer/src-tauri/target/release/bundle/msi/*.msi
+            viewer/src-tauri/target/release/bundle/nsis/*.exe
+            Matan.Viewer_*_windows_x64_portable.zip

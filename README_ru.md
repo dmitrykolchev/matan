@@ -416,6 +416,19 @@ open-source): `viewer/src-tauri/signpath-sign.ps1` — это `bundle.windows.si
 конвейер работает как раньше. Сборки macOS подписаны ad-hoc, сборки Linux
 неподписаны.
 
+Каждый релизный ассет получает ещё GitHub artifact attestation (SLSA build
+provenance, подпись через Sigstore идентификатором OIDC workflow, секретов не
+нужно). Скачанный файл проверяется консолью GitHub:
+
+```
+gh attestation verify Matan.Viewer_1.3.8_amd64.deb --repo dmitrykolchev/matan \
+  --signer-workflow dmitrykolchev/matan/.github/workflows/release.yml
+```
+
+Attestation каждого прогона видны во вкладке «Attestations» раздела Actions.
+Windows SmartScreen и macOS Gatekeeper эти подписи не проверяют — attestation
+это доказуемое происхождение, а не доверие к издателю.
+
 Настройки, выбранный корень книги, папка книг и список открытых книг
 (`bookRoot`, `booksDir`, `knownBooks` в `settings.json`) хранятся в
 конфигурационном каталоге пользователя (не рядом с файлом), книгу приложение

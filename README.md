@@ -442,6 +442,19 @@ passes the SignPath secrets (`SIGNPATH_API_TOKEN`, `SIGNPATH_ORGANIZATION_ID`,
 Windows build stays unsigned and the pipeline works as before. macOS builds are
 ad-hoc signed, Linux builds are unsigned.
 
+Every release asset also gets a GitHub artifact attestation (SLSA build
+provenance, signed through Sigstore with the workflow's OIDC identity, no
+secrets needed). A downloaded file is verified with the GitHub CLI:
+
+```
+gh attestation verify Matan.Viewer_1.3.8_amd64.deb --repo dmitrykolchev/matan \
+  --signer-workflow dmitrykolchev/matan/.github/workflows/release.yml
+```
+
+Attestations of every run are listed in the “Attestations” tab of the Actions
+tab. Note that Windows SmartScreen and macOS Gatekeeper do not check these
+signatures — attestation is verifiable provenance, not publisher trust.
+
 Settings, the chosen book root, the books folder and the list of open books
 (`bookRoot`, `booksDir`, `knownBooks` in `settings.json`) live in the user
 configuration directory (not next to the file), the app finds the book by the
