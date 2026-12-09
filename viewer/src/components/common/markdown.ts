@@ -130,11 +130,37 @@ function readMathFence(
   return { text: mathLines.join('\n'), next: j };
 }
 
-/** Render LaTeX through KaTeX (offline, no throw on invalid input). */
+const MATH_CACHE_MAX = 4000;
+const mathHtmlCache = new Map<string, string>();
+
+function renderMathHtml(latex: string, displayMode: boolean): string {
+  const key = `${displayMode ? 'D' : 'I'}:${latex}`;
+  const cached = mathHtmlCache.get(key);
+  if (cached !== undefined) {
+    if (mathHtmlCache.size > MATH_CACHE_MAX / 2) {
+      mathHtmlCache.delete(key);
+      mathHtmlCache.set(key, cached);
+    }
+    return cached;
+  }
+  const rendered = renderToString(latex, {
+    displayMode,
+    throwOnError: false,
+    output: 'html',
+  });
+  if (mathHtmlCache.size >= MATH_CACHE_MAX) {
+    const oldest = mathHtmlCache.keys().next().value;
+    if (oldest !== undefined) mathHtmlCache.delete(oldest);
+  }
+  mathHtmlCache.set(key, rendered);
+  return rendered;
+}
+
+/** Render LaTeX through KaTeX (offline, cached, no throw on invalid input). */
 export function renderMath(latex: string, displayMode: boolean): TemplateResult {
   try {
     return html`<span class="${displayMode ? 'math-display' : 'math-inline'}">${unsafeHTML(
-      renderToString(latex, { displayMode, throwOnError: false })
+      renderMathHtml(latex, displayMode)
     )}</span>`;
   } catch {
     return html`<code>${latex}</code>`;
@@ -366,11 +392,27 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
   return blocks;
 }
 
+const PARSED_BLOCKS_CACHE_MAX = 12;
+const parsedBlocksCache = new Map<string, MarkdownBlock[]>();
+
 /**
- * Split raw markdown into top-level blocks for the renderer.
+ * Split raw markdown into top-level blocks for the renderer (memoized across callers).
  */
 export function parseMarkdownBlocks(raw: string): MarkdownBlock[] {
-  return parseBlocks((raw || '').split('\n'), 0);
+  const normalized = raw || '';
+  const cached = parsedBlocksCache.get(normalized);
+  if (cached !== undefined) {
+    parsedBlocksCache.delete(normalized);
+    parsedBlocksCache.set(normalized, cached);
+    return cached;
+  }
+  const blocks = parseBlocks(normalized.split('\n'), 0);
+  if (parsedBlocksCache.size >= PARSED_BLOCKS_CACHE_MAX) {
+    const oldest = parsedBlocksCache.keys().next().value;
+    if (oldest !== undefined) parsedBlocksCache.delete(oldest);
+  }
+  parsedBlocksCache.set(normalized, blocks);
+  return blocks;
 }
 
 function isSafeExternalHref(url: string): boolean {
@@ -421,9 +463,32 @@ export interface InlineRenderOptions {
   inLink?: boolean;
 }
 
+const INLINE_SPLIT_RE =
+  /(!\[[^\]\n]*\]\([^)\s\n]+\)|`[^`]+`|\[[^\]\n]+\]\([^)\s\n]+\)|\*\*[^*]+\*\*|~~[^~]+~~|\*[^*\n]+\*|\$\$[^$\n]*\$\$|\$(?!\$)[^$\n]*\$(?!\$)|\\\((?:\\.|[^\n\\])*?\\\))/g;
+const INLINE_IMAGE_RE = /^!\[([^\]\n]*)\]\(([^)\s\n]+)\)$/;
+const INLINE_LINK_RE = /^\[([^\]\n]+)\]\(([^)\s\n]+)\)$/;
+const HAS_DIGIT_RE = /\d/;
+
+const INLINE_CACHE_MAX = 3000;
+const inlineCache = new Map<string, (string | TemplateResult)[]>();
+const knownRefsIdMap = new WeakMap<Set<string>, number>();
+let nextKnownRefsId = 1;
+
+function getKnownRefsCacheId(knownRefs?: Set<string> | null): number {
+  if (!knownRefs || knownRefs.size === 0) return 0;
+  let id = knownRefsIdMap.get(knownRefs);
+  if (id === undefined) {
+    id = nextKnownRefsId++;
+    knownRefsIdMap.set(knownRefs, id);
+  }
+  return id;
+}
+
 function renderPlainWithRefs(text: string, opts?: InlineRenderOptions): string | (string | TemplateResult)[] {
   const known = opts?.knownRefs;
   if (!known || known.size === 0 || opts?.inLink) return text;
+  // Every inline cross-reference requires a number (e.g. "1.2"); skip plain fragments without digits.
+  if (text.length < 6 || !HAS_DIGIT_RE.test(text)) return text;
   const hits = findInlineRefs(text).filter((h) => h.key !== opts?.skipRefKey && known.has(h.key));
   if (hits.length === 0) return text;
 
@@ -445,14 +510,30 @@ export function renderInlineMarkdown(
   depth = 0,
   opts?: InlineRenderOptions
 ): (string | TemplateResult)[] {
-  const tokens = text.split(
-    /(!\[[^\]\n]*\]\([^)\s\n]+\)|`[^`]+`|\[[^\]\n]+\]\([^)\s\n]+\)|\*\*[^*]+\*\*|~~[^~]+~~|\*[^*\n]+\*|\$\$[^$\n]*\$\$|\$(?!\$)[^$\n]*\$(?!\$)|\\\((?:\\.|[^\n\\])*?\\\))/g
-  );
-  return tokens.flatMap((part): (string | TemplateResult)[] => {
+  if (!text) return [''];
+
+  const canCache = depth === 0 && !opts?.inLink;
+  let cacheKey = '';
+  if (canCache) {
+    const refsId = getKnownRefsCacheId(opts?.knownRefs);
+    cacheKey = `${refsId}\0${opts?.skipRefKey ?? ''}\0${text}`;
+    const cached = inlineCache.get(cacheKey);
+    if (cached !== undefined) {
+      if (inlineCache.size > INLINE_CACHE_MAX / 2) {
+        inlineCache.delete(cacheKey);
+        inlineCache.set(cacheKey, cached);
+      }
+      return cached;
+    }
+  }
+
+  const tokens = text.split(INLINE_SPLIT_RE);
+  const result = tokens.flatMap((part): (string | TemplateResult)[] => {
+    if (!part) return [];
     // inner content of formatting spans is parsed again (math, code, links inside bold)
     const nested = (inner: string, nextOpts?: InlineRenderOptions) =>
       depth < MAX_INLINE_DEPTH ? renderInlineMarkdown(inner, depth + 1, nextOpts ?? opts) : [inner];
-    const imageMatch = /^!\[([^\]\n]*)\]\(([^)\s\n]+)\)$/.exec(part);
+    const imageMatch = INLINE_IMAGE_RE.exec(part);
     if (imageMatch) {
       const [, alt, src] = imageMatch;
       if (isSafeImageSrc(src)) {
@@ -464,7 +545,7 @@ export function renderInlineMarkdown(
     if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
       return [html`<code>${part.slice(1, -1)}</code>`];
     }
-    const linkMatch = /^\[([^\]\n]+)\]\(([^)\s\n]+)\)$/.exec(part);
+    const linkMatch = INLINE_LINK_RE.exec(part);
     if (linkMatch) {
       const [, label, rawHref] = linkMatch;
       const href = rawHref.trim();
@@ -514,4 +595,13 @@ export function renderInlineMarkdown(
     const withRefs = renderPlainWithRefs(part, opts);
     return Array.isArray(withRefs) ? withRefs : [withRefs];
   });
+
+  if (canCache) {
+    if (inlineCache.size >= INLINE_CACHE_MAX) {
+      const oldest = inlineCache.keys().next().value;
+      if (oldest !== undefined) inlineCache.delete(oldest);
+    }
+    inlineCache.set(cacheKey, result);
+  }
+  return result;
 }

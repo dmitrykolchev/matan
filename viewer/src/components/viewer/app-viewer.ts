@@ -75,6 +75,7 @@ import {
   type BookFileContent,
   type BookRefEntry,
   type BookSearchMatch,
+  type DocumentStats,
 } from '../../domain/book-tools';
 import { loadDemoBooks } from '../../domain/demo-books';
 import { compareVersions, DAY_MS, fetchLatestRelease } from '../../domain/update';
@@ -380,6 +381,10 @@ export class AppViewer extends LitElement {
   private unsubscribe?: () => void;
   // the preview pane is the outline scroll-spy scroller
   private previewPane: HTMLElement | null = null;
+  private cachedOutlineSource = '';
+  private cachedOutline: OutlineItem[] = [];
+  private cachedStatsSource = '';
+  private cachedStats: DocumentStats | null = null;
 
   static styles = [baseStyles, styles];
 
@@ -765,11 +770,19 @@ export class AppViewer extends LitElement {
         return;
       }
       if (anchor) {
-        this.scrollToAnchor(anchor);
+        void this.scrollToAnchor(anchor);
         return;
       }
       const saved = this.readSavedScrollPos();
       if (saved > 0) {
+        if (md?.hasPendingRender()) {
+          void md.ensureAllRendered().then(() => {
+            this.applySavedScroll(saved, 4);
+            this.updateReadingProgress();
+            this.settleSpy();
+          });
+          return;
+        }
         this.applySavedScroll(saved, 4);
       } else {
         this.previewPane?.scrollTo({ top: 0 });
@@ -779,36 +792,51 @@ export class AppViewer extends LitElement {
     });
   }
 
-  private scrollToAnchor(rawAnchor: string) {
+  private async scrollToAnchor(rawAnchor: string) {
     let decoded = rawAnchor;
     try {
       decoded = decodeURIComponent(rawAnchor);
     } catch {
       decoded = rawAnchor;
     }
-    const heads = this.articleHeadings();
-    if (!heads) return;
-    const list = Array.from(heads);
     // section rows pass the heading number («2.3», «1.2.3», «Б.1», «B.2»): the
     // toc.yaml anchors are the slugs of the contents.md headings, which differ
     // from the chapter headings, so the number is the reliable key
     const number = /^(?:\d+(?:\.\d+)+|[А-Яа-яA-Za-z]\.\d+(?:\.\d+)*)$/.test(decoded) ? decoded : null;
-    let idx = -1;
-    if (number) {
-      idx = list.findIndex((h) => (h.textContent || '').trim().startsWith(`${number}.`));
-    }
     const targetSlug = headingSlug(decoded) || decoded.toLowerCase().trim();
+    const findIdx = (list: HTMLHeadingElement[]): number => {
+      let found = -1;
+      if (number) {
+        found = list.findIndex((h) => (h.textContent || '').trim().startsWith(`${number}.`));
+      }
+      if (found < 0) {
+        found = list.findIndex((h) => (h.getAttribute('data-slug') || '') === targetSlug);
+      }
+      if (found < 0) {
+        found = list.findIndex((h) => headingSlug(h.textContent || '') === targetSlug);
+      }
+      if (found < 0) {
+        found = list.findIndex((h) => {
+          const s = h.getAttribute('data-slug') || '';
+          return s.startsWith(targetSlug) || targetSlug.startsWith(s);
+        });
+      }
+      return found;
+    };
+
+    let heads = this.articleHeadings();
+    if (!heads) return;
+    let list = Array.from(heads);
+    let idx = findIdx(list);
     if (idx < 0) {
-      idx = list.findIndex((h) => (h.getAttribute('data-slug') || '') === targetSlug);
-    }
-    if (idx < 0) {
-      idx = list.findIndex((h) => headingSlug(h.textContent || '') === targetSlug);
-    }
-    if (idx < 0) {
-      idx = list.findIndex((h) => {
-        const s = h.getAttribute('data-slug') || '';
-        return s.startsWith(targetSlug) || targetSlug.startsWith(s);
-      });
+      const md = this.markdownEl();
+      if (md?.hasPendingRender()) {
+        await md.ensureAllRendered();
+        heads = this.articleHeadings();
+        if (!heads) return;
+        list = Array.from(heads);
+        idx = findIdx(list);
+      }
     }
     if (idx >= 0) {
       this.activeHeadingIndex = idx;
@@ -1630,6 +1658,9 @@ export class AppViewer extends LitElement {
   // topic outline entries: heading blocks in document order, label stripped of
   // inline markdown markup, carrying 1-based source line for editor navigation
   private outlineItems(source: string): OutlineItem[] {
+    if (source === this.cachedOutlineSource) {
+      return this.cachedOutline;
+    }
     const items: OutlineItem[] = [];
     const walk = (blocks: MarkdownBlock[]) => {
       for (const block of blocks) {
@@ -1645,6 +1676,8 @@ export class AppViewer extends LitElement {
       }
     };
     walk(parseMarkdownBlocks(source));
+    this.cachedOutlineSource = source;
+    this.cachedOutline = items;
     return items;
   }
 
@@ -1707,10 +1740,17 @@ export class AppViewer extends LitElement {
     this.observeHeadings();
   }
 
-  private scrollToHeading(index: number) {
+  private async scrollToHeading(index: number) {
     this.activeHeadingIndex = index;
     if (this.mode !== 'edit') {
-      const target = this.articleHeadings()?.[index];
+      let target = this.articleHeadings()?.[index];
+      if (!target) {
+        const md = this.markdownEl();
+        if (md?.hasPendingRender()) {
+          await md.ensureAllRendered();
+          target = this.articleHeadings()?.[index];
+        }
+      }
       if (target) this.alignToTop(target);
     }
     if (this.mode !== 'view') {
@@ -3739,6 +3779,10 @@ export class AppViewer extends LitElement {
             @annotation-edit="${(e: CustomEvent<{ annotation: TextAnnotation }>) =>
               void this.openAnnotationEditor(e.detail.annotation)}"
             @annotation-delete="${(e: CustomEvent<{ id: string }>) => this.deleteAnnotation(e.detail.id)}"
+            @render-complete="${() => {
+              this.observeHeadings();
+              this.updateReadingProgress();
+            }}"
           ></app-markdown>
           ${this.renderChapterNav(t)}
         </div>
@@ -4080,10 +4124,20 @@ export class AppViewer extends LitElement {
     `;
   }
 
+  private getDocumentStats(source: string): DocumentStats {
+    if (this.cachedStats && this.cachedStatsSource === source) {
+      return this.cachedStats;
+    }
+    const stats = analyzeMarkdownDocument(source);
+    this.cachedStatsSource = source;
+    this.cachedStats = stats;
+    return stats;
+  }
+
   private renderEditor() {
     const t = getTranslation(this.currentLang);
     const dark = store.isDarkFamily();
-    const stats = analyzeMarkdownDocument(this.editorValue);
+    const stats = this.getDocumentStats(this.editorValue);
     const activeDiagIdx = stats.issues.length > 0 ? this.diagIndex % stats.issues.length : 0;
     const issue = stats.issues[activeDiagIdx];
     const issueMsg =

@@ -375,12 +375,24 @@ slot {
    content-visibility, so bullets and numbers would vanish. */
 .prose p,
 .prose-quote,
+.prose-callout,
+.prose-block:not(.is-heading-block):not(.is-list-block),
 .math-block,
 .table-wrap,
 .code-block-wrap,
 .checklist-row {
   content-visibility: auto;
   contain-intrinsic-size: auto 120px;
+}
+
+.prose-block.has-open-ann {
+  content-visibility: visible;
+}
+
+.prose-deferred-tail {
+  width: 100%;
+  pointer-events: none;
+  contain: strict;
 }
 
 /* KaTeX markup is presentation, not an interaction target: making the formula a
@@ -404,6 +416,8 @@ slot {
   }
   .prose p,
   .prose-quote,
+  .prose-callout,
+  .prose-block:not(.is-heading-block):not(.is-list-block),
   .math-block,
   .table-wrap,
   .code-block-wrap,

@@ -102,16 +102,49 @@ const STATEMENT_KIND_TO_PREFIX: Record<string, string> = {
 // statement numbers accept any depth («1.2», «1.2.3») and letter-prefixed
 // appendix numbers («Б.1», «B.2»)
 const STMT_NUM = String.raw`(\d+(?:\.\d+)+|[A-Za-zА-Яа-я]\.\d+(?:\.\d+)*)`;
+const PROOF_START_RE = /^\*(?:Доказательство|Proof)\.?\*/i;
+const SOLUTION_START_RE = /^\*(?:Решение|Solution)\.?\*/i;
+const EXR_START_RE = new RegExp(String.raw`^\*\*(?:Упр\.|Ex\.|Exercise)\s+${STMT_NUM}`);
+const DEF_START_RE = new RegExp(String.raw`^\*\*(?:Определение|Definition)(?:\s+${STMT_NUM})?`);
+const THM_START_RE = new RegExp(
+  String.raw`^\*\*(Теорема|Theorem|Лемма|Lemma|Следствие|Corollary|Утверждение|Proposition|Аксиома|Axiom)(?:\s+${STMT_NUM})?`
+);
+const EX_START_RE = new RegExp(String.raw`^\*\*(Пример|Example|Задача|Problem)(?:\s+${STMT_NUM})?`);
+const REM_START_RE = /^\*\*(?:Замечание|Remark)\s+(\d+(?:\.\d+)+|[A-Za-zА-Яа-я]\.\d+(?:\.\d+)*)/;
+const LITERATURE_START_RE = /^\*\*Литература\b/;
+
+type RenderUnit =
+  | { kind: 'block'; block: MarkdownBlock; key: string; startLine: number; endLine: number }
+  | {
+      kind: 'callout';
+      blocks: MarkdownBlock[];
+      start: number;
+      end: number;
+      calloutKind: string;
+      startLine: number;
+      endLine: number;
+    }
+  | {
+      kind: 'spoiler';
+      group: MarkdownBlock[];
+      spoilerKey: string;
+      spoilerKind: 'proof' | 'solution';
+      startLine: number;
+      endLine: number;
+    };
+
+const CHUNK_SIZE = 18;
+const INITIAL_CHUNKS = 2;
 
 function classifyParagraph(text: string): ParagraphMeta {
   const trimmed = (text || '').trim();
-  if (/^\*(?:Доказательство|Proof)\.?\*/i.test(trimmed)) {
+  if (PROOF_START_RE.test(trimmed)) {
     return { calloutClass: null, ownRefKey: null, exerciseNum: null, spoilerKind: 'proof' };
   }
-  if (/^\*(?:Решение|Solution)\.?\*/i.test(trimmed)) {
+  if (SOLUTION_START_RE.test(trimmed)) {
     return { calloutClass: null, ownRefKey: null, exerciseNum: null, spoilerKind: 'solution' };
   }
-  const exr = new RegExp(String.raw`^\*\*(?:Упр\.|Ex\.|Exercise)\s+${STMT_NUM}`).exec(trimmed);
+  const exr = EXR_START_RE.exec(trimmed);
   if (exr) {
     return {
       calloutClass: 'is-exercise',
@@ -120,7 +153,7 @@ function classifyParagraph(text: string): ParagraphMeta {
       spoilerKind: null,
     };
   }
-  const def = new RegExp(String.raw`^\*\*(?:Определение|Definition)(?:\s+${STMT_NUM})?`).exec(trimmed);
+  const def = DEF_START_RE.exec(trimmed);
   if (def) {
     return {
       calloutClass: 'is-definition',
@@ -129,9 +162,7 @@ function classifyParagraph(text: string): ParagraphMeta {
       spoilerKind: null,
     };
   }
-  const thm = new RegExp(
-    String.raw`^\*\*(Теорема|Theorem|Лемма|Lemma|Следствие|Corollary|Утверждение|Proposition|Аксиома|Axiom)(?:\s+${STMT_NUM})?`
-  ).exec(trimmed);
+  const thm = THM_START_RE.exec(trimmed);
   if (thm) {
     const prefix = STATEMENT_KIND_TO_PREFIX[thm[1]];
     return {
@@ -141,9 +172,7 @@ function classifyParagraph(text: string): ParagraphMeta {
       spoilerKind: null,
     };
   }
-  const ex = new RegExp(
-    String.raw`^\*\*(Пример|Example|Задача|Problem)(?:\s+${STMT_NUM})?`
-  ).exec(trimmed);
+  const ex = EX_START_RE.exec(trimmed);
   if (ex) {
     const prefix = STATEMENT_KIND_TO_PREFIX[ex[1]];
     return {
@@ -194,7 +223,7 @@ function isSpoilerStopBlock(block: MarkdownBlock): boolean {
   if (block.type === 'p') {
     const meta = classifyParagraph(block.text || '');
     if (meta.calloutClass || meta.spoilerKind) return true;
-    if (/^\*\*Литература\b/.test((block.text || '').trim())) return true;
+    if (LITERATURE_START_RE.test((block.text || '').trim())) return true;
   }
   return false;
 }
@@ -361,6 +390,7 @@ export class AppMarkdown extends LitElement {
   @state() private revealedSpoilers: string[] = [];
   @state() private expandedAnnIds: string[] = [];
   @state() private selectionBar: SelectionBarState | null = null;
+  @state() private renderedChunks = 0;
 
   private unsubscribe?: () => void;
   private spoilerRanges: SpoilerRange[] = [];
@@ -368,6 +398,17 @@ export class AppMarkdown extends LitElement {
   private resolvedBlockAnns: Map<number, TextAnnotation[]> = new Map();
   private resolvedAnnLineById: Map<string, number> = new Map();
   private selectionCheckTimer: number | null = null;
+  private parsedBlocks: MarkdownBlock[] = [];
+  private renderUnits: RenderUnit[] = [];
+  private totalChunks = 0;
+  private chunkCache = new Map<number, { sig: string; tpl: TemplateResult }>();
+  private chunkFrameTimer: number | null = null;
+  private pendingRenderComplete = false;
+  private lastRenderStartMs = 0;
+  private lastSourceText = '';
+  private hasPhraseAnnotations = false;
+  private hasAppliedPhraseDom = false;
+  private phraseDomDirty = false;
 
   static styles = [styles, katexStyles];
 
@@ -379,6 +420,7 @@ export class AppMarkdown extends LitElement {
     });
     document.addEventListener('pointerdown', this.handleDocPointerDown);
     document.addEventListener('selectionchange', this.handleDocSelectionChange);
+    window.addEventListener('beforeprint', this.handleBeforePrint);
   }
 
   disconnectedCallback() {
@@ -386,6 +428,8 @@ export class AppMarkdown extends LitElement {
     if (this.unsubscribe) this.unsubscribe();
     document.removeEventListener('pointerdown', this.handleDocPointerDown);
     document.removeEventListener('selectionchange', this.handleDocSelectionChange);
+    window.removeEventListener('beforeprint', this.handleBeforePrint);
+    this.cancelChunkTimer();
     if (this.jumpTimer !== null) {
       window.clearTimeout(this.jumpTimer);
       this.jumpTimer = null;
@@ -396,7 +440,37 @@ export class AppMarkdown extends LitElement {
     }
   }
 
+  private handleBeforePrint = () => {
+    if (this.hasPendingRender()) {
+      this.cancelChunkTimer();
+      this.renderedChunks = this.totalChunks;
+    }
+  };
+
+  private cancelChunkTimer() {
+    if (this.chunkFrameTimer !== null) {
+      window.cancelAnimationFrame(this.chunkFrameTimer);
+      this.chunkFrameTimer = null;
+    }
+  }
+
+  private scheduleNextChunk(prevFrameMs: number) {
+    this.cancelChunkTimer();
+    this.pendingRenderComplete = true;
+    this.chunkFrameTimer = window.requestAnimationFrame(() => {
+      this.chunkFrameTimer = null;
+      if (this.renderedChunks >= this.totalChunks) return;
+      const step = prevFrameMs < 8 ? 3 : prevFrameMs < 15 ? 2 : 1;
+      this.renderedChunks = Math.min(this.totalChunks, this.renderedChunks + step);
+    });
+  }
+
   protected willUpdate(changed: Map<PropertyKey, unknown>) {
+    this.lastRenderStartMs = performance.now();
+    const source = this.content || this.slottedText;
+    const sourceChanged = source !== this.lastSourceText;
+    const structureInvalidated = sourceChanged || changed.has('studyMode');
+
     if (changed.has('content') || changed.has('studyMode')) {
       this.revealedSpoilers = [];
       this.selectionBar = null;
@@ -408,6 +482,64 @@ export class AppMarkdown extends LitElement {
         this.expandedAnnIds = pruned;
       }
     }
+
+    if (structureInvalidated) {
+      const prevRendered = this.renderedChunks;
+      const prevSource = this.lastSourceText;
+      this.lastSourceText = source;
+      this.parsedBlocks = parseMarkdownBlocks(source);
+      this.buildRenderUnits(this.parsedBlocks);
+      this.chunkCache.clear();
+
+      if (this.totalChunks <= INITIAL_CHUNKS) {
+        this.cancelChunkTimer();
+        this.pendingRenderComplete = false;
+        this.renderedChunks = this.totalChunks;
+      } else {
+        const isIncrementalEdit =
+          prevSource.length > 500 &&
+          source.length > 500 &&
+          Math.abs(source.length - prevSource.length) < 800 &&
+          prevSource.slice(0, 80) === source.slice(0, 80);
+        if (isIncrementalEdit || (!sourceChanged && changed.has('studyMode'))) {
+          this.renderedChunks = Math.min(this.totalChunks, Math.max(INITIAL_CHUNKS, prevRendered));
+        } else {
+          this.cancelChunkTimer();
+          this.pendingRenderComplete = true;
+          this.renderedChunks = INITIAL_CHUNKS;
+        }
+      }
+    }
+
+    if (structureInvalidated || changed.has('annotations')) {
+      this.buildResolvedAnnotationIndex(this.parsedBlocks);
+      if (!structureInvalidated) {
+        this.chunkCache.clear();
+      }
+    }
+
+    if (
+      !structureInvalidated &&
+      (changed.has('knownRefs') ||
+        changed.has('editable') ||
+        changed.has('annotatable') ||
+        changed.has('currentLang'))
+    ) {
+      this.chunkCache.clear();
+    }
+
+    const domKeysChanged =
+      structureInvalidated ||
+      changed.has('annotations') ||
+      changed.has('expandedAnnIds') ||
+      changed.has('revealedSpoilers') ||
+      changed.has('annotatable') ||
+      changed.has('editable') ||
+      changed.has('knownRefs') ||
+      changed.has('currentLang') ||
+      changed.has('renderedChunks');
+
+    this.phraseDomDirty = domKeysChanged && (this.hasPhraseAnnotations || this.hasAppliedPhraseDom);
   }
 
   /**
@@ -415,12 +547,60 @@ export class AppMarkdown extends LitElement {
    * so Lit's child-part comment markers always see the clean template structure.
    */
   protected update(changed: Map<PropertyKey, unknown>) {
-    this.cleanupPhraseDom();
+    if (this.phraseDomDirty && this.hasAppliedPhraseDom) {
+      this.cleanupPhraseDom();
+      this.hasAppliedPhraseDom = false;
+    }
     super.update(changed);
   }
 
   protected updated() {
-    this.applyPhraseDom();
+    if (this.phraseDomDirty) {
+      if (this.hasPhraseAnnotations) {
+        this.applyPhraseDom();
+        this.hasAppliedPhraseDom = true;
+      }
+      this.phraseDomDirty = false;
+    }
+    const frameMs = performance.now() - this.lastRenderStartMs;
+    if (this.renderedChunks < this.totalChunks) {
+      this.scheduleNextChunk(frameMs);
+    } else if (this.pendingRenderComplete) {
+      this.pendingRenderComplete = false;
+      this.dispatchEvent(new CustomEvent('render-complete', { bubbles: true, composed: true }));
+    }
+  }
+
+  /** Whether progressive chunk rendering still has off-screen units queued. */
+  public hasPendingRender(): boolean {
+    return this.renderedChunks < this.totalChunks;
+  }
+
+  /** Flush all remaining progressive chunks immediately and await DOM update. */
+  public async ensureAllRendered(): Promise<void> {
+    if (this.renderedChunks < this.totalChunks) {
+      this.cancelChunkTimer();
+      this.renderedChunks = this.totalChunks;
+    }
+    await this.updateComplete;
+  }
+
+  /** Render at least up to the block covering `lineNumber` before scrolling/highlighting. */
+  public async ensureRenderedForLine(lineNumber: number): Promise<void> {
+    if (this.renderedChunks >= this.totalChunks) return;
+    let targetUnitIdx = this.renderUnits.length - 1;
+    for (let i = 0; i < this.renderUnits.length; i++) {
+      if (this.renderUnits[i].endLine >= lineNumber) {
+        targetUnitIdx = i;
+        break;
+      }
+    }
+    const neededChunks = Math.min(this.totalChunks, Math.floor(targetUnitIdx / CHUNK_SIZE) + 2);
+    if (neededChunks > this.renderedChunks) {
+      this.cancelChunkTimer();
+      this.renderedChunks = neededChunks;
+      await this.updateComplete;
+    }
   }
 
   /** Expand a specific annotation card in place without moving scroll. */
@@ -448,6 +628,8 @@ export class AppMarkdown extends LitElement {
     const ann = this.annotations.find((a) => a.id === id);
     const targetLine = this.resolvedAnnLineById.get(id) ?? ann?.blockLine;
     if (!targetLine || targetLine <= 0) return false;
+
+    await this.ensureRenderedForLine(targetLine);
 
     if (this.studyMode && this.spoilerRanges.length > 0) {
       const toReveal = this.spoilerRanges
@@ -485,6 +667,7 @@ export class AppMarkdown extends LitElement {
 
   /** Scroll the nearest rendered block at or before `lineNumber` into view and briefly highlight it. */
   public async scrollToLine(lineNumber: number): Promise<boolean> {
+    await this.ensureRenderedForLine(lineNumber);
     if (this.studyMode && this.spoilerRanges.length > 0) {
       const toReveal = this.spoilerRanges
         .filter((r) => lineNumber >= r.startLine && lineNumber <= r.endLine && !this.revealedSpoilers.includes(r.key))
@@ -1086,7 +1269,7 @@ export class AppMarkdown extends LitElement {
         return html`<hr class="prose-hr" data-line="${lineAttr}" />`;
       case 'quote': {
         const quoteMod = classifyQuote(block);
-        const remMatch = /^\*\*(?:Замечание|Remark)\s+(\d+(?:\.\d+)+|[A-Za-zА-Яа-я]\.\d+(?:\.\d+)*)/.exec((block.blocks?.[0]?.text ?? block.text ?? '').trim());
+        const remMatch = REM_START_RE.exec((block.blocks?.[0]?.text ?? block.text ?? '').trim());
         const skipRefKey = remMatch ? `rem:${remMatch[1]}` : null;
         const inner = block.blocks?.length
           ? block.blocks.map((child, cIdx) => this.renderBlockWithSkip(child, `${key}-${cIdx}`, skipRefKey))
@@ -1222,6 +1405,8 @@ export class AppMarkdown extends LitElement {
 
     const isMath = block.type === 'math';
     const isCode = block.type === 'code';
+    const isHeading = block.type.length === 2 && block.type.startsWith('h');
+    const isList = block.type === 'ul' || block.type === 'ol' || block.type === 'checklist';
     const inner = this.renderInnerBlock(block, key, isMath);
     const t = getTranslation(this.currentLang).markdown;
     const expanded = blockAnns.filter((a) => this.expandedAnnIds.includes(a.id));
@@ -1235,7 +1420,7 @@ export class AppMarkdown extends LitElement {
 
     return html`
       <div
-        class="prose-block ${this.annotatable ? 'is-annotatable' : ''} ${isMath ? 'is-math-block' : ''} ${isCode ? 'is-code-block' : ''} ${blockAnns.length > 0 ? 'has-anns' : ''} ${hasParagraphAnn ? 'has-paragraph-ann' : ''} ${anyOpen ? 'has-open-ann' : ''}"
+        class="prose-block ${this.annotatable ? 'is-annotatable' : ''} ${isMath ? 'is-math-block' : ''} ${isCode ? 'is-code-block' : ''} ${isHeading ? 'is-heading-block' : ''} ${isList ? 'is-list-block' : ''} ${blockAnns.length > 0 ? 'has-anns' : ''} ${hasParagraphAnn ? 'has-paragraph-ann' : ''} ${anyOpen ? 'has-open-ann' : ''}"
         data-ann-block="${line}"
       >
         <div class="prose-block-body">${inner}</div>
@@ -1405,96 +1590,174 @@ export class AppMarkdown extends LitElement {
     `;
   }
 
-  private renderBlocksWithStudyMode(blocks: MarkdownBlock[]): TemplateResult[] {
-    const t = getTranslation(this.currentLang);
+  private buildRenderUnits(blocks: MarkdownBlock[]) {
     this.spoilerRanges = [];
+    const units: RenderUnit[] = [];
     const calloutGroups = this.calloutGroups(blocks);
-    if (!this.studyMode) {
-      const out: TemplateResult[] = [];
-      let i = 0;
-      while (i < blocks.length) {
-        const group = calloutGroups.get(i);
-        if (group) {
-          out.push(this.renderCalloutGroup(blocks, i, group.end, group.kind));
-          i = group.end + 1;
-          continue;
-        }
-        out.push(this.renderBlock(blocks[i], `md-${i}`));
-        i += 1;
-      }
-      return out;
-    }
 
-    const out: TemplateResult[] = [];
     let i = 0;
     while (i < blocks.length) {
       const block = blocks[i];
-      const meta = block.type === 'p' ? classifyParagraph(block.text || '') : null;
-
-      // a statement callout renders as one box (the run never starts inside a
-      // spoiler: it breaks at the proof/solution paragraph)
       const callout = calloutGroups.get(i);
       if (callout) {
-        out.push(this.renderCalloutGroup(blocks, i, callout.end, callout.kind));
+        const startLine = blocks[i].startLine ?? 0;
+        const endLine = blocks[callout.end].startLine ?? startLine;
+        units.push({
+          kind: 'callout',
+          blocks,
+          start: i,
+          end: callout.end,
+          calloutKind: callout.kind,
+          startLine,
+          endLine,
+        });
         i = callout.end + 1;
         continue;
       }
 
-      if (meta?.spoilerKind) {
-        const spoilerKey = `sp-${block.startLine ?? i}-${meta.spoilerKind}`;
-        const group: MarkdownBlock[] = [block];
-        let j = i + 1;
-        if (!blockEndsWithQED(block)) {
-          while (j < blocks.length) {
-            const candidate = blocks[j];
-            if (isSpoilerStopBlock(candidate)) break;
-            group.push(candidate);
-            j += 1;
-            if (blockEndsWithQED(candidate)) break;
+      if (this.studyMode && block.type === 'p') {
+        const meta = classifyParagraph(block.text || '');
+        if (meta.spoilerKind) {
+          const spoilerKey = `sp-${block.startLine ?? i}-${meta.spoilerKind}`;
+          const group: MarkdownBlock[] = [block];
+          let j = i + 1;
+          if (!blockEndsWithQED(block)) {
+            while (j < blocks.length) {
+              const candidate = blocks[j];
+              if (isSpoilerStopBlock(candidate)) break;
+              group.push(candidate);
+              j += 1;
+              if (blockEndsWithQED(candidate)) break;
+            }
           }
+          const startLine = block.startLine ?? 0;
+          const endLine = group[group.length - 1].startLine ?? startLine;
+          this.spoilerRanges.push({ key: spoilerKey, startLine, endLine });
+          units.push({
+            kind: 'spoiler',
+            group,
+            spoilerKey,
+            spoilerKind: meta.spoilerKind,
+            startLine,
+            endLine,
+          });
+          i = j;
+          continue;
         }
-        const startLine = block.startLine ?? 0;
-        const endLine = group[group.length - 1].startLine ?? startLine;
-        this.spoilerRanges.push({ key: spoilerKey, startLine, endLine });
-
-        const isRevealed = this.revealedSpoilers.includes(spoilerKey);
-        const label =
-          meta.spoilerKind === 'proof'
-            ? isRevealed
-              ? t.markdown.hideProof
-              : t.markdown.showProof
-            : isRevealed
-              ? t.markdown.hideSolution
-              : t.markdown.showSolution;
-
-        out.push(html`
-          <div class="study-spoiler ${isRevealed ? 'is-open' : ''}" data-line="${startLine}">
-            <button
-              type="button"
-              class="study-spoiler-btn"
-              @click="${() => this.toggleSpoiler(spoilerKey)}"
-            >
-              ${isRevealed ? iconEyeOff(14) : iconEye(14)}
-              <span>${label}</span>
-            </button>
-            <div class="study-spoiler-body" ?hidden="${!isRevealed}">
-              ${group.map((gb, gIdx) => this.renderBlock(gb, `${spoilerKey}-${gIdx}`))}
-            </div>
-          </div>
-        `);
-        i = j;
-        continue;
       }
 
-      out.push(this.renderBlock(block, `md-${i}`));
+      const line = block.startLine ?? 0;
+      units.push({
+        kind: 'block',
+        block,
+        key: `md-${i}`,
+        startLine: line,
+        endLine: line,
+      });
       i += 1;
     }
-    return out;
+
+    this.renderUnits = units;
+    this.totalChunks = Math.ceil(units.length / CHUNK_SIZE);
+  }
+
+  private renderUnit(unit: RenderUnit, t: ReturnType<typeof getTranslation>): TemplateResult {
+    if (unit.kind === 'callout') {
+      return this.renderCalloutGroup(unit.blocks, unit.start, unit.end, unit.calloutKind);
+    }
+    if (unit.kind === 'spoiler') {
+      const isRevealed = this.revealedSpoilers.includes(unit.spoilerKey);
+      const label =
+        unit.spoilerKind === 'proof'
+          ? isRevealed
+            ? t.markdown.hideProof
+            : t.markdown.showProof
+          : isRevealed
+            ? t.markdown.hideSolution
+            : t.markdown.showSolution;
+      return html`
+        <div class="study-spoiler ${isRevealed ? 'is-open' : ''}" data-line="${unit.startLine}">
+          <button
+            type="button"
+            class="study-spoiler-btn"
+            @click="${() => this.toggleSpoiler(unit.spoilerKey)}"
+          >
+            ${isRevealed ? iconEyeOff(14) : iconEye(14)}
+            <span>${label}</span>
+          </button>
+          <div class="study-spoiler-body" ?hidden="${!isRevealed}">
+            ${unit.group.map((gb, gIdx) => this.renderBlock(gb, `${unit.spoilerKey}-${gIdx}`))}
+          </div>
+        </div>
+      `;
+    }
+    return this.renderBlock(unit.block, unit.key);
+  }
+
+  private unitHasKey(unit: RenderUnit, copiedKey: string | null): boolean {
+    if (!copiedKey) return false;
+    if (unit.kind === 'block') {
+      return copiedKey === unit.key || copiedKey === `math-${unit.key}`;
+    }
+    if (unit.kind === 'callout') {
+      for (let k = unit.start; k <= unit.end; k++) {
+        const key = `co-${k}`;
+        if (copiedKey === key || copiedKey === `math-${key}`) return true;
+      }
+      return false;
+    }
+    return copiedKey.startsWith(unit.spoilerKey) || copiedKey.startsWith(`math-${unit.spoilerKey}`);
+  }
+
+  private chunkSignature(startIdx: number, endIdx: number): string {
+    let minLine = Number.MAX_SAFE_INTEGER;
+    let maxLine = -1;
+    let copied = '';
+    const spoilers: string[] = [];
+
+    for (let idx = startIdx; idx < endIdx; idx++) {
+      const u = this.renderUnits[idx];
+      if (u.startLine > 0 && u.startLine < minLine) minLine = u.startLine;
+      if (u.endLine > maxLine) maxLine = u.endLine;
+      if (this.copiedBlockKey && !copied && this.unitHasKey(u, this.copiedBlockKey)) {
+        copied = this.copiedBlockKey;
+      }
+      if (u.kind === 'spoiler' && this.revealedSpoilers.includes(u.spoilerKey)) {
+        spoilers.push(u.spoilerKey);
+      }
+    }
+
+    const expanded: string[] = [];
+    if (this.expandedAnnIds.length > 0 && maxLine >= minLine) {
+      for (const id of this.expandedAnnIds) {
+        const line = this.resolvedAnnLineById.get(id);
+        if (line !== undefined && line >= minLine && line <= maxLine) {
+          expanded.push(id);
+        }
+      }
+    }
+
+    if (!copied && spoilers.length === 0 && expanded.length === 0) return '';
+    return `${copied}|${spoilers.join(',')}|${expanded.join(',')}`;
+  }
+
+  private renderChunk(chunkIdx: number, t: ReturnType<typeof getTranslation>): TemplateResult {
+    const startIdx = chunkIdx * CHUNK_SIZE;
+    const endIdx = Math.min(this.renderUnits.length, startIdx + CHUNK_SIZE);
+    const sig = this.chunkSignature(startIdx, endIdx);
+    const cached = this.chunkCache.get(chunkIdx);
+    if (cached && cached.sig === sig) {
+      return cached.tpl;
+    }
+    const tpl = html`${this.renderUnits.slice(startIdx, endIdx).map((u) => this.renderUnit(u, t))}`;
+    this.chunkCache.set(chunkIdx, { sig, tpl });
+    return tpl;
   }
 
   private buildResolvedAnnotationIndex(blocks: MarkdownBlock[]) {
     this.resolvedBlockAnns = new Map();
     this.resolvedAnnLineById = new Map();
+    this.hasPhraseAnnotations = false;
     if (!this.annotations || this.annotations.length === 0) return;
 
     const blockInfos = blocks
@@ -1502,6 +1765,9 @@ export class AppMarkdown extends LitElement {
       .map((b) => ({ line: b.startLine!, text: stripBlockMarkdownForSnippet(b) }));
 
     for (const ann of this.annotations) {
+      if (ann.targetType === 'phrase' && ann.phrase) {
+        this.hasPhraseAnnotations = true;
+      }
       const resolved = resolveAnnotationLine(blockInfos, ann) ?? ann.blockLine;
       this.resolvedAnnLineById.set(ann.id, resolved);
       const list = this.resolvedBlockAnns.get(resolved) ?? [];
@@ -1511,14 +1777,18 @@ export class AppMarkdown extends LitElement {
   }
 
   render() {
-    const source = this.content || this.slottedText;
-    const blocks = parseMarkdownBlocks(source);
+    if (this.renderUnits.length === 0) {
+      return html`<slot @slotchange="${(e: Event) => this.handleSlotChange(e)}"></slot>`;
+    }
 
-    if (blocks.length === 0) return html`<slot @slotchange="${(e: Event) => this.handleSlotChange(e)}"></slot>`;
-
-    this.buildResolvedAnnotationIndex(blocks);
     const scale = Number.isFinite(this.scale) ? Math.min(3, Math.max(0.5, this.scale)) : 1;
-    const t = getTranslation(this.currentLang).markdown;
+    const t = getTranslation(this.currentLang);
+    const chunkCount = Math.min(this.totalChunks, this.renderedChunks);
+    const chunks: TemplateResult[] = [];
+    for (let c = 0; c < chunkCount; c++) {
+      chunks.push(this.renderChunk(c, t));
+    }
+    const remainingUnits = Math.max(0, this.renderUnits.length - chunkCount * CHUNK_SIZE);
 
     return html`
       <slot @slotchange="${(e: Event) => this.handleSlotChange(e)}"></slot>
@@ -1529,7 +1799,10 @@ export class AppMarkdown extends LitElement {
         @mouseup="${() => this.scheduleSelectionCheck()}"
         @keyup="${() => this.scheduleSelectionCheck()}"
       >
-        ${this.renderBlocksWithStudyMode(blocks)}
+        ${chunks}
+        ${remainingUnits > 0
+          ? html`<div class="prose-deferred-tail" aria-hidden="true" style="height: ${remainingUnits * 64}px"></div>`
+          : ''}
       </div>
       ${this.selectionBar
         ? html`
@@ -1547,7 +1820,7 @@ export class AppMarkdown extends LitElement {
                 }}"
               >
                 ${iconMessageSquare(13)}
-                <span>${t.addPhraseNote}</span>
+                <span>${t.markdown.addPhraseNote}</span>
               </button>
             </div>
           `

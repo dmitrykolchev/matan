@@ -985,9 +985,9 @@
   align-items: center;
   justify-content: center;
   padding: 0.5rem 0.9rem;
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: var(--radius, 0.5rem);
-  background: var(--bg-primary, #fff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: var(--radius-md, 0.5rem);
+  background: var(--bg-surface, #fff);
   color: var(--text-primary, #0f172a);
   font-family: inherit;
   font-size: 0.85rem;
@@ -2161,11 +2161,11 @@ button.editor-diag.is-warn:hover {
   padding: 0.6rem 0.95rem;
   border-radius: var(--radius-md, 8px);
   border: 1px solid var(--accent-border, rgba(99, 102, 241, 0.32));
-  background: var(--bg-elevated, #1b2740);
+  background: var(--bg-surface-elevated, #1b2740);
   color: var(--text-primary, #f8fafc);
   font-size: 0.85rem;
   line-height: 1.45;
-  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+  box-shadow: var(--shadow-lg, 0 8px 24px rgba(2, 6, 23, 0.45)), var(--surface-glow);
 }
 
 .rail-export-btn {
