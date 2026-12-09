@@ -200,8 +200,8 @@ the environment variable `MATAN_ROOT`.
   the folder name; sorting rearranges the tiles, “Progress” puts first the
   books with the most chapters marked as read.
 - **One way into a book**: the “Open a book…” tile (the same icon-button in
-  the header and the menu **File → Open book…**, `Ctrl+Shift+G`). The dialog
-  takes one field — a GitHub repository URL or a path to a book folder; a URL
+  the header, the command palette, `Ctrl+Shift+G`). The dialog takes one
+  field — a GitHub repository URL or a path to a book folder; a URL
   opens the repository fields, a path — the folder buttons.
 - URL: “Find the book files” lists the given repository folder through the
   GitHub Contents API (recursively) and checks the book marker — `toc.yaml`
@@ -214,12 +214,12 @@ the environment variable `MATAN_ROOT`.
   in it), remembers it, and its tile appears on the start screen. In Tauri
   the field is filled by the system folder picker; in the dev mode the path
   is typed.
-- **Close the book** (the icon in the header, the menu **File → Close the
-  book**, `Ctrl+W`) returns to the start screen; the book folder stays
+- **Close the book** (the icon in the header, the command palette,
+  `Ctrl+W`) returns to the start screen; the book folder stays
   selected, the last opened chapter of every book is remembered.
 - **The books folder** is one folder where books live: each book is a
   subfolder with `toc.yaml` (or `contents.md`). It is set in the settings
-  (field + system dialog), the menu **File → Books folder…**, and
+  (field + system dialog), the command palette, and
   remembered. The “Book library” section of the settings has only this field
   and its picker: the book list there is removed, books are shown as tiles on
   the start screen. Books opened from a folder outside the library stay in
@@ -344,7 +344,7 @@ The header buttons have icons only (tooltips on hover):
 
 ### Saving
 
-- `Ctrl+S` (the menu **File → Save**, the disk icon in the header) writes the
+- `Ctrl+S` (the command palette, the disk icon in the header) writes the
   book file or the open file (writing is allowed for `.md`, `.markdown`,
   `.txt`). The header indicator shows “Saved” / “Not saved”.
 - Moving to another file with unsaved changes gives a dialog: “Save and
@@ -353,7 +353,7 @@ The header buttons have icons only (tooltips on hover):
 
 ### Opened files
 
-- **Open a file…** (the menu **File → Open a file…**, `Ctrl+Shift+O`, the “+”
+- **Open a file…** (the command palette, `Ctrl+Shift+O`, the “+”
   button in the panel section) opens a Markdown file outside the book folder:
   in Tauri — a system dialog with the `md`/`markdown` filter, in the browser
   (dev mode) — a dialog with a path field. The file is read and written by
@@ -396,8 +396,8 @@ the book next to it shows its table of contents. Only
 
 ### Theme and settings
 
-The “Settings” button in the header (in the app also the menu
-**Settings → Theme and palette…**, `Ctrl+,`) opens “Interface settings” — the
+The “Settings” button in the header (in the app also `Ctrl+,` and the
+command palette) opens “Interface settings” — the
 full BusinessUI theme system:
 
 - 6 themes: Dark, Light (default), Cyberpunk (Neon), Matrix (Terminal),
@@ -465,7 +465,7 @@ After installation the app should find the book: it looks for the book folder
 next to itself, by the environment variable `MATAN_ROOT` or by the saved
 choice. If the app is installed away from the book, the start screen and the
 sidebar offer **Open book…** — the same entry as the start-screen tile, the
-folder icon-button in the header and the menu **File → Open book…**
+folder icon-button in the header and the command palette
 (`Ctrl+Shift+G`): the dialog takes a path to a book folder (in Tauri the
 field is filled by the system folder picker) or a GitHub URL. A book folder
 (containing `toc.yaml` or `contents.md`), a repository `book` folder, and a

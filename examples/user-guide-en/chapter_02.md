@@ -1,8 +1,9 @@
 # Chapter 2. How to open a book
 
 All roads lead to one dialog — «Open a book». It opens from the «Open a book…»
-tile, from the folder icon in the window header and from the menu
-**File → Open book…** (`Ctrl+Shift+G`). The dialog understands three sources:
+tile, from the folder icon in the window header, from the command palette
+(chapter 12, `Ctrl+K`) and by the `Ctrl+Shift+G` shortcut. The dialog
+understands three sources:
 GitHub, a folder on disk, and a zip archive. The «GitHub URL or the path of a
 book folder» field detects what you typed and rearranges the other fields.
 

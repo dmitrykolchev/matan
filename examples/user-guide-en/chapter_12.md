@@ -77,7 +77,23 @@ settings works the same day: it also marks the day as checked.
 * `Ctrl+S` — save; `Ctrl+P` — print;
 * `Ctrl+D` — bookmark and remove bookmark (chapter 7);
 * `Ctrl+V` — paste an image from the clipboard in the editor (chapter 12);
-* `Ctrl+,` — settings.
+* `Ctrl+,` — settings;
+* `Ctrl+K` — the command palette.
+
+The command palette (`Ctrl+K` or the header button) collects every app
+action: modes, opening a book or file, jumping to a chapter, book search,
+zoom, editor settings, themes, language, and quit. Type a couple of
+characters — the palette keeps the matching commands; the arrows pick a
+command, `Enter` runs it, `Esc` closes the palette. While the palette is
+open, the other viewer hotkeys do not act. The mode switches only through
+the header buttons, the palette, or hotkeys: double-clicking the text does
+not change the mode.
+
+The save indicator lives in the editor header. While there are unsaved
+edits it shows an amber «Not saved» button — clicking it saves the file
+right away (`Ctrl+S` works too). After a save, a green «Saved» confirmation
+shows for a couple of seconds, then a quiet document icon with a check is
+left.
 
 ## 12.6. Book format
 
