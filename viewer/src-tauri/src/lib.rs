@@ -208,10 +208,6 @@ fn known_roots_from(value: &serde_json::Value) -> Vec<PathBuf> {
         .unwrap_or_default()
 }
 
-fn known_roots(app: &AppHandle) -> Vec<PathBuf> {
-    known_roots_from(&settings_value(app))
-}
-
 fn remember_root(app: &AppHandle, root: &Path) {
     let Ok(_guard) = SETTINGS_LOCK.lock() else {
         return;
@@ -263,11 +259,6 @@ fn removed_books_from(value: &serde_json::Value) -> Vec<PathBuf> {
         })
         .unwrap_or_default()
 }
-
-fn removed_books(app: &AppHandle) -> Vec<PathBuf> {
-    removed_books_from(&settings_value(app))
-}
-
 
 // MATAN_ROOT wins, then the folder the user picked in the dialog, then the
 // folders around the installed app; the first candidate that resolves to a book
