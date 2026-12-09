@@ -497,7 +497,7 @@ export class ViewerCreateBookDialog extends LitElement {
             <span class="field-label">${a.coverLabel}</span>
             <div
               class="cover-box ${this.coverPreviewUrl ? 'has-image' : ''}"
-              style="${this.coverPreviewUrl ? `background-image: url(${this.coverPreviewUrl})` : ''}"
+              style="${this.coverPreviewUrl ? `background-image: url("${this.coverPreviewUrl}")` : ''}"
             >
               ${this.coverPreviewUrl
                 ? ''

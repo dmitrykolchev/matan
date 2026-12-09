@@ -3360,15 +3360,6 @@ export class AppViewer extends LitElement {
                       <button
                         type="button"
                         class="tile tile-action"
-                        @click="${() => void this.openCreateBook()}"
-                      >
-                        <span class="tile-cover">${iconPlus(28)}</span>
-                        <span class="tile-title">${t.authoring.createBook}</span>
-                        <span class="tile-meta">${t.authoring.createBookHint}</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="tile tile-action"
                         @click="${() => (this.bookOpen = true)}"
                       >
                         <span class="tile-cover">${iconFolder(28)}</span>
