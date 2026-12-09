@@ -102,6 +102,10 @@ slot {
   color: var(--text-primary);
 }
 
+.prose-nowrap {
+  white-space: nowrap;
+}
+
 .prose-hr {
   border: none;
   border-top: 1px solid var(--border-subtle, #1e293b);

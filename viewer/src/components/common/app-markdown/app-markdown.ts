@@ -241,7 +241,7 @@ function collectProseTextRuns(root: Element): { fullText: string; runs: TextRun[
       const val = textNode.nodeValue ?? '';
       if (val.length > 0) {
         const start = fullText.length;
-        fullText += val;
+        fullText += val.includes('\u00A0') ? val.replace(/\u00A0/g, ' ') : val;
         runs.push({ node: textNode, start, end: fullText.length, inKatex });
       }
       return;
@@ -295,7 +295,7 @@ function offsetFromBoundary(
 }
 
 function findPhraseMatch(fullText: string, ann: TextAnnotation): { start: number; end: number } | null {
-  const phrase = ann.phrase;
+  const phrase = ann.phrase?.replace(/\u00A0/g, ' ');
   if (!phrase) return null;
 
   const candidates: number[] = [];
@@ -327,8 +327,8 @@ function findPhraseMatch(fullText: string, ann: TextAnnotation): { start: number
     return { start: candidates[0], end: candidates[0] + phrase.length };
   }
 
-  const prefix = ann.phrasePrefix || '';
-  const suffix = ann.phraseSuffix || '';
+  const prefix = (ann.phrasePrefix || '').replace(/\u00A0/g, ' ');
+  const suffix = (ann.phraseSuffix || '').replace(/\u00A0/g, ' ');
   let bestIdx = candidates[0];
   let bestScore = -1;
   for (const pos of candidates) {
@@ -882,6 +882,16 @@ export class AppMarkdown extends LitElement {
       btn.remove();
     }
     const parentsToNormalize = new Set<Node>();
+    for (const wrap of Array.from(sr.querySelectorAll('span.prose-ann-wrap'))) {
+      const parent = wrap.parentNode;
+      if (parent) {
+        parentsToNormalize.add(parent);
+        while (wrap.firstChild) {
+          parent.insertBefore(wrap.firstChild, wrap);
+        }
+        parent.removeChild(wrap);
+      }
+    }
     for (const mark of Array.from(sr.querySelectorAll('mark.prose-ann-mark'))) {
       const parent = mark.parentNode;
       if (parent) {
@@ -998,7 +1008,27 @@ export class AppMarkdown extends LitElement {
               : cat === 'question'
                 ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
                 : '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
-          anchorAfterNode.parentNode.insertBefore(btn, anchorAfterNode.nextSibling);
+          const parent = anchorAfterNode.parentNode;
+          const nextNode = anchorAfterNode.nextSibling;
+          const alreadyNowrap =
+            anchorAfterNode instanceof Element && Boolean(anchorAfterNode.closest('.prose-nowrap'));
+          const punctMatch =
+            !alreadyNowrap && nextNode && nextNode.nodeType === Node.TEXT_NODE
+              ? /^[.,;:!?…)\]\}»”’"'%°‰]+/.exec(nextNode.nodeValue || '')
+              : null;
+          if (punctMatch && nextNode) {
+            const punctNode = nextNode as Text;
+            if (punctMatch[0].length < punctNode.length) {
+              punctNode.splitText(punctMatch[0].length);
+            }
+            const wrap = document.createElement('span');
+            wrap.className = 'prose-nowrap prose-ann-wrap';
+            parent.insertBefore(wrap, punctNode);
+            wrap.appendChild(btn);
+            wrap.appendChild(punctNode);
+          } else {
+            parent.insertBefore(btn, nextNode);
+          }
         }
       }
     }

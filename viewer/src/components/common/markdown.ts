@@ -156,14 +156,72 @@ function renderMathHtml(latex: string, displayMode: boolean): string {
   return rendered;
 }
 
+const KATEX_INLINE_PREFIX = '<span class="katex"><span class="katex-html" aria-hidden="true">';
+const KATEX_INLINE_SUFFIX = '</span></span>';
+const KATEX_BASE_MARKER = '<span class="katex-base">';
+
+function wrapMathSpan(mathHtml: string, displayMode = false): TemplateResult {
+  return html`<span class="${displayMode ? 'math-display' : 'math-inline'}">${unsafeHTML(mathHtml)}</span>`;
+}
+
 /** Render LaTeX through KaTeX (offline, cached, no throw on invalid input). */
 export function renderMath(latex: string, displayMode: boolean): TemplateResult {
   try {
-    return html`<span class="${displayMode ? 'math-display' : 'math-inline'}">${unsafeHTML(
-      renderMathHtml(latex, displayMode)
-    )}</span>`;
+    return wrapMathSpan(renderMathHtml(latex, displayMode), displayMode);
   } catch {
     return html`<code>${latex}</code>`;
+  }
+}
+
+/**
+ * Render inline KaTeX while gluing leading opening punctuation (`(`, `«`, …)
+ * to the first `.katex-base` box and trailing punctuation (`.`, `).`, `,`, …)
+ * to the last `.katex-base` box, preserving internal line wrapping for long formulas.
+ */
+function renderMathWithPunct(
+  latex: string,
+  lead: string,
+  trail: string
+): TemplateResult | (string | TemplateResult)[] {
+  try {
+    const mathHtml = renderMathHtml(latex, false);
+    if (!lead && !trail) {
+      return wrapMathSpan(mathHtml, false);
+    }
+    if (mathHtml.startsWith(KATEX_INLINE_PREFIX) && mathHtml.endsWith(KATEX_INLINE_SUFFIX)) {
+      const inner = mathHtml.slice(KATEX_INLINE_PREFIX.length, -KATEX_INLINE_SUFFIX.length);
+      const firstIdx = inner.indexOf(KATEX_BASE_MARKER);
+      const secondIdx =
+        firstIdx >= 0 ? inner.indexOf(KATEX_BASE_MARKER, firstIdx + KATEX_BASE_MARKER.length) : -1;
+      if (secondIdx >= 0) {
+        const lastIdx = inner.lastIndexOf(KATEX_BASE_MARKER);
+        const out: (string | TemplateResult)[] = [];
+        if (lead) {
+          const headHtml = `${KATEX_INLINE_PREFIX}${inner.slice(0, secondIdx)}${KATEX_INLINE_SUFFIX}`;
+          out.push(html`<span class="prose-nowrap">${lead}${wrapMathSpan(headHtml, false)}</span>`);
+        } else if (lastIdx > 0) {
+          const bodyHtml = `${KATEX_INLINE_PREFIX}${inner.slice(0, lastIdx)}${KATEX_INLINE_SUFFIX}`;
+          out.push(wrapMathSpan(bodyHtml, false));
+        }
+        if (lead && trail && lastIdx > secondIdx) {
+          const midHtml = `${KATEX_INLINE_PREFIX}${inner.slice(secondIdx, lastIdx)}${KATEX_INLINE_SUFFIX}`;
+          out.push(wrapMathSpan(midHtml, false));
+        } else if (lead && !trail) {
+          const restHtml = `${KATEX_INLINE_PREFIX}${inner.slice(secondIdx)}${KATEX_INLINE_SUFFIX}`;
+          out.push(wrapMathSpan(restHtml, false));
+        }
+        if (trail) {
+          const tailHtml = `${KATEX_INLINE_PREFIX}${inner.slice(lastIdx)}${KATEX_INLINE_SUFFIX}`;
+          out.push(html`<span class="prose-nowrap">${wrapMathSpan(tailHtml, false)}${trail}</span>`);
+        }
+        return out;
+      }
+    }
+    return html`<span class="prose-nowrap">${lead}${wrapMathSpan(mathHtml, false)}${trail}</span>`;
+  } catch {
+    return lead || trail
+      ? html`<span class="prose-nowrap">${lead}<code>${latex}</code>${trail}</span>`
+      : html`<code>${latex}</code>`;
   }
 }
 
@@ -468,6 +526,11 @@ const INLINE_SPLIT_RE =
 const INLINE_IMAGE_RE = /^!\[([^\]\n]*)\]\(([^)\s\n]+)\)$/;
 const INLINE_LINK_RE = /^\[([^\]\n]+)\]\(([^)\s\n]+)\)$/;
 const HAS_DIGIT_RE = /\d/;
+const HAS_WHITESPACE_RE = /\s/;
+const LEAD_PUNCT_RE = /([(\[{«„“‘№]+|(?:^|(?<=[\s(\[{«„“‘—–-]))["']+)$/;
+const TRAIL_PUNCT_RE =
+  /^(?:-[а-яА-ЯёЁa-zA-Z0-9]{1,18}[.,;:!?…)\]\}»”’"'%°‰]*|[.,;:!?…)\]\}»”’"'%°‰]+|[ \u00A0][—–](?=[ \t]|$))/;
+const PLAIN_DASH_RE = /(\S)[ \t]+([—–])(?=[ \t]|$)/g;
 
 const INLINE_CACHE_MAX = 3000;
 const inlineCache = new Map<string, (string | TemplateResult)[]>();
@@ -484,25 +547,71 @@ function getKnownRefsCacheId(knownRefs?: Set<string> | null): number {
   return id;
 }
 
+function bindPlainDashes(text: string): string {
+  if (!text || (!text.includes('—') && !text.includes('–'))) return text;
+  return text.replace(PLAIN_DASH_RE, '$1\u00A0$2');
+}
+
 function renderPlainWithRefs(text: string, opts?: InlineRenderOptions): string | (string | TemplateResult)[] {
+  const boundText = bindPlainDashes(text);
   const known = opts?.knownRefs;
-  if (!known || known.size === 0 || opts?.inLink) return text;
+  if (!known || known.size === 0 || opts?.inLink) return boundText;
   // Every inline cross-reference requires a number (e.g. "1.2"); skip plain fragments without digits.
-  if (text.length < 6 || !HAS_DIGIT_RE.test(text)) return text;
-  const hits = findInlineRefs(text).filter((h) => h.key !== opts?.skipRefKey && known.has(h.key));
-  if (hits.length === 0) return text;
+  if (boundText.length < 6 || !HAS_DIGIT_RE.test(boundText)) return boundText;
+  const hits = findInlineRefs(boundText).filter((h) => h.key !== opts?.skipRefKey && known.has(h.key));
+  if (hits.length === 0) return boundText;
 
   const out: (string | TemplateResult)[] = [];
   let cursor = 0;
-  for (const hit of hits) {
-    if (hit.start > cursor) out.push(text.slice(cursor, hit.start));
+  for (let i = 0; i < hits.length; i++) {
+    const hit = hits[i];
+    const rawPre = boundText.slice(cursor, hit.start);
+    const leadMatch = LEAD_PUNCT_RE.exec(rawPre);
+    const lead = leadMatch ? leadMatch[1] : '';
+    const preRest = lead ? rawPre.slice(0, rawPre.length - lead.length) : rawPre;
+    if (preRest) out.push(preRest);
+
+    const nextBound = i + 1 < hits.length ? hits[i + 1].start : boundText.length;
+    const rawPost = boundText.slice(hit.end, nextBound);
+    const trailMatch = TRAIL_PUNCT_RE.exec(rawPost);
+    const trail = trailMatch ? trailMatch[0] : '';
+
+    const btn = html`<button type="button" class="prose-ref" data-ref="${hit.key}">${hit.text}</button>`;
     out.push(
-      html`<button type="button" class="prose-ref" data-ref="${hit.key}">${hit.text}</button>`
+      lead || trail
+        ? html`<span class="prose-nowrap">${lead}${btn}${trail}</span>`
+        : btn
     );
-    cursor = hit.end;
+    cursor = hit.end + trail.length;
   }
-  if (cursor < text.length) out.push(text.slice(cursor));
+  if (cursor < boundText.length) out.push(boundText.slice(cursor));
   return out;
+}
+
+function inlineTokenCanBindPunct(part: string): boolean {
+  if (
+    (part.startsWith('$') && part.endsWith('$') && part.length >= 3) ||
+    (part.startsWith('\\(') && part.endsWith('\\)') && part.length >= 4)
+  ) {
+    return true;
+  }
+  if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
+    return !HAS_WHITESPACE_RE.test(part.slice(1, -1));
+  }
+  if (
+    (part.startsWith('**') && part.endsWith('**') && part.length >= 4) ||
+    (part.startsWith('~~') && part.endsWith('~~') && part.length >= 4)
+  ) {
+    return !HAS_WHITESPACE_RE.test(part.slice(2, -2));
+  }
+  if (part.startsWith('*') && part.endsWith('*') && part.length >= 3) {
+    return !HAS_WHITESPACE_RE.test(part.slice(1, -1));
+  }
+  const linkMatch = INLINE_LINK_RE.exec(part);
+  if (linkMatch) {
+    return !HAS_WHITESPACE_RE.test(linkMatch[1]);
+  }
+  return false;
 }
 
 export function renderInlineMarkdown(
@@ -528,22 +637,65 @@ export function renderInlineMarkdown(
   }
 
   const tokens = text.split(INLINE_SPLIT_RE);
-  const result = tokens.flatMap((part): (string | TemplateResult)[] => {
-    if (!part) return [];
-    // inner content of formatting spans is parsed again (math, code, links inside bold)
-    const nested = (inner: string, nextOpts?: InlineRenderOptions) =>
-      depth < MAX_INLINE_DEPTH ? renderInlineMarkdown(inner, depth + 1, nextOpts ?? opts) : [inner];
+  const tokenLeads = new Array<string>(tokens.length).fill('');
+  const tokenTrails = new Array<string>(tokens.length).fill('');
+
+  for (let i = 1; i < tokens.length; i += 2) {
+    const part = tokens[i];
+    if (!part || !inlineTokenCanBindPunct(part)) continue;
+
+    const prev = tokens[i - 1] || '';
+    if (prev) {
+      const leadMatch = LEAD_PUNCT_RE.exec(prev);
+      if (leadMatch) {
+        tokenLeads[i] = leadMatch[1];
+        tokens[i - 1] = prev.slice(0, prev.length - leadMatch[1].length);
+      }
+    }
+
+    const next = tokens[i + 1] || '';
+    if (next) {
+      const trailMatch = TRAIL_PUNCT_RE.exec(next);
+      if (trailMatch) {
+        tokenTrails[i] = trailMatch[0];
+        tokens[i + 1] = next.slice(trailMatch[0].length);
+      }
+    }
+  }
+
+  const nested = (inner: string, nextOpts?: InlineRenderOptions) =>
+    depth < MAX_INLINE_DEPTH ? renderInlineMarkdown(inner, depth + 1, nextOpts ?? opts) : [inner];
+
+  const result: (string | TemplateResult)[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const part = tokens[i];
+    if (!part) continue;
+
+    if (i % 2 === 0) {
+      const withRefs = renderPlainWithRefs(part, opts);
+      if (Array.isArray(withRefs)) result.push(...withRefs);
+      else if (withRefs) result.push(withRefs);
+      continue;
+    }
+
+    const lead = tokenLeads[i];
+    const trail = tokenTrails[i];
+    const wrapEdge = (tpl: TemplateResult) =>
+      lead || trail ? html`<span class="prose-nowrap">${lead}${tpl}${trail}</span>` : tpl;
+
     const imageMatch = INLINE_IMAGE_RE.exec(part);
     if (imageMatch) {
       const [, alt, src] = imageMatch;
       if (isSafeImageSrc(src)) {
-        return [html`<img class="prose-img" src="${src.trim()}" alt="${alt}" loading="lazy" />`];
+        result.push(html`<img class="prose-img" src="${src.trim()}" alt="${alt}" loading="lazy" />`);
+      } else if (alt) {
+        result.push(alt);
       }
-      // unsafe source keeps the alt text visible instead of a broken image icon
-      return [alt];
+      continue;
     }
     if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
-      return [html`<code>${part.slice(1, -1)}</code>`];
+      result.push(wrapEdge(html`<code>${part.slice(1, -1)}</code>`));
+      continue;
     }
     const linkMatch = INLINE_LINK_RE.exec(part);
     if (linkMatch) {
@@ -551,50 +703,66 @@ export function renderInlineMarkdown(
       const href = rawHref.trim();
       const linkOpts = opts ? { ...opts, inLink: true } : { inLink: true };
       if (isInternalDocHref(href)) {
-        return [
-          html`<a
-            class="prose-link is-internal"
-            href="${href}"
-            data-internal-href="${href}"
-            >${nested(label, linkOpts)}</a
-          >`,
-        ];
-      }
-      if (isSafeHref(href)) {
+        result.push(
+          wrapEdge(
+            html`<a
+              class="prose-link is-internal"
+              href="${href}"
+              data-internal-href="${href}"
+              >${nested(label, linkOpts)}</a
+            >`
+          )
+        );
+      } else if (isSafeHref(href)) {
         const isExternal = href.startsWith('http://') || href.startsWith('https://');
-        return [
-          html`<a
-            class="prose-link"
-            href="${href}"
-            target="${isExternal ? '_blank' : '_self'}"
-            rel="${isExternal ? 'noopener noreferrer' : ''}"
-            >${nested(label, linkOpts)}</a
-          >`,
-        ];
+        result.push(
+          wrapEdge(
+            html`<a
+              class="prose-link"
+              href="${href}"
+              target="${isExternal ? '_blank' : '_self'}"
+              rel="${isExternal ? 'noopener noreferrer' : ''}"
+              >${nested(label, linkOpts)}</a
+            >`
+          )
+        );
+      } else if (label) {
+        result.push(label);
       }
-      return [label];
+      continue;
     }
     if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
-      return [html`<strong>${nested(part.slice(2, -2))}</strong>`];
+      result.push(wrapEdge(html`<strong>${nested(part.slice(2, -2))}</strong>`));
+      continue;
     }
     if (part.startsWith('~~') && part.endsWith('~~') && part.length >= 4) {
-      return [html`<del>${nested(part.slice(2, -2))}</del>`];
+      result.push(wrapEdge(html`<del>${nested(part.slice(2, -2))}</del>`));
+      continue;
     }
     if (part.startsWith('*') && part.endsWith('*') && part.length >= 3) {
-      return [html`<em>${nested(part.slice(1, -1))}</em>`];
+      result.push(wrapEdge(html`<em>${nested(part.slice(1, -1))}</em>`));
+      continue;
     }
     if (part.startsWith('$$') && part.endsWith('$$') && part.length >= 5) {
-      return [renderMath(part.slice(2, -2), true)];
+      result.push(renderMath(part.slice(2, -2), true));
+      continue;
     }
     if (part.startsWith('$') && part.endsWith('$') && part.length >= 3) {
-      return [renderMath(part.slice(1, -1), false)];
+      const mathNodes = renderMathWithPunct(part.slice(1, -1), lead, trail);
+      if (Array.isArray(mathNodes)) result.push(...mathNodes);
+      else result.push(mathNodes);
+      continue;
     }
     if (part.startsWith('\\(') && part.endsWith('\\)') && part.length >= 4) {
-      return [renderMath(part.slice(2, -2), false)];
+      const mathNodes = renderMathWithPunct(part.slice(2, -2), lead, trail);
+      if (Array.isArray(mathNodes)) result.push(...mathNodes);
+      else result.push(mathNodes);
+      continue;
     }
     const withRefs = renderPlainWithRefs(part, opts);
-    return Array.isArray(withRefs) ? withRefs : [withRefs];
-  });
+    if (Array.isArray(withRefs)) result.push(...withRefs);
+    else if (withRefs) result.push(withRefs);
+  }
 
   if (canCache) {
     if (inlineCache.size >= INLINE_CACHE_MAX) {
