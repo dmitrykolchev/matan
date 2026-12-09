@@ -134,6 +134,29 @@ fn persist_dir(app: &AppHandle, key: &str, dir: &Path) {
     }
 }
 
+// the default books library on every platform: ~/Documents/MatanBooks
+// (on Windows %USERPROFILE%\Documents\MatanBooks). The folder is created on
+// the first use, so the app can download a book before the reader picked any
+// folder; a folder picked in settings overrides the default
+fn default_books_dir(app: &AppHandle) -> PathBuf {
+    app.path()
+        .document_dir()
+        .map(|docs| docs.join("MatanBooks"))
+        .unwrap_or_default()
+}
+
+fn books_dir(app: &AppHandle) -> PathBuf {
+    let saved = saved_dir(app, BOOKS_DIR_KEY).unwrap_or_default();
+    if saved.as_os_str().is_empty() {
+        let def = default_books_dir(app);
+        if !def.as_os_str().is_empty() {
+            let _ = std::fs::create_dir_all(&def);
+        }
+        return def;
+    }
+    saved
+}
+
 // the cover image of a book: the file named cover.* in the book folder, as the
 // path the file API reads (cover.jpg is the canonical name, the other formats
 // are accepted because a downloaded book can ship any of them)
@@ -339,7 +362,7 @@ fn meta_mtime_ms(meta: &std::fs::Metadata) -> Option<u64> {
 #[tauri::command]
 fn get_config(app: AppHandle, state: State<'_, AppState>) -> Config {
     let root = state.root.read().unwrap_or_else(|e| e.into_inner()).clone();
-    let books_dir = saved_dir(&app, BOOKS_DIR_KEY).unwrap_or_default();
+    let books_dir = books_dir(&app);
     Config {
         root: root.display().to_string(),
         contents: CONTENTS_REL.to_string(),
@@ -832,7 +855,8 @@ fn collect_books(app: &AppHandle, root: &Path) -> Vec<BookEntry> {
     let removed = removed_books_from(&settings);
     let mut entries: Vec<BookEntry> = Vec::new();
     let mut seen: Vec<PathBuf> = Vec::new();
-    if let Some(dir) = settings.get(BOOKS_DIR_KEY).and_then(|v| v.as_str()).map(PathBuf::from) {
+    let dir = books_dir(app);
+    if !dir.as_os_str().is_empty() {
         if let Ok(reads) = std::fs::read_dir(&dir) {
             for entry in reads.flatten() {
                 add_book(&mut entries, &mut seen, entry.path(), root, &removed);
@@ -1007,7 +1031,7 @@ fn open_releases(app: AppHandle) -> String {
 // native picker for the books library folder
 #[tauri::command]
 async fn choose_books_dir(app: AppHandle) -> Result<Option<String>, String> {
-    let current = saved_dir(&app, BOOKS_DIR_KEY).unwrap_or_default();
+    let current = books_dir(&app);
     let picked = app
         .dialog()
         .file()
@@ -1268,7 +1292,7 @@ async fn save_text_dialog(
 // image) is decoded before writing
 #[tauri::command]
 async fn save_book(app: AppHandle, name: String, files: Vec<BookFile>) -> Result<SaveResult, String> {
-    let books_dir = saved_dir(&app, BOOKS_DIR_KEY).unwrap_or_default();
+    let books_dir = books_dir(&app);
     if books_dir.as_os_str().is_empty() {
         return Err("папка книг не указана".to_string());
     }

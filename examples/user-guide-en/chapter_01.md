@@ -37,9 +37,10 @@ mini-book with a cover and images that demonstrates the book format. The
 politely: the app never returns to this question, and you can load the demo
 books later by hand at any time (chapter 2).
 
-If the library folder is not set yet, the app asks for it first — point to any
-folder where keeping books is convenient for you. The answer about demo books
-is stored in the settings, so the dialog appears exactly once.
+The library folder defaults to `~/Documents/MatanBooks` (on Windows
+`%USERPROFILE%\Documents\MatanBooks`) and is created on first launch; you can
+change it in the settings (chapter 12). The answer about demo books is stored
+in the settings, so the dialog appears exactly once.
 
 ## 1.2. The start screen
 

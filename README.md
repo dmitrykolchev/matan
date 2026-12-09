@@ -218,8 +218,10 @@ the environment variable `MATAN_ROOT`.
   `Ctrl+W`) returns to the start screen; the book folder stays
   selected, the last opened chapter of every book is remembered.
 - **The books folder** is one folder where books live: each book is a
-  subfolder with `toc.yaml` (or `contents.md`). It is set in the settings
-  (field + system dialog), the command palette, and
+  subfolder with `toc.yaml` (or `contents.md`). The default is
+  `~/Documents/MatanBooks` on every platform (on Windows
+  `%USERPROFILE%\Documents\MatanBooks`), created on first use; it is set in
+  the settings (field + system dialog), the command palette, and
   remembered. The “Book library” section of the settings has only this field
   and its picker: the book list there is removed, books are shown as tiles on
   the start screen. Books opened from a folder outside the library stay in
