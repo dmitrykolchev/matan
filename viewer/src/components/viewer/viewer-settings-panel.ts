@@ -16,7 +16,7 @@ import styles from './viewer-settings-panel.css';
 const THEMES: ThemeMode[] = ['dark', 'light', 'cyberpunk', 'matrix', 'barbie', 'high-contrast'];
 const ACCENTS: AccentColor[] = ['indigo', 'emerald', 'cyan', 'violet', 'amber'];
 const PRESETS: Exclude<BackgroundPreset, 'custom'>[] = ['default', 'midnight', 'obsidian', 'nordic', 'forest'];
-const OVERRIDE_KEYS: Array<keyof ThemeBaseColors> = ['bgCanvas', 'bgSurface', 'textPrimary', 'accentPrimary', 'borderSubtle'];
+const OVERRIDE_KEYS: Array<keyof ThemeBaseColors> = ['bgCanvas', 'bgSurface', 'bgSubtle', 'borderSubtle', 'textPrimary', 'textSecondary', 'textMuted', 'accentPrimary'];
 
 // mini-strip preview colors of the theme cards (canonical hardcoded strips from app-settings)
 const THEME_STRIPS: Record<ThemeMode, string[]> = {
@@ -110,9 +110,12 @@ export class ViewerSettingsPanel extends LitElement {
     const baseColorFields: { key: keyof ThemeBaseColors; label: string; token: string }[] = [
       { key: 'bgCanvas', label: t.settings.colorCanvas, token: '--bg-canvas' },
       { key: 'bgSurface', label: t.settings.colorSurface, token: '--bg-surface' },
-      { key: 'textPrimary', label: t.settings.colorText, token: '--text-primary' },
-      { key: 'accentPrimary', label: t.settings.colorAccent, token: '--accent-primary' },
+      { key: 'bgSubtle', label: t.settings.colorBgSubtle, token: '--bg-subtle' },
       { key: 'borderSubtle', label: t.settings.colorBorder, token: '--border-subtle' },
+      { key: 'textPrimary', label: t.settings.colorText, token: '--text-primary' },
+      { key: 'textSecondary', label: t.settings.colorTextSecondary, token: '--text-secondary' },
+      { key: 'textMuted', label: t.settings.colorTextMuted, token: '--text-muted' },
+      { key: 'accentPrimary', label: t.settings.colorAccent, token: '--accent-primary' },
     ];
 
     const accentOptions: { key: AccentColor; name: string; color: string }[] = [
@@ -210,6 +213,7 @@ export class ViewerSettingsPanel extends LitElement {
                       <span class="palette-dot" style="background: ${pal.colors.bgSurface};"></span>
                       <span class="palette-dot" style="background: ${pal.colors.accentPrimary};"></span>
                       <span class="palette-dot" style="background: ${pal.colors.textPrimary};"></span>
+                      <span class="palette-dot" style="background: ${pal.colors.textSecondary};"></span>
                     </span>
                     <span>${t.viewTexts.settings.accentNames[pal.nameKey]}</span>
                   </button>

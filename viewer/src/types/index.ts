@@ -18,7 +18,10 @@ export type ReaderFont = 'sans' | 'serif' | 'mono';
 export interface ThemeBaseColors {
   bgCanvas: string;
   bgSurface: string;
+  bgSubtle: string;
   textPrimary: string;
+  textSecondary: string;
+  textMuted: string;
   accentPrimary: string;
   borderSubtle: string;
 }

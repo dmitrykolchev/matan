@@ -34,42 +34,60 @@ export const THEME_DEFAULT_BASE_COLORS: Record<ThemeMode, ThemeBaseColors> = {
   dark: {
     bgCanvas: '#090d16',
     bgSurface: '#111827',
+    bgSubtle: '#1a2438',
     textPrimary: '#f8fafc',
+    textSecondary: '#94a3b8',
+    textMuted: '#64748b',
     accentPrimary: '#6366f1',
     borderSubtle: '#1e293b',
   },
   light: {
     bgCanvas: '#f8fafc',
     bgSurface: '#ffffff',
+    bgSubtle: '#f1f5f9',
     textPrimary: '#0f172a',
+    textSecondary: '#475569',
+    textMuted: '#64748b',
     accentPrimary: '#6366f1',
     borderSubtle: '#e2e8f0',
   },
   cyberpunk: {
     bgCanvas: '#06040f',
     bgSurface: '#0d0a1f',
+    bgSubtle: '#1a143d',
     textPrimary: '#f4f6ff',
+    textSecondary: '#b8c4f0',
+    textMuted: '#7c88bf',
     accentPrimary: '#ff2a85',
     borderSubtle: '#1e2d5e',
   },
   matrix: {
     bgCanvas: '#020603',
     bgSurface: '#050e08',
+    bgSubtle: '#0c1f13',
     textPrimary: '#dcfce7',
+    textSecondary: '#86efac',
+    textMuted: '#4bb572',
     accentPrimary: '#00ff41',
     borderSubtle: '#11331d',
   },
   barbie: {
     bgCanvas: '#fff1f7',
     bgSurface: '#ffffff',
+    bgSubtle: '#ffe4f1',
     textPrimary: '#4a0729',
+    textSecondary: '#831843',
+    textMuted: '#9d174d',
     accentPrimary: '#d61f77',
     borderSubtle: '#fbcfe8',
   },
   'high-contrast': {
     bgCanvas: '#000000',
     bgSurface: '#0a0a0a',
+    bgSubtle: '#171717',
     textPrimary: '#ffffff',
+    textSecondary: '#f1f5f9',
+    textMuted: '#d4d4d8',
     accentPrimary: '#fde047',
     borderSubtle: '#737373',
   },
@@ -87,75 +105,86 @@ const ACCENT_HEX_MAP: Record<AccentColor, string> = {
 // index.css so the JS side (theme overrides, custom colors) agrees with CSS
 const BG_PRESET_BASE_MAP: Record<ThemeMode, Record<Exclude<BackgroundPreset, 'default' | 'custom'>, Partial<ThemeBaseColors>>> = {
   dark: {
-    midnight: { bgCanvas: '#030712', bgSurface: '#0a101f', borderSubtle: '#172136' },
-    obsidian: { bgCanvas: '#121110', bgSurface: '#1b1917', borderSubtle: '#2b2724' },
-    nordic: { bgCanvas: '#0f172a', bgSurface: '#162033', borderSubtle: '#243247' },
-    forest: { bgCanvas: '#071310', bgSurface: '#0d1d19', borderSubtle: '#1a352f' },
+    midnight: { bgCanvas: '#030712', bgSurface: '#0a101f', bgSubtle: '#15203b', borderSubtle: '#172136' },
+    obsidian: { bgCanvas: '#121110', bgSurface: '#1b1917', bgSubtle: '#292522', borderSubtle: '#2b2724' },
+    nordic: { bgCanvas: '#0f172a', bgSurface: '#162033', bgSubtle: '#233146', borderSubtle: '#243247' },
+    forest: { bgCanvas: '#071310', bgSurface: '#0d1d19', bgSubtle: '#18322c', borderSubtle: '#1a352f' },
   },
   light: {
-    midnight: { bgCanvas: '#eef2f9', bgSurface: '#ffffff', borderSubtle: '#d5dfef' },
-    obsidian: { bgCanvas: '#f5f4f1', bgSurface: '#fafaf8', borderSubtle: '#e0ddd5' },
-    nordic: { bgCanvas: '#edf2f6', bgSurface: '#f8fbfd', borderSubtle: '#d4e0e9' },
-    forest: { bgCanvas: '#f0f5f2', bgSurface: '#f8fbf9', borderSubtle: '#d3e2d9' },
+    midnight: { bgCanvas: '#eef2f9', bgSurface: '#ffffff', bgSubtle: '#e4eaf5', borderSubtle: '#d5dfef' },
+    obsidian: { bgCanvas: '#f5f4f1', bgSurface: '#fafaf8', bgSubtle: '#ebe9e4', borderSubtle: '#e0ddd5' },
+    nordic: { bgCanvas: '#edf2f6', bgSurface: '#f8fbfd', bgSubtle: '#e2eaf0', borderSubtle: '#d4e0e9' },
+    forest: { bgCanvas: '#f0f5f2', bgSurface: '#f8fbf9', bgSubtle: '#e3ede7', borderSubtle: '#d3e2d9' },
   },
   cyberpunk: {
-    midnight: { bgCanvas: '#02010a', bgSurface: '#080618', borderSubtle: '#182652' },
-    obsidian: { bgCanvas: '#0c0a09', bgSurface: '#131011', borderSubtle: '#243155' },
-    nordic: { bgCanvas: '#060714', bgSurface: '#0d1024', borderSubtle: '#1d2f60' },
-    forest: { bgCanvas: '#03080a', bgSurface: '#091214', borderSubtle: '#143045' },
+    midnight: { bgCanvas: '#02010a', bgSurface: '#080618', bgSubtle: '#151035', borderSubtle: '#182652' },
+    obsidian: { bgCanvas: '#0c0a09', bgSurface: '#131011', bgSubtle: '#201a29', borderSubtle: '#243155' },
+    nordic: { bgCanvas: '#060714', bgSurface: '#0d1024', bgSubtle: '#1a1e44', borderSubtle: '#1d2f60' },
+    forest: { bgCanvas: '#03080a', bgSurface: '#091214', bgSubtle: '#162629', borderSubtle: '#143045' },
   },
   matrix: {
-    midnight: { bgCanvas: '#010402', bgSurface: '#040a05', borderSubtle: '#0d2a16' },
-    obsidian: { bgCanvas: '#0a0907', bgSurface: '#12100e', borderSubtle: '#1d3b26' },
-    nordic: { bgCanvas: '#030706', bgSurface: '#08110d', borderSubtle: '#113322' },
-    forest: { bgCanvas: '#040805', bgSurface: '#0a150b', borderSubtle: '#154026' },
+    midnight: { bgCanvas: '#010402', bgSurface: '#040a05', bgSubtle: '#0a180d', borderSubtle: '#0d2a16' },
+    obsidian: { bgCanvas: '#0a0907', bgSurface: '#12100e', bgSubtle: '#201d18', borderSubtle: '#1d3b26' },
+    nordic: { bgCanvas: '#030706', bgSurface: '#08110d', bgSubtle: '#122118', borderSubtle: '#113322' },
+    forest: { bgCanvas: '#040805', bgSurface: '#0a150b', bgSubtle: '#142916', borderSubtle: '#154026' },
   },
   barbie: {
-    midnight: { bgCanvas: '#edf2f9', bgSurface: '#ffffff', borderSubtle: '#d8e2f1' },
-    obsidian: { bgCanvas: '#f5f2ee', bgSurface: '#fafaf8', borderSubtle: '#e3ded6' },
-    nordic: { bgCanvas: '#eaf1f6', bgSurface: '#f9fcfe', borderSubtle: '#d6e4ee' },
-    forest: { bgCanvas: '#eaf5ef', bgSurface: '#f9fcfa', borderSubtle: '#d3e6da' },
+    midnight: { bgCanvas: '#edf2f9', bgSurface: '#ffffff', bgSubtle: '#e2eaf4', borderSubtle: '#d8e2f1' },
+    obsidian: { bgCanvas: '#f5f2ee', bgSurface: '#fafaf8', bgSubtle: '#eceae5', borderSubtle: '#e3ded6' },
+    nordic: { bgCanvas: '#eaf1f6', bgSurface: '#f9fcfe', bgSubtle: '#e0eaf1', borderSubtle: '#d6e4ee' },
+    forest: { bgCanvas: '#eaf5ef', bgSurface: '#f9fcfa', bgSubtle: '#e0ede5', borderSubtle: '#d3e6da' },
   },
   'high-contrast': {
-    midnight: { bgCanvas: '#000000', bgSurface: '#0a0f17', borderSubtle: '#5b6776' },
-    obsidian: { bgCanvas: '#000000', bgSurface: '#12100e', borderSubtle: '#6d6358' },
-    nordic: { bgCanvas: '#000000', bgSurface: '#0d1420', borderSubtle: '#57697c' },
-    forest: { bgCanvas: '#000000', bgSurface: '#0d1512', borderSubtle: '#556b5f' },
+    midnight: { bgCanvas: '#000000', bgSurface: '#0a0f17', bgSubtle: '#16202e', borderSubtle: '#5b6776' },
+    obsidian: { bgCanvas: '#000000', bgSurface: '#12100e', bgSubtle: '#211e1b', borderSubtle: '#6d6358' },
+    nordic: { bgCanvas: '#000000', bgSurface: '#0d1420', bgSubtle: '#1a2536', borderSubtle: '#57697c' },
+    forest: { bgCanvas: '#000000', bgSurface: '#0d1512', bgSubtle: '#1a2621', borderSubtle: '#556b5f' },
   },
 };
 
-// curated base palettes per theme, copied from BusinessUI app-settings.ts —
-// the settings page applies them through store.applyThemeBasePreset
+// curated base palettes per theme (5 per theme) — applied via store.applyThemeBasePreset
 export const CURATED_BASE_PALETTES: Record<ThemeMode, { nameKey: string; colors: ThemeBaseColors }[]> = {
   dark: [
-    { nameKey: 'deepIndigo', colors: { bgCanvas: '#090d16', bgSurface: '#111827', textPrimary: '#f8fafc', accentPrimary: '#6366f1', borderSubtle: '#1e293b' } },
-    { nameKey: 'emeraldNight', colors: { bgCanvas: '#06120f', bgSurface: '#0c1c18', textPrimary: '#ecfdf5', accentPrimary: '#10b981', borderSubtle: '#193830' } },
-    { nameKey: 'amberGraphite', colors: { bgCanvas: '#111014', bgSurface: '#1b181f', textPrimary: '#faf8f5', accentPrimary: '#f59e0b', borderSubtle: '#2f2936' } },
+    { nameKey: 'deepIndigo', colors: { bgCanvas: '#090d16', bgSurface: '#111827', bgSubtle: '#1a2438', textPrimary: '#f8fafc', textSecondary: '#94a3b8', textMuted: '#64748b', accentPrimary: '#6366f1', borderSubtle: '#1e293b' } },
+    { nameKey: 'emeraldNight', colors: { bgCanvas: '#06120f', bgSurface: '#0c1c18', bgSubtle: '#152e27', textPrimary: '#ecfdf5', textSecondary: '#99d5c0', textMuted: '#649e8b', accentPrimary: '#10b981', borderSubtle: '#193830' } },
+    { nameKey: 'amberGraphite', colors: { bgCanvas: '#111014', bgSurface: '#1b181f', bgSubtle: '#26222c', textPrimary: '#faf8f5', textSecondary: '#b8b0c4', textMuted: '#857d91', accentPrimary: '#f59e0b', borderSubtle: '#2f2936' } },
+    { nameKey: 'crimsonVelvet', colors: { bgCanvas: '#11090e', bgSurface: '#1c1017', bgSubtle: '#261620', textPrimary: '#fdf2f4', textSecondary: '#d6aeb9', textMuted: '#9e7280', accentPrimary: '#f43f5e', borderSubtle: '#361f2c' } },
+    { nameKey: 'nordicCobalt', colors: { bgCanvas: '#08101c', bgSurface: '#101b2e', bgSubtle: '#17253d', textPrimary: '#f0f7ff', textSecondary: '#9ec0e6', textMuted: '#6a8cb5', accentPrimary: '#38bdf8', borderSubtle: '#1f3352' } },
   ],
   light: [
-    { nameKey: 'crystalSlate', colors: { bgCanvas: '#f8fafc', bgSurface: '#ffffff', textPrimary: '#0f172a', accentPrimary: '#6366f1', borderSubtle: '#e2e8f0' } },
-    { nameKey: 'warmIvory', colors: { bgCanvas: '#f6f3ec', bgSurface: '#fdfcf9', textPrimary: '#241f18', accentPrimary: '#d97706', borderSubtle: '#e3dccf' } },
-    { nameKey: 'arcticTeal', colors: { bgCanvas: '#eef7f9', bgSurface: '#ffffff', textPrimary: '#0b2530', accentPrimary: '#0891b2', borderSubtle: '#cde3ea' } },
+    { nameKey: 'crystalSlate', colors: { bgCanvas: '#f8fafc', bgSurface: '#ffffff', bgSubtle: '#f1f5f9', textPrimary: '#0f172a', textSecondary: '#475569', textMuted: '#64748b', accentPrimary: '#6366f1', borderSubtle: '#e2e8f0' } },
+    { nameKey: 'warmIvory', colors: { bgCanvas: '#f6f3ec', bgSurface: '#fdfcf9', bgSubtle: '#ebe5d8', textPrimary: '#241f18', textSecondary: '#5c5346', textMuted: '#7d7363', accentPrimary: '#d97706', borderSubtle: '#e3dccf' } },
+    { nameKey: 'arcticTeal', colors: { bgCanvas: '#eef7f9', bgSurface: '#ffffff', bgSubtle: '#e0f0f4', textPrimary: '#0b2530', textSecondary: '#3b6270', textMuted: '#5e8391', accentPrimary: '#0891b2', borderSubtle: '#cde3ea' } },
+    { nameKey: 'sagePaper', colors: { bgCanvas: '#f1f5f1', bgSurface: '#fbfdfb', bgSubtle: '#e4ece4', textPrimary: '#132418', textSecondary: '#3f5a46', textMuted: '#647d6b', accentPrimary: '#059669', borderSubtle: '#cfe0d2' } },
+    { nameKey: 'lavenderMist', colors: { bgCanvas: '#f5f3fa', bgSurface: '#ffffff', bgSubtle: '#ebe6f5', textPrimary: '#1f1638', textSecondary: '#544675', textMuted: '#7a6c9c', accentPrimary: '#7c3aed', borderSubtle: '#ddd4ef' } },
   ],
   cyberpunk: [
-    { nameKey: 'nightCityNeon', colors: { bgCanvas: '#06040f', bgSurface: '#0d0a1f', textPrimary: '#f4f6ff', accentPrimary: '#ff2a85', borderSubtle: '#1e2d5e' } },
-    { nameKey: 'acidLime', colors: { bgCanvas: '#040d09', bgSurface: '#081812', textPrimary: '#eafff3', accentPrimary: '#00ffa3', borderSubtle: '#144734' } },
-    { nameKey: 'laserCyan', colors: { bgCanvas: '#030816', bgSurface: '#081129', textPrimary: '#eefaff', accentPrimary: '#00d9ff', borderSubtle: '#173866' } },
+    { nameKey: 'nightCityNeon', colors: { bgCanvas: '#06040f', bgSurface: '#0d0a1f', bgSubtle: '#1a143d', textPrimary: '#f4f6ff', textSecondary: '#b8c4f0', textMuted: '#7c88bf', accentPrimary: '#ff2a85', borderSubtle: '#1e2d5e' } },
+    { nameKey: 'acidLime', colors: { bgCanvas: '#040d09', bgSurface: '#081812', bgSubtle: '#102920', textPrimary: '#eafff3', textSecondary: '#9de8c8', textMuted: '#5fa88a', accentPrimary: '#00ffa3', borderSubtle: '#144734' } },
+    { nameKey: 'laserCyan', colors: { bgCanvas: '#030816', bgSurface: '#081129', bgSubtle: '#111e42', textPrimary: '#eefaff', textSecondary: '#9fd0f0', textMuted: '#6290b8', accentPrimary: '#00d9ff', borderSubtle: '#173866' } },
+    { nameKey: 'synthwaveSunset', colors: { bgCanvas: '#0f0518', bgSurface: '#1a0a29', bgSubtle: '#251038', textPrimary: '#fff0f8', textSecondary: '#e5a8d8', textMuted: '#a66ba0', accentPrimary: '#ff8c00', borderSubtle: '#4a1b66' } },
+    { nameKey: 'chromeViolet', colors: { bgCanvas: '#070614', bgSurface: '#100d26', bgSubtle: '#171336', textPrimary: '#f3f1ff', textSecondary: '#c0b8ff', textMuted: '#7e75c9', accentPrimary: '#a855f7', borderSubtle: '#2b2263' } },
   ],
   matrix: [
-    { nameKey: 'zionMainframe', colors: { bgCanvas: '#020603', bgSurface: '#050e08', textPrimary: '#dcfce7', accentPrimary: '#00ff41', borderSubtle: '#11331d' } },
-    { nameKey: 'codeRain', colors: { bgCanvas: '#030906', bgSurface: '#07160e', textPrimary: '#d1fae5', accentPrimary: '#22c55e', borderSubtle: '#134029' } },
-    { nameKey: 'redPill', colors: { bgCanvas: '#080305', bgSurface: '#13080c', textPrimary: '#ffe4e6', accentPrimary: '#f43f5e', borderSubtle: '#451422' } },
+    { nameKey: 'zionMainframe', colors: { bgCanvas: '#020603', bgSurface: '#050e08', bgSubtle: '#0c1f13', textPrimary: '#dcfce7', textSecondary: '#86efac', textMuted: '#4bb572', accentPrimary: '#00ff41', borderSubtle: '#11331d' } },
+    { nameKey: 'codeRain', colors: { bgCanvas: '#030906', bgSurface: '#07160e', bgSubtle: '#0e281a', textPrimary: '#d1fae5', textSecondary: '#6ee7b7', textMuted: '#3da67e', accentPrimary: '#22c55e', borderSubtle: '#134029' } },
+    { nameKey: 'redPill', colors: { bgCanvas: '#080305', bgSurface: '#13080c', bgSubtle: '#210e15', textPrimary: '#ffe4e6', textSecondary: '#fda4af', textMuted: '#b86371', accentPrimary: '#f43f5e', borderSubtle: '#451422' } },
+    { nameKey: 'amberPhosphor', colors: { bgCanvas: '#080501', bgSurface: '#120c03', bgSubtle: '#1c1305', textPrimary: '#fef3c7', textSecondary: '#fcd34d', textMuted: '#b48320', accentPrimary: '#f59e0b', borderSubtle: '#3d2808' } },
+    { nameKey: 'iceTerminal', colors: { bgCanvas: '#02080a', bgSurface: '#061318', bgSubtle: '#0a1d24', textPrimary: '#cffafe', textSecondary: '#67e8f9', textMuted: '#2e9ab0', accentPrimary: '#06b6d4', borderSubtle: '#123845' } },
   ],
   barbie: [
-    { nameKey: 'malibuDream', colors: { bgCanvas: '#fff1f7', bgSurface: '#ffffff', textPrimary: '#4a0729', accentPrimary: '#d61f77', borderSubtle: '#fbcfe8' } },
-    { nameKey: 'bubblegumPop', colors: { bgCanvas: '#fdf4ff', bgSurface: '#ffffff', textPrimary: '#4a044e', accentPrimary: '#c026d3', borderSubtle: '#f5d0fe' } },
-    { nameKey: 'strawberryCream', colors: { bgCanvas: '#fff5f7', bgSurface: '#ffffff', textPrimary: '#4c0519', accentPrimary: '#e11d48', borderSubtle: '#fecdd3' } },
+    { nameKey: 'malibuDream', colors: { bgCanvas: '#fff1f7', bgSurface: '#ffffff', bgSubtle: '#ffe4f1', textPrimary: '#4a0729', textSecondary: '#831843', textMuted: '#9d174d', accentPrimary: '#d61f77', borderSubtle: '#fbcfe8' } },
+    { nameKey: 'bubblegumPop', colors: { bgCanvas: '#fdf4ff', bgSurface: '#ffffff', bgSubtle: '#fae8ff', textPrimary: '#4a044e', textSecondary: '#701a75', textMuted: '#a21caf', accentPrimary: '#c026d3', borderSubtle: '#f5d0fe' } },
+    { nameKey: 'strawberryCream', colors: { bgCanvas: '#fff5f7', bgSurface: '#ffffff', bgSubtle: '#ffe4ea', textPrimary: '#4c0519', textSecondary: '#881337', textMuted: '#be123c', accentPrimary: '#e11d48', borderSubtle: '#fecdd3' } },
+    { nameKey: 'peachSorbet', colors: { bgCanvas: '#fff5f0', bgSurface: '#ffffff', bgSubtle: '#ffe7dc', textPrimary: '#4a150b', textSecondary: '#8c3423', textMuted: '#b05543', accentPrimary: '#ea580c', borderSubtle: '#fed4c3' } },
+    { nameKey: 'roseQuartz', colors: { bgCanvas: '#fdf2f6', bgSurface: '#ffffff', bgSubtle: '#f8e1ea', textPrimary: '#3f0d24', textSecondary: '#7a284e', textMuted: '#9e4770', accentPrimary: '#db2777', borderSubtle: '#f3c6d8' } },
   ],
   'high-contrast': [
-    { nameKey: 'wcagYellowBlack', colors: { bgCanvas: '#000000', bgSurface: '#0a0a0a', textPrimary: '#ffffff', accentPrimary: '#fde047', borderSubtle: '#737373' } },
-    { nameKey: 'wcagCyanBlack', colors: { bgCanvas: '#000000', bgSurface: '#0a0a0a', textPrimary: '#ffffff', accentPrimary: '#22d3ee', borderSubtle: '#737373' } },
-    { nameKey: 'wcagPaperInk', colors: { bgCanvas: '#ffffff', bgSurface: '#ffffff', textPrimary: '#000000', accentPrimary: '#0033cc', borderSubtle: '#000000' } },
+    { nameKey: 'wcagYellowBlack', colors: { bgCanvas: '#000000', bgSurface: '#0a0a0a', bgSubtle: '#171717', textPrimary: '#ffffff', textSecondary: '#f1f5f9', textMuted: '#d4d4d8', accentPrimary: '#fde047', borderSubtle: '#737373' } },
+    { nameKey: 'wcagCyanBlack', colors: { bgCanvas: '#000000', bgSurface: '#0a0a0a', bgSubtle: '#171717', textPrimary: '#ffffff', textSecondary: '#e0f7fa', textMuted: '#bae6fd', accentPrimary: '#22d3ee', borderSubtle: '#737373' } },
+    { nameKey: 'wcagPaperInk', colors: { bgCanvas: '#ffffff', bgSurface: '#ffffff', bgSubtle: '#f3f4f6', textPrimary: '#000000', textSecondary: '#111827', textMuted: '#374151', accentPrimary: '#0033cc', borderSubtle: '#000000' } },
+    { nameKey: 'wcagGreenBlack', colors: { bgCanvas: '#000000', bgSurface: '#0a0a0a', bgSubtle: '#171717', textPrimary: '#ffffff', textSecondary: '#e2f8ea', textMuted: '#bbf7d0', accentPrimary: '#4ade80', borderSubtle: '#737373' } },
+    { nameKey: 'wcagCreamInk', colors: { bgCanvas: '#fffbeb', bgSurface: '#ffffff', bgSubtle: '#fef3c7', textPrimary: '#111827', textSecondary: '#1f2937', textMuted: '#374151', accentPrimary: '#1d4ed8', borderSubtle: '#4b5563' } },
   ],
 };
 
@@ -285,8 +314,10 @@ class ViewerStore {
         if (preset === 'custom' && this.customization.customBgColor) {
           const customBase = this.customization.customBgColor;
           const isDarkBg = getLuminance(customBase) < 0.5;
+          const step = isDarkBg ? 10 : -8;
           base.bgCanvas = customBase;
           base.bgSurface = adjustHex(customBase, isDarkBg ? 10 : 12);
+          base.bgSubtle = adjustHex(customBase, step * 2);
           base.borderSubtle = adjustHex(customBase, isDarkBg ? 24 : -18);
         } else if (preset !== 'custom') {
           const presetColors = BG_PRESET_BASE_MAP[theme][preset];
@@ -304,6 +335,28 @@ class ViewerStore {
       if (overrides.textPrimary) base.textPrimary = overrides.textPrimary;
       if (overrides.accentPrimary) base.accentPrimary = overrides.accentPrimary;
       if (overrides.borderSubtle) base.borderSubtle = overrides.borderSubtle;
+
+      const isDarkSurface = getLuminance(base.bgSurface) < 0.5;
+      if (overrides.bgSubtle) {
+        base.bgSubtle = overrides.bgSubtle;
+      } else if (overrides.bgCanvas || overrides.bgSurface) {
+        base.bgSubtle =
+          theme === 'high-contrast'
+            ? adjustHex(base.bgSurface, isDarkSurface ? 14 : -10)
+            : mixHex(base.bgSurface, base.bgCanvas, isDarkSurface ? 0.35 : 0.6);
+      }
+
+      if (overrides.textSecondary) {
+        base.textSecondary = overrides.textSecondary;
+      } else if (overrides.textPrimary || overrides.bgSurface) {
+        base.textSecondary = mixHex(base.textPrimary, base.bgSurface, theme === 'high-contrast' ? 0.12 : 0.35);
+      }
+
+      if (overrides.textMuted) {
+        base.textMuted = overrides.textMuted;
+      } else if (overrides.textPrimary || overrides.bgSurface) {
+        base.textMuted = mixHex(base.textPrimary, base.bgSurface, theme === 'high-contrast' ? 0.25 : 0.58);
+      }
     }
 
     return base;
@@ -368,6 +421,7 @@ class ViewerStore {
       if (overrides.bgCanvas || overrides.bgSurface || overrides.borderSubtle) {
         const bgCanvas = effective.bgCanvas;
         const bgSurface = effective.bgSurface;
+        const bgSubtle = effective.bgSubtle;
         const borderSubtle = effective.borderSubtle;
 
         root.style.setProperty('--bg-canvas', bgCanvas);
@@ -378,12 +432,7 @@ class ViewerStore {
             ? adjustHex(bgSurface, isDarkSurface ? 10 : -6)
             : mixHex(bgSurface, '#ffffff', isDarkSurface ? 0.05 : 0.65)
         );
-        root.style.setProperty(
-          '--bg-subtle',
-          theme === 'high-contrast'
-            ? adjustHex(bgSurface, isDarkSurface ? 14 : -10)
-            : mixHex(bgSurface, bgCanvas, isDarkSurface ? 0.35 : 0.6)
-        );
+        root.style.setProperty('--bg-subtle', bgSubtle);
         root.style.setProperty('--bg-hover', adjustHex(bgSurface, step * 2));
         root.style.setProperty('--bg-active', adjustHex(bgSurface, step * 3));
         root.style.setProperty('--border-subtle', borderSubtle);
@@ -401,21 +450,22 @@ class ViewerStore {
             ? effective.accentPrimary
             : mixHex(borderSubtle, effective.accentPrimary, 0.55)
         );
+      } else if (overrides.bgSubtle) {
+        root.style.setProperty('--bg-subtle', effective.bgSubtle);
       }
 
       if (overrides.textPrimary || overrides.bgSurface) {
-        const textPrimary = effective.textPrimary;
-        const bgSurface = effective.bgSurface;
-        root.style.setProperty('--text-primary', textPrimary);
-        root.style.setProperty(
-          '--text-secondary',
-          mixHex(textPrimary, bgSurface, theme === 'high-contrast' ? 0.12 : 0.35)
-        );
-        root.style.setProperty(
-          '--text-muted',
-          mixHex(textPrimary, bgSurface, theme === 'high-contrast' ? 0.25 : 0.58)
-        );
+        root.style.setProperty('--text-primary', effective.textPrimary);
+        root.style.setProperty('--text-secondary', effective.textSecondary);
+        root.style.setProperty('--text-muted', effective.textMuted);
         root.style.setProperty('--text-inverse', isDarkSurface ? '#000000' : '#ffffff');
+      } else {
+        if (overrides.textSecondary) {
+          root.style.setProperty('--text-secondary', effective.textSecondary);
+        }
+        if (overrides.textMuted) {
+          root.style.setProperty('--text-muted', effective.textMuted);
+        }
       }
 
       if (overrides.accentPrimary) {
@@ -549,15 +599,13 @@ class ViewerStore {
     return Boolean(overrides && Object.values(overrides).some(Boolean));
   }
 
-  // copied from BusinessUI store.ts (activity log omitted): a curated palette is
-  // stored as per-theme base-color overrides for the active theme
+  // curated palette replaces the active theme's overrides cleanly
   public applyThemeBasePreset(colors: Partial<ThemeBaseColors>): void {
     const theme = this.customization.theme;
     const prevAll = this.customization.themeOverrides || {};
     this.customization.themeOverrides = {
       ...prevAll,
       [theme]: {
-        ...(prevAll[theme] || {}),
         ...colors,
       },
     };
@@ -595,6 +643,7 @@ class ViewerStore {
       const nextTheme = { ...this.customization.themeOverrides[theme] };
       delete nextTheme.bgCanvas;
       delete nextTheme.bgSurface;
+      delete nextTheme.bgSubtle;
       delete nextTheme.borderSubtle;
       this.customization.themeOverrides = {
         ...this.customization.themeOverrides,
@@ -617,6 +666,7 @@ class ViewerStore {
       const nextTheme = { ...this.customization.themeOverrides[theme] };
       delete nextTheme.bgCanvas;
       delete nextTheme.bgSurface;
+      delete nextTheme.bgSubtle;
       delete nextTheme.borderSubtle;
       this.customization.themeOverrides = {
         ...this.customization.themeOverrides,

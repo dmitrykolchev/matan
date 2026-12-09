@@ -250,7 +250,10 @@ export interface TranslationType {
     baseColorsDesc: string;
     colorCanvas: string;
     colorSurface: string;
+    colorBgSubtle: string;
     colorText: string;
+    colorTextSecondary: string;
+    colorTextMuted: string;
     colorAccent: string;
     colorBorder: string;
     basePalettes: string;
