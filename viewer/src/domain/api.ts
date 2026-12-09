@@ -396,6 +396,11 @@ export async function confirmWindowClose(): Promise<void> {
   await invoke('confirm_close');
 }
 
+export async function quitApp(): Promise<void> {
+  if (!isTauri()) return;
+  await invoke('quit_app');
+}
+
 export function onCloseRequested(handler: () => void): void {
   if (!isTauri()) return;
   void import('@tauri-apps/api/event').then(({ listen }) => {

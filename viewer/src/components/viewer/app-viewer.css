@@ -69,25 +69,66 @@
   white-space: nowrap;
 }
 
-.status-chip {
+.save-indicator {
   flex-shrink: 0;
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 0.25rem 0.55rem;
-  border-radius: var(--radius-full, 999px);
-  border: 1px solid var(--border-subtle, #334155);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  padding: 0.22rem 0.32rem;
+  border: none;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--text-muted, #94a3b8);
+  transition: color var(--transition-fast, 140ms ease),
+              background var(--transition-fast, 140ms ease),
+              opacity var(--transition-fast, 140ms ease);
+}
+
+.save-indicator.is-saved {
+  color: var(--text-muted, #94a3b8);
+  opacity: 0.85;
+}
+
+.save-indicator.is-saved:hover {
+  opacity: 1;
   color: var(--text-secondary, #cbd5e1);
-  background: var(--bg-subtle, #1a2438);
 }
 
-.status-chip.is-dirty {
+.save-indicator.is-just-saved {
+  color: var(--color-success, #10b981);
+  font-weight: 600;
+}
+
+button.save-indicator.is-dirty {
+  cursor: pointer;
   color: var(--color-warning, #f59e0b);
-  border-color: var(--color-warning, #f59e0b);
+  font-weight: 600;
 }
 
-.status-chip.is-missing {
+button.save-indicator.is-dirty:hover {
+  background: var(--color-warning-bg, rgba(245, 158, 11, 0.12));
+}
+
+button.save-indicator.is-dirty:focus-visible {
+  outline: 2px solid var(--accent-primary, #6366f1);
+  outline-offset: 2px;
+}
+
+.save-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.save-indicator.is-missing {
   color: var(--color-danger, #ef4444);
-  border-color: var(--color-danger, #ef4444);
+  font-weight: 600;
 }
 
 .actions {

@@ -45,6 +45,7 @@ import {
   onDropPaths,
   onOpenMdFile,
   openReleases,
+  quitApp,
   readAny,
   readBookFile,
   readBookMeta,
@@ -95,12 +96,17 @@ import {
   iconChevronsUp,
   iconCode,
   iconColumns,
+  iconCommand,
+  iconContrast,
+  iconCornerUpLeft,
   iconDownload,
   iconEdit,
   iconEye,
+  iconFileCheck,
   iconFileText,
   iconFolder,
   iconFolderOpen,
+  iconGlobe,
   iconGraduationCap,
   iconHelpCircle,
   iconImage,
@@ -115,11 +121,13 @@ import {
   iconPanelRight,
   iconPlus,
   iconPrinter,
+  iconRefreshCw,
   iconSave,
   iconSearch,
   iconSettings,
   iconStar,
   iconTrash,
+  iconWrapText,
   iconX,
   iconZoomIn,
   iconZoomOut,
@@ -138,6 +146,8 @@ import '../common/app-menu-header/app-menu-header';
 import '../common/app-menu-divider/app-menu-divider';
 import '../common/app-menu-item/app-menu-item';
 import '../common/app-modal/app-modal';
+import '../common/app-command-palette/app-command-palette';
+import type { CommandPaletteItem } from '../common/app-command-palette/app-command-palette';
 import '../common/app-progress-bar/app-progress-bar';
 import '../common/app-input/app-input';
 import type { InputChangeDetail } from '../common/app-input/app-input';
@@ -232,6 +242,17 @@ function computeBookKey(
 // exact title of the special item, else the row label
 function tocSectionKey(sec: TocSection): string {
   return sec.number ?? sec.title ?? sec.label;
+}
+
+// map Latin and non-Latin keyboard layouts consistently via e.code
+function shortcutChar(e: KeyboardEvent): string {
+  if (/^Key[A-Z]$/.test(e.code)) return e.code.slice(3).toLowerCase();
+  if (/^Digit[0-9]$/.test(e.code)) return e.code.slice(5);
+  if (e.code === 'Comma') return ',';
+  if (e.code === 'Equal' || e.code === 'NumpadAdd') return '=';
+  if (e.code === 'Minus' || e.code === 'NumpadSubtract') return '-';
+  if (e.code === 'Numpad0') return '0';
+  return e.key.toLowerCase();
 }
 
 @customElement('app-viewer')
@@ -336,6 +357,8 @@ export class AppViewer extends LitElement {
   @state() private bookmarks: BookBookmark[] = [];
   @state() private railTab: 'outline' | 'notes' | 'bookmarks' = 'outline';
   @state() private dragOver = false;
+  @state() private commandPaletteOpen = false;
+  @state() private justSaved = false;
   @state() private annotationModal: {
     editingId: string | null;
     anchor: AnnotationAnchorRequest;
@@ -374,6 +397,7 @@ export class AppViewer extends LitElement {
   // unsaved — Monaco fires change on the load of a missing file too
   private savedContent = '';
   private previewTimer: number | null = null;
+  private justSavedTimer: number | null = null;
   private scrollSaveTimer: number | null = null;
   private syncLock: 'editor' | 'preview' | null = null;
   private syncUnlockFrame: number | null = null;
@@ -389,9 +413,25 @@ export class AppViewer extends LitElement {
   static styles = [baseStyles, styles];
 
   private setDirty(dirty: boolean) {
+    if (dirty && this.justSaved) {
+      this.justSaved = false;
+      if (this.justSavedTimer !== null) {
+        window.clearTimeout(this.justSavedTimer);
+        this.justSavedTimer = null;
+      }
+    }
     if (this.dirty === dirty) return;
     this.dirty = dirty;
     setDirtyState(dirty);
+  }
+
+  private flashJustSaved() {
+    this.justSaved = true;
+    if (this.justSavedTimer !== null) window.clearTimeout(this.justSavedTimer);
+    this.justSavedTimer = window.setTimeout(() => {
+      this.justSaved = false;
+      this.justSavedTimer = null;
+    }, 2200);
   }
 
   protected updated(changed: Map<string, unknown>) {
@@ -476,12 +516,12 @@ export class AppViewer extends LitElement {
       this.currentLang = store.customization.language;
       this.requestUpdate();
     });
-    window.addEventListener('keydown', this.handleKey);
+    window.addEventListener('keydown', this.handleKey, true);
     window.addEventListener('beforeunload', this.handleBeforeUnload);
     this.addEventListener('dragover', this.handleHostDragOver);
     this.addEventListener('dragleave', this.handleHostDragLeave);
     this.addEventListener('drop', this.handleHostDrop);
-    // in the Tauri shell, native menu items emit "shortcut" events
+    // OS drag-and-drop and external shortcut events if emitted
     onAppShortcut((name) => this.handleShortcut(name));
     // OS drag-and-drop onto the Tauri window
     onDropPaths((paths) => void this.handleDroppedPaths(paths));
@@ -503,13 +543,14 @@ export class AppViewer extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this.unsubscribe) this.unsubscribe();
-    window.removeEventListener('keydown', this.handleKey);
+    window.removeEventListener('keydown', this.handleKey, true);
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
     this.removeEventListener('dragover', this.handleHostDragOver);
     this.removeEventListener('dragleave', this.handleHostDragLeave);
     this.removeEventListener('drop', this.handleHostDrop);
     this.previewPane?.removeEventListener('scroll', this.handlePreviewScroll);
     if (this.previewTimer !== null) window.clearTimeout(this.previewTimer);
+    if (this.justSavedTimer !== null) window.clearTimeout(this.justSavedTimer);
     if (this.scrollSaveTimer !== null) window.clearTimeout(this.scrollSaveTimer);
     if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
     this.resizeCleanup?.();
@@ -883,6 +924,20 @@ export class AppViewer extends LitElement {
   }
 
   private handleKey = (e: KeyboardEvent) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && shortcutChar(e) === 'k') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!this.dedupeShortcut('command-palette')) {
+        this.commandPaletteOpen = !this.commandPaletteOpen;
+      }
+      return;
+    }
+    if (e.key === 'Escape' && this.commandPaletteOpen) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.commandPaletteOpen = false;
+      return;
+    }
     if (e.key === 'Escape' && this.lightbox) {
       e.preventDefault();
       this.lightbox = null;
@@ -907,6 +962,7 @@ export class AppViewer extends LitElement {
     if (
       e.key === 'Escape' &&
       this.zenMode &&
+      !this.commandPaletteOpen &&
       !this.settingsOpen &&
       !this.bookOpen &&
       !this.pathOpen &&
@@ -924,6 +980,7 @@ export class AppViewer extends LitElement {
       !e.ctrlKey &&
       !e.metaKey &&
       !e.shiftKey &&
+      !this.commandPaletteOpen &&
       !this.settingsOpen &&
       !this.bookOpen &&
       !this.pathOpen &&
@@ -951,18 +1008,18 @@ export class AppViewer extends LitElement {
       }
     }
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-    const k = e.key.toLowerCase();
-    // Ctrl+Shift+O opens a markdown file, Ctrl+Shift+G opens the «Открыть книгу»
-    // dialog, Ctrl+Shift+F opens full-text Book Search, Ctrl+W closes the book.
+    const k = shortcutChar(e);
     if (k === 'f' && e.shiftKey) {
       if (this.screen === 'book') {
         e.preventDefault();
+        e.stopPropagation();
         if (!this.dedupeShortcut('book-search')) void this.openBookSearch();
       }
       return;
     }
     if ((k === 'o' && e.shiftKey) || (k === 'g' && e.shiftKey) || k === 'w') {
       e.preventDefault();
+      e.stopPropagation();
       if (k === 'o') {
         void this.pickMdFile();
         return;
@@ -975,35 +1032,72 @@ export class AppViewer extends LitElement {
       return;
     }
     if (e.shiftKey) return;
-    if (k === 'b') {
+    if (k === ',') {
+      e.preventDefault();
+      e.stopPropagation();
+      this.settingsOpen = true;
+    } else if (k === 'o') {
       if (this.screen === 'book') {
         e.preventDefault();
+        e.stopPropagation();
+        this.openContents();
+      }
+    } else if (k === 'q') {
+      if (isTauri()) {
+        e.preventDefault();
+        e.stopPropagation();
+        void quitApp();
+      }
+    } else if (k === 'r') {
+      if (isTauri()) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.reloadWindow();
+      }
+    } else if (k === 'b') {
+      if (this.screen === 'book') {
+        e.preventDefault();
+        e.stopPropagation();
         if (!this.dedupeShortcut('toggle-sidebar')) this.toggleSidebar();
       }
     } else if (k === 'd') {
       if (this.screen === 'book') {
         e.preventDefault();
+        e.stopPropagation();
         if (!this.dedupeShortcut('toggle-bookmark')) this.toggleBookmark();
       }
     } else if (k === 'p') {
       if (this.screen === 'book' && this.doc && this.mode !== 'edit') {
         e.preventDefault();
+        e.stopPropagation();
         this.printDocument();
       }
     } else if (k === 's') {
       e.preventDefault();
+      e.stopPropagation();
       void this.save();
     } else if (k === '=' || k === '+') {
       e.preventDefault();
+      e.stopPropagation();
       this.zoomStep(1);
     } else if (k === '-') {
       e.preventDefault();
+      e.stopPropagation();
       this.zoomStep(-1);
     } else if (k === '0') {
       e.preventDefault();
+      e.stopPropagation();
       this.zoomTo(100);
     }
   };
+
+  private reloadWindow() {
+    if (this.dirty) {
+      this.showNotice(getTranslation(this.currentLang).viewer.unsaved);
+      return;
+    }
+    window.location.reload();
+  }
 
   private zoomStep(delta: number) {
     // Zoom In / Out move by ZOOM_STEP percent, clamped at the preset bounds;
@@ -1815,6 +1909,11 @@ export class AppViewer extends LitElement {
     this.savedContent = content;
     this.editorValue = content;
     this.missing = missing;
+    this.justSaved = false;
+    if (this.justSavedTimer !== null) {
+      window.clearTimeout(this.justSavedTimer);
+      this.justSavedTimer = null;
+    }
     this.setDirty(false);
     // the editor keeps the raw markdown, the preview gets the pictures: a
     // relative image path is read through the file API as a data: URL
@@ -1996,17 +2095,22 @@ export class AppViewer extends LitElement {
   }
 
   // the editor settings menu toggles the code editor hooks and persists the choice
-  private handleEditorSettings(e: CustomEvent<MenuItemSelectDetail>) {
-    const value = e.detail.value;
-    if (value === 'line-numbers') {
+  private toggleEditorOption(option: 'lineNumbers' | 'wordWrap') {
+    if (option === 'lineNumbers') {
       this.mdLineNumbers = this.mdLineNumbers === 'on' ? 'off' : 'on';
-    } else if (value === 'word-wrap') {
+    } else {
       this.mdWordWrap = this.mdWordWrap === 'on' ? 'off' : 'on';
     }
     localStorage.setItem(
       MDOPTS_KEY,
       JSON.stringify({ lineNumbers: this.mdLineNumbers, wordWrap: this.mdWordWrap })
     );
+  }
+
+  private handleEditorSettings(e: CustomEvent<MenuItemSelectDetail>) {
+    const value = e.detail.value;
+    if (value === 'line-numbers') this.toggleEditorOption('lineNumbers');
+    else if (value === 'word-wrap') this.toggleEditorOption('wordWrap');
   }
 
   private schedulePreview() {
@@ -2026,6 +2130,7 @@ export class AppViewer extends LitElement {
       const saved = await saveTextFile(this.doc.file, this.editorValue);
       if (saved) {
         await this.fileContentAndPreview(this.editorValue, false);
+        this.flashJustSaved();
         this.requestUpdate();
       }
       return;
@@ -2047,6 +2152,7 @@ export class AppViewer extends LitElement {
         this.knownRefKeys = new Set(this.bookRefIndex.keys());
       }
       await this.fileContentAndPreview(this.editorValue, false);
+      this.flashJustSaved();
       this.requestUpdate();
     } else {
       this.showNotice(getTranslation(this.currentLang).viewer.saveFailed);
@@ -2435,11 +2541,52 @@ export class AppViewer extends LitElement {
                 <div class="doc-info">
                   <span class="doc-title" title="${this.doc.label}">${this.doc.label}</span>
                   <span class="file-path mono">${this.doc.file}</span>
-                  <span
-                    class="status-chip ${this.dirty ? 'is-dirty' : ''} ${this.missing ? 'is-missing' : ''}"
-                  >
-                    ${this.missing ? t.viewer.fileMissing : this.dirty ? t.viewer.notSaved : t.viewer.saved}
-                  </span>
+                  ${this.missing
+                    ? html`
+                        <span
+                          class="save-indicator is-missing"
+                          role="status"
+                          title="${t.viewer.createFileHint}"
+                          aria-label="${t.viewer.fileMissing}"
+                        >
+                          ${iconAlertTriangle(14)}
+                          <span>${t.viewer.fileMissing}</span>
+                        </span>
+                      `
+                    : this.dirty
+                      ? html`
+                          <button
+                            type="button"
+                            class="save-indicator is-dirty"
+                            title="${t.viewer.save} (Ctrl+S)"
+                            aria-label="${t.viewer.unsaved}"
+                            @click="${() => void this.save()}"
+                          >
+                            <span class="save-dot" aria-hidden="true"></span>
+                            <span>${t.viewer.notSaved}</span>
+                          </button>
+                        `
+                      : this.justSaved
+                        ? html`
+                            <span
+                              class="save-indicator is-just-saved"
+                              role="status"
+                              title="${t.viewer.savedHint}"
+                              aria-label="${t.viewer.savedHint}"
+                            >
+                              ${iconFileCheck(15)}
+                              <span>${t.viewer.saved}</span>
+                            </span>
+                          `
+                        : html`
+                            <span
+                              class="save-indicator is-saved"
+                              title="${t.viewer.savedHint}"
+                              aria-label="${t.viewer.savedHint}"
+                            >
+                              ${iconFileCheck(15)}
+                            </span>
+                          `}
                 </div>
               `
             : html`<div class="doc-info"><span class="doc-placeholder">${t.viewer.noDocument}</span></div>`
@@ -2676,6 +2823,16 @@ export class AppViewer extends LitElement {
                 </app-button>
               `
             : ''}
+          <app-button
+            class="mode-btn ${this.commandPaletteOpen ? 'is-active' : ''}"
+            size="sm"
+            variant="icon"
+            aria-label="${t.viewer.commandPalette}"
+            title="${t.viewer.commandPalette}"
+            @click="${() => (this.commandPaletteOpen = !this.commandPaletteOpen)}"
+          >
+            <span slot="start">${iconCommand(15)}</span>
+          </app-button>
           <app-button
             size="sm"
             variant="icon"
@@ -3646,6 +3803,12 @@ export class AppViewer extends LitElement {
           `
         : ''}
 
+      <app-command-palette
+        .open="${this.commandPaletteOpen}"
+        .items="${this.commandPaletteOpen ? this.buildCommandPaletteItems(t) : []}"
+        @close="${() => (this.commandPaletteOpen = false)}"
+      ></app-command-palette>
+
       ${this.dragOver
         ? html`<div class="drop-overlay" aria-hidden="true">${t.viewer.dropUnsupported}</div>`
         : ''}
@@ -3757,10 +3920,7 @@ export class AppViewer extends LitElement {
         <div class="read-progress-track" aria-hidden="true">
           <div class="read-progress-fill"></div>
         </div>
-        <div
-          class="preview-pane"
-          @dblclick="${(e: MouseEvent) => void this.handlePreviewDblClick(e)}"
-        >
+        <div class="preview-pane">
           <app-markdown
             .content="${this.previewContent}"
             .scale="${this.readerScale / 100}"
@@ -4371,7 +4531,6 @@ export class AppViewer extends LitElement {
   }
 
   private expandAllNotes() {
-    if (this.mode === 'edit') this.setMode('view');
     void this.updateComplete.then(() => this.markdownEl()?.expandAllAnnotations());
   }
 
@@ -4510,8 +4669,11 @@ export class AppViewer extends LitElement {
                       class="notes-rail-jump"
                       title="${t.viewer.annotationJump}"
                       @click="${() => {
-                        if (this.mode === 'edit') this.setMode('view');
-                        void this.updateComplete.then(() => this.markdownEl()?.revealAndScrollToAnnotation(ann.id));
+                        if (this.mode === 'edit') {
+                          this.editorEl()?.revealLine(ann.blockLine);
+                        } else {
+                          this.markdownEl()?.revealAndScrollToAnnotation(ann.id);
+                        }
                       }}"
                     >
                       <div class="notes-rail-meta">
@@ -4672,13 +4834,14 @@ export class AppViewer extends LitElement {
   }
 
   private jumpToBookmark(bm: BookBookmark) {
-    if (this.mode === 'edit') this.setMode('view');
     if (bm.headingSlug) {
       this.jumpToLocation(bm.file, undefined, bm.headingSlug);
       return;
     }
     if (this.doc && !this.doc.external && this.doc.file === bm.file) {
-      this.previewPane?.scrollTo({ top: bm.scrollTop, behavior: 'smooth' });
+      if (this.mode !== 'edit') {
+        this.previewPane?.scrollTo({ top: bm.scrollTop, behavior: 'smooth' });
+      }
       return;
     }
     this.jumpToLocation(bm.file);
@@ -4728,27 +4891,437 @@ export class AppViewer extends LitElement {
     if (ok) this.showNotice(t.exportNotesDone);
   }
 
-  private async handlePreviewDblClick(e: MouseEvent) {
-    if (!this.doc || this.missing) return;
-    const path = e.composedPath();
-    const hitInteractive = path.some(
-      (node) =>
-        node instanceof Element &&
-        node.matches(
-          'button, a, input, textarea, select, img, .ann-drawer, .ann-block-actions, .prose-ann-inline-btn, .study-spoiler-btn, .code-copy-btn, .math-copy-btn, .exercise-ans-btn'
-        )
-    );
-    if (hitInteractive) return;
-    const lineEl = path.find(
-      (node): node is HTMLElement => node instanceof HTMLElement && Boolean(node.dataset?.line)
-    );
-    const line = Number(lineEl?.dataset.line);
-    if (!Number.isFinite(line) || line <= 0) return;
-    if (this.mode === 'view') {
-      this.setMode('split');
-      await this.updateComplete;
+  private buildCommandPaletteItems(t: TranslationType): CommandPaletteItem[] {
+    const v = t.viewer;
+    const s = t.settings;
+    const items: CommandPaletteItem[] = [];
+    const onBook = this.screen === 'book';
+    const canMarkChapter = Boolean(onBook && this.doc && !this.doc.external && this.doc.id !== 'contents');
+    const isCompleted = canMarkChapter && this.completedChapters.includes(this.doc!.file);
+    const isBookmarked = Boolean(onBook && this.doc && !this.doc.external && this.isCurrentBookmarked());
+    const { prev, next } = this.adjacentChapters();
+
+    if (onBook) {
+      items.push(
+        {
+          id: 'mode-view',
+          category: v.cmdCatMode,
+          label: v.cmdModeView,
+          keywords: 'view read mode просмотр чтение режим',
+          icon: iconEye(15),
+          active: this.mode === 'view',
+          action: () => this.setMode('view'),
+        },
+        {
+          id: 'mode-split',
+          category: v.cmdCatMode,
+          label: v.cmdModeSplit,
+          keywords: 'split editor preview разделение сплит',
+          icon: iconColumns(15),
+          active: this.mode === 'split',
+          action: () => this.setMode('split'),
+        },
+        {
+          id: 'mode-edit',
+          category: v.cmdCatMode,
+          label: v.cmdModeEdit,
+          keywords: 'edit markdown editor редактор правка',
+          icon: iconEdit(15),
+          active: this.mode === 'edit',
+          action: () => this.setMode('edit'),
+        }
+      );
+
+      items.push(
+        {
+          id: 'save',
+          category: v.cmdCatFile,
+          label: v.save,
+          shortcut: 'Ctrl+S',
+          keywords: 'save write сохранить запись',
+          icon: iconSave(15),
+          disabled: !this.doc || !this.dirty,
+          action: () => void this.save(),
+        },
+        {
+          id: 'contents',
+          category: v.cmdCatNavigation,
+          label: v.openContents,
+          shortcut: 'Ctrl+O',
+          keywords: 'contents toc оглавление',
+          icon: iconBookOpen(15),
+          action: () => this.openContents(),
+        },
+        {
+          id: 'prev-chapter',
+          category: v.cmdCatNavigation,
+          label: v.prevChapter,
+          subtitle: prev ? (prev.kind === 'contents' ? prev.label : prev.chapter.label) : undefined,
+          shortcut: 'Alt+Left',
+          keywords: 'previous chapter назад предыдущая глава',
+          icon: iconArrowLeft(15),
+          disabled: !prev,
+          action: () => {
+            if (prev) this.navigateChapter(prev);
+          },
+        },
+        {
+          id: 'next-chapter',
+          category: v.cmdCatNavigation,
+          label: v.nextChapter,
+          subtitle: next ? (next.kind === 'contents' ? next.label : next.chapter.label) : undefined,
+          shortcut: 'Alt+Right',
+          keywords: 'next chapter вперед следующая глава',
+          icon: iconArrowRight(15),
+          disabled: !next,
+          action: () => {
+            if (next) this.navigateChapter(next);
+          },
+        },
+        {
+          id: 'top',
+          category: v.cmdCatNavigation,
+          label: v.backToTop,
+          keywords: 'top scroll начало наверх',
+          icon: iconArrowUp(15),
+          disabled: this.mode === 'edit',
+          action: () => this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' }),
+        }
+      );
+
+      items.push(
+        {
+          id: 'book-search',
+          category: v.cmdCatBook,
+          label: v.bookSearchTitle,
+          shortcut: 'Ctrl+Shift+F',
+          keywords: 'search find книга поиск',
+          icon: iconSearch(15),
+          action: () => void this.openBookSearch(),
+        },
+        {
+          id: 'bookmark',
+          category: v.cmdCatBook,
+          label: isBookmarked ? v.bookmarkRemove.replace(/\s*\(Ctrl\+D\)/, '') : v.bookmarkAdd.replace(/\s*\(Ctrl\+D\)/, ''),
+          shortcut: 'Ctrl+D',
+          keywords: 'bookmark закладка',
+          icon: iconBookmark(15, isBookmarked),
+          active: isBookmarked,
+          disabled: !this.doc || Boolean(this.doc.external),
+          action: () => this.toggleBookmark(),
+        },
+        {
+          id: 'study-mode',
+          category: v.cmdCatBook,
+          label: this.studyMode ? v.studyModeActive : v.studyMode,
+          keywords: 'study self check proof спойлер самопроверка',
+          icon: iconGraduationCap(15),
+          active: this.studyMode,
+          action: () => this.toggleStudyMode(),
+        }
+      );
+
+      if (canMarkChapter) {
+        items.push({
+          id: 'toggle-completed',
+          category: v.cmdCatBook,
+          label: isCompleted ? v.completed : v.markCompleted,
+          keywords: 'complete progress изучено глава',
+          icon: iconCheckCircle(15, isCompleted),
+          active: isCompleted,
+          action: () => this.toggleChapterCompleted(this.doc!.file),
+        });
+      }
+
+      if (this.docAnnotations.length > 0) {
+        items.push(
+          {
+            id: 'notes-expand',
+            category: v.cmdCatBook,
+            label: v.expandAllNotes,
+            keywords: 'notes annotations expand развернуть заметки',
+            icon: iconChevronsDown(15),
+            disabled: this.mode === 'edit',
+            action: () => this.expandAllNotes(),
+          },
+          {
+            id: 'notes-collapse',
+            category: v.cmdCatBook,
+            label: v.collapseAllNotes,
+            keywords: 'notes annotations collapse свернуть заметки',
+            icon: iconChevronsUp(15),
+            disabled: this.mode === 'edit',
+            action: () => this.collapseAllNotes(),
+          }
+        );
+      }
+
+      items.push(
+        {
+          id: 'export-notes',
+          category: v.cmdCatBook,
+          label: v.exportNotes,
+          keywords: 'export markdown notes конспект экспорт',
+          icon: iconDownload(15),
+          action: () => void this.exportStudyNotes(),
+        },
+        {
+          id: 'print',
+          category: v.cmdCatBook,
+          label: v.printDoc.replace(/\s*\(Ctrl\+P\)/, ''),
+          shortcut: 'Ctrl+P',
+          keywords: 'print pdf печать',
+          icon: iconPrinter(15),
+          disabled: !this.doc || this.mode === 'edit',
+          action: () => this.printDocument(),
+        }
+      );
+
+      items.push(
+        {
+          id: 'toggle-sidebar',
+          category: v.cmdCatView,
+          label: this.sidebarOpen ? v.cmdSidebarHide : v.cmdSidebarShow,
+          shortcut: 'Ctrl+B',
+          keywords: 'sidebar toc панель оглавление',
+          icon: iconPanelLeft(15),
+          active: this.sidebarOpen,
+          action: () => this.toggleSidebar(),
+        },
+        {
+          id: 'toggle-outline',
+          category: v.cmdCatView,
+          label: this.outlineOpen ? v.cmdOutlineHide : v.cmdOutlineShow,
+          keywords: 'outline structure структура',
+          icon: iconPanelRight(15),
+          active: this.outlineOpen,
+          disabled: !this.doc,
+          action: () => this.toggleOutline(),
+        },
+        {
+          id: 'zen-mode',
+          category: v.cmdCatView,
+          label: this.zenMode ? v.exitZenMode.replace(/\s*\(Esc \/ F11\)/, '') : v.zenMode.replace(/\s*\(F11\)/, ''),
+          shortcut: 'F11',
+          keywords: 'zen focus fullscreen фокус',
+          icon: this.zenMode ? iconMinimize(15) : iconMaximize(15),
+          active: this.zenMode,
+          action: () => this.toggleZenMode(),
+        },
+        {
+          id: 'zoom-in',
+          category: v.cmdCatView,
+          label: v.zoomIn,
+          shortcut: 'Ctrl+=',
+          keywords: 'zoom scale увеличить шрифт',
+          icon: iconZoomIn(15),
+          disabled: this.readerScale >= ZOOM_SCALES[ZOOM_SCALES.length - 1],
+          action: () => this.zoomStep(1),
+        },
+        {
+          id: 'zoom-out',
+          category: v.cmdCatView,
+          label: v.zoomOut,
+          shortcut: 'Ctrl+-',
+          keywords: 'zoom scale уменьшить шрифт',
+          icon: iconZoomOut(15),
+          disabled: this.readerScale <= ZOOM_SCALES[0],
+          action: () => this.zoomStep(-1),
+        },
+        {
+          id: 'zoom-reset',
+          category: v.cmdCatView,
+          label: v.cmdZoomReset,
+          shortcut: 'Ctrl+0',
+          keywords: 'zoom reset 100 масштаб',
+          icon: iconList(15),
+          disabled: this.readerScale === 100,
+          action: () => this.zoomTo(100),
+        }
+      );
+
+      if (this.mode !== 'view') {
+        items.push(
+          {
+            id: 'editor-undo',
+            category: v.cmdCatEditor,
+            label: v.cmdUndo,
+            shortcut: 'Ctrl+Z',
+            keywords: 'undo отменить',
+            icon: iconCornerUpLeft(15),
+            action: () => this.editorCommand('undo'),
+          },
+          {
+            id: 'editor-redo',
+            category: v.cmdCatEditor,
+            label: v.cmdRedo,
+            shortcut: 'Ctrl+Shift+Z',
+            keywords: 'redo повторить',
+            icon: iconRefreshCw(15),
+            action: () => this.editorCommand('redo'),
+          },
+          {
+            id: 'editor-find',
+            category: v.cmdCatEditor,
+            label: v.editorToolbar.search,
+            shortcut: 'Ctrl+F',
+            keywords: 'find editor search поиск',
+            icon: iconSearch(15),
+            action: () => this.editorEl()?.getEditor()?.getAction('actions.find')?.run(),
+          },
+          {
+            id: 'editor-line-numbers',
+            category: v.cmdCatEditor,
+            label: v.editorToolbar.lineNumbers,
+            keywords: 'line numbers строки',
+            icon: iconList(15),
+            active: this.mdLineNumbers === 'on',
+            action: () => this.toggleEditorOption('lineNumbers'),
+          },
+          {
+            id: 'editor-word-wrap',
+            category: v.cmdCatEditor,
+            label: v.editorToolbar.wordWrap,
+            keywords: 'word wrap перенос',
+            icon: iconWrapText(15),
+            active: this.mdWordWrap === 'on',
+            action: () => this.toggleEditorOption('wordWrap'),
+          }
+        );
+      }
     }
-    this.editorEl()?.revealLine(line);
+
+    items.push(
+      {
+        id: 'open-book',
+        category: v.cmdCatFile,
+        label: t.library.open,
+        shortcut: 'Ctrl+Shift+G',
+        keywords: 'open book library открыть книгу',
+        icon: iconFolder(15),
+        action: () => (this.bookOpen = true),
+      },
+      {
+        id: 'open-file',
+        category: v.cmdCatFile,
+        label: v.openFile,
+        shortcut: 'Ctrl+Shift+O',
+        keywords: 'open markdown file открыть файл',
+        icon: iconFileText(15),
+        action: () => void this.pickMdFile(),
+      },
+      {
+        id: 'choose-books-dir',
+        category: v.cmdCatFile,
+        label: t.library.chooseFolder,
+        keywords: 'books folder папка книг',
+        icon: iconFolderOpen(15),
+        action: () => void this.pickBooksDir(),
+      }
+    );
+
+    if (isTauri() && this.rootPath) {
+      items.push({
+        id: 'reveal-book',
+        category: v.cmdCatFile,
+        label: v.revealBookFolder,
+        keywords: 'explorer finder папка проводник',
+        icon: iconFolderOpen(15),
+        action: () => void revealBookDir(),
+      });
+    }
+
+    if (onBook) {
+      items.push({
+        id: 'close-book',
+        category: v.cmdCatFile,
+        label: v.closeBook,
+        shortcut: 'Ctrl+W',
+        keywords: 'close book library start закрыть книгу',
+        icon: iconLogOut(15),
+        action: () => this.closeBook(),
+      });
+    }
+
+    items.push({
+      id: 'reload-window',
+      category: v.cmdCatFile,
+      label: v.cmdReload,
+      shortcut: isTauri() ? 'Ctrl+R' : undefined,
+      keywords: 'reload refresh обновить',
+      icon: iconRefreshCw(15),
+      action: () => this.reloadWindow(),
+    });
+
+    if (isTauri()) {
+      items.push({
+        id: 'quit-app',
+        category: v.cmdCatFile,
+        label: v.cmdQuit,
+        shortcut: 'Ctrl+Q',
+        keywords: 'quit exit выход',
+        icon: iconLogOut(15),
+        action: () => void quitApp(),
+      });
+    }
+
+    const themeEntries: { id: 'dark' | 'light' | 'high-contrast' | 'cyberpunk' | 'matrix' | 'barbie'; label: string }[] = [
+      { id: 'dark', label: s.themeDark },
+      { id: 'light', label: s.themeLight },
+      { id: 'high-contrast', label: s.themeHighContrast },
+      { id: 'cyberpunk', label: s.themeCyberpunk },
+      { id: 'matrix', label: s.themeMatrix },
+      { id: 'barbie', label: s.themeBarbie },
+    ];
+
+    items.push(
+      {
+        id: 'settings',
+        category: v.cmdCatAppearance,
+        label: v.settings,
+        shortcut: 'Ctrl+,',
+        keywords: 'settings preferences theme настройки',
+        icon: iconSettings(15),
+        action: () => (this.settingsOpen = true),
+      },
+      {
+        id: 'toggle-lang',
+        category: v.cmdCatAppearance,
+        label: v.cmdSwitchLang,
+        subtitle: this.currentLang === 'ru' ? 'RU → EN' : 'EN → RU',
+        keywords: 'language english russian язык',
+        icon: iconGlobe(15),
+        action: () => store.setLanguage(this.currentLang === 'ru' ? 'en' : 'ru'),
+      },
+      ...themeEntries.map((entry) => ({
+        id: `theme-${entry.id}`,
+        category: v.cmdCatAppearance,
+        label: `${v.cmdThemePrefix}: ${entry.label}`,
+        keywords: `theme ${entry.id} ${entry.label} тема`,
+        icon: iconContrast(15),
+        active: store.customization.theme === entry.id,
+        action: () => store.setTheme(entry.id),
+      }))
+    );
+
+    if (onBook && this.toc) {
+      for (const part of this.toc.parts) {
+        for (const ch of part.chapters) {
+          items.push({
+            id: `chapter-${ch.id}`,
+            category: v.cmdCatChapters,
+            label: ch.label,
+            subtitle: part.label,
+            keywords: `${ch.file} ${part.label}`,
+            icon: iconFileText(15),
+            active: this.activeChapterId === ch.id,
+            action: () => this.openDoc(ch),
+          });
+        }
+      }
+    }
+
+    return items;
   }
 
   private async handleImageFilePick(e: Event) {

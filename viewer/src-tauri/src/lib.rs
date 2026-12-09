@@ -4,8 +4,7 @@ use std::sync::{Mutex, RwLock};
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
-use tauri::{AppHandle, Emitter, Manager, State, WindowEvent, Wry};
+use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
 
 // the book folder is the app root. The navigation source is toc.yaml
@@ -368,6 +367,17 @@ fn confirm_close(app: AppHandle, state: State<'_, AppState>) {
     state.dirty.store(false, Ordering::SeqCst);
     state.force_close.store(true, Ordering::SeqCst);
     if let Some(window) = app.get_webview_window("main") {
+        let _ = window.close();
+    } else {
+        app.exit(0);
+    }
+}
+
+#[tauri::command]
+fn quit_app(app: AppHandle, state: State<'_, AppState>) {
+    if !state.force_close.load(Ordering::SeqCst) && state.dirty.load(Ordering::SeqCst) {
+        let _ = app.emit("close-requested", ());
+    } else if let Some(window) = app.get_webview_window("main") {
         let _ = window.close();
     } else {
         app.exit(0);
@@ -1309,92 +1319,6 @@ async fn save_book(app: AppHandle, name: String, files: Vec<BookFile>) -> Result
     .map_err(|e| e.to_string())?
 }
 
-fn menu_items(app: &AppHandle, ids: &[(&str, &str, Option<&str>)]) -> tauri::Result<Vec<MenuItem<Wry>>> {
-    let mut items = Vec::new();
-    for (id, label, accelerator) in ids {
-        items.push(MenuItem::with_id(
-            app,
-            *id,
-            *label,
-            true,
-            accelerator.map(|key| key.to_string()),
-        )?);
-    }
-    Ok(items)
-}
-
-fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
-    let file = Submenu::with_items(
-        app,
-        "Файл",
-        true,
-        &[
-            &menu_items(app, &[("save", "Сохранить", Some("CmdOrCtrl+S"))])?[0],
-            &menu_items(app, &[("contents", "Оглавление книги", Some("CmdOrCtrl+O"))])?[0],
-            &menu_items(app, &[("open-file", "Открыть файл…", Some("CmdOrCtrl+Shift+O"))])?[0],
-            &menu_items(app, &[("close-book", "Закрыть книгу", Some("CmdOrCtrl+Shift+W"))])?[0],
-            &PredefinedMenuItem::separator(app)?,
-            &menu_items(app, &[("open-book", "Открыть книгу…", Some("CmdOrCtrl+Shift+G"))])?[0],
-            &menu_items(app, &[("choose-books-dir", "Папка книг…", None)])?[0],
-            &menu_items(app, &[("reveal-book", "Открыть папку книги", None)])?[0],
-            &PredefinedMenuItem::separator(app)?,
-            &menu_items(app, &[("export-notes", "Экспорт конспекта (.md)…", None)])?[0],
-            &PredefinedMenuItem::separator(app)?,
-            &menu_items(app, &[("quit", "Выход", Some("CmdOrCtrl+Q"))])?[0],
-        ],
-    )?;
-    let edit = Submenu::with_items(
-        app,
-        "Правка",
-        true,
-        &[
-            &menu_items(app, &[("undo", "Отменить", Some("CmdOrCtrl+Z"))])?[0],
-            &menu_items(app, &[("redo", "Повторить", Some("CmdOrCtrl+Shift+Z"))])?[0],
-            &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::cut(app, Some("Вырезать"))?,
-            &PredefinedMenuItem::copy(app, Some("Копировать"))?,
-            &PredefinedMenuItem::paste(app, Some("Вставить"))?,
-            &PredefinedMenuItem::select_all(app, Some("Выделить всё"))?,
-        ],
-    )?;
-    let book = Submenu::with_items(
-        app,
-        "Учебник",
-        true,
-        &[
-            &menu_items(app, &[("book-search", "Поиск по книге…", Some("CmdOrCtrl+Shift+F"))])?[0],
-            &menu_items(app, &[("toggle-bookmark", "Закладка", Some("CmdOrCtrl+D"))])?[0],
-            &menu_items(app, &[("study-mode", "Режим самопроверки", None)])?[0],
-            &menu_items(app, &[("toggle-completed", "Отметить главу изученной", None)])?[0],
-            &PredefinedMenuItem::separator(app)?,
-            &menu_items(app, &[("prev-chapter", "Предыдущая глава", Some("Alt+Left"))])?[0],
-            &menu_items(app, &[("next-chapter", "Следующая глава", Some("Alt+Right"))])?[0],
-        ],
-    )?;
-    let view = Submenu::with_items(
-        app,
-        "Вид",
-        true,
-        &[
-            &menu_items(app, &[("toggle-sidebar", "Оглавление", Some("CmdOrCtrl+B"))])?[0],
-            &menu_items(app, &[("zen", "Режим фокуса", Some("F11"))])?[0],
-            &PredefinedMenuItem::separator(app)?,
-            &menu_items(app, &[("zoom-in", "Увеличить текст", Some("CmdOrCtrl+Plus"))])?[0],
-            &menu_items(app, &[("zoom-out", "Уменьшить текст", Some("CmdOrCtrl+-"))])?[0],
-            &menu_items(app, &[("zoom-reset", "Сбросить масштаб", Some("CmdOrCtrl+0"))])?[0],
-            &PredefinedMenuItem::separator(app)?,
-            &menu_items(app, &[("reload", "Обновить", Some("CmdOrCtrl+R"))])?[0],
-        ],
-    )?;
-    let settings = Submenu::with_items(
-        app,
-        "Настройки",
-        true,
-        &[&menu_items(app, &[("settings", "Тема и палитра…", Some("CmdOrCtrl+,"))])?[0]],
-    )?;
-    Menu::with_items(app, &[&file, &edit, &book, &view, &settings])
-}
-
 pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -1424,7 +1348,6 @@ pub fn run() {
                 dirty: AtomicBool::new(false),
                 force_close: AtomicBool::new(false),
             });
-            app.set_menu(build_menu(app.handle())?)?;
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -1448,30 +1371,11 @@ pub fn run() {
                 _ => {}
             }
         })
-        .on_menu_event(|app, event| {
-            let id = event.id().as_ref().to_string();
-            if id == "reload" {
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.reload();
-                }
-            } else if id == "reveal-book" {
-                let root = app.state::<AppState>().root.read().unwrap_or_else(|e| e.into_inner()).clone();
-                let _ = open_folder(&root);
-            } else if id == "quit" {
-                let state = app.state::<AppState>();
-                if state.dirty.load(Ordering::SeqCst) {
-                    let _ = app.emit("close-requested", ());
-                } else {
-                    app.exit(0);
-                }
-            } else {
-                let _ = app.emit("shortcut", id);
-            }
-        })
         .invoke_handler(tauri::generate_handler![
             get_config,
             set_dirty,
             confirm_close,
+            quit_app,
             read_file,
             list_book_markdown,
             read_book_file,

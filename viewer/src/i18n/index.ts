@@ -42,6 +42,7 @@ export interface TranslationType {
     exitZenMode: string;
     save: string;
     saved: string;
+    savedHint: string;
     unsaved: string;
     notSaved: string;
     fileSize: string;
@@ -152,6 +153,34 @@ export interface TranslationType {
     imageSaveFailed: string;
     dropBookOpened: string;
     dropUnsupported: string;
+    commandPalette: string;
+    cmdPlaceholder: string;
+    cmdEmpty: string;
+    cmdNavigate: string;
+    cmdExecute: string;
+    cmdClose: string;
+    cmdCatMode: string;
+    cmdCatNavigation: string;
+    cmdCatBook: string;
+    cmdCatFile: string;
+    cmdCatView: string;
+    cmdCatEditor: string;
+    cmdCatAppearance: string;
+    cmdCatChapters: string;
+    cmdModeView: string;
+    cmdModeSplit: string;
+    cmdModeEdit: string;
+    cmdZoomReset: string;
+    cmdReload: string;
+    cmdQuit: string;
+    cmdUndo: string;
+    cmdRedo: string;
+    cmdSwitchLang: string;
+    cmdThemePrefix: string;
+    cmdOutlineShow: string;
+    cmdOutlineHide: string;
+    cmdSidebarShow: string;
+    cmdSidebarHide: string;
     // markdown editor toolbar (canonical BusinessUI blog editor set) and its tooltips
     editorToolbar: {
       h2: string;
