@@ -22,6 +22,10 @@ only a clean strip of text remains.
 
 ![Focus mode](images/gs-zen.png)
 
+A file opened from the shell (double-clicking a `.md` file when the app is
+assigned to Markdown) opens straight in focus mode: one file, panels
+hidden; `Esc` or `F11` brings the table of contents and panels back.
+
 Images open full screen on click: it is convenient to examine a graph or a
 diagram, and you exit with the `Esc` key or a click outside the image.
 

@@ -387,6 +387,8 @@ export class AppViewer extends LitElement {
     line?: number;
     bookRoot?: string;
     mdPath?: string;
+    // open a shell-launched file in focus mode behind the unsaved-changes dialog
+    mdZen?: boolean;
     close?: boolean;
     quit?: boolean;
     // taking the current book out of the list behind the unsaved-changes dialog
@@ -525,8 +527,9 @@ export class AppViewer extends LitElement {
     onAppShortcut((name) => this.handleShortcut(name));
     // OS drag-and-drop onto the Tauri window
     onDropPaths((paths) => void this.handleDroppedPaths(paths));
-    // macOS sends a double-clicked markdown file to the running app as an event
-    onOpenMdFile((path) => this.openMdFile(path));
+    // macOS sends a double-clicked markdown file to the running app as an event:
+    // a file from the shell opens in focus mode, the same as at startup
+    onOpenMdFile((path) => this.openMdFile(path, true));
     // Tauri close guard prompts when there are unsaved edits
     onCloseRequested(() => {
       if (this.dirty) {
@@ -1154,9 +1157,9 @@ export class AppViewer extends LitElement {
       void this.checkForUpdate();
     }
     // the .md file association: the file the operating system started the app with
-    // opens as a document, the same route as a file picked with the dialog
+    // opens as a document in focus mode, the same route as a file picked with the dialog
     const start = await startupFile();
-    if (start) void this.openMdFile(start);
+    if (start) void this.openMdFile(start, true);
   }
 
   // the version check: GitHub answers with the latest release of the repository.
@@ -1988,18 +1991,21 @@ export class AppViewer extends LitElement {
 
   // a file the reader picked: open it as a document. The file lives outside the
   // book, so the read goes through the absolute-path API, and the file joins the
-  // list of opened files
-  private openMdFile(path: string) {
+  // list of opened files. Files handed over by the shell (the .md association at
+  // startup and the open-file events while running) open in focus mode
+  private openMdFile(path: string, zen = false) {
     if (this.dirty) {
-      this.openPending = { chapter: null, mdPath: path };
+      this.openPending = { chapter: null, mdPath: path, mdZen: zen };
       this.confirmOpen = true;
       return;
     }
-    void this.doOpenMd(path);
+    void this.doOpenMd(path, zen);
   }
 
-  private async doOpenMd(path: string) {
+  private async doOpenMd(path: string, zen = false) {
     this.saveScrollPos();
+    // a shell-launched file opens in focus mode: a single file, no side panels
+    if (zen) this.zenMode = true;
     const res = await readAny(path);
     if (!res.ok) {
       // the missing file opens as an empty missing document: the topbar status chip
@@ -2502,7 +2508,7 @@ export class AppViewer extends LitElement {
       } else {
         void this.refreshBooks();
       }
-    } else if (pending.mdPath) void this.doOpenMd(pending.mdPath);
+    } else if (pending.mdPath) void this.doOpenMd(pending.mdPath, pending.mdZen === true);
     else if (pending.bookFile) void this.doOpenBookFile(pending.bookFile, pending.anchor, pending.line);
     else if (pending.bookRoot) void this.doOpenBook(pending.bookRoot);
     else if (pending.chapter) void this.doOpen(pending.chapter, pending.anchor, pending.line);

@@ -383,7 +383,10 @@ The app registers as a handler of `.md` and `.markdown` (mimeType
 - **Linux** — `MimeTypes=text/markdown` in the `.desktop`, the file arrives
   as an argument.
 
-The file opens as a document (a row appears in the “Opened files” section),
+The file opens as a document in focus mode (the sidebar and the right rail
+are hidden, `Esc` / `F11` brings them back), as a single file the shell
+asked to view; `Esc` / `F11` leaves focus mode, `F11` is the focus-mode
+button in the header. A row appears in the “Opened files” section,
 the book next to it shows its table of contents. Only
 `md`/`markdown`/`txt` can be opened, and the file must be on disk.
 
