@@ -20,6 +20,14 @@ export interface CommandPaletteItem {
   action: () => void;
 }
 
+function getDeepActiveElement(): HTMLElement | null {
+  let el: Element | null = document.activeElement;
+  while (el?.shadowRoot?.activeElement) {
+    el = el.shadowRoot.activeElement;
+  }
+  return el instanceof HTMLElement ? el : null;
+}
+
 @customElement('app-command-palette')
 export class AppCommandPalette extends LitElement {
   @property({ type: Boolean }) open = false;
@@ -35,24 +43,28 @@ export class AppCommandPalette extends LitElement {
   private closeTimer: number | null = null;
   private isMovingPortal = false;
   private unsubscribe: (() => void) | null = null;
+  private previousFocus: HTMLElement | null = null;
 
   static styles = styles;
 
   connectedCallback() {
     super.connectedCallback();
     this.currentLang = store.customization.language;
-    this.unsubscribe = store.subscribe(() => {
-      this.currentLang = store.customization.language;
-    });
+    if (!this.unsubscribe) {
+      this.unsubscribe = store.subscribe(() => {
+        this.currentLang = store.customization.language;
+      });
+    }
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    if (this.isMovingPortal) return;
+    window.removeEventListener('keydown', this.handleWindowGuard, true);
     if (this.unsubscribe) {
       this.unsubscribe();
       this.unsubscribe = null;
     }
-    if (this.isMovingPortal) return;
     if (this.closeTimer !== null) {
       window.clearTimeout(this.closeTimer);
       this.closeTimer = null;
@@ -67,22 +79,69 @@ export class AppCommandPalette extends LitElement {
     }
   }
 
+  private handleWindowGuard = (e: KeyboardEvent) => {
+    if (!this.open) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === 'KeyK') {
+      return;
+    }
+    const input = this.shadowRoot?.querySelector<HTMLInputElement>('.palette-input');
+    const inPalette = e.composedPath().some((node) => node === this);
+    if (!inPalette) {
+      e.stopPropagation();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.close();
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter') {
+        this.handleKeyDown(e);
+        this.focusInput();
+        return;
+      }
+      if (input) {
+        input.focus({ preventScroll: true });
+      }
+    }
+  };
+
   protected updated(changed: Map<PropertyKey, unknown>) {
     if (changed.has('open')) {
       if (this.open) {
+        window.addEventListener('keydown', this.handleWindowGuard, true);
+        this.previousFocus = getDeepActiveElement();
         this.query = '';
         this.mountInPortal();
         this.resetActiveIndex();
+        this.focusInput();
         requestAnimationFrame(() => {
-          const input = this.shadowRoot?.querySelector<HTMLInputElement>('.palette-input');
-          input?.focus();
-          input?.select();
+          if (this.open) this.focusInput();
         });
       } else {
+        window.removeEventListener('keydown', this.handleWindowGuard, true);
         this.scheduleRestoreFromPortal();
+        const prev = this.previousFocus;
+        this.previousFocus = null;
+        if (prev && prev.isConnected) {
+          requestAnimationFrame(() => {
+            if (!this.open && prev.isConnected) {
+              prev.focus({ preventScroll: true });
+            }
+          });
+        }
       }
     } else if (changed.has('items') && this.open) {
       this.ensureValidActiveIndex();
+    }
+    if (changed.has('isVisualOpen') && this.isVisualOpen && this.open) {
+      this.focusInput();
+    }
+  }
+
+  private focusInput() {
+    const input = this.shadowRoot?.querySelector<HTMLInputElement>('.palette-input');
+    if (!input) return;
+    if (this.shadowRoot?.activeElement !== input) {
+      input.focus({ preventScroll: true });
     }
   }
 
@@ -241,6 +300,7 @@ export class AppCommandPalette extends LitElement {
 
   private runItem(item: CommandPaletteItem) {
     if (item.disabled) return;
+    this.previousFocus = null;
     this.close();
     requestAnimationFrame(() => {
       item.action();
@@ -248,6 +308,11 @@ export class AppCommandPalette extends LitElement {
   }
 
   private handleKeyDown(e: KeyboardEvent) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === 'KeyK') {
+      return;
+    }
+    e.stopPropagation();
+
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       this.moveSelection(1);
@@ -258,14 +323,19 @@ export class AppCommandPalette extends LitElement {
       this.moveSelection(-1);
       return;
     }
-    if (e.key === 'Home') {
+    if (e.key === 'Home' && !this.query) {
       e.preventDefault();
       this.jumpEdge('start');
       return;
     }
-    if (e.key === 'End') {
+    if (e.key === 'End' && !this.query) {
       e.preventDefault();
       this.jumpEdge('end');
+      return;
+    }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      this.focusInput();
       return;
     }
     if (e.key === 'Enter') {
@@ -279,8 +349,12 @@ export class AppCommandPalette extends LitElement {
     }
     if (e.key === 'Escape') {
       e.preventDefault();
-      e.stopPropagation();
       this.close();
+      return;
+    }
+    const input = this.shadowRoot?.querySelector<HTMLInputElement>('.palette-input');
+    if (input && this.shadowRoot?.activeElement !== input && (e.key.length === 1 || e.key === 'Backspace')) {
+      input.focus({ preventScroll: true });
     }
   }
 
@@ -298,7 +372,7 @@ export class AppCommandPalette extends LitElement {
 
     return html`
       <div
-        class="palette-backdrop ${this.isVisualOpen ? 'is-open' : ''}"
+        class="palette-backdrop ${this.open ? 'is-mounted' : ''} ${this.isVisualOpen ? 'is-open' : ''}"
         @click="${(e: MouseEvent) => {
           if (e.target === e.currentTarget) this.close();
         }}"
@@ -308,8 +382,11 @@ export class AppCommandPalette extends LitElement {
           role="dialog"
           aria-modal="true"
           aria-label="${t.commandPalette}"
+          tabindex="-1"
           @click="${(e: MouseEvent) => e.stopPropagation()}"
           @keydown="${(e: KeyboardEvent) => this.handleKeyDown(e)}"
+          @keypress="${(e: KeyboardEvent) => e.stopPropagation()}"
+          @keyup="${(e: KeyboardEvent) => e.stopPropagation()}"
         >
           <div class="palette-search-row">
             <span class="palette-search-icon" aria-hidden="true">${iconSearch(16)}</span>
@@ -332,10 +409,11 @@ export class AppCommandPalette extends LitElement {
                     type="button"
                     class="palette-clear-btn"
                     aria-label="${t.notesResetFilter}"
+                    @mousedown="${(e: MouseEvent) => e.preventDefault()}"
                     @click="${() => {
                       this.query = '';
                       this.resetActiveIndex();
-                      this.shadowRoot?.querySelector<HTMLInputElement>('.palette-input')?.focus();
+                      this.focusInput();
                     }}"
                   >
                     ${iconX(14)}
@@ -360,9 +438,11 @@ export class AppCommandPalette extends LitElement {
                       type="button"
                       role="option"
                       data-idx="${idx}"
+                      tabindex="-1"
                       aria-selected="${selected ? 'true' : 'false'}"
                       class="palette-item ${selected ? 'is-selected' : ''} ${item.active ? 'is-active-state' : ''}"
                       ?disabled="${Boolean(item.disabled)}"
+                      @mousedown="${(e: MouseEvent) => e.preventDefault()}"
                       @mousemove="${() => {
                         if (!item.disabled && this.activeIndex !== idx) {
                           this.activeIndex = idx;

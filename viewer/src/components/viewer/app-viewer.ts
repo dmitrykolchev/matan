@@ -938,6 +938,9 @@ export class AppViewer extends LitElement {
       this.commandPaletteOpen = false;
       return;
     }
+    if (this.commandPaletteOpen) {
+      return;
+    }
     if (e.key === 'Escape' && this.lightbox) {
       e.preventDefault();
       this.lightbox = null;

@@ -16,8 +16,12 @@
   visibility: hidden;
   pointer-events: none;
   overscroll-behavior: contain;
-  transition: opacity var(--transition-fast, 140ms ease),
-              visibility var(--transition-fast, 140ms ease);
+  transition: opacity var(--transition-fast, 140ms ease);
+}
+
+.palette-backdrop.is-mounted {
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .palette-backdrop.is-open {
