@@ -865,6 +865,28 @@ button.save-indicator.is-dirty:focus-visible {
               color var(--transition-fast, 150ms ease);
 }
 
+.toc-contents-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.toc-contents-row .toc-contents {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.toc-edit-btn {
+  flex-shrink: 0;
+  color: var(--text-muted, #94a3b8);
+}
+
+.toc-edit-btn:hover {
+  --text-primary: var(--accent-primary, #6366f1);
+}
+
 .toc-contents {
   font-size: 0.85rem;
   font-weight: 600;

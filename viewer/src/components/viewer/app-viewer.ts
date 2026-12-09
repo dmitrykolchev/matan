@@ -81,6 +81,16 @@ import {
 import { loadDemoBooks } from '../../domain/demo-books';
 import { compareVersions, DAY_MS, fetchLatestRelease } from '../../domain/update';
 import type { BookImportDetail, BookOpenDetail, ViewerOpenBookDialog } from './viewer-open-book-dialog';
+import type {
+  BookCreatedDetail,
+  CreateBookStateDetail,
+  ViewerCreateBookDialog,
+} from './viewer-create-book-dialog/viewer-create-book-dialog';
+import type {
+  BookBuilderStateDetail,
+  BookStructureSavedDetail,
+  ViewerBookBuilderDialog,
+} from './viewer-book-builder-dialog/viewer-book-builder-dialog';
 import {
   iconAlertTriangle,
   iconArrowLeft,
@@ -111,6 +121,7 @@ import {
   iconHelpCircle,
   iconImage,
   iconInfo,
+  iconLayers,
   iconLink,
   iconList,
   iconLogOut,
@@ -153,6 +164,8 @@ import '../common/app-input/app-input';
 import type { InputChangeDetail } from '../common/app-input/app-input';
 import './viewer-settings-panel';
 import './viewer-open-book-dialog';
+import './viewer-create-book-dialog/viewer-create-book-dialog';
+import './viewer-book-builder-dialog/viewer-book-builder-dialog';
 import './viewer-unsaved-dialog';
 import './viewer-remove-book-dialog';
 import baseStyles from '../../styles/base.css';
@@ -325,6 +338,14 @@ export class AppViewer extends LitElement {
 
   // the «Открыть книгу» dialog (GitHub URL or a book folder path)
   @state() private bookOpen = false;
+  // authoring mode dialogs: create new book wizard & TOC/metadata studio
+  @state() private createBookOpen = false;
+  @state() private createBookCanSubmit = false;
+  @state() private createBookBusy = false;
+  @state() private bookBuilderOpen = false;
+  @state() private bookBuilderTab: 'toc' | 'meta' = 'toc';
+  @state() private bookBuilderCanSave = false;
+  @state() private bookBuilderBusy = false;
   // the files the reader opened with the dialog (absolute paths), kept by the shell
   @state() private openFiles: OpenFile[] = [];
   // the path dialog of the browser dev mode: there is no system file picker
@@ -369,6 +390,8 @@ export class AppViewer extends LitElement {
   private annTextareaRef = createRef<HTMLTextAreaElement>();
   private imageInputRef = createRef<HTMLInputElement>();
   private openDialogRef = createRef<ViewerOpenBookDialog>();
+  private createBookDialogRef = createRef<ViewerCreateBookDialog>();
+  private bookBuilderDialogRef = createRef<ViewerBookBuilderDialog>();
   private shortcutTimestamps = new Map<string, number>();
 
   private currentLang = store.customization.language;
@@ -386,6 +409,7 @@ export class AppViewer extends LitElement {
     anchor?: string;
     line?: number;
     bookRoot?: string;
+    openFirstChapter?: boolean;
     mdPath?: string;
     // open a shell-launched file in focus mode behind the unsaved-changes dialog
     mdZen?: boolean;
@@ -971,6 +995,8 @@ export class AppViewer extends LitElement {
       !this.commandPaletteOpen &&
       !this.settingsOpen &&
       !this.bookOpen &&
+      !this.createBookOpen &&
+      !this.bookBuilderOpen &&
       !this.pathOpen &&
       !this.confirmOpen &&
       !this.searchOpen &&
@@ -989,6 +1015,8 @@ export class AppViewer extends LitElement {
       !this.commandPaletteOpen &&
       !this.settingsOpen &&
       !this.bookOpen &&
+      !this.createBookOpen &&
+      !this.bookBuilderOpen &&
       !this.pathOpen &&
       !this.confirmOpen &&
       !this.searchOpen &&
@@ -1210,7 +1238,7 @@ export class AppViewer extends LitElement {
 
   // the book the app is pointed at: rebuild the outline and open the chapter the
   // reader left in this book, or its contents
-  private async loadBook() {
+  private async loadBook(openFirstChapter = false) {
     this.toc = null;
     this.doc = null;
     this.editorValue = '';
@@ -1260,7 +1288,9 @@ export class AppViewer extends LitElement {
     const toc = this.toc as Toc | null;
     const last = localStorage.getItem(this.lastKey());
     const chapter = last && toc ? toc.parts.flatMap((p) => p.chapters).find((c) => c.file === last) : undefined;
+    const firstChapter = toc?.parts.flatMap((p) => p.chapters)[0];
     if (chapter) void this.doOpen(chapter);
+    else if (openFirstChapter && firstChapter) void this.doOpen(firstChapter);
     else this.openContents();
     this.screen = 'book';
     void this.ensureBookCorpus();
@@ -1498,7 +1528,7 @@ export class AppViewer extends LitElement {
     void this.doOpenBook(root);
   }
 
-  private async doOpenBook(root: string) {
+  private async doOpenBook(root: string, options?: { openFirstChapter?: boolean }) {
     this.saveScrollPos();
     const res = await setBookRoot(root);
     if (!res.ok) {
@@ -1511,8 +1541,83 @@ export class AppViewer extends LitElement {
     clearBookImageCache(this.rootPath);
     this.rootPath = res.root ?? root;
     clearBookImageCache(this.rootPath);
-    await this.loadBook();
+    await this.loadBook(Boolean(options?.openFirstChapter));
     void this.refreshBooks();
+  }
+
+  private async openCreateBook() {
+    this.createBookOpen = true;
+    await this.updateComplete;
+    this.createBookDialogRef.value?.reset();
+  }
+
+  private async handleBookCreated(detail: BookCreatedDetail) {
+    this.createBookOpen = false;
+    const a = getTranslation(this.currentLang).authoring;
+    if (detail.openSplit) {
+      this.setMode('split');
+    }
+    if (this.dirty) {
+      this.openPending = {
+        chapter: null,
+        bookRoot: detail.root,
+        openFirstChapter: detail.openSplit,
+      };
+      this.confirmOpen = true;
+      return;
+    }
+    await this.doOpenBook(detail.root, { openFirstChapter: detail.openSplit });
+    this.showNotice(
+      a.createBookSuccess
+        .replace('{name}', detail.name)
+        .replace('{n}', String(detail.written))
+    );
+  }
+
+  private async openBookBuilder(tab: 'toc' | 'meta' = 'toc') {
+    if (!this.rootPath) return;
+    this.bookBuilderTab = tab;
+    this.bookBuilderOpen = true;
+    await this.updateComplete;
+    await this.bookBuilderDialogRef.value?.loadFromBook();
+  }
+
+  private async handleBookStructureSaved(detail: BookStructureSavedDetail) {
+    this.bookBuilderOpen = false;
+    const oldKey = this.bookKey;
+    clearBookImageCache(this.rootPath);
+    this.bookFilesCache = null;
+    this.bookMeta = detail.meta;
+    this.toc = detail.toc;
+    this.rootFound = true;
+    const newKey = computeBookKey(detail.meta.title, '', detail.toc, this.rootPath);
+    this.migrateBookKeyStorage(oldKey, newKey);
+    this.bookKey = newKey;
+    await this.buildToc();
+    this.loadCollapsedParts();
+    this.loadCollapsedChapters();
+    this.loadCompletedChapters();
+    this.bookmarks = loadBookmarks(this.bookKey);
+    this.refreshChapterAnnCounts();
+    void this.ensureBookCorpus();
+    void this.refreshBooks();
+
+    if (this.doc && !this.doc.external) {
+      if (this.doc.id === 'contents' && detail.contentsUpdated && !this.dirty) {
+        const contentsRes = await readFile(this.contentsFile);
+        await this.fileContentAndPreview(contentsRes.content ?? '', !contentsRes.ok);
+      } else if (this.missing && detail.createdFiles.includes(this.doc.file)) {
+        void this.doOpenBookFile(this.doc.file);
+      }
+    }
+    this.showNotice(getTranslation(this.currentLang).authoring.structureSaved);
+  }
+
+  private handleBuilderOpenChapter(file: string) {
+    this.bookBuilderOpen = false;
+    const ch = this.toc?.parts.flatMap((p) => p.chapters).find((c) => c.file === file);
+    if (ch) this.openDoc(ch);
+    else this.openBookFile(file);
   }
 
   // a transient notification: book-open failures and similar one-off events that
@@ -2510,7 +2615,7 @@ export class AppViewer extends LitElement {
       }
     } else if (pending.mdPath) void this.doOpenMd(pending.mdPath, pending.mdZen === true);
     else if (pending.bookFile) void this.doOpenBookFile(pending.bookFile, pending.anchor, pending.line);
-    else if (pending.bookRoot) void this.doOpenBook(pending.bookRoot);
+    else if (pending.bookRoot) void this.doOpenBook(pending.bookRoot, { openFirstChapter: pending.openFirstChapter });
     else if (pending.chapter) void this.doOpen(pending.chapter, pending.anchor, pending.line);
     else void this.openContents(pending.anchor, pending.line);
   }
@@ -2944,17 +3049,33 @@ export class AppViewer extends LitElement {
                sidebar is inspectable and the row carries its target. Clicks are
                intercepted (preventDefault) because the webview serves the app,
                not the book files; the link target is the chapter path -->
-          <a
-            class="toc-contents ${this.activeChapterId === 'contents' ? 'is-active' : ''}"
-            href="${this.contentsFile}"
-            title="${this.contentsFile}"
-            @click="${(e: MouseEvent) => {
-              e.preventDefault();
-              this.openContents();
-            }}"
-          >
-            ${t.viewer.tocTitle}
-          </a>
+          <div class="toc-contents-row">
+            <a
+              class="toc-contents ${this.activeChapterId === 'contents' ? 'is-active' : ''}"
+              href="${this.contentsFile}"
+              title="${this.contentsFile}"
+              @click="${(e: MouseEvent) => {
+                e.preventDefault();
+                this.openContents();
+              }}"
+            >
+              ${t.viewer.tocTitle}
+            </a>
+            ${this.rootPath
+              ? html`
+                  <app-button
+                    class="toc-edit-btn"
+                    size="xs"
+                    variant="ghost"
+                    aria-label="${t.authoring.builderShortTitle}"
+                    title="${t.authoring.builderTooltip}"
+                    @click="${() => void this.openBookBuilder('toc')}"
+                  >
+                    <span slot="start">${iconLayers(14)}</span>
+                  </app-button>
+                `
+              : ''}
+          </div>
           ${this.toc
             ? this.renderTocParts(t)
             : this.rootFound
@@ -2966,6 +3087,17 @@ export class AppViewer extends LitElement {
                         ? t.viewer.rootPrompt.replace('{root}', this.rootPath)
                         : t.viewer.rootNotSet}
                     </span>
+                    ${this.rootPath
+                      ? html`
+                          <button
+                            type="button"
+                            class="root-choose"
+                            @click="${() => void this.openBookBuilder('toc')}"
+                          >
+                            ${t.authoring.emptyRootCreateToc}
+                          </button>
+                        `
+                      : ''}
                     ${this.canChooseRoot
                       ? html`
                           <button
@@ -3132,6 +3264,14 @@ export class AppViewer extends LitElement {
                             `;
                           })}
                         </div>
+                        <app-button
+                          size="sm"
+                          variant="primary"
+                          @click="${() => void this.openCreateBook()}"
+                        >
+                          <span slot="start">${iconPlus(14)}</span>
+                          <span>${t.authoring.createBook}</span>
+                        </app-button>
                       </div>
                     `
                   : ''}
@@ -3217,6 +3357,15 @@ export class AppViewer extends LitElement {
                           </div>
                         `
                       )}
+                      <button
+                        type="button"
+                        class="tile tile-action"
+                        @click="${() => void this.openCreateBook()}"
+                      >
+                        <span class="tile-cover">${iconPlus(28)}</span>
+                        <span class="tile-title">${t.authoring.createBook}</span>
+                        <span class="tile-meta">${t.authoring.createBookHint}</span>
+                      </button>
                       <button
                         type="button"
                         class="tile tile-action"
@@ -3322,6 +3471,89 @@ export class AppViewer extends LitElement {
           @click="${() => (this.bookOpen = false)}"
         >
           ${t.common.close}
+        </app-button>
+      </app-modal>
+
+      <app-modal
+        .open="${this.createBookOpen}"
+        .caption="${t.authoring.createBookTitle}"
+        size="lg"
+        @close="${() => (this.createBookOpen = false)}"
+      >
+        <viewer-create-book-dialog
+          ${ref(this.createBookDialogRef)}
+          .booksDir="${this.booksDir}"
+          .books="${this.books}"
+          @state-change="${(e: CustomEvent<CreateBookStateDetail>) => {
+            this.createBookCanSubmit = e.detail.canSubmit;
+            this.createBookBusy = e.detail.busy;
+          }}"
+          @books-dir-updated="${(e: CustomEvent<{ root: string }>) => {
+            this.booksDir = e.detail.root;
+            void this.refreshBooks();
+          }}"
+          @book-created="${(e: CustomEvent<BookCreatedDetail>) => void this.handleBookCreated(e.detail)}"
+        ></viewer-create-book-dialog>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="secondary"
+          @click="${() => (this.createBookOpen = false)}"
+        >
+          ${t.viewer.cancel}
+        </app-button>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="primary"
+          ?disabled="${!this.createBookCanSubmit || this.createBookBusy}"
+          @click="${() => void this.createBookDialogRef.value?.submit()}"
+        >
+          <span slot="start">${iconPlus(14)}</span>
+          <span>${t.authoring.createBookSubmit}</span>
+        </app-button>
+      </app-modal>
+
+      <app-modal
+        .open="${this.bookBuilderOpen}"
+        .caption="${t.authoring.builderTitle}"
+        size="xl"
+        @close="${() => (this.bookBuilderOpen = false)}"
+      >
+        <viewer-book-builder-dialog
+          ${ref(this.bookBuilderDialogRef)}
+          .rootPath="${this.rootPath}"
+          .toc="${this.toc}"
+          .meta="${this.bookMeta}"
+          .contentsFile="${this.contentsFile}"
+          .tocFile="${this.tocFile}"
+          .activeTab="${this.bookBuilderTab}"
+          @state-change="${(e: CustomEvent<BookBuilderStateDetail>) => {
+            this.bookBuilderCanSave = e.detail.canSave;
+            this.bookBuilderBusy = e.detail.busy;
+          }}"
+          @book-structure-saved="${(e: CustomEvent<BookStructureSavedDetail>) =>
+            void this.handleBookStructureSaved(e.detail)}"
+          @open-chapter="${(e: CustomEvent<{ file: string }>) =>
+            this.handleBuilderOpenChapter(e.detail.file)}"
+        ></viewer-book-builder-dialog>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="secondary"
+          @click="${() => (this.bookBuilderOpen = false)}"
+        >
+          ${t.viewer.cancel}
+        </app-button>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="primary"
+          ?disabled="${!this.bookBuilderCanSave || this.bookBuilderBusy}"
+          @click="${() => void this.bookBuilderDialogRef.value?.saveAll()}"
+        >
+          <span slot="start">${iconCheck(14)}</span>
+          <span>${t.authoring.saveStructure}</span>
         </app-button>
       </app-modal>
 
@@ -3532,6 +3764,22 @@ export class AppViewer extends LitElement {
               </app-button>
             `
           : html`
+              ${this.metaTile && (this.metaTile.current || this.metaTile.root === this.rootPath)
+                ? html`
+                    <app-button
+                      slot="footer"
+                      size="sm"
+                      variant="secondary"
+                      @click="${() => {
+                        this.metaOpen = false;
+                        void this.openBookBuilder('toc');
+                      }}"
+                    >
+                      <span slot="start">${iconLayers(14)}</span>
+                      <span>${t.authoring.builderShortTitle}</span>
+                    </app-button>
+                  `
+                : ''}
               <app-button
                 slot="footer"
                 size="sm"
@@ -5074,6 +5322,18 @@ export class AppViewer extends LitElement {
           icon: iconDownload(15),
           action: () => void this.exportStudyNotes(),
         },
+        ...(this.rootPath
+          ? [
+              {
+                id: 'book-builder',
+                category: v.cmdCatBook,
+                label: t.authoring.cmdEditBookStructure,
+                keywords: 'toc yaml book structure metadata оглавление студия структура книга',
+                icon: iconLayers(15),
+                action: () => void this.openBookBuilder('toc'),
+              },
+            ]
+          : []),
         {
           id: 'print',
           category: v.cmdCatBook,
@@ -5201,6 +5461,14 @@ export class AppViewer extends LitElement {
     }
 
     items.push(
+      {
+        id: 'create-book',
+        category: v.cmdCatFile,
+        label: t.authoring.cmdCreateBook,
+        keywords: 'create new book wizard author создать книгу',
+        icon: iconPlus(15),
+        action: () => void this.openCreateBook(),
+      },
       {
         id: 'open-book',
         category: v.cmdCatFile,

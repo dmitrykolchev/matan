@@ -84,7 +84,7 @@ function parseTop(lines: { indent: number; content: string }[]): RawItem[] {
 
 // DocFX href = chapter_01.md, appendix_A.md, index.md → the stable TOC ids
 // the sidebar highlighting and the last-opened-file restore key on
-function chapterId(href: string): string {
+export function chapterIdFromFile(href: string): string {
   const file = href.split('#')[0];
   const chapter = file.match(/chapter_(\d+)\.md$/);
   if (chapter) return `ch-${Number(chapter[1])}`;
@@ -95,7 +95,7 @@ function chapterId(href: string): string {
 }
 
 // section number from the row label: '1.0. …' → '1.0', '1.2.3. …' → '1.2.3', 'Б.1. …' → 'Б.1'
-function sectionNumber(name: string): string | null {
+export function sectionNumberFromLabel(name: string): string | null {
   const match = name.match(/^(\d+(?:\.\d+)+|[А-Яа-яA-Za-z]\.\d+(?:\.\d+)*)\./);
   return match ? match[1] : null;
 }
@@ -118,7 +118,7 @@ export function tocFromYaml(text: string): Toc {
       const href = ch['href'];
       if (typeof href !== 'string') continue;
       const chapter: TocChapter = {
-        id: chapterId(href),
+        id: chapterIdFromFile(href),
         label: typeof ch['name'] === 'string' ? (ch['name'] as string) : href,
         file: href.split('#')[0],
         sections: [],
@@ -126,7 +126,7 @@ export function tocFromYaml(text: string): Toc {
       tocPart.chapters.push(chapter);
       for (const sec of childItems(ch)) {
         const name = typeof sec['name'] === 'string' ? (sec['name'] as string) : '';
-        const number = sectionNumber(name);
+        const number = sectionNumberFromLabel(name);
         // the section href is the file#anchor the row scrolls to; the number
         // stays the fallback key (the anchors of contents.md headings and the
         // chapter headings do not always coincide)
@@ -143,4 +143,42 @@ export function tocFromYaml(text: string): Toc {
     }
   }
   return toc;
+}
+
+function yamlHref(href: string): string {
+  const clean = href.trim();
+  if (!clean) return '""';
+  if (/[\s:"'{}[\],&*?|>\-%@`!\\]/.test(clean)) {
+    return JSON.stringify(clean);
+  }
+  return clean;
+}
+
+/** Serialize a Toc hierarchy back into canonical DocFX/Diplodoc toc.yaml format. */
+export function tocToYaml(toc: Toc): string {
+  const lines: string[] = [];
+  for (const part of toc.parts) {
+    const partLabel = part.label.trim() || 'Раздел';
+    lines.push(`- name: ${JSON.stringify(partLabel)}`);
+    if (part.chapters.length === 0) continue;
+    lines.push('  items:');
+    for (const ch of part.chapters) {
+      const file = ch.file.trim();
+      if (!file) continue;
+      const chLabel = ch.label.trim() || file;
+      lines.push(`    - name: ${JSON.stringify(chLabel)}`);
+      lines.push(`      href: ${yamlHref(file)}`);
+      if (ch.sections.length === 0) continue;
+      lines.push('      items:');
+      for (const sec of ch.sections) {
+        const secLabel = sec.label.trim();
+        if (!secLabel) continue;
+        const anchor = (sec.anchor ?? '').trim() || headingSlug(secLabel);
+        const secHref = anchor ? `${file}#${anchor}` : file;
+        lines.push(`        - name: ${JSON.stringify(secLabel)}`);
+        lines.push(`          href: ${yamlHref(secHref)}`);
+      }
+    }
+  }
+  return lines.length > 0 ? `${lines.join('\n')}\n` : '';
 }
