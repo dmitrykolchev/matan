@@ -40,6 +40,28 @@ export interface DocumentStats {
 
 export type RefKind = 'def' | 'thm' | 'lem' | 'cor' | 'prop' | 'rem' | 'ex' | 'prob' | 'exr' | 'ans';
 
+export type CatalogDifficulty = 'basic' | 'medium' | 'hard';
+export type CatalogKind = Exclude<RefKind, 'ans'>;
+
+export interface BookCatalogEntry {
+  id: string;
+  key: string; // e.g. 'thm:1.2', 'exr:1.7'
+  kind: CatalogKind;
+  number: string;
+  title: string; // e.g. 'Теорема 1.2'
+  subtitle: string; // e.g. 'кантора о мощности булеана'
+  difficulty: CatalogDifficulty | null;
+  file: string;
+  chapterLabel: string;
+  sectionLabel: string;
+  headingSlug: string;
+  line: number; // 1-based
+  markdown: string;
+  excerpt: string;
+  searchText: string;
+  answerEntry?: BookRefEntry;
+}
+
 // The keywords are Cyrillic: a leading `\b` never matches, because `\b` is built
 // from ASCII word characters (a Cyrillic letter is not a word character). A
 // lookbehind for "not a letter/digit" is the boundary that works. The number
@@ -91,7 +113,7 @@ export function findInlineRefs(text: string): InlineRefHit[] {
   return deduped;
 }
 
-const DEF_START_PATTERNS: { kind: RefKind; re: RegExp }[] = [
+const DEF_START_PATTERNS: { kind: CatalogKind; re: RegExp }[] = [
   { kind: 'def', re: new RegExp(String.raw`^\*\*(Определение|Definition)\s+(${NUM})`) },
   { kind: 'thm', re: new RegExp(String.raw`^\*\*(Теорема|Theorem)\s+(${NUM})`) },
   { kind: 'lem', re: new RegExp(String.raw`^\*\*(Лемма|Lemma)\s+(${NUM})`) },
@@ -99,12 +121,103 @@ const DEF_START_PATTERNS: { kind: RefKind; re: RegExp }[] = [
   { kind: 'prop', re: new RegExp(String.raw`^\*\*(Утверждение|Proposition)\s+(${NUM})`) },
   { kind: 'ex', re: new RegExp(String.raw`^\*\*(Пример|Example)\s+(${NUM})`) },
   { kind: 'prob', re: new RegExp(String.raw`^\*\*(Задача|Problem)\s+(${NUM})`) },
-  { kind: 'exr', re: new RegExp(String.raw`^\*\*(Упр\.|Ex\.|Exercise)\s+(${NUM})`) },
+  { kind: 'exr', re: new RegExp(String.raw`^(?:\*\*)?(Упр\.|Ex\.|Exercise)\s+(${NUM})(?=\s*(?:\*\*|\(|\.|—|:|$))`) },
   { kind: 'rem', re: new RegExp(String.raw`^>\s*\*\*(Замечание|Remark)\s+(${NUM})`) },
 ];
 
-const STATEMENT_BOUNDARY_RE =
-  /^(?:#{1,6}\s|---|___|\*\*\*|\*\*(?:Определение|Definition|Теорема|Theorem|Лемма|Lemma|Следствие|Corollary|Утверждение|Proposition|Пример|Example|Задача|Problem|Упр\.|Ex\.|Exercise|Литература|References)\b|\*(?:Доказательство|Proof|Решение|Solution)\.|>\s*\*\*(?:Замечание|Remark)\b)/;
+const STATEMENT_BOUNDARY_RE = new RegExp(
+  String.raw`^(?:#{1,6}\s|---|___|\*\*\*|\*\*(?:Определение|Definition|Теорема|Theorem|Лемма|Lemma|Следствие|Corollary|Утверждение|Proposition|Пример|Example|Задача|Problem|Литература|References|Уровень|Level)(?=[\s.,:*]|$)|(?:\*\*)?(?:Упр\.|Ex\.|Exercise)\s+${NUM}(?:\s*(?:\([^)]*\))?(?:\*\*|\.))|\*(?:Доказательство|Proof|Решение|Solution)\.|>\s*\*\*(?:Замечание|Remark)(?=[\s.,:*]|$))`
+);
+
+const LEVEL_LINE_RE = /^\*\*(?:Уровень|Level)(?=[\s:*])[^*]*?(●|◐|★)[^*]*\*\*\s*$/i;
+
+function symbolToDifficulty(symbol: string | undefined): CatalogDifficulty | null {
+  if (!symbol) return null;
+  if (symbol.includes('★')) return 'hard';
+  if (symbol.includes('◐')) return 'medium';
+  if (symbol.includes('●')) return 'basic';
+  return null;
+}
+
+function parseStatementHeaderMeta(afterMatch: string): {
+  difficulty: CatalogDifficulty | null;
+  subtitle: string;
+  bodyRest: string;
+} {
+  const parenMatch = /^\s*\(([^)\n]+)\)\s*\.?\s*(?:\*\*)?\s*/.exec(afterMatch);
+  if (parenMatch) {
+    const rawParen = parenMatch[1];
+    const difficulty = symbolToDifficulty(rawParen);
+    const stripped = rawParen
+      .replace(/[●◐★]/g, '')
+      .replace(/^\s*[,;—–-]+\s*/, '')
+      .replace(/\s*[,;—–-]+\s*$/, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    const subtitle = plainHeadingText(stripped);
+    return {
+      difficulty,
+      subtitle,
+      bodyRest: afterMatch.slice(parenMatch[0].length),
+    };
+  }
+  const prefixMatch = /^\s*\.?\s*(?:\*\*)?\s*/.exec(afterMatch);
+  return {
+    difficulty: null,
+    subtitle: '',
+    bodyRest: prefixMatch ? afterMatch.slice(prefixMatch[0].length) : afterMatch,
+  };
+}
+
+function extractStatementSnippet(lines: string[], startIndex: number, isQuote: boolean): string {
+  const snippetLines: string[] = [lines[startIndex]];
+  let j = startIndex + 1;
+
+  while (j < lines.length && snippetLines.length < 18) {
+    const nextTrimmed = lines[j].trim();
+    if (isQuote) {
+      if (!nextTrimmed.startsWith('>')) break;
+      snippetLines.push(lines[j]);
+      j += 1;
+      continue;
+    }
+    if (!nextTrimmed) {
+      // Stop at blank line unless the very next line is a display formula or list continuation
+      const afterBlank = j + 1 < lines.length ? lines[j + 1].trim() : '';
+      if (afterBlank.startsWith('$$') || afterBlank.startsWith('\\[')) {
+        snippetLines.push(lines[j]);
+        j += 1;
+        continue;
+      }
+      break;
+    }
+    if (STATEMENT_BOUNDARY_RE.test(nextTrimmed)) break;
+    snippetLines.push(lines[j]);
+    j += 1;
+  }
+
+  return snippetLines.join('\n').trim();
+}
+
+function buildCatalogExcerpt(markdown: string, firstLineBody: string, isQuote: boolean): string {
+  const lines = markdown.split(/\r?\n/);
+  const parts: string[] = [];
+  if (firstLineBody.trim()) parts.push(firstLineBody.trim());
+  for (let i = 1; i < lines.length; i++) {
+    const raw = isQuote ? lines[i].replace(/^\s*>\s?/, '') : lines[i];
+    const t = raw.trim();
+    if (!t) continue;
+    parts.push(t);
+  }
+  const clean = parts
+    .join(' ')
+    .replace(/\*\*/g, '')
+    .replace(/(^|\s)\*([^*\n]+)\*/g, '$1$2')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return clean.length > 220 ? `${clean.slice(0, 217).trimEnd()}…` : clean;
+}
 
 /** Build an index of textbook definitions, theorems, remarks, examples, exercises, and Appendix B answers.
  * Every occurrence is kept: when numbering restarts between parts, a key maps to
@@ -116,9 +229,16 @@ export function buildBookRefIndex(files: BookFileContent[]): Map<string, BookRef
     const isAppendixB = /(^|\/)appendix_B\.md$/i.test(fileObj.file);
     const lines = fileObj.content.split(/\r?\n/);
     let lastSlug = '';
+    let inFence = false;
 
     for (let i = 0; i < lines.length; i++) {
       const trimmed = lines[i].trim();
+      if (trimmed.startsWith('```')) {
+        inFence = !inFence;
+        continue;
+      }
+      if (inFence) continue;
+
       const heading = /^(#{1,6})\s+(.+)$/.exec(trimmed);
       if (heading) {
         lastSlug = headingSlug(heading[2]);
@@ -133,33 +253,7 @@ export function buildBookRefIndex(files: BookFileContent[]): Map<string, BookRef
         const label = m[1];
         const num = m[2];
         const key = `${kind}:${num}`;
-
-        const snippetLines: string[] = [lines[i]];
-        const isQuote = pat.kind === 'rem';
-        let j = i + 1;
-
-        while (j < lines.length && snippetLines.length < 18) {
-          const nextTrimmed = lines[j].trim();
-          if (isQuote) {
-            if (!nextTrimmed.startsWith('>')) break;
-            snippetLines.push(lines[j]);
-            j += 1;
-            continue;
-          }
-          if (!nextTrimmed) {
-            // Stop at blank line unless the very next line is a display formula or list continuation
-            const afterBlank = j + 1 < lines.length ? lines[j + 1].trim() : '';
-            if (afterBlank.startsWith('$$') || afterBlank.startsWith('\\[')) {
-              snippetLines.push(lines[j]);
-              j += 1;
-              continue;
-            }
-            break;
-          }
-          if (STATEMENT_BOUNDARY_RE.test(nextTrimmed)) break;
-          snippetLines.push(lines[j]);
-          j += 1;
-        }
+        const markdown = extractStatementSnippet(lines, i, pat.kind === 'rem');
 
         const list = index.get(key) ?? [];
         list.push({
@@ -169,7 +263,7 @@ export function buildBookRefIndex(files: BookFileContent[]): Map<string, BookRef
           chapterLabel: fileObj.label,
           line: i + 1,
           headingSlug: lastSlug,
-          markdown: snippetLines.join('\n').trim(),
+          markdown,
         });
         index.set(key, list);
         break;
@@ -178,6 +272,107 @@ export function buildBookRefIndex(files: BookFileContent[]): Map<string, BookRef
   }
 
   return index;
+}
+
+/** Build a flat ordered catalog of all definitions, theorems, lemmas, corollaries,
+ * propositions, remarks, examples, problems, and exercises across the book. */
+export function buildBookCatalog(files: BookFileContent[]): BookCatalogEntry[] {
+  const refIndex = buildBookRefIndex(files);
+  const answerByNumber = new Map<string, BookRefEntry>();
+  for (const [key, entries] of refIndex.entries()) {
+    if (key.startsWith('ans:') && entries.length > 0) {
+      answerByNumber.set(key.slice(4), entries[0]);
+    }
+  }
+
+  const catalog: BookCatalogEntry[] = [];
+
+  for (const fileObj of files) {
+    if (/(^|\/)(?:appendix_B|contents)\.md$/i.test(fileObj.file)) continue;
+
+    const lines = fileObj.content.split(/\r?\n/);
+    let lastSlug = '';
+    let sectionLabel = fileObj.label;
+    let sectionDifficulty: CatalogDifficulty | null = null;
+    let inFence = false;
+
+    for (let i = 0; i < lines.length; i++) {
+      const trimmed = lines[i].trim();
+      if (trimmed.startsWith('```')) {
+        inFence = !inFence;
+        continue;
+      }
+      if (inFence) continue;
+
+      const heading = /^(#{1,6})\s+(.+)$/.exec(trimmed);
+      if (heading) {
+        lastSlug = headingSlug(heading[2]);
+        sectionLabel = plainHeadingText(heading[2]);
+        const headingLevel = /^(?:Уровень|Level)\b/i.test(sectionLabel)
+          ? symbolToDifficulty(heading[2])
+          : null;
+        sectionDifficulty = headingLevel;
+        continue;
+      }
+
+      const levelLine = LEVEL_LINE_RE.exec(trimmed);
+      if (levelLine) {
+        sectionDifficulty = symbolToDifficulty(levelLine[1]);
+        continue;
+      }
+
+      for (const pat of DEF_START_PATTERNS) {
+        const m = pat.re.exec(trimmed);
+        if (!m) continue;
+
+        const kind = pat.kind;
+        const label = m[1];
+        const num = m[2];
+        const title = `${label} ${num}`;
+        const key = `${kind}:${num}`;
+        const headerMeta = parseStatementHeaderMeta(trimmed.slice(m[0].length));
+        const inlineStartDiff =
+          headerMeta.difficulty ?? symbolToDifficulty(/^\s*([●◐★])\s+/.exec(headerMeta.bodyRest)?.[1]);
+        const difficulty = inlineStartDiff ?? sectionDifficulty;
+        const markdown = extractStatementSnippet(lines, i, kind === 'rem');
+        const excerpt = buildCatalogExcerpt(markdown, headerMeta.bodyRest, kind === 'rem');
+        const answerEntry = kind === 'exr' ? answerByNumber.get(num) : undefined;
+        const searchText = [
+          title,
+          headerMeta.subtitle,
+          fileObj.label,
+          sectionLabel,
+          excerpt,
+          num,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+
+        catalog.push({
+          id: `${fileObj.file}:${i + 1}`,
+          key,
+          kind,
+          number: num,
+          title,
+          subtitle: headerMeta.subtitle,
+          difficulty,
+          file: fileObj.file,
+          chapterLabel: fileObj.label,
+          sectionLabel,
+          headingSlug: lastSlug,
+          line: i + 1,
+          markdown,
+          excerpt,
+          searchText,
+          ...(answerEntry ? { answerEntry } : {}),
+        });
+        break;
+      }
+    }
+  }
+
+  return catalog;
 }
 
 /** Search across all textbook files and return matched snippets with heading & line info. */

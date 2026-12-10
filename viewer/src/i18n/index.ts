@@ -187,6 +187,8 @@ export interface TranslationType {
     cmdOutlineHide: string;
     cmdSidebarShow: string;
     cmdSidebarHide: string;
+    cmdCatalogShow: string;
+    cmdCatalogHide: string;
     // markdown editor toolbar (canonical BusinessUI blog editor set) and its tooltips
     editorToolbar: {
       h2: string;
@@ -474,6 +476,53 @@ export interface TranslationType {
     cmdCreateBook: string;
     cmdEditBookStructure: string;
     emptyRootCreateToc: string;
+  };
+  catalog: {
+    title: string;
+    subtitle: string;
+    openTooltip: string;
+    closeTooltip: string;
+    searchPlaceholder: string;
+    allChapters: string;
+    kindLabel: string;
+    difficultyLabel: string;
+    resetFilters: string;
+    loading: string;
+    emptyBook: string;
+    emptyMatches: string;
+    countLabel: string;
+    answerBadge: string;
+    answerTooltip: string;
+    previewShow: string;
+    previewHide: string;
+    jumpToSource: string;
+    kinds: {
+      all: string;
+      def: string;
+      thm: string;
+      lem: string;
+      cor: string;
+      ex: string;
+      exr: string;
+      rem: string;
+    };
+    kindSingular: {
+      def: string;
+      thm: string;
+      lem: string;
+      cor: string;
+      prop: string;
+      ex: string;
+      prob: string;
+      exr: string;
+      rem: string;
+    };
+    difficulties: {
+      all: string;
+      basic: string;
+      medium: string;
+      hard: string;
+    };
   };
   viewTexts: {
     settings: {

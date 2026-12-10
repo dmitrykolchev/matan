@@ -84,8 +84,10 @@ import { emptyMeta, parseBookMeta, serializeBookMeta } from '../../domain/book-m
 import type { BookMeta } from '../../domain/book-meta';
 import {
   analyzeMarkdownDocument,
+  buildBookCatalog,
   buildBookRefIndex,
   searchBookFiles,
+  type BookCatalogEntry,
   type BookFileContent,
   type BookRefEntry,
   type BookSearchMatch,
@@ -112,6 +114,7 @@ import {
   iconArrowUp,
   iconBookmark,
   iconBookOpen,
+  iconCatalog,
   iconCheck,
   iconCheckCircle,
   iconChevronDown,
@@ -180,6 +183,12 @@ import './viewer-settings-panel';
 import './viewer-open-book-dialog';
 import './viewer-create-book-dialog/viewer-create-book-dialog';
 import './viewer-book-builder-dialog/viewer-book-builder-dialog';
+import './viewer-book-catalog/viewer-book-catalog';
+import type {
+  CatalogJumpDetail,
+  CatalogOpenRefDetail,
+  ViewerBookCatalog,
+} from './viewer-book-catalog/viewer-book-catalog';
 import './viewer-unsaved-dialog';
 import './viewer-remove-book-dialog';
 import baseStyles from '../../styles/base.css';
@@ -375,6 +384,9 @@ export class AppViewer extends LitElement {
   @state() private searchQuery = '';
   @state() private searchResults: BookSearchMatch[] = [];
   @state() private searchingBook = false;
+  @state() private catalogOpen = false;
+  @state() private catalogLoading = false;
+  @state() private bookCatalog: BookCatalogEntry[] = [];
   @state() private refEntry: BookRefEntry | null = null;
   @state() private refMissingKey: string | null = null;
   @state() private completedChapters: string[] = [];
@@ -404,6 +416,7 @@ export class AppViewer extends LitElement {
   private openDialogRef = createRef<ViewerOpenBookDialog>();
   private createBookDialogRef = createRef<ViewerCreateBookDialog>();
   private bookBuilderDialogRef = createRef<ViewerBookBuilderDialog>();
+  private catalogRef = createRef<ViewerBookCatalog>();
   private shortcutTimestamps = new Map<string, number>();
 
   private currentLang = store.customization.language;
@@ -1522,6 +1535,21 @@ export class AppViewer extends LitElement {
       this.refMissingKey = null;
       return;
     }
+    if (
+      e.key === 'Escape' &&
+      this.catalogOpen &&
+      !this.settingsOpen &&
+      !this.bookOpen &&
+      !this.createBookOpen &&
+      !this.bookBuilderOpen &&
+      !this.pathOpen &&
+      !this.confirmOpen &&
+      !this.annotationModal
+    ) {
+      e.preventDefault();
+      this.catalogOpen = false;
+      return;
+    }
     if (e.key === 'F11') {
       e.preventDefault();
       if (this.screen === 'book' && !this.dedupeShortcut('zen')) this.toggleZenMode();
@@ -1612,6 +1640,14 @@ export class AppViewer extends LitElement {
         e.preventDefault();
         e.stopPropagation();
         if (!this.dedupeShortcut('book-search')) void this.openBookSearch();
+      }
+      return;
+    }
+    if (k === 'l' && e.shiftKey) {
+      if (this.screen === 'book') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!this.dedupeShortcut('book-catalog')) this.toggleCatalog();
       }
       return;
     }
@@ -1816,6 +1852,9 @@ export class AppViewer extends LitElement {
     this.searchOpen = false;
     this.searchQuery = '';
     this.searchResults = [];
+    this.catalogOpen = false;
+    this.catalogLoading = false;
+    this.bookCatalog = [];
     this.refEntry = null;
     this.refMissingKey = null;
     this.bookFilesCache = null;
@@ -2027,6 +2066,7 @@ export class AppViewer extends LitElement {
     const oldKey = this.bookKey;
     clearBookImageCache(this.rootPath);
     this.bookFilesCache = null;
+    this.bookCatalog = [];
     this.bookMeta = detail.meta;
     this.toc = detail.toc;
     this.rootFound = true;
@@ -2082,6 +2122,7 @@ export class AppViewer extends LitElement {
     }
     this.saveScrollPos();
     this.zenMode = false;
+    this.catalogOpen = false;
     this.screen = 'start';
     void this.refreshBooks();
   }
@@ -2880,6 +2921,11 @@ export class AppViewer extends LitElement {
         }
         this.bookRefIndex = buildBookRefIndex(this.bookFilesCache);
         this.knownRefKeys = new Set(this.bookRefIndex.keys());
+        this.bookCatalog = buildBookCatalog(this.bookFilesCache);
+      } else if (!this.rootPath && this.catalogOpen) {
+        this.bookCatalog = buildBookCatalog([
+          { file: this.doc.file, label: this.doc.label, content: this.editorValue },
+        ]);
       }
       await this.fileContentAndPreview(this.editorValue, false);
       this.flashJustSaved();
@@ -2972,7 +3018,45 @@ export class AppViewer extends LitElement {
     this.bookFilesRoot = rootAtStart;
     this.bookRefIndex = buildBookRefIndex(files);
     this.knownRefKeys = new Set(this.bookRefIndex.keys());
+    this.bookCatalog = buildBookCatalog(files);
     return files;
+  }
+
+  private async openBookCatalog() {
+    if (this.zenMode) this.zenMode = false;
+    this.catalogOpen = true;
+    await this.updateComplete;
+    void this.catalogRef.value?.focusSearch();
+    if (!this.rootPath) {
+      this.bookCatalog = this.doc
+        ? buildBookCatalog([{ file: this.doc.file, label: this.doc.label, content: this.editorValue }])
+        : [];
+      return;
+    }
+    if (!this.bookFilesCache || this.bookFilesRoot !== this.rootPath || this.bookCatalog.length === 0) {
+      this.catalogLoading = true;
+      await this.ensureBookCorpus();
+      this.catalogLoading = false;
+    }
+  }
+
+  private toggleCatalog() {
+    if (this.catalogOpen) {
+      this.catalogOpen = false;
+      return;
+    }
+    void this.openBookCatalog();
+  }
+
+  private handleCatalogJump(detail: CatalogJumpDetail) {
+    const { entry } = detail;
+    this.jumpToLocation(entry.file, entry.line, entry.headingSlug, {
+      source: 'ref',
+      targetLabel: entry.title,
+    });
+    if (window.matchMedia('(max-width: 1120px)').matches) {
+      this.catalogOpen = false;
+    }
   }
 
   private async openBookSearch() {
@@ -3477,6 +3561,16 @@ export class AppViewer extends LitElement {
               <span slot="start">${iconSearch(15)}</span>
             </app-button>
             <app-button
+              class="mode-btn ${this.catalogOpen && !this.zenMode ? 'is-active' : ''}"
+              size="sm"
+              variant="icon"
+              aria-label="${t.catalog.openTooltip}"
+              title="${t.catalog.openTooltip} (Ctrl+Shift+L)"
+              @click="${() => this.toggleCatalog()}"
+            >
+              <span slot="start">${iconCatalog(15)}</span>
+            </app-button>
+            <app-button
               class="mode-btn ${this.studyMode ? 'is-active' : ''}"
               size="sm"
               variant="icon"
@@ -3929,6 +4023,23 @@ export class AppViewer extends LitElement {
               `
             : ''}
         </main>
+        ${this.catalogOpen && !this.zenMode
+          ? html`
+              <aside class="catalog-panel" aria-label="${t.catalog.title}">
+                <viewer-book-catalog
+                  ${ref(this.catalogRef)}
+                  .entries="${this.bookCatalog}"
+                  .loading="${this.catalogLoading}"
+                  .activeFile="${this.doc?.file ?? ''}"
+                  .knownRefs="${this.knownRefKeys}"
+                  @close="${() => (this.catalogOpen = false)}"
+                  @catalog-jump="${(e: CustomEvent<CatalogJumpDetail>) => this.handleCatalogJump(e.detail)}"
+                  @catalog-open-ref="${(e: CustomEvent<CatalogOpenRefDetail>) =>
+                    void this.openRefModal(e.detail.key)}"
+                ></viewer-book-catalog>
+              </aside>
+            `
+          : ''}
         `
           : html`
               <!-- start screen: library search, sort controls, book tiles with progress &
@@ -6025,6 +6136,16 @@ export class AppViewer extends LitElement {
           keywords: 'search find книга поиск',
           icon: iconSearch(15),
           action: () => void this.openBookSearch(),
+        },
+        {
+          id: 'toggle-catalog',
+          category: v.cmdCatBook,
+          label: this.catalogOpen ? v.cmdCatalogHide : v.cmdCatalogShow,
+          shortcut: 'Ctrl+Shift+L',
+          keywords: 'catalog theorems definitions lemmas exercises problems difficulty каталог утверждения теоремы определения задачи сложность',
+          icon: iconCatalog(15),
+          active: this.catalogOpen,
+          action: () => this.toggleCatalog(),
         },
         {
           id: 'bookmark',

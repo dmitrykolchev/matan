@@ -202,6 +202,16 @@ button.save-indicator.is-dirty:focus-visible {
   .actions {
     gap: 0.5rem;
   }
+
+  .catalog-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    width: min(92vw, 430px);
+    box-shadow: var(--shadow-lg, -8px 0 28px rgba(2, 6, 23, 0.45));
+  }
 }
 
 @media (max-width: 820px) {
@@ -1334,6 +1344,17 @@ button.save-indicator.is-dirty:focus-visible {
   color: var(--text-muted, #64748b);
 }
 
+.catalog-panel {
+  width: clamp(360px, 31vw, 470px);
+  flex-shrink: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface, #111827);
+  border-left: 1px solid var(--border-subtle, #334155);
+  overflow: hidden;
+}
+
 /* Image lightbox overlay */
 .lightbox-backdrop {
   position: fixed;
@@ -1431,6 +1452,7 @@ button.save-indicator.is-dirty:focus-visible {
   .resizer,
   .editor-pane,
   .reader-outline,
+  .catalog-panel,
   .read-progress-track,
   .back-to-top,
   .chapter-footer,
