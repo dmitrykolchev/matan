@@ -133,7 +133,9 @@ export function tocToContentsMd(
   let intro = '';
   const trimmedExisting = existingContents.trim();
   if (trimmedExisting) {
-    const markerMatch = trimmedExisting.match(/^##\s+(?:Оглавление|Contents)\b/im);
+    // NB: JS \b is ASCII-based and never matches after Cyrillic, so anchor the
+    // end of the heading line instead of using \b.
+    const markerMatch = trimmedExisting.match(/^##\s+(?:Оглавление|Contents)\s*$/im);
     if (markerMatch && markerMatch.index !== undefined) {
       const before = trimmedExisting.slice(0, markerMatch.index).trimEnd();
       if (/^#\s+/m.test(before)) {
