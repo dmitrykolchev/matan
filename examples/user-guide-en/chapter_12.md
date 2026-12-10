@@ -50,7 +50,10 @@ the editor cursor on its line.
 The settings menu (the gear in the header, `Ctrl+,`) governs the interface
 language (Russian and English), the theme and base colors, interface
 density, the library folder, editor parameters (line numbers, wrapping) and
-reading typography (column width, font). The library folder defaults to
+reading typography (column width, font). On the first run the language
+follows the OS settings: Russian only when the system's primary language is
+Russian, English everywhere else; a language chosen by hand is remembered.
+The library folder defaults to
 `~/Documents/MatanBooks` (on Windows `%USERPROFILE%\Documents\MatanBooks`)
 and is created automatically; you can change it in the same place.
 Downloaded books are written there, and the start screen is built from it.
