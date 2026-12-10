@@ -69,6 +69,10 @@ export class AppInput extends LitElement {
   private handleInput(e: Event) {
     const input = e.target as HTMLInputElement;
     this.value = input.value;
+    // Blink fires native 'input' as composed, so the raw event escapes the shadow
+    // root and hits host listeners with detail = 0: stop it here, only the
+    // component's own CustomEvent below may leave the component
+    e.stopPropagation();
     this.dispatchEvent(
       new CustomEvent<InputChangeDetail>('input', {
         detail: { value: this.value },
