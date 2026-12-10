@@ -93,6 +93,7 @@ import {
 } from '../../domain/book-tools';
 import { loadDemoBooks } from '../../domain/demo-books';
 import { compareVersions, DAY_MS, fetchLatestRelease } from '../../domain/update';
+import { type NavEntrySource, type NavHistoryEntry, NavHistoryStack } from '../../domain/nav-history';
 import type { BookImportDetail, BookOpenDetail, ViewerOpenBookDialog } from './viewer-open-book-dialog';
 import type {
   BookCreatedDetail,
@@ -387,6 +388,10 @@ export class AppViewer extends LitElement {
   @state() private dragOver = false;
   @state() private commandPaletteOpen = false;
   @state() private justSaved = false;
+  @state() private navCanBack = false;
+  @state() private navCanForward = false;
+  @state() private navBackLabel = '';
+  @state() private navForwardLabel = '';
   @state() private annotationModal: {
     editingId: string | null;
     anchor: AnnotationAnchorRequest;
@@ -415,6 +420,10 @@ export class AppViewer extends LitElement {
     bookFile?: string;
     anchor?: string;
     line?: number;
+    scrollTop?: number;
+    navSource?: NavEntrySource;
+    navTargetLabel?: string;
+    historyTargetIndex?: number;
     bookRoot?: string;
     openFirstChapter?: boolean;
     mdPath?: string;
@@ -425,6 +434,14 @@ export class AppViewer extends LitElement {
     // taking the current book out of the list behind the unsaved-changes dialog
     removeRoot?: string;
   } | null = null;
+  private navHistory = new NavHistoryStack();
+  private isRestoringHistory = false;
+  private programmaticScrollDepth = 0;
+  private scrollHistorySuppressUntil = 0;
+  private hasScrolledSinceNav = false;
+  private smoothScrollEndCleanup: (() => void) | null = null;
+  private spyHistoryTimer: number | null = null;
+  private pendingSpyIdx: number | null = null;
   // the content currently on disk: the editor buffer is dirty when it differs,
   // so a programmatic setValue (open, save, discard) never marks the document
   // unsaved — Monaco fires change on the load of a missing file too
@@ -478,8 +495,11 @@ export class AppViewer extends LitElement {
     const root = this.shadowRoot as ShadowRoot | null;
     const pane = (root?.querySelector('.preview-pane') as HTMLElement | null) ?? null;
     const paneChanged = pane !== this.previewPane;
-    if (paneChanged && this.previewPane) {
-      this.previewPane.removeEventListener('scroll', this.handlePreviewScroll);
+    if (paneChanged) {
+      this.clearSmoothScrollTail();
+      if (this.previewPane) {
+        this.previewPane.removeEventListener('scroll', this.handlePreviewScroll);
+      }
     }
     this.previewPane = pane;
     if (paneChanged && pane) {
@@ -550,6 +570,7 @@ export class AppViewer extends LitElement {
       this.requestUpdate();
     });
     window.addEventListener('keydown', this.handleKey, true);
+    window.addEventListener('mouseup', this.handleMouseNav, true);
     window.addEventListener('beforeunload', this.handleBeforeUnload);
     this.addEventListener('dragover', this.handleHostDragOver);
     this.addEventListener('dragleave', this.handleHostDragLeave);
@@ -578,6 +599,7 @@ export class AppViewer extends LitElement {
     super.disconnectedCallback();
     if (this.unsubscribe) this.unsubscribe();
     window.removeEventListener('keydown', this.handleKey, true);
+    window.removeEventListener('mouseup', this.handleMouseNav, true);
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
     this.removeEventListener('dragover', this.handleHostDragOver);
     this.removeEventListener('dragleave', this.handleHostDragLeave);
@@ -586,6 +608,8 @@ export class AppViewer extends LitElement {
     if (this.previewTimer !== null) window.clearTimeout(this.previewTimer);
     if (this.justSavedTimer !== null) window.clearTimeout(this.justSavedTimer);
     if (this.scrollSaveTimer !== null) window.clearTimeout(this.scrollSaveTimer);
+    this.cancelPendingSpyHistory();
+    this.clearSmoothScrollTail();
     if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
     this.resizeCleanup?.();
     this.resizeCleanup = null;
@@ -761,6 +785,13 @@ export class AppViewer extends LitElement {
 
   private handlePreviewScroll = () => {
     this.updateReadingProgress();
+    if (
+      !this.isRestoringHistory &&
+      this.programmaticScrollDepth === 0 &&
+      performance.now() > this.scrollHistorySuppressUntil
+    ) {
+      this.hasScrolledSinceNav = true;
+    }
 
     if (this.scrollSaveTimer !== null) window.clearTimeout(this.scrollSaveTimer);
     this.scrollSaveTimer = window.setTimeout(() => {
@@ -821,50 +852,465 @@ export class AppViewer extends LitElement {
     return Number.isFinite(val) && val > 0 ? val : 0;
   }
 
-  private applySavedScroll(top: number, frames = 4) {
+  private applySavedScroll(top: number, frames = 4): Promise<void> {
     const pane = this.previewPane;
-    if (!pane) return;
+    if (!pane) return Promise.resolve();
     pane.scrollTop = top;
-    if (frames > 1) requestAnimationFrame(() => this.applySavedScroll(top, frames - 1));
-  }
-
-  private async scrollAfterLoad(anchor?: string, line?: number) {
-    const md = this.markdownEl();
-    await (md?.updateComplete ?? Promise.resolve());
-    requestAnimationFrame(() => {
-      if (line && line > 0) {
-        if (this.mode !== 'edit') {
-          void md?.scrollToLine(line).then(() => {
-            this.updateReadingProgress();
-            this.settleSpy();
-          });
-        }
-        if (this.mode !== 'view') {
-          this.editorEl()?.revealLine(line);
-        }
-        return;
-      }
-      if (anchor) {
-        void this.scrollToAnchor(anchor);
-        return;
-      }
-      const saved = this.readSavedScrollPos();
-      if (saved > 0) {
-        if (md?.hasPendingRender()) {
-          void md.ensureAllRendered().then(() => {
-            this.applySavedScroll(saved, 4);
-            this.updateReadingProgress();
-            this.settleSpy();
-          });
+    if (frames <= 1) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        if (this.previewPane !== pane) {
+          resolve();
           return;
         }
-        this.applySavedScroll(saved, 4);
-      } else {
-        this.previewPane?.scrollTo({ top: 0 });
-      }
-      this.updateReadingProgress();
-      this.settleSpy();
+        void this.applySavedScroll(top, frames - 1).then(resolve);
+      });
     });
+  }
+
+  private suppressScrollHistory(ms = 900) {
+    this.scrollHistorySuppressUntil = Math.max(
+      this.scrollHistorySuppressUntil,
+      performance.now() + ms
+    );
+  }
+
+  private clearSmoothScrollTail() {
+    this.smoothScrollEndCleanup?.();
+    this.smoothScrollEndCleanup = null;
+  }
+
+  private beginProgrammaticScroll() {
+    this.clearSmoothScrollTail();
+    this.programmaticScrollDepth += 1;
+    this.hasScrolledSinceNav = false;
+    this.suppressScrollHistory(1500);
+  }
+
+  private endProgrammaticScroll(tailMs = 1000) {
+    this.programmaticScrollDepth = Math.max(0, this.programmaticScrollDepth - 1);
+    if (this.programmaticScrollDepth > 0) return;
+    this.hasScrolledSinceNav = false;
+    if (!this.previewPane || this.mode === 'edit') {
+      this.scrollHistorySuppressUntil = performance.now() + 150;
+      return;
+    }
+    this.scrollHistorySuppressUntil = performance.now() + tailMs;
+    this.armSmoothScrollTail(tailMs);
+  }
+
+  private armSmoothScrollTail(ms = 1000) {
+    this.clearSmoothScrollTail();
+    const pane = this.previewPane;
+    if (!pane) return;
+    let timer: number | null = null;
+    const settle = (viaScrollEnd: boolean) => {
+      pane.removeEventListener('scrollend', onScrollEnd);
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+      if (this.smoothScrollEndCleanup === cleanup) {
+        this.smoothScrollEndCleanup = null;
+      }
+      if (this.programmaticScrollDepth === 0) {
+        this.hasScrolledSinceNav = false;
+        this.spyHeadings();
+        this.hasScrolledSinceNav = false;
+        this.scrollHistorySuppressUntil = performance.now() + (viaScrollEnd ? 120 : 80);
+      }
+    };
+    const onScrollEnd = () => settle(true);
+    const cleanup = () => {
+      pane.removeEventListener('scrollend', onScrollEnd);
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+    };
+    this.smoothScrollEndCleanup = cleanup;
+    pane.addEventListener('scrollend', onScrollEnd, { once: true });
+    timer = window.setTimeout(() => settle(false), ms);
+  }
+
+  private syncNavHistoryState() {
+    this.navCanBack = this.navHistory.canGoBack();
+    this.navCanForward = this.navHistory.canGoForward();
+    const back = this.navHistory.backEntry();
+    const fwd = this.navHistory.forwardEntry();
+    this.navBackLabel = back ? back.targetLabel || back.label : '';
+    this.navForwardLabel = fwd ? fwd.targetLabel || fwd.label : '';
+  }
+
+  private cancelPendingSpyHistory() {
+    if (this.spyHistoryTimer !== null) {
+      window.clearTimeout(this.spyHistoryTimer);
+      this.spyHistoryTimer = null;
+    }
+    this.pendingSpyIdx = null;
+  }
+
+  private buildSpyHistoryEntry(idx: number): NavHistoryEntry | null {
+    if (!this.doc || this.mode === 'edit') return null;
+    const head = this.headingEls[idx];
+    if (!head) return null;
+    const text = (head.textContent || '').trim();
+    const slug = head.getAttribute('data-slug') || (text ? headingSlug(text) : '');
+    const rawLine = Number(head.getAttribute('data-line') || '0');
+    const line = Number.isFinite(rawLine) && rawLine > 0 ? rawLine : undefined;
+    return {
+      kind: this.doc.external ? 'external' : 'book',
+      file: this.doc.file,
+      label: this.doc.label,
+      anchor: slug || undefined,
+      line,
+      targetLabel: text || this.doc.label,
+      source: 'scroll',
+    };
+  }
+
+  private flushPendingSpyHistory() {
+    if (this.pendingSpyIdx === null) {
+      this.cancelPendingSpyHistory();
+      return;
+    }
+    const idx = this.pendingSpyIdx;
+    this.cancelPendingSpyHistory();
+    if (
+      this.isRestoringHistory ||
+      this.programmaticScrollDepth > 0 ||
+      performance.now() < this.scrollHistorySuppressUntil ||
+      !this.hasScrolledSinceNav ||
+      !this.doc ||
+      this.mode === 'edit'
+    ) {
+      return;
+    }
+    const entry = this.buildSpyHistoryEntry(idx);
+    if (!entry) return;
+    this.navHistory.push(entry);
+    this.syncNavHistoryState();
+  }
+
+  private captureDepartureScroll(includeResumeScroll = true, flushSpy = true) {
+    if (flushSpy) {
+      this.flushPendingSpyHistory();
+    } else {
+      this.cancelPendingSpyHistory();
+    }
+    if (
+      includeResumeScroll &&
+      this.hasScrolledSinceNav &&
+      this.previewPane &&
+      this.mode !== 'edit' &&
+      this.doc
+    ) {
+      this.navHistory.updateCurrent({ resumeScrollTop: Math.round(this.previewPane.scrollTop) });
+    }
+  }
+
+  private enrichCurrentOpenEntry() {
+    if (this.isRestoringHistory || !this.doc || this.mode === 'edit') return;
+    const cur = this.navHistory.current();
+    const docKind: 'book' | 'external' = this.doc.external ? 'external' : 'book';
+    if (!cur || cur.source !== 'open' || cur.anchor || cur.kind !== docKind || cur.file !== this.doc.file) {
+      return;
+    }
+    if (this.headingEls.length === 0) this.observeHeadings();
+    this.spyHeadings();
+    if (this.headingEls.length === 0) return;
+    const idx = Math.max(0, Math.min(this.activeHeadingIndex, this.headingEls.length - 1));
+    const entry = this.buildSpyHistoryEntry(idx);
+    if (!entry) return;
+    const saved = this.readSavedScrollPos();
+    this.navHistory.updateCurrent({
+      anchor: entry.anchor,
+      line: entry.line,
+      ...(idx > 0 && saved > 0 ? { targetLabel: entry.targetLabel } : {}),
+    });
+    this.syncNavHistoryState();
+  }
+
+  private recordNavEntry(entry: NavHistoryEntry) {
+    if (this.isRestoringHistory) return;
+    this.navHistory.push(entry);
+    this.syncNavHistoryState();
+  }
+
+  private scrollToTop(recordHistory = true) {
+    if (this.doc && recordHistory) {
+      this.captureDepartureScroll(true, true);
+      this.cancelPendingSpyHistory();
+      this.beginProgrammaticScroll();
+      const firstHead = this.headingEls[0] ?? this.articleHeadings()?.[0];
+      const firstText = (firstHead?.textContent || '').trim();
+      const firstSlug = firstHead?.getAttribute('data-slug') || (firstText ? headingSlug(firstText) : '');
+      this.recordNavEntry({
+        kind: this.doc.external ? 'external' : 'book',
+        file: this.doc.file,
+        label: this.doc.label,
+        anchor: firstSlug || '',
+        targetLabel: this.doc.label,
+        source: 'outline',
+      });
+    } else {
+      this.beginProgrammaticScroll();
+    }
+    try {
+      if (this.mode !== 'edit') {
+        this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+        this.activeHeadingIndex = 0;
+        this.updateReadingProgress();
+      }
+      if (this.mode !== 'view') {
+        this.editorEl()?.revealLine(1);
+      }
+    } finally {
+      this.endProgrammaticScroll(1000);
+    }
+  }
+
+  private goHistory(dir: 'back' | 'forward') {
+    const curIdx = this.navHistory.getIndex();
+    const targetIdx = dir === 'back' ? curIdx - 1 : curIdx + 1;
+    const targetEntry = this.navHistory.at(targetIdx);
+    if (!targetEntry) return;
+    void this.restoreHistoryIndex(targetIdx);
+  }
+
+  private async restoreHistoryIndex(targetIndex: number) {
+    const entry = this.navHistory.at(targetIndex);
+    if (!entry) return;
+
+    const curKind: 'book' | 'external' | null = this.doc
+      ? this.doc.external
+        ? 'external'
+        : 'book'
+      : null;
+    const sameFile = Boolean(this.doc && curKind === entry.kind && this.doc.file === entry.file);
+
+    if (!sameFile && this.dirty) {
+      this.openPending = { chapter: null, historyTargetIndex: targetIndex };
+      this.confirmOpen = true;
+      return;
+    }
+
+    this.captureDepartureScroll(true, false);
+    this.cancelPendingSpyHistory();
+    this.navHistory.moveTo(targetIndex);
+    this.syncNavHistoryState();
+
+    this.isRestoringHistory = true;
+    this.beginProgrammaticScroll();
+
+    try {
+      if (sameFile) {
+        await this.applyHistoryScroll(entry);
+        return;
+      }
+
+      this.saveScrollPos();
+      this.screen = 'book';
+
+      if (entry.kind === 'external') {
+        const res = await readAny(entry.file);
+        this.doc = {
+          id: `md:${entry.file}`,
+          label: entry.label,
+          file: entry.file,
+          external: true,
+        };
+        this.loadDocAnnotations();
+        await this.fileContentAndPreview(res.content ?? '', !res.ok);
+        this.activeChapterId = this.doc.id;
+        this.activeHeadingIndex = 0;
+        if (!this.toc && this.rootPath) void this.buildToc();
+        this.openFiles = await changeOpenFile(entry.file, 'add');
+      } else if (entry.file === this.contentsFile) {
+        const res = await readFile(this.contentsFile);
+        this.doc = {
+          id: 'contents',
+          label: getTranslation(this.currentLang).viewer.contentsDoc,
+          file: this.contentsFile,
+        };
+        this.activeChapterId = 'contents';
+        this.loadDocAnnotations();
+        await this.fileContentAndPreview(res.content ?? '', !res.ok);
+        this.activeHeadingIndex = 0;
+      } else {
+        const chapter = this.toc?.parts.flatMap((p) => p.chapters).find((c) => c.file === entry.file);
+        const res = await readFile(entry.file);
+        if (chapter) {
+          this.doc = { id: chapter.id, label: chapter.label, file: chapter.file };
+          this.loadDocAnnotations();
+          await this.fileContentAndPreview(res.content ?? '', !res.ok);
+          this.activeChapterId = chapter.id;
+          localStorage.setItem(this.lastKey(), chapter.file);
+        } else {
+          this.doc = {
+            id: `file:${entry.file}`,
+            label: entry.label || entry.file,
+            file: entry.file,
+          };
+          this.loadDocAnnotations();
+          await this.fileContentAndPreview(res.content ?? '', !res.ok);
+          this.activeChapterId = this.doc.id;
+        }
+        this.activeHeadingIndex = 0;
+      }
+
+      await this.updateComplete;
+      await (this.markdownEl()?.updateComplete ?? Promise.resolve());
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      await this.applyHistoryScroll(entry);
+    } finally {
+      this.isRestoringHistory = false;
+      this.endProgrammaticScroll(1000);
+    }
+  }
+
+  private async applyHistoryScroll(entry: NavHistoryEntry) {
+    const md = this.markdownEl();
+    await (md?.updateComplete ?? Promise.resolve());
+
+    if (typeof entry.resumeScrollTop === 'number' && entry.resumeScrollTop >= 0) {
+      if (this.mode !== 'edit') {
+        if (md?.hasPendingRender()) await md.ensureAllRendered();
+        await this.applySavedScroll(entry.resumeScrollTop, 4);
+        if (this.headingEls.length === 0) this.observeHeadings();
+        this.updateReadingProgress();
+        this.spyHeadings();
+      }
+      if (this.mode !== 'view' && entry.line && entry.line > 0) {
+        this.editorEl()?.revealLine(entry.line);
+      }
+      return;
+    }
+
+    if (entry.source === 'note' && entry.annId && this.mode !== 'edit') {
+      const ok = await md?.revealAndScrollToAnnotation(entry.annId);
+      if (ok) {
+        this.updateReadingProgress();
+        this.spyHeadings();
+        if (this.mode !== 'view' && entry.line && entry.line > 0) {
+          this.editorEl()?.revealLine(entry.line);
+        }
+        return;
+      }
+    }
+
+    const preferAnchor =
+      Boolean(entry.anchor) &&
+      (entry.source === 'outline' || entry.source === 'scroll' || entry.source === 'bookmark');
+    if (preferAnchor && entry.anchor) {
+      if (this.mode !== 'edit') {
+        await this.scrollToAnchor(entry.anchor);
+        this.updateReadingProgress();
+      }
+      if (this.mode !== 'view' && entry.line && entry.line > 0) {
+        this.editorEl()?.revealLine(entry.line);
+      }
+      return;
+    }
+
+    if (entry.line && entry.line > 0) {
+      if (this.mode !== 'edit') {
+        await md?.scrollToLine(entry.line);
+        this.updateReadingProgress();
+        this.spyHeadings();
+      }
+      if (this.mode !== 'view') {
+        this.editorEl()?.revealLine(entry.line);
+      }
+      return;
+    }
+
+    if (entry.anchor) {
+      if (this.mode !== 'edit') {
+        await this.scrollToAnchor(entry.anchor);
+        this.updateReadingProgress();
+      }
+      return;
+    }
+
+    if (typeof entry.scrollTop === 'number' && entry.scrollTop >= 0) {
+      if (this.mode !== 'edit') {
+        if (md?.hasPendingRender()) await md.ensureAllRendered();
+        await this.applySavedScroll(entry.scrollTop, 4);
+        if (this.headingEls.length === 0) this.observeHeadings();
+        this.updateReadingProgress();
+        this.spyHeadings();
+      }
+      return;
+    }
+
+    if (this.mode !== 'edit') {
+      this.previewPane?.scrollTo({ top: 0 });
+      this.activeHeadingIndex = 0;
+      this.updateReadingProgress();
+      this.spyHeadings();
+    }
+    if (this.mode !== 'view') {
+      this.editorEl()?.revealLine(1);
+    }
+  }
+
+  private async scrollAfterLoad(anchor?: string, line?: number, scrollTop?: number) {
+    await this.updateComplete;
+    const md = this.markdownEl();
+    await (md?.updateComplete ?? Promise.resolve());
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+    if (line && line > 0) {
+      if (this.mode !== 'edit') {
+        await md?.scrollToLine(line);
+        if (this.headingEls.length === 0) this.observeHeadings();
+        this.updateReadingProgress();
+        this.spyHeadings();
+      }
+      if (this.mode !== 'view') {
+        this.editorEl()?.revealLine(line);
+      }
+      return;
+    }
+
+    if (anchor) {
+      if (this.mode !== 'edit') {
+        await this.scrollToAnchor(anchor);
+        this.updateReadingProgress();
+      }
+      return;
+    }
+
+    if (typeof scrollTop === 'number' && scrollTop >= 0) {
+      if (this.mode !== 'edit') {
+        if (md?.hasPendingRender()) await md.ensureAllRendered();
+        await this.applySavedScroll(scrollTop, 4);
+        if (this.headingEls.length === 0) this.observeHeadings();
+        this.updateReadingProgress();
+        this.spyHeadings();
+      }
+      return;
+    }
+
+    const saved = this.readSavedScrollPos();
+    if (saved > 0) {
+      if (!this.isRestoringHistory) {
+        this.navHistory.updateCurrent({ resumeScrollTop: saved });
+      }
+      if (this.mode !== 'edit') {
+        if (md?.hasPendingRender()) await md.ensureAllRendered();
+        await this.applySavedScroll(saved, 4);
+      }
+    } else if (this.mode !== 'edit') {
+      this.previewPane?.scrollTo({ top: 0 });
+    }
+    if (this.mode !== 'edit') {
+      if (this.headingEls.length === 0) this.observeHeadings();
+      this.updateReadingProgress();
+      this.spyHeadings();
+      this.enrichCurrentOpenEntry();
+    }
   }
 
   private async scrollToAnchor(rawAnchor: string) {
@@ -914,9 +1360,52 @@ export class AppViewer extends LitElement {
       }
     }
     if (idx >= 0) {
+      const targetEl = list[idx];
+      if (!this.isRestoringHistory && this.doc) {
+        const cur = this.navHistory.current();
+        const docKind: 'book' | 'external' = this.doc.external ? 'external' : 'book';
+        const isCurrentDocEntry = Boolean(cur && cur.kind === docKind && cur.file === this.doc.file);
+        const isTargeted = Boolean(
+          cur && (cur.source === 'ref' || cur.source === 'search' || cur.source === 'note')
+        );
+        if (isCurrentDocEntry && !isTargeted) {
+          const headText = (targetEl.textContent || '').trim();
+          const resolvedSlug = targetEl.getAttribute('data-slug') || (headText ? headingSlug(headText) : '');
+          const rawLine = Number(targetEl.getAttribute('data-line') || '0');
+          const resolvedLine = Number.isFinite(rawLine) && rawLine > 0 ? rawLine : undefined;
+          if (resolvedSlug) {
+            this.navHistory.refineCurrent({
+              anchor: resolvedSlug,
+              ...(resolvedLine ? { line: resolvedLine } : {}),
+            });
+            this.syncNavHistoryState();
+          }
+        }
+      }
       this.activeHeadingIndex = idx;
-      this.alignToTop(list[idx]);
-      this.settleSpy();
+      await this.alignToTop(targetEl);
+      this.spyHeadings();
+    }
+  }
+
+  private async jumpToAnchorInCurrentDoc(anchor: string, targetLabel?: string) {
+    if (!this.doc) return;
+    this.captureDepartureScroll(true, true);
+    this.cancelPendingSpyHistory();
+    this.beginProgrammaticScroll();
+    try {
+      this.recordNavEntry({
+        kind: this.doc.external ? 'external' : 'book',
+        file: this.doc.file,
+        label: this.doc.label,
+        anchor,
+        targetLabel: targetLabel || anchor,
+        source: 'outline',
+      });
+      await this.scrollToAnchor(anchor);
+      this.updateReadingProgress();
+    } finally {
+      this.endProgrammaticScroll(900);
     }
   }
 
@@ -929,33 +1418,75 @@ export class AppViewer extends LitElement {
     const filePart = rawFile.replace(/^\.\//, '');
 
     if (!filePart) {
-      if (anchor) this.scrollToAnchor(anchor);
+      if (anchor && this.doc) {
+        void this.jumpToAnchorInCurrentDoc(anchor);
+      }
       return;
     }
 
     if (filePart === this.contentsFile) {
       if (this.doc?.id === 'contents') {
-        if (anchor) this.scrollToAnchor(anchor);
-        else this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+        if (anchor) {
+          void this.jumpToAnchorInCurrentDoc(anchor);
+        } else {
+          this.scrollToTop();
+        }
         return;
       }
-      this.openContents(anchor);
+      this.openContents(anchor, undefined, { source: anchor ? 'outline' : 'open', targetLabel: anchor });
       return;
     }
 
     const chapter = this.toc?.parts.flatMap((p) => p.chapters).find((c) => c.file === filePart);
     if (chapter) {
       if (this.activeChapterId === chapter.id) {
-        if (anchor) this.scrollToAnchor(anchor);
-        else this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+        if (anchor) {
+          void this.jumpToAnchorInCurrentDoc(anchor);
+        } else {
+          this.scrollToTop();
+        }
         return;
       }
-      this.openDoc(chapter, anchor);
+      this.openDoc(chapter, anchor, undefined, { source: anchor ? 'outline' : 'open', targetLabel: anchor });
       return;
     }
 
-    this.openBookFile(filePart, anchor);
+    if (this.doc && !this.doc.external && this.doc.file === filePart) {
+      if (anchor) {
+        void this.jumpToAnchorInCurrentDoc(anchor);
+      } else {
+        this.scrollToTop();
+      }
+      return;
+    }
+
+    this.openBookFile(filePart, anchor, undefined, { source: anchor ? 'outline' : 'open', targetLabel: anchor });
   }
+
+  private handleMouseNav = (e: MouseEvent) => {
+    if (this.screen !== 'book') return;
+    if (e.button !== 3 && e.button !== 4) return;
+    if (
+      this.commandPaletteOpen ||
+      this.settingsOpen ||
+      this.bookOpen ||
+      this.createBookOpen ||
+      this.bookBuilderOpen ||
+      this.pathOpen ||
+      this.confirmOpen ||
+      this.searchOpen ||
+      this.refEntry ||
+      this.refMissingKey ||
+      this.lightbox ||
+      this.annotationModal
+    ) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.button === 3) this.goHistory('back');
+    else this.goHistory('forward');
+  };
 
   private handleKey = (e: KeyboardEvent) => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && shortcutChar(e) === 'k') {
@@ -1013,38 +1544,64 @@ export class AppViewer extends LitElement {
       this.toggleZenMode();
       return;
     }
-    if (
-      this.screen === 'book' &&
-      e.altKey &&
-      !e.ctrlKey &&
-      !e.metaKey &&
-      !e.shiftKey &&
-      !this.commandPaletteOpen &&
-      !this.settingsOpen &&
-      !this.bookOpen &&
-      !this.createBookOpen &&
-      !this.bookBuilderOpen &&
-      !this.pathOpen &&
-      !this.confirmOpen &&
-      !this.searchOpen &&
-      !this.refEntry &&
-      !this.refMissingKey &&
-      !this.lightbox
-    ) {
+    const modalBusy =
+      this.commandPaletteOpen ||
+      this.settingsOpen ||
+      this.bookOpen ||
+      this.createBookOpen ||
+      this.bookBuilderOpen ||
+      this.pathOpen ||
+      this.confirmOpen ||
+      this.searchOpen ||
+      Boolean(this.refEntry) ||
+      Boolean(this.refMissingKey) ||
+      Boolean(this.lightbox) ||
+      Boolean(this.annotationModal);
+
+    if (this.screen === 'book' && !modalBusy) {
       const target = (e.composedPath()[0] as HTMLElement | undefined) ?? null;
       const inEditable =
         target?.tagName === 'INPUT' ||
         target?.tagName === 'TEXTAREA' ||
         target?.isContentEditable ||
         Boolean(target?.closest?.('.monaco-editor'));
-      if (!inEditable && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-        const { prev, next } = this.adjacentChapters();
-        const dest = e.key === 'ArrowLeft' ? prev : next;
-        if (dest) {
+
+      if (!inEditable && (e.key === 'BrowserBack' || e.key === 'BrowserForward')) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!this.dedupeShortcut(e.key)) {
+          this.goHistory(e.key === 'BrowserBack' ? 'back' : 'forward');
+        }
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.altKey && !e.shiftKey && !inEditable) {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
           e.preventDefault();
-          const sc = e.key === 'ArrowLeft' ? 'prev-chapter' : 'next-chapter';
-          if (!this.dedupeShortcut(sc)) this.navigateChapter(dest);
+          e.stopPropagation();
+          const dir = e.key === 'ArrowLeft' ? 'back' : 'forward';
+          if (!this.dedupeShortcut(`history-${dir}`)) this.goHistory(dir);
           return;
+        }
+      }
+
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !inEditable) {
+        if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
+          e.preventDefault();
+          e.stopPropagation();
+          const dir = e.code === 'BracketLeft' ? 'back' : 'forward';
+          if (!this.dedupeShortcut(`history-${dir}`)) this.goHistory(dir);
+          return;
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          const { prev, next } = this.adjacentChapters();
+          const dest = e.key === 'ArrowLeft' ? prev : next;
+          if (dest) {
+            e.preventDefault();
+            const sc = e.key === 'ArrowLeft' ? 'prev-chapter' : 'next-chapter';
+            if (!this.dedupeShortcut(sc)) this.navigateChapter(dest);
+            return;
+          }
         }
       }
     }
@@ -1271,6 +1828,10 @@ export class AppViewer extends LitElement {
     this.notesCategoryFilter = 'all';
     this.bookmarks = [];
     this.annotationModal = null;
+    this.navHistory.clear();
+    this.cancelPendingSpyHistory();
+    this.hasScrolledSinceNav = false;
+    this.syncNavHistoryState();
     this.style.setProperty('--read-progress', '0');
     this.bookMeta = emptyMeta();
     // the editor is cleared along with the document, so its change event must not
@@ -1787,7 +2348,26 @@ export class AppViewer extends LitElement {
     for (let i = 0; i < this.headingEls.length; i++) {
       if (this.headingEls[i].getBoundingClientRect().top - top <= 96) idx = i;
     }
-    if (idx !== this.activeHeadingIndex) this.activeHeadingIndex = idx;
+    if (idx === this.activeHeadingIndex) return;
+    this.activeHeadingIndex = idx;
+
+    if (!this.doc || this.mode === 'edit') return;
+
+    if (
+      this.isRestoringHistory ||
+      this.programmaticScrollDepth > 0 ||
+      performance.now() < this.scrollHistorySuppressUntil ||
+      !this.hasScrolledSinceNav
+    ) {
+      return;
+    }
+
+    this.pendingSpyIdx = idx;
+    if (this.spyHistoryTimer !== null) window.clearTimeout(this.spyHistoryTimer);
+    this.spyHistoryTimer = window.setTimeout(() => {
+      this.spyHistoryTimer = null;
+      this.flushPendingSpyHistory();
+    }, 750);
   }
 
   private observeHeadings(): void {
@@ -1824,23 +2404,65 @@ export class AppViewer extends LitElement {
     this.observeHeadings();
   }
 
-  private async scrollToHeading(index: number) {
-    this.activeHeadingIndex = index;
-    if (this.mode !== 'edit') {
-      let target = this.articleHeadings()?.[index];
-      if (!target) {
-        const md = this.markdownEl();
-        if (md?.hasPendingRender()) {
-          await md.ensureAllRendered();
-          target = this.articleHeadings()?.[index];
-        }
-      }
-      if (target) this.alignToTop(target);
-    }
-    if (this.mode !== 'view') {
+  private async scrollToHeading(index: number, recordHistory = false) {
+    if (recordHistory && this.doc) {
       const outlineSource = this.mode === 'edit' ? this.editorValue : this.previewContent;
       const item = this.outlineItems(outlineSource)[index];
-      if (item?.line) this.editorEl()?.revealLine(item.line);
+      const head = this.articleHeadings()?.[index];
+      const targetLabel = item?.label || (head?.textContent || '').trim() || this.doc.label;
+      const slug = head?.getAttribute('data-slug') || (targetLabel ? headingSlug(targetLabel) : '');
+      this.captureDepartureScroll(true, true);
+      this.cancelPendingSpyHistory();
+      this.beginProgrammaticScroll();
+      this.recordNavEntry({
+        kind: this.doc.external ? 'external' : 'book',
+        file: this.doc.file,
+        label: this.doc.label,
+        anchor: slug || undefined,
+        line: item?.line,
+        targetLabel,
+        source: 'outline',
+      });
+    } else {
+      this.beginProgrammaticScroll();
+    }
+    try {
+      this.activeHeadingIndex = index;
+      if (this.mode !== 'edit') {
+        let target = this.articleHeadings()?.[index];
+        if (!target) {
+          const md = this.markdownEl();
+          if (md?.hasPendingRender()) {
+            await md.ensureAllRendered();
+            target = this.articleHeadings()?.[index];
+          }
+        }
+        if (target) {
+          if (recordHistory && this.doc && !this.isRestoringHistory) {
+            const headText = (target.textContent || '').trim();
+            const resolvedSlug = target.getAttribute('data-slug') || (headText ? headingSlug(headText) : '');
+            const rawLine = Number(target.getAttribute('data-line') || '0');
+            const resolvedLine = Number.isFinite(rawLine) && rawLine > 0 ? rawLine : undefined;
+            if (resolvedSlug) {
+              this.navHistory.refineCurrent({
+                anchor: resolvedSlug,
+                ...(resolvedLine ? { line: resolvedLine } : {}),
+              });
+              this.syncNavHistoryState();
+            }
+          }
+          await this.alignToTop(target);
+        }
+        this.spyHeadings();
+        this.updateReadingProgress();
+      }
+      if (this.mode !== 'view') {
+        const outlineSource = this.mode === 'edit' ? this.editorValue : this.previewContent;
+        const item = this.outlineItems(outlineSource)[index];
+        if (item?.line) this.editorEl()?.revealLine(item.line);
+      }
+    } finally {
+      this.endProgrammaticScroll(900);
     }
   }
 
@@ -1848,51 +2470,82 @@ export class AppViewer extends LitElement {
   // reached is measured by its intrinsic size until it renders: scrolling to a
   // heading lands imprecisely on the first visit and the layout grows under the
   // scroll. Re-align on the following frames until the heading sits at the top.
-  private alignToTop(target: Element, frames = 10): void {
+  private alignToTop(target: Element, frames = 10): Promise<void> {
     const pane = this.previewPane;
-    if (!pane) return;
+    if (!pane) return Promise.resolve();
     const delta = target.getBoundingClientRect().top - pane.getBoundingClientRect().top;
     if (delta > 1 || delta < -1) pane.scrollTop += delta;
-    if (frames > 1) requestAnimationFrame(() => this.alignToTop(target, frames - 1));
-  }
-
-  // programmatic scrolls (outline click, open chapter, scroll to top) move the
-  // pane in one step, and IntersectionObserver sees one big intersection change
-  // for it: sample the spy for a few frames after such a jump so the rail ends
-  // on the heading the reader actually landed at
-  private settleSpy(frames = 12): void {
-    requestAnimationFrame(() => {
-      this.spyHeadings();
-      if (frames > 1) this.settleSpy(frames - 1);
+    if (frames <= 1) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        if (this.previewPane !== pane) {
+          resolve();
+          return;
+        }
+        void this.alignToTop(target, frames - 1).then(resolve);
+      });
     });
   }
 
-  private openContents(anchor?: string, line?: number) {
+  private openContents(
+    anchor?: string,
+    line?: number,
+    navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
+  ) {
     if (this.doc?.id === 'contents') {
-      if (line && line > 0) {
-        if (this.mode !== 'edit') void this.markdownEl()?.scrollToLine(line);
-        if (this.mode !== 'view') this.editorEl()?.revealLine(line);
-      } else if (anchor) {
-        this.scrollToAnchor(anchor);
+      if ((line && line > 0) || anchor || typeof navMeta?.scrollTop === 'number') {
+        void this.doJumpInCurrentFile(line, anchor, navMeta);
       } else {
-        this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+        this.scrollToTop();
       }
       return;
     }
     if (this.dirty) {
-      this.openPending = { chapter: null, anchor, line };
+      this.openPending = {
+        chapter: null,
+        anchor,
+        line,
+        scrollTop: navMeta?.scrollTop,
+        navSource: navMeta?.source,
+        navTargetLabel: navMeta?.targetLabel,
+      };
       this.confirmOpen = true;
       return;
     }
-    this.saveScrollPos();
-    this.doc = { id: 'contents', label: getTranslation(this.currentLang).viewer.contentsDoc, file: this.contentsFile };
-    this.activeChapterId = 'contents';
-    this.loadDocAnnotations();
-    void (async () => {
+    void this.doOpenContents(anchor, line, navMeta);
+  }
+
+  private async doOpenContents(
+    anchor?: string,
+    line?: number,
+    navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
+  ) {
+    const label = getTranslation(this.currentLang).viewer.contentsDoc;
+    this.captureDepartureScroll(true, true);
+    this.cancelPendingSpyHistory();
+    this.beginProgrammaticScroll();
+    try {
+      this.recordNavEntry({
+        kind: 'book',
+        file: this.contentsFile,
+        label,
+        anchor: anchor || undefined,
+        line: line && line > 0 ? line : undefined,
+        scrollTop: navMeta?.scrollTop,
+        targetLabel: navMeta?.targetLabel || anchor || label,
+        source: navMeta?.source ?? (line ? 'search' : anchor ? 'outline' : 'open'),
+      });
+      this.saveScrollPos();
+      this.doc = { id: 'contents', label, file: this.contentsFile };
+      this.activeChapterId = 'contents';
+      this.loadDocAnnotations();
       const res = await readFile(this.contentsFile);
       await this.fileContentAndPreview(res.content ?? '', !res.ok);
-      await this.scrollAfterLoad(anchor, line);
-    })();
+      this.activeHeadingIndex = 0;
+      await this.scrollAfterLoad(anchor, line, navMeta?.scrollTop);
+    } finally {
+      this.endProgrammaticScroll(1000);
+    }
   }
 
   private async fileContentAndPreview(content: string, missing: boolean) {
@@ -1919,46 +2572,115 @@ export class AppViewer extends LitElement {
   }
 
   // a TOC chapter link: open the chapter file the link points to
-  private openDoc(chapter: TocChapter, anchor?: string, line?: number) {
+  private openDoc(
+    chapter: TocChapter,
+    anchor?: string,
+    line?: number,
+    navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
+  ) {
     if (this.dirty) {
-      this.openPending = { chapter, anchor, line };
+      this.openPending = {
+        chapter,
+        anchor,
+        line,
+        scrollTop: navMeta?.scrollTop,
+        navSource: navMeta?.source,
+        navTargetLabel: navMeta?.targetLabel,
+      };
       this.confirmOpen = true;
       return;
     }
-    void this.doOpen(chapter, anchor, line);
+    void this.doOpen(chapter, anchor, line, navMeta);
   }
 
-  private async doOpen(chapter: TocChapter, anchor?: string, line?: number) {
-    this.saveScrollPos();
-    const res = await readFile(chapter.file);
-    this.doc = { id: chapter.id, label: chapter.label, file: chapter.file };
-    this.loadDocAnnotations();
-    await this.fileContentAndPreview(res.content ?? '', !res.ok);
-    this.activeChapterId = chapter.id;
-    localStorage.setItem(this.lastKey(), chapter.file);
-    this.activeHeadingIndex = 0;
-    await this.scrollAfterLoad(anchor, line);
+  private async doOpen(
+    chapter: TocChapter,
+    anchor?: string,
+    line?: number,
+    navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
+  ) {
+    this.captureDepartureScroll(true, true);
+    this.cancelPendingSpyHistory();
+    this.beginProgrammaticScroll();
+    try {
+      this.recordNavEntry({
+        kind: 'book',
+        file: chapter.file,
+        label: chapter.label,
+        anchor: anchor || undefined,
+        line: line && line > 0 ? line : undefined,
+        scrollTop: navMeta?.scrollTop,
+        targetLabel: navMeta?.targetLabel || anchor || chapter.label,
+        source: navMeta?.source ?? (line ? 'search' : anchor ? 'outline' : 'open'),
+      });
+      this.saveScrollPos();
+      const res = await readFile(chapter.file);
+      this.doc = { id: chapter.id, label: chapter.label, file: chapter.file };
+      this.loadDocAnnotations();
+      await this.fileContentAndPreview(res.content ?? '', !res.ok);
+      this.activeChapterId = chapter.id;
+      localStorage.setItem(this.lastKey(), chapter.file);
+      this.activeHeadingIndex = 0;
+      await this.scrollAfterLoad(anchor, line, navMeta?.scrollTop);
+    } finally {
+      this.endProgrammaticScroll(1000);
+    }
   }
 
   // open any book-relative markdown file linked inside prose (e.g. appendix not listed in TOC)
-  private openBookFile(file: string, anchor?: string, line?: number) {
+  private openBookFile(
+    file: string,
+    anchor?: string,
+    line?: number,
+    navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
+  ) {
     if (this.dirty) {
-      this.openPending = { chapter: null, bookFile: file, anchor, line };
+      this.openPending = {
+        chapter: null,
+        bookFile: file,
+        anchor,
+        line,
+        scrollTop: navMeta?.scrollTop,
+        navSource: navMeta?.source,
+        navTargetLabel: navMeta?.targetLabel,
+      };
       this.confirmOpen = true;
       return;
     }
-    void this.doOpenBookFile(file, anchor, line);
+    void this.doOpenBookFile(file, anchor, line, navMeta);
   }
 
-  private async doOpenBookFile(file: string, anchor?: string, line?: number) {
-    this.saveScrollPos();
-    const res = await readFile(file);
-    this.doc = { id: `file:${file}`, label: file, file };
-    this.loadDocAnnotations();
-    await this.fileContentAndPreview(res.content ?? '', !res.ok);
-    this.activeChapterId = this.doc.id;
-    this.activeHeadingIndex = 0;
-    await this.scrollAfterLoad(anchor, line);
+  private async doOpenBookFile(
+    file: string,
+    anchor?: string,
+    line?: number,
+    navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
+  ) {
+    this.captureDepartureScroll(true, true);
+    this.cancelPendingSpyHistory();
+    this.beginProgrammaticScroll();
+    try {
+      this.recordNavEntry({
+        kind: 'book',
+        file,
+        label: file,
+        anchor: anchor || undefined,
+        line: line && line > 0 ? line : undefined,
+        scrollTop: navMeta?.scrollTop,
+        targetLabel: navMeta?.targetLabel || anchor || file,
+        source: navMeta?.source ?? (line ? 'search' : anchor ? 'outline' : 'open'),
+      });
+      this.saveScrollPos();
+      const res = await readFile(file);
+      this.doc = { id: `file:${file}`, label: file, file };
+      this.loadDocAnnotations();
+      await this.fileContentAndPreview(res.content ?? '', !res.ok);
+      this.activeChapterId = this.doc.id;
+      this.activeHeadingIndex = 0;
+      await this.scrollAfterLoad(anchor, line, navMeta?.scrollTop);
+    } finally {
+      this.endProgrammaticScroll(1000);
+    }
   }
 
   // «Открыть файл…»: in the Tauri shell the system dialog picks a markdown file
@@ -1987,43 +2709,58 @@ export class AppViewer extends LitElement {
   }
 
   private async doOpenMd(path: string, zen = false) {
-    this.saveScrollPos();
-    // a shell-launched file opens in focus mode: a single file, no side panels
-    if (zen) this.zenMode = true;
-    const res = await readAny(path);
-    if (!res.ok) {
-      // the missing file opens as an empty missing document: the topbar status chip
-      // («Файл не найден») is the feedback, no sidebar line
+    this.captureDepartureScroll(true, true);
+    this.cancelPendingSpyHistory();
+    this.beginProgrammaticScroll();
+    try {
+      this.saveScrollPos();
+      // a shell-launched file opens in focus mode: a single file, no side panels
+      if (zen) this.zenMode = true;
+      const label = path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+      this.recordNavEntry({
+        kind: 'external',
+        file: path,
+        label,
+        targetLabel: label,
+        source: 'open',
+      });
+      const res = await readAny(path);
+      if (!res.ok) {
+        // the missing file opens as an empty missing document: the topbar status chip
+        // («Файл не найден») is the feedback, no sidebar line
+        this.screen = 'book';
+        this.doc = {
+          id: `md:${path}`,
+          label,
+          file: path,
+          external: true,
+        };
+        this.docAnnotations = [];
+        await this.fileContentAndPreview('', true);
+        this.activeChapterId = this.doc.id;
+        this.activeHeadingIndex = 0;
+        this.openFiles = await changeOpenFile(path, 'add');
+        return;
+      }
       this.screen = 'book';
       this.doc = {
         id: `md:${path}`,
-        label: path.split(/[\\/]/).filter(Boolean).pop() ?? path,
+        label,
         file: path,
         external: true,
       };
-      this.docAnnotations = [];
-      void this.fileContentAndPreview('', true);
+      this.loadDocAnnotations();
+      await this.fileContentAndPreview(res.content ?? '', false);
       this.activeChapterId = this.doc.id;
       this.activeHeadingIndex = 0;
+      // the app may start on a file from the OS with no book loaded: build the book
+      // outline for the sidebar, the file stays the open document
+      if (!this.toc && this.rootPath) void this.buildToc();
       this.openFiles = await changeOpenFile(path, 'add');
-      return;
+      await this.scrollAfterLoad();
+    } finally {
+      this.endProgrammaticScroll(1000);
     }
-    this.screen = 'book';
-    this.doc = {
-      id: `md:${path}`,
-      label: path.split(/[\\/]/).filter(Boolean).pop() ?? path,
-      file: path,
-      external: true,
-    };
-    this.loadDocAnnotations();
-    await this.fileContentAndPreview(res.content ?? '', false);
-    this.activeChapterId = this.doc.id;
-    this.activeHeadingIndex = 0;
-    // the app may start on a file from the OS with no book loaded: build the book
-    // outline for the sidebar, the file stays the open document
-    if (!this.toc && this.rootPath) void this.buildToc();
-    this.openFiles = await changeOpenFile(path, 'add');
-    await this.scrollAfterLoad();
   }
 
   // a row of the opened-files list: open the file again, drop it from the list
@@ -2276,31 +3013,73 @@ export class AppViewer extends LitElement {
     }
   }
 
-  private jumpToLocation(file: string, line?: number, anchor?: string) {
+  private async doJumpInCurrentFile(
+    line?: number,
+    anchor?: string,
+    navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
+  ) {
+    if (!this.doc) return;
+    this.captureDepartureScroll(true, true);
+    this.cancelPendingSpyHistory();
+    this.beginProgrammaticScroll();
+    try {
+      this.recordNavEntry({
+        kind: this.doc.external ? 'external' : 'book',
+        file: this.doc.file,
+        label: this.doc.label,
+        anchor: anchor || undefined,
+        line: line && line > 0 ? line : undefined,
+        scrollTop: navMeta?.scrollTop,
+        targetLabel: navMeta?.targetLabel || anchor || this.doc.label,
+        source: navMeta?.source ?? (line ? 'search' : 'outline'),
+      });
+      if (line && line > 0) {
+        if (this.mode !== 'edit') {
+          await this.markdownEl()?.scrollToLine(line);
+          this.updateReadingProgress();
+          this.spyHeadings();
+        }
+        if (this.mode !== 'view') this.editorEl()?.revealLine(line);
+      } else if (anchor) {
+        if (this.mode !== 'edit') {
+          await this.scrollToAnchor(anchor);
+          this.updateReadingProgress();
+        }
+      } else if (typeof navMeta?.scrollTop === 'number' && this.mode !== 'edit') {
+        this.previewPane?.scrollTo({ top: navMeta.scrollTop, behavior: 'smooth' });
+        this.updateReadingProgress();
+        this.spyHeadings();
+      }
+    } finally {
+      this.endProgrammaticScroll(1000);
+    }
+  }
+
+  private jumpToLocation(
+    file: string,
+    line?: number,
+    anchor?: string,
+    navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
+  ) {
     this.searchOpen = false;
     this.refEntry = null;
     this.refMissingKey = null;
 
     if (this.doc && !this.doc.external && this.doc.file === file) {
-      if (line && line > 0) {
-        if (this.mode !== 'edit') void this.markdownEl()?.scrollToLine(line);
-        if (this.mode !== 'view') this.editorEl()?.revealLine(line);
-      } else if (anchor) {
-        this.scrollToAnchor(anchor);
-      }
+      void this.doJumpInCurrentFile(line, anchor, navMeta);
       return;
     }
 
     if (file === this.contentsFile) {
-      this.openContents(anchor, line);
+      this.openContents(anchor, line, navMeta);
       return;
     }
     const chapter = this.toc?.parts.flatMap((p) => p.chapters).find((c) => c.file === file);
     if (chapter) {
-      this.openDoc(chapter, anchor, line);
+      this.openDoc(chapter, anchor, line, navMeta);
       return;
     }
-    this.openBookFile(file, anchor, line);
+    this.openBookFile(file, anchor, line, navMeta);
   }
 
   private insertTextbookSnippet(key: string) {
@@ -2492,7 +3271,9 @@ export class AppViewer extends LitElement {
       await confirmWindowClose();
       return;
     }
-    if (pending.close) {
+    if (typeof pending.historyTargetIndex === 'number') {
+      void this.restoreHistoryIndex(pending.historyTargetIndex);
+    } else if (pending.close) {
       this.saveScrollPos();
       this.zenMode = false;
       this.screen = 'start';
@@ -2504,10 +3285,25 @@ export class AppViewer extends LitElement {
         void this.refreshBooks();
       }
     } else if (pending.mdPath) void this.doOpenMd(pending.mdPath, pending.mdZen === true);
-    else if (pending.bookFile) void this.doOpenBookFile(pending.bookFile, pending.anchor, pending.line);
+    else if (pending.bookFile)
+      void this.doOpenBookFile(pending.bookFile, pending.anchor, pending.line, {
+        source: pending.navSource,
+        targetLabel: pending.navTargetLabel,
+        scrollTop: pending.scrollTop,
+      });
     else if (pending.bookRoot) void this.doOpenBook(pending.bookRoot, { openFirstChapter: pending.openFirstChapter });
-    else if (pending.chapter) void this.doOpen(pending.chapter, pending.anchor, pending.line);
-    else void this.openContents(pending.anchor, pending.line);
+    else if (pending.chapter)
+      void this.doOpen(pending.chapter, pending.anchor, pending.line, {
+        source: pending.navSource,
+        targetLabel: pending.navTargetLabel,
+        scrollTop: pending.scrollTop,
+      });
+    else
+      void this.openContents(pending.anchor, pending.line, {
+        source: pending.navSource,
+        targetLabel: pending.navTargetLabel,
+        scrollTop: pending.scrollTop,
+      });
   }
 
   render() {
@@ -2531,6 +3327,12 @@ export class AppViewer extends LitElement {
     const isCurrentCompleted = canMarkChapter && this.completedChapters.includes(this.doc!.file);
     // the brand subtitle is the book being read, the library on the start screen
     const brandSub = this.screen === 'book' ? (this.toc ? this.toc.title : '') : t.library.title;
+    const backTooltip = this.navBackLabel
+      ? t.viewer.navBackHint.replace('{target}', this.navBackLabel)
+      : t.viewer.navBack;
+    const forwardTooltip = this.navForwardLabel
+      ? t.viewer.navForwardHint.replace('{target}', this.navForwardLabel)
+      : t.viewer.navForward;
 
     return html`
       <header class="topbar">
@@ -2538,6 +3340,32 @@ export class AppViewer extends LitElement {
           <span class="brand-name">Матан</span>
           <span class="book-title">${brandSub}</span>
         </div>
+        ${this.screen === 'book'
+          ? html`
+              <div class="nav-history-controls">
+                <app-button
+                  size="sm"
+                  variant="icon"
+                  aria-label="${backTooltip}"
+                  title="${backTooltip}"
+                  ?disabled="${!this.navCanBack}"
+                  @click="${() => this.goHistory('back')}"
+                >
+                  <span slot="start">${iconArrowLeft(15)}</span>
+                </app-button>
+                <app-button
+                  size="sm"
+                  variant="icon"
+                  aria-label="${forwardTooltip}"
+                  title="${forwardTooltip}"
+                  ?disabled="${!this.navCanForward}"
+                  @click="${() => this.goHistory('forward')}"
+                >
+                  <span slot="start">${iconArrowRight(15)}</span>
+                </app-button>
+              </div>
+            `
+          : ''}
         <!-- the start screen has no document: its info line is the books folder -->
         ${this.screen === 'book'
           ? this.doc
@@ -3086,7 +3914,7 @@ export class AppViewer extends LitElement {
                                 type="button"
                                 class="outline-item lvl-${item.level} ${idx === this.activeHeadingIndex ? 'is-active' : ''}"
                                 title="${item.label}"
-                                @click="${() => this.scrollToHeading(idx)}"
+                                @click="${() => void this.scrollToHeading(idx, true)}"
                               >
                                 <span>${item.label}</span>
                               </button>
@@ -3860,7 +4688,12 @@ export class AppViewer extends LitElement {
                 variant="primary"
                 @click="${() => {
                   const entry = this.refEntry;
-                  if (entry) this.jumpToLocation(entry.file, entry.line, entry.headingSlug);
+                  if (entry) {
+                    this.jumpToLocation(entry.file, entry.line, entry.headingSlug, {
+                      source: 'ref',
+                      targetLabel: entry.title,
+                    });
+                  }
                 }}"
               >
                 <span slot="start">${iconBookOpen(14)}</span>
@@ -4037,7 +4870,11 @@ export class AppViewer extends LitElement {
             <button
               type="button"
               class="search-result-row"
-              @click="${() => this.jumpToLocation(m.file, m.line, m.headingSlug)}"
+              @click="${() =>
+                this.jumpToLocation(m.file, m.line, m.headingSlug, {
+                  source: 'search',
+                  targetLabel: m.headingLabel || m.chapterLabel,
+                })}"
             >
               <div class="search-result-head">
                 <span class="search-result-chapter">${m.chapterLabel}</span>
@@ -4091,7 +4928,7 @@ export class AppViewer extends LitElement {
                 class="back-to-top"
                 aria-label="${t.viewer.backToTop}"
                 title="${t.viewer.backToTop}"
-                @click="${() => this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' })}"
+                @click="${() => this.scrollToTop()}"
               >
                 ${iconArrowUp(14)}
                 <span>${t.viewer.backToTop}</span>
@@ -4190,7 +5027,7 @@ export class AppViewer extends LitElement {
               e.preventDefault();
               if (active) {
                 // re-clicking the active link scrolls the reader back to the top
-                this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+                this.scrollToTop();
                 return;
               }
               this.openDoc(ch);
@@ -4234,10 +5071,12 @@ export class AppViewer extends LitElement {
         @click="${(e: MouseEvent) => {
           e.preventDefault();
           if (this.activeChapterId === ch.id) {
-            if (target) this.scrollToAnchor(target);
+            if (target) {
+              void this.jumpToAnchorInCurrentDoc(target, sec.label);
+            }
             return;
           }
-          this.openDoc(ch, target);
+          this.openDoc(ch, target, undefined, { source: 'outline', targetLabel: sec.label });
         }}"
       >
         <span class="toc-section-label">${sec.label}</span>
@@ -4806,13 +5645,7 @@ export class AppViewer extends LitElement {
                       type="button"
                       class="notes-rail-jump"
                       title="${t.viewer.annotationJump}"
-                      @click="${() => {
-                        if (this.mode === 'edit') {
-                          this.editorEl()?.revealLine(ann.blockLine);
-                        } else {
-                          this.markdownEl()?.revealAndScrollToAnnotation(ann.id);
-                        }
-                      }}"
+                      @click="${() => this.jumpToAnnotation(ann)}"
                     >
                       <div class="notes-rail-meta">
                         <span class="notes-rail-cat is-cat-${cat}">
@@ -4971,18 +5804,52 @@ export class AppViewer extends LitElement {
     saveBookmarks(this.bookKey, this.bookmarks);
   }
 
-  private jumpToBookmark(bm: BookBookmark) {
-    if (bm.headingSlug) {
-      this.jumpToLocation(bm.file, undefined, bm.headingSlug);
-      return;
-    }
-    if (this.doc && !this.doc.external && this.doc.file === bm.file) {
-      if (this.mode !== 'edit') {
-        this.previewPane?.scrollTo({ top: bm.scrollTop, behavior: 'smooth' });
+  private async jumpToAnnotation(ann: TextAnnotation) {
+    if (!this.doc) return;
+    const t = getTranslation(this.currentLang);
+    const anchorLabel =
+      ann.targetType === 'phrase' && ann.phrase
+        ? `«${ann.phrase}»`
+        : ann.blockSnippet || t.viewer.annotationTargetParagraph;
+    this.captureDepartureScroll(true, true);
+    this.cancelPendingSpyHistory();
+    this.beginProgrammaticScroll();
+    try {
+      this.recordNavEntry({
+        kind: this.doc.external ? 'external' : 'book',
+        file: this.doc.file,
+        label: this.doc.label,
+        line: ann.blockLine,
+        targetLabel: anchorLabel,
+        source: 'note',
+        annId: ann.id,
+      });
+      if (this.mode === 'edit') {
+        this.editorEl()?.revealLine(ann.blockLine);
+      } else {
+        await this.markdownEl()?.revealAndScrollToAnnotation(ann.id);
+        this.updateReadingProgress();
+        this.spyHeadings();
       }
+    } finally {
+      this.endProgrammaticScroll(1000);
+    }
+  }
+
+  private jumpToBookmark(bm: BookBookmark) {
+    const targetLabel = bm.headingLabel || bm.chapterLabel;
+    if (bm.headingSlug) {
+      this.jumpToLocation(bm.file, undefined, bm.headingSlug, {
+        source: 'bookmark',
+        targetLabel,
+      });
       return;
     }
-    this.jumpToLocation(bm.file);
+    this.jumpToLocation(bm.file, undefined, undefined, {
+      source: 'bookmark',
+      targetLabel,
+      scrollTop: bm.scrollTop,
+    });
   }
 
   private async exportStudyNotes() {
@@ -5082,6 +5949,28 @@ export class AppViewer extends LitElement {
           action: () => void this.save(),
         },
         {
+          id: 'history-back',
+          category: v.cmdCatNavigation,
+          label: v.cmdNavBack,
+          subtitle: this.navBackLabel || undefined,
+          shortcut: 'Alt+[',
+          keywords: 'history back назад история возврат',
+          icon: iconArrowLeft(15),
+          disabled: !this.navCanBack,
+          action: () => this.goHistory('back'),
+        },
+        {
+          id: 'history-forward',
+          category: v.cmdCatNavigation,
+          label: v.cmdNavForward,
+          subtitle: this.navForwardLabel || undefined,
+          shortcut: 'Alt+]',
+          keywords: 'history forward вперед история',
+          icon: iconArrowRight(15),
+          disabled: !this.navCanForward,
+          action: () => this.goHistory('forward'),
+        },
+        {
           id: 'contents',
           category: v.cmdCatNavigation,
           label: v.openContents,
@@ -5123,7 +6012,7 @@ export class AppViewer extends LitElement {
           keywords: 'top scroll начало наверх',
           icon: iconArrowUp(15),
           disabled: this.mode === 'edit',
-          action: () => this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' }),
+          action: () => this.scrollToTop(),
         }
       );
 

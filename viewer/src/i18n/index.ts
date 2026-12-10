@@ -85,6 +85,12 @@ export interface TranslationType {
     pathPlaceholder: string;
     prevChapter: string;
     nextChapter: string;
+    navBack: string;
+    navForward: string;
+    navBackHint: string;
+    navForwardHint: string;
+    cmdNavBack: string;
+    cmdNavForward: string;
     backToTop: string;
     tocFilterPlaceholder: string;
     tocNoMatches: string;

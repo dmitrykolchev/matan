@@ -41,6 +41,13 @@
   max-width: 26rem;
 }
 
+.nav-history-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
 .doc-info {
   display: flex;
   align-items: center;
