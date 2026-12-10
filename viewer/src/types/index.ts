@@ -34,6 +34,9 @@ export interface UserCustomization {
   customBgColor: string;
   themeOverrides?: Partial<Record<ThemeMode, Partial<ThemeBaseColors>>>;
   language: SupportedLang;
+  // Once the user picks a language in settings the choice is pinned and
+  // survives restarts; until then the language follows the OS locale.
+  languagePinned?: boolean;
   readerWidth?: ReaderWidth;
   readerFont?: ReaderFont;
 }

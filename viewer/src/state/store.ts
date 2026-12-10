@@ -18,6 +18,21 @@ import {
 
 const STORAGE_KEY_CUSTOMIZATION = 'matanviewer_customization_v1';
 
+// The interface language follows the OS language settings: Russian only when
+// the primary locale is Russian, English everywhere else. Installations from
+// before this rule had no language of their own to preserve (the product
+// defaulted to Russian), so an unpinned stored language is re-detected.
+export function isRussianPrimaryLocale(languages: readonly string[]): boolean {
+  const primary = (languages[0] ?? '').trim();
+  return /^ru(-|_)/i.test(primary) || primary.toLowerCase() === 'ru';
+}
+
+function systemLanguages(): string[] {
+  if (typeof navigator === 'undefined') return [];
+  if (navigator.languages && navigator.languages.length) return Array.from(navigator.languages);
+  return navigator.language ? [navigator.language] : [];
+}
+
 const defaultCustomization: UserCustomization = {
   theme: 'light',
   density: 'comfortable',
@@ -25,7 +40,7 @@ const defaultCustomization: UserCustomization = {
   backgroundPreset: 'default',
   customBgColor: '#0c101d',
   themeOverrides: {},
-  language: 'ru',
+  language: 'en',
   readerWidth: 'standard',
   readerFont: 'sans',
 };
@@ -294,6 +309,11 @@ class ViewerStore {
       }
     } catch {
       this.customization = { ...defaultCustomization };
+    }
+    // Without an explicit user choice the language follows the OS locale:
+    // Russian for a Russian primary locale, English everywhere else.
+    if (!this.customization.languagePinned) {
+      this.customization.language = isRussianPrimaryLocale(systemLanguages()) ? 'ru' : 'en';
     }
   }
 
@@ -687,6 +707,7 @@ class ViewerStore {
 
   public setLanguage(lang: SupportedLang): void {
     this.customization.language = lang;
+    this.customization.languagePinned = true;
     this.applyThemeAndCustomization();
     this.saveCustomization();
     this.notify();
