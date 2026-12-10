@@ -41,6 +41,12 @@ export interface AnnotationAnchorRequest {
 
 const ANNOTATIONS_PREFIX = 'matanviewer_annotations:';
 
+// the storage prefix of every annotation of one book; the key migration uses
+// it to move the whole book at once
+export function buildAnnotationsBookPrefix(bookKey: string): string {
+  return `${ANNOTATIONS_PREFIX}${bookKey}:`;
+}
+
 // the annotation storage key of a document: the stable per-book key (not the
 // absolute folder path) keeps the notes attached to the book when its folder is
 // renamed or moved

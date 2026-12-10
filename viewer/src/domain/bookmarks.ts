@@ -1,4 +1,4 @@
-import { loadAnnotations, normalizeAnnotationCategory, type AnnotationCategory, type TextAnnotation } from './annotations';
+import { buildAnnotationDocKey, loadAnnotations, normalizeAnnotationCategory, type AnnotationCategory, type TextAnnotation } from './annotations';
 
 export interface BookBookmark {
   id: string;
@@ -99,7 +99,7 @@ export function buildStudyNotesMarkdown(opts: StudyNotesExportOptions): string {
 
   const chapterNotes: { label: string; file: string; items: TextAnnotation[] }[] = [];
   for (const ch of opts.chapters) {
-    const items = loadAnnotations(`matanviewer_annotations:${opts.bookKey}:${ch.file}`);
+    const items = loadAnnotations(buildAnnotationDocKey(opts.bookKey, { file: ch.file }));
     if (items.length > 0) {
       chapterNotes.push({ label: ch.label, file: ch.file, items });
     }

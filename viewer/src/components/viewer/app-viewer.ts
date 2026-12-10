@@ -25,6 +25,19 @@ import {
   saveBookmarks,
   type BookBookmark,
 } from '../../domain/bookmarks';
+import {
+  completedKey,
+  collapsedChaptersKey,
+  collapsedPartsKey,
+  externalScrollKey,
+  lastFileKey,
+  migrateBookKeyStorage,
+  migrateLegacyBookKeys,
+  readCompletedSet,
+  readLastOpenedMap,
+  recordBookOpened,
+  scrollKey,
+} from '../../domain/book-storage';
 import { parseMarkdownBlocks, MarkdownBlock } from '../common/markdown';
 import {
   changeOpenFile,
@@ -178,14 +191,8 @@ const ZOOM_SCALES = [90, 100, 110, 125, 150, 175, 200];
 const ZOOM_STEP = 5;
 
 const ZOOM_KEY = 'matanviewer_zoom';
-const LASTFILE_KEY = 'matanviewer_lastfile';
 const LAYOUT_KEY = 'matanviewer_layout_v1';
-const SCROLL_KEY_PREFIX = 'matanviewer_scroll:';
-const COLLAPSED_PARTS_PREFIX = 'matanviewer_parts:';
-const COLLAPSED_CHAPTERS_PREFIX = 'matanviewer_chapters:';
-const COMPLETED_PREFIX = 'matanviewer_completed:';
 const STUDY_MODE_KEY = 'matanviewer_studymode';
-const LAST_OPENED_KEY = 'matanviewer_lastopened_v1';
 const LIBRARY_SORT_KEY = 'matanviewer_library_sort_v1';
 // editor view options (line numbers / word wrap) toggle from the editor toolbar
 // settings menu; they persist like the reader zoom
@@ -791,7 +798,7 @@ export class AppViewer extends LitElement {
 
   private scrollKey(doc = this.doc): string | null {
     if (!doc?.file) return null;
-    return doc.external ? `${SCROLL_KEY_PREFIX}ext:${doc.file}` : `${SCROLL_KEY_PREFIX}${this.bookKey}:${doc.file}`;
+    return doc.external ? externalScrollKey(doc.file) : scrollKey(this.bookKey, doc.file);
   }
 
   private saveScrollPos() {
@@ -1154,7 +1161,7 @@ export class AppViewer extends LitElement {
   // book key): switching books opens the chapter the reader left in that book,
   // and a key of one book can never open a file of another book
   private lastKey(): string {
-    return `${LASTFILE_KEY}:${this.bookKey}`;
+    return lastFileKey(this.bookKey);
   }
 
   // the app opens on the start screen: the config gives the books folder and the
@@ -1276,8 +1283,14 @@ export class AppViewer extends LitElement {
     this.bookKey = tocForKey
       ? stableBookKey(tocForKey.title, tocForKey.parts.flatMap((p) => p.chapters.map((c) => c.file)))
       : stableBookKey(this.rootPath, []);
-    this.migrateLegacyBookKeys();
-    if (this.rootPath) this.recordBookOpened(this.bookKey);
+    migrateLegacyBookKeys({
+      rootPath: this.rootPath,
+      bookKey: this.bookKey,
+      lastKey: this.lastKey(),
+      completedKey: this.completedKey(),
+      collapsedPartsKey: this.collapsedPartsKey(),
+    });
+    if (this.rootPath) recordBookOpened(this.bookKey);
     this.loadCollapsedParts();
     this.loadCollapsedChapters();
     this.loadCompletedChapters();
@@ -1296,123 +1309,6 @@ export class AppViewer extends LitElement {
     void this.ensureBookCorpus();
   }
 
-  private readLastOpenedMap(): Record<string, number> {
-    try {
-      const raw = JSON.parse(localStorage.getItem(LAST_OPENED_KEY) ?? '{}') as unknown;
-      if (!raw || typeof raw !== 'object') return {};
-      const out: Record<string, number> = {};
-      for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-        if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
-      }
-      return out;
-    } catch {
-      return {};
-    }
-  }
-
-  private recordBookOpened(bookKey: string) {
-    if (!bookKey) return;
-    const map = this.readLastOpenedMap();
-    map[bookKey] = Date.now();
-    try {
-      localStorage.setItem(LAST_OPENED_KEY, JSON.stringify(map));
-    } catch {
-      // ignore storage errors
-    }
-  }
-
-  private migrateBookKeyStorage(oldKey: string, newKey: string) {
-    if (!oldKey || !newKey || oldKey === newKey) return;
-    const exactPairs: [string, string][] = [
-      [`${LASTFILE_KEY}:${oldKey}`, `${LASTFILE_KEY}:${newKey}`],
-      [`${COMPLETED_PREFIX}${oldKey}`, `${COMPLETED_PREFIX}${newKey}`],
-      [`${COLLAPSED_PARTS_PREFIX}${oldKey}`, `${COLLAPSED_PARTS_PREFIX}${newKey}`],
-      [`${COLLAPSED_CHAPTERS_PREFIX}${oldKey}`, `${COLLAPSED_CHAPTERS_PREFIX}${newKey}`],
-      [`matanviewer_bookmarks:${oldKey}`, `matanviewer_bookmarks:${newKey}`],
-    ];
-    for (const [from, to] of exactPairs) {
-      const val = localStorage.getItem(from);
-      if (val !== null && localStorage.getItem(to) === null) {
-        try {
-          localStorage.setItem(to, val);
-          localStorage.removeItem(from);
-        } catch {
-          // ignore storage errors
-        }
-      }
-    }
-    const prefixPairs: [string, string][] = [
-      [`${SCROLL_KEY_PREFIX}${oldKey}:`, `${SCROLL_KEY_PREFIX}${newKey}:`],
-      [`matanviewer_annotations:${oldKey}:`, `matanviewer_annotations:${newKey}:`],
-    ];
-    for (const [oldPrefix, newPrefix] of prefixPairs) {
-      const toMove: { from: string; to: string; val: string }[] = [];
-      for (let i = 0; i < localStorage.length; i += 1) {
-        const key = localStorage.key(i);
-        if (!key || !key.startsWith(oldPrefix)) continue;
-        const suffix = key.slice(oldPrefix.length);
-        const target = newPrefix + suffix;
-        if (localStorage.getItem(target) === null) {
-          toMove.push({ from: key, to: target, val: localStorage.getItem(key) ?? '' });
-        }
-      }
-      for (const item of toMove) {
-        try {
-          localStorage.setItem(item.to, item.val);
-          localStorage.removeItem(item.from);
-        } catch {
-          // ignore storage errors
-        }
-      }
-    }
-    const opened = this.readLastOpenedMap();
-    if (opened[oldKey] && !opened[newKey]) {
-      opened[newKey] = opened[oldKey];
-      delete opened[oldKey];
-      try {
-        localStorage.setItem(LAST_OPENED_KEY, JSON.stringify(opened));
-      } catch {
-        // ignore storage errors
-      }
-    }
-  }
-
-  // reader data used to be keyed by the absolute book folder path; the first open
-  // of a book under its stable key copies the legacy entries forward so existing
-  // notes, progress and positions are not lost
-  private migrateLegacyBookKeys() {
-    if (!this.rootPath || !this.bookKey) return;
-    const pairs: [string, string][] = [
-      [this.lastKey(), `${LASTFILE_KEY}:${this.rootPath}`],
-      [this.completedKey(), `${COMPLETED_PREFIX}${this.rootPath}`],
-      [this.collapsedPartsKey(), `${COLLAPSED_PARTS_PREFIX}${this.rootPath}`],
-    ];
-    for (const [next, legacy] of pairs) {
-      if (localStorage.getItem(next) !== null) continue;
-      const value = localStorage.getItem(legacy);
-      if (value !== null) {
-        try {
-          localStorage.setItem(next, value);
-        } catch {
-          // ignore storage errors
-        }
-      }
-    }
-    const scrollLegacy = `${SCROLL_KEY_PREFIX}${this.rootPath}:`;
-    const scrollNext = `${SCROLL_KEY_PREFIX}${this.bookKey}:`;
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const key = localStorage.key(i);
-      if (!key || !key.startsWith(scrollLegacy)) continue;
-      const file = key.slice(scrollLegacy.length);
-      if (localStorage.getItem(scrollNext + file) !== null) continue;
-      try {
-        localStorage.setItem(scrollNext + file, localStorage.getItem(key) ?? '');
-      } catch {
-        // ignore storage errors
-      }
-    }
-  }
-
   // the folder picker is only available in the Tauri shell
   private get canChooseRoot(): boolean {
     return isTauri();
@@ -1428,23 +1324,6 @@ export class AppViewer extends LitElement {
     void this.refreshBooks();
   }
 
-  private readTileCompletedSet(bookKey: string, rootPath: string): Set<string> {
-    const keys = [`${COMPLETED_PREFIX}${bookKey}`, `${COMPLETED_PREFIX}${rootPath}`];
-    for (const k of keys) {
-      try {
-        const raw = localStorage.getItem(k);
-        if (!raw) continue;
-        const parsed = JSON.parse(raw) as unknown;
-        if (Array.isArray(parsed)) {
-          return new Set(parsed.filter((item): item is string => typeof item === 'string'));
-        }
-      } catch {
-        // ignore corrupt storage
-      }
-    }
-    return new Set();
-  }
-
   // the library list is scanned on the app side (subfolders of the books folder
   // with the book marker), the current book is kept in the list when it lives
   // outside the library; the metadata (book.yaml), the title of contents.md and the
@@ -1453,7 +1332,7 @@ export class AppViewer extends LitElement {
     const entries = await fetchBooks();
     const tiles: BookTile[] = [];
     const withMeta: BookEntry[] = [];
-    const lastOpenedMap = this.readLastOpenedMap();
+    const lastOpenedMap = readLastOpenedMap();
     for (const entry of entries) {
       const [contents, toc, meta] = await Promise.all([
         readBookFile(entry.root, 'contents.md'),
@@ -1465,7 +1344,7 @@ export class AppViewer extends LitElement {
       const chapterFiles = parsedToc.parts.flatMap((part) => part.chapters.map((ch) => ch.file));
       const chapters = chapterFiles.length;
       const tileBookKey = computeBookKey(meta.title, contents.content ?? '', parsedToc, entry.root);
-      const doneSet = this.readTileCompletedSet(tileBookKey, entry.root);
+      const doneSet = readCompletedSet(tileBookKey, entry.root);
       const doneChapters = chapterFiles.filter((file) => doneSet.has(file)).length;
       const progressPct = chapters > 0 ? Math.round((doneChapters / chapters) * 100) : 0;
       const lastOpenedAt =
@@ -1591,7 +1470,7 @@ export class AppViewer extends LitElement {
     this.toc = detail.toc;
     this.rootFound = true;
     const newKey = computeBookKey(detail.meta.title, '', detail.toc, this.rootPath);
-    this.migrateBookKeyStorage(oldKey, newKey);
+    migrateBookKeyStorage(oldKey, newKey);
     this.bookKey = newKey;
     await this.buildToc();
     this.loadCollapsedParts();
@@ -1747,7 +1626,7 @@ export class AppViewer extends LitElement {
       const source = tocRes.ok ? tocRes.content ?? '' : contentsRes.content ?? '';
       const parsedToc = tocRes.ok ? tocFromYaml(source) : parseContents(source);
       const newKey = computeBookKey(nextMeta.title, contentsRes.content ?? '', parsedToc, tile.root);
-      this.migrateBookKeyStorage(tile.bookKey, newKey);
+      migrateBookKeyStorage(tile.bookKey, newKey);
 
       if (tile.current || tile.root === this.rootPath) {
         this.bookMeta = nextMeta;
@@ -2283,7 +2162,7 @@ export class AppViewer extends LitElement {
   }
 
   private completedKey(): string {
-    return `${COMPLETED_PREFIX}${this.bookKey}`;
+    return completedKey(this.bookKey);
   }
 
   private loadCompletedChapters() {
@@ -2478,7 +2357,7 @@ export class AppViewer extends LitElement {
   }
 
   private collapsedPartsKey(): string {
-    return `${COLLAPSED_PARTS_PREFIX}${this.bookKey}`;
+    return collapsedPartsKey(this.bookKey);
   }
 
   private loadCollapsedParts() {
@@ -2509,7 +2388,7 @@ export class AppViewer extends LitElement {
   }
 
   private collapsedChaptersKey(): string {
-    return `${COLLAPSED_CHAPTERS_PREFIX}${this.bookKey}`;
+    return collapsedChaptersKey(this.bookKey);
   }
 
   private loadCollapsedChapters() {
