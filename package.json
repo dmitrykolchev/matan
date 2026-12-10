@@ -8,6 +8,10 @@
     "server": "npm --prefix viewer run server",
     "build": "npm --prefix viewer run build",
     "lint": "npm --prefix viewer run lint",
+    "test": "npm --prefix viewer run test",
+    "gates": "node scripts/gates/i18n-parity.mjs && node scripts/gates/guide-labels.mjs",
+    "gates:cdp": "node scripts/gates/guide-en.cdp.mjs && node scripts/gates/newfeats.cdp.mjs && node scripts/gates/demo-prodweb.cdp.mjs",
+    "gates:packaged": "node scripts/gates/create-book.cdp.mjs",
     "tauri": "npm --prefix viewer run tauri",
     "dist": "npm --prefix viewer run dist"
   }
