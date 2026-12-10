@@ -31,3 +31,4 @@ images. Every app feature is shown by a screen screenshot.*
 
 ### Part V. Working with files
 - [Chapter 12. Editor, settings, and book format](chapter_12.md)
+- [Chapter 13. Creating a book](chapter_13.md)

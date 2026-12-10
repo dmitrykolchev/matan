@@ -56,3 +56,10 @@
   items:
     - name: "Chapter 12. Editor, settings, and book format"
       href: chapter_12.md
+    - name: "Chapter 13. Creating a book"
+      href: chapter_13.md
+      items:
+        - name: "13.1. The book wizard"
+          href: chapter_13.md#131-the-book-wizard
+        - name: "13.2. Book Studio"
+          href: chapter_13.md#132-book-studio
