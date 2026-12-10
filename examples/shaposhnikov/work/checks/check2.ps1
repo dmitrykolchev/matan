@@ -2,8 +2,8 @@ param([string]$path)
 $f = Get-Content $path -Encoding UTF8
 $lab = @()
 foreach ($line in $f) {
-    foreach ($m in [regex]::Matches($line, '\*\*(Определение|Теорема|Лемма|Следствие|Пример|Замечание|Задача)\s+(\d+\.\d+)\s*\(')) {
-        $lab += ($m.Groups[1].Value + ' ' + $m.Groups[2].Value)
+    foreach ($m in [regex]::Matches($line, '\*\*(Определение|Теорема|Лемма|Следствие|Пример|Замечание|Утверждение|Задача)(ы?)\s+(\d+\.\d+)\s*\(')) {
+        $lab += ($m.Groups[1].Value + ' ' + $m.Groups[3].Value)
     }
 }
 $lab | Group-Object { $_.Split(' ')[0] } | ForEach-Object {
