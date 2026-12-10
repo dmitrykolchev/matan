@@ -44,10 +44,13 @@ try {
   }
   check('analysis book opens with a TOC', rows > 0, { rows });
 
-  // bookmarks: add, list in the rail, remove
+  // bookmarks: add, list in the rail, remove. The section starts from a clean
+  // in-memory state: an earlier run (or its export check) can leave a bookmark
+  // behind in localStorage, and toggleBookmark would then not add a fresh one.
   const bookmarkAdd = await ev(`(async () => {
     const v = document.querySelector('app-viewer');
     v.railTab = 'bookmarks';
+    v.bookmarks = [];
     v.toggleBookmark();
     await v.updateComplete;
     return { n: v.bookmarks.length, rail: window.findAll('.notes-rail-item').length };
@@ -138,13 +141,19 @@ try {
     v.libraryFilter = '';
     v.setLibrarySort('title');
     await v.updateComplete;
-    const byTitle = v.filteredAndSortedTiles().map((t) => t.name);
-    return { filtered, byTitle, sort: v.librarySort };
+    const items = v.filteredAndSortedTiles().map((t) => ({ name: t.name, title: t.title || t.name }));
+    return { filtered, items, lang: v.currentLang, sort: v.librarySort };
   })()`);
+  // titles sort by the UI language's collation, not by folder name (the two
+  // orders only coincide in some locales), so the expectation is recomputed
+  // with the same comparator the app uses
+  const titleSorted = [...library.items].sort((a, b) => a.title.localeCompare(b.title, library.lang));
   check(
     'library filter finds the book and title sort is alphabetical',
-    library.filtered.length >= 1 && library.byTitle.length > 0 &&
-      JSON.stringify(library.byTitle) === JSON.stringify([...library.byTitle].sort((a, b) => a.localeCompare(b))),
+    library.filtered.length >= 1 &&
+      library.items.length > 0 &&
+      library.sort === 'title' &&
+      JSON.stringify(library.items) === JSON.stringify(titleSorted),
     library
   );
 
