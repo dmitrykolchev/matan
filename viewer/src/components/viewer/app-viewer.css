@@ -1390,6 +1390,35 @@ button.save-indicator.is-dirty:focus-visible {
 }
 
 @media print {
+  :host {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    scrollbar-gutter: auto !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    --bg-canvas: #ffffff;
+    --bg-surface: #ffffff;
+    --bg-surface-elevated: #f8fafc;
+    --bg-subtle: #f8fafc;
+    --bg-hover: #f1f5f9;
+    --bg-active: #e2e8f0;
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #475569;
+    --border-subtle: #cbd5e1;
+    --border-strong: #94a3b8;
+    --accent-primary: #4f46e5;
+    --accent-soft: rgba(79, 70, 229, 0.08);
+    --accent-border: rgba(79, 70, 229, 0.35);
+    --surface-glow: none;
+  }
+
   .topbar,
   .sidebar,
   .resizer,
@@ -1399,21 +1428,34 @@ button.save-indicator.is-dirty:focus-visible {
   .back-to-top,
   .chapter-footer,
   .chapter-nav,
-  .lightbox-backdrop {
+  .lightbox-backdrop,
+  .app-notice,
+  .drop-overlay,
+  app-modal,
+  app-command-palette {
     display: none !important;
   }
 
   .body,
   .content,
+  .content.is-split,
+  .content.is-zen,
   .preview-shell,
-  .preview-pane {
+  .preview-pane,
+  .start-screen {
     display: block !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
     overflow: visible !important;
     border: none !important;
     border-radius: 0 !important;
     background: transparent !important;
     padding: 0 !important;
-    height: auto !important;
+    margin: 0 !important;
+    box-shadow: none !important;
   }
 }
 

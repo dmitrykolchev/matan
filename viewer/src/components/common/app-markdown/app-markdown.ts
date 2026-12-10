@@ -444,6 +444,9 @@ export class AppMarkdown extends LitElement {
     if (this.hasPendingRender()) {
       this.cancelChunkTimer();
       this.renderedChunks = this.totalChunks;
+      if (this.isUpdatePending) {
+        this.performUpdate();
+      }
     }
   };
 

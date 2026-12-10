@@ -1111,7 +1111,7 @@ export class AppViewer extends LitElement {
       if (this.screen === 'book' && this.doc && this.mode !== 'edit') {
         e.preventDefault();
         e.stopPropagation();
-        this.printDocument();
+        void this.printDocument();
       }
     } else if (k === 's') {
       e.preventDefault();
@@ -2456,8 +2456,19 @@ export class AppViewer extends LitElement {
     void this.setPreview(next);
   }
 
-  private printDocument() {
+  private async printDocument() {
     if (this.screen === 'book' && this.doc && this.mode !== 'edit') {
+      const md = this.markdownEl();
+      if (md) {
+        if (md.hasPendingRender()) {
+          await md.ensureAllRendered();
+        } else {
+          await md.updateComplete;
+        }
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        );
+      }
       window.print();
     }
   }
@@ -2769,7 +2780,7 @@ export class AppViewer extends LitElement {
             aria-label="${t.viewer.printDoc}"
             title="${t.viewer.printDoc}"
             ?disabled="${!this.doc || this.mode === 'edit'}"
-            @click="${() => this.printDocument()}"
+            @click="${() => void this.printDocument()}"
           >
             <span slot="start">${iconPrinter(15)}</span>
           </app-button>
@@ -5212,7 +5223,7 @@ export class AppViewer extends LitElement {
           keywords: 'print pdf печать',
           icon: iconPrinter(15),
           disabled: !this.doc || this.mode === 'edit',
-          action: () => this.printDocument(),
+          action: () => void this.printDocument(),
         }
       );
 

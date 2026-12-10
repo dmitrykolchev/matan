@@ -413,10 +413,46 @@ slot {
 }
 
 @media print {
+  :host {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    --bg-canvas: #ffffff;
+    --bg-surface: #ffffff;
+    --bg-surface-elevated: #f8fafc;
+    --bg-subtle: #f8fafc;
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #475569;
+    --border-subtle: #cbd5e1;
+    --border-strong: #94a3b8;
+    --accent-primary: #4f46e5;
+    --accent-soft: rgba(79, 70, 229, 0.08);
+    --accent-border: rgba(79, 70, 229, 0.35);
+  }
   .prose {
-    max-width: 100%;
+    display: block !important;
+    max-width: 100% !important;
     zoom: 1 !important;
-    color: #000000;
+    color: #0f172a !important;
+  }
+  .prose > * + * {
+    margin-top: 0.85rem;
+  }
+  .prose-block {
+    display: block !important;
+  }
+  .prose-block > * + * {
+    margin-top: 0.45rem;
+  }
+  .prose-block.has-paragraph-ann > .prose-block-body,
+  .prose-block.has-anns > .prose-block-body {
+    padding-right: 0 !important;
+  }
+  .prose-block.is-code-block .code-block-head {
+    padding-right: 0.75rem !important;
   }
   .prose p,
   .prose-quote,
@@ -426,8 +462,44 @@ slot {
   .table-wrap,
   .code-block-wrap,
   .checklist-row {
-    content-visibility: visible;
-    contain-intrinsic-size: none;
+    content-visibility: visible !important;
+    contain-intrinsic-size: none !important;
+  }
+  .prose-deferred-tail {
+    display: none !important;
+  }
+  .katex {
+    contain: none !important;
+  }
+  .math-block,
+  .table-wrap,
+  .code-block-wrap {
+    overflow: visible !important;
+  }
+  .code-block-pre {
+    overflow: visible !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+  }
+  .prose-img {
+    background: transparent !important;
+  }
+  .prose h1,
+  .prose h2,
+  .prose h3,
+  .prose h4,
+  .prose h5,
+  .prose h6 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .math-wrap,
+  .math-block,
+  .image-figure,
+  .prose-table tr,
+  .ann-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
   .math-copy-btn,
   .code-block-head app-button,
@@ -437,10 +509,16 @@ slot {
   .ann-selection-bar,
   .ann-card-tools,
   .prose-ann-inline-btn {
-    display: none;
+    display: none !important;
   }
+  .study-spoiler,
+  .study-spoiler-body,
   .study-spoiler-body[hidden] {
-    display: flex !important;
+    display: block !important;
+  }
+  .study-spoiler > * + *,
+  .study-spoiler-body > * + * {
+    margin-top: 0.55rem;
   }
 }
 
