@@ -1,4 +1,4 @@
-$files = @('examples/shaposhnikov/lecture_01.md', 'examples/shaposhnikov/lecture_02.md')
+$files = @('examples/shaposhnikov/lecture_01.md', 'examples/shaposhnikov/lecture_02.md', 'examples/shaposhnikov/lecture_03.md')
 $labels = New-Object System.Collections.Generic.HashSet[string]
 foreach ($p in $files) {
     foreach ($line in Get-Content $p -Encoding UTF8) {
