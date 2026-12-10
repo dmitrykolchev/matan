@@ -92,7 +92,7 @@ the header buttons, the palette, or hotkeys: double-clicking the text does
 not change the mode.
 
 The save indicator lives in the editor header. While there are unsaved
-edits it shows an amber «Not saved» button — clicking it saves the file
+edits it shows an amber «Unsaved» button — clicking it saves the file
 right away (`Ctrl+S` works too). After a save, a green «Saved» confirmation
 shows for a couple of seconds, then a quiet document icon with a check is
 left.
