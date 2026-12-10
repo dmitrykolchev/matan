@@ -1,6 +1,6 @@
 {
   "name": "matan-viewer",
-  "version": "1.4.2",
+  "version": "1.5.0",
   "private": true,
   "description": "Math textbook viewer and editor (Tauri + Lit)",
   "author": {
