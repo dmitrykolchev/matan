@@ -606,6 +606,9 @@ fn md_arg() -> Option<String> {
     std::env::args().skip(1).find_map(|arg| md_path(&PathBuf::from(arg)))
 }
 
+// fallback buffer if an OS file-open event ever arrives before AppState is managed
+static EARLY_STARTUP_MD: Mutex<Option<String>> = Mutex::new(None);
+
 // the renderer takes the start file once, so opening it again is not repeated;
 // flipping renderer_ready under the same mutex ensures no RunEvent::Opened falls
 // into the gap between checking the flag and storing the startup path
@@ -613,19 +616,28 @@ fn md_arg() -> Option<String> {
 fn startup_file(state: State<'_, AppState>) -> Option<String> {
     let mut guard = state.startup.lock().unwrap_or_else(|e| e.into_inner());
     state.renderer_ready.store(true, Ordering::SeqCst);
-    guard.take()
+    let early = EARLY_STARTUP_MD.lock().unwrap_or_else(|e| e.into_inner()).take();
+    guard.take().or(early)
 }
 
 fn focus_main_window(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.show();
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-    }
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(window) = handle.get_webview_window("main") {
+            if window.is_minimized().unwrap_or(false) {
+                let _ = window.unminimize();
+            }
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    });
 }
 
 fn deliver_md_file(app: &AppHandle, path: String) {
-    let state = app.state::<AppState>();
+    let Some(state) = app.try_state::<AppState>() else {
+        *EARLY_STARTUP_MD.lock().unwrap_or_else(|e| e.into_inner()) = Some(path);
+        return;
+    };
     let mut guard = state.startup.lock().unwrap_or_else(|e| e.into_inner());
     if state.renderer_ready.load(Ordering::SeqCst) {
         drop(guard);
@@ -1365,6 +1377,15 @@ async fn save_book(app: AppHandle, name: String, files: Vec<BookFile>) -> Result
 
 pub fn run() {
     let app = tauri::Builder::default()
+        // register AppState before .build()/.run() so early macOS RunEvent::Opened
+        // callbacks firing before setup() never panic on unmanaged state
+        .manage(AppState {
+            root: RwLock::new(PathBuf::new()),
+            startup: Mutex::new(md_arg()),
+            renderer_ready: AtomicBool::new(false),
+            dirty: AtomicBool::new(false),
+            force_close: AtomicBool::new(false),
+        })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_single_instance::init(|app, args, _env| {
@@ -1386,13 +1407,9 @@ pub fn run() {
             if !root.as_os_str().is_empty() {
                 remember_root(&app.handle().clone(), &root);
             }
-            app.manage(AppState {
-                root: RwLock::new(root),
-                startup: Mutex::new(md_arg()),
-                renderer_ready: AtomicBool::new(false),
-                dirty: AtomicBool::new(false),
-                force_close: AtomicBool::new(false),
-            });
+            if let Some(state) = app.try_state::<AppState>() {
+                *state.root.write().unwrap_or_else(|e| e.into_inner()) = root;
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
