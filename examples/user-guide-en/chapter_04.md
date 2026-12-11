@@ -31,7 +31,9 @@ diagram, and you exit with the `Esc` key or a click outside the image.
 
 ![An image full screen](images/gs-lightbox.png)
 
-The book can be printed: `Ctrl+P` prints the current document as a page.
+The book can be printed: `Ctrl+P` prints the current document as a page. The
+print layout keeps the structure: headings, formulas and callouts move
+whole, never torn between sheets.
 
 ## 4.2. Checklists
 

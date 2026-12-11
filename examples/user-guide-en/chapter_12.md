@@ -83,7 +83,10 @@ settings works the same day: it also marks the day as checked.
 * `Ctrl+D` — bookmark and remove bookmark (chapter 7);
 * `Ctrl+V` — paste an image from the clipboard in the editor (chapter 12);
 * `Ctrl+,` — settings;
-* `Ctrl+K` — the command palette.
+* `Ctrl+K` — the command palette;
+* `Ctrl+Shift+L` — the statements and problems catalog (chapter 5);
+* `Alt+[`, `Alt+]`, `Ctrl+Alt+←`, `Ctrl+Alt+→` — the navigation history
+  (chapter 3).
 
 The command palette (`Ctrl+K` or the header button) collects every app
 action: modes, opening a book or file, jumping to a chapter, book search,

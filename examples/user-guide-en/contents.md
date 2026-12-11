@@ -17,7 +17,7 @@ images. Every app feature is shown by a screen screenshot.*
 ### Part II. Reading and tools
 - [Chapter 3. Table of contents and navigation](chapter_03.md)
 - [Chapter 4. The reader](chapter_04.md)
-- [Chapter 5. Search and cross-reference links](chapter_05.md)
+- [Chapter 5. Search, cross-references and the catalog](chapter_05.md)
 
 ### Part III. Studying
 - [Chapter 6. Study mode](chapter_06.md)

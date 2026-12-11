@@ -16,9 +16,17 @@ not spill outside the window.
 Navigation without the mouse:
 
 * `Alt+→` — next chapter, `Alt+←` — previous chapter;
+* `Alt+[` and `Alt+]` — back and forward through the navigation history;
+  the same keys with `Ctrl` (`Ctrl+Alt+←` / `Ctrl+Alt+→`) and the arrow
+  buttons in the header do the same;
 * `Ctrl+B` — show or hide the table-of-contents panel;
 * the «Back to top» button appears at the bottom of the page when you have scrolled
   far, and one touch returns you to the start of the chapter.
+
+The history writes itself: clicks in the table of contents, jumps from the
+chapter structure, from search, the statements catalog and cross-reference
+links stack up. The back and forward buttons in the header page through it,
+and the scroll position comes back to where you came from.
 
 The app takes care of your place in the book:
 

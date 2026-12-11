@@ -24,8 +24,13 @@
       href: chapter_03.md
     - name: "Chapter 4. The reader"
       href: chapter_04.md
-    - name: "Chapter 5. Search and cross-reference links"
+    - name: "Chapter 5. Search, cross-references and the catalog"
       href: chapter_05.md
+      items:
+        - name: "5.1. Cross-reference links"
+          href: chapter_05.md#51-cross-reference-links
+        - name: "5.2. Statements and problems catalog"
+          href: chapter_05.md#52-statements-and-problems-catalog
 - name: "Part III. Studying"
   items:
     - name: "Chapter 6. Study mode"

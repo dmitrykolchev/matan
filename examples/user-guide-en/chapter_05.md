@@ -1,4 +1,4 @@
-# Chapter 5. Search and cross-reference links
+# Chapter 5. Search, cross-references and the catalog
 
 Finding a word across the whole book is a routine task when working with a
 textbook: where a concept is defined, where it is applied. Full search opens
@@ -33,3 +33,23 @@ itself; the «Go to source» button scrolls the reader to the place.
 > "def. 2.17" — "Definition 2.17". Abbreviations (def., thm., rem., ex.) are
 > recognized too. A link to a number that is not in the book gives a polite
 > message, not emptiness.
+
+## 5.2. Statements and problems catalog
+
+A textbook scatters its definitions, theorems and exercises across chapters.
+The catalog gathers all of them in one place: definitions, theorems, lemmas,
+corollaries, propositions, examples, problems, exercises and remarks — with
+numbers, titles and a piece of text.
+
+It opens with the header button, a palette command or `Ctrl+Shift+L`, and
+closes with `Esc`. On top are the search row and the filters: by callout
+type, by difficulty (●, ◐, ★ — when the book marks it) and by chapter or
+file. A card shows the type, the number, the title and a preview with
+formulas; the «Go to text» button scrolls the book to the place and records
+the jump in the navigation history (chapter 3).
+
+![Statements and problems catalog](images/gs-catalog.png)
+
+When the book carries an answers appendix, exercises gain an «Answer»
+button: it opens the card with the solution from the appendix — self-study
+problems can be checked without flipping to the end of the book.
