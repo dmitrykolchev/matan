@@ -8,6 +8,8 @@
 // authors  a name, a comma-separated string, or a list of names
 // edition  edition / printing
 // description  a short text under the title of the tile
+// categories classification of the book, shown as a filter on the start screen
+// tags     free keywords of the book
 // cover    the picture the tile shows: a path inside the book folder
 // language ru / en / …
 // license  the license of the book
@@ -20,6 +22,8 @@ export interface BookMeta {
   authors: string[];
   edition: string;
   description: string;
+  categories: string[];
+  tags: string[];
   cover: string;
   language: string;
   license: string;
@@ -34,6 +38,8 @@ export function emptyMeta(): BookMeta {
     authors: [],
     edition: '',
     description: '',
+    categories: [],
+    tags: [],
     cover: '',
     language: '',
     license: '',
@@ -61,6 +67,14 @@ function splitPair(pair: string): [string, string] {
   return [pair.slice(0, split).trim(), pair.slice(split + 1).trim()];
 }
 
+// a comma-separated list value: «a, b» or «a,b»
+function splitCommaList(value: string): string[] {
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 const FIELDS = ['title', 'subtitle', 'edition', 'description', 'cover', 'language', 'license', 'version', 'updated'] as const;
 
 /** The metadata of a book folder ('' text gives the empty map). */
@@ -77,7 +91,11 @@ export function parseBookMeta(text: string): BookMeta {
     const [key, value] = splitPair(content);
     if (value !== '') {
       if (key === 'authors') {
-        meta.authors = scalar(value).split(',').map((name) => name.trim()).filter(Boolean);
+        meta.authors = splitCommaList(scalar(value));
+      } else if (key === 'categories') {
+        meta.categories = splitCommaList(scalar(value));
+      } else if (key === 'tags') {
+        meta.tags = splitCommaList(scalar(value));
       } else if ((FIELDS as readonly string[]).includes(key)) {
         meta[key as (typeof FIELDS)[number]] = scalar(value);
       }
@@ -97,6 +115,8 @@ export function parseBookMeta(text: string): BookMeta {
       i++;
     }
     if (key === 'authors') meta.authors = items;
+    else if (key === 'categories') meta.categories = items;
+    else if (key === 'tags') meta.tags = items;
     else if (key === 'description') meta.description = items.join(' ');
   }
   return meta;
@@ -118,6 +138,18 @@ export function serializeBookMeta(meta: BookMeta): string {
     const trimmed = val.trim();
     if (trimmed) lines.push(`${key}: ${yamlScalar(trimmed)}`);
   };
+  // a list field: one item becomes a scalar line, several become `- item` lines
+  const pushList = (key: string, items: string[]) => {
+    const clean = items.map((item) => item.trim()).filter(Boolean);
+    if (clean.length === 1) {
+      lines.push(`${key}: ${yamlScalar(clean[0])}`);
+    } else if (clean.length > 1) {
+      lines.push(`${key}:`);
+      for (const item of clean) {
+        lines.push(`  - ${yamlScalar(item)}`);
+      }
+    }
+  };
 
   pushField('title', meta.title);
   pushField('subtitle', meta.subtitle);
@@ -132,6 +164,8 @@ export function serializeBookMeta(meta: BookMeta): string {
   }
   pushField('edition', meta.edition);
   pushField('description', meta.description);
+  pushList('categories', meta.categories);
+  pushList('tags', meta.tags);
   pushField('cover', meta.cover);
   pushField('language', meta.language);
   pushField('license', meta.license);

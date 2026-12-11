@@ -100,6 +100,8 @@ export class ViewerBookBuilderDialog extends LitElement {
   @state() private parts: TocPart[] = [];
   @state() private metaDraft: BookMeta = emptyMeta();
   @state() private authorsText = '';
+  @state() private categoriesText = '';
+  @state() private tagsText = '';
   @state() private coverPreviewUrl = '';
   @state() private existingFiles: Set<string> = new Set();
   @state() private allBookMdFiles: string[] = [];
@@ -129,8 +131,12 @@ export class ViewerBookBuilderDialog extends LitElement {
         ...this.meta,
         title: this.meta.title || this.toc?.title || '',
         authors: [...this.meta.authors],
+        categories: [...this.meta.categories],
+        tags: [...this.meta.tags],
       };
       this.authorsText = this.meta.authors.join(', ');
+      this.categoriesText = this.meta.categories.join(', ');
+      this.tagsText = this.meta.tags.join(', ');
     }
     this.unsubscribe = store.subscribe(() => {
       this.currentLang = store.customization.language;
@@ -178,8 +184,12 @@ export class ViewerBookBuilderDialog extends LitElement {
       ...this.meta,
       title: fallbackTitle,
       authors: [...this.meta.authors],
+      categories: [...this.meta.categories],
+      tags: [...this.meta.tags],
     };
     this.authorsText = this.meta.authors.join(', ');
+    this.categoriesText = this.meta.categories.join(', ');
+    this.tagsText = this.meta.tags.join(', ');
     this.expandedChapters = new Set();
     this.showYamlPreview = false;
     this.syncContents = true;
@@ -552,12 +562,22 @@ export class ViewerBookBuilderDialog extends LitElement {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
+    const categories = this.categoriesText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const tags = this.tagsText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
 
     const normalizedMeta: BookMeta = {
       ...this.metaDraft,
       title: this.metaDraft.title.trim(),
       subtitle: this.metaDraft.subtitle.trim(),
       authors,
+      categories,
+      tags,
       edition: this.metaDraft.edition.trim(),
       description: this.metaDraft.description.trim(),
       language: this.metaDraft.language.trim(),
@@ -1005,6 +1025,22 @@ export class ViewerBookBuilderDialog extends LitElement {
             @input="${(e: CustomEvent<InputChangeDetail>) =>
               (this.authorsText = e.detail.value)}"
           ></app-input>
+          <div class="row-2">
+            <app-input
+              label="${l.metaCategories}"
+              placeholder="${l.metaListHint}"
+              .value="${this.categoriesText}"
+              @input="${(e: CustomEvent<InputChangeDetail>) =>
+                (this.categoriesText = e.detail.value)}"
+            ></app-input>
+            <app-input
+              label="${l.metaTags}"
+              placeholder="${l.metaListHint}"
+              .value="${this.tagsText}"
+              @input="${(e: CustomEvent<InputChangeDetail>) =>
+                (this.tagsText = e.detail.value)}"
+            ></app-input>
+          </div>
           <div class="row-2">
             <app-input
               label="${l.metaEdition}"

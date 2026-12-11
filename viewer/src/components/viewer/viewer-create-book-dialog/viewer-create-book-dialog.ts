@@ -70,6 +70,8 @@ export class ViewerCreateBookDialog extends LitElement {
   @state() private folderTouched = false;
   @state() private subtitle = '';
   @state() private authorsText = '';
+  @state() private categoriesText = '';
+  @state() private tagsText = '';
   @state() private bookLanguage: string = store.customization.language;
   @state() private version = '1.0';
   @state() private license = '';
@@ -130,6 +132,8 @@ export class ViewerCreateBookDialog extends LitElement {
     this.folderTouched = false;
     this.subtitle = '';
     this.authorsText = '';
+    this.categoriesText = '';
+    this.tagsText = '';
     this.bookLanguage = lang;
     this.version = '1.0';
     this.license = '';
@@ -326,11 +330,21 @@ export class ViewerCreateBookDialog extends LitElement {
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean);
+      const categories = this.categoriesText
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const tags = this.tagsText
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
       const meta: BookMeta = {
         ...emptyMeta(),
         title: cleanTitle,
         subtitle: this.subtitle.trim(),
         authors,
+        categories,
+        tags,
         language: this.bookLanguage.trim(),
         version: this.version.trim(),
         license: this.license.trim(),
@@ -459,6 +473,22 @@ export class ViewerCreateBookDialog extends LitElement {
                 placeholder="${l.metaAuthorsHint}"
                 .value="${this.authorsText}"
                 @input="${(e: CustomEvent<InputChangeDetail>) => (this.authorsText = e.detail.value)}"
+              ></app-input>
+            </div>
+            <div class="row-2">
+              <app-input
+                label="${l.metaCategories}"
+                placeholder="${l.metaListHint}"
+                .value="${this.categoriesText}"
+                @input="${(e: CustomEvent<InputChangeDetail>) =>
+                  (this.categoriesText = e.detail.value)}"
+              ></app-input>
+              <app-input
+                label="${l.metaTags}"
+                placeholder="${l.metaListHint}"
+                .value="${this.tagsText}"
+                @input="${(e: CustomEvent<InputChangeDetail>) =>
+                  (this.tagsText = e.detail.value)}"
               ></app-input>
             </div>
             <div class="row-3">

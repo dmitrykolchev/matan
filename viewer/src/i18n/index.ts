@@ -383,6 +383,9 @@ export interface TranslationType {
     noMeta: string;
     searchPlaceholder: string;
     searchEmpty: string;
+    categoriesLabel: string;
+    allCategories: string;
+    categoryEmpty: string;
     sortLabel: string;
     sortRecent: string;
     sortTitle: string;
@@ -395,6 +398,9 @@ export interface TranslationType {
     metaSaved: string;
     metaSaveFailed: string;
     metaAuthorsHint: string;
+    metaCategories: string;
+    metaTags: string;
+    metaListHint: string;
     demoTitle: string;
     demoText: string;
     demoDownload: string;

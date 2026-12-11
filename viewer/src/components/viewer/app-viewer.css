@@ -411,6 +411,44 @@ button.save-indicator.is-dirty:focus-visible {
   color: var(--accent-primary, #6366f1);
 }
 
+/* the category filter row under the toolbar: the same pill group as the sort */
+.library-categories {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  margin: 0 auto 1.1rem;
+  padding: 0.2rem;
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid var(--border-subtle, #334155);
+  background: var(--bg-surface, #111827);
+}
+
+.library-cat-btn {
+  padding: 0.28rem 0.62rem;
+  border: none;
+  border-radius: calc(var(--radius-md, 8px) - 2px);
+  background: transparent;
+  color: var(--text-secondary, #cbd5e1);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition-fast, 150ms ease),
+              color var(--transition-fast, 150ms ease);
+}
+
+.library-cat-btn:hover {
+  color: var(--text-primary, #f8fafc);
+  background: var(--bg-hover, #1e293b);
+}
+
+.library-cat-btn.is-active {
+  background: var(--accent-soft, rgba(99, 102, 241, 0.18));
+  color: var(--accent-primary, #6366f1);
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));

@@ -331,6 +331,8 @@ export class AppViewer extends LitElement {
   @state() private metaEditMode = false;
   @state() private metaDraft: BookMeta = emptyMeta();
   @state() private metaAuthorsText = '';
+  @state() private metaCategoriesText = '';
+  @state() private metaTagsText = '';
   @state() private metaSaving = false;
   // the book whose removal from the library the reader is asked to confirm
   @state() private removeOpen = false;
@@ -359,6 +361,9 @@ export class AppViewer extends LitElement {
   @state() private tiles: BookTile[] = [];
   @state() private libraryFilter = '';
   @state() private librarySort: LibrarySort = 'recent';
+  // the category the library is filtered by ('' shows every book); the choice is
+  // not persisted — the set of categories belongs to the current library
+  @state() private libraryCategory = '';
   // the last book switch result, shown under the switcher for a few seconds
 
   // the «Открыть книгу» dialog (GitHub URL or a book folder path)
@@ -2149,6 +2154,10 @@ export class AppViewer extends LitElement {
     }
     this.books = withMeta;
     this.tiles = tiles;
+    // the selected category can disappear with the library change: fall back to «all»
+    if (this.libraryCategory && !this.libraryCategories().includes(this.libraryCategory)) {
+      this.libraryCategory = '';
+    }
   }
 
   // the books folder is picked in the app and typed in the browser dev mode;
@@ -2313,7 +2322,21 @@ export class AppViewer extends LitElement {
   // first (its unsaved changes go through the same dialog as «Закрыть книгу»)
   private hasMeta(tile: BookTile): boolean {
     const m = tile.meta;
-    return Boolean(m.title || m.subtitle || m.authors.length || m.edition || m.description || m.language || m.license || m.version || m.updated);
+    return Boolean(m.title || m.subtitle || m.authors.length || m.edition || m.description || m.categories.length || m.tags.length || m.language || m.license || m.version || m.updated);
+  }
+
+  // the distinct categories of the library, in display form, sorted; the tiles
+  // filter by them case-insensitively, so «Математика» and «математика» are one
+  private libraryCategories(): string[] {
+    const seen = new Map<string, string>();
+    for (const tile of this.tiles) {
+      for (const category of tile.meta.categories) {
+        const trimmed = category.trim();
+        const key = trimmed.toLowerCase();
+        if (key && !seen.has(key)) seen.set(key, trimmed);
+      }
+    }
+    return [...seen.values()].sort((a, b) => a.localeCompare(b, this.currentLang));
   }
 
   private setLibrarySort(sort: LibrarySort) {
@@ -2328,6 +2351,7 @@ export class AppViewer extends LitElement {
 
   private filteredAndSortedTiles(): BookTile[] {
     const q = this.libraryFilter.trim().toLowerCase();
+    const category = this.libraryCategory.trim().toLowerCase();
     const filtered = q
       ? this.tiles.filter(
           (tile) =>
@@ -2335,24 +2359,31 @@ export class AppViewer extends LitElement {
             tile.name.toLowerCase().includes(q) ||
             tile.authors.toLowerCase().includes(q) ||
             tile.meta.subtitle.toLowerCase().includes(q) ||
-            tile.meta.description.toLowerCase().includes(q)
+            tile.meta.description.toLowerCase().includes(q) ||
+            tile.meta.categories.join(',').toLowerCase().includes(q) ||
+            tile.meta.tags.join(',').toLowerCase().includes(q)
         )
       : [...this.tiles];
+    const byCategory = category
+      ? filtered.filter((tile) =>
+          tile.meta.categories.some((c) => c.trim().toLowerCase() === category)
+        )
+      : filtered;
 
     if (this.librarySort === 'title') {
-      return filtered.sort((a, b) =>
+      return byCategory.sort((a, b) =>
         (a.title || a.name).localeCompare(b.title || b.name, this.currentLang)
       );
     }
     if (this.librarySort === 'progress') {
-      return filtered.sort(
+      return byCategory.sort(
         (a, b) =>
           b.progressPct - a.progressPct ||
           b.doneChapters - a.doneChapters ||
           (a.title || a.name).localeCompare(b.title || b.name, this.currentLang)
       );
     }
-    return filtered.sort(
+    return byCategory.sort(
       (a, b) =>
         b.lastOpenedAt - a.lastOpenedAt ||
         (b.current ? 1 : 0) - (a.current ? 1 : 0) ||
@@ -2366,8 +2397,12 @@ export class AppViewer extends LitElement {
       ...tile.meta,
       title: tile.meta.title || tile.title || tile.name,
       authors: [...tile.meta.authors],
+      categories: [...tile.meta.categories],
+      tags: [...tile.meta.tags],
     };
     this.metaAuthorsText = tile.meta.authors.join(', ');
+    this.metaCategoriesText = tile.meta.categories.join(', ');
+    this.metaTagsText = tile.meta.tags.join(', ');
     this.metaEditMode = editMode;
     this.metaSaving = false;
     this.metaOpen = true;
@@ -2383,11 +2418,21 @@ export class AppViewer extends LitElement {
         .split(',')
         .map((a) => a.trim())
         .filter(Boolean);
+      const categories = this.metaCategoriesText
+        .split(',')
+        .map((c) => c.trim())
+        .filter(Boolean);
+      const tags = this.metaTagsText
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean);
       const nextMeta: BookMeta = {
         ...this.metaDraft,
         title: this.metaDraft.title.trim(),
         subtitle: this.metaDraft.subtitle.trim(),
         authors,
+        categories,
+        tags,
         edition: this.metaDraft.edition.trim(),
         description: this.metaDraft.description.trim(),
         language: this.metaDraft.language.trim(),
@@ -4292,6 +4337,35 @@ export class AppViewer extends LitElement {
                           <span>${t.authoring.createBook}</span>
                         </app-button>
                       </div>
+                      ${this.libraryCategories().length >= 2
+                        ? html`
+                            <div
+                              class="library-categories"
+                              role="group"
+                              aria-label="${t.library.categoriesLabel}"
+                            >
+                              <span class="library-sort-label">${t.library.categoriesLabel}:</span>
+                              <button
+                                type="button"
+                                class="library-cat-btn ${this.libraryCategory === '' ? 'is-active' : ''}"
+                                @click="${() => (this.libraryCategory = '')}"
+                              >
+                                ${t.library.allCategories}
+                              </button>
+                              ${this.libraryCategories().map(
+                                (category) => html`
+                                  <button
+                                    type="button"
+                                    class="library-cat-btn ${this.libraryCategory === category ? 'is-active' : ''}"
+                                    @click="${() => (this.libraryCategory = category)}"
+                                  >
+                                    ${category}
+                                  </button>
+                                `
+                              )}
+                            </div>
+                          `
+                        : ''}
                     `
                   : ''}
                 ${(() => {
@@ -4389,7 +4463,7 @@ export class AppViewer extends LitElement {
                     ${this.tiles.length === 0
                       ? html`<div class="start-empty">${t.library.noBooks}</div>`
                       : visibleTiles.length === 0
-                        ? html`<div class="start-empty">${t.library.searchEmpty}</div>`
+                        ? html`<div class="start-empty">${this.libraryCategory ? t.library.categoryEmpty : t.library.searchEmpty}</div>`
                         : ''}
                   `;
                 })()}
@@ -4642,6 +4716,24 @@ export class AppViewer extends LitElement {
                   ></app-input>
                   <div class="meta-edit-row">
                     <app-input
+                      label="${t.library.metaCategories}"
+                      .value="${this.metaCategoriesText}"
+                      placeholder="${t.library.metaListHint}"
+                      @change="${(e: CustomEvent<InputChangeDetail>) => {
+                        this.metaCategoriesText = e.detail.value;
+                      }}"
+                    ></app-input>
+                    <app-input
+                      label="${t.library.metaTags}"
+                      .value="${this.metaTagsText}"
+                      placeholder="${t.library.metaListHint}"
+                      @change="${(e: CustomEvent<InputChangeDetail>) => {
+                        this.metaTagsText = e.detail.value;
+                      }}"
+                    ></app-input>
+                  </div>
+                  <div class="meta-edit-row">
+                    <app-input
                       label="${t.library.metaEdition}"
                       .value="${this.metaDraft.edition}"
                       @change="${(e: CustomEvent<InputChangeDetail>) => {
@@ -4712,6 +4804,12 @@ export class AppViewer extends LitElement {
                         : ''}
                       ${this.metaTile.meta.description
                         ? html`<dt>${t.library.metaDescription}</dt><dd>${this.metaTile.meta.description}</dd>`
+                        : ''}
+                      ${this.metaTile.meta.categories.length
+                        ? html`<dt>${t.library.metaCategories}</dt><dd>${this.metaTile.meta.categories.join(', ')}</dd>`
+                        : ''}
+                      ${this.metaTile.meta.tags.length
+                        ? html`<dt>${t.library.metaTags}</dt><dd>${this.metaTile.meta.tags.join(', ')}</dd>`
                         : ''}
                       ${this.metaTile.meta.language
                         ? html`<dt>${t.library.metaLanguage}</dt><dd>${this.metaTile.meta.language}</dd>`

@@ -12,19 +12,13 @@ import {
   tocToContentsMd,
 } from '../src/domain/book-authoring'
 import type { BookMeta } from '../src/domain/book-meta'
+import { emptyMeta } from '../src/domain/book-meta'
 import type { Toc, TocPart } from '../src/domain/toc'
 
 const meta = (over: Partial<BookMeta> = {}): BookMeta => ({
+  ...emptyMeta(),
   title: 'T',
-  subtitle: '',
-  authors: [],
   language: 'ru',
-  edition: '',
-  version: '',
-  license: '',
-  description: '',
-  cover: '',
-  updated: '',
   ...over,
 })
 
