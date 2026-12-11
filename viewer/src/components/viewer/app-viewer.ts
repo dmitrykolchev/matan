@@ -95,7 +95,15 @@ import {
 } from '../../domain/book-tools';
 import { loadDemoBooks } from '../../domain/demo-books';
 import { compareVersions, DAY_MS, fetchLatestRelease } from '../../domain/update';
-import { type NavEntrySource, type NavHistoryEntry, NavHistoryStack } from '../../domain/nav-history';
+import { type NavEntrySource, type NavHistoryEntry, isSameNavLocation, NavHistoryStack } from '../../domain/nav-history';
+import {
+  decodeWebNavHash,
+  encodeWebNavHash,
+  isWebNavSnapshot,
+  webNavSnapshotFromEntry,
+  webNavStateNavIndex,
+  type WebNavSnapshot,
+} from '../../domain/web-nav';
 import type { BookImportDetail, BookOpenDetail, ViewerOpenBookDialog } from './viewer-open-book-dialog';
 import type {
   BookCreatedDetail,
@@ -439,6 +447,9 @@ export class AppViewer extends LitElement {
     historyTargetIndex?: number;
     bookRoot?: string;
     openFirstChapter?: boolean;
+    // the place a web history state points at, carried through the dialog when
+    // the switch lands on another book
+    webNavTarget?: WebNavSnapshot;
     mdPath?: string;
     // open a shell-launched file in focus mode behind the unsaved-changes dialog
     mdZen?: boolean;
@@ -455,6 +466,13 @@ export class AppViewer extends LitElement {
   private smoothScrollEndCleanup: (() => void) | null = null;
   private spyHistoryTimer: number | null = null;
   private pendingSpyIdx: number | null = null;
+  // web build: the navigation stack is mirrored into the browser history, the
+  // flags coordinate the startup deep link, a popstate-driven open and the
+  // unsaved-changes dialog behind it
+  private webNavReady = false;
+  private webNavInitialNav = false;
+  private webNavMutePush = false;
+  private applyingWebNav = false;
   // the content currently on disk: the editor buffer is dirty when it differs,
   // so a programmatic setValue (open, save, discard) never marks the document
   // unsaved — Monaco fires change on the load of a missing file too
@@ -585,6 +603,18 @@ export class AppViewer extends LitElement {
     window.addEventListener('keydown', this.handleKey, true);
     window.addEventListener('mouseup', this.handleMouseNav, true);
     window.addEventListener('beforeunload', this.handleBeforeUnload);
+    if (!isTauri()) {
+      // the web build records the navigation history in the browser history:
+      // back and forward move the reader, the URL keeps the current place
+      window.addEventListener('popstate', this.handlePopState);
+      history.scrollRestoration = 'manual';
+      this.webNavReady = true;
+      // a hash the app did not write (an old section anchor, a stray fragment)
+      // is dropped so the URL never claims a place the app is not at
+      if (location.hash && !decodeWebNavHash(location.hash)) {
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+    }
     this.addEventListener('dragover', this.handleHostDragOver);
     this.addEventListener('dragleave', this.handleHostDragLeave);
     this.addEventListener('drop', this.handleHostDrop);
@@ -614,6 +644,7 @@ export class AppViewer extends LitElement {
     window.removeEventListener('keydown', this.handleKey, true);
     window.removeEventListener('mouseup', this.handleMouseNav, true);
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
+    window.removeEventListener('popstate', this.handlePopState);
     this.removeEventListener('dragover', this.handleHostDragOver);
     this.removeEventListener('dragleave', this.handleHostDragLeave);
     this.removeEventListener('drop', this.handleHostDrop);
@@ -955,6 +986,123 @@ export class AppViewer extends LitElement {
     this.navForwardLabel = fwd ? fwd.targetLabel || fwd.label : '';
   }
 
+  // web build: mirror a pushed stack entry into the browser history. The hash
+  // carries the place (a deep link on reload or a shared URL), the state object
+  // carries the same snapshot for popstate; pushState is skipped while a
+  // popstate-driven open is running — the browser history already sits there
+  private syncWebNavPush() {
+    if (isTauri() || !this.webNavReady || this.applyingWebNav) return;
+    if (this.webNavMutePush) {
+      // a popstate-driven open that went through the unsaved-changes dialog:
+      // the target state is already the current one, nothing is added on top
+      this.webNavMutePush = false;
+      return;
+    }
+    const cur = this.navHistory.current();
+    if (!cur) return;
+    const snapshot = webNavSnapshotFromEntry(cur, this.rootPath);
+    const url = encodeWebNavHash(snapshot);
+    // the state carries the stack index next to the snapshot: popstate restores
+    // that entry directly, even after its anchor was refined in place
+    const state = { ...snapshot, navIndex: this.navHistory.getIndex() };
+    if (this.webNavInitialNav) {
+      // the startup deep link is already a history entry: refine it in place
+      this.webNavInitialNav = false;
+      history.replaceState(state, '', url);
+    } else {
+      history.pushState(state, '', url);
+    }
+  }
+
+  private handlePopState = (event: PopStateEvent) => {
+    if (isTauri() || !this.webNavReady || this.applyingWebNav) return;
+    void this.applyWebNavState(event.state);
+  };
+
+  // web build: the browser back and forward buttons move the reader through the
+  // same places the stack holds. The state object (or the hash, when the state
+  // is gone) describes the target; an entry still on the stack is restored the
+  // regular way, a truncated one is reopened without touching the history
+  private async applyWebNavState(state: unknown) {
+    const snapshot = isWebNavSnapshot(state) ? state : decodeWebNavHash(location.hash);
+    this.applyingWebNav = true;
+    try {
+      if (!snapshot) {
+        // the baseline state: the start screen the app booted with
+        if (this.screen !== 'start') this.closeBook();
+        return;
+      }
+      // a closed book leaves its document behind; drop it so the restore below
+      // takes the full open path instead of scrolling a hidden pane
+      if (this.screen !== 'book' && this.doc) this.doc = null;
+      // fast path: the state remembers the stack index it was pushed for; the
+      // entry is still the right one when its kind and file survived
+      const navIndex = webNavStateNavIndex(state);
+      if (navIndex !== null) {
+        const entry = this.navHistory.at(navIndex);
+        if (entry && entry.kind === snapshot.kind && entry.file === snapshot.file) {
+          await this.restoreHistoryIndex(navIndex);
+          return;
+        }
+      }
+      const targetIndex = this.findNavIndexForSnapshot(snapshot);
+      if (targetIndex >= 0) {
+        await this.restoreHistoryIndex(targetIndex);
+        return;
+      }
+      // the stack no longer holds this place (its forward tail was truncated
+      // after a back): open the place itself, the popstate already moved the
+      // browser history to it
+      if (snapshot.kind === 'external') {
+        if (this.dirty) this.webNavMutePush = true;
+        this.openMdFile(snapshot.file);
+        return;
+      }
+      if (snapshot.root && snapshot.root !== this.rootPath) {
+        if (this.dirty) {
+          this.openPending = { chapter: null, bookRoot: snapshot.root, webNavTarget: snapshot };
+          this.confirmOpen = true;
+          return;
+        }
+        await this.doOpenBook(snapshot.root, { target: snapshot });
+        return;
+      }
+      // same book, place off the stack: put it back and restore through the
+      // regular path, whose dirty guard never touches the browser history
+      const pseudo: NavHistoryEntry = {
+        kind: snapshot.kind,
+        file: snapshot.file,
+        label: snapshot.file,
+        anchor: snapshot.anchor,
+        line: snapshot.line,
+        annId: snapshot.annId,
+        source: snapshot.source,
+      };
+      this.navHistory.push(pseudo);
+      this.syncNavHistoryState();
+      await this.restoreHistoryIndex(this.navHistory.getIndex());
+    } finally {
+      this.applyingWebNav = false;
+    }
+  }
+
+  private findNavIndexForSnapshot(snapshot: WebNavSnapshot): number {
+    const probe: NavHistoryEntry = {
+      kind: snapshot.kind,
+      file: snapshot.file,
+      label: snapshot.file,
+      anchor: snapshot.anchor,
+      line: snapshot.line,
+      annId: snapshot.annId,
+      source: snapshot.source,
+    };
+    const entries = this.navHistory.getEntries();
+    for (let i = 0; i < entries.length; i++) {
+      if (isSameNavLocation(entries[i], probe)) return i;
+    }
+    return -1;
+  }
+
   private cancelPendingSpyHistory() {
     if (this.spyHistoryTimer !== null) {
       window.clearTimeout(this.spyHistoryTimer);
@@ -989,6 +1137,11 @@ export class AppViewer extends LitElement {
     }
     const idx = this.pendingSpyIdx;
     this.cancelPendingSpyHistory();
+    // the web build mirrors the navigation stack into the browser history: only
+    // deliberate jumps belong there, so scroll-spy sections are not recorded —
+    // browser back and forward step through the jumps, like the app buttons do,
+    // and the reading position comes back through resumeScrollTop
+    if (!isTauri()) return;
     if (
       this.isRestoringHistory ||
       this.programmaticScrollDepth > 0 ||
@@ -1046,8 +1199,11 @@ export class AppViewer extends LitElement {
 
   private recordNavEntry(entry: NavHistoryEntry) {
     if (this.isRestoringHistory) return;
-    this.navHistory.push(entry);
+    const pushed = this.navHistory.push(entry);
     this.syncNavHistoryState();
+    // a merged entry (the same place again) does not grow the stack, so the
+    // browser history keeps its current state untouched
+    if (pushed) this.syncWebNavPush();
   }
 
   private scrollToTop(recordHistory = true) {
@@ -1787,7 +1943,19 @@ export class AppViewer extends LitElement {
     // the .md file association: the file the operating system started the app with
     // opens as a document in focus mode, the same route as a file picked with the dialog
     const start = await startupFile();
-    if (start) void this.openMdFile(start, true);
+    // the web build keeps its place in the browser history: a URL that carries a
+    // place (a shared link or the reload of the current one) opens that place,
+    // taking precedence over the start-up file
+    const webSnap = isTauri() ? null : decodeWebNavHash(location.hash);
+    if (webSnap) {
+      this.webNavInitialNav = true;
+      if (webSnap.kind === 'external') void this.openMdFile(webSnap.file);
+      else if (webSnap.root) void this.doOpenBook(webSnap.root, { target: webSnap });
+      else {
+        this.webNavInitialNav = false;
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+    } else if (start) void this.openMdFile(start, true);
   }
 
   // the version check: GitHub answers with the latest release of the repository.
@@ -1837,8 +2005,12 @@ export class AppViewer extends LitElement {
   }
 
   // the book the app is pointed at: rebuild the outline and open the chapter the
-  // reader left in this book, or its contents
-  private async loadBook(openFirstChapter = false) {
+  // reader left in this book, or its contents; a web deep link or a popstate to
+  // another book passes the place to open instead
+  private async loadBook(
+    openFirstChapter = false,
+    target?: { file: string; anchor?: string; line?: number }
+  ) {
     this.toc = null;
     this.doc = null;
     this.editorValue = '';
@@ -1899,12 +2071,18 @@ export class AppViewer extends LitElement {
     // this.toc is narrowed to null by the reset above, so the outline is read through
     // a typed local after buildToc has filled it
     const toc = this.toc as Toc | null;
-    const last = localStorage.getItem(this.lastKey());
-    const chapter = last && toc ? toc.parts.flatMap((p) => p.chapters).find((c) => c.file === last) : undefined;
-    const firstChapter = toc?.parts.flatMap((p) => p.chapters)[0];
-    if (chapter) void this.doOpen(chapter);
-    else if (openFirstChapter && firstChapter) void this.doOpen(firstChapter);
-    else this.openContents();
+    if (target) {
+      const targetChapter = toc?.parts.flatMap((p) => p.chapters).find((c) => c.file === target.file);
+      if (targetChapter) void this.doOpen(targetChapter, target.anchor, target.line);
+      else void this.doOpenBookFile(target.file, target.anchor, target.line);
+    } else {
+      const last = localStorage.getItem(this.lastKey());
+      const chapter = last && toc ? toc.parts.flatMap((p) => p.chapters).find((c) => c.file === last) : undefined;
+      const firstChapter = toc?.parts.flatMap((p) => p.chapters)[0];
+      if (chapter) void this.doOpen(chapter);
+      else if (openFirstChapter && firstChapter) void this.doOpen(firstChapter);
+      else this.openContents();
+    }
     this.screen = 'book';
     void this.ensureBookCorpus();
   }
@@ -2007,7 +2185,10 @@ export class AppViewer extends LitElement {
     void this.doOpenBook(root);
   }
 
-  private async doOpenBook(root: string, options?: { openFirstChapter?: boolean }) {
+  private async doOpenBook(
+    root: string,
+    options?: { openFirstChapter?: boolean; target?: { file: string; anchor?: string; line?: number } }
+  ) {
     this.saveScrollPos();
     const res = await setBookRoot(root);
     if (!res.ok) {
@@ -2020,7 +2201,7 @@ export class AppViewer extends LitElement {
     clearBookImageCache(this.rootPath);
     this.rootPath = res.root ?? root;
     clearBookImageCache(this.rootPath);
-    await this.loadBook(Boolean(options?.openFirstChapter));
+    await this.loadBook(Boolean(options?.openFirstChapter), options?.target);
     void this.refreshBooks();
   }
 
@@ -3340,6 +3521,8 @@ export class AppViewer extends LitElement {
     this.confirmOpen = false;
     if (action === 'cancel') {
       this.openPending = null;
+      // a web history open that was abandoned: the next push must not be muted
+      this.webNavMutePush = false;
       return;
     }
     const pending = this.openPending;
@@ -3349,7 +3532,10 @@ export class AppViewer extends LitElement {
       if (this.dirty && pending?.quit) return;
     }
     // «Отменить изменения» returns the file content from disk
-    if (!pending) return;
+    if (!pending) {
+      this.webNavMutePush = false;
+      return;
+    }
     if (pending.quit) {
       this.saveScrollPos();
       await confirmWindowClose();
@@ -3375,7 +3561,11 @@ export class AppViewer extends LitElement {
         targetLabel: pending.navTargetLabel,
         scrollTop: pending.scrollTop,
       });
-    else if (pending.bookRoot) void this.doOpenBook(pending.bookRoot, { openFirstChapter: pending.openFirstChapter });
+    else if (pending.bookRoot)
+      void this.doOpenBook(pending.bookRoot, {
+        openFirstChapter: pending.openFirstChapter,
+        target: pending.webNavTarget,
+      });
     else if (pending.chapter)
       void this.doOpen(pending.chapter, pending.anchor, pending.line, {
         source: pending.navSource,
