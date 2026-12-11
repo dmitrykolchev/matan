@@ -13,8 +13,11 @@ import {
   iconCopy,
   iconDownload,
   iconFeather,
+  iconFileText,
+  iconGithub,
   iconInfo,
   iconLayers,
+  iconLock,
   iconPause,
   iconPlay,
   iconRefreshCw,
@@ -24,6 +27,7 @@ import {
 } from '../../common/icons';
 import '../../common/app-button/app-button';
 import '../../common/app-input/app-input';
+import '../../common/app-modal/app-modal';
 import styles from './viewer-web-welcome.css';
 
 export interface WelcomeBookTile {
@@ -65,7 +69,12 @@ interface PaletteColors {
   bgCss: string;
 }
 
-const RELEASES_URL = 'https://github.com/dmitrykolchev/matan/releases/latest';
+const REPO_URL = 'https://github.com/dmitrykolchev/matan';
+const RELEASES_URL = `${REPO_URL}/releases/latest`;
+const DOCS_URL = `${REPO_URL}#readme`;
+const ISSUES_URL = `${REPO_URL}/issues`;
+const PRIVACY_URL = `${REPO_URL}/blob/master/PRIVACY_POLICY.md`;
+const LICENSE_URL = `${REPO_URL}/blob/master/LICENSE.txt`;
 
 function parseCssColorToRgb(color: string, fallback: [number, number, number]): [number, number, number] {
   const c = color.trim();
@@ -168,6 +177,7 @@ export class ViewerWebWelcome extends LitElement {
   @state() private isDragging = false;
   @state() private osTab: OsTab = ViewerWebWelcome.detectDefaultOs();
   @state() private copiedId = '';
+  @state() private legalModal: '' | 'privacy' | 'terms' = '';
 
   private canvasRef = createRef<HTMLCanvasElement>();
   private wrapRef = createRef<HTMLDivElement>();
@@ -1039,23 +1049,195 @@ export class ViewerWebWelcome extends LitElement {
     `;
   }
 
-  render() {
-    const sb = this.t.storybook;
+  private renderFooter() {
+    const t = this.t;
+    const sb = t.storybook;
+    const wl = t.webLibrary;
+    const versionBadge =
+      this.appVersion && this.appVersion !== '0.0.0' ? `v${this.appVersion}` : wl.modeBadge;
+
+    return html`
+      <footer class="welcome-footer">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <div class="footer-brand-head">
+              <span class="footer-brand-name">${t.viewer.appName}</span>
+              <span class="footer-version">${versionBadge}</span>
+            </div>
+            <p class="footer-tagline">${wl.footerTagline}</p>
+            <p class="footer-copyright">
+              ${wl.footerCopyright} · ${wl.footerAllRights}
+            </p>
+          </div>
+
+          <div class="footer-col">
+            <h3 class="footer-col-title">${wl.footerProjectHeading}</h3>
+            <ul class="footer-links">
+              <li>
+                <a class="footer-link" href="${REPO_URL}" target="_blank" rel="noopener noreferrer">
+                  ${iconGithub(14)}
+                  <span>${wl.footerLinkSource}</span>
+                  ${iconArrowUpRight(12)}
+                </a>
+              </li>
+              <li>
+                <a class="footer-link" href="${RELEASES_URL}" target="_blank" rel="noopener noreferrer">
+                  ${iconDownload(14)}
+                  <span>${wl.footerLinkReleases}</span>
+                  ${iconArrowUpRight(12)}
+                </a>
+              </li>
+              <li>
+                <a class="footer-link" href="${DOCS_URL}" target="_blank" rel="noopener noreferrer">
+                  ${iconBookOpen(14)}
+                  <span>${wl.footerLinkDocs}</span>
+                  ${iconArrowUpRight(12)}
+                </a>
+              </li>
+              <li>
+                <a class="footer-link" href="${ISSUES_URL}" target="_blank" rel="noopener noreferrer">
+                  ${iconInfo(14)}
+                  <span>${wl.footerLinkIssues}</span>
+                  ${iconArrowUpRight(12)}
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h3 class="footer-col-title">${wl.footerLegalHeading}</h3>
+            <ul class="footer-links">
+              <li>
+                <button
+                  type="button"
+                  class="footer-text-btn"
+                  @click="${() => (this.legalModal = 'privacy')}"
+                >
+                  ${iconLock(14)}
+                  <span>${wl.footerLinkPrivacy}</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  class="footer-text-btn"
+                  @click="${() => (this.legalModal = 'terms')}"
+                >
+                  ${iconFileText(14)}
+                  <span>${wl.footerLinkTerms}</span>
+                </button>
+              </li>
+              <li>
+                <a class="footer-link" href="${LICENSE_URL}" target="_blank" rel="noopener noreferrer">
+                  ${iconShieldCheck(14)}
+                  <span>${wl.footerLinkLicense}</span>
+                  ${iconArrowUpRight(12)}
+                </a>
+              </li>
+              <li>
+                <a class="footer-link" href="${PRIVACY_URL}" target="_blank" rel="noopener noreferrer">
+                  ${iconGithub(14)}
+                  <span>${wl.footerLinkPrivacyDoc}</span>
+                  ${iconArrowUpRight(12)}
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span class="footer-privacy-note">
+            ${iconShieldCheck(14)}
+            <span>${wl.footerCopyright} · ${wl.footerNoCookies}</span>
+          </span>
+
+          <div class="footer-bottom-actions">
+            <a
+              class="footer-link-btn"
+              href="${REPO_URL}"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              ${iconGithub(14)}
+              <span>GitHub</span>
+            </a>
+            <button type="button" class="footer-link-btn" @click="${() => this.emitOpenStorybook()}">
+              ${iconStorybook(14)}
+              <span>${sb.title}</span>
+            </button>
+          </div>
+        </div>
+      </footer>
+    `;
+  }
+
+  private renderLegalModal() {
     const wl = this.t.webLibrary;
+    const isPrivacy = this.legalModal === 'privacy';
+    const caption = isPrivacy ? wl.legalPrivacyTitle : wl.legalTermsTitle;
+    const lead = isPrivacy ? wl.legalPrivacyLead : wl.legalTermsLead;
+    const docUrl = isPrivacy ? PRIVACY_URL : LICENSE_URL;
+    const sections = isPrivacy
+      ? [
+          { title: wl.legalPrivacyS1Title, body: wl.legalPrivacyS1Body },
+          { title: wl.legalPrivacyS2Title, body: wl.legalPrivacyS2Body },
+          { title: wl.legalPrivacyS3Title, body: wl.legalPrivacyS3Body },
+        ]
+      : [
+          { title: wl.legalTermsS1Title, body: wl.legalTermsS1Body },
+          { title: wl.legalTermsS2Title, body: wl.legalTermsS2Body },
+        ];
+
+    return html`
+      <app-modal
+        .open="${Boolean(this.legalModal)}"
+        caption="${caption}"
+        size="md"
+        .headerIcon="${isPrivacy ? iconLock(16) : iconFileText(16)}"
+        @close="${() => (this.legalModal = '')}"
+      >
+        <div class="legal-modal-body">
+          <p class="legal-lead">${lead}</p>
+          <div class="legal-sections">
+            ${sections.map(
+              (s) => html`
+                <section class="legal-section">
+                  <h4>${s.title}</h4>
+                  <p>${s.body}</p>
+                </section>
+              `
+            )}
+          </div>
+          <div class="legal-modal-footer">
+            <a
+              class="legal-doc-link"
+              href="${docUrl}"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              ${iconGithub(14)}
+              <span>${wl.legalOpenGithubDoc}</span>
+              ${iconArrowUpRight(13)}
+            </a>
+            <app-button variant="secondary" size="sm" @click="${() => (this.legalModal = '')}">
+              ${this.t.common.close}
+            </app-button>
+          </div>
+        </div>
+      </app-modal>
+    `;
+  }
+
+  render() {
     return html`
       <div class="web-welcome">
         ${this.renderHero()}
         ${this.renderShelf()}
         ${this.renderFeatures()}
         ${this.renderInstallSection()}
-        <footer class="welcome-footer">
-          <span>${wl.modeBadge} · ${wl.shelfHint}</span>
-          <button type="button" class="footer-link-btn" @click="${() => this.emitOpenStorybook()}">
-            ${iconStorybook(14)}
-            <span>${sb.title}</span>
-          </button>
-        </footer>
+        ${this.renderFooter()}
       </div>
+      ${this.renderLegalModal()}
     `;
   }
 }
