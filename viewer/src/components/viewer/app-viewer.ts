@@ -163,7 +163,6 @@ import {
   iconSearch,
   iconSettings,
   iconStar,
-  iconStorybook,
   iconTrash,
   iconWrapText,
   iconX,
@@ -203,7 +202,6 @@ import './viewer-unsaved-dialog';
 import './viewer-remove-book-dialog';
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
-import './viewer-storybook/viewer-storybook';
 import baseStyles from '../../styles/base.css';
 import styles from './app-viewer.css';
 
@@ -374,7 +372,6 @@ export class AppViewer extends LitElement {
   // the «Открыть книгу» dialog (GitHub URL, book folder path, or Web Library catalog)
   @state() private bookOpen = false;
   @state() private webLibrary = false;
-  @state() private storybookOpen = false;
   // authoring mode dialogs: create new book wizard & TOC/metadata studio
   @state() private createBookOpen = false;
   @state() private createBookCanSubmit = false;
@@ -1699,11 +1696,6 @@ export class AppViewer extends LitElement {
       this.lightbox = null;
       return;
     }
-    if (e.key === 'Escape' && this.storybookOpen) {
-      e.preventDefault();
-      this.storybookOpen = false;
-      return;
-    }
     if (e.key === 'Escape' && this.searchOpen) {
       e.preventDefault();
       this.searchOpen = false;
@@ -1719,7 +1711,6 @@ export class AppViewer extends LitElement {
       e.key === 'Escape' &&
       this.catalogOpen &&
       !this.settingsOpen &&
-      !this.storybookOpen &&
       !this.bookOpen &&
       !this.createBookOpen &&
       !this.bookBuilderOpen &&
@@ -1741,7 +1732,6 @@ export class AppViewer extends LitElement {
       this.zenMode &&
       !this.commandPaletteOpen &&
       !this.settingsOpen &&
-      !this.storybookOpen &&
       !this.bookOpen &&
       !this.createBookOpen &&
       !this.bookBuilderOpen &&
@@ -1757,7 +1747,6 @@ export class AppViewer extends LitElement {
     const modalBusy =
       this.commandPaletteOpen ||
       this.settingsOpen ||
-      this.storybookOpen ||
       this.bookOpen ||
       this.createBookOpen ||
       this.bookBuilderOpen ||
@@ -4047,16 +4036,6 @@ export class AppViewer extends LitElement {
               `
             : ''}
           <app-button
-            class="mode-btn ${this.storybookOpen ? 'is-active' : ''}"
-            size="sm"
-            variant="icon"
-            aria-label="${t.storybook.title}"
-            title="${t.storybook.title}"
-            @click="${() => (this.storybookOpen = !this.storybookOpen)}"
-          >
-            <span slot="start">${iconStorybook(15)}</span>
-          </app-button>
-          <app-button
             class="mode-btn ${this.commandPaletteOpen ? 'is-active' : ''}"
             size="sm"
             variant="icon"
@@ -4365,7 +4344,6 @@ export class AppViewer extends LitElement {
                         .categories="${this.libraryCategories()}"
                         .appVersion="${this.appVersion}"
                         @open-library="${() => void this.openBookDialog()}"
-                        @open-storybook="${() => (this.storybookOpen = true)}"
                         @open-book="${(e: CustomEvent<{ root: string }>) => this.openBook(e.detail.root)}"
                         @remove-tile="${(e: CustomEvent<{ tile: WelcomeBookTile }>) => {
                           const match = this.tiles.find((x) => x.root === e.detail.tile.root);
@@ -4636,23 +4614,6 @@ export class AppViewer extends LitElement {
           size="sm"
           variant="primary"
           @click="${() => (this.settingsOpen = false)}"
-        >
-          ${t.common.close}
-        </app-button>
-      </app-modal>
-
-      <app-modal
-        .open="${this.storybookOpen}"
-        .caption="${t.storybook.title}"
-        size="xl"
-        @close="${() => (this.storybookOpen = false)}"
-      >
-        <viewer-storybook></viewer-storybook>
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="primary"
-          @click="${() => (this.storybookOpen = false)}"
         >
           ${t.common.close}
         </app-button>
@@ -6869,14 +6830,6 @@ export class AppViewer extends LitElement {
     ];
 
     items.push(
-      {
-        id: 'open-storybook',
-        category: v.cmdCatView,
-        label: t.storybook.cmdOpen,
-        keywords: 'storybook components ui веб-компоненты каталог компонентов',
-        icon: iconStorybook(15),
-        action: () => (this.storybookOpen = true),
-      },
       {
         id: 'settings',
         category: v.cmdCatAppearance,

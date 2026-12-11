@@ -634,14 +634,6 @@ export const en: TranslationType = {
       'The software and educational materials are provided “as is”, without warranty of any kind. Since study data is kept locally in browser storage, use Markdown note export to back up important notes.',
     legalOpenGithubDoc: 'View full document on GitHub',
   },
-  storybook: {
-    title: 'Component Storybook',
-    cmdOpen: 'Open Component Storybook',
-    subtitle: 'Interactive catalog of all Lit web components in the application',
-    searchPlaceholder: 'Filter components…',
-    variantsLabel: 'Variants',
-    empty: 'No matching components found',
-  },
   viewTexts: {
     settings: {
       accentNames: {

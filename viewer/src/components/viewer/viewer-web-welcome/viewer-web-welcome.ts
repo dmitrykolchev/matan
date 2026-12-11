@@ -22,7 +22,6 @@ import {
   iconPlay,
   iconRefreshCw,
   iconShieldCheck,
-  iconStorybook,
   iconTrash,
 } from '../../common/icons';
 import '../../common/app-button/app-button';
@@ -500,10 +499,6 @@ export class ViewerWebWelcome extends LitElement {
 
   private emitOpenLibrary() {
     this.dispatchEvent(new CustomEvent('open-library', { bubbles: true, composed: true }));
-  }
-
-  private emitOpenStorybook() {
-    this.dispatchEvent(new CustomEvent('open-storybook', { bubbles: true, composed: true }));
   }
 
   private surfaceMetaLabel(): string {
@@ -1051,7 +1046,6 @@ export class ViewerWebWelcome extends LitElement {
 
   private renderFooter() {
     const t = this.t;
-    const sb = t.storybook;
     const wl = t.webLibrary;
     const versionBadge =
       this.appVersion && this.appVersion !== '0.0.0' ? `v${this.appVersion}` : wl.modeBadge;
@@ -1161,10 +1155,6 @@ export class ViewerWebWelcome extends LitElement {
               ${iconGithub(14)}
               <span>GitHub</span>
             </a>
-            <button type="button" class="footer-link-btn" @click="${() => this.emitOpenStorybook()}">
-              ${iconStorybook(14)}
-              <span>${sb.title}</span>
-            </button>
           </div>
         </div>
       </footer>

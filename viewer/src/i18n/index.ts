@@ -627,14 +627,6 @@ export interface TranslationType {
     legalTermsS2Body: string;
     legalOpenGithubDoc: string;
   };
-  storybook: {
-    title: string;
-    cmdOpen: string;
-    subtitle: string;
-    searchPlaceholder: string;
-    variantsLabel: string;
-    empty: string;
-  };
   viewTexts: {
     settings: {
       accentNames: Record<string, string>;
