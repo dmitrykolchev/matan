@@ -91,3 +91,29 @@
 
 - Отвечать по-русски; в отчётах после раунда правок — кратко: что внесено,
   какие проверки пройдены, хеш коммита.
+
+## 7. Релизы (процесс и release notes обязательны)
+
+Релиз = bump версии + тег; CI (`.github/workflows/release.yml`) по тегу `v*`
+собирает установщики через tauri-action, создаёт GitHub-релиз
+«Matan Viewer vX.Y.Z» и грузит ассеты с attestation.
+
+- Версия: фичи → minor, фиксы → patch. Bump в шести местах (образец — коммит
+  `1e339fc`): `viewer/package.json` + `package-lock.json`
+  (`npm version X.Y.Z --no-git-tag-version` в `viewer/`),
+  `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` (только версия matan-viewer),
+  `src-tauri/tauri.conf.json`, `examples/user-guide*/book.yaml`. Если
+  менялись книги-руководства — синхронно обновить `library/user-guide*.yaml`
+  и `book.yaml` внутри zip-архивов.
+- Коммит `chore(release): bump version to X.Y.Z` (английский, в теле —
+  краткое содержание), лёгкий тег `vX.Y.Z`, пуш master и тега.
+- **Release notes — обязательная часть каждого выпуска.** Состав:
+  `git log vPREV..HEAD`; язык — английский (тексты для GitHub); Applying:
+  `gh release edit vX.Y.Z --notes-file <файл>` после появления релиза в CI.
+  Структура (образцы — v1.7.0, v1.8.0): `# Matan Viewer X.Y.Z` →
+  `## New features` (жирные названия фич + bullets) → `## Fixes & internals`
+  → `## Installing` (ассеты десктопа по ОС, веб-запуск, проверка attestation).
+- После публикации: проверить наличие всех ассетов и применение notes. Если
+  шаг attestation упал (временный сбой transparency log) — перезапустить
+  прогон (`gh run rerun <id>`); если attestation не появилась — убрать из
+  notes обещание attestation, чтобы не вводить в заблуждение.
