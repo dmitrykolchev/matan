@@ -3700,7 +3700,8 @@ export class AppViewer extends LitElement {
 
     return html`
       <header class="topbar">
-        <div class="brand">
+        <!-- clicking the brand returns to the start screen, like «Закрыть книгу» -->
+        <div class="brand" @click="${() => this.closeBook()}">
           <span class="brand-name">Матан</span>
           <span class="book-title">${brandSub}</span>
         </div>

@@ -24,6 +24,8 @@
   align-items: baseline;
   gap: 0.6rem;
   flex-shrink: 0;
+  cursor: pointer;
+  user-select: none;
 }
 
 .brand-name {
