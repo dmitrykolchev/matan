@@ -409,6 +409,7 @@ export class AppMarkdown extends LitElement {
   private hasPhraseAnnotations = false;
   private hasAppliedPhraseDom = false;
   private phraseDomDirty = false;
+  private scrollSeq = 0;
 
   static styles = [styles, katexStyles];
 
@@ -625,6 +626,88 @@ export class AppMarkdown extends LitElement {
     }
   }
 
+  private findScrollContainer(): HTMLElement | null {
+    let node: Node | null = this;
+    while (node) {
+      if (node instanceof Element) {
+        if (node !== this) {
+          const oy = getComputedStyle(node).overflowY;
+          if (
+            (oy === 'auto' || oy === 'scroll' || oy === 'overlay') &&
+            node.scrollHeight > node.clientHeight + 1
+          ) {
+            return node as HTMLElement;
+          }
+        }
+        node = node.parentElement ?? (node.getRootNode() as ShadowRoot)?.host ?? null;
+      } else if (node instanceof ShadowRoot) {
+        node = node.host;
+      } else {
+        node = null;
+      }
+    }
+    return (document.scrollingElement as HTMLElement | null) ?? null;
+  }
+
+  /**
+   * Align `target` inside the nearest scroll container across consecutive animation
+   * frames. Off-screen blocks use `content-visibility: auto; contain-intrinsic-size`,
+   * so jumping once (especially with `behavior: 'smooth'`) measures stale placeholder
+   * heights and lands far off-target on the first visit.
+   */
+  private alignElementInScrollContainer(
+    target: HTMLElement,
+    block: 'start' | 'center' = 'start',
+    maxFrames = 16
+  ): Promise<void> {
+    const seq = ++this.scrollSeq;
+    const scroller = this.findScrollContainer();
+    if (!scroller) {
+      target.scrollIntoView({ block, behavior: 'auto' });
+      return Promise.resolve();
+    }
+
+    const step = (remaining: number, stableCount: number): Promise<void> => {
+      if (seq !== this.scrollSeq || !this.isConnected || !target.isConnected) {
+        return Promise.resolve();
+      }
+      const isDoc =
+        scroller === document.documentElement || scroller === document.body;
+      const cRect = isDoc ? null : scroller.getBoundingClientRect();
+      const cTop = cRect ? cRect.top : 0;
+      const cHeight = isDoc ? window.innerHeight : scroller.clientHeight;
+      const tRect = target.getBoundingClientRect();
+      const desiredTop =
+        block === 'center'
+          ? cTop + Math.max(0, (cHeight - tRect.height) * 0.5)
+          : cTop + Math.min(20, Math.max(0, cHeight * 0.06));
+      const delta = tRect.top - desiredTop;
+
+      let moved = false;
+      if (Math.abs(delta) > 1.5) {
+        const before = scroller.scrollTop;
+        const maxScroll = Math.max(0, scroller.scrollHeight - cHeight);
+        const next = Math.max(0, Math.min(maxScroll, before + delta));
+        if (Math.abs(next - before) > 0.5) {
+          scroller.scrollTop = next;
+          moved = true;
+        }
+      }
+
+      const nextStable = moved ? 0 : stableCount + 1;
+      if (remaining <= 1 || nextStable >= 3) {
+        return Promise.resolve();
+      }
+      return new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          void step(remaining - 1, nextStable).then(resolve);
+        });
+      });
+    };
+
+    return step(maxFrames, 0);
+  }
+
   /** Expand an annotation, reveal any enclosing Study Mode spoiler, and scroll to it. */
   public async revealAndScrollToAnnotation(id: string): Promise<boolean> {
     this.expandAnnotation(id);
@@ -632,7 +715,7 @@ export class AppMarkdown extends LitElement {
     const targetLine = this.resolvedAnnLineById.get(id) ?? ann?.blockLine;
     if (!targetLine || targetLine <= 0) return false;
 
-    await this.ensureRenderedForLine(targetLine);
+    await this.ensureAllRendered();
 
     if (this.studyMode && this.spoilerRanges.length > 0) {
       const toReveal = this.spoilerRanges
@@ -648,7 +731,7 @@ export class AppMarkdown extends LitElement {
 
     const blockEl = this.shadowRoot?.querySelector(`.prose-block[data-ann-block="${targetLine}"]`) as HTMLElement | null;
     const target =
-      (this.shadowRoot?.querySelector(`.prose-ann-card[data-ann-id="${CSS.escape(id)}"]`) as HTMLElement | null) ??
+      (this.shadowRoot?.querySelector(`.ann-card[data-ann-id="${CSS.escape(id)}"]`) as HTMLElement | null) ??
       blockEl;
 
     if (!target) {
@@ -658,19 +741,19 @@ export class AppMarkdown extends LitElement {
     for (const prev of this.shadowRoot?.querySelectorAll('.is-jump-target') ?? []) {
       prev.classList.remove('is-jump-target');
     }
-    (blockEl ?? target).scrollIntoView({ block: 'center', behavior: 'smooth' });
     target.classList.add('is-jump-target');
     if (this.jumpTimer !== null) window.clearTimeout(this.jumpTimer);
     this.jumpTimer = window.setTimeout(() => {
       target.classList.remove('is-jump-target');
       this.jumpTimer = null;
     }, 1800);
+    await this.alignElementInScrollContainer(blockEl ?? target, 'center');
     return true;
   }
 
   /** Scroll the nearest rendered block at or before `lineNumber` into view and briefly highlight it. */
   public async scrollToLine(lineNumber: number): Promise<boolean> {
-    await this.ensureRenderedForLine(lineNumber);
+    await this.ensureAllRendered();
     if (this.studyMode && this.spoilerRanges.length > 0) {
       const toReveal = this.spoilerRanges
         .filter((r) => lineNumber >= r.startLine && lineNumber <= r.endLine && !this.revealedSpoilers.includes(r.key))
@@ -687,7 +770,7 @@ export class AppMarkdown extends LitElement {
     for (const el of els) {
       const l = Number(el.dataset.line);
       if (!Number.isFinite(l) || l <= 0) continue;
-      if (l <= lineNumber && l >= bestLine) {
+      if (l <= lineNumber && (l > bestLine || (l === bestLine && !el.classList.contains('empty-line')))) {
         best = el;
         bestLine = l;
       }
@@ -698,13 +781,17 @@ export class AppMarkdown extends LitElement {
     for (const prev of this.shadowRoot?.querySelectorAll('.is-jump-target') ?? []) {
       prev.classList.remove('is-jump-target');
     }
-    best.scrollIntoView({ block: 'start', behavior: 'smooth' });
     best.classList.add('is-jump-target');
     if (this.jumpTimer !== null) window.clearTimeout(this.jumpTimer);
     this.jumpTimer = window.setTimeout(() => {
       best?.classList.remove('is-jump-target');
       this.jumpTimer = null;
     }, 1800);
+
+    const callout = best.closest('.prose-callout') as HTMLElement | null;
+    const firstInCallout = callout?.querySelector('[data-line]') as HTMLElement | null;
+    const scrollTarget = callout && firstInCallout === best ? callout : best;
+    await this.alignElementInScrollContainer(scrollTarget, 'start');
     return true;
   }
 
@@ -1322,7 +1409,12 @@ export class AppMarkdown extends LitElement {
         }
         return html`
           <figure class="image-figure" data-line="${lineAttr}">
-            <img class="prose-img" src="${src}" alt="${block.alt || ''}" loading="lazy" />
+            <img
+              class="prose-img"
+              src="${src}"
+              alt="${block.alt || ''}"
+              loading="${src.startsWith('data:') ? 'eager' : 'lazy'}"
+            />
             ${block.alt ? html`<figcaption class="image-caption">${block.alt}</figcaption>` : ''}
           </figure>
         `;

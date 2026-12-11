@@ -1451,7 +1451,7 @@ export class AppViewer extends LitElement {
     if (line && line > 0) {
       if (this.mode !== 'edit') {
         await md?.scrollToLine(line);
-        if (this.headingEls.length === 0) this.observeHeadings();
+        this.observeHeadings();
         this.updateReadingProgress();
         this.spyHeadings();
       }
@@ -3389,6 +3389,7 @@ export class AppViewer extends LitElement {
       if (line && line > 0) {
         if (this.mode !== 'edit') {
           await this.markdownEl()?.scrollToLine(line);
+          this.observeHeadings();
           this.updateReadingProgress();
           this.spyHeadings();
         }
