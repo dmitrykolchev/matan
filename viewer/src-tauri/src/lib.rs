@@ -26,9 +26,14 @@ const REMOVED_BOOKS_KEY: &str = "removedBooks";
 struct AppState {
     root: RwLock<PathBuf>,
     // the markdown file the operating system handed to the app: the file association
-    // starts the app with the file as its argument (Windows, Linux), macOS sends an
-    // open-file event; the renderer takes the start file once and opens it
+    // starts the app with the file as its argument (Windows, Linux), macOS delivers an
+    // Opened event (often before the webview finishes loading); the renderer takes the
+    // start file once and opens it
     startup: Mutex<Option<String>>,
+    // becomes true once the renderer has attached its open-md-file listener and polled
+    // startup_file(); before that, OS file-open events queue into `startup` instead of
+    // emitting an event that would be lost while the webview is still booting
+    renderer_ready: AtomicBool,
     // dirty state mirrored from the renderer so closing the window warns about unsaved edits
     dirty: AtomicBool,
     force_close: AtomicBool,
@@ -601,10 +606,34 @@ fn md_arg() -> Option<String> {
     std::env::args().skip(1).find_map(|arg| md_path(&PathBuf::from(arg)))
 }
 
-// the renderer takes the start file once, so opening it again is not repeated
+// the renderer takes the start file once, so opening it again is not repeated;
+// flipping renderer_ready under the same mutex ensures no RunEvent::Opened falls
+// into the gap between checking the flag and storing the startup path
 #[tauri::command]
 fn startup_file(state: State<'_, AppState>) -> Option<String> {
-    state.startup.lock().unwrap_or_else(|e| e.into_inner()).take()
+    let mut guard = state.startup.lock().unwrap_or_else(|e| e.into_inner());
+    state.renderer_ready.store(true, Ordering::SeqCst);
+    guard.take()
+}
+
+fn focus_main_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
+fn deliver_md_file(app: &AppHandle, path: String) {
+    let state = app.state::<AppState>();
+    let mut guard = state.startup.lock().unwrap_or_else(|e| e.into_inner());
+    if state.renderer_ready.load(Ordering::SeqCst) {
+        drop(guard);
+        focus_main_window(app);
+        let _ = app.emit("open-md-file", path);
+    } else {
+        *guard = Some(path);
+    }
 }
 
 // a file the reader picked with the system dialog lives outside the book root, so
@@ -1347,7 +1376,7 @@ pub fn run() {
                 .skip(1)
                 .find_map(|arg| md_path(&PathBuf::from(arg)))
             {
-                let _ = app.emit("open-md-file", path);
+                deliver_md_file(app, path);
             }
         }))
         .setup(|app| {
@@ -1360,6 +1389,7 @@ pub fn run() {
             app.manage(AppState {
                 root: RwLock::new(root),
                 startup: Mutex::new(md_arg()),
+                renderer_ready: AtomicBool::new(false),
                 dirty: AtomicBool::new(false),
                 force_close: AtomicBool::new(false),
             });
@@ -1427,16 +1457,16 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while running Matan Viewer");
     app.run(|app_handle, event| {
-        // macOS delivers a double-clicked markdown file to the running app as an
-        // open-file event (the variant exists only on macOS); Windows and Linux pass
-        // the associated file as a command-line argument, read in setup
+        // macOS delivers a double-clicked markdown file via AppleEvent (RunEvent::Opened);
+        // on cold start this arrives before the webview loads, so deliver_md_file stores
+        // it in startup until startup_file() signals the renderer is ready
         #[cfg(target_os = "macos")]
         if let tauri::RunEvent::Opened { urls } = event {
             if let Some(path) = urls
                 .iter()
                 .find_map(|url| url.to_file_path().ok().and_then(|file| md_path(&file)))
             {
-                let _ = app_handle.emit("open-md-file", path);
+                deliver_md_file(app_handle, path);
             }
         }
         #[cfg(not(target_os = "macos"))]

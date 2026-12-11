@@ -485,6 +485,7 @@ export class AppViewer extends LitElement {
   private webNavInitialNav = false;
   private webNavMutePush = false;
   private applyingWebNav = false;
+  private openMdListenerReady: Promise<void> = Promise.resolve();
   // the content currently on disk: the editor buffer is dirty when it differs,
   // so a programmatic setValue (open, save, discard) never marks the document
   // unsaved — Monaco fires change on the load of a missing file too
@@ -636,7 +637,7 @@ export class AppViewer extends LitElement {
     onDropPaths((paths) => void this.handleDroppedPaths(paths));
     // macOS sends a double-clicked markdown file to the running app as an event:
     // a file from the shell opens in focus mode, the same as at startup
-    onOpenMdFile((path) => this.openMdFile(path, true));
+    this.openMdListenerReady = onOpenMdFile((path) => this.openMdFile(path, true));
     // Tauri close guard prompts when there are unsaved edits
     onCloseRequested(() => {
       if (this.dirty) {
@@ -1960,9 +1961,16 @@ export class AppViewer extends LitElement {
     void this.refreshBooks();
     this.appVersion = await fetchAppVersion().catch(() => '0.0.0');
     if (!this.webLibrary) {
-      // the first launch asks once whether to import the demo books of the repository
+      await this.openMdListenerReady;
+    }
+    // the .md file association: the file the operating system started the app with
+    // opens as a document in focus mode, the same route as a file picked with the dialog
+    const start = this.webLibrary ? '' : await startupFile();
+    if (!this.webLibrary) {
+      // the first launch asks once whether to import the demo books of the repository;
+      // skip covering an OS-opened file with the prompt so the requested document is visible immediately
       const asked = await fetchDemoAsked().catch(() => true);
-      if (!asked) {
+      if (!asked && !start) {
         this.demoOpen = true;
       }
       this.openFiles = await fetchOpenFiles();
@@ -1974,9 +1982,6 @@ export class AppViewer extends LitElement {
         void this.checkForUpdate();
       }
     }
-    // the .md file association: the file the operating system started the app with
-    // opens as a document in focus mode, the same route as a file picked with the dialog
-    const start = this.webLibrary ? '' : await startupFile();
     // the web build keeps its place in the browser history: a URL that carries a
     // place (a shared link or the reload of the current one) opens that place,
     // taking precedence over the start-up file

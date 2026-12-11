@@ -504,11 +504,12 @@ export async function startupFile(): Promise<string | null> {
   return body.path ?? null;
 }
 
-export function onOpenMdFile(handler: (path: string) => void): void {
-  if (!isTauri()) return;
-  void import('@tauri-apps/api/event').then(({ listen }) => {
-    listen<string>('open-md-file', (event) => handler(event.payload)).catch(() => undefined);
-  });
+export function onOpenMdFile(handler: (path: string) => void): Promise<void> {
+  if (!isTauri()) return Promise.resolve();
+  return import('@tauri-apps/api/event')
+    .then(({ listen }) => listen<string>('open-md-file', (event) => handler(event.payload)))
+    .then(() => undefined)
+    .catch(() => undefined);
 }
 
 // menu items in the native menu bar emit "shortcut" events from Rust
