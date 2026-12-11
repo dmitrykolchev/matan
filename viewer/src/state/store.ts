@@ -33,6 +33,16 @@ function systemLanguages(): string[] {
   return navigator.language ? [navigator.language] : [];
 }
 
+// The default theme follows the OS appearance setting: dark when the system
+// prefers dark, light otherwise. Without matchMedia (node tests, ancient
+// browser) light matches the historic default.
+function systemColorScheme(): 'dark' | 'light' {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return 'light';
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 const defaultCustomization: UserCustomization = {
   theme: 'light',
   density: 'comfortable',
@@ -289,6 +299,8 @@ class ViewerStore {
 
   private listeners = new Set<Listener>();
 
+  private systemThemeWatched = false;
+
   public subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -314,6 +326,21 @@ class ViewerStore {
     // Russian for a Russian primary locale, English everywhere else.
     if (!this.customization.languagePinned) {
       this.customization.language = isRussianPrimaryLocale(systemLanguages()) ? 'ru' : 'en';
+    }
+    // Without an explicit user choice the theme follows the OS appearance.
+    // A theme stored before the pin flag existed is only a deliberate choice
+    // when it is not dark/light — the two values reachable by default or by
+    // following the system — so exotic themes are pinned and an unpinned
+    // dark/light is re-detected.
+    if (
+      !this.customization.themePinned &&
+      this.customization.theme !== 'dark' &&
+      this.customization.theme !== 'light'
+    ) {
+      this.customization.themePinned = true;
+    }
+    if (!this.customization.themePinned) {
+      this.customization.theme = systemColorScheme();
     }
   }
 
@@ -584,6 +611,7 @@ class ViewerStore {
 
   public setTheme(theme: ThemeMode): void {
     this.customization.theme = theme;
+    this.customization.themePinned = true;
     this.applyThemeAndCustomization();
     this.saveCustomization();
     this.notify();
@@ -594,6 +622,23 @@ class ViewerStore {
     const idx = order.indexOf(this.customization.theme);
     const next = order[(idx + 1) % order.length];
     this.setTheme(next);
+  }
+
+  // While no theme is pinned the appearance follows the OS setting: switch to
+  // dark/light live when the system appearance changes. Idempotent; called
+  // once from main.ts after the first loadFromStorage.
+  public watchSystemTheme(): void {
+    if (this.systemThemeWatched) return;
+    this.systemThemeWatched = true;
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', () => {
+      if (this.customization.themePinned) return;
+      this.customization.theme = systemColorScheme();
+      this.applyThemeAndCustomization();
+      this.saveCustomization();
+      this.notify();
+    });
   }
 
   public setThemeBaseColor(key: keyof ThemeBaseColors, hex: string): void {
@@ -636,6 +681,8 @@ class ViewerStore {
 
   public resetCustomization(): void {
     this.customization = { ...defaultCustomization };
+    // the reset state carries no pin: the theme goes back to the OS appearance
+    this.customization.theme = systemColorScheme();
     this.applyThemeAndCustomization();
     this.saveCustomization();
     this.notify();
@@ -680,6 +727,9 @@ class ViewerStore {
     this.customization.customBgColor = hex;
     if (this.customization.theme === 'dark' || this.customization.theme === 'light') {
       this.customization.theme = getLuminance(hex) < 0.5 ? 'dark' : 'light';
+      // the custom color now dictates the dark/light dimension, so the theme
+      // becomes a deliberate, pinned choice
+      this.customization.themePinned = true;
     }
     const theme = this.customization.theme;
     if (this.customization.themeOverrides?.[theme]) {

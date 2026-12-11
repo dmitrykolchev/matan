@@ -28,6 +28,9 @@ export interface ThemeBaseColors {
 
 export interface UserCustomization {
   theme: ThemeMode;
+  // Once the user picks a theme the choice is pinned and survives restarts;
+  // until then the theme follows the OS appearance (prefers-color-scheme).
+  themePinned?: boolean;
   density: DensityMode;
   accentColor: AccentColor;
   backgroundPreset: BackgroundPreset;
