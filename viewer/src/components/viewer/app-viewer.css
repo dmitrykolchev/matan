@@ -346,6 +346,10 @@ button.save-indicator.is-dirty:focus-visible {
   background: var(--bg-canvas, #f1f5f9);
 }
 
+.start-screen.is-web-library {
+  padding: 0;
+}
+
 .library-toolbar {
   display: flex;
   flex-wrap: wrap;

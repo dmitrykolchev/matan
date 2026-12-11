@@ -81,6 +81,7 @@ export class ViewerSettingsPanel extends LitElement {
   // the books library: only the books folder setting lives here, the folder picker
   // and the books list are in app-viewer (the start screen shows the books)
   @property({ type: String }) booksDir = '';
+  @property({ type: Boolean }) webLibrary = false;
 
   private unsubscribe?: () => void;
 
@@ -403,40 +404,42 @@ export class ViewerSettingsPanel extends LitElement {
           </div>
         </app-section-card>
 
-        <!-- Book library: the books folder setting and the library list. The import
-             of a book lives on the start screen. The canonical controls carry their
-             geometry; the rows are layout only -->
-        <app-section-card variant="panel" caption="${t.library.title}">
-          <p class="section-desc">${t.library.desc}</p>
+        <!-- Book library: hidden in Web Library mode where books come only from server /library -->
+        ${this.webLibrary
+          ? ''
+          : html`
+              <app-section-card variant="panel" caption="${t.library.title}">
+                <p class="section-desc">${t.library.desc}</p>
 
-          <div class="library-actions">
-            <app-input
-              label="${t.library.folder}"
-              .value="${this.booksDir}"
-              placeholder="${t.library.folderPlaceholder}"
-              @change="${(e: CustomEvent<InputChangeDetail>) => {
-                this.booksDir = e.detail.value;
-                this.dispatchEvent(
-                  new CustomEvent('save-books-dir', {
-                    detail: { value: e.detail.value },
-                    bubbles: true,
-                    composed: true,
-                  })
-                );
-              }}"
-            ></app-input>
-            <app-button
-              size="sm"
-              variant="outline"
-              @click="${() =>
-                this.dispatchEvent(
-                  new CustomEvent('choose-books-dir', { bubbles: true, composed: true })
-                )}"
-            >
-              ${t.library.chooseFolder}
-            </app-button>
-          </div>
-        </app-section-card>
+                <div class="library-actions">
+                  <app-input
+                    label="${t.library.folder}"
+                    .value="${this.booksDir}"
+                    placeholder="${t.library.folderPlaceholder}"
+                    @change="${(e: CustomEvent<InputChangeDetail>) => {
+                      this.booksDir = e.detail.value;
+                      this.dispatchEvent(
+                        new CustomEvent('save-books-dir', {
+                          detail: { value: e.detail.value },
+                          bubbles: true,
+                          composed: true,
+                        })
+                      );
+                    }}"
+                  ></app-input>
+                  <app-button
+                    size="sm"
+                    variant="outline"
+                    @click="${() =>
+                      this.dispatchEvent(
+                        new CustomEvent('choose-books-dir', { bubbles: true, composed: true })
+                      )}"
+                  >
+                    ${t.library.chooseFolder}
+                  </app-button>
+                </div>
+              </app-section-card>
+            `}
 
         <!-- Reset Actions -->
         <div class="actions-footer">

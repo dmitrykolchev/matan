@@ -1,0 +1,12 @@
+# Metadata of the guide book (the file lives in the book folder).
+title: "Matan Viewer: user guide"
+subtitle: "From the first launch to your own notes"
+authors:
+  - "Dmitry Kolchev"
+edition: "1st edition"
+description: "A step-by-step guide: first launch, loading books, reading, search, annotations, editor mode, settings and book format."
+cover: cover.png
+language: en
+license: MIT
+version: "1.7.0"
+updated: 2026-12-11

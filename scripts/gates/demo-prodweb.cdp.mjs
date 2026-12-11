@@ -35,7 +35,7 @@ fs.writeFileSync(settingsPath, JSON.stringify(st));
 const server = spawn('node', [path.join(root, 'viewer', 'server.js'), '--prod'], {
   detached: true,
   stdio: 'ignore',
-  env: { ...process.env, HOST: '127.0.0.1', PORT: String(prodPort) },
+  env: { ...process.env, HOST: '127.0.0.1', PORT: String(prodPort), MATAN_WEB_LIBRARY: '0' },
 });
 
 let clicked = 'none';

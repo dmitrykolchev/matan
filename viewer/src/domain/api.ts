@@ -6,12 +6,31 @@
 import { invoke } from '@tauri-apps/api/core';
 import { emptyMeta, parseBookMeta } from './book-meta';
 import type { BookMeta } from './book-meta';
+import { bookFromZip } from './book-zip';
+import {
+  getStoredWebLibraryCurrentRoot,
+  getWebLibraryBook,
+  isWebLibraryRoot,
+  listWebLibraryEntries,
+  listWebLibraryMarkdown,
+  putWebLibraryBook,
+  readWebLibraryBinary,
+  readWebLibraryFile,
+  removeWebLibraryBook,
+  setStoredWebLibraryCurrentRoot,
+  webLibraryIdFromRoot,
+  webLibraryRoot,
+  type ServerLibraryBook,
+} from './web-library-storage';
+
+export type { ServerLibraryBook };
 
 export interface BookConfig {
   root: string;
   contents: string;
   toc: string;
   booksDir: string;
+  webLibrary?: boolean;
 }
 
 export interface FileResult {
@@ -55,20 +74,88 @@ export interface SaveResult {
   message?: string;
 }
 
+let _webLibraryMode = false;
+let _webLibraryRoot = '';
+
 // Tauri injects __TAURI_INTERNALS__ into the webview; a plain browser has none
 export function isTauri(): boolean {
   return typeof (window as any).__TAURI_INTERNALS__ !== 'undefined';
 }
 
+export function isWebLibraryMode(): boolean {
+  return !isTauri() && _webLibraryMode;
+}
+
+export function serverLibraryCoverUrl(id: string): string {
+  return '/api/library/cover?id=' + encodeURIComponent(id);
+}
+
+export async function fetchServerLibrary(): Promise<ServerLibraryBook[]> {
+  if (isTauri()) return [];
+  const res = await fetch('/api/library');
+  if (!res.ok) return [];
+  const body = (await res.json().catch(() => [])) as unknown;
+  return Array.isArray(body) ? (body as ServerLibraryBook[]) : [];
+}
+
+export async function openServerLibraryBook(
+  id: string,
+  meta?: { zipSize?: number; metaYaml?: string }
+): Promise<SaveResult> {
+  if (!id) return { ok: false, message: 'invalid book id' };
+  const existing = await getWebLibraryBook(id);
+  const vRoot = webLibraryRoot(id);
+  if (existing && (!meta?.zipSize || existing.zipSize === meta.zipSize)) {
+    _webLibraryRoot = vRoot;
+    setStoredWebLibraryCurrentRoot(vRoot);
+    return { ok: true, root: vRoot, name: existing.name };
+  }
+  const res = await fetch('/api/library/book?id=' + encodeURIComponent(id));
+  if (!res.ok) {
+    return { ok: false, message: `HTTP ${res.status}` };
+  }
+  const buf = await res.arrayBuffer();
+  const parsed = await bookFromZip(new Uint8Array(buf));
+  if (!parsed.marker) {
+    return { ok: false, message: 'toc.yaml or contents.md is missing' };
+  }
+  let metaYaml = meta?.metaYaml ?? '';
+  if (!metaYaml) {
+    const library = await fetchServerLibrary().catch(() => []);
+    metaYaml = library.find((b) => b.id === id)?.metaYaml ?? '';
+  }
+  await putWebLibraryBook(id, parsed.files, {
+    name: id,
+    zipSize: meta?.zipSize ?? buf.byteLength,
+    metaYaml,
+  });
+  _webLibraryRoot = vRoot;
+  setStoredWebLibraryCurrentRoot(vRoot);
+  return { ok: true, root: vRoot, name: id, written: parsed.files.length };
+}
+
 export async function fetchConfig(): Promise<BookConfig> {
-  if (isTauri()) return invoke('get_config');
+  if (isTauri()) {
+    _webLibraryMode = false;
+    return invoke('get_config');
+  }
   const res = await fetch('/api/config');
   if (!res.ok) throw new Error('config unavailable');
-  return res.json();
+  const cfg = (await res.json()) as BookConfig;
+  _webLibraryMode = Boolean(cfg.webLibrary);
+  if (_webLibraryMode) {
+    _webLibraryRoot = getStoredWebLibraryCurrentRoot();
+    return { ...cfg, root: _webLibraryRoot, booksDir: '' };
+  }
+  return cfg;
 }
 
 export async function readFile(path: string): Promise<FileResult> {
   if (isTauri()) return invoke('read_file', { path });
+  if (isWebLibraryMode()) {
+    if (!_webLibraryRoot) return { ok: false };
+    return readWebLibraryFile(webLibraryIdFromRoot(_webLibraryRoot), path);
+  }
   const res = await fetch('/api/file?path=' + encodeURIComponent(path));
   if (!res.ok) return { ok: false };
   return res.json();
@@ -78,6 +165,9 @@ export async function readFile(path: string): Promise<FileResult> {
 // chapter count of books that are not open), the book folder is given per call
 export async function readBookFile(root: string, path: string): Promise<FileResult> {
   if (isTauri()) return invoke('read_book_file', { root, path });
+  if (isWebLibraryMode() || isWebLibraryRoot(root)) {
+    return readWebLibraryFile(webLibraryIdFromRoot(root), path);
+  }
   const res = await fetch(
     '/api/bookfile?root=' + encodeURIComponent(root) + '&path=' + encodeURIComponent(path)
   );
@@ -91,6 +181,7 @@ export async function writeBookFile(
   content: string
 ): Promise<FileResult> {
   if (isTauri()) return invoke('write_book_file', { root, path, content });
+  if (isWebLibraryMode() || isWebLibraryRoot(root)) return { ok: false };
   const res = await fetch('/api/bookfile', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
@@ -102,6 +193,9 @@ export async function writeBookFile(
 
 export async function readBookBinary(root: string, path: string): Promise<BinaryResult> {
   if (isTauri()) return invoke('read_book_binary', { root, path });
+  if (isWebLibraryMode() || isWebLibraryRoot(root)) {
+    return readWebLibraryBinary(webLibraryIdFromRoot(root), path);
+  }
   const res = await fetch(
     '/api/bookbinary?root=' + encodeURIComponent(root) + '&path=' + encodeURIComponent(path)
   );
@@ -114,6 +208,10 @@ export async function readBookBinary(root: string, path: string): Promise<Binary
 // markdown file of the folder, not only the chapters listed in toc.yaml
 export async function listBookMarkdown(): Promise<string[]> {
   if (isTauri()) return invoke('list_book_markdown');
+  if (isWebLibraryMode()) {
+    if (!_webLibraryRoot) return [];
+    return listWebLibraryMarkdown(webLibraryIdFromRoot(_webLibraryRoot));
+  }
   const res = await fetch('/api/bookmd');
   if (!res.ok) return [];
   const body = (await res.json().catch(() => [])) as unknown;
@@ -138,6 +236,7 @@ export interface OpenFile {
 
 export async function fetchOpenFiles(): Promise<OpenFile[]> {
   if (isTauri()) return invoke('list_open_files');
+  if (isWebLibraryMode()) return [];
   const res = await fetch('/api/openfiles');
   if (!res.ok) return [];
   return res.json();
@@ -149,6 +248,7 @@ export async function changeOpenFile(
   action: 'add' | 'remove'
 ): Promise<OpenFile[]> {
   if (isTauri()) return invoke(action === 'add' ? 'add_open_file' : 'remove_open_file', { path });
+  if (isWebLibraryMode()) return [];
   const res = await fetch('/api/openfiles', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -168,6 +268,7 @@ export async function chooseMdFile(): Promise<string | null> {
 // writing is limited to the markdown formats
 export async function readAny(path: string): Promise<FileResult> {
   if (isTauri()) return invoke('read_any', { path });
+  if (isWebLibraryMode()) return { ok: false };
   const res = await fetch('/api/anyfile?path=' + encodeURIComponent(path));
   if (!res.ok) return { ok: false };
   return res.json();
@@ -177,6 +278,7 @@ export async function readAny(path: string): Promise<FileResult> {
 // the bytes travel as base64, the renderer unzips them
 export async function readAnyBinary(path: string): Promise<BinaryResult> {
   if (isTauri()) return invoke('read_any_binary', { path });
+  if (isWebLibraryMode()) return { ok: false };
   const res = await fetch('/api/anybinary?path=' + encodeURIComponent(path));
   if (!res.ok) return { ok: false };
   return res.json();
@@ -184,6 +286,7 @@ export async function readAnyBinary(path: string): Promise<BinaryResult> {
 
 export async function writeAny(path: string, content: string): Promise<FileResult> {
   if (isTauri()) return invoke('write_any', { path, content });
+  if (isWebLibraryMode()) return { ok: false };
   const res = await fetch('/api/anyfile', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
@@ -195,6 +298,7 @@ export async function writeAny(path: string, content: string): Promise<FileResul
 
 export async function writeFile(path: string, content: string): Promise<FileResult> {
   if (isTauri()) return invoke('write_file', { path, content });
+  if (isWebLibraryMode()) return { ok: false };
   const res = await fetch('/api/file', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
@@ -235,6 +339,7 @@ export async function setBooksDir(path: string): Promise<SaveResult> {
       return { ok: false, message: String(e) };
     }
   }
+  if (isWebLibraryMode()) return { ok: false, message: 'disabled in web library mode' };
   const res = await fetch('/api/booksdir', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -248,6 +353,7 @@ export async function setBooksDir(path: string): Promise<SaveResult> {
 // set_demo_asked, the dev server the /api/demoasked key)
 export async function fetchDemoAsked(): Promise<boolean> {
   if (isTauri()) return invoke('get_demo_asked');
+  if (isWebLibraryMode()) return true;
   const res = await fetch('/api/demoasked');
   if (!res.ok) return false;
   const body = await res.json();
@@ -259,6 +365,7 @@ export async function setDemoAsked(asked: boolean): Promise<void> {
     await invoke('set_demo_asked', { asked });
     return;
   }
+  if (isWebLibraryMode()) return;
   await fetch('/api/demoasked', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -271,6 +378,7 @@ export async function setDemoAsked(asked: boolean): Promise<void> {
 // set_update_check, the dev server the /api/updatecheck key)
 export async function fetchUpdateCheck(): Promise<number> {
   if (isTauri()) return invoke('get_update_check');
+  if (isWebLibraryMode()) return Date.now();
   const res = await fetch('/api/updatecheck');
   if (!res.ok) return 0;
   const body = await res.json();
@@ -282,6 +390,7 @@ export async function setUpdateCheck(at: number): Promise<void> {
     await invoke('set_update_check', { at });
     return;
   }
+  if (isWebLibraryMode()) return;
   await fetch('/api/updatecheck', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -313,6 +422,9 @@ export async function openReleases(): Promise<void> {
 // current book when it lives outside the library
 export async function fetchBooks(): Promise<BookEntry[]> {
   if (isTauri()) return invoke('list_books');
+  if (isWebLibraryMode()) {
+    return listWebLibraryEntries(_webLibraryRoot);
+  }
   const res = await fetch('/api/books');
   if (!res.ok) return [];
   return res.json();
@@ -322,6 +434,15 @@ export async function fetchBooks(): Promise<BookEntry[]> {
 // comes back
 export async function removeBook(root: string): Promise<BookEntry[]> {
   if (isTauri()) return invoke('remove_book', { root });
+  if (isWebLibraryMode() || isWebLibraryRoot(root)) {
+    const id = webLibraryIdFromRoot(root);
+    await removeWebLibraryBook(id);
+    if (_webLibraryRoot === root) {
+      _webLibraryRoot = '';
+      setStoredWebLibraryCurrentRoot('');
+    }
+    return listWebLibraryEntries(_webLibraryRoot);
+  }
   const res = await fetch('/api/bookremove', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -341,6 +462,17 @@ export async function setBookRoot(root: string): Promise<SaveResult> {
       return { ok: false, message: String(e) };
     }
   }
+  if (isWebLibraryMode() || isWebLibraryRoot(root)) {
+    const id = webLibraryIdFromRoot(root);
+    const cached = await getWebLibraryBook(id);
+    if (cached) {
+      const vRoot = webLibraryRoot(id);
+      _webLibraryRoot = vRoot;
+      setStoredWebLibraryCurrentRoot(vRoot);
+      return { ok: true, root: vRoot, name: cached.name };
+    }
+    return openServerLibraryBook(id);
+  }
   const res = await fetch('/api/bookroot', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -352,6 +484,7 @@ export async function setBookRoot(root: string): Promise<SaveResult> {
 // write a downloaded book into the library as booksDir/<name>/book/<file>
 export async function saveBook(name: string, files: BookFile[]): Promise<SaveResult> {
   if (isTauri()) return invoke('save_book', { name, files });
+  if (isWebLibraryMode()) return { ok: false, message: 'disabled in web library mode' };
   const res = await fetch('/api/book', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -364,6 +497,7 @@ export async function saveBook(name: string, files: BookFile[]): Promise<SaveRes
 // renderer takes it once at start; the event carries files opened while the app runs
 export async function startupFile(): Promise<string | null> {
   if (isTauri()) return invoke('startup_file');
+  if (isWebLibraryMode()) return null;
   const res = await fetch('/api/startupfile');
   if (!res.ok) return null;
   const body = await res.json();
@@ -454,6 +588,7 @@ export async function saveBookImage(
       return { ok: false, message: String(e) };
     }
   }
+  if (isWebLibraryMode()) return { ok: false, message: 'disabled in web library mode' };
   const res = await fetch('/api/bookimage', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

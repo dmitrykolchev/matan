@@ -1,9 +1,21 @@
-import { LitElement, html } from 'lit';
+import { LitElement, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { store } from '../../state/store';
 import { getTranslation } from '../../i18n';
-import { chooseBookRoot, chooseZipFile, isTauri, readAnyBinary, saveBook } from '../../domain/api';
+import {
+  chooseBookRoot,
+  chooseZipFile,
+  fetchServerLibrary,
+  isTauri,
+  openServerLibraryBook,
+  readAnyBinary,
+  saveBook,
+  serverLibraryCoverUrl,
+  type ServerLibraryBook,
+} from '../../domain/api';
 import { bookFromZip, zipBookName } from '../../domain/book-zip';
+import { parseBookMeta } from '../../domain/book-meta';
+import { webLibraryRoot } from '../../domain/web-library-storage';
 import {
   parseRepoTarget,
   fetchRepoInfo,
@@ -17,6 +29,7 @@ import {
 import type { InputChangeDetail } from '../common/app-input/app-input';
 import type { SelectChangeDetail } from '../common/app-select/app-select';
 import type { BookEntry, BookFile } from '../../domain/api';
+import { iconBookOpen, iconCheck } from '../common/icons';
 import '../common/app-input/app-input';
 import '../common/app-select/app-select';
 import '../common/app-progress-bar/app-progress-bar';
@@ -35,13 +48,16 @@ export interface BookImportDetail {
   root: string;
 }
 
+function formatByteSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '';
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 /**
- * «Открыть книгу» — one entry for both ways a book reaches the app: a GitHub
- * repository (URL, the book folder inside it, the branch, the library name; the
- * bundle — text, cover, images, book.yaml — is downloaded into the books folder)
- * and a local book folder (opened in place, no copy). The field takes both: a URL
- * is a repository, anything else is a path. Canonical BusinessUI controls:
- * app-input, app-select, app-progress-bar, app-button.
+ * «Открыть книгу» — in desktop mode accepts a GitHub repository URL, local folder,
+ * or .zip archive; in Web Library mode displays the read-only catalog of server
+ * library books (.zip + .yaml) and unpacks selected books into browser storage.
  */
 @customElement('viewer-open-book-dialog')
 export class ViewerOpenBookDialog extends LitElement {
@@ -49,6 +65,9 @@ export class ViewerOpenBookDialog extends LitElement {
   // book name is warned about: its files are overwritten)
   @property({ type: String }) booksDir = '';
   @property({ type: Array }) books: BookEntry[] = [];
+  @property({ type: Boolean }) webLibrary = false;
+  // Optional injected preview catalog (used by component stories and tests)
+  @property({ type: Array }) serverBooksPreview: ServerLibraryBook[] | null = null;
 
   @state() private currentLang = store.customization.language;
   @state() private source = '';
@@ -69,6 +88,14 @@ export class ViewerOpenBookDialog extends LitElement {
   @state() private total = 0;
   @state() private busy = false;
 
+  // Web Library catalog state
+  @state() private serverBooks: ServerLibraryBook[] = [];
+  @state() private serverLoading = false;
+  @state() private serverError = '';
+  @state() private serverFilter = '';
+  @state() private openingBookId = '';
+  @state() private coverFailedIds: Record<string, boolean> = {};
+
   private unsubscribe?: () => void;
 
   static styles = [styles];
@@ -79,6 +106,15 @@ export class ViewerOpenBookDialog extends LitElement {
     this.unsubscribe = store.subscribe(() => {
       this.currentLang = store.customization.language;
     });
+    if (this.webLibrary) {
+      void this.refreshServerLibrary();
+    }
+  }
+
+  protected updated(changed: PropertyValues) {
+    if ((changed.has('webLibrary') || changed.has('serverBooksPreview')) && this.webLibrary) {
+      void this.refreshServerLibrary();
+    }
   }
 
   disconnectedCallback() {
@@ -86,8 +122,31 @@ export class ViewerOpenBookDialog extends LitElement {
     if (this.unsubscribe) this.unsubscribe();
   }
 
+  private get tr() {
+    return getTranslation(this.currentLang);
+  }
+
   private get t() {
-    return getTranslation(this.currentLang).library;
+    return this.tr.library;
+  }
+
+  public async refreshServerLibrary(): Promise<void> {
+    if (!this.webLibrary) return;
+    if (this.serverBooksPreview !== null) {
+      this.serverBooks = this.serverBooksPreview;
+      this.serverLoading = false;
+      this.serverError = '';
+      return;
+    }
+    this.serverLoading = true;
+    this.serverError = '';
+    try {
+      this.serverBooks = await fetchServerLibrary();
+    } catch (e) {
+      this.serverError = e instanceof Error ? e.message : String(e);
+    } finally {
+      this.serverLoading = false;
+    }
   }
 
   private fail(error: unknown) {
@@ -325,7 +384,154 @@ export class ViewerOpenBookDialog extends LitElement {
     );
   }
 
+  private async openServerBook(book: ServerLibraryBook) {
+    if (this.openingBookId) return;
+    this.openingBookId = book.id;
+    this.status = '';
+    try {
+      const res = await openServerLibraryBook(book.id, {
+        zipSize: book.zipSize,
+        metaYaml: book.metaYaml,
+      });
+      if (!res.ok || !res.root) {
+        this.fail(res.message ?? 'open failed');
+        return;
+      }
+      this.dispatchEvent(
+        new CustomEvent<BookOpenDetail>('book-opened', {
+          detail: { root: res.root },
+          bubbles: true,
+          composed: true,
+        })
+      );
+    } catch (e) {
+      this.fail(e);
+    } finally {
+      this.openingBookId = '';
+    }
+  }
+
+  private renderWebLibraryCatalog() {
+    const wl = this.tr.webLibrary;
+    const query = this.serverFilter.trim().toLowerCase();
+
+    const parsedBooks = this.serverBooks.map((book) => {
+      const meta = parseBookMeta(book.metaYaml || '');
+      return { book, meta };
+    });
+
+    const filtered = query
+      ? parsedBooks.filter(({ book, meta }) => {
+          const hay = [
+            book.id,
+            meta.title,
+            meta.subtitle,
+            ...(meta.categories || []),
+            ...(meta.tags || []),
+            meta.description,
+            ...(meta.authors || []),
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          return hay.includes(query);
+        })
+      : parsedBooks;
+
+    return html`
+      <div class="dialog">
+        <p class="lib-intro">${wl.dialogSubtitle}</p>
+
+        <app-input
+          size="sm"
+          .value="${this.serverFilter}"
+          placeholder="${wl.dialogSearchPlaceholder}"
+          @change="${(e: CustomEvent<InputChangeDetail>) => (this.serverFilter = e.detail.value)}"
+        ></app-input>
+
+        ${this.serverLoading
+          ? html`<div class="lib-empty">${wl.dialogLoading}</div>`
+          : this.serverError
+            ? html`<div class="status is-error">${this.serverError}</div>`
+            : !this.serverBooks.length
+              ? html`<div class="lib-empty">${wl.dialogEmpty}</div>`
+              : !filtered.length
+                ? html`<div class="lib-empty">${wl.dialogNoMatches}</div>`
+                : html`
+                    <div class="lib-list" role="list">
+                      ${filtered.map(({ book, meta }) => {
+                        const title = meta.title || book.id;
+                        const initials = title.trim().slice(0, 2).toUpperCase() || 'MT';
+                        const vRoot = webLibraryRoot(book.id);
+                        const isCached = this.books.some(
+                          (b) => b.root === vRoot || b.name === book.id
+                        );
+                        const isOpening = this.openingBookId === book.id;
+                        const metaParts: string[] = [];
+                        if (meta.authors?.length) metaParts.push(meta.authors.join(', '));
+                        if (meta.categories?.length) metaParts.push(meta.categories.join(', '));
+                        if (meta.language) metaParts.push(meta.language.toUpperCase());
+                        const sizeLabel = formatByteSize(book.zipSize);
+                        if (sizeLabel) metaParts.push(sizeLabel);
+                        if (isCached) metaParts.push(wl.dialogAlreadyCached);
+
+                        return html`
+                          <div class="lib-row" role="listitem">
+                            <div class="lib-cover">
+                              ${book.hasCover && !this.coverFailedIds[book.id]
+                                ? html`
+                                    <img
+                                      src="${serverLibraryCoverUrl(book.id)}"
+                                      alt="${title}"
+                                      loading="lazy"
+                                      @error="${() => {
+                                        this.coverFailedIds = {
+                                          ...this.coverFailedIds,
+                                          [book.id]: true,
+                                        };
+                                      }}"
+                                    />
+                                  `
+                                : html`<span class="lib-cover-fallback">${initials}</span>`}
+                            </div>
+
+                            <div class="lib-info">
+                              <h4 class="lib-title">${title}</h4>
+                              ${meta.subtitle
+                                ? html`<p class="lib-subtitle">${meta.subtitle}</p>`
+                                : meta.description
+                                  ? html`<p class="lib-subtitle">${meta.description}</p>`
+                                  : nothing}
+                              <div class="lib-meta">${metaParts.join(' · ')}</div>
+                            </div>
+
+                            <div class="lib-action">
+                              <app-button
+                                size="sm"
+                                variant="${isCached ? 'secondary' : 'primary'}"
+                                ?disabled="${Boolean(this.openingBookId)}"
+                                @click="${() => void this.openServerBook(book)}"
+                              >
+                                ${isCached ? iconCheck(13) : iconBookOpen(13)}
+                                <span>${isOpening ? wl.dialogUnpacking : wl.dialogDownloadBtn}</span>
+                              </app-button>
+                            </div>
+                          </div>
+                        `;
+                      })}
+                    </div>
+                  `}
+
+        ${this.status ? html`<div class="status is-${this.kind}">${this.status}</div>` : nothing}
+      </div>
+    `;
+  }
+
   render() {
+    if (this.webLibrary) {
+      return this.renderWebLibraryCatalog();
+    }
+
     const t = this.t;
     const repo = this.target();
     const path = this.source.trim();

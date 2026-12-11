@@ -1,6 +1,6 @@
-/* Открыть книгу: форма диалога (GitHub URL или путь к папке книги). Канонические
-   контролы (app-input, app-select, app-progress-bar, app-button) несут свою
-   геометрию, здесь только раскладка rows, статус и список найденных файлов */
+/* Открыть книгу: форма диалога (GitHub URL, путь к папке книги или серверная
+   веб-библиотека). Канонические контролы (app-input, app-select, app-progress-bar,
+   app-button) несут свою геометрию */
 :host {
   display: block;
   width: 100%;
@@ -19,7 +19,6 @@
 }
 
 .repo-info,
-/* the note under a folder path: the book opens in place, nothing is downloaded */
 .path-hint {
   font-size: 0.78rem;
   line-height: 1.45;
@@ -65,4 +64,124 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
+}
+
+/* ── Server Web Library Browser ──────────────────────────────────────────── */
+.lib-intro {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.lib-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-height: 54vh;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.lib-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-subtle, #131c2e);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.lib-row:hover {
+  border-color: var(--border-strong, #475569);
+  background: var(--bg-hover, #1a253b);
+}
+
+.lib-cover {
+  flex: 0 0 54px;
+  width: 54px;
+  height: 74px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-subtle, #334155);
+  background: var(--bg-surface, #111827);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lib-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lib-cover-fallback {
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--accent-primary, #818cf8);
+  user-select: none;
+}
+
+.lib-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.lib-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+  line-height: 1.3;
+}
+
+.lib-subtitle {
+  margin: 0;
+  font-size: 0.79rem;
+  color: var(--text-secondary, #cbd5e1);
+  line-height: 1.38;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lib-meta {
+  font-size: 0.74rem;
+  color: var(--text-muted, #94a3b8);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.lib-action {
+  flex: 0 0 auto;
+}
+
+.lib-empty {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--text-secondary, #94a3b8);
+  border: 1px dashed var(--border-subtle, #334155);
+  border-radius: var(--radius-md, 8px);
+}
+
+@media (max-width: 560px) {
+  .lib-row {
+    flex-wrap: wrap;
+  }
+
+  .lib-action {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+  }
 }

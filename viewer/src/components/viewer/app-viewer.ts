@@ -104,6 +104,7 @@ import {
   webNavStateNavIndex,
   type WebNavSnapshot,
 } from '../../domain/web-nav';
+import { isWebLibraryRoot } from '../../domain/web-library-storage';
 import type { BookImportDetail, BookOpenDetail, ViewerOpenBookDialog } from './viewer-open-book-dialog';
 import type {
   BookCreatedDetail,
@@ -162,6 +163,7 @@ import {
   iconSearch,
   iconSettings,
   iconStar,
+  iconStorybook,
   iconTrash,
   iconWrapText,
   iconX,
@@ -199,6 +201,9 @@ import type {
 } from './viewer-book-catalog/viewer-book-catalog';
 import './viewer-unsaved-dialog';
 import './viewer-remove-book-dialog';
+import './viewer-web-welcome/viewer-web-welcome';
+import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
+import './viewer-storybook/viewer-storybook';
 import baseStyles from '../../styles/base.css';
 import styles from './app-viewer.css';
 
@@ -366,8 +371,10 @@ export class AppViewer extends LitElement {
   @state() private libraryCategory = '';
   // the last book switch result, shown under the switcher for a few seconds
 
-  // the «Открыть книгу» dialog (GitHub URL or a book folder path)
+  // the «Открыть книгу» dialog (GitHub URL, book folder path, or Web Library catalog)
   @state() private bookOpen = false;
+  @state() private webLibrary = false;
+  @state() private storybookOpen = false;
   // authoring mode dialogs: create new book wizard & TOC/metadata studio
   @state() private createBookOpen = false;
   @state() private createBookCanSubmit = false;
@@ -676,21 +683,26 @@ export class AppViewer extends LitElement {
 
   // native menu items: save, contents, zoom, settings, folder picker, textbook tools
   private handleShortcut = (name: string) => {
-    if (name === 'save') void this.save();
-    else if (name === 'zoom-in') this.zoomStep(1);
+    if (name === 'save') {
+      if (!this.webLibrary) void this.save();
+    } else if (name === 'zoom-in') this.zoomStep(1);
     else if (name === 'zoom-out') this.zoomStep(-1);
     else if (name === 'zoom-reset') this.zoomTo(100);
     else if (name === 'contents') this.openContents();
-    else if (name === 'open-file') void this.pickMdFile();
-    else if (name === 'close-book') this.closeBook();
+    else if (name === 'open-file') {
+      if (!this.webLibrary) void this.pickMdFile();
+    } else if (name === 'close-book') this.closeBook();
     else if (name === 'settings') this.settingsOpen = true;
     // the folder picker of the book is inside the «Открыть книгу» dialog, so the
     // menu has one entry for opening a book from a repository or from a folder
-    else if (name === 'open-book') this.bookOpen = true;
-    else if (name === 'choose-books-dir') void this.pickBooksDir();
-    else if (name === 'undo') this.editorCommand('undo');
-    else if (name === 'redo') this.editorCommand('redo');
-    else if (name === 'book-search') {
+    else if (name === 'open-book') void this.openBookDialog();
+    else if (name === 'choose-books-dir') {
+      if (!this.webLibrary) void this.pickBooksDir();
+    } else if (name === 'undo') {
+      if (!this.webLibrary) this.editorCommand('undo');
+    } else if (name === 'redo') {
+      if (!this.webLibrary) this.editorCommand('redo');
+    } else if (name === 'book-search') {
       if (this.screen === 'book' && !this.dedupeShortcut('book-search')) void this.openBookSearch();
     } else if (name === 'toggle-bookmark') {
       if (this.screen === 'book' && !this.dedupeShortcut('toggle-bookmark')) this.toggleBookmark();
@@ -758,9 +770,10 @@ export class AppViewer extends LitElement {
   }
 
   private setMode(mode: 'view' | 'split' | 'edit') {
-    if (this.mode === mode) return;
+    const targetMode = this.webLibrary ? 'view' : mode;
+    if (this.mode === targetMode) return;
     if (this.mode !== 'edit') this.saveScrollPos();
-    this.mode = mode;
+    this.mode = targetMode;
     this.saveLayout();
   }
 
@@ -1685,6 +1698,11 @@ export class AppViewer extends LitElement {
       this.lightbox = null;
       return;
     }
+    if (e.key === 'Escape' && this.storybookOpen) {
+      e.preventDefault();
+      this.storybookOpen = false;
+      return;
+    }
     if (e.key === 'Escape' && this.searchOpen) {
       e.preventDefault();
       this.searchOpen = false;
@@ -1700,6 +1718,7 @@ export class AppViewer extends LitElement {
       e.key === 'Escape' &&
       this.catalogOpen &&
       !this.settingsOpen &&
+      !this.storybookOpen &&
       !this.bookOpen &&
       !this.createBookOpen &&
       !this.bookBuilderOpen &&
@@ -1721,6 +1740,7 @@ export class AppViewer extends LitElement {
       this.zenMode &&
       !this.commandPaletteOpen &&
       !this.settingsOpen &&
+      !this.storybookOpen &&
       !this.bookOpen &&
       !this.createBookOpen &&
       !this.bookBuilderOpen &&
@@ -1736,6 +1756,7 @@ export class AppViewer extends LitElement {
     const modalBusy =
       this.commandPaletteOpen ||
       this.settingsOpen ||
+      this.storybookOpen ||
       this.bookOpen ||
       this.createBookOpen ||
       this.bookBuilderOpen ||
@@ -1816,11 +1837,11 @@ export class AppViewer extends LitElement {
       e.preventDefault();
       e.stopPropagation();
       if (k === 'o') {
-        void this.pickMdFile();
+        if (!this.webLibrary) void this.pickMdFile();
         return;
       }
       if (k === 'g') {
-        this.bookOpen = true;
+        void this.openBookDialog();
         return;
       }
       this.closeBook();
@@ -1868,9 +1889,11 @@ export class AppViewer extends LitElement {
         void this.printDocument();
       }
     } else if (k === 's') {
-      e.preventDefault();
-      e.stopPropagation();
-      void this.save();
+      if (!this.webLibrary) {
+        e.preventDefault();
+        e.stopPropagation();
+        void this.save();
+      }
     } else if (k === '=' || k === '+') {
       e.preventDefault();
       e.stopPropagation();
@@ -1923,40 +1946,47 @@ export class AppViewer extends LitElement {
   private async init() {
     try {
       const cfg = await fetchConfig();
+      this.webLibrary = Boolean(!isTauri() && cfg.webLibrary);
       this.contentsFile = cfg.contents;
       this.tocFile = cfg.toc;
       this.rootPath = cfg.root;
-      this.booksDir = cfg.booksDir ?? '';
+      this.booksDir = this.webLibrary ? '' : cfg.booksDir ?? '';
+      if (this.webLibrary) {
+        this.mode = 'view';
+      }
     } catch {
       // server unavailable: the start screen stays empty
     }
     void this.refreshBooks();
-    // the first launch asks once whether to import the demo books of the repository
-    const asked = await fetchDemoAsked().catch(() => true);
-    if (!asked) {
-      this.demoOpen = true;
-    }
-    this.openFiles = await fetchOpenFiles();
-    // release updates: the version of the running app and the time of the last
-    // check come from the shell, GitHub is asked only when a day has passed since
-    // that check, so the startup check never runs more than once a day
     this.appVersion = await fetchAppVersion().catch(() => '0.0.0');
-    this.updateCheckedAt = await fetchUpdateCheck().catch(() => 0);
-    if (Date.now() - this.updateCheckedAt >= DAY_MS) {
-      void this.checkForUpdate();
+    if (!this.webLibrary) {
+      // the first launch asks once whether to import the demo books of the repository
+      const asked = await fetchDemoAsked().catch(() => true);
+      if (!asked) {
+        this.demoOpen = true;
+      }
+      this.openFiles = await fetchOpenFiles();
+      // release updates: the version of the running app and the time of the last
+      // check come from the shell, GitHub is asked only when a day has passed since
+      // that check, so the startup check never runs more than once a day
+      this.updateCheckedAt = await fetchUpdateCheck().catch(() => 0);
+      if (Date.now() - this.updateCheckedAt >= DAY_MS) {
+        void this.checkForUpdate();
+      }
     }
     // the .md file association: the file the operating system started the app with
     // opens as a document in focus mode, the same route as a file picked with the dialog
-    const start = await startupFile();
+    const start = this.webLibrary ? '' : await startupFile();
     // the web build keeps its place in the browser history: a URL that carries a
     // place (a shared link or the reload of the current one) opens that place,
     // taking precedence over the start-up file
     const webSnap = isTauri() ? null : decodeWebNavHash(location.hash);
     if (webSnap) {
       this.webNavInitialNav = true;
-      if (webSnap.kind === 'external') void this.openMdFile(webSnap.file);
-      else if (webSnap.root) void this.doOpenBook(webSnap.root, { target: webSnap });
-      else {
+      if (webSnap.kind === 'external' && !this.webLibrary) void this.openMdFile(webSnap.file);
+      else if (webSnap.root && (!this.webLibrary || isWebLibraryRoot(webSnap.root))) {
+        void this.doOpenBook(webSnap.root, { target: webSnap });
+      } else {
         this.webNavInitialNav = false;
         history.replaceState(null, '', location.pathname + location.search);
       }
@@ -2163,16 +2193,26 @@ export class AppViewer extends LitElement {
   // the books folder is picked in the app and typed in the browser dev mode;
   // both persist it, and the library is re-scanned
   private async saveBooksDir(path: string) {
+    if (this.webLibrary) return;
     const res = await setBooksDir(path);
     if (res.ok && res.root) this.booksDir = res.root;
     void this.refreshBooks();
   }
 
   private async pickBooksDir() {
+    if (this.webLibrary) return;
     const dir = await chooseBooksDir();
     if (!dir) return;
     this.booksDir = dir;
     void this.refreshBooks();
+  }
+
+  private async openBookDialog() {
+    this.bookOpen = true;
+    if (this.webLibrary) {
+      await this.updateComplete;
+      await this.openDialogRef.value?.refreshServerLibrary();
+    }
   }
 
   // a book the dialog produced: a downloaded bundle (the library folder it was
@@ -2215,6 +2255,7 @@ export class AppViewer extends LitElement {
   }
 
   private async openCreateBook() {
+    if (this.webLibrary) return;
     this.createBookOpen = true;
     await this.updateComplete;
     this.createBookDialogRef.value?.reset();
@@ -2244,7 +2285,7 @@ export class AppViewer extends LitElement {
   }
 
   private async openBookBuilder(tab: 'toc' | 'meta' = 'toc') {
-    if (!this.rootPath) return;
+    if (this.webLibrary || !this.rootPath) return;
     this.bookBuilderTab = tab;
     this.bookBuilderOpen = true;
     await this.updateComplete;
@@ -2403,7 +2444,7 @@ export class AppViewer extends LitElement {
     this.metaAuthorsText = tile.meta.authors.join(', ');
     this.metaCategoriesText = tile.meta.categories.join(', ');
     this.metaTagsText = tile.meta.tags.join(', ');
-    this.metaEditMode = editMode;
+    this.metaEditMode = this.webLibrary ? false : editMode;
     this.metaSaving = false;
     this.metaOpen = true;
   }
@@ -2954,6 +2995,7 @@ export class AppViewer extends LitElement {
   // (the picked file joins the list), in the browser dev mode the path dialog of the
   // app takes it (there is no native dialog in a page)
   private async pickMdFile() {
+    if (this.webLibrary) return;
     if (!this.canChooseRoot) {
       this.pathOpen = true;
       return;
@@ -2967,6 +3009,7 @@ export class AppViewer extends LitElement {
   // list of opened files. Files handed over by the shell (the .md association at
   // startup and the open-file events while running) open in focus mode
   private openMdFile(path: string, zen = false) {
+    if (this.webLibrary) return;
     if (this.dirty) {
       this.openPending = { chapter: null, mdPath: path, mdZen: zen };
       this.confirmOpen = true;
@@ -3120,7 +3163,7 @@ export class AppViewer extends LitElement {
   }
 
   private async save() {
-    if (!this.doc || !this.dirty) return;
+    if (this.webLibrary || !this.doc || !this.dirty) return;
     // a browser-dropped file has only a basename and no disk path: download it instead
     const isDropOnly = Boolean(this.doc.external && this.doc.id.startsWith('drop:'));
     if (isDropOnly) {
@@ -3531,7 +3574,7 @@ export class AppViewer extends LitElement {
   }
 
   private handleChecklistToggle(line: number, checked: boolean) {
-    if (!this.doc || this.missing) return;
+    if (this.webLibrary || !this.doc || this.missing) return;
     const eol = this.editorValue.includes('\r\n') ? '\r\n' : '\n';
     const lines = this.editorValue.split(/\r?\n/);
     const current = lines[line];
@@ -3644,8 +3687,15 @@ export class AppViewer extends LitElement {
     const canBookmark = Boolean(this.doc && !this.doc.external && this.bookKey);
     const isBookmarked = canBookmark && this.isCurrentBookmarked();
     const isCurrentCompleted = canMarkChapter && this.completedChapters.includes(this.doc!.file);
-    // the brand subtitle is the book being read, the library on the start screen
-    const brandSub = this.screen === 'book' ? (this.toc ? this.toc.title : '') : t.library.title;
+    // the brand subtitle is the book being read, or the library mode on the start screen
+    const brandSub =
+      this.screen === 'book'
+        ? this.toc
+          ? this.toc.title
+          : ''
+        : this.webLibrary
+          ? t.webLibrary.modeBadge
+          : t.library.title;
     const backTooltip = this.navBackLabel
       ? t.viewer.navBackHint.replace('{target}', this.navBackLabel)
       : t.viewer.navBack;
@@ -3743,7 +3793,9 @@ export class AppViewer extends LitElement {
             : html`<div class="doc-info"><span class="doc-placeholder">${t.viewer.noDocument}</span></div>`
           : html`
               <div class="doc-info">
-                <span class="file-path mono" title="${this.booksDir}">${this.booksDir}</span>
+                ${this.webLibrary
+                  ? ''
+                  : html`<span class="file-path mono" title="${this.booksDir}">${this.booksDir}</span>`}
               </div>
             `}
         <div class="actions">
@@ -3844,51 +3896,55 @@ export class AppViewer extends LitElement {
                 `
               : ''}
           </div>
-          <div class="mode-switch">
-            <!-- icon-only mode buttons in the canonical icon-button style, the same
-                 geometry as the settings control; the active mode is marked through
-                 the canonical --icon-btn-* custom properties -->
-            <app-button
-              class="mode-btn ${this.mode === 'view' ? 'is-active' : ''}"
-              size="sm"
-              variant="icon"
-              aria-label="${t.viewer.viewMode}"
-              title="${t.viewer.viewMode}"
-              @click="${() => this.setMode('view')}"
-            >
-              <span slot="start">${iconEye(15)}</span>
-            </app-button>
-            <app-button
-              class="mode-btn ${this.mode === 'split' ? 'is-active' : ''}"
-              size="sm"
-              variant="icon"
-              aria-label="${t.viewer.splitMode}"
-              title="${t.viewer.splitMode}"
-              @click="${() => this.setMode('split')}"
-            >
-              <span slot="start">${iconColumns(15)}</span>
-            </app-button>
-            <app-button
-              class="mode-btn ${this.mode === 'edit' ? 'is-active' : ''}"
-              size="sm"
-              variant="icon"
-              aria-label="${t.viewer.editMode}"
-              title="${t.viewer.editMode}"
-              @click="${() => this.setMode('edit')}"
-            >
-              <span slot="start">${iconEdit(15)}</span>
-            </app-button>
-          </div>
-          <app-button
-            size="sm"
-            variant="icon"
-            aria-label="${t.viewer.save}"
-            title="${t.viewer.save}"
-            ?disabled="${!this.dirty}"
-            @click="${() => void this.save()}"
-          >
-            <span slot="start">${iconSave(15)}</span>
-          </app-button>
+          ${this.webLibrary
+            ? ''
+            : html`
+                <div class="mode-switch">
+                  <!-- icon-only mode buttons in the canonical icon-button style, the same
+                       geometry as the settings control; the active mode is marked through
+                       the canonical --icon-btn-* custom properties -->
+                  <app-button
+                    class="mode-btn ${this.mode === 'view' ? 'is-active' : ''}"
+                    size="sm"
+                    variant="icon"
+                    aria-label="${t.viewer.viewMode}"
+                    title="${t.viewer.viewMode}"
+                    @click="${() => this.setMode('view')}"
+                  >
+                    <span slot="start">${iconEye(15)}</span>
+                  </app-button>
+                  <app-button
+                    class="mode-btn ${this.mode === 'split' ? 'is-active' : ''}"
+                    size="sm"
+                    variant="icon"
+                    aria-label="${t.viewer.splitMode}"
+                    title="${t.viewer.splitMode}"
+                    @click="${() => this.setMode('split')}"
+                  >
+                    <span slot="start">${iconColumns(15)}</span>
+                  </app-button>
+                  <app-button
+                    class="mode-btn ${this.mode === 'edit' ? 'is-active' : ''}"
+                    size="sm"
+                    variant="icon"
+                    aria-label="${t.viewer.editMode}"
+                    title="${t.viewer.editMode}"
+                    @click="${() => this.setMode('edit')}"
+                  >
+                    <span slot="start">${iconEdit(15)}</span>
+                  </app-button>
+                </div>
+                <app-button
+                  size="sm"
+                  variant="icon"
+                  aria-label="${t.viewer.save}"
+                  title="${t.viewer.save}"
+                  ?disabled="${!this.dirty}"
+                  @click="${() => void this.save()}"
+                >
+                  <span slot="start">${iconSave(15)}</span>
+                </app-button>
+              `}
           <!-- text zoom for the prose only: icon-only step buttons moving the
                scale by 5% plus a menu of the fixed preset factors, as in the
                BusinessUI blog reader -->
@@ -3952,7 +4008,7 @@ export class AppViewer extends LitElement {
             variant="icon"
             aria-label="${t.library.open}"
             title="${t.library.open}"
-            @click="${() => (this.bookOpen = true)}"
+            @click="${() => void this.openBookDialog()}"
           >
             <span slot="start">${iconFolder(15)}</span>
           </app-button>
@@ -3984,6 +4040,16 @@ export class AppViewer extends LitElement {
                 </app-button>
               `
             : ''}
+          <app-button
+            class="mode-btn ${this.storybookOpen ? 'is-active' : ''}"
+            size="sm"
+            variant="icon"
+            aria-label="${t.storybook.title}"
+            title="${t.storybook.title}"
+            @click="${() => (this.storybookOpen = !this.storybookOpen)}"
+          >
+            <span slot="start">${iconStorybook(15)}</span>
+          </app-button>
           <app-button
             class="mode-btn ${this.commandPaletteOpen ? 'is-active' : ''}"
             size="sm"
@@ -4021,47 +4087,51 @@ export class AppViewer extends LitElement {
                is kept by the shell side, so it survives restarts). The head carries
                the «open a file» button, a row opens the file, the button drops the
                row from the list -->
-          <div class="files-head">
-            <span class="files-title">${iconFileText(14)}<span>${t.viewer.openFiles}</span></span>
-            <app-button
-              size="sm"
-              variant="icon"
-              aria-label="${t.viewer.openFile}"
-              title="${t.viewer.openFile}"
-              @click="${() => void this.pickMdFile()}"
-            >
-              <span slot="start">${iconPlus(15)}</span>
-            </app-button>
-          </div>
-          ${this.openFiles.length
-            ? this.openFiles.map(
-                (file) => html`
-                  <div class="file-row ${this.doc?.file === file.path ? 'is-active' : ''}">
-                    <a
-                      class="file-link ${file.missing ? 'is-missing' : ''}"
-                      href="${file.path}"
-                      title="${file.path}"
-                      @click="${(e: MouseEvent) => {
-                        e.preventDefault();
-                        if (!file.missing) this.openMdFile(file.path);
-                      }}"
-                      >${file.name}</a
-                    >
-                    <!-- the row drops the file from the list: a borderless ghost
-                         control, smaller than the row controls of the head -->
-                    <app-button
-                      size="xs"
-                      variant="ghost"
-                      aria-label="${t.viewer.removeFile}"
-                      title="${t.viewer.removeFile}"
-                      @click="${() => void this.removeOpenFile(file.path)}"
-                    >
-                      <span slot="start">${iconX(14)}</span>
-                    </app-button>
-                  </div>
-                `
-              )
-            : html`<div class="files-empty">${t.viewer.noOpenFiles}</div>`}
+          ${this.webLibrary
+            ? ''
+            : html`
+                <div class="files-head">
+                  <span class="files-title">${iconFileText(14)}<span>${t.viewer.openFiles}</span></span>
+                  <app-button
+                    size="sm"
+                    variant="icon"
+                    aria-label="${t.viewer.openFile}"
+                    title="${t.viewer.openFile}"
+                    @click="${() => void this.pickMdFile()}"
+                  >
+                    <span slot="start">${iconPlus(15)}</span>
+                  </app-button>
+                </div>
+                ${this.openFiles.length
+                  ? this.openFiles.map(
+                      (file) => html`
+                        <div class="file-row ${this.doc?.file === file.path ? 'is-active' : ''}">
+                          <a
+                            class="file-link ${file.missing ? 'is-missing' : ''}"
+                            href="${file.path}"
+                            title="${file.path}"
+                            @click="${(e: MouseEvent) => {
+                              e.preventDefault();
+                              if (!file.missing) this.openMdFile(file.path);
+                            }}"
+                            >${file.name}</a
+                          >
+                          <!-- the row drops the file from the list: a borderless ghost
+                               control, smaller than the row controls of the head -->
+                          <app-button
+                            size="xs"
+                            variant="ghost"
+                            aria-label="${t.viewer.removeFile}"
+                            title="${t.viewer.removeFile}"
+                            @click="${() => void this.removeOpenFile(file.path)}"
+                          >
+                            <span slot="start">${iconX(14)}</span>
+                          </app-button>
+                        </div>
+                      `
+                    )
+                  : html`<div class="files-empty">${t.viewer.noOpenFiles}</div>`}
+              `}
           ${this.toc ? this.renderBookProgress(t) : ''}
           ${this.toc
             ? html`
@@ -4108,7 +4178,7 @@ export class AppViewer extends LitElement {
             >
               ${t.viewer.tocTitle}
             </a>
-            ${this.rootPath
+            ${this.rootPath && !this.webLibrary
               ? html`
                   <app-button
                     class="toc-edit-btn"
@@ -4134,7 +4204,7 @@ export class AppViewer extends LitElement {
                         ? t.viewer.rootPrompt.replace('{root}', this.rootPath)
                         : t.viewer.rootNotSet}
                     </span>
-                    ${this.rootPath
+                    ${this.rootPath && !this.webLibrary
                       ? html`
                           <button
                             type="button"
@@ -4277,9 +4347,39 @@ export class AppViewer extends LitElement {
           : ''}
         `
           : html`
-              <!-- start screen: library search, sort controls, book tiles with progress &
-                   metadata controls, plus action tile to open a book -->
-              <div class="start-screen">
+              <!-- start screen: Web Library welcome screen OR local library shelf -->
+              <div class="start-screen ${this.webLibrary ? 'is-web-library' : ''}">
+                ${this.webLibrary
+                  ? html`
+                      <viewer-web-welcome
+                        .tiles="${this.filteredAndSortedTiles()}"
+                        .libraryFilter="${this.libraryFilter}"
+                        .librarySort="${this.librarySort}"
+                        .libraryCategory="${this.libraryCategory}"
+                        .categories="${this.libraryCategories()}"
+                        .appVersion="${this.appVersion}"
+                        @open-library="${() => void this.openBookDialog()}"
+                        @open-storybook="${() => (this.storybookOpen = true)}"
+                        @open-book="${(e: CustomEvent<{ root: string }>) => this.openBook(e.detail.root)}"
+                        @remove-tile="${(e: CustomEvent<{ tile: WelcomeBookTile }>) => {
+                          const match = this.tiles.find((x) => x.root === e.detail.tile.root);
+                          if (match) this.removeTile(match);
+                        }}"
+                        @open-meta="${(e: CustomEvent<{ tile: WelcomeBookTile }>) => {
+                          const match = this.tiles.find((x) => x.root === e.detail.tile.root);
+                          if (match) this.openMeta(match);
+                        }}"
+                        @filter-change="${(e: CustomEvent<{ value: string }>) => {
+                          this.libraryFilter = e.detail.value;
+                        }}"
+                        @sort-change="${(e: CustomEvent<{ sort: LibrarySort }>) =>
+                          this.setLibrarySort(e.detail.sort)}"
+                        @category-change="${(e: CustomEvent<{ category: string }>) => {
+                          this.libraryCategory = e.detail.category;
+                        }}"
+                      ></viewer-web-welcome>
+                    `
+                  : html`
                 ${this.tiles.length > 0
                   ? html`
                       <div class="library-toolbar">
@@ -4453,7 +4553,7 @@ export class AppViewer extends LitElement {
                       <button
                         type="button"
                         class="tile tile-action"
-                        @click="${() => (this.bookOpen = true)}"
+                        @click="${() => void this.openBookDialog()}"
                       >
                         <span class="tile-cover">${iconFolder(28)}</span>
                         <span class="tile-title">${t.library.open}</span>
@@ -4467,6 +4567,7 @@ export class AppViewer extends LitElement {
                         : ''}
                   `;
                 })()}
+              `}
               </div>
             `}
       </div>
@@ -4479,44 +4580,48 @@ export class AppViewer extends LitElement {
       >
         <viewer-settings-panel
           .booksDir="${this.booksDir}"
+          .webLibrary="${this.webLibrary}"
           @save-books-dir="${(e: CustomEvent<{ value: string }>) => void this.saveBooksDir(e.detail.value)}"
           @choose-books-dir="${() => void this.pickBooksDir()}"
         ></viewer-settings-panel>
         <!-- updates: GitHub is asked for the latest release at startup, at most once
-             a day; the row tells what the last check found and a check can be run by
-             hand, which marks the day as checked too -->
-        <div class="updates-row">
-          <div class="updates-info">
-            <div class="updates-title">${t.library.updatesTitle}</div>
-            <div class="updates-current">
-              ${t.library.updatesCurrent.replace('{v}', this.appVersion)}
-            </div>
-            <div class="updates-last">
-              ${t.library.updatesLast.replace(
-                '{d}',
-                this.updateCheckedAt
-                  ? new Date(this.updateCheckedAt).toLocaleDateString(this.currentLang === 'ru' ? 'ru-RU' : 'en-GB')
-                  : '—',
-              )}
-            </div>
-            ${this.updateState === 'new'
-              ? html`<div class="updates-new">${t.library.updatesNew.replace('{v}', this.latestVersion)}</div>`
-              : ''}
-            ${this.updateState === 'latest'
-              ? html`<div class="updates-latest">${t.library.updatesLatest}</div>`
-              : ''}
-            ${this.updateState === 'fail'
-              ? html`<div class="updates-fail">${t.library.updateCheckFail}</div>`
-              : ''}
-          </div>
-          <app-button
-            size="sm"
-            variant="secondary"
-            @click="${() => void this.checkForUpdate()}"
-          >
-            ${t.library.updatesCheck}
-          </app-button>
-        </div>
+             a day; hidden in Web Library mode -->
+        ${this.webLibrary
+          ? ''
+          : html`
+              <div class="updates-row">
+                <div class="updates-info">
+                  <div class="updates-title">${t.library.updatesTitle}</div>
+                  <div class="updates-current">
+                    ${t.library.updatesCurrent.replace('{v}', this.appVersion)}
+                  </div>
+                  <div class="updates-last">
+                    ${t.library.updatesLast.replace(
+                      '{d}',
+                      this.updateCheckedAt
+                        ? new Date(this.updateCheckedAt).toLocaleDateString(this.currentLang === 'ru' ? 'ru-RU' : 'en-GB')
+                        : '—',
+                    )}
+                  </div>
+                  ${this.updateState === 'new'
+                    ? html`<div class="updates-new">${t.library.updatesNew.replace('{v}', this.latestVersion)}</div>`
+                    : ''}
+                  ${this.updateState === 'latest'
+                    ? html`<div class="updates-latest">${t.library.updatesLatest}</div>`
+                    : ''}
+                  ${this.updateState === 'fail'
+                    ? html`<div class="updates-fail">${t.library.updateCheckFail}</div>`
+                    : ''}
+                </div>
+                <app-button
+                  size="sm"
+                  variant="secondary"
+                  @click="${() => void this.checkForUpdate()}"
+                >
+                  ${t.library.updatesCheck}
+                </app-button>
+              </div>
+            `}
         <!-- modal footer lives in app-modal's footer slot: the app-button is a
              self-styled component, it keeps its look after the modal is moved
              into the document portal -->
@@ -4531,20 +4636,35 @@ export class AppViewer extends LitElement {
       </app-modal>
 
       <app-modal
+        .open="${this.storybookOpen}"
+        .caption="${t.storybook.title}"
+        size="xl"
+        @close="${() => (this.storybookOpen = false)}"
+      >
+        <viewer-storybook></viewer-storybook>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="primary"
+          @click="${() => (this.storybookOpen = false)}"
+        >
+          ${t.common.close}
+        </app-button>
+      </app-modal>
+
+      <app-modal
         .open="${this.bookOpen}"
         .caption="${t.library.openTitle}"
         size="md"
         @close="${() => (this.bookOpen = false)}"
       >
-        <!-- one dialog for both sources of a book: a GitHub repository (the dialog
-             reads the repository and writes the files through the app file API) and
-             a book folder on the computer (the host reads the folder and remembers
-             it). The host owns the library state, the book switch and closing; the
-             books folder is the settings panel's control, the dialog writes into it -->
+        <!-- one dialog for both sources of a book: in desktop mode a GitHub URL
+             or local folder/zip; in Web Library mode the server library catalog -->
         <viewer-open-book-dialog
           ${ref(this.openDialogRef)}
           .booksDir="${this.booksDir}"
           .books="${this.books}"
+          .webLibrary="${this.webLibrary}"
           @book-imported="${(e: CustomEvent<BookImportDetail>) => this.openFromDialog(e.detail.root)}"
           @book-opened="${(e: CustomEvent<BookOpenDetail>) => this.openFromDialog(e.detail.root)}"
         ></viewer-open-book-dialog>
@@ -4829,7 +4949,7 @@ export class AppViewer extends LitElement {
                         ? html`<dt>${t.library.metaCover}</dt><dd>${this.metaTile.meta.cover}</dd>`
                         : ''}
                       <dt>${t.library.metaFolder}</dt>
-                      <dd>${this.metaTile.root}</dd>
+                      <dd>${this.webLibrary ? t.webLibrary.metaSourceServer : this.metaTile.root}</dd>
                     </dl>
                   </div>
                 </div>
@@ -4850,7 +4970,7 @@ export class AppViewer extends LitElement {
               </app-button>
             `
           : ''}
-        ${this.metaEditMode
+        ${this.metaEditMode && !this.webLibrary
           ? html`
               <app-button
                 slot="footer"
@@ -4872,7 +4992,7 @@ export class AppViewer extends LitElement {
               </app-button>
             `
           : html`
-              ${this.metaTile && (this.metaTile.current || this.metaTile.root === this.rootPath)
+              ${!this.webLibrary && this.metaTile && (this.metaTile.current || this.metaTile.root === this.rootPath)
                 ? html`
                     <app-button
                       slot="footer"
@@ -4888,17 +5008,21 @@ export class AppViewer extends LitElement {
                     </app-button>
                   `
                 : ''}
-              <app-button
-                slot="footer"
-                size="sm"
-                variant="secondary"
-                @click="${() => {
-                  if (this.metaTile) this.openMeta(this.metaTile, true);
-                }}"
-              >
-                <span slot="start">${iconEdit(14)}</span>
-                <span>${t.library.metaEdit}</span>
-              </app-button>
+              ${this.webLibrary
+                ? ''
+                : html`
+                    <app-button
+                      slot="footer"
+                      size="sm"
+                      variant="secondary"
+                      @click="${() => {
+                        if (this.metaTile) this.openMeta(this.metaTile, true);
+                      }}"
+                    >
+                      <span slot="start">${iconEdit(14)}</span>
+                      <span>${t.library.metaEdit}</span>
+                    </app-button>
+                  `}
               <app-button
                 slot="footer"
                 size="sm"
@@ -5298,7 +5422,7 @@ export class AppViewer extends LitElement {
           <app-markdown
             .content="${this.previewContent}"
             .scale="${this.readerScale / 100}"
-            .editable="${Boolean(this.doc && !this.missing)}"
+            .editable="${Boolean(this.doc && !this.missing && !this.webLibrary)}"
             .annotatable="${Boolean(this.doc && !this.missing)}"
             .annotations="${this.docAnnotations}"
             .studyMode="${this.studyMode}"
@@ -6306,47 +6430,49 @@ export class AppViewer extends LitElement {
     const { prev, next } = this.adjacentChapters();
 
     if (onBook) {
-      items.push(
-        {
-          id: 'mode-view',
-          category: v.cmdCatMode,
-          label: v.cmdModeView,
-          keywords: 'view read mode просмотр чтение режим',
-          icon: iconEye(15),
-          active: this.mode === 'view',
-          action: () => this.setMode('view'),
-        },
-        {
-          id: 'mode-split',
-          category: v.cmdCatMode,
-          label: v.cmdModeSplit,
-          keywords: 'split editor preview разделение сплит',
-          icon: iconColumns(15),
-          active: this.mode === 'split',
-          action: () => this.setMode('split'),
-        },
-        {
-          id: 'mode-edit',
-          category: v.cmdCatMode,
-          label: v.cmdModeEdit,
-          keywords: 'edit markdown editor редактор правка',
-          icon: iconEdit(15),
-          active: this.mode === 'edit',
-          action: () => this.setMode('edit'),
-        }
-      );
+      if (!this.webLibrary) {
+        items.push(
+          {
+            id: 'mode-view',
+            category: v.cmdCatMode,
+            label: v.cmdModeView,
+            keywords: 'view read mode просмотр чтение режим',
+            icon: iconEye(15),
+            active: this.mode === 'view',
+            action: () => this.setMode('view'),
+          },
+          {
+            id: 'mode-split',
+            category: v.cmdCatMode,
+            label: v.cmdModeSplit,
+            keywords: 'split editor preview разделение сплит',
+            icon: iconColumns(15),
+            active: this.mode === 'split',
+            action: () => this.setMode('split'),
+          },
+          {
+            id: 'mode-edit',
+            category: v.cmdCatMode,
+            label: v.cmdModeEdit,
+            keywords: 'edit markdown editor редактор правка',
+            icon: iconEdit(15),
+            active: this.mode === 'edit',
+            action: () => this.setMode('edit'),
+          },
+          {
+            id: 'save',
+            category: v.cmdCatFile,
+            label: v.save,
+            shortcut: 'Ctrl+S',
+            keywords: 'save write сохранить запись',
+            icon: iconSave(15),
+            disabled: !this.doc || !this.dirty,
+            action: () => void this.save(),
+          }
+        );
+      }
 
       items.push(
-        {
-          id: 'save',
-          category: v.cmdCatFile,
-          label: v.save,
-          shortcut: 'Ctrl+S',
-          keywords: 'save write сохранить запись',
-          icon: iconSave(15),
-          disabled: !this.doc || !this.dirty,
-          action: () => void this.save(),
-        },
         {
           id: 'history-back',
           category: v.cmdCatNavigation,
@@ -6501,7 +6627,7 @@ export class AppViewer extends LitElement {
           icon: iconDownload(15),
           action: () => void this.exportStudyNotes(),
         },
-        ...(this.rootPath
+        ...(!this.webLibrary && this.rootPath
           ? [
               {
                 id: 'book-builder',
@@ -6588,7 +6714,7 @@ export class AppViewer extends LitElement {
         }
       );
 
-      if (this.mode !== 'view') {
+      if (!this.webLibrary && this.mode !== 'view') {
         items.push(
           {
             id: 'editor-undo',
@@ -6639,42 +6765,48 @@ export class AppViewer extends LitElement {
       }
     }
 
-    items.push(
-      {
+    if (!this.webLibrary) {
+      items.push({
         id: 'create-book',
         category: v.cmdCatFile,
         label: t.authoring.cmdCreateBook,
         keywords: 'create new book wizard author создать книгу',
         icon: iconPlus(15),
         action: () => void this.openCreateBook(),
-      },
-      {
-        id: 'open-book',
-        category: v.cmdCatFile,
-        label: t.library.open,
-        shortcut: 'Ctrl+Shift+G',
-        keywords: 'open book library открыть книгу',
-        icon: iconFolder(15),
-        action: () => (this.bookOpen = true),
-      },
-      {
-        id: 'open-file',
-        category: v.cmdCatFile,
-        label: v.openFile,
-        shortcut: 'Ctrl+Shift+O',
-        keywords: 'open markdown file открыть файл',
-        icon: iconFileText(15),
-        action: () => void this.pickMdFile(),
-      },
-      {
-        id: 'choose-books-dir',
-        category: v.cmdCatFile,
-        label: t.library.chooseFolder,
-        keywords: 'books folder папка книг',
-        icon: iconFolderOpen(15),
-        action: () => void this.pickBooksDir(),
-      }
-    );
+      });
+    }
+
+    items.push({
+      id: 'open-book',
+      category: v.cmdCatFile,
+      label: t.library.open,
+      shortcut: 'Ctrl+Shift+G',
+      keywords: 'open book library открыть книгу',
+      icon: iconFolder(15),
+      action: () => void this.openBookDialog(),
+    });
+
+    if (!this.webLibrary) {
+      items.push(
+        {
+          id: 'open-file',
+          category: v.cmdCatFile,
+          label: v.openFile,
+          shortcut: 'Ctrl+Shift+O',
+          keywords: 'open markdown file открыть файл',
+          icon: iconFileText(15),
+          action: () => void this.pickMdFile(),
+        },
+        {
+          id: 'choose-books-dir',
+          category: v.cmdCatFile,
+          label: t.library.chooseFolder,
+          keywords: 'books folder папка книг',
+          icon: iconFolderOpen(15),
+          action: () => void this.pickBooksDir(),
+        }
+      );
+    }
 
     if (isTauri() && this.rootPath) {
       items.push({
@@ -6731,6 +6863,14 @@ export class AppViewer extends LitElement {
     ];
 
     items.push(
+      {
+        id: 'open-storybook',
+        category: v.cmdCatView,
+        label: t.storybook.cmdOpen,
+        keywords: 'storybook components ui веб-компоненты каталог компонентов',
+        icon: iconStorybook(15),
+        action: () => (this.storybookOpen = true),
+      },
       {
         id: 'settings',
         category: v.cmdCatAppearance,
@@ -6810,6 +6950,7 @@ export class AppViewer extends LitElement {
   }
 
   private handleHostDragOver = (e: DragEvent) => {
+    if (this.webLibrary) return;
     if (!e.dataTransfer?.types?.includes('Files')) return;
     e.preventDefault();
     if (!this.dragOver) this.dragOver = true;
@@ -6823,6 +6964,7 @@ export class AppViewer extends LitElement {
 
   private handleHostDrop = (e: DragEvent) => {
     this.dragOver = false;
+    if (this.webLibrary) return;
     const files = e.dataTransfer?.files;
     if (!files || files.length === 0) return;
     e.preventDefault();

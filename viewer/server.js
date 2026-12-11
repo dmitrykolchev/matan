@@ -2,10 +2,14 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { unzipSync } from 'fflate';
 
 // Local server for the viewer: serves the built renderer (dist) and a small file
 // API restricted to the book root. Electron starts it in the main process; in
 // dev mode `node server.js` runs it standalone for the vite dev-server proxy.
+// In Web Library mode (`--web-library` or `<repo>/library` in web server mode),
+// it serves a read-only curated library of `<id>.zip` + `<id>.yaml` books and
+// keeps every user's reading state strictly client-local.
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -18,16 +22,30 @@ const MIME = {
   '.woff': 'font/woff',
   '.ttf': 'font/ttf',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
   '.json': 'application/json',
   '.txt': 'text/plain; charset=utf-8',
 };
+
+const VALID_LIBRARY_ID = /^[A-Za-z0-9._-]+$/;
+const COVER_EXTENSIONS = new Map([
+  ['.jpg', 'image/jpeg'],
+  ['.jpeg', 'image/jpeg'],
+  ['.png', 'image/png'],
+  ['.webp', 'image/webp'],
+  ['.gif', 'image/gif'],
+  ['.svg', 'image/svg+xml'],
+]);
 
 function json(res, status, obj) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(obj));
 }
 
-// the version of the app in dev mode: the version field of the package.json next to
+// the version of the app in dev mode: the version field of package.json next to
 // this file, the same source the Tauri package info reads in the app
 function appVersion() {
   try {
@@ -44,6 +62,169 @@ function safeJoin(root, rel) {
   const p = path.normalize(path.join(root, rel));
   if (p !== root && !p.startsWith(root + path.sep)) return null;
   return p;
+}
+
+export function isValidLibraryId(id) {
+  if (typeof id !== 'string') return false;
+  if (!id || id === '.' || id === '..' || id.includes('..')) return false;
+  return VALID_LIBRARY_ID.test(id);
+}
+
+export function resolveLibraryZipPath(libraryDir, id) {
+  if (!libraryDir || !isValidLibraryId(id)) return null;
+  const base = path.resolve(libraryDir);
+  if (!fs.existsSync(base)) return null;
+  let realBase;
+  try {
+    realBase = fs.realpathSync(base);
+  } catch {
+    return null;
+  }
+  const candidate = safeJoin(base, `${id}.zip`);
+  if (!candidate || !fs.existsSync(candidate)) return null;
+  try {
+    const realTarget = fs.realpathSync(candidate);
+    if (!realTarget.startsWith(realBase + path.sep)) return null;
+    if (!fs.statSync(realTarget).isFile()) return null;
+    return realTarget;
+  } catch {
+    return null;
+  }
+}
+
+function parseCoverField(metaYaml) {
+  const m = String(metaYaml || '').match(/^cover\s*:\s*["']?([^"'\r\n#]+)["']?/m);
+  if (!m) return '';
+  const rel = m[1].trim().replace(/\\/g, '/').replace(/^\.\//, '');
+  if (!rel || rel.includes('..') || rel.startsWith('/')) return '';
+  return rel;
+}
+
+function extractLibraryCover(zipPath, metaYaml, coverCache) {
+  let st;
+  try {
+    st = fs.statSync(zipPath);
+  } catch {
+    return null;
+  }
+  const preferredCover = parseCoverField(metaYaml).toLowerCase();
+  const cacheKey = `${zipPath}:${st.mtimeMs}:${st.size}:${preferredCover}`;
+  if (coverCache.has(cacheKey)) {
+    return coverCache.get(cacheKey);
+  }
+
+  let extracted = null;
+  try {
+    const zipBytes = new Uint8Array(fs.readFileSync(zipPath));
+    const defaultCandidates = new Set(COVER_NAMES);
+    let picked = null;
+    let pickedPriority = 99;
+
+    const entries = unzipSync(zipBytes, {
+      filter: (file) => {
+        const norm = file.name.replace(/\\/g, '/');
+        if (!norm || norm.endsWith('/') || norm.includes('__MACOSX')) return false;
+        const segments = norm.split('/').filter(Boolean);
+        // accept either top-level `<file>` or `<rootFolder>/<file>`
+        if (segments.length > 3) return false;
+        const rel = segments.length > 1 ? segments.slice(1).join('/') : segments[0];
+        const lowerRel = rel.toLowerCase();
+        const lowerBase = segments[segments.length - 1].toLowerCase();
+        const lowerFull = norm.toLowerCase();
+        if (preferredCover) {
+          if (lowerRel === preferredCover || lowerFull === preferredCover || lowerBase === preferredCover) {
+            return true;
+          }
+        }
+        return defaultCandidates.has(lowerBase) || defaultCandidates.has(lowerRel);
+      },
+    });
+
+    for (const [entryName, data] of Object.entries(entries)) {
+      if (!data || !data.length) continue;
+      const norm = entryName.replace(/\\/g, '/');
+      const segments = norm.split('/').filter(Boolean);
+      const rel = segments.length > 1 ? segments.slice(1).join('/').toLowerCase() : segments[0].toLowerCase();
+      const base = segments[segments.length - 1].toLowerCase();
+      const ext = path.extname(base);
+      const mime = COVER_EXTENSIONS.get(ext);
+      if (!mime) continue;
+      let priority = 50;
+      if (preferredCover && (rel === preferredCover || base === preferredCover || norm.toLowerCase() === preferredCover)) {
+        priority = 0;
+      } else {
+        const idx = COVER_NAMES.indexOf(base);
+        if (idx >= 0) priority = 10 + idx;
+      }
+      if (priority < pickedPriority) {
+        pickedPriority = priority;
+        picked = { mime, bytes: Buffer.from(data) };
+      }
+    }
+    extracted = picked;
+  } catch {
+    extracted = null;
+  }
+
+  coverCache.set(cacheKey, extracted);
+  return extracted;
+}
+
+export function listLibraryBooks(libraryDir, coverCache = new Map()) {
+  if (!libraryDir) return [];
+  const base = path.resolve(libraryDir);
+  if (!fs.existsSync(base)) return [];
+  let realBase;
+  try {
+    realBase = fs.realpathSync(base);
+  } catch {
+    return [];
+  }
+  let dirEntries = [];
+  try {
+    dirEntries = fs.readdirSync(realBase, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const books = [];
+  for (const entry of dirEntries) {
+    if (!entry.isFile() && !entry.isSymbolicLink()) continue;
+    if (!/\.zip$/i.test(entry.name)) continue;
+    const id = entry.name.slice(0, -4);
+    const zipPath = resolveLibraryZipPath(realBase, id);
+    if (!zipPath) continue;
+    let zipSize = 0;
+    try {
+      zipSize = fs.statSync(zipPath).size;
+    } catch {
+      continue;
+    }
+    let metaYaml = '';
+    for (const ext of ['.yaml', '.yml']) {
+      const yamlCandidate = safeJoin(realBase, `${id}${ext}`);
+      if (yamlCandidate && fs.existsSync(yamlCandidate)) {
+        try {
+          const realYaml = fs.realpathSync(yamlCandidate);
+          if (realYaml.startsWith(realBase + path.sep) && fs.statSync(realYaml).isFile()) {
+            metaYaml = fs.readFileSync(realYaml, 'utf8');
+            break;
+          }
+        } catch {
+          // ignore unreadable yaml
+        }
+      }
+    }
+    const cover = extractLibraryCover(zipPath, metaYaml, coverCache);
+    books.push({
+      id,
+      zipFile: `${id}.zip`,
+      zipSize,
+      metaYaml,
+      hasCover: Boolean(cover),
+    });
+  }
+  books.sort((a, b) => a.id.toLowerCase().localeCompare(b.id.toLowerCase()));
+  return books;
 }
 
 // a book folder carries the book marker (toc.yaml or contents.md) and the chapters,
@@ -149,8 +330,19 @@ function collectMarkdownFiles(base, dir, out) {
   }
 }
 
-export function startServer({ distDir, root, booksDir = '', port = 0, host = '127.0.0.1', viteMiddleware = null }) {
+export function startServer({
+  distDir,
+  root = '',
+  booksDir = '',
+  libraryDir = '',
+  webLibrary = false,
+  port = 0,
+  host = '127.0.0.1',
+  viteMiddleware = null,
+}) {
   return new Promise((resolve) => {
+    const coverCache = new Map();
+    const isWebLibrary = Boolean(webLibrary);
     // the file the "started" app was handed by the OS (the .md association); the
     // browser has no file association, so the dev-mode harness posts a path here
     let startup = '';
@@ -158,6 +350,7 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
     // itself writes into its own config dir); the saved choices win over the defaults
     const settingsPath = path.join(path.dirname(distDir), 'dev-settings.json');
     const readSettings = () => {
+      if (isWebLibrary) return {};
       try {
         return JSON.parse(fs.readFileSync(settingsPath, 'utf-8'));
       } catch {
@@ -165,6 +358,7 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
       }
     };
     const writeSettings = (value) => {
+      if (isWebLibrary) return;
       try {
         // atomic write: a concurrent request never sees a truncated settings file
         const tmp = settingsPath + '.tmp';
@@ -175,22 +369,28 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
       }
     };
     const saved = readSettings();
-    if (saved.booksDir) booksDir = saved.booksDir;
-    if (saved.bookRoot) root = saved.bookRoot;
-    // the default root is the repo folder around the project: the book is the
-    // folder the marker lives in, normalized the same way as in the app
-    root = bookBase(root) || root;
+    if (!isWebLibrary) {
+      if (saved.booksDir) booksDir = saved.booksDir;
+      if (saved.bookRoot) root = saved.bookRoot;
+      // the default root is the repo folder around the project: the book is the
+      // folder the marker lives in, normalized the same way as in the app
+      root = bookBase(root) || root;
+    } else {
+      root = '';
+      booksDir = '';
+    }
 
     // the book the app starts on belongs to the library list, so the switcher can
     // return to it after a downloaded book becomes current (the Rust side does the same)
     const remember = (dir) => {
+      if (isWebLibrary) return;
       const settings = readSettings();
       const list = settings.knownBooks || [];
       if (!list.includes(dir)) list.push(dir);
       settings.knownBooks = list;
       writeSettings(settings);
     };
-    if (isBook(root)) remember(root);
+    if (!isWebLibrary && isBook(root)) remember(root);
 
     // books the app has opened (a book folder picked outside the library is
     // remembered so the switcher can come back to it), same merge as the Rust side
@@ -225,8 +425,130 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
       return entries;
     };
 
+    const WEB_LIBRARY_DISABLED_PATHS = new Set([
+      '/api/zip',
+      '/api/books',
+      '/api/booksdir',
+      '/api/bookroot',
+      '/api/bookremove',
+      '/api/book',
+      '/api/bookfile',
+      '/api/bookbinary',
+      '/api/bookimage',
+      '/api/bookmd',
+      '/api/anyfile',
+      '/api/anybinary',
+      '/api/file',
+      '/api/openfiles',
+      '/api/startupfile',
+      '/api/demoasked',
+      '/api/updatecheck',
+    ]);
+
     const server = http.createServer((req, res) => {
       const url = new URL(req.url, 'http://127.0.0.1');
+
+      if (url.pathname === '/api/version') {
+        json(res, 200, { version: appVersion() });
+        return;
+      }
+
+      if (url.pathname === '/api/config') {
+        json(res, 200, {
+          root,
+          contents: 'contents.md',
+          toc: 'toc.yaml',
+          booksDir,
+          webLibrary: isWebLibrary,
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/library' && req.method === 'GET') {
+        if (!isWebLibrary) {
+          json(res, 404, { ok: false, message: 'web library mode is not active' });
+          return;
+        }
+        json(res, 200, listLibraryBooks(libraryDir, coverCache));
+        return;
+      }
+
+      if (url.pathname === '/api/library/book' && req.method === 'GET') {
+        if (!isWebLibrary) {
+          json(res, 404, { ok: false, message: 'web library mode is not active' });
+          return;
+        }
+        const id = url.searchParams.get('id') || '';
+        if (!isValidLibraryId(id)) {
+          json(res, 400, { ok: false, message: 'invalid book id' });
+          return;
+        }
+        const zipPath = resolveLibraryZipPath(libraryDir, id);
+        if (!zipPath) {
+          json(res, 404, { ok: false, message: 'book not found' });
+          return;
+        }
+        try {
+          const st = fs.statSync(zipPath);
+          res.writeHead(200, {
+            'Content-Type': 'application/zip',
+            'Content-Length': String(st.size),
+            'Cache-Control': 'public, max-age=60',
+          });
+          fs.createReadStream(zipPath).pipe(res);
+        } catch {
+          json(res, 404, { ok: false, message: 'book not readable' });
+        }
+        return;
+      }
+
+      if (url.pathname === '/api/library/cover' && req.method === 'GET') {
+        if (!isWebLibrary) {
+          json(res, 404, { ok: false, message: 'web library mode is not active' });
+          return;
+        }
+        const id = url.searchParams.get('id') || '';
+        if (!isValidLibraryId(id)) {
+          json(res, 400, { ok: false, message: 'invalid book id' });
+          return;
+        }
+        const zipPath = resolveLibraryZipPath(libraryDir, id);
+        if (!zipPath) {
+          json(res, 404, { ok: false, message: 'book not found' });
+          return;
+        }
+        const base = path.resolve(libraryDir);
+        let metaYaml = '';
+        for (const ext of ['.yaml', '.yml']) {
+          const yc = safeJoin(base, `${id}${ext}`);
+          if (yc && fs.existsSync(yc)) {
+            try {
+              metaYaml = fs.readFileSync(yc, 'utf8');
+              break;
+            } catch {
+              // ignore
+            }
+          }
+        }
+        const cover = extractLibraryCover(zipPath, metaYaml, coverCache);
+        if (!cover) {
+          res.writeHead(404);
+          res.end();
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': cover.mime,
+          'Content-Length': String(cover.bytes.length),
+          'Cache-Control': 'public, max-age=300',
+        });
+        res.end(cover.bytes);
+        return;
+      }
+
+      if (isWebLibrary && WEB_LIBRARY_DISABLED_PATHS.has(url.pathname)) {
+        json(res, 403, { ok: false, message: 'disabled in web library mode' });
+        return;
+      }
 
       // the by-absolute-path endpoints read and write anywhere on the disk: they
       // answer loopback clients only. The server binds 127.0.0.1 by default, but
@@ -265,11 +587,6 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
             res.end(buf);
           })
           .catch((e) => json(res, 502, { ok: false, message: String(e) }));
-        return;
-      }
-
-      if (url.pathname === '/api/config') {
-        json(res, 200, { root, contents: 'contents.md', toc: 'toc.yaml', booksDir });
         return;
       }
 
@@ -700,7 +1017,7 @@ export function startServer({ distDir, root, booksDir = '', port = 0, host = '12
     });
 
     server.listen(port, host, () => {
-      if (host !== '127.0.0.1' && host !== '::1' && host !== 'localhost') {
+      if (!isWebLibrary && host !== '127.0.0.1' && host !== '::1' && host !== 'localhost') {
         console.warn(
           `matan-viewer: serving on ${host} — the /api/anyfile and /api/anybinary endpoints stay loopback-only, but the book file API is exposed to the network`
         );
@@ -729,6 +1046,18 @@ if (isDirect) {
   const isWeb = useVite || isProd;
   const portFlagIdx = process.argv.indexOf('--port');
   const cliPort = portFlagIdx >= 0 ? Number(process.argv[portFlagIdx + 1]) : 0;
+  const libFlagIdx = process.argv.indexOf('--library');
+  const cliLibrary = libFlagIdx >= 0 ? String(process.argv[libFlagIdx + 1] || '') : '';
+  const libraryDir = cliLibrary
+    ? path.resolve(cliLibrary)
+    : process.env.MATAN_LIBRARY_DIR
+      ? path.resolve(process.env.MATAN_LIBRARY_DIR)
+      : path.resolve(projectDir, '..', 'library');
+  const webLibrary =
+    process.argv.includes('--web-library') ||
+    process.env.MATAN_WEB_LIBRARY === '1' ||
+    (isWeb && process.env.MATAN_WEB_LIBRARY !== '0' && fs.existsSync(libraryDir));
+
   const envPort =
     useVite &&
     process.env.PORT &&
@@ -753,6 +1082,8 @@ if (isDirect) {
         distDir: path.join(projectDir, 'dist'),
         root: process.env.MATAN_ROOT || path.resolve(projectDir, '..'),
         booksDir: process.env.MATAN_BOOKS || path.resolve(projectDir, '..', 'books'),
+        libraryDir,
+        webLibrary,
         port: listenPort,
         host: process.env.HOST || (isWeb ? '0.0.0.0' : '127.0.0.1'),
         viteMiddleware,
@@ -760,6 +1091,7 @@ if (isDirect) {
     )
     .then(({ port }) => {
       const displayHost = process.env.HOST || (isWeb ? '0.0.0.0' : '127.0.0.1');
-      console.log(`Matan Viewer server on http://${displayHost}:${port}`);
+      const modeLabel = webLibrary ? ' [Web Library]' : '';
+      console.log(`Matan Viewer server${modeLabel} on http://${displayHost}:${port}`);
     });
 }
