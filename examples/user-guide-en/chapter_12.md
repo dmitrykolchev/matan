@@ -121,8 +121,8 @@ book/
 
 Chapter markup is ordinary Markdown with the extensions the app understands:
 LaTeX formulas (`$...$` and `$$...$$` blocks), tables, lists, checklists
-`- [ ]`, fenced code, images `![caption](images/x.png)`. Callouts are
-recognized by their first words:
+`- [ ]`, fenced code, images `![caption](images/x.png)`, footnotes `[^1]`.
+Callouts are recognized by their first words:
 
 * `**Definition 2.1.**`, `**Theorem 2.2.**`, `**Lemma 2.3.**`,
   `**Corollary 2.4.**`, `**Claim 2.5.**`, `**Axiom 2.6.**`,
@@ -134,7 +134,11 @@ recognized by their first words:
   formatted as a quote `> **Remark 5.1.** ...`;
 * `*Proof.*` and `*Solution.*` are foldable blocks;
 * links of the form "theorem 2.2", "def. 2.1", "remark 2.8", "ex. 2.6"
-  become clickable.
+  become clickable;
+* GitHub-style footnotes: a `[^1]` reference in the text and a
+  `[^1]: …` definition (usually at the end of the chapter); a
+  continuation paragraph is indented by four spaces, and the label can
+  be any word without spaces (`[^source]`).
 
 A book can be sent as an archive (the structure is that of the folder,
 chapter 2) or placed in a GitHub repository: the app finds it both in the
