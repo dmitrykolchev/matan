@@ -1265,3 +1265,15 @@ export function iconGithub(size: number | IconSize = 15): TemplateResult {
     </svg>
   `;
 }
+
+export function iconMoreHorizontal(size: number | IconSize = 18): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="12" cy="12" r="1.75"/>
+      <circle cx="19" cy="12" r="1.75"/>
+      <circle cx="5" cy="12" r="1.75"/>
+    </svg>
+  `;
+}
+

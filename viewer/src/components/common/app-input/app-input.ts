@@ -1,5 +1,7 @@
 import { LitElement, html } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
+import { store } from '../../../state/store';
+import { getTranslation } from '../../../i18n';
 import styles from './app-input.css';
 
 export type InputSize = 'sm' | 'md' | 'lg'; // canonical control scale (docs/ComponentApiSpecs.md, Priority E)
@@ -23,9 +25,26 @@ export class AppInput extends LitElement {
   // canonical control size scale, md default = historical pixel-identical look
   @property({ type: String }) size: InputSize = 'md';
 
+  @state() private currentLang = store.customization.language;
+  private unsubscribe?: () => void;
+
   static styles = styles;
 
+  connectedCallback() {
+    super.connectedCallback();
+    this.currentLang = store.customization.language;
+    this.unsubscribe = store.subscribe(() => {
+      this.currentLang = store.customization.language;
+    });
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    if (this.unsubscribe) this.unsubscribe();
+  }
+
   render() {
+    const commonT = getTranslation(this.currentLang).common;
     return html`
       <div class="form-group">
         ${this.label
@@ -51,7 +70,7 @@ export class AppInput extends LitElement {
           />
           ${this.clearable && this.value && !this.disabled
             ? html`
-                <button type="button" class="clear-btn" @click="${this.handleClear}" aria-label="Clear">
+                <button type="button" class="clear-btn" @click="${this.handleClear}" aria-label="${commonT.clear}">
                   &times;
                 </button>
               `

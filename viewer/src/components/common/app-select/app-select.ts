@@ -1,5 +1,7 @@
 import { LitElement, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { store } from '../../../state/store';
+import { getTranslation } from '../../../i18n';
 import { PortalHandle, portalManager } from '../app-modal-portal/app-modal-portal';
 import { DeclarativeOption, OptionDataSource, optionsFromElements, resolveDataSource } from '../app-option/app-option';
 import styles from './app-select.css';
@@ -27,10 +29,11 @@ export class AppSelect extends LitElement {
   // array, promise, or a function returning an array (sync or async)
   @property({ type: Object, attribute: false }) dataSource?: OptionDataSource;
   @property({ type: Boolean }) disabled: boolean = false;
-  @property({ type: String }) placeholder: string = 'Select...';
+  @property({ type: String }) placeholder: string = '';
   // canonical control size scale, md default = historical pixel-identical look
   @property({ type: String }) size: SelectSize = 'md';
 
+  @state() private currentLang = store.customization.language;
   @state() private isOpen: boolean = false;
   @state() private declarativeOptions: DeclarativeOption[] = [];
   @state() private resolvedOptions: DeclarativeOption[] = [];
@@ -43,16 +46,22 @@ export class AppSelect extends LitElement {
   @state() private panelMaxHeight: number = 220;
 
   private portalHandle: PortalHandle | null = null;
+  private unsubscribe?: () => void;
 
   static styles = styles;
 
   connectedCallback() {
     super.connectedCallback();
+    this.currentLang = store.customization.language;
+    this.unsubscribe = store.subscribe(() => {
+      this.currentLang = store.customization.language;
+    });
     window.addEventListener('resize', this.handleReposition);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    if (this.unsubscribe) this.unsubscribe();
     window.removeEventListener('resize', this.handleReposition);
     this.closePortal();
   }
@@ -173,6 +182,8 @@ export class AppSelect extends LitElement {
 
   render() {
     const selectedOpt = this.allOptions().find((o) => o.value === this.value);
+    const placeholderText =
+      this.placeholder || getTranslation(this.currentLang).common.selectPlaceholder;
 
     return html`
       <div class="form-group">
@@ -187,7 +198,7 @@ export class AppSelect extends LitElement {
             ${selectedOpt?.color
               ? html`<span class="dot-indicator" style="background-color: ${selectedOpt.color}"></span>`
               : ''}
-            <span>${selectedOpt ? selectedOpt.label : this.placeholder}</span>
+            <span>${selectedOpt ? selectedOpt.label : placeholderText}</span>
           </div>
           <span class="chevron">▼</span>
         </div>

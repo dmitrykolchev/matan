@@ -48,10 +48,10 @@ export interface BookImportDetail {
   root: string;
 }
 
-function formatByteSize(bytes: number): string {
+function formatByteSize(bytes: number, units: { sizeKB: string; sizeMB: string }): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '';
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} ${units.sizeKB}`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} ${units.sizeMB}`;
 }
 
 /**
@@ -228,7 +228,7 @@ export class ViewerOpenBookDialog extends LitElement {
       });
       const res = await saveBook(this.name, content);
       if (!res.ok) {
-        this.fail(res.message ?? 'save failed');
+        this.fail(res.message ?? this.t.errSaveFailed);
       } else {
         const name = res.name ?? this.name;
         this.kind = 'ok';
@@ -320,7 +320,7 @@ export class ViewerOpenBookDialog extends LitElement {
         this.files = [];
         this.zipFiles = [];
         this.zipMarker = false;
-        this.status = this.t.failed.replace('{error}', path + ': ' + 'not readable');
+        this.status = this.t.failed.replace('{error}', `${path}: ${this.t.errNotReadable}`);
         this.kind = 'error';
         return;
       }
@@ -350,7 +350,7 @@ export class ViewerOpenBookDialog extends LitElement {
     try {
       const res = await saveBook(this.name, this.zipFiles);
       if (!res.ok) {
-        this.fail(res.message ?? 'save failed');
+        this.fail(res.message ?? this.t.errSaveFailed);
       } else {
         const name = res.name ?? this.name;
         this.kind = 'ok';
@@ -394,7 +394,7 @@ export class ViewerOpenBookDialog extends LitElement {
         metaYaml: book.metaYaml,
       });
       if (!res.ok || !res.root) {
-        this.fail(res.message ?? 'open failed');
+        this.fail(res.message ?? this.t.errOpenFailed);
         return;
       }
       this.dispatchEvent(
@@ -471,7 +471,7 @@ export class ViewerOpenBookDialog extends LitElement {
                         if (meta.authors?.length) metaParts.push(meta.authors.join(', '));
                         if (meta.categories?.length) metaParts.push(meta.categories.join(', '));
                         if (meta.language) metaParts.push(meta.language.toUpperCase());
-                        const sizeLabel = formatByteSize(book.zipSize);
+                        const sizeLabel = formatByteSize(book.zipSize, this.t);
                         if (sizeLabel) metaParts.push(sizeLabel);
                         if (isCached) metaParts.push(wl.dialogAlreadyCached);
 

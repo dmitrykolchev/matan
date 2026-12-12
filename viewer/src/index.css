@@ -1100,8 +1100,18 @@ html, body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+html.is-doc-scroll,
+html.is-doc-scroll body {
+  height: auto;
+  min-height: 100%;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
 html.has-open-portal,
-html.has-open-portal body {
+html.has-open-portal body,
+html.has-mobile-drawer,
+html.has-mobile-drawer body {
   overflow: hidden !important;
   overscroll-behavior: none;
 }

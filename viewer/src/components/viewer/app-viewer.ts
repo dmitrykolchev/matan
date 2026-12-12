@@ -154,6 +154,7 @@ import {
   iconMaximize,
   iconMessageSquare,
   iconMinimize,
+  iconMoreHorizontal,
   iconPanelLeft,
   iconPanelRight,
   iconPlus,
@@ -308,6 +309,8 @@ export class AppViewer extends LitElement {
   @state() private sidebarOpen = true;
   @state() private outlineOpen = true;
   @state() private zenMode = false;
+  @state() private mobileViewport = false;
+  @state() private mobileMenuOpen = false;
   @state() private sidebarWidth = 300;
   @state() private outlineWidth = 250;
   @state() private splitRatio = 0.5;
@@ -493,6 +496,7 @@ export class AppViewer extends LitElement {
   private syncLock: 'editor' | 'preview' | null = null;
   private syncUnlockFrame: number | null = null;
   private resizeCleanup: (() => void) | null = null;
+  private mobileMediaQuery: MediaQueryList | null = null;
   private unsubscribe?: () => void;
   // the preview pane is the outline scroll-spy scroller
   private previewPane: HTMLElement | null = null;
@@ -502,6 +506,130 @@ export class AppViewer extends LitElement {
   private cachedStats: DocumentStats | null = null;
 
   static styles = [baseStyles, styles];
+
+  private isDocScrolling(): boolean {
+    return this.screen === 'book' && this.mode === 'view' && (this.mobileViewport || this.zenMode);
+  }
+
+  private useDocScrollRoot(): boolean {
+    return this.isDocScrolling() || (this.screen === 'start' && this.mobileViewport);
+  }
+
+  private getStickyTopOffset(): number {
+    if (!this.isDocScrolling() || this.zenMode) return 0;
+    const topbar = this.shadowRoot?.querySelector('.topbar') as HTMLElement | null;
+    const h = topbar ? Math.round(topbar.getBoundingClientRect().height) : 52;
+    return h > 0 ? h : 52;
+  }
+
+  private syncDocScrollClasses() {
+    const useDoc = this.useDocScrollRoot();
+    document.documentElement.classList.toggle('is-doc-scroll', useDoc);
+    this.classList.toggle('is-doc-scroll', useDoc);
+    this.classList.toggle('is-zen', this.zenMode && this.screen === 'book');
+    this.classList.toggle('is-mobile-zen', this.mobileViewport && this.zenMode && this.screen === 'book');
+    const hasMobileDrawer =
+      this.mobileViewport &&
+      (this.mobileMenuOpen ||
+        (this.screen === 'book' && !this.zenMode && (this.sidebarOpen || this.outlineOpen || this.catalogOpen)));
+    document.documentElement.classList.toggle('has-mobile-drawer', hasMobileDrawer);
+
+    const stickyTop = this.isDocScrolling() && !this.zenMode ? `${this.getStickyTopOffset()}px` : '0px';
+    this.style.setProperty('--reader-sticky-top', stickyTop);
+    document.documentElement.style.setProperty('--reader-sticky-top', stickyTop);
+  }
+
+  private getScrollTop(): number {
+    if (this.isDocScrolling()) {
+      return Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+    }
+    return this.previewPane?.scrollTop ?? 0;
+  }
+
+  private getScrollMax(): number {
+    if (this.isDocScrolling()) {
+      const se = document.scrollingElement || document.documentElement;
+      return Math.max(0, se.scrollHeight - window.innerHeight);
+    }
+    const pane = this.previewPane;
+    return pane ? Math.max(0, pane.scrollHeight - pane.clientHeight) : 0;
+  }
+
+  private setScrollTop(top: number, smooth = false) {
+    if (this.mode === 'edit') return;
+    if (this.isDocScrolling()) {
+      window.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
+      return;
+    }
+    this.previewPane?.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
+  }
+
+  private handleWindowScroll = () => {
+    if (this.isDocScrolling()) {
+      this.handlePreviewScroll();
+    }
+  };
+
+  private handleWindowResize = () => {
+    this.syncDocScrollClasses();
+    if (this.screen === 'book' && this.mode !== 'edit' && this.previewPane) {
+      this.updateReadingProgress();
+      this.observeHeadings();
+    }
+  };
+
+  private handleMobileMediaChange = (e: MediaQueryListEvent) => {
+    const nextMobile = e.matches;
+    if (nextMobile === this.mobileViewport) return;
+    const prevTop = this.screen === 'book' && this.mode === 'view' ? this.getScrollTop() : 0;
+    this.mobileViewport = nextMobile;
+    if (nextMobile) {
+      this.sidebarOpen = false;
+      this.outlineOpen = false;
+      this.catalogOpen = false;
+      this.mobileMenuOpen = false;
+    } else {
+      this.mobileMenuOpen = false;
+      try {
+        const layout = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}') as {
+          sidebarOpen?: boolean;
+          outlineOpen?: boolean;
+        };
+        this.sidebarOpen = typeof layout.sidebarOpen === 'boolean' ? layout.sidebarOpen : true;
+        this.outlineOpen = typeof layout.outlineOpen === 'boolean' ? layout.outlineOpen : true;
+      } catch {
+        this.sidebarOpen = true;
+        this.outlineOpen = true;
+      }
+    }
+    this.syncDocScrollClasses();
+    if (this.screen === 'book' && this.mode === 'view' && prevTop > 0) {
+      void this.updateComplete.then(() => {
+        requestAnimationFrame(() => this.setScrollTop(prevTop));
+      });
+    }
+  };
+
+  private closeMobileOverlays() {
+    if (!this.mobileViewport) {
+      this.mobileMenuOpen = false;
+      return;
+    }
+    this.sidebarOpen = false;
+    this.outlineOpen = false;
+    this.catalogOpen = false;
+    this.mobileMenuOpen = false;
+  }
+
+  private toggleMobileMenu() {
+    const next = !this.mobileMenuOpen;
+    if (next && this.mobileViewport) {
+      this.sidebarOpen = false;
+      this.outlineOpen = false;
+      this.catalogOpen = false;
+    }
+    this.mobileMenuOpen = next;
+  }
 
   private setDirty(dirty: boolean) {
     if (dirty && this.justSaved) {
@@ -529,6 +657,11 @@ export class AppViewer extends LitElement {
     this.style.setProperty('--sidebar-width', `${this.sidebarWidth}px`);
     this.style.setProperty('--outline-width', `${this.outlineWidth}px`);
     this.style.setProperty('--split-ratio', `${this.splitRatio}`);
+    this.syncDocScrollClasses();
+
+    if (changed.has('screen') && this.screen === 'start' && window.scrollY > 0) {
+      window.scrollTo(0, 0);
+    }
 
     // the pane is re-created when the display mode changes (view ⇄ split ⇄ edit), and
     // app-markdown replaces its heading elements when the content changes; the
@@ -546,7 +679,7 @@ export class AppViewer extends LitElement {
     if (paneChanged && pane) {
       pane.addEventListener('scroll', this.handlePreviewScroll, { passive: true });
     }
-    if (paneChanged || changed.has('previewContent')) {
+    if (paneChanged || changed.has('previewContent') || changed.has('mobileViewport') || changed.has('zenMode')) {
       void this.watchHeadings();
       this.updateReadingProgress();
     }
@@ -591,6 +724,15 @@ export class AppViewer extends LitElement {
     } catch {
       // ignore corrupt layout config
     }
+    this.mobileMediaQuery = window.matchMedia('(max-width: 900px)');
+    this.mobileViewport = this.mobileMediaQuery.matches;
+    if (this.mobileViewport) {
+      this.sidebarOpen = false;
+      this.outlineOpen = false;
+      this.catalogOpen = false;
+      this.mobileMenuOpen = false;
+    }
+    this.mobileMediaQuery.addEventListener('change', this.handleMobileMediaChange);
     // the persisted editor options win over the defaults, same as the zoom
     try {
       const stored = JSON.parse(localStorage.getItem(MDOPTS_KEY) ?? '{}') as {
@@ -613,6 +755,8 @@ export class AppViewer extends LitElement {
     window.addEventListener('keydown', this.handleKey, true);
     window.addEventListener('mouseup', this.handleMouseNav, true);
     window.addEventListener('beforeunload', this.handleBeforeUnload);
+    window.addEventListener('scroll', this.handleWindowScroll, { passive: true });
+    window.addEventListener('resize', this.handleWindowResize, { passive: true });
     if (!isTauri()) {
       // the web build records the navigation history in the browser history:
       // back and forward move the reader, the URL keeps the current place
@@ -645,15 +789,22 @@ export class AppViewer extends LitElement {
         void confirmWindowClose();
       }
     });
+    this.syncDocScrollClasses();
     void this.init();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this.unsubscribe) this.unsubscribe();
+    this.mobileMediaQuery?.removeEventListener('change', this.handleMobileMediaChange);
+    this.mobileMediaQuery = null;
+    document.documentElement.classList.remove('is-doc-scroll', 'has-mobile-drawer');
+    document.documentElement.style.removeProperty('--reader-sticky-top');
     window.removeEventListener('keydown', this.handleKey, true);
     window.removeEventListener('mouseup', this.handleMouseNav, true);
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
+    window.removeEventListener('scroll', this.handleWindowScroll);
+    window.removeEventListener('resize', this.handleWindowResize);
     window.removeEventListener('popstate', this.handlePopState);
     this.removeEventListener('dragover', this.handleHostDragOver);
     this.removeEventListener('dragleave', this.handleHostDragLeave);
@@ -777,18 +928,42 @@ export class AppViewer extends LitElement {
 
   private toggleSidebar() {
     if (this.zenMode) this.zenMode = false;
-    this.sidebarOpen = !this.sidebarOpen;
-    this.saveLayout();
+    const next = !this.sidebarOpen;
+    if (this.mobileViewport && next) {
+      this.outlineOpen = false;
+      this.catalogOpen = false;
+      this.mobileMenuOpen = false;
+    }
+    this.sidebarOpen = next;
+    if (!this.mobileViewport) this.saveLayout();
   }
 
   private toggleOutline() {
     if (this.zenMode) this.zenMode = false;
-    this.outlineOpen = !this.outlineOpen;
-    this.saveLayout();
+    const next = !this.outlineOpen;
+    if (this.mobileViewport && next) {
+      this.sidebarOpen = false;
+      this.catalogOpen = false;
+      this.mobileMenuOpen = false;
+    }
+    this.outlineOpen = next;
+    if (!this.mobileViewport) this.saveLayout();
   }
 
   private toggleZenMode() {
+    const prevTop = this.screen === 'book' && this.mode === 'view' ? this.getScrollTop() : 0;
     this.zenMode = !this.zenMode;
+    if (this.mobileViewport) {
+      this.mobileMenuOpen = false;
+      this.sidebarOpen = false;
+      this.outlineOpen = false;
+      this.catalogOpen = false;
+    }
+    if (this.screen === 'book' && this.mode === 'view' && prevTop > 0) {
+      void this.updateComplete.then(() => {
+        requestAnimationFrame(() => this.setScrollTop(prevTop));
+      });
+    }
   }
 
   private startResize(kind: 'sidebar' | 'outline' | 'split', e: PointerEvent) {
@@ -830,20 +1005,21 @@ export class AppViewer extends LitElement {
   }
 
   private updateReadingProgress() {
-    const pane = this.previewPane;
-    if (!pane) {
+    if (this.screen !== 'book' || this.mode === 'edit' || !this.previewPane) {
       this.style.setProperty('--read-progress', '0');
       if (this.showBackToTop) this.showBackToTop = false;
       return;
     }
-    const maxScroll = Math.max(0, pane.scrollHeight - pane.clientHeight);
-    const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, pane.scrollTop / maxScroll)) : 0;
+    const curTop = this.getScrollTop();
+    const maxScroll = this.getScrollMax();
+    const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, curTop / maxScroll)) : 0;
     this.style.setProperty('--read-progress', ratio.toFixed(4));
-    const shouldShow = pane.scrollTop > 300;
+    const shouldShow = curTop > 300;
     if (shouldShow !== this.showBackToTop) this.showBackToTop = shouldShow;
   }
 
   private handlePreviewScroll = () => {
+    if (this.screen !== 'book') return;
     this.updateReadingProgress();
     if (
       !this.isRestoringHistory &&
@@ -895,8 +1071,8 @@ export class AppViewer extends LitElement {
   private saveScrollPos() {
     const key = this.scrollKey();
     const pane = this.previewPane;
-    if (!key || !pane || this.mode === 'edit') return;
-    const top = Math.round(pane.scrollTop);
+    if (!key || this.screen !== 'book' || !pane || this.mode === 'edit') return;
+    const top = Math.round(this.getScrollTop());
     try {
       if (top > 0) localStorage.setItem(key, String(top));
       else localStorage.removeItem(key);
@@ -915,7 +1091,11 @@ export class AppViewer extends LitElement {
   private applySavedScroll(top: number, frames = 4): Promise<void> {
     const pane = this.previewPane;
     if (!pane) return Promise.resolve();
-    pane.scrollTop = top;
+    if (this.isDocScrolling()) {
+      window.scrollTo({ top, behavior: 'auto' });
+    } else {
+      pane.scrollTop = top;
+    }
     if (frames <= 1) return Promise.resolve();
     return new Promise<void>((resolve) => {
       requestAnimationFrame(() => {
@@ -961,11 +1141,12 @@ export class AppViewer extends LitElement {
 
   private armSmoothScrollTail(ms = 1000) {
     this.clearSmoothScrollTail();
-    const pane = this.previewPane;
-    if (!pane) return;
+    const useWin = this.isDocScrolling();
+    const target: EventTarget | null = useWin ? window : this.previewPane;
+    if (!target) return;
     let timer: number | null = null;
     const settle = (viaScrollEnd: boolean) => {
-      pane.removeEventListener('scrollend', onScrollEnd);
+      target.removeEventListener('scrollend', onScrollEnd);
       if (timer !== null) {
         window.clearTimeout(timer);
         timer = null;
@@ -982,14 +1163,14 @@ export class AppViewer extends LitElement {
     };
     const onScrollEnd = () => settle(true);
     const cleanup = () => {
-      pane.removeEventListener('scrollend', onScrollEnd);
+      target.removeEventListener('scrollend', onScrollEnd);
       if (timer !== null) {
         window.clearTimeout(timer);
         timer = null;
       }
     };
     this.smoothScrollEndCleanup = cleanup;
-    pane.addEventListener('scrollend', onScrollEnd, { once: true });
+    target.addEventListener('scrollend', onScrollEnd, { once: true });
     timer = window.setTimeout(() => settle(false), ms);
   }
 
@@ -1187,7 +1368,7 @@ export class AppViewer extends LitElement {
       this.mode !== 'edit' &&
       this.doc
     ) {
-      this.navHistory.updateCurrent({ resumeScrollTop: Math.round(this.previewPane.scrollTop) });
+      this.navHistory.updateCurrent({ resumeScrollTop: Math.round(this.getScrollTop()) });
     }
   }
 
@@ -1243,7 +1424,7 @@ export class AppViewer extends LitElement {
     }
     try {
       if (this.mode !== 'edit') {
-        this.previewPane?.scrollTo({ top: 0, behavior: 'smooth' });
+        this.setScrollTop(0, true);
         this.activeHeadingIndex = 0;
         this.updateReadingProgress();
       }
@@ -1430,7 +1611,7 @@ export class AppViewer extends LitElement {
     }
 
     if (this.mode !== 'edit') {
-      this.previewPane?.scrollTo({ top: 0 });
+      this.setScrollTop(0, false);
       this.activeHeadingIndex = 0;
       this.updateReadingProgress();
       this.spyHeadings();
@@ -1488,7 +1669,7 @@ export class AppViewer extends LitElement {
         await this.applySavedScroll(saved, 4);
       }
     } else if (this.mode !== 'edit') {
-      this.previewPane?.scrollTo({ top: 0 });
+      this.setScrollTop(0, false);
     }
     if (this.mode !== 'edit') {
       if (this.headingEls.length === 0) this.observeHeadings();
@@ -1575,6 +1756,7 @@ export class AppViewer extends LitElement {
 
   private async jumpToAnchorInCurrentDoc(anchor: string, targetLabel?: string) {
     if (!this.doc) return;
+    if (this.mobileViewport) this.closeMobileOverlays();
     this.captureDepartureScroll(true, true);
     this.cancelPendingSpyHistory();
     this.beginProgrammaticScroll();
@@ -1705,6 +1887,27 @@ export class AppViewer extends LitElement {
       e.preventDefault();
       this.refEntry = null;
       this.refMissingKey = null;
+      return;
+    }
+    if (
+      e.key === 'Escape' &&
+      this.mobileViewport &&
+      (this.mobileMenuOpen || this.sidebarOpen || this.outlineOpen || this.catalogOpen) &&
+      !this.commandPaletteOpen &&
+      !this.settingsOpen &&
+      !this.bookOpen &&
+      !this.createBookOpen &&
+      !this.bookBuilderOpen &&
+      !this.pathOpen &&
+      !this.confirmOpen &&
+      !this.searchOpen &&
+      !this.refEntry &&
+      !this.refMissingKey &&
+      !this.lightbox &&
+      !this.annotationModal
+    ) {
+      e.preventDefault();
+      this.closeMobileOverlays();
       return;
     }
     if (
@@ -2202,6 +2405,7 @@ export class AppViewer extends LitElement {
   }
 
   private async openBookDialog() {
+    if (this.mobileViewport) this.closeMobileOverlays();
     this.bookOpen = true;
     if (this.webLibrary) {
       await this.updateComplete;
@@ -2348,6 +2552,7 @@ export class AppViewer extends LitElement {
     this.saveScrollPos();
     this.zenMode = false;
     this.catalogOpen = false;
+    this.closeMobileOverlays();
     this.screen = 'start';
     void this.refreshBooks();
   }
@@ -2645,7 +2850,9 @@ export class AppViewer extends LitElement {
   private spyHeadings(): void {
     const pane = this.previewPane;
     if (!pane || this.headingEls.length === 0) return;
-    const top = pane.getBoundingClientRect().top;
+    const top = this.isDocScrolling()
+      ? this.getStickyTopOffset()
+      : pane.getBoundingClientRect().top;
     let idx = 0;
     for (let i = 0; i < this.headingEls.length; i++) {
       if (this.headingEls[i].getBoundingClientRect().top - top <= 96) idx = i;
@@ -2682,9 +2889,12 @@ export class AppViewer extends LitElement {
     // the observer root is the viewport (null): the headings live in the
     // app-markdown shadow tree, and IntersectionObserver ignores a root from a
     // different tree, so a pane-rooted observer never fires. The viewport band is
-    // shrunk to the spy line — pane top + 96px, the old scroll threshold — so a
-    // crossing fires the spy, which reads the exact positions
-    const spyLine = Math.round(pane.getBoundingClientRect().top) + 96;
+    // shrunk to the spy line — pane top (or sticky header height in doc scroll)
+    // + 96px — so a crossing fires the spy, which reads the exact positions
+    const spyBase = this.isDocScrolling()
+      ? this.getStickyTopOffset()
+      : Math.round(pane.getBoundingClientRect().top);
+    const spyLine = Math.max(0, spyBase + 96);
     const observer = new IntersectionObserver(() => this.spyHeadings(), {
       root: null,
       rootMargin: `-${spyLine}px 0px 0px 0px`,
@@ -2707,6 +2917,7 @@ export class AppViewer extends LitElement {
   }
 
   private async scrollToHeading(index: number, recordHistory = false) {
+    if (this.mobileViewport) this.closeMobileOverlays();
     if (recordHistory && this.doc) {
       const outlineSource = this.mode === 'edit' ? this.editorValue : this.previewContent;
       const item = this.outlineItems(outlineSource)[index];
@@ -2775,8 +2986,16 @@ export class AppViewer extends LitElement {
   private alignToTop(target: Element, frames = 10): Promise<void> {
     const pane = this.previewPane;
     if (!pane) return Promise.resolve();
-    const delta = target.getBoundingClientRect().top - pane.getBoundingClientRect().top;
-    if (delta > 1 || delta < -1) pane.scrollTop += delta;
+    if (this.isDocScrolling()) {
+      const topOffset = this.getStickyTopOffset();
+      const delta = target.getBoundingClientRect().top - topOffset;
+      if (delta > 1 || delta < -1) {
+        window.scrollBy({ top: delta, behavior: 'auto' });
+      }
+    } else {
+      const delta = target.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+      if (delta > 1 || delta < -1) pane.scrollTop += delta;
+    }
     if (frames <= 1) return Promise.resolve();
     return new Promise<void>((resolve) => {
       requestAnimationFrame(() => {
@@ -2794,6 +3013,7 @@ export class AppViewer extends LitElement {
     line?: number,
     navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
   ) {
+    if (this.mobileViewport) this.closeMobileOverlays();
     if (this.doc?.id === 'contents') {
       if ((line && line > 0) || anchor || typeof navMeta?.scrollTop === 'number') {
         void this.doJumpInCurrentFile(line, anchor, navMeta);
@@ -2880,6 +3100,7 @@ export class AppViewer extends LitElement {
     line?: number,
     navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
   ) {
+    if (this.mobileViewport) this.closeMobileOverlays();
     if (this.dirty) {
       this.openPending = {
         chapter,
@@ -2936,6 +3157,7 @@ export class AppViewer extends LitElement {
     line?: number,
     navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
   ) {
+    if (this.mobileViewport) this.closeMobileOverlays();
     if (this.dirty) {
       this.openPending = {
         chapter: null,
@@ -3004,6 +3226,7 @@ export class AppViewer extends LitElement {
   // startup and the open-file events while running) open in focus mode
   private openMdFile(path: string, zen = false) {
     if (this.webLibrary) return;
+    if (this.mobileViewport) this.closeMobileOverlays();
     if (this.dirty) {
       this.openPending = { chapter: null, mdPath: path, mdZen: zen };
       this.confirmOpen = true;
@@ -3287,9 +3510,16 @@ export class AppViewer extends LitElement {
 
   private async openBookCatalog() {
     if (this.zenMode) this.zenMode = false;
+    if (this.mobileViewport) {
+      this.sidebarOpen = false;
+      this.outlineOpen = false;
+      this.mobileMenuOpen = false;
+    }
     this.catalogOpen = true;
     await this.updateComplete;
-    void this.catalogRef.value?.focusSearch();
+    if (!this.mobileViewport) {
+      void this.catalogRef.value?.focusSearch();
+    }
     if (!this.rootPath) {
       this.bookCatalog = this.doc
         ? buildBookCatalog([{ file: this.doc.file, label: this.doc.label, content: this.editorValue }])
@@ -3317,12 +3547,13 @@ export class AppViewer extends LitElement {
       source: 'ref',
       targetLabel: entry.title,
     });
-    if (window.matchMedia('(max-width: 1120px)').matches) {
+    if (this.mobileViewport || window.matchMedia('(max-width: 1120px)').matches) {
       this.catalogOpen = false;
     }
   }
 
   private async openBookSearch() {
+    if (this.mobileViewport) this.closeMobileOverlays();
     this.searchOpen = true;
     await this.updateComplete;
     const input = this.shadowRoot?.querySelector('.search-modal-input') as HTMLInputElement | null;
@@ -3394,7 +3625,7 @@ export class AppViewer extends LitElement {
           this.updateReadingProgress();
         }
       } else if (typeof navMeta?.scrollTop === 'number' && this.mode !== 'edit') {
-        this.previewPane?.scrollTo({ top: navMeta.scrollTop, behavior: 'smooth' });
+        this.setScrollTop(navMeta.scrollTop, true);
         this.updateReadingProgress();
         this.spyHeadings();
       }
@@ -3629,6 +3860,8 @@ export class AppViewer extends LitElement {
     } else if (pending.close) {
       this.saveScrollPos();
       this.zenMode = false;
+      this.catalogOpen = false;
+      this.closeMobileOverlays();
       this.screen = 'start';
       // taking the book out of the list after the dialog: the shell drops the
       // entry, the files on disk stay, and the tiles are rebuilt from the list
@@ -3698,364 +3931,489 @@ export class AppViewer extends LitElement {
       ? t.viewer.navForwardHint.replace('{target}', this.navForwardLabel)
       : t.viewer.navForward;
 
+    const hasMobileOverlay =
+      this.mobileViewport &&
+      (this.mobileMenuOpen ||
+        (this.screen === 'book' && !this.zenMode && (showSidebar || showOutline || this.catalogOpen)));
+
     return html`
-      <header class="topbar">
-        <!-- clicking the brand returns to the start screen, like «Закрыть книгу» -->
-        <div class="brand" @click="${() => this.closeBook()}">
-          <span class="brand-name">Матан</span>
-          <span class="book-title">${brandSub}</span>
-        </div>
-        ${this.screen === 'book'
-          ? html`
-              <div class="nav-history-controls">
-                <app-button
-                  size="sm"
-                  variant="icon"
-                  aria-label="${backTooltip}"
-                  title="${backTooltip}"
-                  ?disabled="${!this.navCanBack}"
-                  @click="${() => this.goHistory('back')}"
-                >
-                  <span slot="start">${iconArrowLeft(15)}</span>
-                </app-button>
-                <app-button
-                  size="sm"
-                  variant="icon"
-                  aria-label="${forwardTooltip}"
-                  title="${forwardTooltip}"
-                  ?disabled="${!this.navCanForward}"
-                  @click="${() => this.goHistory('forward')}"
-                >
-                  <span slot="start">${iconArrowRight(15)}</span>
-                </app-button>
-              </div>
-            `
-          : ''}
-        <!-- the start screen has no document: its info line is the books folder -->
-        ${this.screen === 'book'
-          ? this.doc
+      <header class="topbar ${this.mobileViewport ? 'is-mobile' : ''}">
+        ${this.mobileViewport
+          ? this.screen === 'book'
             ? html`
-                <div class="doc-info">
-                  <span class="doc-title" title="${this.doc.label}">${this.doc.label}</span>
-                  <span class="file-path mono">${this.doc.file}</span>
-                  ${this.missing
+                <div class="mobile-nav-cluster">
+                  <button
+                    type="button"
+                    class="mobile-icon-btn ${showSidebar ? 'is-active' : ''}"
+                    aria-label="${t.viewer.toggleSidebar}"
+                    title="${t.viewer.toggleSidebar}"
+                    @click="${() => this.toggleSidebar()}"
+                  >
+                    ${iconPanelLeft(18)}
+                  </button>
+                  <button
+                    type="button"
+                    class="mobile-icon-btn"
+                    aria-label="${backTooltip}"
+                    title="${backTooltip}"
+                    ?disabled="${!this.navCanBack}"
+                    @click="${() => this.goHistory('back')}"
+                  >
+                    ${iconArrowLeft(18)}
+                  </button>
+                </div>
+                ${this.doc
+                  ? html`
+                      <div class="doc-info is-mobile">
+                        <span class="doc-title" title="${this.doc.label}">${this.doc.label}</span>
+                        ${this.missing
+                          ? html`
+                              <span
+                                class="save-indicator is-missing is-compact"
+                                role="status"
+                                title="${t.viewer.createFileHint}"
+                                aria-label="${t.viewer.fileMissing}"
+                              >
+                                ${iconAlertTriangle(14)}
+                              </span>
+                            `
+                          : this.dirty
+                            ? html`
+                                <button
+                                  type="button"
+                                  class="save-indicator is-dirty is-compact"
+                                  title="${t.viewer.save}"
+                                  aria-label="${t.viewer.unsaved}"
+                                  @click="${() => void this.save()}"
+                                >
+                                  <span class="save-dot" aria-hidden="true"></span>
+                                </button>
+                              `
+                            : ''}
+                      </div>
+                    `
+                  : html`<div class="doc-info is-mobile"><span class="doc-placeholder">${t.viewer.noDocument}</span></div>`}
+                <div class="actions is-mobile">
+                  ${canShowRightRail
                     ? html`
-                        <span
-                          class="save-indicator is-missing"
-                          role="status"
-                          title="${t.viewer.createFileHint}"
-                          aria-label="${t.viewer.fileMissing}"
+                        <button
+                          type="button"
+                          class="mobile-icon-btn ${showOutline ? 'is-active' : ''}"
+                          aria-label="${t.viewer.toggleOutline}"
+                          title="${t.viewer.toggleOutline}"
+                          @click="${() => this.toggleOutline()}"
                         >
-                          ${iconAlertTriangle(14)}
-                          <span>${t.viewer.fileMissing}</span>
-                        </span>
+                          ${iconPanelRight(18)}
+                        </button>
                       `
-                    : this.dirty
-                      ? html`
-                          <button
-                            type="button"
-                            class="save-indicator is-dirty"
-                            title="${t.viewer.save} (Ctrl+S)"
-                            aria-label="${t.viewer.unsaved}"
-                            @click="${() => void this.save()}"
-                          >
-                            <span class="save-dot" aria-hidden="true"></span>
-                            <span>${t.viewer.notSaved}</span>
-                          </button>
-                        `
-                      : this.justSaved
-                        ? html`
-                            <span
-                              class="save-indicator is-just-saved"
-                              role="status"
-                              title="${t.viewer.savedHint}"
-                              aria-label="${t.viewer.savedHint}"
-                            >
-                              ${iconFileCheck(15)}
-                              <span>${t.viewer.saved}</span>
-                            </span>
-                          `
-                        : html`
-                            <span
-                              class="save-indicator is-saved"
-                              title="${t.viewer.savedHint}"
-                              aria-label="${t.viewer.savedHint}"
-                            >
-                              ${iconFileCheck(15)}
-                            </span>
-                          `}
+                    : ''}
+                  <button
+                    type="button"
+                    class="mobile-icon-btn ${this.mobileMenuOpen ? 'is-active' : ''}"
+                    aria-label="${t.viewer.mobileMenu}"
+                    title="${t.viewer.mobileMenu}"
+                    aria-expanded="${this.mobileMenuOpen ? 'true' : 'false'}"
+                    @click="${() => this.toggleMobileMenu()}"
+                  >
+                    ${iconMoreHorizontal(18)}
+                  </button>
                 </div>
               `
-            : html`<div class="doc-info"><span class="doc-placeholder">${t.viewer.noDocument}</span></div>`
+            : html`
+                <div class="brand" @click="${() => this.closeBook()}">
+                  <span class="brand-name">Матан</span>
+                  <span class="book-title">${brandSub}</span>
+                </div>
+                <div class="doc-info is-mobile"></div>
+                <div class="actions is-mobile">
+                  <button
+                    type="button"
+                    class="mobile-icon-btn"
+                    aria-label="${t.library.open}"
+                    title="${t.library.open}"
+                    @click="${() => void this.openBookDialog()}"
+                  >
+                    ${iconFolder(18)}
+                  </button>
+                  <button
+                    type="button"
+                    class="mobile-icon-btn"
+                    aria-label="${t.viewer.settings}"
+                    title="${t.viewer.settings}"
+                    @click="${() => (this.settingsOpen = true)}"
+                  >
+                    ${iconSettings(18)}
+                  </button>
+                  <button
+                    type="button"
+                    class="mobile-icon-btn ${this.mobileMenuOpen ? 'is-active' : ''}"
+                    aria-label="${t.viewer.mobileMenu}"
+                    title="${t.viewer.mobileMenu}"
+                    aria-expanded="${this.mobileMenuOpen ? 'true' : 'false'}"
+                    @click="${() => this.toggleMobileMenu()}"
+                  >
+                    ${iconMoreHorizontal(18)}
+                  </button>
+                </div>
+              `
           : html`
-              <div class="doc-info">
+              <!-- clicking the brand returns to the start screen, like «Закрыть книгу» -->
+              <div class="brand" @click="${() => this.closeBook()}">
+                <span class="brand-name">Матан</span>
+                <span class="book-title">${brandSub}</span>
+              </div>
+              ${this.screen === 'book'
+                ? html`
+                    <div class="nav-history-controls">
+                      <app-button
+                        size="sm"
+                        variant="icon"
+                        aria-label="${backTooltip}"
+                        title="${backTooltip}"
+                        ?disabled="${!this.navCanBack}"
+                        @click="${() => this.goHistory('back')}"
+                      >
+                        <span slot="start">${iconArrowLeft(15)}</span>
+                      </app-button>
+                      <app-button
+                        size="sm"
+                        variant="icon"
+                        aria-label="${forwardTooltip}"
+                        title="${forwardTooltip}"
+                        ?disabled="${!this.navCanForward}"
+                        @click="${() => this.goHistory('forward')}"
+                      >
+                        <span slot="start">${iconArrowRight(15)}</span>
+                      </app-button>
+                    </div>
+                  `
+                : ''}
+              <!-- the start screen has no document: its info line is the books folder -->
+              ${this.screen === 'book'
+                ? this.doc
+                  ? html`
+                      <div class="doc-info">
+                        <span class="doc-title" title="${this.doc.label}">${this.doc.label}</span>
+                        <span class="file-path mono">${this.doc.file}</span>
+                        ${this.missing
+                          ? html`
+                              <span
+                                class="save-indicator is-missing"
+                                role="status"
+                                title="${t.viewer.createFileHint}"
+                                aria-label="${t.viewer.fileMissing}"
+                              >
+                                ${iconAlertTriangle(14)}
+                                <span>${t.viewer.fileMissing}</span>
+                              </span>
+                            `
+                          : this.dirty
+                            ? html`
+                                <button
+                                  type="button"
+                                  class="save-indicator is-dirty"
+                                  title="${t.viewer.save} (Ctrl+S)"
+                                  aria-label="${t.viewer.unsaved}"
+                                  @click="${() => void this.save()}"
+                                >
+                                  <span class="save-dot" aria-hidden="true"></span>
+                                  <span>${t.viewer.notSaved}</span>
+                                </button>
+                              `
+                            : this.justSaved
+                              ? html`
+                                  <span
+                                    class="save-indicator is-just-saved"
+                                    role="status"
+                                    title="${t.viewer.savedHint}"
+                                    aria-label="${t.viewer.savedHint}"
+                                  >
+                                    ${iconFileCheck(15)}
+                                    <span>${t.viewer.saved}</span>
+                                  </span>
+                                `
+                              : html`
+                                  <span
+                                    class="save-indicator is-saved"
+                                    title="${t.viewer.savedHint}"
+                                    aria-label="${t.viewer.savedHint}"
+                                  >
+                                    ${iconFileCheck(15)}
+                                  </span>
+                                `}
+                      </div>
+                    `
+                  : html`<div class="doc-info"><span class="doc-placeholder">${t.viewer.noDocument}</span></div>`
+                : html`
+                    <div class="doc-info">
+                      ${this.webLibrary
+                        ? ''
+                        : html`<span class="file-path mono" title="${this.booksDir}">${this.booksDir}</span>`}
+                    </div>
+                  `}
+              <div class="actions">
+                <!-- the reading controls belong to the book screen: the start screen has
+                     no document, no mode, no zoom and no chapter to save -->
+                ${this.screen === 'book'
+                  ? html`
+                <div class="panel-controls">
+                  <app-button
+                    class="mode-btn ${showSidebar ? 'is-active' : ''}"
+                    size="sm"
+                    variant="icon"
+                    aria-label="${t.viewer.toggleSidebar}"
+                    title="${t.viewer.toggleSidebar}"
+                    @click="${() => this.toggleSidebar()}"
+                  >
+                    <span slot="start">${iconPanelLeft(15)}</span>
+                  </app-button>
+                  ${canShowRightRail
+                    ? html`
+                        <app-button
+                          class="mode-btn ${showOutline ? 'is-active' : ''}"
+                          size="sm"
+                          variant="icon"
+                          aria-label="${t.viewer.toggleOutline}"
+                          title="${t.viewer.toggleOutline}"
+                          @click="${() => this.toggleOutline()}"
+                        >
+                          <span slot="start">${iconPanelRight(15)}</span>
+                        </app-button>
+                      `
+                    : ''}
+                  <app-button
+                    class="mode-btn ${this.zenMode ? 'is-active' : ''}"
+                    size="sm"
+                    variant="icon"
+                    aria-label="${this.zenMode ? t.viewer.exitZenMode : t.viewer.zenMode}"
+                    title="${this.zenMode ? t.viewer.exitZenMode : t.viewer.zenMode}"
+                    @click="${() => this.toggleZenMode()}"
+                  >
+                    <span slot="start">${this.zenMode ? iconMinimize(15) : iconMaximize(15)}</span>
+                  </app-button>
+                  <app-button
+                    size="sm"
+                    variant="icon"
+                    aria-label="${t.viewer.bookSearch}"
+                    title="${t.viewer.bookSearch}"
+                    @click="${() => void this.openBookSearch()}"
+                  >
+                    <span slot="start">${iconSearch(15)}</span>
+                  </app-button>
+                  <app-button
+                    class="mode-btn ${this.catalogOpen && !this.zenMode ? 'is-active' : ''}"
+                    size="sm"
+                    variant="icon"
+                    aria-label="${t.catalog.openTooltip}"
+                    title="${t.catalog.openTooltip} (Ctrl+Shift+L)"
+                    @click="${() => this.toggleCatalog()}"
+                  >
+                    <span slot="start">${iconCatalog(15)}</span>
+                  </app-button>
+                  <app-button
+                    class="mode-btn ${this.studyMode ? 'is-active' : ''}"
+                    size="sm"
+                    variant="icon"
+                    aria-label="${this.studyMode ? t.viewer.studyModeActive : t.viewer.studyMode}"
+                    title="${this.studyMode ? t.viewer.studyModeActive : t.viewer.studyMode}"
+                    @click="${() => this.toggleStudyMode()}"
+                  >
+                    <span slot="start">${iconGraduationCap(15)}</span>
+                  </app-button>
+                  ${canMarkChapter
+                    ? html`
+                        <app-button
+                          class="mode-btn ${isCurrentCompleted ? 'is-completed-btn' : ''}"
+                          size="sm"
+                          variant="icon"
+                          aria-label="${isCurrentCompleted ? t.viewer.completed : t.viewer.markCompleted}"
+                          title="${isCurrentCompleted ? t.viewer.completed : t.viewer.markCompleted}"
+                          @click="${() => this.toggleChapterCompleted(this.doc!.file)}"
+                        >
+                          <span slot="start">${iconCheckCircle(15, isCurrentCompleted)}</span>
+                        </app-button>
+                      `
+                    : ''}
+                  ${canBookmark
+                    ? html`
+                        <app-button
+                          class="mode-btn ${isBookmarked ? 'is-active' : ''}"
+                          size="sm"
+                          variant="icon"
+                          aria-label="${isBookmarked ? t.viewer.bookmarkRemove : t.viewer.bookmarkAdd}"
+                          title="${isBookmarked ? t.viewer.bookmarkRemove : t.viewer.bookmarkAdd}"
+                          @click="${() => this.toggleBookmark()}"
+                        >
+                          <span slot="start">${iconBookmark(15, isBookmarked)}</span>
+                        </app-button>
+                      `
+                    : ''}
+                </div>
                 ${this.webLibrary
                   ? ''
-                  : html`<span class="file-path mono" title="${this.booksDir}">${this.booksDir}</span>`}
+                  : html`
+                      <div class="mode-switch">
+                        <!-- icon-only mode buttons in the canonical icon-button style, the same
+                             geometry as the settings control; the active mode is marked through
+                             the canonical --icon-btn-* custom properties -->
+                        <app-button
+                          class="mode-btn ${this.mode === 'view' ? 'is-active' : ''}"
+                          size="sm"
+                          variant="icon"
+                          aria-label="${t.viewer.viewMode}"
+                          title="${t.viewer.viewMode}"
+                          @click="${() => this.setMode('view')}"
+                        >
+                          <span slot="start">${iconEye(15)}</span>
+                        </app-button>
+                        <app-button
+                          class="mode-btn ${this.mode === 'split' ? 'is-active' : ''}"
+                          size="sm"
+                          variant="icon"
+                          aria-label="${t.viewer.splitMode}"
+                          title="${t.viewer.splitMode}"
+                          @click="${() => this.setMode('split')}"
+                        >
+                          <span slot="start">${iconColumns(15)}</span>
+                        </app-button>
+                        <app-button
+                          class="mode-btn ${this.mode === 'edit' ? 'is-active' : ''}"
+                          size="sm"
+                          variant="icon"
+                          aria-label="${t.viewer.editMode}"
+                          title="${t.viewer.editMode}"
+                          @click="${() => this.setMode('edit')}"
+                        >
+                          <span slot="start">${iconEdit(15)}</span>
+                        </app-button>
+                      </div>
+                      <app-button
+                        size="sm"
+                        variant="icon"
+                        aria-label="${t.viewer.save}"
+                        title="${t.viewer.save}"
+                        ?disabled="${!this.dirty}"
+                        @click="${() => void this.save()}"
+                      >
+                        <span slot="start">${iconSave(15)}</span>
+                      </app-button>
+                    `}
+                <!-- text zoom for the prose only: icon-only step buttons moving the
+                     scale by 5% plus a menu of the fixed preset factors, as in the
+                     BusinessUI blog reader -->
+                <app-toolbar size="sm" appearance="bare" class="reader-zoom">
+                  <app-toolbar-button
+                    aria-label="${t.viewer.zoomOut}"
+                    title="${t.viewer.zoomOut}"
+                    ?disabled="${this.readerScale <= ZOOM_SCALES[0]}"
+                    @click="${() => this.zoomStep(-1)}"
+                  >
+                    <span slot="start">${iconZoomOut(15)}</span>
+                  </app-toolbar-button>
+                  <app-toolbar-button
+                    aria-label="${t.viewer.textSize}"
+                    title="${t.viewer.textSize}"
+                    @select="${(e: CustomEvent<{ value: string }>) => {
+                      const pct = Number(e.detail.value);
+                      if (ZOOM_SCALES.includes(pct)) this.zoomTo(pct);
+                    }}"
+                  >
+                    <span>${this.readerScale}%</span>
+                    <app-menu-header label="${t.viewer.textSize}"></app-menu-header>
+                    ${ZOOM_SCALES.map(
+                      (pct) => html`
+                        <app-menu-item
+                          value="${pct}"
+                          checkable
+                          .checked="${this.readerScale === pct}"
+                          label="${pct}%"
+                        ></app-menu-item>
+                      `
+                    )}
+                  </app-toolbar-button>
+                  <app-toolbar-button
+                    aria-label="${t.viewer.zoomIn}"
+                    title="${t.viewer.zoomIn}"
+                    ?disabled="${this.readerScale >= ZOOM_SCALES[ZOOM_SCALES.length - 1]}"
+                    @click="${() => this.zoomStep(1)}"
+                  >
+                    <span slot="start">${iconZoomIn(15)}</span>
+                  </app-toolbar-button>
+                </app-toolbar>
+                <app-button
+                  size="sm"
+                  variant="icon"
+                  aria-label="${t.viewer.printDoc}"
+                  title="${t.viewer.printDoc}"
+                  ?disabled="${!this.doc || this.mode === 'edit'}"
+                  @click="${() => void this.printDocument()}"
+                >
+                  <span slot="start">${iconPrinter(15)}</span>
+                </app-button>
+                `
+                  : ''}
+                <!-- opening a book is the entry the start screen uses (its action tile) and
+                     the entry the reader uses from the book screen, so the icon-only button
+                     is on the topbar of both screens. The dialog takes a repository URL or
+                     a book folder path, and the folder picker lives inside it -->
+                <app-button
+                  size="sm"
+                  variant="icon"
+                  aria-label="${t.library.open}"
+                  title="${t.library.open}"
+                  @click="${() => void this.openBookDialog()}"
+                >
+                  <span slot="start">${iconFolder(15)}</span>
+                </app-button>
+                ${isTauri() && this.rootPath
+                  ? html`
+                      <app-button
+                        size="sm"
+                        variant="icon"
+                        aria-label="${t.viewer.revealBookFolder}"
+                        title="${t.viewer.revealBookFolder}"
+                        @click="${() => void revealBookDir()}"
+                      >
+                        <span slot="start">${iconFolderOpen(15)}</span>
+                      </app-button>
+                    `
+                  : ''}
+                <!-- closing the book returns to the start screen (the menu item and
+                     Ctrl+W do the same), so it lives only on the book screen -->
+                ${this.screen === 'book'
+                  ? html`
+                      <app-button
+                        size="sm"
+                        variant="icon"
+                        aria-label="${t.viewer.closeBook}"
+                        title="${t.viewer.closeBook}"
+                        @click="${() => this.closeBook()}"
+                      >
+                        <span slot="start">${iconLogOut(15)}</span>
+                      </app-button>
+                    `
+                  : ''}
+                <app-button
+                  class="mode-btn ${this.commandPaletteOpen ? 'is-active' : ''}"
+                  size="sm"
+                  variant="icon"
+                  aria-label="${t.viewer.commandPalette}"
+                  title="${t.viewer.commandPalette}"
+                  @click="${() => (this.commandPaletteOpen = !this.commandPaletteOpen)}"
+                >
+                  <span slot="start">${iconCommand(15)}</span>
+                </app-button>
+                <app-button
+                  size="sm"
+                  variant="icon"
+                  aria-label="${t.viewer.settings}"
+                  title="${t.viewer.settings}"
+                  @click="${() => (this.settingsOpen = true)}"
+                >
+                  <span slot="start">${iconSettings(15)}</span>
+                </app-button>
               </div>
             `}
-        <div class="actions">
-          <!-- the reading controls belong to the book screen: the start screen has
-               no document, no mode, no zoom and no chapter to save -->
-          ${this.screen === 'book'
-            ? html`
-          <div class="panel-controls">
-            <app-button
-              class="mode-btn ${showSidebar ? 'is-active' : ''}"
-              size="sm"
-              variant="icon"
-              aria-label="${t.viewer.toggleSidebar}"
-              title="${t.viewer.toggleSidebar}"
-              @click="${() => this.toggleSidebar()}"
-            >
-              <span slot="start">${iconPanelLeft(15)}</span>
-            </app-button>
-            ${canShowRightRail
-              ? html`
-                  <app-button
-                    class="mode-btn ${showOutline ? 'is-active' : ''}"
-                    size="sm"
-                    variant="icon"
-                    aria-label="${t.viewer.toggleOutline}"
-                    title="${t.viewer.toggleOutline}"
-                    @click="${() => this.toggleOutline()}"
-                  >
-                    <span slot="start">${iconPanelRight(15)}</span>
-                  </app-button>
-                `
-              : ''}
-            <app-button
-              class="mode-btn ${this.zenMode ? 'is-active' : ''}"
-              size="sm"
-              variant="icon"
-              aria-label="${this.zenMode ? t.viewer.exitZenMode : t.viewer.zenMode}"
-              title="${this.zenMode ? t.viewer.exitZenMode : t.viewer.zenMode}"
-              @click="${() => this.toggleZenMode()}"
-            >
-              <span slot="start">${this.zenMode ? iconMinimize(15) : iconMaximize(15)}</span>
-            </app-button>
-            <app-button
-              size="sm"
-              variant="icon"
-              aria-label="${t.viewer.bookSearch}"
-              title="${t.viewer.bookSearch}"
-              @click="${() => void this.openBookSearch()}"
-            >
-              <span slot="start">${iconSearch(15)}</span>
-            </app-button>
-            <app-button
-              class="mode-btn ${this.catalogOpen && !this.zenMode ? 'is-active' : ''}"
-              size="sm"
-              variant="icon"
-              aria-label="${t.catalog.openTooltip}"
-              title="${t.catalog.openTooltip} (Ctrl+Shift+L)"
-              @click="${() => this.toggleCatalog()}"
-            >
-              <span slot="start">${iconCatalog(15)}</span>
-            </app-button>
-            <app-button
-              class="mode-btn ${this.studyMode ? 'is-active' : ''}"
-              size="sm"
-              variant="icon"
-              aria-label="${this.studyMode ? t.viewer.studyModeActive : t.viewer.studyMode}"
-              title="${this.studyMode ? t.viewer.studyModeActive : t.viewer.studyMode}"
-              @click="${() => this.toggleStudyMode()}"
-            >
-              <span slot="start">${iconGraduationCap(15)}</span>
-            </app-button>
-            ${canMarkChapter
-              ? html`
-                  <app-button
-                    class="mode-btn ${isCurrentCompleted ? 'is-completed-btn' : ''}"
-                    size="sm"
-                    variant="icon"
-                    aria-label="${isCurrentCompleted ? t.viewer.completed : t.viewer.markCompleted}"
-                    title="${isCurrentCompleted ? t.viewer.completed : t.viewer.markCompleted}"
-                    @click="${() => this.toggleChapterCompleted(this.doc!.file)}"
-                  >
-                    <span slot="start">${iconCheckCircle(15, isCurrentCompleted)}</span>
-                  </app-button>
-                `
-              : ''}
-            ${canBookmark
-              ? html`
-                  <app-button
-                    class="mode-btn ${isBookmarked ? 'is-active' : ''}"
-                    size="sm"
-                    variant="icon"
-                    aria-label="${isBookmarked ? t.viewer.bookmarkRemove : t.viewer.bookmarkAdd}"
-                    title="${isBookmarked ? t.viewer.bookmarkRemove : t.viewer.bookmarkAdd}"
-                    @click="${() => this.toggleBookmark()}"
-                  >
-                    <span slot="start">${iconBookmark(15, isBookmarked)}</span>
-                  </app-button>
-                `
-              : ''}
-          </div>
-          ${this.webLibrary
-            ? ''
-            : html`
-                <div class="mode-switch">
-                  <!-- icon-only mode buttons in the canonical icon-button style, the same
-                       geometry as the settings control; the active mode is marked through
-                       the canonical --icon-btn-* custom properties -->
-                  <app-button
-                    class="mode-btn ${this.mode === 'view' ? 'is-active' : ''}"
-                    size="sm"
-                    variant="icon"
-                    aria-label="${t.viewer.viewMode}"
-                    title="${t.viewer.viewMode}"
-                    @click="${() => this.setMode('view')}"
-                  >
-                    <span slot="start">${iconEye(15)}</span>
-                  </app-button>
-                  <app-button
-                    class="mode-btn ${this.mode === 'split' ? 'is-active' : ''}"
-                    size="sm"
-                    variant="icon"
-                    aria-label="${t.viewer.splitMode}"
-                    title="${t.viewer.splitMode}"
-                    @click="${() => this.setMode('split')}"
-                  >
-                    <span slot="start">${iconColumns(15)}</span>
-                  </app-button>
-                  <app-button
-                    class="mode-btn ${this.mode === 'edit' ? 'is-active' : ''}"
-                    size="sm"
-                    variant="icon"
-                    aria-label="${t.viewer.editMode}"
-                    title="${t.viewer.editMode}"
-                    @click="${() => this.setMode('edit')}"
-                  >
-                    <span slot="start">${iconEdit(15)}</span>
-                  </app-button>
-                </div>
-                <app-button
-                  size="sm"
-                  variant="icon"
-                  aria-label="${t.viewer.save}"
-                  title="${t.viewer.save}"
-                  ?disabled="${!this.dirty}"
-                  @click="${() => void this.save()}"
-                >
-                  <span slot="start">${iconSave(15)}</span>
-                </app-button>
-              `}
-          <!-- text zoom for the prose only: icon-only step buttons moving the
-               scale by 5% plus a menu of the fixed preset factors, as in the
-               BusinessUI blog reader -->
-          <app-toolbar size="sm" appearance="bare" class="reader-zoom">
-            <app-toolbar-button
-              aria-label="${t.viewer.zoomOut}"
-              title="${t.viewer.zoomOut}"
-              ?disabled="${this.readerScale <= ZOOM_SCALES[0]}"
-              @click="${() => this.zoomStep(-1)}"
-            >
-              <span slot="start">${iconZoomOut(15)}</span>
-            </app-toolbar-button>
-            <app-toolbar-button
-              aria-label="${t.viewer.textSize}"
-              title="${t.viewer.textSize}"
-              @select="${(e: CustomEvent<{ value: string }>) => {
-                const pct = Number(e.detail.value);
-                if (ZOOM_SCALES.includes(pct)) this.zoomTo(pct);
-              }}"
-            >
-              <span>${this.readerScale}%</span>
-              <app-menu-header label="${t.viewer.textSize}"></app-menu-header>
-              ${ZOOM_SCALES.map(
-                (pct) => html`
-                  <app-menu-item
-                    value="${pct}"
-                    checkable
-                    .checked="${this.readerScale === pct}"
-                    label="${pct}%"
-                  ></app-menu-item>
-                `
-              )}
-            </app-toolbar-button>
-            <app-toolbar-button
-              aria-label="${t.viewer.zoomIn}"
-              title="${t.viewer.zoomIn}"
-              ?disabled="${this.readerScale >= ZOOM_SCALES[ZOOM_SCALES.length - 1]}"
-              @click="${() => this.zoomStep(1)}"
-            >
-              <span slot="start">${iconZoomIn(15)}</span>
-            </app-toolbar-button>
-          </app-toolbar>
-          <app-button
-            size="sm"
-            variant="icon"
-            aria-label="${t.viewer.printDoc}"
-            title="${t.viewer.printDoc}"
-            ?disabled="${!this.doc || this.mode === 'edit'}"
-            @click="${() => void this.printDocument()}"
-          >
-            <span slot="start">${iconPrinter(15)}</span>
-          </app-button>
-          `
-            : ''}
-          <!-- opening a book is the entry the start screen uses (its action tile) and
-               the entry the reader uses from the book screen, so the icon-only button
-               is on the topbar of both screens. The dialog takes a repository URL or
-               a book folder path, and the folder picker lives inside it -->
-          <app-button
-            size="sm"
-            variant="icon"
-            aria-label="${t.library.open}"
-            title="${t.library.open}"
-            @click="${() => void this.openBookDialog()}"
-          >
-            <span slot="start">${iconFolder(15)}</span>
-          </app-button>
-          ${isTauri() && this.rootPath
-            ? html`
-                <app-button
-                  size="sm"
-                  variant="icon"
-                  aria-label="${t.viewer.revealBookFolder}"
-                  title="${t.viewer.revealBookFolder}"
-                  @click="${() => void revealBookDir()}"
-                >
-                  <span slot="start">${iconFolderOpen(15)}</span>
-                </app-button>
-              `
-            : ''}
-          <!-- closing the book returns to the start screen (the menu item and
-               Ctrl+W do the same), so it lives only on the book screen -->
-          ${this.screen === 'book'
-            ? html`
-                <app-button
-                  size="sm"
-                  variant="icon"
-                  aria-label="${t.viewer.closeBook}"
-                  title="${t.viewer.closeBook}"
-                  @click="${() => this.closeBook()}"
-                >
-                  <span slot="start">${iconLogOut(15)}</span>
-                </app-button>
-              `
-            : ''}
-          <app-button
-            class="mode-btn ${this.commandPaletteOpen ? 'is-active' : ''}"
-            size="sm"
-            variant="icon"
-            aria-label="${t.viewer.commandPalette}"
-            title="${t.viewer.commandPalette}"
-            @click="${() => (this.commandPaletteOpen = !this.commandPaletteOpen)}"
-          >
-            <span slot="start">${iconCommand(15)}</span>
-          </app-button>
-          <app-button
-            size="sm"
-            variant="icon"
-            aria-label="${t.viewer.settings}"
-            title="${t.viewer.settings}"
-            @click="${() => (this.settingsOpen = true)}"
-          >
-            <span slot="start">${iconSettings(15)}</span>
-          </app-button>
-        </div>
       </header>
 
       <div class="body ${this.resizingKind ? 'is-resizing' : ''}">
@@ -4066,6 +4424,24 @@ export class AppViewer extends LitElement {
         ${showSidebar
           ? html`
         <aside class="sidebar">
+          ${this.mobileViewport
+            ? html`
+                <div class="sidebar-mobile-header">
+                  <div class="sidebar-mobile-heading">
+                    <span class="sidebar-mobile-title">${this.toc?.title || t.viewer.tocTitle}</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="outline-close-btn"
+                    aria-label="${t.common.close}"
+                    title="${t.common.close}"
+                    @click="${() => this.closeMobileOverlays()}"
+                  >
+                    ${iconX(16)}
+                  </button>
+                </div>
+              `
+            : ''}
           <!-- the book switcher and the switch-result line are not here: the library
                is picked on the start screen, in the header icon and the «Учебник»
                menu -->
@@ -4248,68 +4624,110 @@ export class AppViewer extends LitElement {
                   @pointerdown="${(e: PointerEvent) => this.startResize('outline', e)}"
                 ></div>
                 <aside class="reader-outline" aria-label="${t.viewer.outlineTitle}">
-                  <div class="outline-tabs" role="tablist">
-                    ${hasOutline
-                      ? html`
-                          <button
-                            type="button"
-                            role="tab"
-                            class="outline-tab-btn ${activeRailTab === 'outline' ? 'is-active' : ''}"
-                            aria-selected="${activeRailTab === 'outline' ? 'true' : 'false'}"
-                            @click="${() => (this.railTab = 'outline')}"
-                          >
-                            ${iconList(13)}
-                            <span>${t.viewer.outlineTab}</span>
-                          </button>
-                        `
-                      : ''}
+                  <div class="outline-header">
+                    <div class="outline-heading">
+                      <div class="outline-title-row">
+                        ${iconList(16)}
+                        <span>${t.viewer.outlineTitle}</span>
+                      </div>
+                      <p class="outline-subtitle">${t.viewer.outlineSubtitle}</p>
+                    </div>
                     <button
                       type="button"
-                      role="tab"
-                      class="outline-tab-btn ${activeRailTab === 'notes' ? 'is-active' : ''}"
-                      aria-selected="${activeRailTab === 'notes' ? 'true' : 'false'}"
-                      @click="${() => (this.railTab = 'notes')}"
+                      class="outline-close-btn"
+                      aria-label="${t.common.close}"
+                      title="${t.common.close}"
+                      @click="${() => {
+                        if (this.mobileViewport) this.closeMobileOverlays();
+                        else this.toggleOutline();
+                      }}"
                     >
-                      ${iconMessageSquare(13)}
-                      <span>${t.viewer.annotationsTab}</span>
-                      ${this.docAnnotations.length > 0
-                        ? html`<span class="outline-tab-count">${this.docAnnotations.length}</span>`
-                        : ''}
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      class="outline-tab-btn ${activeRailTab === 'bookmarks' ? 'is-active' : ''}"
-                      aria-selected="${activeRailTab === 'bookmarks' ? 'true' : 'false'}"
-                      @click="${() => (this.railTab = 'bookmarks')}"
-                    >
-                      ${iconBookmark(13, false)}
-                      <span>${t.viewer.bookmarksTab}</span>
-                      ${this.bookmarks.length > 0
-                        ? html`<span class="outline-tab-count">${this.bookmarks.length}</span>`
-                        : ''}
+                      ${iconX(15)}
                     </button>
                   </div>
-                  ${activeRailTab === 'outline'
+                  <div class="outline-controls">
+                    <div class="outline-tabs" role="tablist">
+                      ${hasOutline
+                        ? html`
+                            <button
+                              type="button"
+                              role="tab"
+                              class="outline-tab-btn ${activeRailTab === 'outline' ? 'is-active' : ''}"
+                              aria-selected="${activeRailTab === 'outline' ? 'true' : 'false'}"
+                              @click="${() => (this.railTab = 'outline')}"
+                            >
+                              ${iconList(13)}
+                              <span>${t.viewer.outlineTab}</span>
+                            </button>
+                          `
+                        : ''}
+                      <button
+                        type="button"
+                        role="tab"
+                        class="outline-tab-btn ${activeRailTab === 'notes' ? 'is-active' : ''}"
+                        aria-selected="${activeRailTab === 'notes' ? 'true' : 'false'}"
+                        @click="${() => (this.railTab = 'notes')}"
+                      >
+                        ${iconMessageSquare(13)}
+                        <span>${t.viewer.annotationsTab}</span>
+                        ${this.docAnnotations.length > 0
+                          ? html`<span class="outline-tab-count">${this.docAnnotations.length}</span>`
+                          : ''}
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        class="outline-tab-btn ${activeRailTab === 'bookmarks' ? 'is-active' : ''}"
+                        aria-selected="${activeRailTab === 'bookmarks' ? 'true' : 'false'}"
+                        @click="${() => (this.railTab = 'bookmarks')}"
+                      >
+                        ${iconBookmark(13, false)}
+                        <span>${t.viewer.bookmarksTab}</span>
+                        ${this.bookmarks.length > 0
+                          ? html`<span class="outline-tab-count">${this.bookmarks.length}</span>`
+                          : ''}
+                      </button>
+                    </div>
+                    ${activeRailTab === 'notes' && this.docAnnotations.length > 0
+                      ? this.renderNotesControls(t)
+                      : ''}
+                  </div>
+                  <div class="outline-body">
+                    ${activeRailTab === 'outline'
+                      ? html`
+                          <nav class="outline-list">
+                            ${outline.map(
+                              (item, idx) => html`
+                                <button
+                                  type="button"
+                                  class="outline-item lvl-${item.level} ${idx === this.activeHeadingIndex ? 'is-active' : ''}"
+                                  title="${item.label}"
+                                  @click="${() => void this.scrollToHeading(idx, true)}"
+                                >
+                                  <span>${item.label}</span>
+                                </button>
+                              `
+                            )}
+                          </nav>
+                        `
+                      : activeRailTab === 'notes'
+                        ? this.renderNotesRail(t)
+                        : this.renderBookmarksRail(t)}
+                  </div>
+                  ${activeRailTab === 'notes' || activeRailTab === 'bookmarks'
                     ? html`
-                        <nav class="outline-list">
-                          ${outline.map(
-                            (item, idx) => html`
-                              <button
-                                type="button"
-                                class="outline-item lvl-${item.level} ${idx === this.activeHeadingIndex ? 'is-active' : ''}"
-                                title="${item.label}"
-                                @click="${() => void this.scrollToHeading(idx, true)}"
-                              >
-                                <span>${item.label}</span>
-                              </button>
-                            `
-                          )}
-                        </nav>
+                        <div class="outline-footer">
+                          <button
+                            type="button"
+                            class="rail-export-btn"
+                            @click="${() => void this.exportStudyNotes()}"
+                          >
+                            ${iconDownload(13)}
+                            <span>${t.viewer.exportNotes}</span>
+                          </button>
+                        </div>
                       `
-                    : activeRailTab === 'notes'
-                      ? this.renderNotesRail(t)
-                      : this.renderBookmarksRail(t)}
+                    : ''}
                 </aside>
               `
             : ''}
@@ -4556,6 +4974,40 @@ export class AppViewer extends LitElement {
               </div>
             `}
       </div>
+
+      ${hasMobileOverlay
+        ? html`<div class="mobile-backdrop" aria-hidden="true" @click="${() => this.closeMobileOverlays()}"></div>`
+        : ''}
+
+      ${this.mobileViewport && this.mobileMenuOpen
+        ? this.renderMobileSheet(t)
+        : ''}
+
+      ${this.mobileViewport && this.screen === 'book' && this.zenMode
+        ? html`
+            <div class="mobile-zen-pill">
+              <button
+                type="button"
+                class="mobile-zen-btn"
+                aria-label="${t.viewer.exitZenMode}"
+                title="${t.viewer.exitZenMode}"
+                @click="${() => this.toggleZenMode()}"
+              >
+                ${iconMinimize(16)}
+                <span>${t.viewer.exitZenMode.replace(/\s*\([^)]*\)$/, '')}</span>
+              </button>
+              <button
+                type="button"
+                class="mobile-zen-btn is-icon"
+                aria-label="${t.viewer.mobileMenu}"
+                title="${t.viewer.mobileMenu}"
+                @click="${() => this.toggleMobileMenu()}"
+              >
+                ${iconMoreHorizontal(16)}
+              </button>
+            </div>
+          `
+        : ''}
 
       <app-modal
         .open="${this.settingsOpen}"
@@ -5625,14 +6077,14 @@ export class AppViewer extends LitElement {
         ><em>${b.italic}</em></app-toolbar-button>
         <app-toolbar-button
           aria-label="${tips.code}"
-          @click="${() => this.applyToolbarSnippet('`', '`', 'code')}"
+          @click="${() => this.applyToolbarSnippet('`', '`', b.codePlaceholder)}"
         >
           <span slot="start">${iconCode(13)}</span>
           <span>${b.code}</span>
         </app-toolbar-button>
         <app-toolbar-button
           aria-label="${tips.codeBlock}"
-          @click="${() => this.applyToolbarSnippet('\n```\n', '\n```\n', 'code')}"
+          @click="${() => this.applyToolbarSnippet('\n```\n', '\n```\n', b.codePlaceholder)}"
         >
           <span>${b.codeBlock}</span>
         </app-toolbar-button>
@@ -6006,43 +6458,11 @@ export class AppViewer extends LitElement {
     this.markdownEl()?.collapseAllAnnotations();
   }
 
-  private renderNotesRail(t: TranslationType) {
-    const exportBtn = html`
-      <button
-        type="button"
-        class="rail-export-btn"
-        @click="${() => void this.exportStudyNotes()}"
-      >
-        ${iconDownload(13)}
-        <span>${t.viewer.exportNotes}</span>
-      </button>
-    `;
-    if (this.docAnnotations.length === 0) {
-      return html`
-        <div class="notes-rail-empty">${t.viewer.annotationsEmpty}</div>
-        ${exportBtn}
-      `;
-    }
-
+  private renderNotesControls(t: TranslationType) {
     const catCounts: Record<AnnotationCategory, number> = { note: 0, important: 0, question: 0 };
     for (const ann of this.docAnnotations) {
       catCounts[normalizeAnnotationCategory(ann.category)] += 1;
     }
-
-    const q = this.notesSearch.trim().toLowerCase();
-    const filtered = this.docAnnotations
-      .filter((ann) => {
-        const cat = normalizeAnnotationCategory(ann.category);
-        if (this.notesCategoryFilter !== 'all' && cat !== this.notesCategoryFilter) return false;
-        if (!q) return true;
-        return (
-          ann.markdown.toLowerCase().includes(q) ||
-          (ann.phrase ?? '').toLowerCase().includes(q) ||
-          ann.blockSnippet.toLowerCase().includes(q)
-        );
-      })
-      .sort((a, b) => a.blockLine - b.blockLine || a.createdAt - b.createdAt);
-
     return html`
       <div class="notes-rail-controls">
         <div class="toc-search notes-rail-search">
@@ -6104,98 +6524,106 @@ export class AppViewer extends LitElement {
           </button>
         </div>
       </div>
+    `;
+  }
 
-      ${filtered.length === 0
-        ? html`
-            <div class="notes-rail-empty">
-              <div>${t.viewer.notesFilterEmpty}</div>
+  private renderNotesRail(t: TranslationType) {
+    if (this.docAnnotations.length === 0) {
+      return html`<div class="notes-rail-empty">${t.viewer.annotationsEmpty}</div>`;
+    }
+
+    const q = this.notesSearch.trim().toLowerCase();
+    const filtered = this.docAnnotations
+      .filter((ann) => {
+        const cat = normalizeAnnotationCategory(ann.category);
+        if (this.notesCategoryFilter !== 'all' && cat !== this.notesCategoryFilter) return false;
+        if (!q) return true;
+        return (
+          ann.markdown.toLowerCase().includes(q) ||
+          (ann.phrase ?? '').toLowerCase().includes(q) ||
+          ann.blockSnippet.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => a.blockLine - b.blockLine || a.createdAt - b.createdAt);
+
+    if (filtered.length === 0) {
+      return html`
+        <div class="notes-rail-empty">
+          <div>${t.viewer.notesFilterEmpty}</div>
+          <button
+            type="button"
+            class="notes-reset-btn"
+            @click="${() => {
+              this.notesSearch = '';
+              this.notesCategoryFilter = 'all';
+            }}"
+          >
+            ${t.viewer.notesResetFilter}
+          </button>
+        </div>
+      `;
+    }
+
+    return html`
+      <div class="notes-rail-list">
+        ${filtered.map((ann) => {
+          const cat = normalizeAnnotationCategory(ann.category);
+          const anchorLabel =
+            ann.targetType === 'phrase' && ann.phrase
+              ? `«${ann.phrase}»`
+              : ann.blockSnippet || t.viewer.annotationTargetParagraph;
+          const previewText = ann.markdown.replace(/\s+/g, ' ').trim();
+          return html`
+            <div class="notes-rail-item is-cat-${cat}">
               <button
                 type="button"
-                class="notes-reset-btn"
-                @click="${() => {
-                  this.notesSearch = '';
-                  this.notesCategoryFilter = 'all';
-                }}"
+                class="notes-rail-jump"
+                title="${t.viewer.annotationJump}"
+                @click="${() => this.jumpToAnnotation(ann)}"
               >
-                ${t.viewer.notesResetFilter}
+                <div class="notes-rail-meta">
+                  <span class="notes-rail-cat is-cat-${cat}">
+                    ${this.categoryIcon(cat, 11)}
+                    <span>${this.categoryLabel(cat, t)}</span>
+                  </span>
+                  <span class="notes-rail-kind">
+                    ${ann.targetType === 'phrase' ? t.viewer.annotationTargetPhrase : t.viewer.annotationTargetParagraph}
+                    · ${t.viewer.lineShort}${ann.blockLine}
+                  </span>
+                </div>
+                <div class="notes-rail-anchor ${ann.targetType === 'phrase' ? 'is-phrase' : ''}">${anchorLabel}</div>
+                <div class="notes-rail-excerpt">${previewText}</div>
               </button>
+              <div class="notes-rail-actions">
+                <button
+                  type="button"
+                  class="notes-rail-tool"
+                  title="${t.markdown.editNote}"
+                  aria-label="${t.markdown.editNote}"
+                  @click="${() => void this.openAnnotationEditor(ann)}"
+                >
+                  ${iconEdit(12)}
+                </button>
+                <button
+                  type="button"
+                  class="notes-rail-tool is-danger"
+                  title="${t.markdown.deleteNote}"
+                  aria-label="${t.markdown.deleteNote}"
+                  @click="${() => this.deleteAnnotation(ann.id)}"
+                >
+                  ${iconTrash(12)}
+                </button>
+              </div>
             </div>
-          `
-        : html`
-            <div class="notes-rail-list">
-              ${filtered.map((ann) => {
-                const cat = normalizeAnnotationCategory(ann.category);
-                const anchorLabel =
-                  ann.targetType === 'phrase' && ann.phrase
-                    ? `«${ann.phrase}»`
-                    : ann.blockSnippet || t.viewer.annotationTargetParagraph;
-                const previewText = ann.markdown.replace(/\s+/g, ' ').trim();
-                return html`
-                  <div class="notes-rail-item is-cat-${cat}">
-                    <button
-                      type="button"
-                      class="notes-rail-jump"
-                      title="${t.viewer.annotationJump}"
-                      @click="${() => this.jumpToAnnotation(ann)}"
-                    >
-                      <div class="notes-rail-meta">
-                        <span class="notes-rail-cat is-cat-${cat}">
-                          ${this.categoryIcon(cat, 11)}
-                          <span>${this.categoryLabel(cat, t)}</span>
-                        </span>
-                        <span class="notes-rail-kind">
-                          ${ann.targetType === 'phrase' ? t.viewer.annotationTargetPhrase : t.viewer.annotationTargetParagraph}
-                          · L${ann.blockLine}
-                        </span>
-                      </div>
-                      <div class="notes-rail-anchor ${ann.targetType === 'phrase' ? 'is-phrase' : ''}">${anchorLabel}</div>
-                      <div class="notes-rail-excerpt">${previewText}</div>
-                    </button>
-                    <div class="notes-rail-actions">
-                      <button
-                        type="button"
-                        class="notes-rail-tool"
-                        title="${t.markdown.editNote}"
-                        aria-label="${t.markdown.editNote}"
-                        @click="${() => void this.openAnnotationEditor(ann)}"
-                      >
-                        ${iconEdit(12)}
-                      </button>
-                      <button
-                        type="button"
-                        class="notes-rail-tool is-danger"
-                        title="${t.markdown.deleteNote}"
-                        aria-label="${t.markdown.deleteNote}"
-                        @click="${() => this.deleteAnnotation(ann.id)}"
-                      >
-                        ${iconTrash(12)}
-                      </button>
-                    </div>
-                  </div>
-                `;
-              })}
-            </div>
-          `}
-      ${exportBtn}
+          `;
+        })}
+      </div>
     `;
   }
 
   private renderBookmarksRail(t: TranslationType) {
-    const exportBtn = html`
-      <button
-        type="button"
-        class="rail-export-btn"
-        @click="${() => void this.exportStudyNotes()}"
-      >
-        ${iconDownload(13)}
-        <span>${t.viewer.exportNotes}</span>
-      </button>
-    `;
     if (this.bookmarks.length === 0) {
-      return html`
-        <div class="notes-rail-empty">${t.viewer.bookmarksEmpty}</div>
-        ${exportBtn}
-      `;
+      return html`<div class="notes-rail-empty">${t.viewer.bookmarksEmpty}</div>`;
     }
     return html`
       <div class="notes-rail-list">
@@ -6227,7 +6655,408 @@ export class AppViewer extends LitElement {
           `
         )}
       </div>
-      ${exportBtn}
+    `;
+  }
+
+  private renderMobileSheet(t: TranslationType) {
+    const canShowRightRail = Boolean(this.doc);
+    const canMarkChapter = Boolean(this.doc && !this.doc.external && this.doc.id !== 'contents');
+    const canBookmark = Boolean(this.doc && !this.doc.external && this.bookKey);
+    const isBookmarked = canBookmark && this.isCurrentBookmarked();
+    const isCurrentCompleted = canMarkChapter && this.completedChapters.includes(this.doc!.file);
+    const { prev, next } = this.adjacentChapters();
+    const cleanLabel = (label: string) => label.replace(/\s*\([^)]*\)$/, '');
+
+    return html`
+      <aside class="mobile-sheet" role="dialog" aria-modal="true" aria-label="${t.viewer.mobileToolsTitle}">
+        <div class="mobile-sheet-handle" aria-hidden="true"></div>
+        <div class="mobile-sheet-header">
+          <div class="mobile-sheet-title-wrap">
+            <span class="mobile-sheet-title">${t.viewer.mobileToolsTitle}</span>
+            ${this.screen === 'book' && this.doc
+              ? html`<span class="mobile-sheet-sub">${this.doc.label}</span>`
+              : ''}
+          </div>
+          <button
+            type="button"
+            class="outline-close-btn"
+            aria-label="${t.common.close}"
+            title="${t.common.close}"
+            @click="${() => (this.mobileMenuOpen = false)}"
+          >
+            ${iconX(16)}
+          </button>
+        </div>
+        <div class="mobile-sheet-body">
+          ${this.screen === 'book'
+            ? html`
+                <div class="mobile-sheet-section">
+                  <div class="mobile-sheet-section-title">${t.viewer.mobileNavGroup}</div>
+                  <div class="mobile-sheet-grid">
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn"
+                      ?disabled="${!this.navCanBack}"
+                      @click="${() => {
+                        this.mobileMenuOpen = false;
+                        this.goHistory('back');
+                      }}"
+                    >
+                      ${iconArrowLeft(16)}
+                      <span>${this.navBackLabel || cleanLabel(t.viewer.navBack)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn"
+                      ?disabled="${!this.navCanForward}"
+                      @click="${() => {
+                        this.mobileMenuOpen = false;
+                        this.goHistory('forward');
+                      }}"
+                    >
+                      ${iconArrowRight(16)}
+                      <span>${this.navForwardLabel || cleanLabel(t.viewer.navForward)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn ${this.sidebarOpen && !this.zenMode ? 'is-active' : ''}"
+                      @click="${() => this.toggleSidebar()}"
+                    >
+                      ${iconPanelLeft(16)}
+                      <span>${t.viewer.tocTitle}</span>
+                    </button>
+                    ${canShowRightRail
+                      ? html`
+                          <button
+                            type="button"
+                            class="mobile-sheet-btn ${this.outlineOpen && !this.zenMode ? 'is-active' : ''}"
+                            @click="${() => this.toggleOutline()}"
+                          >
+                            ${iconPanelRight(16)}
+                            <span>${t.viewer.outlineTitle}</span>
+                          </button>
+                        `
+                      : ''}
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn"
+                      @click="${() => this.openContents()}"
+                    >
+                      ${iconBookOpen(16)}
+                      <span>${t.viewer.openContents}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn"
+                      @click="${() => void this.openBookSearch()}"
+                    >
+                      ${iconSearch(16)}
+                      <span>${cleanLabel(t.viewer.bookSearch)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn ${this.catalogOpen && !this.zenMode ? 'is-active' : ''}"
+                      @click="${() => void this.openBookCatalog()}"
+                    >
+                      ${iconCatalog(16)}
+                      <span>${t.catalog.title}</span>
+                    </button>
+                    ${prev
+                      ? html`
+                          <button
+                            type="button"
+                            class="mobile-sheet-btn"
+                            @click="${() => this.navigateChapter(prev)}"
+                          >
+                            ${iconCornerUpLeft(16)}
+                            <span>${t.viewer.prevChapter}</span>
+                          </button>
+                        `
+                      : ''}
+                    ${next
+                      ? html`
+                          <button
+                            type="button"
+                            class="mobile-sheet-btn"
+                            @click="${() => this.navigateChapter(next)}"
+                          >
+                            ${iconArrowRight(16)}
+                            <span>${t.viewer.nextChapter}</span>
+                          </button>
+                        `
+                      : ''}
+                  </div>
+                </div>
+
+                <div class="mobile-sheet-section">
+                  <div class="mobile-sheet-section-title">${t.viewer.mobileViewGroup}</div>
+                  <div class="mobile-sheet-row">
+                    <span class="mobile-sheet-row-label">${t.viewer.textSize}</span>
+                    <div class="mobile-zoom-group">
+                      <button
+                        type="button"
+                        class="mobile-step-btn"
+                        aria-label="${t.viewer.zoomOut}"
+                        ?disabled="${this.readerScale <= ZOOM_SCALES[0]}"
+                        @click="${() => this.zoomStep(-1)}"
+                      >
+                        ${iconZoomOut(16)}
+                      </button>
+                      <button
+                        type="button"
+                        class="mobile-zoom-val"
+                        title="${t.viewer.cmdZoomReset}"
+                        @click="${() => this.zoomTo(100)}"
+                      >
+                        ${this.readerScale}%
+                      </button>
+                      <button
+                        type="button"
+                        class="mobile-step-btn"
+                        aria-label="${t.viewer.zoomIn}"
+                        ?disabled="${this.readerScale >= ZOOM_SCALES[ZOOM_SCALES.length - 1]}"
+                        @click="${() => this.zoomStep(1)}"
+                      >
+                        ${iconZoomIn(16)}
+                      </button>
+                    </div>
+                  </div>
+                  ${this.webLibrary
+                    ? ''
+                    : html`
+                        <div class="mobile-mode-group" role="group" aria-label="${t.viewer.viewMode}">
+                          <button
+                            type="button"
+                            class="mobile-mode-btn ${this.mode === 'view' ? 'is-active' : ''}"
+                            @click="${() => {
+                              this.mobileMenuOpen = false;
+                              this.setMode('view');
+                            }}"
+                          >
+                            ${iconEye(15)}
+                            <span>${t.viewer.viewMode}</span>
+                          </button>
+                          <button
+                            type="button"
+                            class="mobile-mode-btn ${this.mode === 'split' ? 'is-active' : ''}"
+                            @click="${() => {
+                              this.mobileMenuOpen = false;
+                              this.setMode('split');
+                            }}"
+                          >
+                            ${iconColumns(15)}
+                            <span>${t.viewer.cmdModeSplit.replace(/\s*\([^)]*\)$/, '')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            class="mobile-mode-btn ${this.mode === 'edit' ? 'is-active' : ''}"
+                            @click="${() => {
+                              this.mobileMenuOpen = false;
+                              this.setMode('edit');
+                            }}"
+                          >
+                            ${iconEdit(15)}
+                            <span>${t.viewer.editMode}</span>
+                          </button>
+                        </div>
+                      `}
+                  <div class="mobile-sheet-grid">
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn ${this.zenMode ? 'is-active' : ''}"
+                      @click="${() => this.toggleZenMode()}"
+                    >
+                      ${this.zenMode ? iconMinimize(16) : iconMaximize(16)}
+                      <span>${this.zenMode ? cleanLabel(t.viewer.exitZenMode) : cleanLabel(t.viewer.zenMode)}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="mobile-sheet-section">
+                  <div class="mobile-sheet-section-title">${t.viewer.mobileStudyGroup}</div>
+                  <div class="mobile-sheet-grid">
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn ${this.studyMode ? 'is-active' : ''}"
+                      @click="${() => this.toggleStudyMode()}"
+                    >
+                      ${iconGraduationCap(16)}
+                      <span>${this.studyMode ? t.viewer.studyModeActive : cleanLabel(t.viewer.studyMode)}</span>
+                    </button>
+                    ${canMarkChapter
+                      ? html`
+                          <button
+                            type="button"
+                            class="mobile-sheet-btn ${isCurrentCompleted ? 'is-completed' : ''}"
+                            @click="${() => this.toggleChapterCompleted(this.doc!.file)}"
+                          >
+                            ${iconCheckCircle(16, isCurrentCompleted)}
+                            <span>${isCurrentCompleted ? t.viewer.completed : t.viewer.markCompleted}</span>
+                          </button>
+                        `
+                      : ''}
+                    ${canBookmark
+                      ? html`
+                          <button
+                            type="button"
+                            class="mobile-sheet-btn ${isBookmarked ? 'is-active' : ''}"
+                            @click="${() => this.toggleBookmark()}"
+                          >
+                            ${iconBookmark(16, isBookmarked)}
+                            <span>${cleanLabel(isBookmarked ? t.viewer.bookmarkRemove : t.viewer.bookmarkAdd)}</span>
+                          </button>
+                        `
+                      : ''}
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn"
+                      @click="${() => {
+                        this.mobileMenuOpen = false;
+                        void this.exportStudyNotes();
+                      }}"
+                    >
+                      ${iconDownload(16)}
+                      <span>${t.viewer.exportNotes}</span>
+                    </button>
+                    ${this.webLibrary
+                      ? ''
+                      : html`
+                          <button
+                            type="button"
+                            class="mobile-sheet-btn"
+                            ?disabled="${!this.dirty}"
+                            @click="${() => {
+                              this.mobileMenuOpen = false;
+                              void this.save();
+                            }}"
+                          >
+                            ${iconSave(16)}
+                            <span>${t.viewer.save}</span>
+                          </button>
+                        `}
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn"
+                      ?disabled="${!this.doc || this.mode === 'edit'}"
+                      @click="${() => {
+                        this.mobileMenuOpen = false;
+                        void this.printDocument();
+                      }}"
+                    >
+                      ${iconPrinter(16)}
+                      <span>${cleanLabel(t.viewer.printDoc)}</span>
+                    </button>
+                  </div>
+                </div>
+              `
+            : ''}
+
+          <div class="mobile-sheet-section">
+            <div class="mobile-sheet-section-title">${t.viewer.mobileAppGroup}</div>
+            <div class="mobile-sheet-grid">
+              <button
+                type="button"
+                class="mobile-sheet-btn"
+                @click="${() => void this.openBookDialog()}"
+              >
+                ${iconFolder(16)}
+                <span>${t.library.open}</span>
+              </button>
+              ${!this.webLibrary && this.screen === 'start'
+                ? html`
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn"
+                      @click="${() => {
+                        this.mobileMenuOpen = false;
+                        void this.openCreateBook();
+                      }}"
+                    >
+                      ${iconPlus(16)}
+                      <span>${t.authoring.createBook}</span>
+                    </button>
+                  `
+                : ''}
+              ${!this.webLibrary && this.screen === 'book' && this.rootPath
+                ? html`
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn"
+                      @click="${() => {
+                        this.mobileMenuOpen = false;
+                        void this.openBookBuilder('toc');
+                      }}"
+                    >
+                      ${iconLayers(16)}
+                      <span>${t.authoring.builderShortTitle}</span>
+                    </button>
+                  `
+                : ''}
+              ${!this.webLibrary
+                ? html`
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn"
+                      @click="${() => void this.pickMdFile()}"
+                    >
+                      ${iconFileText(16)}
+                      <span>${t.viewer.openFile}</span>
+                    </button>
+                  `
+                : ''}
+              ${isTauri() && this.rootPath
+                ? html`
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn"
+                      @click="${() => {
+                        this.mobileMenuOpen = false;
+                        void revealBookDir();
+                      }}"
+                    >
+                      ${iconFolderOpen(16)}
+                      <span>${t.viewer.revealBookFolder}</span>
+                    </button>
+                  `
+                : ''}
+              ${this.screen === 'book'
+                ? html`
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn"
+                      @click="${() => this.closeBook()}"
+                    >
+                      ${iconLogOut(16)}
+                      <span>${cleanLabel(t.viewer.closeBook)}</span>
+                    </button>
+                  `
+                : ''}
+              <button
+                type="button"
+                class="mobile-sheet-btn"
+                @click="${() => {
+                  this.mobileMenuOpen = false;
+                  this.commandPaletteOpen = true;
+                }}"
+              >
+                ${iconCommand(16)}
+                <span>${cleanLabel(t.viewer.commandPalette)}</span>
+              </button>
+              <button
+                type="button"
+                class="mobile-sheet-btn"
+                @click="${() => {
+                  this.mobileMenuOpen = false;
+                  this.settingsOpen = true;
+                }}"
+              >
+                ${iconSettings(16)}
+                <span>${t.viewer.settings}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
     `;
   }
 
@@ -6247,7 +7076,7 @@ export class AppViewer extends LitElement {
       chapterLabel: this.doc.label,
       headingSlug: slug,
       headingLabel: headingLabel || this.doc.label,
-      scrollTop: Math.round(this.previewPane?.scrollTop ?? 0),
+      scrollTop: Math.round(this.getScrollTop()),
     };
   }
 
@@ -6297,6 +7126,7 @@ export class AppViewer extends LitElement {
 
   private async jumpToAnnotation(ann: TextAnnotation) {
     if (!this.doc) return;
+    if (this.mobileViewport) this.closeMobileOverlays();
     const t = getTranslation(this.currentLang);
     const anchorLabel =
       ann.targetType === 'phrase' && ann.phrase
@@ -6360,7 +7190,7 @@ export class AppViewer extends LitElement {
       }
     }
     const md = buildStudyNotesMarkdown({
-      bookTitle: this.toc?.title || this.bookMeta.title || 'Book',
+      bookTitle: this.toc?.title || this.bookMeta.title || tr.library.title,
       bookKey: this.bookKey,
       chapters,
       bookmarks: this.bookmarks,
@@ -6370,6 +7200,7 @@ export class AppViewer extends LitElement {
         notesSection: t.annotationsTab,
         phraseLabel: t.annotationTargetPhrase,
         paragraphLabel: t.annotationTargetParagraph,
+        linePrefix: t.lineShort,
         empty: t.exportNotesEmpty,
         categories: {
           note: tr.markdown.categoryNote,
@@ -6903,7 +7734,7 @@ export class AppViewer extends LitElement {
       return;
     }
     clearBookImageCache(this.rootPath);
-    const alt = filename.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'image';
+    const alt = filename.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || t.imageAltDefault;
     this.editorEl()?.insertText(`![${alt}](${res.path})`);
     void this.setPreview(this.editorValue);
     this.showNotice(t.imageSaved.replace('{path}', res.path));
@@ -6993,7 +7824,7 @@ export class AppViewer extends LitElement {
       <div class="ann-modal">
         <div class="ann-modal-context">
           <div class="ann-modal-meta">
-            <span>${isPhrase ? t.viewer.annotationTargetPhrase : t.viewer.annotationTargetParagraph} · L${modal.anchor.blockLine}</span>
+            <span>${isPhrase ? t.viewer.annotationTargetPhrase : t.viewer.annotationTargetParagraph} · ${t.viewer.lineShort}${modal.anchor.blockLine}</span>
           </div>
           ${contextText
             ? html`<div class="ann-modal-quote ${isPhrase ? 'is-phrase' : ''}">${contextText}</div>`
@@ -7049,12 +7880,12 @@ export class AppViewer extends LitElement {
                 <button
                   type="button"
                   class="ann-fmt-btn"
-                  @click="${() => this.insertComposerSnippet('**', '**', 'текст')}"
+                  @click="${() => this.insertComposerSnippet('**', '**', t.viewer.composerBoldText)}"
                 >B</button>
                 <button
                   type="button"
                   class="ann-fmt-btn"
-                  @click="${() => this.insertComposerSnippet('*', '*', 'текст')}"
+                  @click="${() => this.insertComposerSnippet('*', '*', t.viewer.composerItalicText)}"
                 ><em>I</em></button>
                 <button
                   type="button"
@@ -7069,13 +7900,13 @@ export class AppViewer extends LitElement {
                 <button
                   type="button"
                   class="ann-fmt-btn mono"
-                  @click="${() => this.insertComposerSnippet('`', '`', 'code')}"
-                >\`code\`</button>
+                  @click="${() => this.insertComposerSnippet('`', '`', t.viewer.composerCodeText)}"
+                >${t.viewer.composerCodeLabel}</button>
                 <button
                   type="button"
                   class="ann-fmt-btn"
-                  @click="${() => this.insertComposerSnippet('\n- ', '', 'пункт')}"
-                >• list</button>
+                  @click="${() => this.insertComposerSnippet('\n- ', '', t.viewer.composerListText)}"
+                >${t.viewer.composerListLabel}</button>
               </div>
               <textarea
                 ${ref(this.annTextareaRef)}

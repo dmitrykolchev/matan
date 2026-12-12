@@ -409,3 +409,16 @@
   gap: 0.6rem;
   flex-wrap: wrap;
 }
+
+@media (max-width: 520px) {
+  .options-grid,
+  .base-colors-grid,
+  .bg-presets-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .actions-footer {
+    flex-wrap: wrap;
+    justify-content: stretch;
+  }
+}

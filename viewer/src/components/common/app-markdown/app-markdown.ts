@@ -673,23 +673,34 @@ export class AppMarkdown extends LitElement {
       }
       const isDoc =
         scroller === document.documentElement || scroller === document.body;
+      const rootScroller = isDoc
+        ? ((document.scrollingElement as HTMLElement | null) ?? document.documentElement)
+        : scroller;
+      const stickyOffset = isDoc
+        ? parseFloat(getComputedStyle(this).getPropertyValue('--reader-sticky-top') || '0') || 0
+        : 0;
       const cRect = isDoc ? null : scroller.getBoundingClientRect();
-      const cTop = cRect ? cRect.top : 0;
-      const cHeight = isDoc ? window.innerHeight : scroller.clientHeight;
+      const cTop = (cRect ? cRect.top : 0) + stickyOffset;
+      const cHeight = isDoc ? Math.max(80, window.innerHeight - stickyOffset) : scroller.clientHeight;
       const tRect = target.getBoundingClientRect();
       const desiredTop =
         block === 'center'
           ? cTop + Math.max(0, (cHeight - tRect.height) * 0.5)
-          : cTop + Math.min(20, Math.max(0, cHeight * 0.06));
+          : cTop + Math.min(20, Math.max(8, cHeight * 0.04));
       const delta = tRect.top - desiredTop;
 
       let moved = false;
       if (Math.abs(delta) > 1.5) {
-        const before = scroller.scrollTop;
-        const maxScroll = Math.max(0, scroller.scrollHeight - cHeight);
+        const before = isDoc ? window.scrollY : rootScroller.scrollTop;
+        const viewHeight = isDoc ? window.innerHeight : rootScroller.clientHeight;
+        const maxScroll = Math.max(0, rootScroller.scrollHeight - viewHeight);
         const next = Math.max(0, Math.min(maxScroll, before + delta));
         if (Math.abs(next - before) > 0.5) {
-          scroller.scrollTop = next;
+          if (isDoc) {
+            window.scrollTo({ top: next, behavior: 'auto' });
+          } else {
+            rootScroller.scrollTop = next;
+          }
           moved = true;
         }
       }
@@ -1468,7 +1479,7 @@ export class AppMarkdown extends LitElement {
         return html`
           <div class="code-block-wrap" data-line="${lineAttr}">
             <div class="code-block-head">
-              <span>${block.lang || 'snippet'}</span>
+              <span>${block.lang || t.markdown.codeSnippetLabel}</span>
               <app-button
                 size="xs"
                 variant="ghost"

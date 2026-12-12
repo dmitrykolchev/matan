@@ -74,6 +74,7 @@ export interface StudyNotesExportOptions {
     notesSection: string;
     phraseLabel: string;
     paragraphLabel: string;
+    linePrefix?: string;
     categories?: Record<AnnotationCategory, string>;
     empty: string;
   };
@@ -116,7 +117,7 @@ export function buildStudyNotesMarkdown(opts: StudyNotesExportOptions): string {
         const catLabel = opts.labels.categories?.[cat];
         const prefix = catLabel ? `[${catLabel}] ` : '';
         const quote = (ann.targetType === 'phrase' && ann.phrase ? ann.phrase : ann.blockSnippet).trim();
-        lines.push(`**${prefix}${kind}** *(L${ann.blockLine})*`);
+        lines.push(`**${prefix}${kind}** *(${opts.labels.linePrefix ?? 'L'}${ann.blockLine})*`);
         if (quote) {
           lines.push(`> ${quote}`);
         }

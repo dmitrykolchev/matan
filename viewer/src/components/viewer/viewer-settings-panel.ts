@@ -120,11 +120,11 @@ export class ViewerSettingsPanel extends LitElement {
     ];
 
     const accentOptions: { key: AccentColor; name: string; color: string }[] = [
-      { key: 'indigo', name: 'Indigo', color: '#6366f1' },
-      { key: 'emerald', name: 'Emerald', color: '#10b981' },
-      { key: 'cyan', name: 'Cyan', color: '#06b6d4' },
-      { key: 'violet', name: 'Violet', color: '#8b5cf6' },
-      { key: 'amber', name: 'Amber', color: '#f59e0b' },
+      { key: 'indigo', name: t.settings.accentColors.indigo, color: '#6366f1' },
+      { key: 'emerald', name: t.settings.accentColors.emerald, color: '#10b981' },
+      { key: 'cyan', name: t.settings.accentColors.cyan, color: '#06b6d4' },
+      { key: 'violet', name: t.settings.accentColors.violet, color: '#8b5cf6' },
+      { key: 'amber', name: t.settings.accentColors.amber, color: '#f59e0b' },
     ];
 
     const customBgSwatches = isLight

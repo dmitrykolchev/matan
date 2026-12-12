@@ -1080,3 +1080,65 @@ mark.prose-ann-mark.is-active {
   color: var(--text-on-accent, #ffffff);
 }
 
+.math-block,
+.table-wrap,
+.code-block-pre {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb, #334155) var(--scrollbar-track, #0f172a);
+}
+
+.math-block::-webkit-scrollbar,
+.table-wrap::-webkit-scrollbar,
+.code-block-pre::-webkit-scrollbar {
+  height: 6px;
+}
+
+.math-block::-webkit-scrollbar-track,
+.table-wrap::-webkit-scrollbar-track,
+.code-block-pre::-webkit-scrollbar-track {
+  background: var(--scrollbar-track, #0f172a);
+}
+
+.math-block::-webkit-scrollbar-thumb,
+.table-wrap::-webkit-scrollbar-thumb,
+.code-block-pre::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb, #334155);
+  border-radius: 999px;
+}
+
+.math-block::-webkit-scrollbar-thumb:hover,
+.table-wrap::-webkit-scrollbar-thumb:hover,
+.code-block-pre::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover, #475569);
+}
+
+@media (max-width: 640px) {
+  .prose {
+    font-size: 0.95rem;
+    line-height: 1.66;
+  }
+
+  .prose h1,
+  .prose h2,
+  .prose h3,
+  .prose h4,
+  .prose h5,
+  .prose h6 {
+    scroll-margin-top: calc(var(--reader-sticky-top, 0px) + 0.75rem);
+  }
+
+  .prose-callout,
+  .prose-quote {
+    padding: 0.65rem 0.75rem;
+  }
+
+  .prose-img {
+    max-height: 70dvh;
+  }
+
+  .study-spoiler-btn,
+  .exercise-ans-btn {
+    min-height: 40px;
+  }
+}
+

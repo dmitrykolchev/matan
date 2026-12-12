@@ -7,11 +7,14 @@ import { en } from './en';
 export interface TranslationType {
   common: {
     close: string;
+    clear: string;
+    selectPlaceholder: string;
   };
   markdown: {
     copyCode: string;
     copiedCode: string;
     copyMath: string;
+    codeSnippetLabel: string;
     showProof: string;
     hideProof: string;
     showSolution: string;
@@ -69,6 +72,21 @@ export interface TranslationType {
     findInText: string;
     openError: string;
     outlineTitle: string;
+    outlineSubtitle: string;
+    lineShort: string;
+    imageAltDefault: string;
+    mobileMenu: string;
+    mobileToolsTitle: string;
+    mobileNavGroup: string;
+    mobileViewGroup: string;
+    mobileStudyGroup: string;
+    mobileAppGroup: string;
+    composerBoldText: string;
+    composerItalicText: string;
+    composerCodeLabel: string;
+    composerCodeText: string;
+    composerListLabel: string;
+    composerListText: string;
     rootPrompt: string;
     rootNotSet: string;
     chooseRoot: string;
@@ -213,6 +231,7 @@ export interface TranslationType {
       lineNumbers: string;
       wordWrap: string;
       tableColumn: string;
+      codePlaceholder: string;
       snippets: {
         headerBlocks: string;
         headerSets: string;
@@ -303,6 +322,13 @@ export interface TranslationType {
     bgNordic: string;
     bgForest: string;
     accentColor: string;
+    accentColors: {
+      indigo: string;
+      emerald: string;
+      cyan: string;
+      violet: string;
+      amber: string;
+    };
     density: string;
     densityComfortable: string;
     densityCompact: string;
@@ -418,6 +444,11 @@ export interface TranslationType {
     updatesLatest: string;
     updatesCheck: string;
     updateCheckFail: string;
+    sizeKB: string;
+    sizeMB: string;
+    errSaveFailed: string;
+    errNotReadable: string;
+    errOpenFailed: string;
   };
   authoring: {
     createBook: string;
@@ -482,6 +513,7 @@ export interface TranslationType {
     cmdCreateBook: string;
     cmdEditBookStructure: string;
     emptyRootCreateToc: string;
+    bookTitlePlaceholder: string;
   };
   catalog: {
     title: string;

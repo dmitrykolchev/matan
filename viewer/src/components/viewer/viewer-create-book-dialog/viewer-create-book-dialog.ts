@@ -363,7 +363,7 @@ export class ViewerCreateBookDialog extends LitElement {
       });
       const res = await saveBook(cleanFolder, files);
       if (!res.ok || !res.root) {
-        this.error = a.createBookFail.replace('{error}', res.message || 'save failed');
+        this.error = a.createBookFail.replace('{error}', res.message || this.t.library.errSaveFailed);
         return;
       }
       this.dispatchEvent(
@@ -449,7 +449,7 @@ export class ViewerCreateBookDialog extends LitElement {
               <app-input
                 label="${l.metaTitleLabel}"
                 required
-                placeholder="${a.partLabelPlaceholder.replace(/Part I.*|Часть I.*/, '') || 'Математический анализ'}"
+                placeholder="${a.bookTitlePlaceholder}"
                 .value="${this.bookTitle}"
                 @input="${(e: CustomEvent<InputChangeDetail>) => this.handleTitleInput(e.detail.value)}"
               ></app-input>
