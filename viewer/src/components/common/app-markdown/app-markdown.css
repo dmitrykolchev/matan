@@ -582,6 +582,64 @@ slot {
   border-left: 3px solid var(--accent-primary, #6366f1);
 }
 
+/* GitHub-style footnotes: [^label] superscript refs + definition blocks */
+.footnote-ref {
+  font-size: 0.72em;
+  line-height: 0;
+  vertical-align: super;
+}
+
+.footnote-ref a {
+  color: var(--accent-primary, #6366f1);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.footnote-ref a:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.footnote-def {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 0.3rem 0;
+  padding: 0.4rem 0.7rem;
+  border-left: 3px solid var(--border-subtle, #1e293b);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text-muted, #94a3b8) 6%, transparent);
+  color: var(--text-secondary);
+  font-size: 0.88em;
+}
+
+.footnote-def-mark {
+  flex: none;
+  color: var(--accent-primary, #6366f1);
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+.footnote-def-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.footnote-def-content > * + * {
+  margin-top: 0.35rem;
+}
+
+.footnote-back {
+  flex: none;
+  color: var(--accent-primary, #6366f1);
+  text-decoration: none;
+  line-height: 1.2;
+}
+
+.footnote-back:hover {
+  color: var(--text-primary);
+}
+
 /* Clickable inline cross-references */
 .prose-ref {
   display: inline;

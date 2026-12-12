@@ -1,0 +1,178 @@
+import { describe, expect, it } from 'vitest'
+import type { TemplateResult } from 'lit'
+import { parseMarkdownBlocks, renderInlineMarkdown } from '../src/components/common/markdown'
+
+/** Flattened text of a rendered inline result: literal strings of templates
+ * interleaved with plain string values (nested templates are traversed,
+ * directives skipped). No DOM needed — lit templates are inert until rendered. */
+function partText(part: unknown): string {
+  if (typeof part === 'string') return part
+  if (Array.isArray(part)) return part.map(partText).join('')
+  if (part && typeof part === 'object' && Array.isArray((part as TemplateResult).strings)) {
+    const tpl = part as TemplateResult
+    const strings = tpl.strings
+    const values = (tpl.values ?? []) as unknown[]
+    let out = ''
+    for (let i = 0; i < strings.length; i++) {
+      out += strings[i]
+      if (i < values.length) out += partText(values[i])
+    }
+    return out
+  }
+  return ''
+}
+
+function partsText(parts: (string | TemplateResult)[]): string {
+  return parts.map(partText).join('')
+}
+
+describe('footnote definitions', () => {
+  it('parses a single-line definition', () => {
+    const blocks = parseMarkdownBlocks('Text[^1]\n\n[^1]: The definition text')
+    expect(blocks.map((b) => b.type)).toEqual(['p', 'footnote'])
+    const fn = blocks[1]
+    expect(fn.label).toBe('1')
+    expect(fn.blocks?.length).toBe(1)
+    expect(fn.blocks?.[0].type).toBe('p')
+    expect(fn.blocks?.[0].text).toBe('The definition text')
+  })
+
+  it('parses named labels', () => {
+    const blocks = parseMarkdownBlocks('[^источник]: Голышев, 1989')
+    expect(blocks).toHaveLength(1)
+    expect(blocks[0].type).toBe('footnote')
+    expect(blocks[0].label).toBe('источник')
+    expect(blocks[0].blocks?.[0].text).toBe('Голышев, 1989')
+  })
+
+  it('joins multi-line definitions into one paragraph', () => {
+    const blocks = parseMarkdownBlocks('[^1]: first line\ncontinued line')
+    expect(blocks[0].type).toBe('footnote')
+    expect(blocks[0].blocks).toHaveLength(1)
+    expect(blocks[0].blocks?.[0].text).toBe('first line continued line')
+  })
+
+  it('keeps indented continuation paragraphs separate', () => {
+    const src = ['[^1]: first paragraph', '', '    second paragraph', '    still second'].join('\n')
+    const blocks = parseMarkdownBlocks(src)
+    expect(blocks).toHaveLength(1)
+    expect(blocks[0].type).toBe('footnote')
+    expect(blocks[0].blocks?.map((b) => b.text)).toEqual([
+      'first paragraph',
+      'second paragraph still second',
+    ])
+  })
+
+  it('stops the definition at a non-indented line after a blank line', () => {
+    const src = ['[^1]: definition text', '', 'Normal paragraph after', '', '    indented again'].join('\n')
+    const blocks = parseMarkdownBlocks(src)
+    expect(blocks.map((b) => b.type)).toEqual(['footnote', 'p', 'p'])
+    expect(blocks[0].blocks?.[0].text).toBe('definition text')
+    expect(blocks[1].text).toBe('Normal paragraph after')
+  })
+
+  it('joins lazy continuation lines into the first paragraph', () => {
+    const blocks = parseMarkdownBlocks('[^1]: First\nmore words.')
+    expect(blocks.map((b) => b.type)).toEqual(['footnote'])
+    expect(blocks[0].blocks?.map((b) => b.text)).toEqual(['First more words.'])
+  })
+
+  it('lets a heading interrupt a lazy continuation', () => {
+    const blocks = parseMarkdownBlocks('[^1]: note\n# Заголовок')
+    expect(blocks.map((b) => b.type)).toEqual(['footnote', 'h1'])
+    expect(blocks[0].blocks?.[0].text).toBe('note')
+  })
+
+  it('lets a lazy line not swallow the next definition', () => {
+    const blocks = parseMarkdownBlocks('[^1]: one\n[^2]: two')
+    expect(blocks.map((b) => b.type)).toEqual(['footnote', 'footnote'])
+    expect(blocks.map((b) => b.label)).toEqual(['1', '2'])
+  })
+
+  it('forbids lazy continuation after a blank line inside the definition', () => {
+    const blocks = parseMarkdownBlocks('[^1]: First\n\n    Second.\nThird.')
+    expect(blocks.map((b) => b.type)).toEqual(['footnote', 'p'])
+    expect(blocks[0].blocks?.map((b) => b.text)).toEqual(['First', 'Second.'])
+    expect(blocks[1].text).toBe('Third.')
+  })
+
+  it('breaks a running paragraph before a definition', () => {
+    const blocks = parseMarkdownBlocks('Text before\n[^1]: the note')
+    expect(blocks.map((b) => b.type)).toEqual(['p', 'footnote'])
+    expect(blocks[0].text).toBe('Text before')
+  })
+
+  it('ignores labels with spaces (plain text)', () => {
+    const blocks = parseMarkdownBlocks('[^foo bar]: not a footnote')
+    expect(blocks).toHaveLength(1)
+    expect(blocks[0].type).toBe('p')
+  })
+
+  it('parses inline markup inside definitions', () => {
+    const blocks = parseMarkdownBlocks('[^1]: see **Приложение** and $x^2$')
+    expect(blocks[0].type).toBe('footnote')
+    expect(blocks[0].blocks?.[0].text).toBe('see **Приложение** and $x^2$')
+  })
+
+  it('keeps source line numbers for annotation targeting', () => {
+    const blocks = parseMarkdownBlocks('para\n\n[^1]: note')
+    expect(blocks[0].startLine).toBe(1)
+    expect(blocks[1].startLine).toBe(3)
+  })
+})
+
+describe('footnote references', () => {
+  it('leaves [^label] refs inside paragraph text at parse level', () => {
+    const blocks = parseMarkdownBlocks('Sentence with a ref[^1] here.')
+    expect(blocks[0].type).toBe('p')
+    expect(blocks[0].text).toContain('[^1]')
+  })
+
+  it('renders a superscript link to the definition', () => {
+    const parts = renderInlineMarkdown('Sentence[^1] tail')
+    const refPart = parts.find((p) => partText(p).includes('footnote-ref'))
+    expect(refPart).toBeDefined()
+    const markup = partText(refPart!)
+    expect(markup).toContain('class="footnote-ref"')
+    expect(markup).toContain('id="fnref-1"')
+    expect(markup).toContain('href="#fn-1"')
+    expect(markup).toContain('>1</a>')
+  })
+
+  it('binds trailing punctuation into a nowrap span', () => {
+    const parts = renderInlineMarkdown('Слово[^1].')
+    const refPart = parts.find((p) => partText(p).includes('footnote-ref'))
+    expect(refPart).toBeDefined()
+    // the pair is wrapped nowrap and carries the period with it
+    expect(partText(refPart!)).toContain('prose-nowrap')
+    expect(partText(refPart!)).toContain('.')
+  })
+
+  it('does not treat links without a caret as footnotes', () => {
+    const parts = renderInlineMarkdown('[обычная ссылка](https://example.com)')
+    expect(partsText(parts)).not.toContain('footnote-ref')
+  })
+
+  it('renders footnote refs inside bold spans', () => {
+    const parts = renderInlineMarkdown('**жирный[^2] текст**')
+    const text = partsText(parts)
+    expect(text).toContain('footnote-ref')
+    expect(text).toContain('жирный')
+    expect(text).toContain('текст')
+  })
+})
+
+describe('no regressions', () => {
+  it('keeps ordinary blocks intact around footnotes', () => {
+    const src = ['# Заголовок', '', 'Текст[^1].', '', '## Примечания', '', '[^1]: Комментарий', ''].join('\n')
+    const blocks = parseMarkdownBlocks(src)
+    expect(blocks.map((b) => b.type)).toEqual(['h1', 'p', 'h2', 'footnote'])
+  })
+
+  it('keeps math and bold rendering', () => {
+    const parts = renderInlineMarkdown('$x^2$ и **жирный**')
+    const text = partsText(parts)
+    expect(text).toContain('math-inline')
+    expect(text).toContain('жирный')
+  })
+})

@@ -11,6 +11,7 @@ export const en: TranslationType = {
     copiedCode: 'Copied',
     copyMath: 'Copy LaTeX',
     codeSnippetLabel: 'Code',
+    footnoteBack: 'Back to text',
     showProof: 'Show proof',
     hideProof: 'Hide proof',
     showSolution: 'Show solution',

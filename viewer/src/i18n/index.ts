@@ -15,6 +15,7 @@ export interface TranslationType {
     copiedCode: string;
     copyMath: string;
     codeSnippetLabel: string;
+    footnoteBack: string;
     showProof: string;
     hideProof: string;
     showSolution: string;

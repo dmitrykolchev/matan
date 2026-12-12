@@ -22,7 +22,7 @@ export interface MarkdownListItem {
 }
 
 export interface MarkdownBlock {
-  type: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'quote' | 'ul' | 'ol' | 'checklist' | 'code' | 'table' | 'math' | 'hr' | 'image';
+  type: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'quote' | 'ul' | 'ol' | 'checklist' | 'code' | 'table' | 'math' | 'hr' | 'image' | 'footnote';
   /** 1-based source line where this block starts. */
   startLine?: number;
   /** a blank source line separates this block from the previous one: statement
@@ -41,10 +41,17 @@ export interface MarkdownBlock {
       (paragraphs, `$$` math, lists, nested quotes). An empty quote line between
       blocks becomes an empty paragraph (`text: ''`), rendered as a blank line. */
   blocks?: MarkdownBlock[];
+  /** Footnote definition (`[^label]: …`): the label an inline `[^label]`
+   * reference jumps to. The definition content parses into `blocks` (like a
+   * blockquote's); `text` stays empty. */
+  label?: string;
 }
 
 /** List item line: bullet, numbered or checklist marker (after trim). */
 const LIST_MARKER = /^([-*] |\d+\. |- \[[xX ]\] )/;
+
+/** Footnote definition marker: `[^label]: text` — the label holds no spaces or `]`. */
+const FOOTNOTE_DEF_RE = /^\[\^([^\]\s]+)\]:[ \t]?(.*)$/;
 
 function classifyListItem(trimmed: string): 'check' | 'ul' | 'ol' {
   if (/^- \[[xX ]\] /.test(trimmed)) return 'check';
@@ -420,6 +427,65 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
       continue;
     }
 
+    // GitHub-style footnote definition `[^label]: text`: continuation lines are
+    // indented by 4 spaces (a blank line keeps the definition open only when an
+    // indented line follows), so the content parses as blocks of its own — like
+    // a blockquote. The first paragraph also takes lazy continuation lines
+    // (unindented text joins it, as in a normal paragraph, cmark-gfm behaviour);
+    // headings, lists, fences, quotes and the next definition interrupt it.
+    // Books keep the definitions at the end of the file, where the blocks
+    // render in place.
+    const fnMatch = FOOTNOTE_DEF_RE.exec(trimmed);
+    if (fnMatch) {
+      const startLine = offset + i + 1;
+      const innerLines: string[] = [fnMatch[2]];
+      let lazyOk = true;
+      i += 1;
+      while (i < lines.length) {
+        const raw = lines[i];
+        if (!raw.trim()) {
+          let k = i;
+          while (k < lines.length && !lines[k].trim()) k += 1;
+          if (k < lines.length && leadingIndent(lines[k]) >= 4) {
+            for (; i < k; i += 1) innerLines.push('');
+            lazyOk = false;
+            continue;
+          }
+          break;
+        }
+        const lineTrimmed = raw.trim();
+        if (leadingIndent(raw) < 4) {
+          const interrupts =
+            lineTrimmed.startsWith('#') ||
+            lineTrimmed.startsWith('>') ||
+            lineTrimmed.startsWith('```') ||
+            lineTrimmed.startsWith('|') ||
+            lineTrimmed.startsWith('$$') ||
+            lineTrimmed.startsWith('\\[') ||
+            lineTrimmed.startsWith('\\(') ||
+            lineTrimmed.startsWith('![') ||
+            /^(-{3,}|\*{3,}|_{3,})$/.test(lineTrimmed) ||
+            /^[-*] /.test(lineTrimmed) ||
+            /^\d+\. /.test(lineTrimmed) ||
+            FOOTNOTE_DEF_RE.test(lineTrimmed);
+          if (!lazyOk || interrupts) break;
+          innerLines.push(lineTrimmed);
+          i += 1;
+          continue;
+        }
+        innerLines.push(raw.startsWith('    ') ? raw.slice(4) : raw.replace(/^[ \t]+/, ''));
+        i += 1;
+      }
+      while (innerLines.length && !innerLines[innerLines.length - 1].trim()) innerLines.pop();
+      push({
+        type: 'footnote',
+        label: fnMatch[1],
+        blocks: parseBlocks(innerLines, startLine - 1),
+        startLine,
+      });
+      continue;
+    }
+
     const startLine = offset + i + 1;
     const paraLines: string[] = [trimmed];
     i += 1;
@@ -437,6 +503,8 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
       !lines[i].trim().startsWith('\\(') &&
       // a line opening with ![ is an image: its own figure block, not paragraph text
       !lines[i].trim().startsWith('![') &&
+      // a footnote definition `[^label]: …` opens a block of its own
+      !FOOTNOTE_DEF_RE.test(lines[i].trim()) &&
       !/^(-{3,}|\*{3,}|_{3,})$/.test(lines[i].trim()) &&
       !/^[-*] /.test(lines[i].trim()) &&
       !/^\d+\. /.test(lines[i].trim())
@@ -509,7 +577,8 @@ export function isSafeImageSrc(url: string): boolean {
 const MAX_INLINE_DEPTH = 6;
 
 /** Inline markdown: `code` spans, **bold**, *italic*, ~~strike~~, [links](url),
- * and `$...$` / `\( ... \)` math. A `$$ ... $$` pair is matched first: inline
+ * footnote refs `[^label]`, and `$...$` / `\( ... \)` math. A `$$ ... $$` pair is
+ * matched first: inline
  * `$ ... $` must never start or end on a `$` that belongs to a display fence,
  * otherwise the prose after a fence gets paired into a math span and rendered by
  * KaTeX (which collapses the spaces of the text it is fed). The content of a
@@ -522,9 +591,10 @@ export interface InlineRenderOptions {
 }
 
 const INLINE_SPLIT_RE =
-  /(!\[[^\]\n]*\]\([^)\s\n]+\)|`[^`]+`|\[[^\]\n]+\]\([^)\s\n]+\)|\*\*[^*]+\*\*|~~[^~]+~~|\*[^*\n]+\*|\$\$[^$\n]*\$\$|\$(?!\$)[^$\n]*\$(?!\$)|\\\((?:\\.|[^\n\\])*?\\\))/g;
+  /(!\[[^\]\n]*\]\([^)\s\n]+\)|\[\^[^\]\s]+\]|`[^`]+`|\[[^\]\n]+\]\([^)\s\n]+\)|\*\*[^*]+\*\*|~~[^~]+~~|\*[^*\n]+\*|\$\$[^$\n]*\$\$|\$(?!\$)[^$\n]*\$(?!\$)|\\\((?:\\.|[^\n\\])*?\\\))/g;
 const INLINE_IMAGE_RE = /^!\[([^\]\n]*)\]\(([^)\s\n]+)\)$/;
 const INLINE_LINK_RE = /^\[([^\]\n]+)\]\(([^)\s\n]+)\)$/;
+const FOOTNOTE_REF_RE = /^\[\^([^\]\s]+)\]$/;
 const HAS_DIGIT_RE = /\d/;
 const HAS_WHITESPACE_RE = /\s/;
 const LEAD_PUNCT_RE = /([(\[{«„“‘№]+|(?:^|(?<=[\s(\[{«„“‘—–-]))["']+)$/;
@@ -606,6 +676,9 @@ function inlineTokenCanBindPunct(part: string): boolean {
   }
   if (part.startsWith('*') && part.endsWith('*') && part.length >= 3) {
     return !HAS_WHITESPACE_RE.test(part.slice(1, -1));
+  }
+  if (FOOTNOTE_REF_RE.test(part)) {
+    return true;
   }
   const linkMatch = INLINE_LINK_RE.exec(part);
   if (linkMatch) {
@@ -691,6 +764,18 @@ export function renderInlineMarkdown(
       } else if (alt) {
         result.push(alt);
       }
+      continue;
+    }
+    const fnRefMatch = FOOTNOTE_REF_RE.exec(part);
+    if (fnRefMatch) {
+      const label = fnRefMatch[1];
+      result.push(
+        wrapEdge(
+          html`<sup class="footnote-ref" id="fnref-${label}"
+            ><a href="#fn-${label}">${label}</a></sup
+          >`
+        )
+      );
       continue;
     }
     if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {

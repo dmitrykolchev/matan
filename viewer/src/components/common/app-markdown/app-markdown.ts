@@ -806,6 +806,33 @@ export class AppMarkdown extends LitElement {
     return true;
   }
 
+  /** In-page anchor (footnote ref / back-arrow): scroll the `#id` target inside
+   * the shadow root into view and briefly highlight it. Progressive chunking may
+   * not have rendered the target yet, so pending chunks are flushed before a
+   * second lookup. */
+  private async scrollToProseAnchor(rawId: string) {
+    const id = rawId.trim();
+    if (!id) return;
+    const selector = `#${CSS.escape(id)}`;
+    let target = this.shadowRoot?.querySelector(selector) as HTMLElement | null;
+    if (!target) {
+      await this.ensureAllRendered();
+      target = this.shadowRoot?.querySelector(selector) as HTMLElement | null;
+    }
+    if (!target) return;
+
+    for (const prev of this.shadowRoot?.querySelectorAll('.is-jump-target') ?? []) {
+      prev.classList.remove('is-jump-target');
+    }
+    target.classList.add('is-jump-target');
+    if (this.jumpTimer !== null) window.clearTimeout(this.jumpTimer);
+    this.jumpTimer = window.setTimeout(() => {
+      target?.classList.remove('is-jump-target');
+      this.jumpTimer = null;
+    }, 1800);
+    await this.alignElementInScrollContainer(target, 'center');
+  }
+
   private handleDocPointerDown = (e: PointerEvent) => {
     if (!this.selectionBar) return;
     const path = e.composedPath();
@@ -1266,6 +1293,18 @@ export class AppMarkdown extends LitElement {
       );
       return;
     }
+    // in-page anchors (footnote refs `#fn-…`, back-arrows `#fnref-…`): the
+    // fragment does not exist in the document outside the shadow root, so the
+    // browser would ignore the click — scroll inside the shadow root instead
+    const pageAnchor = target?.closest('a[href^="#"]') as HTMLAnchorElement | null;
+    if (pageAnchor) {
+      const anchorHref = pageAnchor.getAttribute('href') || '';
+      if (anchorHref.length > 1) {
+        e.preventDefault();
+        void this.scrollToProseAnchor(anchorHref.slice(1));
+        return;
+      }
+    }
     const anchor = target?.closest('a[data-internal-href]') as HTMLAnchorElement | null;
     if (!anchor) return;
     const href = anchor.getAttribute('data-internal-href') || '';
@@ -1428,6 +1467,27 @@ export class AppMarkdown extends LitElement {
             />
             ${block.alt ? html`<figcaption class="image-caption">${block.alt}</figcaption>` : ''}
           </figure>
+        `;
+      }
+      case 'footnote': {
+        // GitHub-style definition: rendered where it appears in the source, with
+        // the label as a marker and a back-arrow to the first reference
+        const label = block.label || '';
+        const content = block.blocks?.length
+          ? block.blocks.map((child, cIdx) => this.renderBlockWithSkip(child, `${key}-fn${cIdx}`, null))
+          : renderInlineMarkdown(block.text || '', 0, this.inlineOpts());
+        return html`
+          <aside class="footnote-def" id="fn-${label}" data-line="${lineAttr}">
+            <span class="footnote-def-mark" aria-hidden="true">${label}</span>
+            <div class="footnote-def-content">${content}</div>
+            <a
+              class="footnote-back"
+              href="#fnref-${label}"
+              title="${t.markdown.footnoteBack}"
+              aria-label="${t.markdown.footnoteBack}"
+              >↩</a
+            >
+          </aside>
         `;
       }
       case 'math': {

@@ -11,6 +11,7 @@ export const ru: TranslationType = {
     copiedCode: 'Скопировано',
     copyMath: 'Копировать LaTeX',
     codeSnippetLabel: 'Код',
+    footnoteBack: 'Вернуться к тексту',
     showProof: 'Показать доказательство',
     hideProof: 'Скрыть доказательство',
     showSolution: 'Показать решение',
