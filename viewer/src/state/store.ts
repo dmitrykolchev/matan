@@ -342,6 +342,11 @@ class ViewerStore {
     if (!this.customization.themePinned) {
       this.customization.theme = systemColorScheme();
     }
+    // components upgraded before this call (app-viewer lives in index.html and
+    // is constructed during module evaluation, ahead of main.ts) cache store
+    // values at construction; notify so they pick up the loaded customization
+    // instead of staying on the defaults until the first user change
+    this.notify();
   }
 
   private saveCustomization(): void {

@@ -123,6 +123,20 @@ describe('loadFromStorage theme detection', () => {
     expect(store.customization.theme).toBe('matrix')
     expect(store.customization.themePinned).toBe(true)
   })
+
+  it('notifies subscribers so components built before the load catch up', () => {
+    // app-viewer is upgraded during module evaluation, before loadFromStorage
+    // runs; without a notify its cached language stays on the default and the
+    // persisted UI language never reaches the rendered interface
+    stubBrowser(JSON.stringify({ ...customization(), language: 'ru', languagePinned: true }))
+    stubMatchMedia()
+    const seen: string[] = []
+    const unsubscribe = store.subscribe(() => seen.push(store.customization.language))
+    store.loadFromStorage()
+    unsubscribe()
+    expect(store.customization.language).toBe('ru')
+    expect(seen).toContain('ru')
+  })
 })
 
 describe('setTheme', () => {
