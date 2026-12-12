@@ -2,6 +2,9 @@
 node_modules/
 .vs/
 library/
+examples/openstax-calculus-1/
+examples/openstax-calculus-2/
+examples/openstax-calculus-3/
 books/
 viewer/dist/
 viewer/node_modules/
