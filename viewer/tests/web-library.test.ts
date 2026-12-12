@@ -1,5 +1,8 @@
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { zipSync } from 'fflate';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -24,8 +27,26 @@ import {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const viewerDir = path.resolve(here, '..');
-const repoDir = path.resolve(viewerDir, '..');
-const libraryDir = path.join(repoDir, 'library');
+
+// The real <repo>/library folder is untracked local state: it differs per
+// machine and does not exist in a fresh clone, so the server tests build a
+// hermetic fixture instead — one zip+yaml pair with a cover, one coverless
+// pair, and a stray non-zip file that must be ignored.
+const TINY_PNG = Uint8Array.from(
+  Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+    'base64'
+  )
+);
+
+function createFixtureLibrary(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'matan-library-test-'));
+  fs.writeFileSync(path.join(dir, 'alpha.yaml'), 'title: Alpha Book\n');
+  fs.writeFileSync(path.join(dir, 'alpha.zip'), zipSync({ 'cover.png': TINY_PNG }));
+  fs.writeFileSync(path.join(dir, 'beta.zip'), Buffer.from('beta is not a real zip'));
+  fs.writeFileSync(path.join(dir, 'notes.txt'), 'must be ignored by the listing');
+  return dir;
+}
 
 describe('web library server helpers', () => {
   it('validates library IDs strictly and rejects traversal', () => {
@@ -43,30 +64,44 @@ describe('web library server helpers', () => {
   });
 
   it('resolves existing zip paths inside libraryDir and rejects missing/traversal', () => {
-    const resolved = resolveLibraryZipPath(libraryDir, 'analysis');
-    expect(resolved).toBeTruthy();
-    expect(resolved!.endsWith(`${path.sep}analysis.zip`)).toBe(true);
+    const dir = createFixtureLibrary();
+    try {
+      const resolved = resolveLibraryZipPath(dir, 'alpha');
+      expect(resolved).toBeTruthy();
+      expect(resolved!.endsWith(`${path.sep}alpha.zip`)).toBe(true);
 
-    expect(resolveLibraryZipPath(libraryDir, 'does-not-exist')).toBeNull();
-    expect(resolveLibraryZipPath(libraryDir, '../viewer/package')).toBeNull();
-    expect(resolveLibraryZipPath('', 'analysis')).toBeNull();
+      expect(resolveLibraryZipPath(dir, 'does-not-exist')).toBeNull();
+      expect(resolveLibraryZipPath(dir, '../viewer/package')).toBeNull();
+      expect(resolveLibraryZipPath('', 'alpha')).toBeNull();
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('lists curated zip + yaml pairs from library folder', () => {
-    const books = listLibraryBooks(libraryDir);
-    const ids = books.map((b) => b.id);
-    expect(ids).toEqual(['analysis', 'cover-book', 'shaposhnikov', 'user-guide', 'user-guide-en']);
+    const dir = createFixtureLibrary();
+    try {
+      const books = listLibraryBooks(dir);
+      expect(books.map((b) => b.id)).toEqual(['alpha', 'beta']);
 
-    const analysis = books.find((b) => b.id === 'analysis')!;
-    expect(analysis.zipFile).toBe('analysis.zip');
-    expect(analysis.zipSize).toBeGreaterThan(0);
-    expect(analysis.metaYaml).toContain('title:');
-    expect(analysis.hasCover).toBe(true);
+      const alpha = books.find((b) => b.id === 'alpha')!;
+      expect(alpha.zipFile).toBe('alpha.zip');
+      expect(alpha.zipSize).toBeGreaterThan(0);
+      expect(alpha.metaYaml).toContain('title:');
+      expect(alpha.hasCover).toBe(true);
+
+      const beta = books.find((b) => b.id === 'beta')!;
+      expect(beta.metaYaml).toBe('');
+      expect(beta.hasCover).toBe(false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
 describe('web library HTTP server', () => {
   it('serves library endpoints and blocks local/write APIs in webLibrary mode', async () => {
+    const libraryDir = createFixtureLibrary();
     const srv = await startServer({
       distDir: path.join(viewerDir, 'dist'),
       root: '',
@@ -94,14 +129,13 @@ describe('web library HTTP server', () => {
         metaYaml: string;
         hasCover: boolean;
       }>;
-      expect(catalog.some((b) => b.id === 'analysis')).toBe(true);
-      expect(catalog.some((b) => b.id === 'shaposhnikov')).toBe(true);
+      expect(catalog.map((b) => b.id)).toEqual(['alpha', 'beta']);
 
-      const zipRes = await fetch(`${baseUrl}/api/library/book?id=analysis`);
+      const zipRes = await fetch(`${baseUrl}/api/library/book?id=alpha`);
       expect(zipRes.status).toBe(200);
       expect(zipRes.headers.get('content-type')).toContain('application/zip');
       const zipBuf = await zipRes.arrayBuffer();
-      expect(zipBuf.byteLength).toBeGreaterThan(100);
+      expect(zipBuf.byteLength).toBe(fs.statSync(path.join(libraryDir, 'alpha.zip')).size);
 
       const badIdRes = await fetch(`${baseUrl}/api/library/book?id=../etc/passwd`);
       expect(badIdRes.status).toBe(400);
@@ -109,18 +143,13 @@ describe('web library HTTP server', () => {
       const missingRes = await fetch(`${baseUrl}/api/library/book?id=missing-book`);
       expect(missingRes.status).toBe(404);
 
-      const analysisEntry = catalog.find((b) => b.id === 'analysis');
-      if (analysisEntry?.hasCover) {
-        const coverRes = await fetch(`${baseUrl}/api/library/cover?id=analysis`);
-        expect(coverRes.status).toBe(200);
-        expect(coverRes.headers.get('content-type')).toMatch(/^image\//);
-      }
+      // alpha carries a cover inside its zip; beta does not
+      const coverRes = await fetch(`${baseUrl}/api/library/cover?id=alpha`);
+      expect(coverRes.status).toBe(200);
+      expect(coverRes.headers.get('content-type')).toMatch(/^image\//);
 
-      const shaposhnikovEntry = catalog.find((b) => b.id === 'shaposhnikov');
-      if (shaposhnikovEntry && !shaposhnikovEntry.hasCover) {
-        const noCoverRes = await fetch(`${baseUrl}/api/library/cover?id=shaposhnikov`);
-        expect(noCoverRes.status).toBe(404);
-      }
+      const noCoverRes = await fetch(`${baseUrl}/api/library/cover?id=beta`);
+      expect(noCoverRes.status).toBe(404);
 
       const blockedPaths = [
         '/api/books',
@@ -139,6 +168,7 @@ describe('web library HTTP server', () => {
       }
     } finally {
       await new Promise<void>((resolve) => srv.server.close(() => resolve()));
+      fs.rmSync(libraryDir, { recursive: true, force: true });
     }
   });
 });
