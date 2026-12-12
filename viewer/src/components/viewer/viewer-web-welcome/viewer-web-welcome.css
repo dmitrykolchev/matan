@@ -1,6 +1,8 @@
 :host {
   display: block;
   width: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   color: var(--text-primary, #f1f5f9);
 }
 

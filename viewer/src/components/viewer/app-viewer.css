@@ -8,6 +8,8 @@
   gap: 0;
   overflow: hidden;
   scrollbar-gutter: auto;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 :host(.is-doc-scroll) {
@@ -1329,11 +1331,33 @@ button.save-indicator.is-dirty:focus-visible {
 }
 
 :host(.is-doc-scroll) .body,
-:host(.is-doc-scroll) .content,
-:host(.is-doc-scroll) .preview-shell,
-:host(.is-doc-scroll) .preview-pane,
 :host(.is-doc-scroll) .start-screen {
   flex: 1 0 auto;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+:host(.is-doc-scroll) .content,
+:host(.is-doc-scroll) .preview-shell {
+  flex: 1 1 0%;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+:host(.is-doc-scroll) .preview-pane {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   height: auto;
   min-height: 0;
   overflow: visible;
