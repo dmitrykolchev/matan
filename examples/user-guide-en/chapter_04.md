@@ -58,3 +58,19 @@ bold name of the form «Definition 1.1», «Theorem 1.2», «Example 1.3»,
 «Problem 1.4», «Ex. 1.5»; callouts get their own color and take part in
 cross-reference links (chapter 5). The «Proof» and «Solution» blocks fold
 into expandable buttons.
+
+## 4.4. Reading on a phone
+
+The reader interface is optimized for narrow screens: the header becomes
+compact, and the extra actions move into sliding panels and the bottom
+«Menu & tools» menu — no function is lost. In reading mode and in focus
+mode the document itself scrolls: the browser address bar hides, and more
+text stays on screen.
+
+![Reading on a phone: the bottom menu with reading tools](images/gs-mobile.png)
+
+The text is no longer enlarged by the browser automatically: font sizes
+are fixed, and formulas and tables are constrained to the screen width —
+there is no horizontal scrolling. On the book screen the header shows the
+chapter title; the book can be closed from the bottom menu — the
+«Close the book» button.

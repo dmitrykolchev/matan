@@ -28,6 +28,9 @@ chapter structure, from search, the statements catalog and cross-reference
 links stack up. The back and forward buttons in the header page through it,
 and the scroll position comes back to where you came from.
 
+Clicking the app logo in the header returns to the start screen: the book
+closes, and unsaved edits are confirmed in a dialog.
+
 The app takes care of your place in the book:
 
 * the last opened chapter is remembered for each book — coming back, you land
