@@ -27,19 +27,19 @@ Let $f(x)$ and $g(x)$ be continuous functions over an interval $[a,b]$ such that
 
 ![The area between the graphs of two functions, $f(x)$ and $g(x),$ on the interval $(a,b).$](images/CNX_Calc_Figure_06_01_001.jpg)
 
-As we did before, we are going to partition the interval on the $x\text{-axis}$ and approximate the area between the graphs of the functions with rectangles. So, for $i=0,1,2\text{,…},n,$ let $P=\{{x}_{i}\}$ be a regular partition of $[a,b].$ Then, for $i=1,2\text{,…},n,$ choose a point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}],$ and on each interval $[{x}_{i-1},{x}_{i}]$ construct a rectangle that extends vertically from $g({x}_{i}^{*})$ to $f({x}_{i}^{*}).$ Figure 6.2(a) shows the rectangles when ${x}_{i}^{*}$ is selected to be the left endpoint of the interval and $n=10.$ Figure 6.2(b) shows a representative rectangle in detail.
+As we did before, we are going to partition the interval on the $x\text{-axis}$ and approximate the area between the graphs of the functions with rectangles. So, for $i=0,1,2\text{,}\dots ,n,$ let $P=\{{x}_{i}\}$ be a regular partition of $[a,b].$ Then, for $i=1,2\text{,}\dots ,n,$ choose a point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}],$ and on each interval $[{x}_{i-1},{x}_{i}]$ construct a rectangle that extends vertically from $g({x}_{i}^{*})$ to $f({x}_{i}^{*}).$ Figure 6.2(a) shows the rectangles when ${x}_{i}^{*}$ is selected to be the left endpoint of the interval and $n=10.$ Figure 6.2(b) shows a representative rectangle in detail.
 
 > Use this [calculator](http://www.openstax.org/l/20_CurveCalc) to learn more about the areas between two curves.
 
 ![(a)We can approximate the area between the graphs of two functions, $f(x)$ and $g(x),$ with rectangles. (b) The area of a typical rectangle goes from one curve to the other.](images/CNX_Calc_Figure_06_01_002.jpg)
 
-The height of each individual rectangle is $f({x}_{i}^{*})-g({x}_{i}^{*})$ and the width of each rectangle is $\text{Δ}x.$ Adding the areas of all the rectangles, we see that the area between the curves is approximated by
+The height of each individual rectangle is $f({x}_{i}^{*})-g({x}_{i}^{*})$ and the width of each rectangle is $\Delta x.$ Adding the areas of all the rectangles, we see that the area between the curves is approximated by
 
-$$A\approx \sum_{i=1}^{n}[f({x}_{i}^{*})-g({x}_{i}^{*})]\text{Δ}x.$$
+$$A\approx \sum_{i=1}^{n}[f({x}_{i}^{*})-g({x}_{i}^{*})]\Delta x.$$
 
-This is a Riemann sum, so we take the limit as $n\to ∞$ and we get
+This is a Riemann sum, so we take the limit as $n\to \infty$ and we get
 
-$$A=\lim_{n\to ∞}\sum_{i=1}^{n}[f({x}_{i}^{*})-g({x}_{i}^{*})]\text{Δ}x={\int }_{a}^{b}[f(x)-g(x)]dx.$$
+$$A=\lim_{n\to \infty }\sum_{i=1}^{n}[f({x}_{i}^{*})-g({x}_{i}^{*})]\Delta x={\int }_{a}^{b}[f(x)-g(x)]dx.$$
 
 These findings are summarized in the following theorem.
 
@@ -161,17 +161,17 @@ Let $u(y)$ and $v(y)$ be continuous functions over an interval $[c,d]$ such that
 
 ![We can find the area between the graphs of two functions, $u(y)$ and $v(y).$](images/CNX_Calc_Figure_06_01_008.jpg)
 
-This time, we are going to partition the interval on the $y\text{-axis}$ and use horizontal rectangles to approximate the area between the functions. So, for $i=0,1,2\text{,…},n,$ let $Q=\{{y}_{i}\}$ be a regular partition of $[c,d].$ Then, for $i=1,2\text{,…},n,$ choose a point ${y}_{i}^{*}\in [{y}_{i-1},{y}_{i}],$ then over each interval $[{y}_{i-1},{y}_{i}]$ construct a rectangle that extends horizontally from $v({y}_{i}^{*})$ to $u({y}_{i}^{*}).$ Figure 6.8(a) shows the rectangles when ${y}_{i}^{*}$ is selected to be the lower endpoint of the interval and $n=10.$ Figure 6.8(b) shows a representative rectangle in detail.
+This time, we are going to partition the interval on the $y\text{-axis}$ and use horizontal rectangles to approximate the area between the functions. So, for $i=0,1,2\text{,}\dots ,n,$ let $Q=\{{y}_{i}\}$ be a regular partition of $[c,d].$ Then, for $i=1,2\text{,}\dots ,n,$ choose a point ${y}_{i}^{*}\in [{y}_{i-1},{y}_{i}],$ then over each interval $[{y}_{i-1},{y}_{i}]$ construct a rectangle that extends horizontally from $v({y}_{i}^{*})$ to $u({y}_{i}^{*}).$ Figure 6.8(a) shows the rectangles when ${y}_{i}^{*}$ is selected to be the lower endpoint of the interval and $n=10.$ Figure 6.8(b) shows a representative rectangle in detail.
 
 ![(a) Approximating the area between the graphs of two functions, $u(y)$ and $v(y),$ with rectangles. (b) The area of a typical rectangle.](images/CNX_Calc_Figure_06_01_009.jpg)
 
-The height of each individual rectangle is $\text{Δ}y$ and the width of each rectangle is $u({y}_{i}^{*})-v({y}_{i}^{*}).$ Therefore, the area between the curves is approximately
+The height of each individual rectangle is $\Delta y$ and the width of each rectangle is $u({y}_{i}^{*})-v({y}_{i}^{*}).$ Therefore, the area between the curves is approximately
 
-$$A\approx \sum_{i=1}^{n}[u({y}_{i}^{*})-v({y}_{i}^{*})]\text{Δ}y.$$
+$$A\approx \sum_{i=1}^{n}[u({y}_{i}^{*})-v({y}_{i}^{*})]\Delta y.$$
 
-This is a Riemann sum, so we take the limit as $n\to ∞,$ obtaining
+This is a Riemann sum, so we take the limit as $n\to \infty ,$ obtaining
 
-$$A=\lim_{n\to ∞}\sum_{i=1}^{n}[u({y}_{i}^{*})-v({y}_{i}^{*})]\text{Δ}y={\int }_{c}^{d}[u(y)-v(y)]dy.$$
+$$A=\lim_{n\to \infty }\sum_{i=1}^{n}[u({y}_{i}^{*})-v({y}_{i}^{*})]\Delta y={\int }_{c}^{d}[u(y)-v(y)]dy.$$
 
 These findings are summarized in the following theorem.
 
@@ -508,7 +508,7 @@ Just as area is the numerical measure of a two-dimensional region, volume is the
 
 We can also calculate the volume of a cylinder. Although most of us think of a cylinder as having a circular base, such as a soup can or a metal rod, in mathematics the word *cylinder* has a more general meaning. To discuss cylinders in this more general context, we first need to define some vocabulary.
 
-We define the *cross-section* of a solid to be the intersection of a plane with the solid. A *cylinder* is defined as any solid that can be generated by translating a plane region along a line perpendicular to the region, called the *axis* of the cylinder. Thus, all cross-sections perpendicular to the axis of a cylinder are identical. The solid shown in Figure 6.10 is an example of a cylinder with a noncircular base. To calculate the volume of a cylinder, then, we simply multiply the area of the cross-section by the height of the cylinder: $V=A·h.$ In the case of a right circular cylinder (soup can), this becomes $V=pi{r}^{2}h.$
+We define the *cross-section* of a solid to be the intersection of a plane with the solid. A *cylinder* is defined as any solid that can be generated by translating a plane region along a line perpendicular to the region, called the *axis* of the cylinder. Thus, all cross-sections perpendicular to the axis of a cylinder are identical. The solid shown in Figure 6.10 is an example of a cylinder with a noncircular base. To calculate the volume of a cylinder, then, we simply multiply the area of the cross-section by the height of the cylinder: $V=A\cdot  h.$ In the case of a right circular cylinder (soup can), this becomes $V=pi{r}^{2}h.$
 
 ![Each cross-section of a particular cylinder is identical to the others.](images/CNX_Calc_Figure_06_02_001.jpg)
 
@@ -518,17 +518,17 @@ If a solid does not have a constant cross-section (and it is not one of the othe
 
 We want to divide $S$ into slices perpendicular to the $x\text{-axis}\text{.}$ As we see later in the chapter, there may be times when we want to slice the solid in some other direction—say, with slices perpendicular to the *y*-axis. The decision of which way to slice the solid is very important. If we make the wrong choice, the computations can get quite messy. Later in the chapter, we examine some of these situations in detail and look at how to decide which way to slice the solid. For the purposes of this section, however, we use slices perpendicular to the $x\text{-axis}\text{.}$
 
-Because the cross-sectional area is not constant, we let $A(x)$ represent the area of the cross-section at point $x.$ Now let $P=\{{x}_{0},{x}_{1}\dots ,{X}_{n}\}$ be a regular partition of $[a,b],$ and for $i=1,2\text{,…}n,$ let ${S}_{i}$ represent the slice of $S$ stretching from ${x}_{i-1}\text{to}\;{x}_{i}.$ The following figure shows the sliced solid with $n=3.$
+Because the cross-sectional area is not constant, we let $A(x)$ represent the area of the cross-section at point $x.$ Now let $P=\{{x}_{0},{x}_{1}\dots ,{X}_{n}\}$ be a regular partition of $[a,b],$ and for $i=1,2\text{,}\dots n,$ let ${S}_{i}$ represent the slice of $S$ stretching from ${x}_{i-1}\text{to}\;{x}_{i}.$ The following figure shows the sliced solid with $n=3.$
 
 ![The solid $S$ has been divided into three slices perpendicular to the $x\text{-axis}.$](images/CNX_Calc_Figure_06_02_003.jpg)
 
-Finally, for $i=1,2\text{,…}n,$ let ${x}_{i}^{*}$ be an arbitrary point in $[{x}_{i-1},{x}_{i}].$ Then the volume of slice ${S}_{i}$ can be estimated by $V({S}_{i})\approx A({x}_{i}^{*})\text{Δ}x.$ Adding these approximations together, we see the volume of the entire solid $S$ can be approximated by
+Finally, for $i=1,2\text{,}\dots n,$ let ${x}_{i}^{*}$ be an arbitrary point in $[{x}_{i-1},{x}_{i}].$ Then the volume of slice ${S}_{i}$ can be estimated by $V({S}_{i})\approx A({x}_{i}^{*})\Delta x.$ Adding these approximations together, we see the volume of the entire solid $S$ can be approximated by
 
-$$V(S)\approx \sum_{i=1}^{n}A({x}_{i}^{*})\text{Δ}x.$$
+$$V(S)\approx \sum_{i=1}^{n}A({x}_{i}^{*})\Delta x.$$
 
-By now, we can recognize this as a Riemann sum, and our next step is to take the limit as $n\to ∞.$ Then we have
+By now, we can recognize this as a Riemann sum, and our next step is to take the limit as $n\to \infty .$ Then we have
 
-$$V(S)=\lim_{n\to ∞}\sum_{i=1}^{n}A({x}_{i}^{*})\text{Δ}x=\int_{a}^{b}A(x)dx.$$
+$$V(S)=\lim_{n\to \infty }\sum_{i=1}^{n}A({x}_{i}^{*})\Delta x=\int_{a}^{b}A(x)dx.$$
 
 The technique we have just described is called the *slicing method*. To apply it, we use the following strategy.
 
@@ -698,7 +698,7 @@ Generalizing this process gives the *washer method*.
 
 We have
 
-$$\begin{matrix}V & ={\int }_{a}^{b}pi[{(f(x))}^{2}-{(g(x))}^{2}]dx\\ & =pi{\int }_{1}^{4}[{x}^{2}-{(\frac{1}{x})}^{2}]dx\;\text{}\;={pi[\frac{{x}^{3}}{3}+\frac{1}{x}]\;|}_{1}^{4}=\frac{81pi}{4}\;{\text{units}}^{3}.\end{matrix}$$
+$$\begin{matrix}V & ={\int }_{a}^{b}pi[{(f(x))}^{2}-{(g(x))}^{2}]dx\\ & =pi{\int }_{1}^{4}[{x}^{2}-{(\frac{1}{x})}^{2}]dx\;\;={pi[\frac{{x}^{3}}{3}+\frac{1}{x}]\;|}_{1}^{4}=\frac{81pi}{4}\;{\text{units}}^{3}.\end{matrix}$$
 
 **Checkpoint 6.10.** Find the volume of a solid of revolution formed by revolving the region bounded by the graphs of $f(x)=\sqrt{x}$ and $g(x)=1\text{/}x$ over the interval $[1,3]$ around the $x\text{-axis}\text{.}$
 
@@ -725,7 +725,7 @@ $$f(x)+2=(4-x)+2=6-x.$$
 
 The radius of the inner circle is $g(x)=2.$ Therefore, we have
 
-$$\begin{matrix}V & ={\int }_{0}^{4}pi[{(6-x)}^{2}-{(2)}^{2}]dx\\ & =pi{\int }_{0}^{4}({x}^{2}-12x+32)dx\;\text{}\;={pi[\frac{{x}^{3}}{3}-6{x}^{2}+32x]\;|}_{0}^{4}=\frac{160pi}{3}\;{\text{units}}^{3}.\end{matrix}$$
+$$\begin{matrix}V & ={\int }_{0}^{4}pi[{(6-x)}^{2}-{(2)}^{2}]dx\\ & =pi{\int }_{0}^{4}({x}^{2}-12x+32)dx\;\;={pi[\frac{{x}^{3}}{3}-6{x}^{2}+32x]\;|}_{0}^{4}=\frac{160pi}{3}\;{\text{units}}^{3}.\end{matrix}$$
 
 **Checkpoint 6.11.** Find the volume of a solid of revolution formed by revolving the region bounded above by the graph of $f(x)=x+2$ and below by the $x\text{-axis}$ over the interval $[0,3]$ around the line $y=-1.$
 
@@ -1046,7 +1046,7 @@ Again, we are working with a solid of revolution. As before, we define a region 
 
 ![(a) A region bounded by the graph of a function of $x.$ (b) The solid of revolution formed when the region is revolved around the $y\text{-axis}\text{.}$](images/CNX_Calc_Figure_06_03_001.jpg)
 
-As we have done many times before, partition the interval $[a,b]$ using a regular partition, $P=\{{x}_{0},{x}_{1}\text{,…},{x}_{n}\}$ and, for $i=1,2\text{,…},n,$ choose a point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}].$ Then, construct a rectangle over the interval $[{x}_{i-1},{x}_{i}]$ of height $f({x}_{i}^{*})$ and width $\text{Δ}x.$ A representative rectangle is shown in Figure 6.25(a). When that rectangle is revolved around the *y*-axis, instead of a disk or a washer, we get a cylindrical shell, as shown in the following figure.
+As we have done many times before, partition the interval $[a,b]$ using a regular partition, $P=\{{x}_{0},{x}_{1}\text{,}\dots ,{x}_{n}\}$ and, for $i=1,2\text{,}\dots ,n,$ choose a point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}].$ Then, construct a rectangle over the interval $[{x}_{i-1},{x}_{i}]$ of height $f({x}_{i}^{*})$ and width $\Delta x.$ A representative rectangle is shown in Figure 6.25(a). When that rectangle is revolved around the *y*-axis, instead of a disk or a washer, we get a cylindrical shell, as shown in the following figure.
 
 ![(a) A representative rectangle. (b) When this rectangle is revolved around the $y\text{-axis},$ the result is a cylindrical shell. (c) When we put all the shells together, we get an approximation of the original solid.](images/CNX_Calc_Figure_06_03_002.jpg)
 
@@ -1058,31 +1058,31 @@ The shell is a cylinder, so its volume is the cross-sectional area multiplied by
 
 $$\begin{matrix}{V}_{\text{shell}} & =f({x}_{i}^{*})(pi{x}_{i}^{2}-pi{x}_{i-1}^{2})\\ & =pif({x}_{i}^{*})({x}_{i}^{2}-{x}_{i-1}^{2})\\ & =pif({x}_{i}^{*})({x}_{i}+{x}_{i-1})({x}_{i}-{x}_{i-1})\\ & =2pif({x}_{i}^{*})(\frac{{x}_{i}+{x}_{i-1}}{2})({x}_{i}-{x}_{i-1}).\end{matrix}$$
 
-Note that ${x}_{i}-{x}_{i-1}=\text{Δ}x,$ so we have
+Note that ${x}_{i}-{x}_{i-1}=\Delta x,$ so we have
 
-$${V}_{\text{shell}}=2pif({x}_{i}^{*})(\frac{{x}_{i}+{x}_{i-1}}{2})\text{Δ}x.$$
+$${V}_{\text{shell}}=2pif({x}_{i}^{*})(\frac{{x}_{i}+{x}_{i-1}}{2})\Delta x.$$
 
 Furthermore, $\frac{{x}_{i}+{x}_{i-1}}{2}$ is both the midpoint of the interval $[{x}_{i-1},{x}_{i}]$ and the average radius of the shell, and we can approximate this by ${x}_{i}^{*}.$ We then have
 
-$${V}_{\text{shell}}\approx 2pif({x}_{i}^{*}){x}_{i}^{*}\text{Δ}x.$$
+$${V}_{\text{shell}}\approx 2pif({x}_{i}^{*}){x}_{i}^{*}\Delta x.$$
 
 Another way to think of this is to think of making a vertical cut in the shell and then opening it up to form a flat plate (Figure 6.27).
 
 ![(a) Make a vertical cut in a representative shell. (b) Open the shell up to form a flat plate.](images/CNX_Calc_Figure_06_03_012.jpg)
 
-In reality, the outer radius of the shell is greater than the inner radius, and hence the back edge of the plate would be slightly longer than the front edge of the plate. However, we can approximate the flattened shell by a flat plate of height $f({x}_{i}^{*}),$ width $2pi{x}_{i}^{*},$ and thickness $\text{Δ}x$ (Figure 6.27). The volume of the shell, then, is approximately the volume of the flat plate. Multiplying the height, width, and depth of the plate, we get
+In reality, the outer radius of the shell is greater than the inner radius, and hence the back edge of the plate would be slightly longer than the front edge of the plate. However, we can approximate the flattened shell by a flat plate of height $f({x}_{i}^{*}),$ width $2pi{x}_{i}^{*},$ and thickness $\Delta x$ (Figure 6.27). The volume of the shell, then, is approximately the volume of the flat plate. Multiplying the height, width, and depth of the plate, we get
 
-$${V}_{\text{shell}}\approx f({x}_{i}^{*})(2pi{x}_{i}^{*})\text{Δ}x,$$
+$${V}_{\text{shell}}\approx f({x}_{i}^{*})(2pi{x}_{i}^{*})\Delta x,$$
 
 which is the same formula we had before.
 
 To calculate the volume of the entire solid, we then add the volumes of all the shells and obtain
 
-$$V\approx \sum_{i=1}^{n}(2pi{x}_{i}^{*}f({x}_{i}^{*})\text{Δ}x).$$
+$$V\approx \sum_{i=1}^{n}(2pi{x}_{i}^{*}f({x}_{i}^{*})\Delta x).$$
 
-Here we have another Riemann sum, this time for the function $2pixf(x).$ Taking the limit as $n\to ∞$ gives us
+Here we have another Riemann sum, this time for the function $2pixf(x).$ Taking the limit as $n\to \infty$ gives us
 
-$$V=\lim_{n\to ∞}\sum_{i=1}^{n}(2pi{x}_{i}^{*}f({x}_{i}^{*})\text{Δ}x)={\int }_{a}^{b}(2pixf(x))dx.$$
+$$V=\lim_{n\to \infty }\sum_{i=1}^{n}(2pi{x}_{i}^{*}f({x}_{i}^{*})\Delta x)={\int }_{a}^{b}(2pixf(x))dx.$$
 
 This leads to the following rule for the *method of cylindrical shells.*
 
@@ -1150,11 +1150,11 @@ $$\begin{matrix}{V}_{\text{shell}} & =f({x}_{i}^{*})(pi{x}_{i}^{2}-pi{x}_{i-1}^{
 
 This was based on a shell with an outer radius of ${x}_{i}$ and an inner radius of ${x}_{i-1}.$ If, however, we rotate the region around a line other than the $y\text{-axis},$ we have a different outer and inner radius. Suppose, for example, that we rotate the region around the line $x=-k,$ where $k$ is some positive constant. Then, the outer radius of the shell is ${x}_{i}+k$ and the inner radius of the shell is ${x}_{i-1}+k.$ Substituting these terms into the expression for volume, we see that when a plane region is rotated around the line $x=-k,$ the volume of a shell is given by
 
-$$\begin{matrix}{V}_{\text{shell}} & =2pif({x}_{i}^{*})(\frac{({x}_{i}+k)+({x}_{i-1}+k)}{2})(({x}_{i}+k)-({x}_{i-1}+k))\\ & =2pif({x}_{i}^{*})((\frac{{x}_{i}+{x}_{i-1}}{2})+k)\text{Δ}x.\end{matrix}$$
+$$\begin{matrix}{V}_{\text{shell}} & =2pif({x}_{i}^{*})(\frac{({x}_{i}+k)+({x}_{i-1}+k)}{2})(({x}_{i}+k)-({x}_{i-1}+k))\\ & =2pif({x}_{i}^{*})((\frac{{x}_{i}+{x}_{i-1}}{2})+k)\Delta x.\end{matrix}$$
 
 As before, we notice that $\frac{{x}_{i}+{x}_{i-1}}{2}$ is the midpoint of the interval $[{x}_{i-1},{x}_{i}]$ and can be approximated by ${x}_{i}^{*}.$ Then, the approximate volume of the shell is
 
-$${V}_{\text{shell}}\approx 2pi({x}_{i}^{*}+k)f({x}_{i}^{*})\text{Δ}x.$$
+$${V}_{\text{shell}}\approx 2pi({x}_{i}^{*}+k)f({x}_{i}^{*})\Delta x.$$
 
 The remainder of the development proceeds as before, and we see that
 
@@ -1360,7 +1360,7 @@ For the following exercises, find the volume generated when the region between t
 
 **34.** $x={y}^{3},x=\frac{1}{y},x=1,\;\text{and}\;x=2$ rotated around the $x\text{-axis}.$
 
-**Solution.** $\mathrm{π}\left( \frac{6·{2}^{2/3}}{5}-\frac{11}{10} \right)=\frac{\mathrm{π}}{10}\left( 12·{2}^{2/3}-11 \right)\approx 2.5286$ units³
+**Solution.** $\mathrm{π}\left( \frac{6\cdot  {2}^{2/3}}{5}-\frac{11}{10} \right)=\frac{\mathrm{π}}{10}\left( 12\cdot  {2}^{2/3}-11 \right)\approx 2.5286$ units³
 
 **35.** $x={y}^{2}\;\text{and}\;y=x$ rotated around the line $y=2.$
 
@@ -1464,21 +1464,21 @@ We begin by calculating the arc length of curves defined as functions of $x,$ th
 
 In previous applications of integration, we required the function $f(x)$ to be integrable, or at most continuous. However, for calculating arc length we have a more stringent requirement for $f(x).$ Here, we require $f(x)$ to be differentiable, and furthermore we require its derivative, ${f}^{\prime }(x),$ to be continuous. Functions like this, which have continuous derivatives, are called *smooth*. (This property comes up again in later chapters.)
 
-Let $f(x)$ be a smooth function defined over $[a,b].$ We want to calculate the length of the curve from the point $(a,f(a))$ to the point $(b,f(b)).$ We start by using line segments to approximate the length of the curve. For $i=0,\;1,2\text{,…},n,$ let $P=\{{x}_{i}\}$ be a regular partition of $[a,b].$ Then, for $i=1,2\text{,…},n,$ construct a line segment from the point $({x}_{i-1},f({x}_{i-1}))$ to the point $({x}_{i},f({x}_{i})).$ Although it might seem logical to use either horizontal or vertical line segments, we want our line segments to approximate the curve as closely as possible. Figure 6.36 depicts this construct for $n=5.$
+Let $f(x)$ be a smooth function defined over $[a,b].$ We want to calculate the length of the curve from the point $(a,f(a))$ to the point $(b,f(b)).$ We start by using line segments to approximate the length of the curve. For $i=0,\;1,2\text{,}\dots ,n,$ let $P=\{{x}_{i}\}$ be a regular partition of $[a,b].$ Then, for $i=1,2\text{,}\dots ,n,$ construct a line segment from the point $({x}_{i-1},f({x}_{i-1}))$ to the point $({x}_{i},f({x}_{i})).$ Although it might seem logical to use either horizontal or vertical line segments, we want our line segments to approximate the curve as closely as possible. Figure 6.36 depicts this construct for $n=5.$
 
 ![We can approximate the length of a curve by adding line segments.](images/CNX_Calc_Figure_06_04_001.jpg)
 
-To help us find the length of each line segment, we look at the change in vertical distance as well as the change in horizontal distance over each interval. Because we have used a regular partition, the change in horizontal distance over each interval is given by $\text{Δ}x.$ The change in vertical distance varies from interval to interval, though, so we use $\text{Δ}{y}_{i}=f({x}_{i})-f({x}_{i-1})$ to represent the change in vertical distance over the interval $[{x}_{i-1},{x}_{i}],$ as shown in Figure 6.37. Note that some (or all) $\text{Δ}{y}_{i}$ may be negative.
+To help us find the length of each line segment, we look at the change in vertical distance as well as the change in horizontal distance over each interval. Because we have used a regular partition, the change in horizontal distance over each interval is given by $\Delta x.$ The change in vertical distance varies from interval to interval, though, so we use $\Delta {y}_{i}=f({x}_{i})-f({x}_{i-1})$ to represent the change in vertical distance over the interval $[{x}_{i-1},{x}_{i}],$ as shown in Figure 6.37. Note that some (or all) $\Delta {y}_{i}$ may be negative.
 
 ![A representative line segment approximates the curve over the interval $({x}_{i-1},{x}_{i}).$](images/CNX_Calc_Figure_06_04_002.jpg)
 
-By the Pythagorean theorem, the length of the line segment is $\sqrt{{(\text{Δ}x)}^{2}+{(\text{Δ}{y}_{i})}^{2}}.$ We can also write this as $\text{Δ}x\sqrt{1+{((\text{Δ}{y}_{i})\text{/}(\text{Δ}x))}^{2}}.$ Now, by the Mean Value Theorem, there is a point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}]$ such that ${f}^{\prime }({x}_{i}^{*})=(\text{Δ}{y}_{i})\text{/}(\text{Δ}x).$ Then the length of the line segment is given by $\text{Δ}x\sqrt{1+{[{f}^{\prime }({x}_{i}^{*})]}^{2}}.$ Adding up the lengths of all the line segments, we get
+By the Pythagorean theorem, the length of the line segment is $\sqrt{{(\Delta x)}^{2}+{(\Delta {y}_{i})}^{2}}.$ We can also write this as $\Delta x\sqrt{1+{((\Delta {y}_{i})\text{/}(\Delta x))}^{2}}.$ Now, by the Mean Value Theorem, there is a point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}]$ such that ${f}^{\prime }({x}_{i}^{*})=(\Delta {y}_{i})\text{/}(\Delta x).$ Then the length of the line segment is given by $\Delta x\sqrt{1+{[{f}^{\prime }({x}_{i}^{*})]}^{2}}.$ Adding up the lengths of all the line segments, we get
 
-$$\text{Arc Length}\;\approx \sum_{i=1}^{n}\sqrt{1+{[{f}^{\prime }({x}_{i}^{*})]}^{2}}\;\text{Δ}x.$$
+$$\text{Arc Length}\;\approx \sum_{i=1}^{n}\sqrt{1+{[{f}^{\prime }({x}_{i}^{*})]}^{2}}\;\Delta x.$$
 
-This is a Riemann sum. Taking the limit as $n\to ∞,$ we have
+This is a Riemann sum. Taking the limit as $n\to \infty ,$ we have
 
-$$\text{Arc Length}=\lim_{n\to ∞}\sum_{i=1}^{n}\sqrt{1+{[{f}^{\prime }({x}_{i}^{*})]}^{2}}\;\text{Δ}x={\int }_{a}^{b}\sqrt{1+{[{f}^{\prime }(x)]}^{2}}\;dx.$$
+$$\text{Arc Length}=\lim_{n\to \infty }\sum_{i=1}^{n}\sqrt{1+{[{f}^{\prime }({x}_{i}^{*})]}^{2}}\;\Delta x={\int }_{a}^{b}\sqrt{1+{[{f}^{\prime }(x)]}^{2}}\;dx.$$
 
 We summarize these findings in the following theorem.
 
@@ -1495,7 +1495,7 @@ $$\begin{matrix}\text{Arc Length} & ={\int }_{a}^{b}\sqrt{1+{[{f}^{\prime }(x)]}
 
 Substitute $u=1+9x.$ Then, $du=9\;dx.$ When $x=0,$ then $u=1,$ and when $x=1,$ then $u=10.$ Thus,
 
-$$\begin{matrix}\text{Arc Length} & ={\int }_{0}^{1}\sqrt{1+9x}\;dx\\ & =\frac{1}{9}{\int }_{0}^{1}\sqrt{1+9x}9dx=\frac{1}{9}{\int }_{1}^{10}\sqrt{u}\;du\\ & ={\frac{1}{9}·\frac{2}{3}{u}^{3\text{/}2}|}_{1}^{10}=\frac{2}{27}[10\sqrt{10}-1]\approx 2.268\;\text{units}.\end{matrix}$$
+$$\begin{matrix}\text{Arc Length} & ={\int }_{0}^{1}\sqrt{1+9x}\;dx\\ & =\frac{1}{9}{\int }_{0}^{1}\sqrt{1+9x}9dx=\frac{1}{9}{\int }_{1}^{10}\sqrt{u}\;du\\ & ={\frac{1}{9}\cdot  \frac{2}{3}{u}^{3\text{/}2}|}_{1}^{10}=\frac{2}{27}[10\sqrt{10}-1]\approx 2.268\;\text{units}.\end{matrix}$$
 
 **Checkpoint 6.18.** Let $f(x)=(4\text{/}3){x}^{3\text{/}2}.$ Calculate the arc length of the graph of $f(x)$ over the interval $[0,1].$ Round the answer to three decimal places.
 
@@ -1527,7 +1527,7 @@ We have just seen how to approximate the length of a curve with line segments. I
 
 ![A representative line segment over the interval $({y}_{i-1},{y}_{i}).$](images/CNX_Calc_Figure_06_04_003.jpg)
 
-Then the length of the line segment is $\sqrt{{(\text{Δ}y)}^{2}+{(\text{Δ}{x}_{i})}^{2}},$ which can also be written as $\text{Δ}y\sqrt{1+{((\text{Δ}{x}_{i})\text{/}(\text{Δ}y))}^{2}}.$ If we now follow the same development we did earlier, we get a formula for arc length of a function $x=g(y).$
+Then the length of the line segment is $\sqrt{{(\Delta y)}^{2}+{(\Delta {x}_{i})}^{2}},$ which can also be written as $\Delta y\sqrt{1+{((\Delta {x}_{i})\text{/}(\Delta y))}^{2}}.$ If we now follow the same development we did earlier, we get a formula for arc length of a function $x=g(y).$
 
 > **Arc Length for *x* = *g*(*y*).** Let $g(y)$ be a smooth function over a $y$ interval $[c,d].$ Then, the arc length of the graph of $g(y)$ from the point $(g(d), d)$ to the point $(g(c), c)$ is given by
 > $$\text{Arc Length}={\int }_{c}^{d}\sqrt{1+{[{g}^{\prime }(y)]}^{2}}\;dy.$$
@@ -1554,7 +1554,7 @@ The concepts we used to find the arc length of a curve can be extended to find t
 
 ![(a) A curve representing the function $f(x).$ (b) The surface of revolution formed by revolving the graph of $f(x)$ around the $x\text{-axis}.$](images/CNX_Calc_Figure_06_04_004.jpg)
 
-As we have done many times before, we are going to partition the interval $[a,b]$ and approximate the surface area by calculating the surface area of simpler shapes. We start by using line segments to approximate the curve, as we did earlier in this section. For $i=0,1,2\text{,…},n,$ let $P=\{{x}_{i}\}$ be a regular partition of $[a,b].$ Then, for $i=1,2\text{,…},n,$ construct a line segment from the point $({x}_{i-1},f({x}_{i-1}))$ to the point $({x}_{i},f({x}_{i})).$ Now, revolve these line segments around the $x\text{-axis}$ to generate an approximation of the surface of revolution as shown in the following figure.
+As we have done many times before, we are going to partition the interval $[a,b]$ and approximate the surface area by calculating the surface area of simpler shapes. We start by using line segments to approximate the curve, as we did earlier in this section. For $i=0,1,2\text{,}\dots ,n,$ let $P=\{{x}_{i}\}$ be a regular partition of $[a,b].$ Then, for $i=1,2\text{,}\dots ,n,$ construct a line segment from the point $({x}_{i-1},f({x}_{i-1}))$ to the point $({x}_{i},f({x}_{i})).$ Now, revolve these line segments around the $x\text{-axis}$ to generate an approximation of the surface of revolution as shown in the following figure.
 
 ![(a) Approximating $f(x)$ with line segments. (b) The surface of revolution formed by revolving the line segments around the $x\text{-axis}.$](images/CNX_Calc_Figure_06_04_005.jpg)
 
@@ -1594,25 +1594,25 @@ Let’s now use this formula to calculate the surface area of each of the bands 
 
 Note that the slant height of this frustum is just the length of the line segment used to generate it. So, applying the surface area formula, we have
 
-$$\begin{matrix}S & =pi({r}_{1}+{r}_{2})l\\ & =pi(f({x}_{i-1})+f({x}_{i}))\sqrt{\text{Δ}{x}^{2}+{(\text{Δ}{y}_{i})}^{2}}\\ & =pi(f({x}_{i-1})+f({x}_{i}))\text{Δ}x\sqrt{1+{(\frac{\text{Δ}{y}_{i}}{\text{Δ}x})}^{2}}.\end{matrix}$$
+$$\begin{matrix}S & =pi({r}_{1}+{r}_{2})l\\ & =pi(f({x}_{i-1})+f({x}_{i}))\sqrt{\Delta {x}^{2}+{(\Delta {y}_{i})}^{2}}\\ & =pi(f({x}_{i-1})+f({x}_{i}))\Delta x\sqrt{1+{(\frac{\Delta {y}_{i}}{\Delta x})}^{2}}.\end{matrix}$$
 
-Now, as we did in the development of the arc length formula, we apply the Mean Value Theorem to select ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}]$ such that ${f}^{\prime }({x}_{i}^{*})=(\text{Δ}{y}_{i})\text{/}\text{Δ}x.$ This gives us
+Now, as we did in the development of the arc length formula, we apply the Mean Value Theorem to select ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}]$ such that ${f}^{\prime }({x}_{i}^{*})=(\Delta {y}_{i})\text{/}\Delta x.$ This gives us
 
-$$S=pi(f({x}_{i-1})+f({x}_{i}))\text{Δ}x\sqrt{1+{({f}^{\prime }({x}_{i}^{*}))}^{2}}.$$
+$$S=pi(f({x}_{i-1})+f({x}_{i}))\Delta x\sqrt{1+{({f}^{\prime }({x}_{i}^{*}))}^{2}}.$$
 
 Furthermore, since $f(x)$ is continuous, by the Intermediate Value Theorem, there is a point ${x}_{i}^{**}\in [{x}_{i-1},{x}_{i}]$ such that $f({x}_{i}^{**})=(1\text{/}2)[f({x}_{i-1})+f({x}_{i})],$ so we get
 
-$$S=2pif({x}_{i}^{**})\text{Δ}x\sqrt{1+{({f}^{\prime }({x}_{i}^{*}))}^{2}}.$$
+$$S=2pif({x}_{i}^{**})\Delta x\sqrt{1+{({f}^{\prime }({x}_{i}^{*}))}^{2}}.$$
 
 Then the approximate surface area of the whole surface of revolution is given by
 
-$$\text{Surface Area}\approx \sum_{i=1}^{n}2pif({x}_{i}^{**})\text{Δ}x\sqrt{1+{({f}^{\prime }({x}_{i}^{*}))}^{2}}.$$
+$$\text{Surface Area}\approx \sum_{i=1}^{n}2pif({x}_{i}^{**})\Delta x\sqrt{1+{({f}^{\prime }({x}_{i}^{*}))}^{2}}.$$
 
-This *almost* looks like a Riemann sum, except we have functions evaluated at two different points, ${x}_{i}^{*}$ and ${x}_{i}^{**},$ over the interval $[{x}_{i-1},{x}_{i}].$ Although we do not examine the details here, it turns out that because $f(x)$ is smooth, if we let $n\to ∞,$ the limit works the same as a Riemann sum even with the two different evaluation points. This makes sense intuitively. Both ${x}_{i}^{*}$ and ${x}_{i}^{**}$ are in the interval $[{x}_{i-1},{x}_{i}],$ so it makes sense that as $n\to ∞,$ both ${x}_{i}^{*}$ and ${x}_{i}^{**}$ approach $x.$ Those of you who are interested in the details should consult an advanced calculus text.
+This *almost* looks like a Riemann sum, except we have functions evaluated at two different points, ${x}_{i}^{*}$ and ${x}_{i}^{**},$ over the interval $[{x}_{i-1},{x}_{i}].$ Although we do not examine the details here, it turns out that because $f(x)$ is smooth, if we let $n\to \infty ,$ the limit works the same as a Riemann sum even with the two different evaluation points. This makes sense intuitively. Both ${x}_{i}^{*}$ and ${x}_{i}^{**}$ are in the interval $[{x}_{i-1},{x}_{i}],$ so it makes sense that as $n\to \infty ,$ both ${x}_{i}^{*}$ and ${x}_{i}^{**}$ approach $x.$ Those of you who are interested in the details should consult an advanced calculus text.
 
-Taking the limit as $n\to ∞,$ we get
+Taking the limit as $n\to \infty ,$ we get
 
-$$\text{Surface Area}=\lim_{n\to ∞}\sum_{i=1}^{n}2pif({x}_{i}^{**})\text{Δ}x\sqrt{1+{({f}^{\prime }({x}_{i}^{*}))}^{2}}={\int }_{a}^{b}(2pif(x)\sqrt{1+{({f}^{\prime }(x))}^{2}})dx.$$
+$$\text{Surface Area}=\lim_{n\to \infty }\sum_{i=1}^{n}2pif({x}_{i}^{**})\Delta x\sqrt{1+{({f}^{\prime }({x}_{i}^{*}))}^{2}}={\int }_{a}^{b}(2pif(x)\sqrt{1+{({f}^{\prime }(x))}^{2}})dx.$$
 
 As with arc length, we can conduct a similar development for functions of $y$ to get a formula for the surface area of surfaces of revolution about the $y\text{-axis}.$ These findings are summarized in the following theorem.
 
@@ -1856,7 +1856,7 @@ For the following exercises, find the exact arc length for the following problem
 
 **52.** **[T]** Which is longer between $(1,\;1)$ and $(2,1\text{/}2)\text{:}$ the hyperbola $y=1\text{/}x$ or the graph of $x+2y=3?$
 
-**53.** Explain why the surface area is infinite when $y=1\text{/}x$ is rotated around the $x\text{-axis}$ for $1\le x<∞,$ but the volume is finite.
+**53.** Explain why the surface area is infinite when $y=1\text{/}x$ is rotated around the $x\text{-axis}$ for $1\le x<\infty ,$ but the volume is finite.
 
 **Solution.** For more information, look up Gabriel’s Horn.
 
@@ -1886,21 +1886,21 @@ We can use integration to develop a formula for calculating mass based on a dens
 
 ![We can calculate the mass of a thin rod oriented along the $x\text{-axis}$ by integrating its density function.](images/CNX_Calc_Figure_06_05_001.jpg)
 
-If the rod has constant density $rho,$ given in terms of mass per unit length, then the mass of the rod is just the product of the density and the length of the rod: $(b-a)rho.$ If the density of the rod is not constant, however, the problem becomes a little more challenging. When the density of the rod varies from point to point, we use a linear *density function*, $rho(x),$ to denote the density of the rod at any point, $x.$ Let $rho(x)$ be an integrable linear density function. Now, for $i=0,1,2\text{,…},n$ let $P=\{{x}_{i}\}$ be a regular partition of the interval $[a,b],$ and for $i=1,2\text{,…},n$ choose an arbitrary point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}].$ Figure 6.48 shows a representative segment of the rod.
+If the rod has constant density $rho,$ given in terms of mass per unit length, then the mass of the rod is just the product of the density and the length of the rod: $(b-a)rho.$ If the density of the rod is not constant, however, the problem becomes a little more challenging. When the density of the rod varies from point to point, we use a linear *density function*, $rho(x),$ to denote the density of the rod at any point, $x.$ Let $rho(x)$ be an integrable linear density function. Now, for $i=0,1,2\text{,}\dots ,n$ let $P=\{{x}_{i}\}$ be a regular partition of the interval $[a,b],$ and for $i=1,2\text{,}\dots ,n$ choose an arbitrary point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}].$ Figure 6.48 shows a representative segment of the rod.
 
 ![A representative segment of the rod.](images/CNX_Calc_Figure_06_05_002.jpg)
 
 The mass ${m}_{i}$ of the segment of the rod from ${x}_{i-1}$ to ${x}_{i}$ is approximated by
 
-$${m}_{i}\approx rho({x}_{i}^{*})({x}_{i}-{x}_{i-1})=rho({x}_{i}^{*})\text{Δ}x.$$
+$${m}_{i}\approx rho({x}_{i}^{*})({x}_{i}-{x}_{i-1})=rho({x}_{i}^{*})\Delta x.$$
 
 Adding the masses of all the segments gives us an approximation for the mass of the entire rod:
 
-$$m=\sum_{i=1}^{n}{m}_{i}\approx \sum_{i=1}^{n}rho({x}_{i}^{*})\text{Δ}x.$$
+$$m=\sum_{i=1}^{n}{m}_{i}\approx \sum_{i=1}^{n}rho({x}_{i}^{*})\Delta x.$$
 
-This is a Riemann sum. Taking the limit as $n\to ∞,$ we get an expression for the exact mass of the rod:
+This is a Riemann sum. Taking the limit as $n\to \infty ,$ we get an expression for the exact mass of the rod:
 
-$$m=\lim_{n\to ∞}\sum_{i=1}^{n}rho({x}_{i}^{*})\text{Δ}x={\int }_{a}^{b}rho(x)dx.$$
+$$m=\lim_{n\to \infty }\sum_{i=1}^{n}rho({x}_{i}^{*})\Delta x={\int }_{a}^{b}rho(x)dx.$$
 
 We state this result in the following theorem.
 
@@ -1921,29 +1921,29 @@ $$m={\int }_{a}^{b}rho(x)dx={\int }_{pi\text{/}2}^{pi}\sin  \;x\;dx={-\cos  \;x|
 
 **Hint.** Use the process from the previous example.
 
-We now extend this concept to find the mass of a two-dimensional disk of radius $r.$ As with the rod we looked at in the one-dimensional case, here we assume the disk is thin enough that, for mathematical purposes, we can treat it as a two-dimensional object. We assume the density is given in terms of mass per unit area (called *area density*), and further assume the density varies only along the disk’s radius (called *radial density*). We orient the disk in the $xy\text{-plane,}$ with the center at the origin. Then, the density of the disk can be treated as a function of $x,$ denoted $rho(x).$ We assume $rho(x)$ is integrable. Because density is a function of $x,$ we partition the interval from $[0,r]$ along the $x\text{-axis}.$ For $i=0,1,2\text{,…},n,$ let $P=\{{x}_{i}\}$ be a regular partition of the interval $[0,r],$ and for $i=1,2\text{,…},n,$ choose an arbitrary point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}].$ Now, use the partition to break up the disk into thin (two-dimensional) washers. A disk and a representative washer are depicted in the following figure.
+We now extend this concept to find the mass of a two-dimensional disk of radius $r.$ As with the rod we looked at in the one-dimensional case, here we assume the disk is thin enough that, for mathematical purposes, we can treat it as a two-dimensional object. We assume the density is given in terms of mass per unit area (called *area density*), and further assume the density varies only along the disk’s radius (called *radial density*). We orient the disk in the $xy\text{-plane,}$ with the center at the origin. Then, the density of the disk can be treated as a function of $x,$ denoted $rho(x).$ We assume $rho(x)$ is integrable. Because density is a function of $x,$ we partition the interval from $[0,r]$ along the $x\text{-axis}.$ For $i=0,1,2\text{,}\dots ,n,$ let $P=\{{x}_{i}\}$ be a regular partition of the interval $[0,r],$ and for $i=1,2\text{,}\dots ,n,$ choose an arbitrary point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}].$ Now, use the partition to break up the disk into thin (two-dimensional) washers. A disk and a representative washer are depicted in the following figure.
 
 ![(a) A thin disk in the *xy*-plane. (b) A representative washer.](images/CNX_Calc_Figure_06_05_003.jpg)
 
 We now approximate the density and area of the washer to calculate an approximate mass, ${m}_{i}.$ Note that the area of the washer is given by
 
-$$\begin{matrix}{A}_{i} & =pi{({x}_{i})}^{2}-pi{({x}_{i-1})}^{2}\\ & =pi[{x}_{i}^{2}-{x}_{i-1}^{2}]\\ & =pi({x}_{i}+{x}_{i-1})({x}_{i}-{x}_{i-1})\\ & =pi({x}_{i}+{x}_{i-1})\text{Δ}x.\end{matrix}$$
+$$\begin{matrix}{A}_{i} & =pi{({x}_{i})}^{2}-pi{({x}_{i-1})}^{2}\\ & =pi[{x}_{i}^{2}-{x}_{i-1}^{2}]\\ & =pi({x}_{i}+{x}_{i-1})({x}_{i}-{x}_{i-1})\\ & =pi({x}_{i}+{x}_{i-1})\Delta x.\end{matrix}$$
 
 You may recall that we had an expression similar to this when we were computing volumes by shells. As we did there, we use ${x}_{i}^{*}\approx ({x}_{i}+{x}_{i-1})\text{/}2$ to approximate the average radius of the washer. We obtain
 
-$${A}_{i}=pi({x}_{i}+{x}_{i-1})\text{Δ}x\approx 2pi{x}_{i}^{*}\text{Δ}x.$$
+$${A}_{i}=pi({x}_{i}+{x}_{i-1})\Delta x\approx 2pi{x}_{i}^{*}\Delta x.$$
 
 Using $rho({x}_{i}^{*})$ to approximate the density of the washer, we approximate the mass of the washer by
 
-$${m}_{i}\approx 2pi{x}_{i}^{*}rho({x}_{i}^{*})\text{Δ}x.$$
+$${m}_{i}\approx 2pi{x}_{i}^{*}rho({x}_{i}^{*})\Delta x.$$
 
 Adding up the masses of the washers, we see the mass $m$ of the entire disk is approximated by
 
-$$m=\sum_{i=1}^{n}{m}_{i}\approx \sum_{i=1}^{n}2pi{x}_{i}^{*}rho({x}_{i}^{*})\text{Δ}x.$$
+$$m=\sum_{i=1}^{n}{m}_{i}\approx \sum_{i=1}^{n}2pi{x}_{i}^{*}rho({x}_{i}^{*})\Delta x.$$
 
-We again recognize this as a Riemann sum, and take the limit as $n\to ∞.$ This gives us
+We again recognize this as a Riemann sum, and take the limit as $n\to \infty .$ This gives us
 
-$$m=\lim_{n\to ∞}\sum_{i=1}^{n}2pi{x}_{i}^{*}rho({x}_{i}^{*})\text{Δ}x={\int }_{0}^{r}2pixrho(x)dx.$$
+$$m=\lim_{n\to \infty }\sum_{i=1}^{n}2pi{x}_{i}^{*}rho({x}_{i}^{*})\Delta x={\int }_{0}^{r}2pixrho(x)dx.$$
 
 We summarize these findings in the following theorem.
 
@@ -1966,28 +1966,28 @@ $$\begin{matrix}m & ={\int }_{0}^{r}2pixrho(x)dx\\ & ={\int }_{0}^{4}2pix\sqrt{x
 
 We now consider work. In physics, work is related to force, which is often intuitively defined as a push or pull on an object. When a force moves an object, we say the force does work on the object. In other words, work can be thought of as the amount of energy it takes to move an object. According to physics, when we have a constant force, work can be expressed as the product of force and distance.
 
-In the English system, the unit of force is the pound and the unit of distance is the foot, so work is given in foot-pounds. In the metric system, kilograms and meters are used. One newton is the force needed to accelerate $1$ kilogram of mass at the rate of $1$ m/sec². Thus, the most common unit of work is the newton-meter. This same unit is also called the *joule*. Both are defined as kilograms times meters squared over seconds squared $(\text{kg}·{\text{m}}^{2}\text{/}{\text{s}}^{2}).$
+In the English system, the unit of force is the pound and the unit of distance is the foot, so work is given in foot-pounds. In the metric system, kilograms and meters are used. One newton is the force needed to accelerate $1$ kilogram of mass at the rate of $1$ m/sec². Thus, the most common unit of work is the newton-meter. This same unit is also called the *joule*. Both are defined as kilograms times meters squared over seconds squared $(\text{kg}\cdot  {\text{m}}^{2}\text{/}{\text{s}}^{2}).$
 
 When we have a constant force, things are pretty easy. It is rare, however, for a force to be constant. The work done to compress (or elongate) a spring, for example, varies depending on how far the spring has already been compressed (or stretched). We look at springs in more detail later in this section.
 
-Suppose we have a variable force $F(x)$ that moves an object in a positive direction along the *x*-axis from point $a$ to point $b.$ To calculate the work done, we partition the interval $[a,b]$ and estimate the work done over each subinterval. So, for $i=0,1,2\text{,…},n,$ let $P=\{{x}_{i}\}$ be a regular partition of the interval $[a,b],$ and for $i=1,2\text{,…},n,$ choose an arbitrary point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}].$ To calculate the work done to move an object from point ${x}_{i-1}$ to point ${x}_{i},$ we assume the force is roughly constant over the interval, and use $F({x}_{i}^{*})$ to approximate the force. The work done over the interval $[{x}_{i-1},{x}_{i}],$ then, is given by
+Suppose we have a variable force $F(x)$ that moves an object in a positive direction along the *x*-axis from point $a$ to point $b.$ To calculate the work done, we partition the interval $[a,b]$ and estimate the work done over each subinterval. So, for $i=0,1,2\text{,}\dots ,n,$ let $P=\{{x}_{i}\}$ be a regular partition of the interval $[a,b],$ and for $i=1,2\text{,}\dots ,n,$ choose an arbitrary point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}].$ To calculate the work done to move an object from point ${x}_{i-1}$ to point ${x}_{i},$ we assume the force is roughly constant over the interval, and use $F({x}_{i}^{*})$ to approximate the force. The work done over the interval $[{x}_{i-1},{x}_{i}],$ then, is given by
 
-$${W}_{i}\approx F({x}_{i}^{*})({x}_{i}-{x}_{i-1})=F({x}_{i}^{*})\text{Δ}x.$$
+$${W}_{i}\approx F({x}_{i}^{*})({x}_{i}-{x}_{i-1})=F({x}_{i}^{*})\Delta x.$$
 
 Therefore, the work done over the interval $[a,b]$ is approximately
 
-$$W=\sum_{i=1}^{n}{W}_{i}\approx \sum_{i=1}^{n}F({x}_{i}^{*})\text{Δ}x.$$
+$$W=\sum_{i=1}^{n}{W}_{i}\approx \sum_{i=1}^{n}F({x}_{i}^{*})\Delta x.$$
 
-Taking the limit of this expression as $n\to ∞$ gives us the exact value for work:
+Taking the limit of this expression as $n\to \infty$ gives us the exact value for work:
 
-$$W=\lim_{n\to ∞}\sum_{i=1}^{n}F({x}_{i}^{*})\text{Δ}x={\int }_{a}^{b}F(x)dx.$$
+$$W=\lim_{n\to \infty }\sum_{i=1}^{n}F({x}_{i}^{*})\Delta x={\int }_{a}^{b}F(x)dx.$$
 
 Thus, we can define work as follows.
 
 > **Definition.** If a variable force $F(x)$ moves an object in a positive direction along the *x*-axis from point *a* to point *b*, then the *work* done on the object is
 > $$W={\int }_{a}^{b}F(x)dx.$$
 
-Note that if *F* is constant, the integral evaluates to $F·(b-a)=F·d,$ which is the formula we stated at the beginning of this section.
+Note that if *F* is constant, the integral evaluates to $F\cdot  (b-a)=F\cdot  d,$ which is the formula we stated at the beginning of this section.
 
 Now let’s look at the specific example of the work done to compress or elongate a spring. Consider a block attached to a horizontal spring. The block moves back and forth as the spring stretches and compresses. Although in the real world we would have to account for the force of friction between the block and the surface on which it is resting, we ignore friction here and assume the block is resting on a frictionless surface. When the spring is at its natural length (at rest), the system is said to be at equilibrium. In this state, the spring is neither elongated nor compressed, and in this equilibrium position the block does not move until some force is introduced. We orient the system such that $x=0$ corresponds to the equilibrium position (see the following figure).
 
@@ -2023,31 +2023,31 @@ The first thing we need to do is define a frame of reference. We let $x$ represe
 
 ![How much work is needed to empty a tank partially filled with water?](images/CNX_Calc_Figure_06_05_005.jpg)
 
-Using this coordinate system, the water extends from $x=2$ to $x=10.$ Therefore, we partition the interval $[2,\;10]$ and look at the work required to lift each individual “layer” of water. So, for $i=0,1,2\text{,…},n,$ let $P=\{{x}_{i}\}$ be a regular partition of the interval $[2,\;10],$ and for $i=1,2\text{,…},n,$ choose an arbitrary point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}].$ Figure 6.52 shows a representative layer.
+Using this coordinate system, the water extends from $x=2$ to $x=10.$ Therefore, we partition the interval $[2,\;10]$ and look at the work required to lift each individual “layer” of water. So, for $i=0,1,2\text{,}\dots ,n,$ let $P=\{{x}_{i}\}$ be a regular partition of the interval $[2,\;10],$ and for $i=1,2\text{,}\dots ,n,$ choose an arbitrary point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}].$ Figure 6.52 shows a representative layer.
 
 ![A representative layer of water.](images/CNX_Calc_Figure_06_05_006.jpg)
 
 In pumping problems, the force required to lift the water to the top of the tank is the force required to overcome gravity, so it is equal to the weight of the water. Given that the weight-density of water is $9800$ N/m³, or $62.4$ lb/ft³, calculating the volume of each layer gives us the weight. In this case, we have
 
-$$V=pi{(4)}^{2}\text{Δ}x=16pi\text{Δ}x.$$
+$$V=pi{(4)}^{2}\Delta x=16pi\Delta x.$$
 
 Then, the force needed to lift each layer is
 
-$$F=9800·16pi\text{Δ}x=156,800pi\text{Δ}x.$$
+$$F=9800\cdot  16pi\Delta x=156,800pi\Delta x.$$
 
 Note that this step becomes a little more difficult if we have a noncylindrical tank. We look at a noncylindrical tank in the next example.
 
 We also need to know the distance the water must be lifted. Based on our choice of coordinate systems, we can use ${x}_{i}^{*}$ as an approximation of the distance the layer must be lifted. Then the work to lift the $i\text{th}$ layer of water ${W}_{i}$ is approximately
 
-$${W}_{i}\approx 156,800pi{x}_{i}^{*}\text{Δ}x.$$
+$${W}_{i}\approx 156,800pi{x}_{i}^{*}\Delta x.$$
 
 Adding the work for each layer, we see the approximate work to empty the tank is given by
 
-$$W=\sum_{i=1}^{n}{W}_{i}\approx \sum_{i=1}^{n}156,800pi{x}_{i}^{*}\text{Δ}x.$$
+$$W=\sum_{i=1}^{n}{W}_{i}\approx \sum_{i=1}^{n}156,800pi{x}_{i}^{*}\Delta x.$$
 
-This is a Riemann sum, so taking the limit as $n\to ∞,$ we get
+This is a Riemann sum, so taking the limit as $n\to \infty ,$ we get
 
-$$\begin{matrix}W & =\lim_{n\to ∞}\sum_{i=1}^{n}156,800pi{x}_{i}^{*}\text{Δ}x\\ & =156,800pi{\int }_{2}^{10}xdx\\ & =156,800pi{[\frac{{x}^{2}}{2}]\;|}_{2}^{10}=7,526,400pi\approx 23,644,883.\end{matrix}$$
+$$\begin{matrix}W & =\lim_{n\to \infty }\sum_{i=1}^{n}156,800pi{x}_{i}^{*}\Delta x\\ & =156,800pi{\int }_{2}^{10}xdx\\ & =156,800pi{[\frac{{x}^{2}}{2}]\;|}_{2}^{10}=7,526,400pi\approx 23,644,883.\end{matrix}$$
 
 The work required to empty the tank is approximately 23,650,000 J.
 
@@ -2060,7 +2060,7 @@ For pumping problems, the calculations vary depending on the shape of the tank o
 > 4. Calculate the distance the layer of water must be lifted.
 > 5. Multiply the force and distance to get an estimate of the work needed to lift the layer of water.
 > 6. Sum the work required to lift all the layers. This expression is an estimate of the work required to pump out the desired amount of water, and it is in the form of a Riemann sum.
-> 7. Take the limit as $n\to ∞$ and evaluate the resulting integral to get the exact work required to pump out the desired amount of water.
+> 7. Take the limit as $n\to \infty$ and evaluate the resulting integral to get the exact work required to pump out the desired amount of water.
 
 We now apply this problem-solving strategy in an example with a noncylindrical tank.
 
@@ -2070,7 +2070,7 @@ We now apply this problem-solving strategy in an example with a noncylindrical t
 
 ![A water tank in the shape of an inverted cone.](images/CNX_Calc_Figure_06_05_007.jpg)
 
-The tank starts out full and ends with $4$ ft of water left, so, based on our chosen frame of reference, we need to partition the interval $[0,8].$ Then, for $i=0,1,2\text{,…},n,$ let $P=\{{x}_{i}\}$ be a regular partition of the interval $[0,8],$ and for $i=1,2\text{,…},n,$ choose an arbitrary point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}].$ We can approximate the volume of a layer by using a disk, then use similar triangles to find the radius of the disk (see the following figure).
+The tank starts out full and ends with $4$ ft of water left, so, based on our chosen frame of reference, we need to partition the interval $[0,8].$ Then, for $i=0,1,2\text{,}\dots ,n,$ let $P=\{{x}_{i}\}$ be a regular partition of the interval $[0,8],$ and for $i=1,2\text{,}\dots ,n,$ choose an arbitrary point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}].$ We can approximate the volume of a layer by using a disk, then use similar triangles to find the radius of the disk (see the following figure).
 
 ![Using similar triangles to express the radius of a disk of water.](images/CNX_Calc_Figure_06_05_008.jpg)
 
@@ -2080,23 +2080,23 @@ $$\begin{matrix}\frac{{r}_{i}}{12-{x}_{i}^{*}} & = & \frac{4}{12}=\frac{1}{3}\\3
 
 Then the volume of the disk is
 
-$${V}_{i}=pi{(4-\frac{{x}_{i}^{*}}{3})}^{2}\text{Δ}x\;\text{(step 2).}$$
+$${V}_{i}=pi{(4-\frac{{x}_{i}^{*}}{3})}^{2}\Delta x\;\text{(step 2).}$$
 
 The weight-density of water is $62.4$ lb/ft³, so the force needed to lift each layer is approximately
 
-$${F}_{i}\approx 62.4pi{(4-\frac{{x}_{i}^{*}}{3})}^{2}\text{Δ}x\;\text{(step 3).}$$
+$${F}_{i}\approx 62.4pi{(4-\frac{{x}_{i}^{*}}{3})}^{2}\Delta x\;\text{(step 3).}$$
 
 Based on the diagram, the distance the water must be lifted is approximately ${x}_{i}^{*}$ feet (step 4), so the approximate work needed to lift the layer is
 
-$${W}_{i}\approx 62.4pi{x}_{i}^{*}{(4-\frac{{x}_{i}^{*}}{3})}^{2}\text{Δ}x\;\text{(step 5).}$$
+$${W}_{i}\approx 62.4pi{x}_{i}^{*}{(4-\frac{{x}_{i}^{*}}{3})}^{2}\Delta x\;\text{(step 5).}$$
 
 Summing the work required to lift all the layers, we get an approximate value of the total work:
 
-$$W=\sum_{i=1}^{n}{W}_{i}\approx \sum_{i=1}^{n}62.4pi{x}_{i}^{*}{(4-\frac{{x}_{i}^{*}}{3})}^{2}\text{Δ}x\;\text{(step 6).}$$
+$$W=\sum_{i=1}^{n}{W}_{i}\approx \sum_{i=1}^{n}62.4pi{x}_{i}^{*}{(4-\frac{{x}_{i}^{*}}{3})}^{2}\Delta x\;\text{(step 6).}$$
 
-Taking the limit as $n\to ∞,$ we obtain
+Taking the limit as $n\to \infty ,$ we obtain
 
-$$\begin{matrix}W & =\lim_{n\to ∞}\sum_{i=1}^{n}62.4pi{x}_{i}^{*}{(4-\frac{{x}_{i}^{*}}{3})}^{2}\text{Δ}x\\ & ={\int }_{0}^{8}62.4pix{(4-\frac{x}{3})}^{2}dx\\ & =62.4pi{\int }_{0}^{8}x(16-\frac{8x}{3}+\frac{{x}^{2}}{9})dx=62.4pi{\int }_{0}^{8}(16x-\frac{8{x}^{2}}{3}+\frac{{x}^{3}}{9})dx\\ & =62.4pi{[8{x}^{2}-\frac{8{x}^{3}}{9}+\frac{{x}^{4}}{36}]\;|}_{0}^{8}=10,649.6pi\approx 33,456.7.\end{matrix}$$
+$$\begin{matrix}W & =\lim_{n\to \infty }\sum_{i=1}^{n}62.4pi{x}_{i}^{*}{(4-\frac{{x}_{i}^{*}}{3})}^{2}\Delta x\\ & ={\int }_{0}^{8}62.4pix{(4-\frac{x}{3})}^{2}dx\\ & =62.4pi{\int }_{0}^{8}x(16-\frac{8x}{3}+\frac{{x}^{2}}{9})dx=62.4pi{\int }_{0}^{8}(16x-\frac{8{x}^{2}}{3}+\frac{{x}^{3}}{9})dx\\ & =62.4pi{[8{x}^{2}-\frac{8{x}^{3}}{9}+\frac{{x}^{4}}{36}]\;|}_{0}^{8}=10,649.6pi\approx 33,456.7.\end{matrix}$$
 
 It takes approximately $33,450$ ft-lb of work to empty the tank to the desired level.
 
@@ -2118,21 +2118,21 @@ By Pascal’s principle, the pressure at a given depth is the same in all direct
 
 Suppose a thin plate is submerged in water. We choose our frame of reference such that the *x*-axis is oriented vertically, with the downward direction being positive, and point $x=0$ corresponding to a logical reference point. Let $s(x)$ denote the depth at point *x*. Note we often let $x=0$ correspond to the surface of the water. In this case, depth at any point is simply given by $s(x)=x.$ However, in some cases we may want to select a different reference point for $x=0,$ so we proceed with the development in the more general case. Last, let $w(x)$ denote the width of the plate at the point $x.$
 
-Assume the top edge of the plate is at point $x=a$ and the bottom edge of the plate is at point $x=b.$ Then, for $i=0,1,2\text{,…},n,$ let $P=\{{x}_{i}\}$ be a regular partition of the interval $[a,b],$ and for $i=1,2\text{,…},n,$ choose an arbitrary point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}].$ The partition divides the plate into several thin, rectangular strips (see the following figure).
+Assume the top edge of the plate is at point $x=a$ and the bottom edge of the plate is at point $x=b.$ Then, for $i=0,1,2\text{,}\dots ,n,$ let $P=\{{x}_{i}\}$ be a regular partition of the interval $[a,b],$ and for $i=1,2\text{,}\dots ,n,$ choose an arbitrary point ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}].$ The partition divides the plate into several thin, rectangular strips (see the following figure).
 
 ![A thin plate submerged vertically in water.](images/CNX_Calc_Figure_06_05_010.jpg)
 
 Let’s now estimate the force on a representative strip. If the strip is thin enough, we can treat it as if it is at a constant depth, $s({x}_{i}^{*}).$ We then have
 
-$${F}_{i}=rhoAs=rho[w({x}_{i}^{*})\text{Δ}x]s({x}_{i}^{*}).$$
+$${F}_{i}=rhoAs=rho[w({x}_{i}^{*})\Delta x]s({x}_{i}^{*}).$$
 
 Adding the forces, we get an estimate for the force on the plate:
 
-$$F\approx \sum_{i=1}^{n}{F}_{i}=\sum_{i=1}^{n}rho[w({x}_{i}^{*})\text{Δ}x]s({x}_{i}^{*}).$$
+$$F\approx \sum_{i=1}^{n}{F}_{i}=\sum_{i=1}^{n}rho[w({x}_{i}^{*})\Delta x]s({x}_{i}^{*}).$$
 
 This is a Riemann sum, so taking the limit gives us the exact force. We obtain
 
-$$F=\lim_{n\to ∞}\sum_{i=1}^{n}rho[w({x}_{i}^{*})\text{Δ}x]s({x}_{i}^{*})={\int }_{a}^{b}rhow(x)s(x)dx.$$
+$$F=\lim_{n\to \infty }\sum_{i=1}^{n}rho[w({x}_{i}^{*})\Delta x]s({x}_{i}^{*})={\int }_{a}^{b}rhow(x)s(x)dx.$$
 
 Evaluating this integral gives us the force on the plate. We summarize this in the following problem-solving strategy.
 
@@ -2302,7 +2302,7 @@ Work $=\frac{4}{3}\;\times \;{10}^{12}\;\text{ft-lb}$
 
 **Solution.** $9.71\;\times \;{10}^{8}\;\text{N m}$
 
-**29.** **[T]** For the rocket in the preceding exercise, find the work to lift the rocket from $x=6400$ to $x=∞.$
+**29.** **[T]** For the rocket in the preceding exercise, find the work to lift the rocket from $x=6400$ to $x=\infty .$
 
 **30.** **[T]** A rectangular dam is $40$ ft high and $60$ ft wide. Assume the weight density of water is 62.5 lbs/ft³. Compute the total force $F$ on the dam when
 
@@ -2369,11 +2369,11 @@ $$\begin{matrix}{m}_{1}|\overset{-}{x}-{x}_{1}| & = & {m}_{2}|{x}_{2}-\overset{-
 
 The expression in the numerator, ${m}_{1}{x}_{1}+{m}_{2}{x}_{2},$ is called the *first moment of the system with respect to the origin.* If the context is clear, we often drop the word *first* and just refer to this expression as the *moment* of the system. The expression in the denominator, ${m}_{1}+{m}_{2},$ is the total mass of the system. Thus, the *center of mass* of the system is the point at which the total mass of the system could be concentrated without changing the moment.
 
-This idea is not limited just to two point masses. In general, if *n* masses, ${m}_{1},{m}_{2}\text{,…},{m}_{n},$ are placed on a number line at points ${x}_{1},{x}_{2}\text{,…},{x}_{n},$ respectively, then the center of mass of the system is given by
+This idea is not limited just to two point masses. In general, if *n* masses, ${m}_{1},{m}_{2}\text{,}\dots ,{m}_{n},$ are placed on a number line at points ${x}_{1},{x}_{2}\text{,}\dots ,{x}_{n},$ respectively, then the center of mass of the system is given by
 
 $$\overset{-}{x}=\frac{\sum_{i=1}^{n}{m}_{i}{x}_{i}}{\sum_{i=1}^{n}{m}_{i}}.$$
 
-> **Center of Mass of Objects on a Line.** Let ${m}_{1},{m}_{2}\text{,…},{m}_{n}$ be point masses placed on a number line at points ${x}_{1},{x}_{2}\text{,…},{x}_{n},$ respectively, and let $m=\sum_{i=1}^{n}{m}_{i}$ denote the total mass of the system. Then, the moment of the system with respect to the origin is given by
+> **Center of Mass of Objects on a Line.** Let ${m}_{1},{m}_{2}\text{,}\dots ,{m}_{n}$ be point masses placed on a number line at points ${x}_{1},{x}_{2}\text{,}\dots ,{x}_{n},$ respectively, and let $m=\sum_{i=1}^{n}{m}_{i}$ denote the total mass of the system. Then, the moment of the system with respect to the origin is given by
 > $$M=\sum_{i=1}^{n}{m}_{i}{x}_{i}$$
 > and the center of mass of the system is given by
 > $$\overset{-}{x}=\frac{M}{m}.$$
@@ -2416,7 +2416,7 @@ We can generalize this concept to find the center of mass of a system of point m
 
 If we have several point masses in the *xy*-plane, we can use the moments with respect to the *x*- and *y*-axes to calculate the *x*- and *y*-coordinates of the center of mass of the system.
 
-> **Center of Mass of Objects in a Plane.** Let ${m}_{1},{m}_{2}\text{,…},{m}_{n}$ be point masses located in the *xy*-plane at points $({x}_{1},{y}_{1}),({x}_{2},{y}_{2})\text{,…},({x}_{n},{y}_{n}),$ respectively, and let $m=\sum_{i=1}^{n}{m}_{i}$ denote the total mass of the system. Then the moments ${M}_{x}$ and ${M}_{y}$ of the system with respect to the *x*- and *y*-axes, respectively, are given by
+> **Center of Mass of Objects in a Plane.** Let ${m}_{1},{m}_{2}\text{,}\dots ,{m}_{n}$ be point masses located in the *xy*-plane at points $({x}_{1},{y}_{1}),({x}_{2},{y}_{2})\text{,}\dots ,({x}_{n},{y}_{n}),$ respectively, and let $m=\sum_{i=1}^{n}{m}_{i}$ denote the total mass of the system. Then the moments ${M}_{x}$ and ${M}_{y}$ of the system with respect to the *x*- and *y*-axes, respectively, are given by
 > $${M}_{x}=\sum_{i=1}^{n}{m}_{i}{y}_{i}\;\text{and}\;{M}_{y}=\sum_{i=1}^{n}{m}_{i}{x}_{i}.$$
 > Also, the coordinates of the center of mass $(\overset{-}{x},\overset{-}{y})$ of the system are
 > $$\overset{-}{x}=\frac{{M}_{y}}{m}\;\text{and}\;\overset{-}{y}=\frac{{M}_{x}}{m}.$$
@@ -2469,27 +2469,27 @@ Let’s turn to more general laminas. Suppose we have a lamina bounded above by 
 
 As with systems of point masses, to find the center of mass of the lamina, we need to find the total mass of the lamina, as well as the moments of the lamina with respect to the *x*- and *y*-axes. As we have done many times before, we approximate these quantities by partitioning the interval $[a,b]$ and constructing rectangles.
 
-For $i=0,1,2\text{,…},n,$ let $P=\{{x}_{i}\}$ be a regular partition of $[a,b].$ Recall that we can choose any point within the interval $[{x}_{i-1},{x}_{i}]$ as our ${x}_{i}^{*}.$ In this case, we want ${x}_{i}^{*}$ to be the *x*-coordinate of the centroid of our rectangles. Thus, for $i=1,2\text{,…},n,$ we select ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}]$ such that ${x}_{i}^{*}$ is the midpoint of the interval. That is, ${x}_{i}^{*}=({x}_{i-1}+{x}_{i})\text{/}2.$ Now, for $i=1,2\text{,…},n,$ construct a rectangle of height $f({x}_{i}^{*})$ on $[{x}_{i-1},{x}_{i}].$ The center of mass of this rectangle is $({x}_{i}^{*},(f({x}_{i}^{*}))\text{/}2),$ as shown in the following figure.
+For $i=0,1,2\text{,}\dots ,n,$ let $P=\{{x}_{i}\}$ be a regular partition of $[a,b].$ Recall that we can choose any point within the interval $[{x}_{i-1},{x}_{i}]$ as our ${x}_{i}^{*}.$ In this case, we want ${x}_{i}^{*}$ to be the *x*-coordinate of the centroid of our rectangles. Thus, for $i=1,2\text{,}\dots ,n,$ we select ${x}_{i}^{*}\in [{x}_{i-1},{x}_{i}]$ such that ${x}_{i}^{*}$ is the midpoint of the interval. That is, ${x}_{i}^{*}=({x}_{i-1}+{x}_{i})\text{/}2.$ Now, for $i=1,2\text{,}\dots ,n,$ construct a rectangle of height $f({x}_{i}^{*})$ on $[{x}_{i-1},{x}_{i}].$ The center of mass of this rectangle is $({x}_{i}^{*},(f({x}_{i}^{*}))\text{/}2),$ as shown in the following figure.
 
 ![A representative rectangle of the lamina.](images/CNX_Calc_Figure_06_06_005.jpg)
 
-Next, we need to find the total mass of the rectangle. Let $rho$ represent the density of the lamina (note that $rho$ is a constant). In this case, $rho$ is expressed in terms of mass per unit area. Thus, to find the total mass of the rectangle, we multiply the area of the rectangle by $rho.$ Then, the mass of the rectangle is given by $rhof({x}_{i}^{*})\text{Δ}x.$
+Next, we need to find the total mass of the rectangle. Let $rho$ represent the density of the lamina (note that $rho$ is a constant). In this case, $rho$ is expressed in terms of mass per unit area. Thus, to find the total mass of the rectangle, we multiply the area of the rectangle by $rho.$ Then, the mass of the rectangle is given by $rhof({x}_{i}^{*})\Delta x.$
 
 To get the approximate mass of the lamina, we add the masses of all the rectangles to get
 
-$$m\approx \sum_{i=1}^{n}rhof({x}_{i}^{*})\text{Δ}x.$$
+$$m\approx \sum_{i=1}^{n}rhof({x}_{i}^{*})\Delta x.$$
 
-This is a Riemann sum. Taking the limit as $n\to ∞$ gives the exact mass of the lamina:
+This is a Riemann sum. Taking the limit as $n\to \infty$ gives the exact mass of the lamina:
 
-$$m=\lim_{n\to ∞}\sum_{i=1}^{n}rhof({x}_{i}^{*})\text{Δ}x=rho{\int }_{a}^{b}f(x)dx.$$
+$$m=\lim_{n\to \infty }\sum_{i=1}^{n}rhof({x}_{i}^{*})\Delta x=rho{\int }_{a}^{b}f(x)dx.$$
 
-Next, we calculate the moment of the lamina with respect to the *x*-axis. Returning to the representative rectangle, recall its center of mass is $({x}_{i}^{*},(f({x}_{i}^{*}))\text{/}2).$ Recall also that treating the rectangle as if it is a point mass located at the center of mass does not change the moment. Thus, the moment of the rectangle with respect to the *x*-axis is given by the mass of the rectangle, $rhof({x}_{i}^{*})\text{Δ}x,$ multiplied by the distance from the center of mass to the *x*-axis: $(f({x}_{i}^{*}))\text{/}2.$ Therefore, the moment with respect to the *x*-axis of the rectangle is $rho({[f({x}_{i}^{*})]}^{2}\text{/}2)\text{Δ}x.$ Adding the moments of the rectangles and taking the limit of the resulting Riemann sum, we see that the moment of the lamina with respect to the *x*-axis is
+Next, we calculate the moment of the lamina with respect to the *x*-axis. Returning to the representative rectangle, recall its center of mass is $({x}_{i}^{*},(f({x}_{i}^{*}))\text{/}2).$ Recall also that treating the rectangle as if it is a point mass located at the center of mass does not change the moment. Thus, the moment of the rectangle with respect to the *x*-axis is given by the mass of the rectangle, $rhof({x}_{i}^{*})\Delta x,$ multiplied by the distance from the center of mass to the *x*-axis: $(f({x}_{i}^{*}))\text{/}2.$ Therefore, the moment with respect to the *x*-axis of the rectangle is $rho({[f({x}_{i}^{*})]}^{2}\text{/}2)\Delta x.$ Adding the moments of the rectangles and taking the limit of the resulting Riemann sum, we see that the moment of the lamina with respect to the *x*-axis is
 
-$${M}_{x}=\lim_{n\to ∞}\sum_{i=1}^{n}rho\frac{{[f({x}_{i}^{*})]}^{2}}{2}\text{Δ}x=rho{\int }_{a}^{b}\frac{{[f(x)]}^{2}}{2}dx.$$
+$${M}_{x}=\lim_{n\to \infty }\sum_{i=1}^{n}rho\frac{{[f({x}_{i}^{*})]}^{2}}{2}\Delta x=rho{\int }_{a}^{b}\frac{{[f(x)]}^{2}}{2}dx.$$
 
 We derive the moment with respect to the *y*-axis similarly, noting that the distance from the center of mass of the rectangle to the *y*-axis is ${x}_{i}^{*}.$ Then the moment of the lamina with respect to the *y*-axis is given by
 
-$${M}_{y}=\lim_{n\to ∞}\sum_{i=1}^{n}rho{x}_{i}^{*}f({x}_{i}^{*})\text{Δ}x=rho{\int }_{a}^{b}xf(x)dx.$$
+$${M}_{y}=\lim_{n\to \infty }\sum_{i=1}^{n}rho{x}_{i}^{*}f({x}_{i}^{*})\Delta x=rho{\int }_{a}^{b}xf(x)dx.$$
 
 We find the coordinates of the center of mass by dividing the moments by the total mass to give $\overset{-}{x}={M}_{y}\text{/}m\;\text{and}\;\overset{-}{y}={M}_{x}\text{/}m.$ If we look closely at the expressions for ${M}_{x},{M}_{y},\;\text{and}\;m,$ we notice that the constant $rho$ cancels out when $\overset{-}{x}$ and $\overset{-}{y}$ are calculated.
 
@@ -2527,7 +2527,7 @@ $$\begin{matrix}{M}_{y} & =rho{\int }_{a}^{b}xf(x)dx\\ & ={\int }_{0}^{4}x\sqrt{
 
 Thus, we have
 
-$$\overset{-}{x}=\frac{{M}_{y}}{m}=\frac{64\text{/}5}{16\text{/}3}=\frac{64}{5}·\frac{3}{16}=\frac{12}{5}\;\text{and}\;\overset{-}{y}=\frac{{M}_{x}}{m}=\frac{4}{16\text{/}3}=4·\frac{3}{16}=\frac{3}{4}.$$
+$$\overset{-}{x}=\frac{{M}_{y}}{m}=\frac{64\text{/}5}{16\text{/}3}=\frac{64}{5}\cdot  \frac{3}{16}=\frac{12}{5}\;\text{and}\;\overset{-}{y}=\frac{{M}_{x}}{m}=\frac{4}{16\text{/}3}=4\cdot  \frac{3}{16}=\frac{3}{4}.$$
 
 The centroid of the region is $(12\text{/}5,3\text{/}4).$
 
@@ -2547,7 +2547,7 @@ Again, we partition the interval $[a,b]$ and construct rectangles. A representat
 
 Note that the centroid of this rectangle is $({x}_{i}^{*},(f({x}_{i}^{*})+g({x}_{i}^{*}))\text{/}2).$ We won’t go through all the details of the Riemann sum development, but let’s look at some of the key steps. In the development of the formulas for the mass of the lamina and the moment with respect to the *y*-axis, the height of each rectangle is given by $f({x}_{i}^{*})-g({x}_{i}^{*}),$ which leads to the expression $f(x)-g(x)$ in the integrands.
 
-In the development of the formula for the moment with respect to the *x*-axis, the moment of each rectangle is found by multiplying the area of the rectangle, $rho[f({x}_{i}^{*})-g({x}_{i}^{*})]\text{Δ}x,$ by the distance of the centroid from the *x*-axis, $(f({x}_{i}^{*})+g({x}_{i}^{*}))\text{/}2,$ which gives $rho(1\text{/}2)\{{[f({x}_{i}^{*})]}^{2}-{[g({x}_{i}^{*})]}^{2}\}\text{Δ}x.$ Summarizing these findings, we arrive at the following theorem.
+In the development of the formula for the moment with respect to the *x*-axis, the moment of each rectangle is found by multiplying the area of the rectangle, $rho[f({x}_{i}^{*})-g({x}_{i}^{*})]\Delta x,$ by the distance of the centroid from the *x*-axis, $(f({x}_{i}^{*})+g({x}_{i}^{*}))\text{/}2,$ which gives $rho(1\text{/}2)\{{[f({x}_{i}^{*})]}^{2}-{[g({x}_{i}^{*})]}^{2}\}\Delta x.$ Summarizing these findings, we arrive at the following theorem.
 
 > **Center of Mass of a Lamina Bounded by Two Functions.** Let *R* denote a region bounded above by the graph of a continuous function $f(x),$ below by the graph of the continuous function $g(x),$ and on the left and right by the lines $x=a$ and $x=b,$ respectively. Let $rho$ denote the density of the associated lamina. Then we can make the following statements:
 > 1. The mass of the lamina is
@@ -2581,7 +2581,7 @@ $$\begin{matrix}{M}_{y} & =rho{\int }_{a}^{b}x[f(x)-g(x)]dx\\ & ={\int }_{-2}^{1
 
 Therefore, we have
 
-$$\overset{-}{x}=\frac{{M}_{y}}{m}=-\frac{9}{4}·\frac{2}{9}=-\frac{1}{2}\;\text{and}\;\overset{-}{y}=\frac{{M}_{x}}{m}=-\frac{27}{10}·\frac{2}{9}=-\frac{3}{5}.$$
+$$\overset{-}{x}=\frac{{M}_{y}}{m}=-\frac{9}{4}\cdot  \frac{2}{9}=-\frac{1}{2}\;\text{and}\;\overset{-}{y}=\frac{{M}_{x}}{m}=-\frac{27}{10}\cdot  \frac{2}{9}=-\frac{3}{5}.$$
 
 The centroid of the region is $(-(1\text{/}2),-(3\text{/}5)).$
 
@@ -2613,7 +2613,7 @@ $$\begin{matrix}{M}_{x} & =rho{\int }_{a}^{b}\frac{{[f(x)]}^{2}}{2}dx\\ & =\frac
 
 Then we have
 
-$$\overset{-}{y}=\frac{{M}_{x}}{m}=\frac{256}{15}·\frac{3}{32}=\frac{8}{5}.$$
+$$\overset{-}{y}=\frac{{M}_{x}}{m}=\frac{256}{15}\cdot  \frac{3}{32}=\frac{8}{5}.$$
 
 The centroid of the region is $(0,8\text{/}5).$
 
@@ -2660,7 +2660,7 @@ $$d=2pi\frac{rho{\int }_{a}^{b}x[f(x)-g(x)]dx}{rho{\int }_{a}^{b}[f(x)-g(x)]dx}$
 
 and thus
 
-$$d·A=2pi{\int }_{a}^{b}x[f(x)-g(x)]dx.$$
+$$d\cdot  A=2pi{\int }_{a}^{b}x[f(x)-g(x)]dx.$$
 
 However, using the method of cylindrical shells, we have
 
@@ -2668,7 +2668,7 @@ $$V=2pi{\int }_{a}^{b}x[f(x)-g(x)]dx.$$
 
 So,
 
-$$V=d·A$$
+$$V=d\cdot  A$$
 
 and the proof is complete.
 
@@ -2680,7 +2680,7 @@ and the proof is complete.
 
 ![Determining the volume of a torus by using the theorem of Pappus. (a) A circular region *R* in the plane; (b) the torus generated by revolving *R* about the *y*-axis.](images/CNX_Calc_Figure_06_06_013.jpg)
 
-The region *R* is a circle of radius 2, so the area of *R* is $A=4pi$ units². By the symmetry principle, the centroid of *R* is the center of the circle. The centroid travels around the *y*-axis in a circular path of radius 4, so the centroid travels $d=8pi$ units. Then, the volume of the torus is $A·d=32{pi}^{2}$ units³.
+The region *R* is a circle of radius 2, so the area of *R* is $A=4pi$ units². By the symmetry principle, the centroid of *R* is the center of the circle. The centroid travels around the *y*-axis in a circular path of radius 4, so the centroid travels $d=8pi$ units. Then, the volume of the torus is $A\cdot  d=32{pi}^{2}$ units³.
 
 **Checkpoint 6.34.** Let *R* be a circle of radius 1 centered at $(3,0).$ Use the theorem of Pappus for volume to find the volume of the torus generated by revolving *R* around the *y*-axis.
 
@@ -2897,7 +2897,7 @@ Because of the way we defined the natural logarithm, the following differentiati
 
 > **Corollary to the Derivative of the Natural Logarithm.** The function $\ln  \;x$ is differentiable; therefore, it is continuous.
 
-A graph of $\ln  \;x$ is shown in Figure 6.75. Notice that it is continuous throughout its domain of $(0,∞).$
+A graph of $\ln  \;x$ is shown in Figure 6.75. Notice that it is continuous throughout its domain of $(0,\infty ).$
 
 ![The graph of $f(x)=\ln  \;x$ shows that it is a continuous function.](images/CNX_Calc_Figure_06_07_002.jpg)
 
@@ -2909,7 +2909,7 @@ A graph of $\ln  \;x$ is shown in Figure 6.75. Notice that it is continuous thro
 **Solution.** We need to apply the chain rule in both cases.
 
 1. $\frac{d}{dx}\ln  (5{x}^{3}-2)=\frac{15{x}^{2}}{5{x}^{3}-2}$
-2. $\frac{d}{dx}{(\ln  (3x))}^{2}=\frac{2(\ln  (3x))·3}{3x}=\frac{2(\ln  (3x))}{x}$
+2. $\frac{d}{dx}{(\ln  (3x))}^{2}=\frac{2(\ln  (3x))\cdot  3}{3x}=\frac{2(\ln  (3x))}{x}$
 
 **Checkpoint 6.35.** Calculate the following derivatives:
 
@@ -2956,7 +2956,7 @@ $$\ln  (ab)={\int }_{1}^{ab}\frac{1}{t}dt={\int }_{1}^{a}\frac{1}{t}dt+{\int }_{
 
 Use $u\text{-substitution}$ on the last integral in this expression. Let $u=t\text{/}a.$ Then $du=(1\text{/}a)dt.$ Furthermore, when $t=a,u=1,$ and when $t=ab,u=b.$ So we get
 
-$$\ln  (ab)={\int }_{1}^{a}\frac{1}{t}dt+{\int }_{a}^{ab}\frac{1}{t}dt={\int }_{1}^{a}\frac{1}{t}dt+{\int }_{a}^{ab}\frac{a}{t}·\frac{1}{a}dt={\int }_{1}^{a}\frac{1}{t}dt+{\int }_{1}^{b}\frac{1}{u}du=\ln  \;a+\ln  \;b.$$
+$$\ln  (ab)={\int }_{1}^{a}\frac{1}{t}dt+{\int }_{a}^{ab}\frac{1}{t}dt={\int }_{1}^{a}\frac{1}{t}dt+{\int }_{a}^{ab}\frac{a}{t}\cdot  \frac{1}{a}dt={\int }_{1}^{a}\frac{1}{t}dt+{\int }_{1}^{b}\frac{1}{u}du=\ln  \;a+\ln  \;b.$$
 
 iv. Note that
 
@@ -3130,19 +3130,19 @@ $$\begin{matrix}\ln  \;x & = & \ln  ({a}^{y})\\\ln  \;x & = & y\;\ln  \;a\\y & =
 
 Thus, we see that all logarithmic functions are constant multiples of one another. Next, we use this formula to find a differentiation formula for a logarithm with base $a.$ Again, let $y={\log  }_{a}x.$ Then,
 
-$$\begin{matrix}\frac{dy}{dx} & =\frac{d}{dx}({\log  }_{a}x)\\ & =\frac{d}{dx}(\frac{\ln  \;x}{\ln  \;a})\\ & =(\frac{1}{\ln  \;a})\frac{d}{dx}(\ln  \;x)\\ & =\frac{1}{\ln  \;a}·\frac{1}{x}\\ & =\frac{1}{x\;\ln  \;a}.\end{matrix}$$
+$$\begin{matrix}\frac{dy}{dx} & =\frac{d}{dx}({\log  }_{a}x)\\ & =\frac{d}{dx}(\frac{\ln  \;x}{\ln  \;a})\\ & =(\frac{1}{\ln  \;a})\frac{d}{dx}(\ln  \;x)\\ & =\frac{1}{\ln  \;a}\cdot  \frac{1}{x}\\ & =\frac{1}{x\;\ln  \;a}.\end{matrix}$$
 
 > **Derivatives of General Logarithm Functions.** Let $a>0.$ Then,
 > $$\frac{d}{dx}{\log  }_{a}x=\frac{1}{x\;\ln  \;a}.$$
 
 **Example 6.40.** *Calculating Derivatives of General Exponential and Logarithm Functions.* Evaluate the following derivatives:
 
-1. $\frac{d}{dt}({4}^{t}·{2}^{{t}^{2}})$
+1. $\frac{d}{dt}({4}^{t}\cdot  {2}^{{t}^{2}})$
 2. $\frac{d}{dx}{\log  }_{8}(7{x}^{2}+4)$
 
 **Solution.** We need to apply the chain rule as necessary.
 
-1. $\frac{d}{dt}({4}^{t}·{2}^{{t}^{2}})=\frac{d}{dt}({2}^{2t}·{2}^{{t}^{2}})=\frac{d}{dt}({2}^{2t+{t}^{2}})={2}^{2t+{t}^{2}}\ln  (2)(2+2t)$
+1. $\frac{d}{dt}({4}^{t}\cdot  {2}^{{t}^{2}})=\frac{d}{dt}({2}^{2t}\cdot  {2}^{{t}^{2}})=\frac{d}{dt}({2}^{2t+{t}^{2}})={2}^{2t+{t}^{2}}\ln  (2)(2+2t)$
 2. $\frac{d}{dx}{\log  }_{8}(7{x}^{2}+4)=\frac{1}{(7{x}^{2}+4)(\ln  \;8)}(14x)$
 
 **Checkpoint 6.40.** Evaluate the following derivatives:
@@ -3159,7 +3159,7 @@ $$\begin{matrix}\frac{dy}{dx} & =\frac{d}{dx}({\log  }_{a}x)\\ & =\frac{d}{dx}(\
 
 **Solution.** Use $u\text{-substitution}$ and let $u=-3x.$ Then $du=-3dx$ and we have
 
-$$\int \frac{3}{{2}^{3x}}dx=\int 3·{2}^{-3x}dx=-\int {2}^{u}du=-\frac{1}{\ln  \;2}{2}^{u}+C=-\frac{1}{\ln  \;2}{2}^{-3x}+C.$$
+$$\int \frac{3}{{2}^{3x}}dx=\int 3\cdot  {2}^{-3x}dx=-\int {2}^{u}du=-\frac{1}{\ln  \;2}{2}^{u}+C=-\frac{1}{\ln  \;2}{2}^{-3x}+C.$$
 
 **Checkpoint 6.41.** Evaluate the following integral: $\int {x}^{2}{2}^{{x}^{3}}dx.$
 
@@ -3441,15 +3441,15 @@ Similarly, if the interest is compounded every $4$ months, we have
 
 and if the interest is compounded daily $(365$ times per year), we have `$`$1020.20.$ If we extend this concept, so that the interest is compounded continuously, after $t$ years we have
 
-$$1000\lim_{n\to ∞}{(1+\frac{0.02}{n})}^{nt}.$$
+$$1000\lim_{n\to \infty }{(1+\frac{0.02}{n})}^{nt}.$$
 
 Now let’s manipulate this expression so that we have an exponential growth function. Recall that the number $e$ can be expressed as a limit:
 
-$$e=\lim_{m\to ∞}{(1+\frac{1}{m})}^{m}.$$
+$$e=\lim_{m\to \infty }{(1+\frac{1}{m})}^{m}.$$
 
-Based on this, we want the expression inside the parentheses to have the form $(1+1\text{/}m).$ Let $n=0.02m.$ Note that as $n\to ∞,$ $m\to ∞$ as well. Then we get
+Based on this, we want the expression inside the parentheses to have the form $(1+1\text{/}m).$ Let $n=0.02m.$ Note that as $n\to \infty ,$ $m\to \infty$ as well. Then we get
 
-$$1000\lim_{n\to ∞}{(1+\frac{0.02}{n})}^{nt}=1000\lim_{m\to ∞}{(1+\frac{0.02}{0.02m})}^{0.02mt}=1000{[\lim_{m\to ∞}{(1+\frac{1}{m})}^{m}]}^{0.02t}.$$
+$$1000\lim_{n\to \infty }{(1+\frac{0.02}{n})}^{nt}=1000\lim_{m\to \infty }{(1+\frac{0.02}{0.02m})}^{0.02mt}=1000{[\lim_{m\to \infty }{(1+\frac{1}{m})}^{m}]}^{0.02t}.$$
 
 We recognize the limit inside the brackets as the number $e.$ So, the balance in our bank account after $t$ years is given by $1000{e}^{0.02t}.$ Generalizing this concept, we see that if a bank account with an initial balance of `$`$P$ earns interest at a rate of $r\% ,$ compounded continuously, then the balance of the account after $t$ years is
 
@@ -3638,7 +3638,7 @@ For the following exercises, use $y={y}_{0}{e}^{kt}.$
 
 **Solution.** $73$ years
 
-**11.** Suppose the value of `$`$1$ in Japanese yen decreases at $2\%$ per year. Starting from `$`$1=\text{¥}250,$ when will `$`$1=\text{¥}1?$
+**11.** Suppose the value of `$`$1$ in Japanese yen decreases at $2\%$ per year. Starting from `$`$1=\text{¥} 250,$ when will `$`$1=\text{¥} 1?$
 
 **12.** The effect of advertising decays exponentially. If $40\%$ of the population remembers a new product after $3$ days, how long will $20\%$ remember it?
 
@@ -3772,7 +3772,7 @@ $$\begin{matrix}\int \sinh  \;u\;du & = & \cosh  \;u+C &  &  & \int {\operatorna
 
 **Solution.** Using the formulas in Section 6.9 and the chain rule, we get
 
-1. $\frac{d}{dx}(\sinh  ({x}^{2}))=\cosh  ({x}^{2})·2x$
+1. $\frac{d}{dx}(\sinh  ({x}^{2}))=\cosh  ({x}^{2})\cdot  2x$
 2. $\frac{d}{dx}{(\cosh  \;x)}^{2}=2\;\cosh  \;x\;\sinh  \;x$
 
 **Checkpoint 6.47.** Evaluate the following derivatives:
@@ -3815,12 +3815,12 @@ Looking at the graphs of the hyperbolic functions, we see that with appropriate 
 
 |  |  |  |
 |---|---|---|
-| ${\sinh  }^{-1}x$ | $(-∞,∞)$ | $(-∞,∞)$ |
-| ${\cosh  }^{-1}x$ | $[1,∞)$ | $[0,∞)$ |
-| ${\tanh  }^{-1}x$ | $(-1,1)$ | $(-∞,∞)$ |
-| ${\coth  }^{-1}x$ | $(-∞,-1)\cup (1,∞)$ | $(-∞,0)\cup (0,∞)$ |
-| ${\operatorname{sech}  }^{-1}x$ | $(0\text{, 1}]$ | $[0,∞)$ |
-| ${\operatorname{csch}  }^{-1}x$ | $(-∞,0)\cup (0,∞)$ | $(-∞,0)\cup (0,∞)$ |
+| ${\sinh  }^{-1}x$ | $(-\infty ,\infty )$ | $(-\infty ,\infty )$ |
+| ${\cosh  }^{-1}x$ | $[1,\infty )$ | $[0,\infty )$ |
+| ${\tanh  }^{-1}x$ | $(-1,1)$ | $(-\infty ,\infty )$ |
+| ${\coth  }^{-1}x$ | $(-\infty ,-1)\cup (1,\infty )$ | $(-\infty ,0)\cup (0,\infty )$ |
+| ${\operatorname{sech}  }^{-1}x$ | $(0\text{, 1}]$ | $[0,\infty )$ |
+| ${\operatorname{csch}  }^{-1}x$ | $(-\infty ,0)\cup (0,\infty )$ | $(-\infty ,0)\cup (0,\infty )$ |
 
 The graphs of the inverse hyperbolic functions are shown in the following figure.
 
@@ -3883,7 +3883,7 @@ $$\begin{matrix}\int \frac{1}{\sqrt{1+{u}^{2}}}du & = & {\sinh  }^{-1}u+C &  &  
 
 **Checkpoint 6.50.** Evaluate the following integrals:
 
-1. $\int \frac{1}{\sqrt{{x}^{2}-4}}dx,\;\text{}\;x>2$
+1. $\int \frac{1}{\sqrt{{x}^{2}-4}}dx,\;\;x>2$
 2. $\int \frac{1}{\sqrt{1-{e}^{2x}}}dx$
 
 **Solution.** 1. $\int \frac{1}{\sqrt{{x}^{2}-4}}dx={\cosh  }^{-1}(\frac{x}{2})+C$

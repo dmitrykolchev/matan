@@ -68,11 +68,11 @@ It is convenient to define characteristics of differential equations that make i
 **Example 4.2.** *Identifying the Order of a Differential Equation.* What is the order of each of the following differential equations?
 
 1. ${y}^{\prime }-4y={x}^{2}-3x+4$
-2. ${x}^{2}y\text{‴}-3x{y}^{\prime\prime }+x{y}^{\prime }-3y=\sin  \;x$
+2. ${x}^{2}y\prime\prime\prime -3x{y}^{\prime\prime }+x{y}^{\prime }-3y=\sin  \;x$
 3. $\frac{4}{x}{y}^{(4)}-\frac{6}{{x}^{2}}{y}^{\prime\prime }+\frac{12}{{x}^{4}}y={x}^{3}-3{x}^{2}+4x-12$
 
 **Solution.** 1. The highest derivative in the equation is ${y}^{\prime },$ so the order is $1.$
-2. The highest derivative in the equation is $y\text{‴}\text{,}$ so the order is $3.$
+2. The highest derivative in the equation is $y\prime\prime\prime \text{,}$ so the order is $3.$
 3. The highest derivative in the equation is ${y}^{(4)},$ so the order is $4.$
 
 **Checkpoint 4.2.** What is the order of the following differential equation?
@@ -253,7 +253,7 @@ Determine the order of the following differential equations.
 
 **2.** ${({y}^{\prime })}^{2}={y}^{\prime }+2y$
 
-**3.** $y\text{‴}+{y}^{\prime\prime }{y}^{\prime }=3{x}^{2}$
+**3.** $y\prime\prime\prime +{y}^{\prime\prime }{y}^{\prime }=3{x}^{2}$
 
 **Solution.** $3$
 
@@ -1101,7 +1101,7 @@ $$\frac{du}{dt}=\text{INFLOW RATE}-\text{OUTFLOW RATE}.$$
 
 INFLOW RATE represents the rate at which salt enters the tank, and OUTFLOW RATE represents the rate at which salt leaves the tank. Because solution enters the tank at a rate of $2$ L/min, and each liter of solution contains $0.5$ kilogram of salt, every minute $2(0.5)=1\;\text{kilogram}$ of salt enters the tank. Therefore INFLOW RATE = $1.$
 
-To calculate the rate at which salt leaves the tank, we need the concentration of salt in the tank at any point in time. Since the actual amount of salt varies over time, so does the concentration of salt. However, the volume of the solution remains fixed at 100 liters. The number of kilograms of salt in the tank at time $t$ is equal to $u(t).$ Thus, the concentration of salt is $\frac{u(t)}{100}$ kg/L, and the solution leaves the tank at a rate of $2$ L/min. Therefore salt leaves the tank at a rate of $\frac{u(t)}{100}·2=\frac{u(t)}{50}$ kg/min, and OUTFLOW RATE is equal to $\frac{u(t)}{50}.$ Therefore the differential equation becomes $\frac{du}{dt}=1-\frac{u}{50},$ and the initial condition is $u(0)=4.$ The initial-value problem to be solved is
+To calculate the rate at which salt leaves the tank, we need the concentration of salt in the tank at any point in time. Since the actual amount of salt varies over time, so does the concentration of salt. However, the volume of the solution remains fixed at 100 liters. The number of kilograms of salt in the tank at time $t$ is equal to $u(t).$ Thus, the concentration of salt is $\frac{u(t)}{100}$ kg/L, and the solution leaves the tank at a rate of $2$ L/min. Therefore salt leaves the tank at a rate of $\frac{u(t)}{100}\cdot  2=\frac{u(t)}{50}$ kg/min, and OUTFLOW RATE is equal to $\frac{u(t)}{50}.$ Therefore the differential equation becomes $\frac{du}{dt}=1-\frac{u}{50},$ and the initial condition is $u(0)=4.$ The initial-value problem to be solved is
 
 $$\frac{du}{dt}=1-\frac{u}{50},\;u(0)=4.$$
 
@@ -1139,7 +1139,7 @@ $$\begin{matrix}u(0) & = & 50-{C}_{1}{e}^{-0\text{/}50}\\4 & = & 50-{C}_{1}\\{C}
 
 The solution to the initial value problem is $u(t)=50-46{e}^{-t\text{/}50}.$ To find the limiting amount of salt in the tank, take the limit as $t$ approaches infinity:
 
-$$\begin{matrix}\lim_{t\to ∞}u(t) & =50-46{e}^{-t\text{/}50}\\ & =50-46(0)\\ & =50.\end{matrix}$$
+$$\begin{matrix}\lim_{t\to \infty }u(t) & =50-46{e}^{-t\text{/}50}\\ & =50-46(0)\\ & =50.\end{matrix}$$
 
 Note that this was the constant solution to the differential equation. If the initial amount of salt in the tank is $50$ kilograms, then it remains constant. If it starts at less than 50 kilograms, then it approaches 50 kilograms over time.
 
@@ -1233,7 +1233,7 @@ Solve the following initial-value problems with the initial condition ${y}_{0}=0
 
 **2.** $\frac{dy}{dt}=y-1$
 
-**3.** $\frac{dy}{dt}=–y+1$
+**3.** $\frac{dy}{dt}=-y+1$
 
 **Solution.** $y=1+C{e}^{-t}$
 
@@ -1549,7 +1549,7 @@ $$P(t)=\frac{{C}_{1}K{e}^{rt}}{1+{C}_{1}{e}^{rt}}=\frac{\frac{{P}_{0}}{K-{P}_{0}
 
 Now multiply the numerator and denominator of the right-hand side by $(K-{P}_{0})$ and simplify:
 
-$$\begin{matrix}P(t) & =\frac{\frac{{P}_{0}}{K-{P}_{0}}K{e}^{rt}}{1+\frac{{P}_{0}}{K-{P}_{0}}{e}^{rt}}\\ & =\frac{\frac{{P}_{0}}{K-{P}_{0}}K{e}^{rt}}{1+\frac{{P}_{0}}{K-{P}_{0}}{e}^{rt}}·\frac{K-{P}_{0}}{K-{P}_{0}}\\ & =\frac{{P}_{0}K{e}^{rt}}{(K-{P}_{0})+{P}_{0}{e}^{rt}}.\end{matrix}$$
+$$\begin{matrix}P(t) & =\frac{\frac{{P}_{0}}{K-{P}_{0}}K{e}^{rt}}{1+\frac{{P}_{0}}{K-{P}_{0}}{e}^{rt}}\\ & =\frac{\frac{{P}_{0}}{K-{P}_{0}}K{e}^{rt}}{1+\frac{{P}_{0}}{K-{P}_{0}}{e}^{rt}}\cdot  \frac{K-{P}_{0}}{K-{P}_{0}}\\ & =\frac{{P}_{0}K{e}^{rt}}{(K-{P}_{0})+{P}_{0}{e}^{rt}}.\end{matrix}$$
 
 We state this result as a theorem.
 
@@ -2034,7 +2034,7 @@ We discussed air resistance at the beginning of this section. The next example s
 
 **Solution.** 1. $\begin{matrix}\frac{dv}{dt} & = & -v-9.8\\v(0) & = & 0\end{matrix}$
 2. $v(t)=9.8({e}^{-t}-1)$
-3. $\lim_{t\to ∞}v(t)=\lim_{t\to ∞}(9.8({e}^{-t}-1))=-9.8\;\text{m/s}\approx -21.922\;\text{mph}$
+3. $\lim_{t\to \infty }v(t)=\lim_{t\to \infty }(9.8({e}^{-t}-1))=-9.8\;\text{m/s}\approx -21.922\;\text{mph}$
 
 **Hint.** Set up the differential equation the same way as Example 4.15. Remember to convert from grams to kilograms.
 
@@ -2053,7 +2053,7 @@ A source of electromotive force (e.g., a battery or generator) produces a flow o
 
 where $C$ is a constant of proportionality called the *capacitance*, and $q$ is the instantaneous charge on the capacitor. The relationship between $i$ and $q$ is $i={q}^{\prime }.$
 
-We use units of volts $(\text{V})$ to measure voltage $E,$ amperes $(\text{A})$ to measure current $i,$ coulombs $(\text{C})$ to measure charge $q,$ ohms $(\text{Ω})$ to measure resistance $R,$ henrys $(\text{H})$ to measure inductance $L,$ and farads $(\text{F})$ to measure capacitance $C.$ Consider the circuit in Figure 4.24.
+We use units of volts $(\text{V})$ to measure voltage $E,$ amperes $(\text{A})$ to measure current $i,$ coulombs $(\text{C})$ to measure charge $q,$ ohms $(\Omega )$ to measure resistance $R,$ henrys $(\text{H})$ to measure inductance $L,$ and farads $(\text{F})$ to measure capacitance $C.$ Consider the circuit in Figure 4.24.
 
 ![A typical electric circuit, containing a voltage generator $({V}_{S}),$ capacitor $(C),$ inductor $(L),$ and resistor $(R).$](images/CNX_Calc_Figure_08_05_003.jpg)
 
@@ -2077,7 +2077,7 @@ $$R{q}^{\prime }+\frac{1}{C}q=E,$$
 
 which is a first-order linear differential equation. This is referred to as an *RC* circuit. In either case, we can set up and solve an initial-value problem.
 
-**Example 4.19.** *Finding Current in an *RL* Electric Circuit.* A circuit has in series an electromotive force given by $E=50\;\sin  \;20t\;\text{V},$ a resistor of $5\text{Ω},$ and an inductor of $0.4\;\text{H}\text{.}$ If the initial current is $0,$ find the current at time $t>0.$
+**Example 4.19.** *Finding Current in an *RL* Electric Circuit.* A circuit has in series an electromotive force given by $E=50\;\sin  \;20t\;\text{V},$ a resistor of $5\Omega ,$ and an inductor of $0.4\;\text{H}\text{.}$ If the initial current is $0,$ find the current at time $t>0.$
 
 **Solution.** We have a resistor and an inductor in the circuit, so we use Section 4.5. The voltage drop across the resistor is given by ${E}_{R}=Ri=5i.$ The voltage drop across the inductor is given by ${E}_{L}=L{i}^{\prime }=0.4{i}^{\prime }.$ The electromotive force becomes the right-hand side of Section 4.5. Therefore Section 4.5 becomes
 
@@ -2123,7 +2123,7 @@ The second term is called the *attenuation* term, because it disappears rapidly 
 
 ![A graph of the given solution over (0, 6) on the x axis. It is an oscillating function, rapidly going from just below -5 to just above 5.](images/CNX_Calc_Figure_08_05_004.jpg)
 
-**Checkpoint 4.19.** A circuit has in series an electromotive force given by $E=20\;\sin  \;5t$ V, a capacitor with capacitance $0.02\;\text{F},$ and a resistor of $8\;\text{Ω}.$ If the initial charge is $4\;\text{C},$ find the charge at time $t>0.$
+**Checkpoint 4.19.** A circuit has in series an electromotive force given by $E=20\;\sin  \;5t$ V, a capacitor with capacitance $0.02\;\text{F},$ and a resistor of $8\;\Omega .$ If the initial charge is $4\;\text{C},$ find the charge at time $t>0.$
 
 **Solution.** Initial-value problem:
 
@@ -2260,7 +2260,7 @@ Solve the following initial-value problems by using integrating factors.
 
 **34.** $y\prime +y=x,y(0)=3$
 
-**Solution.** $y=x+4{e}^{–x}-1$
+**Solution.** $y=x+4{e}^{-x}-1$
 
 **35.** $y\prime =y+2{x}^{2},y(0)=0$
 
@@ -2420,7 +2420,7 @@ For the following problems, set up and solve the differential equations.
 
 **Solution.** $T(t)=200(1-{e}^{-t\text{/}1000})$
 
-**27.** You boil water to make tea. When you pour the water into your teapot, the temperature is $100\text{°C.}$ After $5$ minutes in your $15\text{°C}$ room, the temperature of the tea is $85\text{°C.}$ Solve the equation to determine the temperatures of the tea at time $t.$ How long must you wait until the tea is at a drinkable temperature $(72\text{°C})?$
+**27.** You boil water to make tea. When you pour the water into your teapot, the temperature is $100^\circ \text{C.}$ After $5$ minutes in your $15^\circ \text{C}$ room, the temperature of the tea is $85^\circ \text{C.}$ Solve the equation to determine the temperatures of the tea at time $t.$ How long must you wait until the tea is at a drinkable temperature $(72^\circ \text{C})?$
 
 **28.** The human population (in thousands) of Nevada in $1950$ was roughly $160.$ If the carrying capacity is estimated at $10$ million individuals, and assuming a growth rate of $2\%$ per year, develop a logistic growth model and solve for the population in Nevada at any time (use $1950$ as time = 0). What population does your model predict for $2000?$ How close is your prediction to the true value of $1,998,257?$
 

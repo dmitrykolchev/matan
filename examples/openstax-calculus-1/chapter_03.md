@@ -23,7 +23,7 @@ Calculating velocity and changes in velocity are important uses of calculus, but
 - Explain the difference between average velocity and instantaneous velocity.
 - Estimate the derivative from a table of values.
 
-Now that we have both a conceptual understanding of a limit and the practical ability to compute limits, we have established the foundation for our study of calculus, the branch of mathematics in which we compute derivatives and integrals. Most mathematicians and historians agree that calculus was developed independently by the Englishman Isaac Newton $\text{(1643–1727)}$ and the German Gottfried Leibniz $\text{(1646–1716),}$ whose images appear in Figure 3.1. When we credit Newton and Leibniz with developing calculus, we are really referring to the fact that Newton and Leibniz were the first to understand the relationship between the derivative and the integral. Both mathematicians benefited from the work of predecessors, such as Barrow, Fermat, and Cavalieri. The initial relationship between the two mathematicians appears to have been amicable; however, in later years a bitter controversy erupted over whose work took precedence. Although it seems likely that Newton did, indeed, arrive at the ideas behind calculus first, we are indebted to Leibniz for the notation that we commonly use today.
+Now that we have both a conceptual understanding of a limit and the practical ability to compute limits, we have established the foundation for our study of calculus, the branch of mathematics in which we compute derivatives and integrals. Most mathematicians and historians agree that calculus was developed independently by the Englishman Isaac Newton $\text{(1643}-\text{1727)}$ and the German Gottfried Leibniz $\text{(1646}-\text{1716),}$ whose images appear in Figure 3.1. When we credit Newton and Leibniz with developing calculus, we are really referring to the fact that Newton and Leibniz were the first to understand the relationship between the derivative and the integral. Both mathematicians benefited from the work of predecessors, such as Barrow, Fermat, and Cavalieri. The initial relationship between the two mathematicians appears to have been amicable; however, in later years a bitter controversy erupted over whose work took precedence. Although it seems likely that Newton did, indeed, arrive at the ideas behind calculus first, we are indebted to Leibniz for the notation that we commonly use today.
 
 ![Newton and Leibniz are credited with developing calculus independently.](images/CNX_Calc_Figure_03_01_001.jpg)
 
@@ -95,7 +95,7 @@ We obtained the same value for the slope of the tangent line by using the other 
 
 **Solution.** We can use Section 3.1, but as we have seen, the results are the same if we use Section 3.5.
 
-$$\begin{matrix}{m}_{\tan  } & =\lim_{x\to 2}\frac{f(x)-f(2)}{x-2} &  &  & \text{Apply the definition.}\\ & =\lim_{x\to 2}\frac{\frac{1}{x}-\frac{1}{2}}{x-2} &  &  & \text{Substitute}\;f(x)=\frac{1}{x}\;\text{and}\;f(2)=\frac{1}{2}.\\ & =\lim_{x\to 2}\frac{\frac{1}{x}-\frac{1}{2}}{x-2}·\frac{2x}{2x} &  &  & \begin{matrix}\text{Multiply numerator and denominator by}\;2x\;\text{to}\\\text{simplify fractions.}\end{matrix}\\ & =\lim_{x\to 2}\frac{(2-x)}{(x-2)(2x)} &  &  & \text{Simplify.}\\ & =\lim_{x\to 2}\frac{-1}{2x} &  &  & \text{Simplify using}\;\frac{2-x}{x-2}=-1,\text{for}\;x\ne 2.\\ & =-\frac{1}{4} &  &  & \text{Evaluate the limit.}\end{matrix}$$
+$$\begin{matrix}{m}_{\tan  } & =\lim_{x\to 2}\frac{f(x)-f(2)}{x-2} &  &  & \text{Apply the definition.}\\ & =\lim_{x\to 2}\frac{\frac{1}{x}-\frac{1}{2}}{x-2} &  &  & \text{Substitute}\;f(x)=\frac{1}{x}\;\text{and}\;f(2)=\frac{1}{2}.\\ & =\lim_{x\to 2}\frac{\frac{1}{x}-\frac{1}{2}}{x-2}\cdot  \frac{2x}{2x} &  &  & \begin{matrix}\text{Multiply numerator and denominator by}\;2x\;\text{to}\\\text{simplify fractions.}\end{matrix}\\ & =\lim_{x\to 2}\frac{(2-x)}{(x-2)(2x)} &  &  & \text{Simplify.}\\ & =\lim_{x\to 2}\frac{-1}{2x} &  &  & \text{Simplify using}\;\frac{2-x}{x-2}=-1,\text{for}\;x\ne 2.\\ & =-\frac{1}{4} &  &  & \text{Evaluate the limit.}\end{matrix}$$
 
 We now know that the slope of the tangent line is $-\frac{1}{4}.$ To find an equation of the tangent line, we also need a point on the line. We know that $f(2)=\frac{1}{2}.$ Since the tangent line passes through the point $(2,\frac{1}{2})$ we can use the point-slope equation of a line to find an equation of the tangent line. Thus the tangent line has the equation $y=-\frac{1}{4}x+1.$ The graphs of $f(x)=\frac{1}{x}$ and $y=-\frac{1}{4}x+1$ are shown in Figure 3.6.
 
@@ -470,7 +470,7 @@ For the following exercises, use the limit definition of derivative to show that
 
 **41.** $f(x)={x}^{1\text{/}3},x=0$
 
-**Solution.** $\lim_{x\to {0}^{-}}\frac{{x}^{1\text{/}3}-0}{x-0}=\lim_{x\to {0}^{-}}\frac{1}{{x}^{2\text{/}3}}=∞$
+**Solution.** $\lim_{x\to {0}^{-}}\frac{{x}^{1\text{/}3}-0}{x-0}=\lim_{x\to {0}^{-}}\frac{1}{{x}^{2\text{/}3}}=\infty$
 
 **42.** $f(x)={x}^{2\text{/}3},x=0$
 
@@ -598,7 +598,7 @@ In the next few examples we use Section 3.2 to find the derivative of a function
 
 **Solution.** Start directly with the definition of the derivative function. Use [Section 3.1](chapter_03.md#31-defining-the-derivative).
 
-$$\begin{matrix}{f}^{\prime }(x) & =\lim_{h\to 0}\frac{\sqrt{x+h}-\sqrt{x}}{h} &  &  & \begin{matrix}\text{Substitute}\;f(x+h)=\sqrt{x+h}\;\text{and}\;f(x)=\sqrt{x}\\\text{into}\;{f}^{\prime }(x)=\lim_{h\to 0}\frac{f(x+h)-f(x)}{h}.\end{matrix}\\ & =\lim_{h\to 0}\frac{\sqrt{x+h}-\sqrt{x}}{h}·\frac{\sqrt{x+h}+\sqrt{x}}{\sqrt{x+h}+\sqrt{x}} &  &  & \begin{matrix}\text{Multiply numerator and denominator by}\\\sqrt{x+h}+\sqrt{x}\;\text{without distributing in the}\\\text{denominator.}\end{matrix}\\ & =\lim_{h\to 0}\frac{h}{h(\sqrt{x+h}+\sqrt{x})} &  &  & \text{Multiply the numerators and simplify.}\\ & =\lim_{h\to 0}\frac{1}{(\sqrt{x+h}+\sqrt{x})} &  &  & \text{Cancel the}\;h.\\ & =\frac{1}{2\sqrt{x}} &  &  & \text{Evaluate the limit.}\end{matrix}$$
+$$\begin{matrix}{f}^{\prime }(x) & =\lim_{h\to 0}\frac{\sqrt{x+h}-\sqrt{x}}{h} &  &  & \begin{matrix}\text{Substitute}\;f(x+h)=\sqrt{x+h}\;\text{and}\;f(x)=\sqrt{x}\\\text{into}\;{f}^{\prime }(x)=\lim_{h\to 0}\frac{f(x+h)-f(x)}{h}.\end{matrix}\\ & =\lim_{h\to 0}\frac{\sqrt{x+h}-\sqrt{x}}{h}\cdot  \frac{\sqrt{x+h}+\sqrt{x}}{\sqrt{x+h}+\sqrt{x}} &  &  & \begin{matrix}\text{Multiply numerator and denominator by}\\\sqrt{x+h}+\sqrt{x}\;\text{without distributing in the}\\\text{denominator.}\end{matrix}\\ & =\lim_{h\to 0}\frac{h}{h(\sqrt{x+h}+\sqrt{x})} &  &  & \text{Multiply the numerators and simplify.}\\ & =\lim_{h\to 0}\frac{1}{(\sqrt{x+h}+\sqrt{x})} &  &  & \text{Cancel the}\;h.\\ & =\frac{1}{2\sqrt{x}} &  &  & \text{Evaluate the limit.}\end{matrix}$$
 
 **Example 3.12.** *Finding the Derivative of a Quadratic Function.* Find the derivative of the function $f(x)={x}^{2}-2x.$
 
@@ -614,19 +614,19 @@ $$\begin{matrix}{f}^{\prime }(x) & =\lim_{h\to 0}\frac{({(x+h)}^{2}-2(x+h))-({x}
 
 We use a variety of different notations to express the derivative of a function. In Example 3.12 we showed that if $f(x)={x}^{2}-2x,$ then ${f}^{\prime }(x)=2x-2.$ If we had expressed this function in the form $y={x}^{2}-2x,$ we could have expressed the derivative as ${y}^{\prime }=2x-2$ or $\frac{dy}{dx}=2x-2.$ We could have conveyed the same information by writing $\frac{d}{dx}({x}^{2}-2x)=2x-2.$ Thus, for the function $y=f(x),$ each of the following notations represents the derivative of $f(x)\text{:}$
 
-$${f}^{\prime }(x),\text{}\;\frac{dy}{dx},\text{}\;{y}^{\prime },\text{}\;\frac{d}{dx}(f(x)).$$
+$${f}^{\prime }(x),\;\frac{dy}{dx},\;{y}^{\prime },\;\frac{d}{dx}(f(x)).$$
 
-In place of ${f}^{\prime }(a)$ we may also use $\frac{dy}{dx}|\begin{matrix}\\{}_{x=a}\end{matrix}$ Use of the $\frac{dy}{dx}$ notation (called Leibniz notation) is quite common in engineering and physics. To understand this notation better, recall that the derivative of a function at a point is the limit of the slopes of secant lines as the secant lines approach the tangent line. The slopes of these secant lines are often expressed in the form $\frac{\text{Δ}y}{\text{Δ}x}$ where $\text{Δ}y$ is the difference in the $y$ values corresponding to the difference in the $x$ values, which are expressed as $\text{Δ}x$ (Figure 3.10). Thus the derivative, which can be thought of as the instantaneous rate of change of $y$ with respect to $x,$ is expressed as
+In place of ${f}^{\prime }(a)$ we may also use $\frac{dy}{dx}|\begin{matrix}\\{}_{x=a}\end{matrix}$ Use of the $\frac{dy}{dx}$ notation (called Leibniz notation) is quite common in engineering and physics. To understand this notation better, recall that the derivative of a function at a point is the limit of the slopes of secant lines as the secant lines approach the tangent line. The slopes of these secant lines are often expressed in the form $\frac{\Delta y}{\Delta x}$ where $\Delta y$ is the difference in the $y$ values corresponding to the difference in the $x$ values, which are expressed as $\Delta x$ (Figure 3.10). Thus the derivative, which can be thought of as the instantaneous rate of change of $y$ with respect to $x,$ is expressed as
 
-$$\frac{dy}{dx}=\lim_{\text{Δ}x\to 0}\frac{\text{Δ}y}{\text{Δ}x}.$$
+$$\frac{dy}{dx}=\lim_{\Delta x\to 0}\frac{\Delta y}{\Delta x}.$$
 
-![The derivative is expressed as $\frac{dy}{dx}=\lim_{\text{Δ}x\to 0}\frac{\text{Δ}y}{\text{Δ}x}.$](images/CNX_Calc_Figure_03_02_001.jpg)
+![The derivative is expressed as $\frac{dy}{dx}=\lim_{\Delta x\to 0}\frac{\Delta y}{\Delta x}.$](images/CNX_Calc_Figure_03_02_001.jpg)
 
 ### Graphing a Derivative
 
 We have already discussed how to graph a function, so given the equation of a function or the equation of a derivative function, we could graph it. Given both, we would expect to see a correspondence between the graphs of these two functions, since ${f}^{\prime }(x)$ gives the rate of change of a function $f(x)$ (or slope of the tangent line to $f(x)).$
 
-In Example 3.11 we found that for $f(x)=\sqrt{x},{f}^{'}(x)=\frac{1}{2\sqrt{x}}.$ If we graph these functions on the same axes, as in Figure 3.11, we can use the graphs to understand the relationship between these two functions. First, we notice that $f(x)$ is increasing over its entire domain, which means that the slopes of its tangent lines at all points are positive. Consequently, we expect ${f}^{\prime }(x)>0$ for all values of $x$ in its domain. Furthermore, as $x$ increases, the slopes of the tangent lines to $f(x)$ are decreasing and we expect to see a corresponding decrease in ${f}^{\prime }(x).$ We also observe that $f\prime (0)$ is undefined and that $\lim_{x\to {0}^{+}}{f}^{\prime }(x)=\text{+}∞,$ corresponding to a vertical tangent to $f(x)$ at $0.$
+In Example 3.11 we found that for $f(x)=\sqrt{x},{f}^{'}(x)=\frac{1}{2\sqrt{x}}.$ If we graph these functions on the same axes, as in Figure 3.11, we can use the graphs to understand the relationship between these two functions. First, we notice that $f(x)$ is increasing over its entire domain, which means that the slopes of its tangent lines at all points are positive. Consequently, we expect ${f}^{\prime }(x)>0$ for all values of $x$ in its domain. Furthermore, as $x$ increases, the slopes of the tangent lines to $f(x)$ are decreasing and we expect to see a corresponding decrease in ${f}^{\prime }(x).$ We also observe that $f\prime (0)$ is undefined and that $\lim_{x\to {0}^{+}}{f}^{\prime }(x)=\text{+}\infty ,$ corresponding to a vertical tangent to $f(x)$ at $0.$
 
 ![The derivative ${f}^{\prime }(x)$ is positive everywhere because the function $f(x)$ is increasing.](images/CNX_Calc_Figure_03_02_002.jpg)
 
@@ -638,13 +638,13 @@ In Example 3.12 we found that for $f(x)={x}^{2}-2x,{f}^{\prime }(x)=2x-2.$ The g
 
 ![The function f(x) is roughly sinusoidal, starting at (−4, 3), decreasing to a local minimum at (−2, 2), then increasing to a local maximum at (3, 6), and getting cut off at (7, 2).](images/CNX_Calc_Figure_03_02_004.jpg)
 
-**Solution.** The solution is shown in the following graph. Observe that $f(x)$ is increasing and ${f}^{\prime }(x)>0$ on $(-2,3).$ Also, $f(x)$ is decreasing and ${f}^{\prime }(x)<0$ on $(-∞,-2)$ and on $(3,\text{+}∞).$ Also note that $f(x)$ has horizontal tangents at $-2$ and $3,$ and ${f}^{\prime }(-2)=0$ and ${f}^{\prime }(3)=0.$
+**Solution.** The solution is shown in the following graph. Observe that $f(x)$ is increasing and ${f}^{\prime }(x)>0$ on $(-2,3).$ Also, $f(x)$ is decreasing and ${f}^{\prime }(x)<0$ on $(-\infty ,-2)$ and on $(3,\text{+}\infty ).$ Also note that $f(x)$ has horizontal tangents at $-2$ and $3,$ and ${f}^{\prime }(-2)=0$ and ${f}^{\prime }(3)=0.$
 
 ![Two functions are graphed here: f(x) and f’(x). The function f(x) is the same as the above graph, that is, roughly sinusoidal, starting at (−4, 3), decreasing to a local minimum at (−2, 2), then increasing to a local maximum at (3, 6), and getting cut off at (7, 2). The function f’(x) is an downward-facing parabola with vertex near (0.5, 1.75), y-intercept (0, 1.5), and x-intercepts (−1.9, 0) and (3, 0).](images/CNX_Calc_Figure_03_02_005.jpg)
 
 **Checkpoint 3.7.** Sketch the graph of $f(x)={x}^{2}-4.$ On what interval is the graph of ${f}^{\prime }(x)$ above the $x$-axis?
 
-**Solution.** $(0,\text{+}∞)$
+**Solution.** $(0,\text{+}\infty )$
 
 **Hint.** The graph of ${f}^{\prime }(x)$ is positive where $f(x)$ is increasing.
 
@@ -662,7 +662,7 @@ $${f}^{\prime }(a)=\lim_{x\to a}\frac{f(x)-f(a)}{x-a}.$$
 
 We want to show that $f(x)$ is continuous at $a$ by showing that $\lim_{x\to a}f(x)=f(a).$ Thus,
 
-$$\begin{matrix}\lim_{x\to a}f(x) & =\lim_{x\to a}(f(x)-f(a)+f(a)) &  &  & \\ & =\lim_{x\to a}(\frac{f(x)-f(a)}{x-a}·(x-a)+f(a)) &  &  & \text{Multiply and divide}\;f(x)-f(a)\;\text{by}\;x-a.\\ & =(\lim_{x\to a}\frac{f(x)-f(a)}{x-a})·(\lim_{x\to a}(x-a))+\lim_{x\to a}f(a) &  &  & \\ & =f\prime (a)·0+f(a) &  &  & \\ & =f(a). &  &  & \end{matrix}$$
+$$\begin{matrix}\lim_{x\to a}f(x) & =\lim_{x\to a}(f(x)-f(a)+f(a)) &  &  & \\ & =\lim_{x\to a}(\frac{f(x)-f(a)}{x-a}\cdot  (x-a)+f(a)) &  &  & \text{Multiply and divide}\;f(x)-f(a)\;\text{by}\;x-a.\\ & =(\lim_{x\to a}\frac{f(x)-f(a)}{x-a})\cdot  (\lim_{x\to a}(x-a))+\lim_{x\to a}f(a) &  &  & \\ & =f\prime (a)\cdot  0+f(a) &  &  & \\ & =f(a). &  &  & \end{matrix}$$
 
 Therefore, since $f(a)$ is defined and $\lim_{x\to a}f(x)=f(a),$ we conclude that $f$ is continuous at $a.$
 
@@ -682,7 +682,7 @@ See Figure 3.13.
 
 Let’s consider some additional situations in which a continuous function fails to be differentiable. Consider the function $f(x)=\sqrt[3]{x}\text{:}$
 
-$${f}^{\prime }(0)=\lim_{x\to 0}\frac{\sqrt[3]{x}-0}{x-0}=\lim_{x\to 0}\frac{1}{\sqrt[3]{{x}^{2}}}=\text{+}∞.$$
+$${f}^{\prime }(0)=\lim_{x\to 0}\frac{\sqrt[3]{x}-0}{x-0}=\lim_{x\to 0}\frac{1}{\sqrt[3]{{x}^{2}}}=\text{+}\infty .$$
 
 Thus ${f}^{\prime }(0)$ does not exist. A quick look at the graph of $f(x)=\sqrt[3]{x}$ clarifies the situation. The function has a vertical tangent line at $0$ (Figure 3.14).
 
@@ -737,11 +737,11 @@ This gives us $b-2=-\frac{1}{4}.$ Thus $b=\frac{7}{4}$ and $c=10(\frac{7}{4})-5=
 
 The derivative of a function is itself a function, so we can find the derivative of a derivative. For example, the derivative of a position function is the rate of change of position, or velocity. The derivative of velocity is the rate of change of velocity, which is acceleration. The new function obtained by differentiating the derivative is called the second derivative. Furthermore, we can continue to take derivatives to obtain the third derivative, fourth derivative, and so on. Collectively, these are referred to as *higher-order derivatives*. The notation for the higher-order derivatives of $y=f(x)$ can be expressed in any of the following forms:
 
-$${f}^{\prime\prime }(x),\text{}\;f\text{‴}(x),{f}^{(4)}(x)\text{,…},{f}^{(n)}(x)$$
+$${f}^{\prime\prime }(x),\;f\prime\prime\prime (x),{f}^{(4)}(x)\text{,}\dots ,{f}^{(n)}(x)$$
 
-$${y}^{\prime\prime }(x),y\text{‴}(x),{y}^{(4)}(x)\text{,…},{y}^{(n)}(x)$$
+$${y}^{\prime\prime }(x),y\prime\prime\prime (x),{y}^{(4)}(x)\text{,}\dots ,{y}^{(n)}(x)$$
 
-$$\frac{{d}^{2}y}{d{x}^{2}},\frac{{d}^{3}y}{d{x}^{3}},\frac{{d}^{4}y}{d{x}^{4}}\text{,…},\frac{{d}^{n}y}{d{x}^{n}}.$$
+$$\frac{{d}^{2}y}{d{x}^{2}},\frac{{d}^{3}y}{d{x}^{3}},\frac{{d}^{4}y}{d{x}^{4}}\text{,}\dots ,\frac{{d}^{n}y}{d{x}^{n}}.$$
 
 It is interesting to note that the notation for $\frac{{d}^{2}y}{d{x}^{2}}$ may be viewed as an attempt to express $\frac{d}{dx}(\frac{dy}{dx})$ more compactly. Analogously, $\frac{d}{dx}(\frac{d}{dx}(\frac{dy}{dx}))=\frac{d}{dx}(\frac{{d}^{2}y}{d{x}^{2}})=\frac{{d}^{3}y}{d{x}^{3}}.$
 
@@ -971,7 +971,7 @@ For the following exercises, describe what the two expressions represent in term
 2. ${f}^{\prime }(2)=0$
 3. ${f}^{\prime }(x)>0$ for $x>2$
 4. $f(2)=2$ and $f(0)=1$
-5. $\lim_{x\to -∞}f(x)=0$ and $\lim_{x\to ∞}f(x)=∞$
+5. $\lim_{x\to -\infty }f(x)=0$ and $\lim_{x\to \infty }f(x)=\infty$
 6. ${f}^{\prime }(1)$ does not exist.
 
 **44.** Suppose temperature $T$ in degrees Fahrenheit at a height $x$ in feet above the ground is given by $y=T(x).$
@@ -1241,10 +1241,10 @@ $$y=-2x+5.$$
 
 ### The Product Rule
 
-Now that we have examined the basic rules, we can begin looking at some of the more advanced rules. The first one examines the derivative of the product of two functions. Although it might be tempting to assume that the derivative of the product is the product of the derivatives, similar to the sum and difference rules, the *product rule* does not follow this pattern. To see why we cannot use this pattern, consider the function $f(x)={x}^{2},$ whose derivative is ${f}^{\prime }(x)=2x$ and not $\frac{d}{dx}(x)·\frac{d}{dx}(x)=1·1=1.$
+Now that we have examined the basic rules, we can begin looking at some of the more advanced rules. The first one examines the derivative of the product of two functions. Although it might be tempting to assume that the derivative of the product is the product of the derivatives, similar to the sum and difference rules, the *product rule* does not follow this pattern. To see why we cannot use this pattern, consider the function $f(x)={x}^{2},$ whose derivative is ${f}^{\prime }(x)=2x$ and not $\frac{d}{dx}(x)\cdot  \frac{d}{dx}(x)=1\cdot  1=1.$
 
 > **Product Rule.** Let $f(x)$ and $g(x)$ be differentiable functions. Then
-> $$\frac{d}{dx}(f(x)g(x))=\frac{d}{dx}(f(x))·g(x)+\frac{d}{dx}(g(x))·f(x).$$
+> $$\frac{d}{dx}(f(x)g(x))=\frac{d}{dx}(f(x))\cdot  g(x)+\frac{d}{dx}(g(x))\cdot  f(x).$$
 > That is,
 > $$\text{if}\;j(x)=f(x)g(x),\text{then}\;{j}^{\prime }(x)={f}^{\prime }(x)g(x)+{g}^{\prime }(x)f(x).$$
 > This means that the derivative of a product of two functions is the derivative of the first function times the second function plus the derivative of the second function times the first function.
@@ -1267,7 +1267,7 @@ $${j}^{\prime }(x)=\lim_{h\to 0}(\frac{f(x+h)g(x+h)-f(x)g(x+h)}{h})+\lim_{h\to 0
 
 Rearranging, we obtain
 
-$${j}^{\prime }(x)=\lim_{h\to 0}(\frac{f(x+h)-f(x)}{h}·g(x+h))+\lim_{h\to 0}(\frac{g(x+h)-g(x)}{h}·f(x)).$$
+$${j}^{\prime }(x)=\lim_{h\to 0}(\frac{f(x+h)-f(x)}{h}\cdot  g(x+h))+\lim_{h\to 0}(\frac{g(x+h)-g(x)}{h}\cdot  f(x)).$$
 
 By using the continuity of $g(x),$ the definition of the derivatives of $f(x)$ and $g(x),$ and applying the limit laws, we arrive at the product rule,
 
@@ -1306,7 +1306,7 @@ Having developed and practiced the product rule, we now consider differentiating
 $$\frac{d}{dx}({x}^{2})=2x,\text{not}\;\frac{\frac{d}{dx}({x}^{3})}{\frac{d}{dx}(x)}=\frac{3{x}^{2}}{1}=3{x}^{2}.$$
 
 > **The Quotient Rule.** Let $f(x)$ and $g(x)$ be differentiable functions. Then
-> $$\frac{d}{dx}(\frac{f(x)}{g(x)})=\frac{\frac{d}{dx}(f(x))·g(x)-\frac{d}{dx}(g(x))·f(x)}{{(g(x))}^{2}}.$$
+> $$\frac{d}{dx}(\frac{f(x)}{g(x)})=\frac{\frac{d}{dx}(f(x))\cdot  g(x)-\frac{d}{dx}(g(x))\cdot  f(x)}{{(g(x))}^{2}}.$$
 > That is,
 > $$\text{if}\;j(x)=\frac{f(x)}{g(x)},\text{then}\;{j}^{\prime }(x)=\frac{{f}^{\prime }(x)g(x)-{g}^{\prime }(x)f(x)}{{(g(x))}^{2}}.$$
 
@@ -1379,15 +1379,15 @@ $$\begin{matrix}{k}^{\prime }(x) & =\frac{d}{dx}(3h(x)+{x}^{2}g(x))=\frac{d}{dx}
 
 **Example 3.29.** *Extending the Product Rule.* For $k(x)=f(x)g(x)h(x),$ express ${k}^{\prime }(x)$ in terms of $f(x),g(x),h(x),$ and their derivatives.
 
-**Solution.** We can think of the function $k(x)$ as the product of the function $f(x)g(x)$ and the function $h(x).$ That is, $k(x)=(f(x)g(x))·h(x).$ Thus,
+**Solution.** We can think of the function $k(x)$ as the product of the function $f(x)g(x)$ and the function $h(x).$ That is, $k(x)=(f(x)g(x))\cdot  h(x).$ Thus,
 
-$$\begin{matrix}{k}^{\prime }(x) & =\frac{d}{dx}(f(x)g(x))·h(x)+\frac{d}{dx}(h(x))·(f(x)g(x)) &  &  & \begin{matrix}\text{Apply the product rule to the product}\\\text{of}\;f(x)g(x)\;\text{and}\;h(x).\end{matrix}\\ & =({f}^{\prime }(x)g(x)+{g}^{\prime }(x)f(x))h(x)+{h}^{\prime }(x)f(x)g(x) &  &  & \text{Apply the product rule to}\;f(x)g(x).\\ & ={f}^{\prime }(x)g(x)h(x)+f(x){g}^{\prime }(x)h(x)+f(x)g(x){h}^{\prime }(x). &  &  & \text{Simplify.}\end{matrix}$$
+$$\begin{matrix}{k}^{\prime }(x) & =\frac{d}{dx}(f(x)g(x))\cdot  h(x)+\frac{d}{dx}(h(x))\cdot  (f(x)g(x)) &  &  & \begin{matrix}\text{Apply the product rule to the product}\\\text{of}\;f(x)g(x)\;\text{and}\;h(x).\end{matrix}\\ & =({f}^{\prime }(x)g(x)+{g}^{\prime }(x)f(x))h(x)+{h}^{\prime }(x)f(x)g(x) &  &  & \text{Apply the product rule to}\;f(x)g(x).\\ & ={f}^{\prime }(x)g(x)h(x)+f(x){g}^{\prime }(x)h(x)+f(x)g(x){h}^{\prime }(x). &  &  & \text{Simplify.}\end{matrix}$$
 
 **Example 3.30.** *Combining the Quotient Rule and the Product Rule.* For $h(x)=\frac{2{x}^{3}k(x)}{3x+2},$ find ${h}^{\prime }(x).$
 
 **Solution.** This procedure is typical for finding the derivative of a rational function.
 
-$$\begin{matrix}{h}^{'}(x) & =\frac{\frac{d}{dx}(2{x}^{3}k(x))·(3x+2)-\frac{d}{dx}(3x+2)·(2{x}^{3}k(x))}{{(3x+2)}^{2}} &  &  & \text{Apply the quotient rule.} & \;\\ & =\frac{(6{x}^{2}k(x)+{k}^{'}(x)·2{x}^{3})(3x+2)-3(2{x}^{3}k(x))}{{(3x+2)}^{2}} &  &  & \begin{matrix}\text{Apply the product rule to find}\\\frac{d}{dx}(2{x}^{3}k(x)).\;\text{Use}\;\frac{d}{dx}(3x+2)=3.\end{matrix} & \;\\ & =\frac{-6{x}^{3}k(x)+18{x}^{3}k(x)+12{x}^{2}k(x)+6{x}^{4}{k}^{'}(x)+4{x}^{3}{k}^{'}(x)}{{(3x+2)}^{2}} &  &  & \text{Simplify.} & \;\\ & =\frac{12k\left( x \right)\left( {x}^{3}+{x}^{2} \right)+2k'\left( x \right)\left( 3{x}^{4}+2{x}^{3} \right)}{{\left( 3x+2 \right)}^{2}} & \; & \; & \; & \;\end{matrix}$$
+$$\begin{matrix}{h}^{'}(x) & =\frac{\frac{d}{dx}(2{x}^{3}k(x))\cdot  (3x+2)-\frac{d}{dx}(3x+2)\cdot  (2{x}^{3}k(x))}{{(3x+2)}^{2}} &  &  & \text{Apply the quotient rule.} & \;\\ & =\frac{(6{x}^{2}k(x)+{k}^{'}(x)\cdot  2{x}^{3})(3x+2)-3(2{x}^{3}k(x))}{{(3x+2)}^{2}} &  &  & \begin{matrix}\text{Apply the product rule to find}\\\frac{d}{dx}(2{x}^{3}k(x)).\;\text{Use}\;\frac{d}{dx}(3x+2)=3.\end{matrix} & \;\\ & =\frac{-6{x}^{3}k(x)+18{x}^{3}k(x)+12{x}^{2}k(x)+6{x}^{4}{k}^{'}(x)+4{x}^{3}{k}^{'}(x)}{{(3x+2)}^{2}} &  &  & \text{Simplify.} & \;\\ & =\frac{12k\left( x \right)\left( {x}^{3}+{x}^{2} \right)+2k'\left( x \right)\left( 3{x}^{4}+2{x}^{3} \right)}{{\left( 3x+2 \right)}^{2}} & \; & \; & \; & \;\end{matrix}$$
 
 **Checkpoint 3.19.** Find $\frac{d}{dx}(3f(x)-2g(x)).$
 
@@ -1753,7 +1753,7 @@ Evaluating these functions at $t=1,$ we obtain $v(1)=-1$ and $a(1)=6.$
 2. The particle is at rest when $v(t)=0,$ so set $3{t}^{2}-18t+24=0.$ Factoring the left-hand side of the equation produces $3(t-2)(t-4)=0.$ Solving, we find that the particle is at rest at $t=2$ and $t=4.$
 3. The particle is moving from left to right when $v(t)>0$ and from right to left when $v(t)<0.$ Figure 3.22 gives the analysis of the sign of $v(t)$ for $t\ge 0,$ but it does not represent the axis along which the particle is moving.
   images/CNX_Calc_Figure_03_04_003.jpg
-  Since $3{t}^{2}-18t+24>0$ on $[0,2)\cup (4,\text{+}∞),$ the particle is moving from left to right on these intervals. 
+  Since $3{t}^{2}-18t+24>0$ on $[0,2)\cup (4,\text{+}\infty ),$ the particle is moving from left to right on these intervals. 
   Since $3{t}^{2}-18t+24<0$ on $(2,4),$ the particle is moving from right to left on this interval.
 4. Before we can sketch the graph of the particle, we need to know its position at the time it starts moving $(t=0)$ and at the times that it changes direction $(t=2,4).$ We have $s(0)=4,s(2)=24,$ and $s(4)=20.$ This means that the particle begins on the coordinate axis at 4 and changes direction at 24 and 20 on the coordinate axis. The path of the particle is shown on a coordinate axis in Figure 3.23.
   images/CNX_Calc_Figure_03_04_005.jpg
@@ -1812,7 +1812,7 @@ Use the marginal revenue function to estimate the revenue obtained from selling 
 
 **Solution.** First, find the marginal revenue function: $MR(x)={R}^{\prime }(x)=-0.06x+9.$
 
-Next, use ${R}^{\prime }(100)$ to approximate $R(101)-R(100),$ the revenue obtained from the sale of the 101st dinner. Since ${R}^{\prime }(100)=3,$ the revenue obtained from the sale of the 101st dinner is approximately $3.
+Next, use ${R}^{\prime }(100)$ to approximate $R(101)-R(100),$ the revenue obtained from the sale of the 101st dinner. Since ${R}^{\prime }(100)=3,$ the revenue obtained from the sale of the 101st dinner is approximately `$`3.
 
 The actual revenue obtained from the sale of the 101st dinner is
 
@@ -1823,7 +1823,7 @@ The marginal revenue is a fairly good estimate in this case and has the advantag
 
 **Checkpoint 3.24.** Suppose that the profit obtained from the sale of $x$ fish-fry dinners is given by $P(x)=-0.03{x}^{2}+8x-50.$ Use the marginal profit function to estimate the profit from the sale of the 101st fish-fry dinner.
 
-**Solution.** $2
+**Solution.** `$`2
 
 **Hint.** Use ${P}^{\prime }(100)$ to approximate $P(101)-P(100).$
 
@@ -1845,7 +1845,7 @@ For the following exercises, the given functions represent the position of a par
 
 **2.** $s(t)=2{t}^{3}-15{t}^{2}+36t-10$
 
-**Solution.** a. $v(t)=6{t}^{2}-30t+36,a(t)=12t-30;$ b. speeds up $(2,2.5)\cup (3,∞),$ slows down $(0,2)\cup (2.5,3)$
+**Solution.** a. $v(t)=6{t}^{2}-30t+36,a(t)=12t-30;$ b. speeds up $(2,2.5)\cup (3,\infty ),$ slows down $(0,2)\cup (2.5,3)$
 
 **3.** $s(t)=\frac{t}{1+{t}^{2}}$
 
@@ -1918,7 +1918,7 @@ c. Acceleration is positive on $(5,7),$ negative on $(0,2),$ and zero on $(2,5).
 2. Find the marginal revenue function.
 3. Find the marginal revenue at $x=2000$ and $5000.$
 
-**Solution.** a. $R(x)=10x-0.001{x}^{2}$ b. ${R}^{\prime }(x)=10-0.002x$ c. $6 per item, $0 per item
+**Solution.** a. $R(x)=10x-0.001{x}^{2}$ b. ${R}^{\prime }(x)=10-0.002x$ c. `$`6 per item, `$`0 per item
 
 **13.** **[T]** A profit is earned when revenue exceeds cost. Suppose the profit function for a skateboard manufacturer is given by $P(x)=30x-0.3{x}^{2}-250,$ where $x$ is the number of skateboards sold.
 
@@ -1935,7 +1935,7 @@ Suppose the price-demand and cost functions for the production of cordless drill
 4. Find the profit and marginal profit functions.
 5. Find ${P}^{\prime }(1000)$ and ${P}^{\prime }(4000).$ Interpret the results.
 
-**Solution.** a. ${C}^{\prime }(x)=65$ b. $R(x)=143x-0.03{x}^{2},{R}^{\prime }(x)=143-0.06x$ c. $83,-97.$ At a production level of 1000 cordless drills, revenue is increasing at a rate of $83 per drill; at a production level of 4000 cordless drills, revenue is decreasing at a rate of $97 per drill. d. $P(x)=-0.03{x}^{2}+78x-75000,{P}^{\prime }(x)=-0.06x+78$ e. $18,-162.$ At a production level of 1000 cordless drills, profit is increasing at a rate of $18 per drill; at a production level of 4000 cordless drills, profit is decreasing at a rate of $162 per drill.
+**Solution.** a. ${C}^{\prime }(x)=65$ b. $R(x)=143x-0.03{x}^{2},{R}^{\prime }(x)=143-0.06x$ c. $83,-97.$ At a production level of 1000 cordless drills, revenue is increasing at a rate of `$`83 per drill; at a production level of 4000 cordless drills, revenue is decreasing at a rate of `$`97 per drill. d. $P(x)=-0.03{x}^{2}+78x-75000,{P}^{\prime }(x)=-0.06x+78$ e. $18,-162.$ At a production level of 1000 cordless drills, profit is increasing at a rate of `$`18 per drill; at a production level of 4000 cordless drills, profit is decreasing at a rate of `$`162 per drill.
 
 **15.** A small town in Ohio commissioned an actuarial firm to conduct a study that modeled the rate of change of the town’s population. The study found that the town’s population (measured in thousands of people) can be modeled by the function $P(t)=-\frac{1}{3}{t}^{3}+64t+3000,$ where $t$ is measured in years.
 
@@ -2096,7 +2096,7 @@ $$\sin  \;(x+h)=\sin  \;x\;\cos  \;h+\cos  \;x\;\sin  \;h.$$
 
 Now that we have gathered all the necessary equations and identities, we proceed with the proof.
 
-$$\begin{matrix}\frac{d}{dx}\;\sin  \;x & =\lim_{h\to 0}\frac{\sin  \;(x+h)-\sin  \;x}{h} &  &  & \text{Apply the definition}\;\text{of the derivative.}\\ & =\lim_{h\to 0}\frac{\sin  \;x\;\cos  \;h+\cos  \;x\;\sin  \;h-\sin  \;x}{h} &  &  & \text{Use trig identity for the sine of the sum of two angles.}\\ & =\lim_{h\to 0}(\frac{\sin  \;x\;\cos  \;h-\sin  \;x}{h}+\frac{\cos  \;x\;\sin  \;h}{h}) &  &  & \text{Regroup.}\\ & =\lim_{h\to 0}(\sin  \;x(\frac{\cos  \;h-1}{h})+\cos  \;x(\frac{\sin  \;h}{h})) &  &  & \text{Factor out}\;\sin  \;x\;\text{and}\;\cos  \;x.\\ & =\sin  \;x·0+\cos  \;x·1 &  &  & \text{Apply trig limit formulas.}\\ & =\cos  \;x &  &  & \text{Simplify.}\end{matrix}$$
+$$\begin{matrix}\frac{d}{dx}\;\sin  \;x & =\lim_{h\to 0}\frac{\sin  \;(x+h)-\sin  \;x}{h} &  &  & \text{Apply the definition}\;\text{of the derivative.}\\ & =\lim_{h\to 0}\frac{\sin  \;x\;\cos  \;h+\cos  \;x\;\sin  \;h-\sin  \;x}{h} &  &  & \text{Use trig identity for the sine of the sum of two angles.}\\ & =\lim_{h\to 0}(\frac{\sin  \;x\;\cos  \;h-\sin  \;x}{h}+\frac{\cos  \;x\;\sin  \;h}{h}) &  &  & \text{Regroup.}\\ & =\lim_{h\to 0}(\sin  \;x(\frac{\cos  \;h-1}{h})+\cos  \;x(\frac{\sin  \;h}{h})) &  &  & \text{Factor out}\;\sin  \;x\;\text{and}\;\cos  \;x.\\ & =\sin  \;x\cdot  0+\cos  \;x\cdot  1 &  &  & \text{Apply trig limit formulas.}\\ & =\cos  \;x &  &  & \text{Simplify.}\end{matrix}$$
 
 □
 
@@ -2108,7 +2108,7 @@ Figure 3.26 shows the relationship between the graph of $f(x)=\sin  \;x$ and its
 
 **Solution.** Using the product rule, we have
 
-$$\begin{matrix}f\prime (x) & =\frac{d}{dx}(5{x}^{3})·\sin  \;x+\frac{d}{dx}(\sin  \;x)·5{x}^{3}\\ & =15{x}^{2}·\sin  \;x+\cos  \;x·5{x}^{3}.\end{matrix}$$
+$$\begin{matrix}f\prime (x) & =\frac{d}{dx}(5{x}^{3})\cdot  \sin  \;x+\frac{d}{dx}(\sin  \;x)\cdot  5{x}^{3}\\ & =15{x}^{2}\cdot  \sin  \;x+\cos  \;x\cdot  5{x}^{3}.\end{matrix}$$
 
 After simplifying, we obtain
 
@@ -2194,7 +2194,7 @@ The derivatives of the remaining trigonometric functions may be obtained by usin
 > $$\;\frac{d}{dx}(\sec  \;x)=\sec  \;x\;\tan  \;x$$
 > $$\;\frac{d}{dx}(\csc  \;x)=-\csc  \;x\;\cot  \;x.$$
 
-**Example 3.43.** *Finding the Equation of a Tangent Line.* Find the equation of a line tangent to the graph of $f(x)=\cot  \;x$ at $x=\frac{\text{π}}{4}.$
+**Example 3.43.** *Finding the Equation of a Tangent Line.* Find the equation of a line tangent to the graph of $f(x)=\cot  \;x$ at $x=\frac{\pi }{4}.$
 
 **Solution.** To find an equation of the tangent line, we need a point and a slope at that point. To find the point, compute
 
@@ -2268,7 +2268,7 @@ $$\frac{{d}^{74}}{d{x}^{74}}(\sin  \;x)=\frac{{d}^{72+2}}{d{x}^{72+2}}(\sin  \;x
 
 **Solution.** $-\cos  \;x$
 
-**Hint.** $\frac{{d}^{59}}{d{x}^{59}}(\sin  \;x)=\frac{{d}^{4·14+3}}{d{x}^{4·14+3}}(\sin  \;x)$
+**Hint.** $\frac{{d}^{59}}{d{x}^{59}}(\sin  \;x)=\frac{{d}^{4\cdot  14+3}}{d{x}^{4\cdot  14+3}}(\sin  \;x)$
 
 **Example 3.47.** *An Application to Acceleration.* A particle moves along a coordinate axis in such a way that its position at time $t$ is given by $s(t)=2-\sin  \;t.$ Find $v(pi\text{/}4)$ and $a(pi\text{/}4).$ Compare these values and decide whether the particle is speeding up or slowing down.
 
@@ -2476,7 +2476,7 @@ $${h}^{\prime }(a)=\lim_{x\to a}\frac{\sin  \;({x}^{3})-\sin  ({a}^{3})}{x-a}.$$
 
 This expression does not seem particularly helpful; however, we can modify it by multiplying and dividing by the expression ${x}^{3}-{a}^{3}$ to obtain
 
-$${h}^{\prime }(a)=\lim_{x\to a}\frac{\sin  \;({x}^{3})-\sin  ({a}^{3})}{{x}^{3}-{a}^{3}}·\frac{{x}^{3}-{a}^{3}}{x-a}.$$
+$${h}^{\prime }(a)=\lim_{x\to a}\frac{\sin  \;({x}^{3})-\sin  ({a}^{3})}{{x}^{3}-{a}^{3}}\cdot  \frac{{x}^{3}-{a}^{3}}{x-a}.$$
 
 From the definition of the derivative, we can see that the second factor is the derivative of ${x}^{3}$ at $x=a.$ That is,
 
@@ -2486,9 +2486,9 @@ However, it might be a little more challenging to recognize that the first term 
 
 $$\begin{matrix}\lim_{x\to a}\frac{\sin  \;({x}^{3})-\sin  \;({a}^{3})}{{x}^{3}-{a}^{3}} & =\lim_{u\to {a}^{3}}\frac{\sin  \;u-\sin  \;({a}^{3})}{u-{a}^{3}}\\ & =\frac{d}{du}{(\sin  \;u)}_{u={a}^{3}}\\ & =\cos  \;({a}^{3}).\end{matrix}$$
 
-Thus, ${h}^{\prime }(a)=\cos  ({a}^{3})·3{a}^{2}.$
+Thus, ${h}^{\prime }(a)=\cos  ({a}^{3})\cdot  3{a}^{2}.$
 
-In other words, if $h(x)=\sin  \;({x}^{3}),$ then ${h}^{\prime }(x)=\cos  \;({x}^{3})·3{x}^{2}.$ Thus, if we think of $h(x)=\sin  ({x}^{3})$ as the composition $(f\circ g)(x)=f(g(x))$ where $f(x)=$ sin $x$ and $g(x)={x}^{3},$ then the derivative of $h(x)=\sin  ({x}^{3})$ is the product of the derivative of $g(x)={x}^{3}$ and the derivative of the function $f(x)=\sin  \;x$ evaluated at the function $g(x)={x}^{3}.$ At this point, we anticipate that for $h(x)=\sin  \;(g(x)),$ it is quite likely that ${h}^{\prime }(x)=\cos  (g(x)){g}^{\prime }(x).$ As we determined above, this is the case for $h(x)=\sin  \;({x}^{3}).$
+In other words, if $h(x)=\sin  \;({x}^{3}),$ then ${h}^{\prime }(x)=\cos  \;({x}^{3})\cdot  3{x}^{2}.$ Thus, if we think of $h(x)=\sin  ({x}^{3})$ as the composition $(f\circ g)(x)=f(g(x))$ where $f(x)=$ sin $x$ and $g(x)={x}^{3},$ then the derivative of $h(x)=\sin  ({x}^{3})$ is the product of the derivative of $g(x)={x}^{3}$ and the derivative of the function $f(x)=\sin  \;x$ evaluated at the function $g(x)={x}^{3}.$ At this point, we anticipate that for $h(x)=\sin  \;(g(x)),$ it is quite likely that ${h}^{\prime }(x)=\cos  (g(x)){g}^{\prime }(x).$ As we determined above, this is the case for $h(x)=\sin  \;({x}^{3}).$
 
 Now that we have derived a special case of the chain rule, we state the general case and then apply it in a general form to other composite functions. An informal proof is provided at the end of the section.
 
@@ -2497,7 +2497,7 @@ Now that we have derived a special case of the chain rule, we state the general 
 > is given by
 > $${h}^{\prime }(x)={f}^{\prime }(g(x)){g}^{\prime }(x).$$
 > Alternatively, if $y$ is a function of $u,$ and $u$ is a function of $x,$ then
-> $$\frac{dy}{dx}=\frac{dy}{du}·\frac{du}{dx}.$$
+> $$\frac{dy}{dx}=\frac{dy}{du}\cdot  \frac{du}{dx}.$$
 
 > Watch an [animation](http://www.openstax.org/l/20_chainrule2) of the chain rule.
 
@@ -2505,7 +2505,7 @@ Now that we have derived a special case of the chain rule, we state the general 
 > 1. To differentiate $h(x)=f(g(x)),$ begin by identifying $f(x)$ and $g(x).$
 > 2. Find $f\prime (x)$ and evaluate it at $g(x)$ to obtain ${f}^{\prime }(g(x)).$
 > 3. Find ${g}^{\prime }(x).$
-> 4. Write ${h}^{\prime }(x)={f}^{\prime }(g(x))·{g}^{\prime }(x).$
+> 4. Write ${h}^{\prime }(x)={f}^{\prime }(g(x))\cdot  {g}^{\prime }(x).$
 > *Note*: When applying the chain rule to the composition of two or more functions, keep in mind that we work our way from the outside function in. It is also useful to remember that the derivative of the composition of two functions can be thought of as having two parts; the derivative of the composition of three functions has three parts; and so on. Also, remember that we never evaluate a derivative at a derivative.
 
 ### The Chain and Power Rules Combined
@@ -2579,7 +2579,7 @@ In the following example we apply the rule that we have just derived.
 
 **Solution.** Let $g(x)=5{x}^{2}.$ Then ${g}^{\prime }(x)=10x.$ Using the result from the previous example,
 
-$$\begin{matrix}{h}^{\prime }(x) & =-\sin  \;(5{x}^{2})·10x\\ & =-10x\;\sin  \;(5{x}^{2}).\end{matrix}$$
+$$\begin{matrix}{h}^{\prime }(x) & =-\sin  \;(5{x}^{2})\cdot  10x\\ & =-10x\;\sin  \;(5{x}^{2}).\end{matrix}$$
 
 **Example 3.53.** *Using the Chain Rule on Another Trigonometric Function.* Find the derivative of $h(x)=\sec  \;(4{x}^{5}+2x).$
 
@@ -2606,7 +2606,7 @@ At this point we provide a list of derivative formulas that may be obtained by a
 
 **Solution.** First apply the product rule, then apply the chain rule to each term of the product.
 
-$$\begin{matrix}{h}^{\prime }(x) & =\frac{d}{dx}({(2x+1)}^{5})·{(3x-2)}^{7}+\frac{d}{dx}({(3x-2)}^{7})·{(2x+1)}^{5} &  &  & \text{Apply the product rule.}\\ & =5{(2x+1)}^{4}·2·{(3x-2)}^{7}+7{(3x-2)}^{6}·3·{(2x+1)}^{5} &  &  & \text{Apply the chain rule.}\\ & =10{(2x+1)}^{4}{(3x-2)}^{7}+21{(3x-2)}^{6}{(2x+1)}^{5} &  &  & \text{Simplify.}\\ & ={(2x+1)}^{4}{(3x-2)}^{6}(10(3x-2)+21(2x+1)) &  &  & \text{Factor out}\;{(2x+1)}^{4}{(3x-2)}^{6}.\\ & ={(2x+1)}^{4}{(3x-2)}^{6}(72x+1) &  &  & \text{Simplify.}\end{matrix}$$
+$$\begin{matrix}{h}^{\prime }(x) & =\frac{d}{dx}({(2x+1)}^{5})\cdot  {(3x-2)}^{7}+\frac{d}{dx}({(3x-2)}^{7})\cdot  {(2x+1)}^{5} &  &  & \text{Apply the product rule.}\\ & =5{(2x+1)}^{4}\cdot  2\cdot  {(3x-2)}^{7}+7{(3x-2)}^{6}\cdot  3\cdot  {(2x+1)}^{5} &  &  & \text{Apply the chain rule.}\\ & =10{(2x+1)}^{4}{(3x-2)}^{7}+21{(3x-2)}^{6}{(2x+1)}^{5} &  &  & \text{Simplify.}\\ & ={(2x+1)}^{4}{(3x-2)}^{6}(10(3x-2)+21(2x+1)) &  &  & \text{Factor out}\;{(2x+1)}^{4}{(3x-2)}^{6}.\\ & ={(2x+1)}^{4}{(3x-2)}^{6}(72x+1) &  &  & \text{Simplify.}\end{matrix}$$
 
 **Checkpoint 3.37.** Find the derivative of $h(x)=\frac{x}{{(2x+3)}^{3}}.$
 
@@ -2624,7 +2624,7 @@ $$k(x)=h(f(g(x))).$$
 
 Then, applying the chain rule once we obtain
 
-$${k}^{\prime }(x)=\frac{d}{dx}(h(f(g(x)))=h\prime (f(g(x)))·\frac{d}{dx}f((g(x))).$$
+$${k}^{\prime }(x)=\frac{d}{dx}(h(f(g(x)))=h\prime (f(g(x)))\cdot  \frac{d}{dx}f((g(x))).$$
 
 Applying the chain rule again, we obtain
 
@@ -2676,7 +2676,7 @@ $${h}^{\prime }(a)=\lim_{x\to a}\frac{f(g(x))-f(g(a))}{x-a}.$$
 
 Rewriting, we obtain
 
-$${h}^{\prime }(a)=\lim_{x\to a}\frac{f(g(x))-f(g(a))}{g(x)-g(a)}·\frac{g(x)-g(a)}{x-a}.$$
+$${h}^{\prime }(a)=\lim_{x\to a}\frac{f(g(x))-f(g(a))}{g(x)-g(a)}\cdot  \frac{g(x)-g(a)}{x-a}.$$
 
 Although it is clear that
 
@@ -2696,7 +2696,7 @@ $$\lim_{x\to a}\frac{f(g(x))-f(g(a))}{g(x)-g(a)}=\lim_{y\to b}\frac{f(y)-f(b)}{y
 
 Finally,
 
-$${h}^{\prime }(a)=\lim_{x\to a}\frac{f(g(x))-f(g(a))}{g(x)-g(a)}·\frac{g(x)-g(a)}{x-a}={f}^{\prime }(g(a)){g}^{\prime }(a).$$
+$${h}^{\prime }(a)=\lim_{x\to a}\frac{f(g(x))-f(g(a))}{g(x)-g(a)}\cdot  \frac{g(x)-g(a)}{x-a}={f}^{\prime }(g(a)){g}^{\prime }(a).$$
 
 □
 
@@ -2704,7 +2704,7 @@ $${h}^{\prime }(a)=\lim_{x\to a}\frac{f(g(x))-f(g(a))}{g(x)-g(a)}·\frac{g(x)-g(
 
 **Solution.** Use the chain rule, then substitute.
 
-$$\begin{matrix}{h}^{\prime }(1) & ={f}^{\prime }(g(1)){g}^{\prime }(1) &  &  & \text{Apply the chain rule.}\\ & ={f}^{\prime }(4)·3 &  &  & \text{Substitute}\;g(1)=4\;\text{and}\;{g}^{\prime }(1)=3.\\ & =7·3 &  &  & \text{Substitute}\;f\prime (4)=7.\\ & =21 &  &  & \text{Simplify.}\end{matrix}$$
+$$\begin{matrix}{h}^{\prime }(1) & ={f}^{\prime }(g(1)){g}^{\prime }(1) &  &  & \text{Apply the chain rule.}\\ & ={f}^{\prime }(4)\cdot  3 &  &  & \text{Substitute}\;g(1)=4\;\text{and}\;{g}^{\prime }(1)=3.\\ & =7\cdot  3 &  &  & \text{Substitute}\;f\prime (4)=7.\\ & =21 &  &  & \text{Simplify.}\end{matrix}$$
 
 **Checkpoint 3.40.** Given $h(x)=f(g(x)).$ If $g(2)=-3,{g}^{\prime }(2)=4,$ and ${f}^{\prime }(-3)=7,$ find ${h}^{\prime }(2).$
 
@@ -2722,10 +2722,10 @@ $${h}^{\prime }(x)=\frac{dy}{dx},{f}^{\prime }(g(x))={f}^{\prime }(u)=\frac{dy}{
 
 Consequently,
 
-$$\frac{dy}{dx}={h}^{\prime }(x)={f}^{\prime }(g(x)){g}^{\prime }(x)=\frac{dy}{du}·\frac{du}{dx}.$$
+$$\frac{dy}{dx}={h}^{\prime }(x)={f}^{\prime }(g(x)){g}^{\prime }(x)=\frac{dy}{du}\cdot  \frac{du}{dx}.$$
 
 > **Rule: Chain Rule Using Leibniz’s Notation.** If $y$ is a function of $u,$ and $u$ is a function of $x,$ then
-> $$\frac{dy}{dx}=\frac{dy}{du}·\frac{du}{dx}.$$
+> $$\frac{dy}{dx}=\frac{dy}{du}\cdot  \frac{du}{dx}.$$
 
 **Example 3.58.** *Taking a Derivative Using Leibniz’s Notation, Example 1.* Find the derivative of $y={(\frac{x}{3x+2})}^{5}.$
 
@@ -2739,7 +2739,7 @@ $$\frac{dy}{du}=5{u}^{4}.$$
 
 Finally, we put it all together.
 
-$$\begin{matrix}\frac{dy}{dx} & =\frac{dy}{du}·\frac{du}{dx} &  &  & \text{Apply the chain rule.}\\ & =5{u}^{4}·\frac{2}{{(3x+2)}^{2}} &  &  & \text{Substitute}\;\frac{dy}{du}=5{u}^{4}\;\text{and}\;\frac{du}{dx}=\frac{2}{{(3x+2)}^{2}}.\\ & =5{(\frac{x}{3x+2})}^{4}·\frac{2}{{(3x+2)}^{2}} &  &  & \text{Substitute}\;u=\frac{x}{3x+2}.\\ & =\frac{10{x}^{4}}{{(3x+2)}^{6}} &  &  & \text{Simplify.}\end{matrix}$$
+$$\begin{matrix}\frac{dy}{dx} & =\frac{dy}{du}\cdot  \frac{du}{dx} &  &  & \text{Apply the chain rule.}\\ & =5{u}^{4}\cdot  \frac{2}{{(3x+2)}^{2}} &  &  & \text{Substitute}\;\frac{dy}{du}=5{u}^{4}\;\text{and}\;\frac{du}{dx}=\frac{2}{{(3x+2)}^{2}}.\\ & =5{(\frac{x}{3x+2})}^{4}\cdot  \frac{2}{{(3x+2)}^{2}} &  &  & \text{Substitute}\;u=\frac{x}{3x+2}.\\ & =\frac{10{x}^{4}}{{(3x+2)}^{6}} &  &  & \text{Simplify.}\end{matrix}$$
 
 It is important to remember that, when using the Leibniz form of the chain rule, the final answer must be expressed entirely in terms of the original variable given in the problem.
 
@@ -2751,7 +2751,7 @@ $$\frac{du}{dx}=8x-3\;\text{and}\;\frac{dy}{du}={\sec  }^{2}u.$$
 
 Finally, we put it all together.
 
-$$\begin{matrix}\frac{dy}{dx} & =\frac{dy}{du}·\frac{du}{dx} &  &  & \text{Apply the chain rule.}\\ & ={\sec  }^{2}u·(8x-3) &  &  & \text{Use}\;\frac{du}{dx}=8x-3\;\text{and}\;\frac{dy}{du}={\sec  }^{2}u.\\ & ={\sec  }^{2}(4{x}^{2}-3x+1)·(8x-3) &  &  & \text{Substitute}\;u=4{x}^{2}-3x+1.\end{matrix}$$
+$$\begin{matrix}\frac{dy}{dx} & =\frac{dy}{du}\cdot  \frac{du}{dx} &  &  & \text{Apply the chain rule.}\\ & ={\sec  }^{2}u\cdot  (8x-3) &  &  & \text{Use}\;\frac{du}{dx}=8x-3\;\text{and}\;\frac{dy}{du}={\sec  }^{2}u.\\ & ={\sec  }^{2}(4{x}^{2}-3x+1)\cdot  (8x-3) &  &  & \text{Substitute}\;u=4{x}^{2}-3x+1.\end{matrix}$$
 
 **Checkpoint 3.41.** Use Leibniz’s notation to find the derivative of $y=\cos  \;({x}^{3}).$ Make sure that the final answer is expressed entirely in terms of the variable $x.$
 
@@ -2764,7 +2764,7 @@ $$\begin{matrix}\frac{dy}{dx} & =\frac{dy}{du}·\frac{du}{dx} &  &  & \text{Appl
 - The chain rule allows us to differentiate compositions of two or more functions. It states that for $h(x)=f(g(x)),$
   $${h}^{\prime }(x)={f}^{\prime }(g(x)){g}^{\prime }(x).$$
   In Leibniz’s notation this rule takes the form
-  $$\frac{dy}{dx}=\frac{dy}{du}·\frac{du}{dx}.$$
+  $$\frac{dy}{dx}=\frac{dy}{du}\cdot  \frac{du}{dx}.$$
 - We can use the chain rule with other rules that we have learned, and we can derive formulas for some of them.
 - The chain rule combines with the power rule to form a new rule:
   $$\text{If}\;h(x)={(g(x))}^{n},\text{then}\;{h}^{\prime }(x)=n{(g(x))}^{n-1}{g}^{\prime }(x).$$
@@ -2785,13 +2785,13 @@ For the following exercises, given $y=f(u)$ and $u=g(x),$ find $\frac{dy}{dx}$ b
 
 **2.** $y=6{u}^{3},u=7x-4$
 
-**Solution.** $18{u}^{2}·7=18{(7x-4)}^{2}·7$
+**Solution.** $18{u}^{2}\cdot  7=18{(7x-4)}^{2}\cdot  7$
 
 **3.** $y=\sin  \;u,u=5x-1$
 
 **4.** $y=\cos  \;u,u=\frac{-x}{8}$
 
-**Solution.** $-\sin  \;u·\frac{-1}{8}=-\sin  \;(\frac{-x}{8})·\frac{-1}{8}$
+**Solution.** $-\sin  \;u\cdot  \frac{-1}{8}=-\sin  \;(\frac{-x}{8})\cdot  \frac{-1}{8}$
 
 **5.** $y=\tan  \;u,u=9x+2$
 
@@ -2814,19 +2814,19 @@ For each of the following exercises,
 
 **10.** $y={(\frac{x}{7}+\frac{7}{x})}^{7}$
 
-**Solution.** a. $f(u)={u}^{7},u=\frac{x}{7}+\frac{7}{x};$ b. $7{(\frac{x}{7}+\frac{7}{x})}^{6}·(\frac{1}{7}-\frac{7}{{x}^{2}})$
+**Solution.** a. $f(u)={u}^{7},u=\frac{x}{7}+\frac{7}{x};$ b. $7{(\frac{x}{7}+\frac{7}{x})}^{6}\cdot  (\frac{1}{7}-\frac{7}{{x}^{2}})$
 
 **11.** $y=\tan  \;(\sec  \;x)$
 
 **12.** $y=\csc  \;(pix+1)$
 
-**Solution.** a. $f(u)=\csc  \;u,u=pix+1;$ b. $-pi\;\csc  \;(pix+1)·\cot  \;(pix+1)$
+**Solution.** a. $f(u)=\csc  \;u,u=pix+1;$ b. $-pi\;\csc  \;(pix+1)\cdot  \cot  \;(pix+1)$
 
 **13.** $y={\cot  }^{2}x$
 
 **14.** $y=-6\;{(\sin  x)}^{-3}$
 
-**Solution.** a. $f(u)=-6{u}^{-3},u=\sin  \;x,$ b. $18\;{(\sin  )}^{-4}x·\cos  \;x$
+**Solution.** a. $f(u)=-6{u}^{-3},u=\sin  \;x,$ b. $18\;{(\sin  )}^{-4}x\cdot  \cos  \;x$
 
 For the following exercises, find $\frac{dy}{dx}$ for each function.
 
@@ -2846,19 +2846,19 @@ For the following exercises, find $\frac{dy}{dx}$ for each function.
 
 **20.** $y={(\tan  \;x+\sin  \;x)}^{-3}$
 
-**Solution.** $-3{(\tan  \;x+\sin  \;x)}^{-4}·({\sec  }^{2}x+\cos  \;x)$
+**Solution.** $-3{(\tan  \;x+\sin  \;x)}^{-4}\cdot  ({\sec  }^{2}x+\cos  \;x)$
 
 **21.** $y={x}^{2}{\cos  }^{4}x$
 
 **22.** $y=\sin  \;(\cos  \;7x)$
 
-**Solution.** $-7\;\cos  \;(\cos  \;7x)·\sin  \;7x$
+**Solution.** $-7\;\cos  \;(\cos  \;7x)\cdot  \sin  \;7x$
 
 **23.** $y=\sqrt{6+\sec  \;pi{x}^{2}}$
 
 **24.** $y={\cot  }^{3}(4x+1)$
 
-**Solution.** $-12\;{\cot  }^{2}(4x+1)·{\csc  }^{2}(4x+1)$
+**Solution.** $-12\;{\cot  }^{2}(4x+1)\cdot  {\csc  }^{2}(4x+1)$
 
 **25.** Let $y={[f(x)]}^{2}$ and suppose that ${f}^{\prime }(1)=4$ and $\frac{dy}{dx}=10$ for $x=1.$ Find $f(1).$
 
@@ -2931,19 +2931,19 @@ $s(t)=-3\;\cos  \;(pit+\frac{pi}{4}).$
 **42.** **[T]** The total cost to produce $x$ boxes of Thin Mint Girl Scout cookies is $C$ dollars, where $C=0.0001{x}^{3}-0.02{x}^{2}+3x+300.$ In $t$ weeks production is estimated to be $x=1600+100t$ boxes.
 
 1. Find the marginal cost ${C}^{\prime }(x).$
-2. Use Leibniz’s notation for the chain rule, $\frac{dC}{dt}=\frac{dC}{dx}·\frac{dx}{dt},$ to find the rate with respect to time $t$ that the cost is changing.
+2. Use Leibniz’s notation for the chain rule, $\frac{dC}{dt}=\frac{dC}{dx}\cdot  \frac{dx}{dt},$ to find the rate with respect to time $t$ that the cost is changing.
 3. Use b. to determine how fast costs are increasing when $t=2$ weeks. Include units with the answer.
 
-**Solution.** a. ${C}^{\prime }(x)=0.0003{x}^{2}-0.04x+3$ b. $\frac{dC}{dt}=100·(0.0003{x}^{2}-0.04x+3)$ c. Approximately $90,300 per week
+**Solution.** a. ${C}^{\prime }(x)=0.0003{x}^{2}-0.04x+3$ b. $\frac{dC}{dt}=100\cdot  (0.0003{x}^{2}-0.04x+3)$ c. Approximately `$`90,300 per week
 
 **43.** **[T]** The formula for the area of a circle is $A=pi{r}^{2},$ where $r$ is the radius of the circle. Suppose a circle is expanding, meaning that both the area $A$ and the radius $r$ (in inches) are expanding.
 
-1. Suppose $r=2-\frac{100}{{(t+7)}^{2}}$ where $t$ is time in seconds. Use the chain rule $\frac{dA}{dt}=\frac{dA}{dr}·\frac{dr}{dt}$ to find the rate at which the area is expanding.
+1. Suppose $r=2-\frac{100}{{(t+7)}^{2}}$ where $t$ is time in seconds. Use the chain rule $\frac{dA}{dt}=\frac{dA}{dr}\cdot  \frac{dr}{dt}$ to find the rate at which the area is expanding.
 2. Use a. to find the rate at which the area is expanding at $t=4$ s.
 
 **44.** **[T]** The formula for the volume of a sphere is $S=\frac{4}{3}pi{r}^{3},$ where $r$ (in feet) is the radius of the sphere. Suppose a spherical snowball is melting in the sun.
 
-1. Suppose $r=\frac{1}{{(t+1)}^{2}}-\frac{1}{12}$ where $t$ is time in minutes. Use the chain rule $\frac{dS}{dt}=\frac{dS}{dr}·\frac{dr}{dt}$ to find the rate at which the snowball is melting.
+1. Suppose $r=\frac{1}{{(t+1)}^{2}}-\frac{1}{12}$ where $t$ is time in minutes. Use the chain rule $\frac{dS}{dt}=\frac{dS}{dr}\cdot  \frac{dr}{dt}$ to find the rate at which the snowball is melting.
 2. Use a. to find the rate at which the volume is changing at $t=1$ min.
 
 **Solution.** a. $\frac{dS}{dt}=-\frac{8pi{r}^{2}}{{(t+1)}^{3}}$ b. The volume is decreasing at a rate of $-\frac{pi}{36}$ ft³/min.
@@ -3047,7 +3047,7 @@ $${g}^{\prime }(x)=\frac{1}{n{x}^{(n-1)\text{/}n}}=\frac{1}{n}{x}^{(1-n)\text{/}
 
 To differentiate ${x}^{m\text{/}n}$ we must rewrite it as ${({x}^{1\text{/}n})}^{m}$ and apply the chain rule. Thus,
 
-$$\frac{d}{dx}({x}^{m\text{/}n})=\frac{d}{dx}({({x}^{1\text{/}n})}^{m})=m{({x}^{1\text{/}n})}^{m-1}·\frac{1}{n}{x}^{(1\text{/}n)-1}=\frac{m}{n}{x}^{(m\text{/}n)-1}.$$
+$$\frac{d}{dx}({x}^{m\text{/}n})=\frac{d}{dx}({({x}^{1\text{/}n})}^{m})=m{({x}^{1\text{/}n})}^{m-1}\cdot  \frac{1}{n}{x}^{(1\text{/}n)-1}=\frac{m}{n}{x}^{(m\text{/}n)-1}.$$
 
 □
 
@@ -3107,7 +3107,7 @@ $${h}^{\prime }(x)=\frac{1}{\sqrt{1-{(g(x))}^{2}}}{g}^{\prime }(x).$$
 
 Now let $g(x)=2{x}^{3},$ so ${g}^{\prime }(x)=6{x}^{2}.$ Substituting into the previous result, we obtain
 
-$$\begin{matrix}{h}^{\prime }(x) & =\frac{1}{\sqrt{1-4{x}^{6}}}·6{x}^{2}\\ & =\frac{6{x}^{2}}{\sqrt{1-4{x}^{6}}}.\end{matrix}$$
+$$\begin{matrix}{h}^{\prime }(x) & =\frac{1}{\sqrt{1-4{x}^{6}}}\cdot  6{x}^{2}\\ & =\frac{6{x}^{2}}{\sqrt{1-4{x}^{6}}}.\end{matrix}$$
 
 **Checkpoint 3.45.** Use the inverse function theorem to find the derivative of $g(x)={\tan  }^{-1}x.$
 
@@ -3129,7 +3129,7 @@ The derivatives of the remaining inverse trigonometric functions may also be fou
 
 **Solution.** Let $g(x)={x}^{2},$ so ${g}^{\prime }(x)=2x.$ Substituting into Section 3.7, we obtain
 
-$${f}^{\prime }(x)=\frac{1}{1+{({x}^{2})}^{2}}·(2x).$$
+$${f}^{\prime }(x)=\frac{1}{1+{({x}^{2})}^{2}}\cdot  (2x).$$
 
 Simplifying, we have
 
@@ -3139,7 +3139,7 @@ $${f}^{\prime }(x)=\frac{2x}{1+{x}^{4}}.$$
 
 **Solution.** By applying the product rule, we have
 
-$${h}^{\prime }(x)=2x\;{\sin  }^{-1}x+\frac{1}{\sqrt{1-{x}^{2}}}·{x}^{2}.$$
+$${h}^{\prime }(x)=2x\;{\sin  }^{-1}x+\frac{1}{\sqrt{1-{x}^{2}}}\cdot  {x}^{2}.$$
 
 **Checkpoint 3.46.** Find the derivative of $h(x)={\cos  }^{-1}(3x-1).$
 
@@ -3151,7 +3151,7 @@ $${h}^{\prime }(x)=2x\;{\sin  }^{-1}x+\frac{1}{\sqrt{1-{x}^{2}}}·{x}^{2}.$$
 
 **Solution.** Begin by differentiating $s(t)$ in order to find $v(t).$ Thus,
 
-$$v(t)={s}^{\prime }(t)=\frac{1}{1+{(\frac{1}{t})}^{2}}·\frac{-1}{{t}^{2}}.$$
+$$v(t)={s}^{\prime }(t)=\frac{1}{1+{(\frac{1}{t})}^{2}}\cdot  \frac{-1}{{t}^{2}}.$$
 
 Simplifying, we have
 
@@ -3285,7 +3285,7 @@ For the following exercises, find $\frac{dy}{dx}$ for the given function.
 
 **Solution.** $\frac{3{(1+{\tan  }^{-1}x)}^{2}}{1+{x}^{2}}$
 
-**25.** $y={\cos  }^{-1}(2x)·{\sin  }^{-1}(2x)$
+**25.** $y={\cos  }^{-1}(2x)\cdot  {\sin  }^{-1}(2x)$
 
 **26.** $y=\frac{1}{{\tan  }^{-1}(x)}$
 
@@ -3297,7 +3297,7 @@ For the following exercises, find $\frac{dy}{dx}$ for the given function.
 
 **Solution.** $\frac{x}{(5-{x}^{2})\sqrt{4-{x}^{2}}}$
 
-**29.** $y=x·{\csc  }^{-1}x$
+**29.** $y=x\cdot  {\csc  }^{-1}x$
 
 For the following exercises, use the given values to find ${({f}^{-1})}^{\prime }(a).$
 
@@ -3397,13 +3397,13 @@ $$\begin{matrix}\frac{d}{dx}({x}^{2}+{y}^{2}) & = & \frac{d}{dx}(25) &  &  & \te
 
 **Example 3.69.** *Using Implicit Differentiation and the Product Rule.* Assuming that $y$ is defined implicitly by the equation ${x}^{3}\;\sin  \;y+y=4x+3,$ find $\frac{dy}{dx}.$
 
-**Solution.** $$\begin{matrix}\frac{d}{dx}({x}^{3}\sin  \;y+y) & = & \frac{d}{dx}(4x+3) &  &  & \text{Step 1: Differentiate both sides of the equation.}\\\frac{d}{dx}({x}^{3}\sin  \;y)+\frac{d}{dx}(y) & = & 4 &  &  & \begin{matrix}\text{Step 1.1: Apply the sum rule on the left.}\\\text{On the right,}\;\frac{d}{dx}(4x+3)=4.\end{matrix}\\(\frac{d}{dx}({x}^{3})·\sin  \;y+\frac{d}{dx}(\sin  \;y)·{x}^{3})+\frac{dy}{dx} & = & 4 &  &  & \begin{matrix}\text{Step 1.2: Use the product rule to find}\\\frac{d}{dx}({x}^{3}\sin  \;y).\;\text{Observe that}\;\frac{d}{dx}(y)=\frac{dy}{dx}.\end{matrix}\\3{x}^{2}\sin  \;y+(\cos  \;y\frac{dy}{dx})·{x}^{3}+\frac{dy}{dx} & = & 4 &  &  & \begin{matrix}\text{Step 1.3: We know}\;\frac{d}{dx}({x}^{3})=3{x}^{2}.\;\text{Use the}\\\text{chain rule to obtain}\;\frac{d}{dx}(\sin  \;y)=\cos  \;y\frac{dy}{dx}.\end{matrix}\\{\text{x}}^{3}\cos  \;y\frac{dy}{dx}+\frac{dy}{dx} & = & 4-3{x}^{2}\sin  \;y &  &  & \begin{matrix}\text{Step 2: Keep all terms containing}\;\frac{dy}{dx}\;\text{on the}\\\text{left. Move all other terms to the right.}\end{matrix}\\\frac{dy}{dx}({\text{x}}^{3}\cos  \;y+1) & = & 4-3{x}^{2}\sin  \;y &  &  & \text{Step 3: Factor out}\;\frac{dy}{dx}\;\text{on the left.}\\\frac{dy}{dx} & = & \frac{4-3{x}^{2}\sin  \;y}{{x}^{3}\cos  \;y+1} &  &  & \begin{matrix}\text{Step 4: Solve for}\;\frac{dy}{dx}\;\text{by dividing both sides of}\\\text{the equation by}\;{\text{x}}^{3}\cos  \;y+1.\end{matrix}\end{matrix}$$
+**Solution.** $$\begin{matrix}\frac{d}{dx}({x}^{3}\sin  \;y+y) & = & \frac{d}{dx}(4x+3) &  &  & \text{Step 1: Differentiate both sides of the equation.}\\\frac{d}{dx}({x}^{3}\sin  \;y)+\frac{d}{dx}(y) & = & 4 &  &  & \begin{matrix}\text{Step 1.1: Apply the sum rule on the left.}\\\text{On the right,}\;\frac{d}{dx}(4x+3)=4.\end{matrix}\\(\frac{d}{dx}({x}^{3})\cdot  \sin  \;y+\frac{d}{dx}(\sin  \;y)\cdot  {x}^{3})+\frac{dy}{dx} & = & 4 &  &  & \begin{matrix}\text{Step 1.2: Use the product rule to find}\\\frac{d}{dx}({x}^{3}\sin  \;y).\;\text{Observe that}\;\frac{d}{dx}(y)=\frac{dy}{dx}.\end{matrix}\\3{x}^{2}\sin  \;y+(\cos  \;y\frac{dy}{dx})\cdot  {x}^{3}+\frac{dy}{dx} & = & 4 &  &  & \begin{matrix}\text{Step 1.3: We know}\;\frac{d}{dx}({x}^{3})=3{x}^{2}.\;\text{Use the}\\\text{chain rule to obtain}\;\frac{d}{dx}(\sin  \;y)=\cos  \;y\frac{dy}{dx}.\end{matrix}\\{\text{x}}^{3}\cos  \;y\frac{dy}{dx}+\frac{dy}{dx} & = & 4-3{x}^{2}\sin  \;y &  &  & \begin{matrix}\text{Step 2: Keep all terms containing}\;\frac{dy}{dx}\;\text{on the}\\\text{left. Move all other terms to the right.}\end{matrix}\\\frac{dy}{dx}({\text{x}}^{3}\cos  \;y+1) & = & 4-3{x}^{2}\sin  \;y &  &  & \text{Step 3: Factor out}\;\frac{dy}{dx}\;\text{on the left.}\\\frac{dy}{dx} & = & \frac{4-3{x}^{2}\sin  \;y}{{x}^{3}\cos  \;y+1} &  &  & \begin{matrix}\text{Step 4: Solve for}\;\frac{dy}{dx}\;\text{by dividing both sides of}\\\text{the equation by}\;{\text{x}}^{3}\cos  \;y+1.\end{matrix}\end{matrix}$$
 
 **Example 3.70.** *Using Implicit Differentiation to Find a Second Derivative.* Find $\frac{{d}^{2}y}{d{x}^{2}}$ if ${x}^{2}+{y}^{2}=25.$
 
 **Solution.** In Example 3.68, we showed that $\frac{dy}{dx}=-\frac{x}{y}.$ We can take the derivative of both sides of this equation to find $\frac{{d}^{2}y}{d{x}^{2}}.$
 
-$$\begin{matrix}\frac{{d}^{2}y}{d{x}^{2}} & =\frac{d}{dx}(-\frac{x}{y}) &  &  & \text{Differentiate both sides of}\;\frac{dy}{dx}=-\frac{x}{y}.\\ & =-\frac{(1·y-x\frac{dy}{dx})}{{y}^{2}} &  &  & \text{Use the quotient rule to find}\;\frac{d}{dy}(-\frac{x}{y}).\\ & =\frac{-y+x\frac{dy}{dx}}{{y}^{2}} &  &  & \text{Simplify.}\\ & =\frac{-y+x(-\frac{x}{y})}{{y}^{2}} &  &  & \text{Substitute}\;\frac{dy}{dx}=-\frac{x}{y}.\\ & =\frac{-{y}^{2}-{x}^{2}}{{y}^{3}} &  &  & \text{Simplify.}\end{matrix}$$
+$$\begin{matrix}\frac{{d}^{2}y}{d{x}^{2}} & =\frac{d}{dx}(-\frac{x}{y}) &  &  & \text{Differentiate both sides of}\;\frac{dy}{dx}=-\frac{x}{y}.\\ & =-\frac{(1\cdot  y-x\frac{dy}{dx})}{{y}^{2}} &  &  & \text{Use the quotient rule to find}\;\frac{d}{dy}(-\frac{x}{y}).\\ & =\frac{-y+x\frac{dy}{dx}}{{y}^{2}} &  &  & \text{Simplify.}\\ & =\frac{-y+x(-\frac{x}{y})}{{y}^{2}} &  &  & \text{Substitute}\;\frac{dy}{dx}=-\frac{x}{y}.\\ & =\frac{-{y}^{2}-{x}^{2}}{{y}^{3}} &  &  & \text{Simplify.}\end{matrix}$$
 
 At this point we have found an expression for $\frac{{d}^{2}y}{d{x}^{2}}.$ If we choose, we can simplify the expression further by recalling that ${x}^{2}+{y}^{2}=25$ and making this substitution in the numerator to obtain $\frac{{d}^{2}y}{d{x}^{2}}=-\frac{25}{{y}^{3}}.$
 
@@ -3573,7 +3573,7 @@ $y=0$
 1. Find $\frac{dy}{dx}$ and evaluate at the point $(81,16).$
 2. Interpret the result of a.
 
-**Solution.** a. $-0.5926$ b. When $81 is spent on labor and $16 is spent on capital, the amount spent on capital is decreasing by $0.5926 per $1 spent on labor.
+**Solution.** a. $-0.5926$ b. When `$`81 is spent on labor and `$`16 is spent on capital, the amount spent on capital is decreasing by `$`0.5926 per `$`1 spent on labor.
 
 **25.** **[T]** The number of cars produced when $x$ dollars is spent on labor and $y$ dollars is spent on capital invested by a manufacturer can be modeled by the equation $30{x}^{1\text{/}3}{y}^{2\text{/}3}=360.$
 
@@ -3692,13 +3692,13 @@ For $E(x)={e}^{x},{E}^{\prime }(0)=1.$ Thus, we have ${E}^{\prime }(x)={e}^{x}.$
 
 **Solution.** Using the derivative formula and the chain rule,
 
-$$\begin{matrix}{f}^{\prime }(x) & ={e}^{\tan  \;(2x)}\frac{d}{dx}(\tan  \;(2x))\\ & ={e}^{\tan  (2x)}{\sec  }^{2}(2x)·2.\end{matrix}$$
+$$\begin{matrix}{f}^{\prime }(x) & ={e}^{\tan  \;(2x)}\frac{d}{dx}(\tan  \;(2x))\\ & ={e}^{\tan  (2x)}{\sec  }^{2}(2x)\cdot  2.\end{matrix}$$
 
 **Example 3.75.** *Combining Differentiation Rules.* Find the derivative of $y=\frac{{e}^{{x}^{2}}}{x}.$
 
 **Solution.** Use the derivative of the natural exponential function, the quotient rule, and the chain rule.
 
-$$\begin{matrix}{y}^{\prime } & =\frac{({e}^{{x}^{2}}·2)x·x-1·{e}^{{x}^{2}}}{{x}^{2}} &  &  & \text{Apply the quotient rule.}\\ & =\frac{{e}^{{x}^{2}}(2{x}^{2}-1)}{{x}^{2}} &  &  & \text{Simplify.}\end{matrix}$$
+$$\begin{matrix}{y}^{\prime } & =\frac{({e}^{{x}^{2}}\cdot  2)x\cdot  x-1\cdot  {e}^{{x}^{2}}}{{x}^{2}} &  &  & \text{Apply the quotient rule.}\\ & =\frac{{e}^{{x}^{2}}(2{x}^{2}-1)}{{x}^{2}} &  &  & \text{Simplify.}\end{matrix}$$
 
 **Checkpoint 3.50.** Find the derivative of $h(x)=x{e}^{2x}.$
 
@@ -3755,13 +3755,13 @@ $${h}^{\prime }(x)=\frac{1}{g(x)}{g}^{\prime }(x).$$
 
 The graph of $y=\ln  \;x$ and its derivative $\frac{dy}{dx}=\frac{1}{x}$ are shown in Figure 3.34.
 
-![$\text{The function}\;y=\ln  \;x$ is increasing on $(0,\text{+}∞).$ Its derivative $y\prime =\frac{1}{x}$ is greater than zero on $(0,\text{+}∞).$](images/CNX_Calc_Figure_03_09_003.jpg)
+![$\text{The function}\;y=\ln  \;x$ is increasing on $(0,\text{+}\infty ).$ Its derivative $y\prime =\frac{1}{x}$ is greater than zero on $(0,\text{+}\infty ).$](images/CNX_Calc_Figure_03_09_003.jpg)
 
 **Example 3.77.** *Taking a Derivative of a Natural Logarithm.* Find the derivative of $f(x)=\ln  \;({x}^{3}+3x-4).$
 
 **Solution.** Use Section 3.9 directly.
 
-$$\begin{matrix}{f}^{\prime }(x) & =\frac{1}{{x}^{3}+3x-4}·(3{x}^{2}+3) &  &  & \text{Use}\;g(x)={x}^{3}+3x-4\;\text{in}\;{h}^{\prime }(x)=\frac{1}{g(x)}{g}^{\prime }(x).\\ & =\frac{3{x}^{2}+3}{{x}^{3}+3x-4} &  &  & \text{Rewrite.}\end{matrix}$$
+$$\begin{matrix}{f}^{\prime }(x) & =\frac{1}{{x}^{3}+3x-4}\cdot  (3{x}^{2}+3) &  &  & \text{Use}\;g(x)={x}^{3}+3x-4\;\text{in}\;{h}^{\prime }(x)=\frac{1}{g(x)}{g}^{\prime }(x).\\ & =\frac{3{x}^{2}+3}{{x}^{3}+3x-4} &  &  & \text{Rewrite.}\end{matrix}$$
 
 **Example 3.78.** *Using Properties of Logarithms in a Derivative.* Find the derivative of $f(x)=\ln  \;(\frac{{x}^{2}\sin  \;x}{2x+1}).$
 
@@ -3807,7 +3807,7 @@ The more general derivative (Section 3.9) follows from the chain rule.
 
 **Solution.** Use the quotient rule and Section 3.9.
 
-$$\begin{matrix}{h}^{\prime }(x) & =\frac{{3}^{x}\;\ln  \;3({3}^{x}+2)-{3}^{x}\;\ln  \;3({3}^{x})}{{({3}^{x}+2)}^{2}} &  &  & \text{Apply the quotient rule.}\\ & =\frac{2·{3}^{x}\;\ln  \;3}{{({3}^{x}+2)}^{2}} &  &  & \text{Simplify.}\end{matrix}$$
+$$\begin{matrix}{h}^{\prime }(x) & =\frac{{3}^{x}\;\ln  \;3({3}^{x}+2)-{3}^{x}\;\ln  \;3({3}^{x})}{{({3}^{x}+2)}^{2}} &  &  & \text{Apply the quotient rule.}\\ & =\frac{2\cdot  {3}^{x}\;\ln  \;3}{{({3}^{x}+2)}^{2}} &  &  & \text{Simplify.}\end{matrix}$$
 
 **Example 3.80.** *Finding the Slope of a Tangent Line.* Find the slope of the line tangent to the graph of $y={\log  }_{2}(3x+1)$ at $x=1.$
 
@@ -3840,7 +3840,7 @@ At this point, we can take derivatives of functions of the form $y={(g(x))}^{n}$
 
 **Solution.** Use logarithmic differentiation to find this derivative.
 
-$$\begin{matrix}\ln  \;y & = & \ln  {(2{x}^{4}+1)}^{\tan  \;x} &  &  & \text{Step 1. Take the natural logarithm of both sides.}\\\ln  \;y & = & \tan  \;x\;\ln  \;(2{x}^{4}+1) &  &  & \text{Step 2. Expand using properties of logarithms.}\\\frac{1}{y}\;\frac{dy}{dx} & = & {\sec  }^{2}x\;\ln  \;(2{x}^{4}+1)+\frac{8{x}^{3}}{2{x}^{4}+1}·\tan  \;x &  &  & \begin{matrix}\text{Step 3. Differentiate both sides. Use the}\\\text{product rule on the right.}\end{matrix}\\\frac{dy}{dx} & = & y·({\sec  }^{2}x\;\ln  \;(2{x}^{4}+1)+\frac{8{x}^{3}}{2{x}^{4}+1}·\tan  \;x) &  &  & \text{Step 4. Multiply by}\;y\;\text{on both sides.}\\\frac{dy}{dx} & = & {(2{x}^{4}+1)}^{\tan  \;x}({\sec  }^{2}x\;\ln  \;(2{x}^{4}+1)+\frac{8{x}^{3}}{2{x}^{4}+1}·\tan  \;x) &  &  & \text{Step 5. Substitute}\;y={(2{x}^{4}+1)}^{\tan  \;x}.\end{matrix}$$
+$$\begin{matrix}\ln  \;y & = & \ln  {(2{x}^{4}+1)}^{\tan  \;x} &  &  & \text{Step 1. Take the natural logarithm of both sides.}\\\ln  \;y & = & \tan  \;x\;\ln  \;(2{x}^{4}+1) &  &  & \text{Step 2. Expand using properties of logarithms.}\\\frac{1}{y}\;\frac{dy}{dx} & = & {\sec  }^{2}x\;\ln  \;(2{x}^{4}+1)+\frac{8{x}^{3}}{2{x}^{4}+1}\cdot  \tan  \;x &  &  & \begin{matrix}\text{Step 3. Differentiate both sides. Use the}\\\text{product rule on the right.}\end{matrix}\\\frac{dy}{dx} & = & y\cdot  ({\sec  }^{2}x\;\ln  \;(2{x}^{4}+1)+\frac{8{x}^{3}}{2{x}^{4}+1}\cdot  \tan  \;x) &  &  & \text{Step 4. Multiply by}\;y\;\text{on both sides.}\\\frac{dy}{dx} & = & {(2{x}^{4}+1)}^{\tan  \;x}({\sec  }^{2}x\;\ln  \;(2{x}^{4}+1)+\frac{8{x}^{3}}{2{x}^{4}+1}\cdot  \tan  \;x) &  &  & \text{Step 5. Substitute}\;y={(2{x}^{4}+1)}^{\tan  \;x}.\end{matrix}$$
 
 **Example 3.82.** *Using Logarithmic Differentiation.* Find the derivative of $y=\frac{x\sqrt{2x+1}}{{e}^{x}{\sin  }^{3}x}.$
 
@@ -3905,13 +3905,13 @@ For the following exercises, find ${f}^{\prime }(x)$ for each function.
 
 **7.** $f(x)={2}^{4x}+4{x}^{2}$
 
-**Solution.** ${2}^{4x+2}·\ln  \;2+8x$
+**Solution.** ${2}^{4x+2}\cdot  \ln  \;2+8x$
 
 **8.** $f(x)={3}^{\sin  \;3\text{x}}$
 
-**9.** $f(x)={x}^{pi}·{pi}^{x}$
+**9.** $f(x)={x}^{pi}\cdot  {pi}^{x}$
 
-**Solution.** $pi{x}^{pi-1}·{pi}^{x}+{x}^{pi}·{pi}^{x}\ln  \;pi$
+**Solution.** $pi{x}^{pi-1}\cdot  {pi}^{x}+{x}^{pi}\cdot  {pi}^{x}\ln  \;pi$
 
 **10.** $f(x)=\ln  \;(4{x}^{3}+x)$
 
@@ -3927,9 +3927,9 @@ For the following exercises, find ${f}^{\prime }(x)$ for each function.
 
 **14.** $f(x)={\log  }_{7}{(6{x}^{4}+3)}^{5}$
 
-**15.** $f(x)={2}^{x}·{\log  }_{3}{7}^{{x}^{2}-4}$
+**15.** $f(x)={2}^{x}\cdot  {\log  }_{3}{7}^{{x}^{2}-4}$
 
-**Solution.** ${2}^{x}·\ln  \;2·{\log  }_{3}{7}^{{x}^{2}-4}+{2}^{x}·\frac{2x\;\ln  \;7}{\ln  \;3}$
+**Solution.** ${2}^{x}\cdot  \ln  \;2\cdot  {\log  }_{3}{7}^{{x}^{2}-4}+{2}^{x}\cdot  \frac{2x\;\ln  \;7}{\ln  \;3}$
 
 For the following exercises, use logarithmic differentiation to find $\frac{dy}{dx}.$
 
@@ -3937,31 +3937,31 @@ For the following exercises, use logarithmic differentiation to find $\frac{dy}{
 
 **17.** $y={(\sin  \;2x)}^{4x}$
 
-**Solution.** ${(\sin  \;2x)}^{4x}[4·\ln  \;(\sin  \;2x)+8x·\cot  \;2x]$
+**Solution.** ${(\sin  \;2x)}^{4x}[4\cdot  \ln  \;(\sin  \;2x)+8x\cdot  \cot  \;2x]$
 
 **18.** $y={(\ln  \;x)}^{\ln  \;x}$
 
 **19.** $y={x}^{{\log  }_{2}x}$
 
-**Solution.** ${x}^{{\log  }_{2}x}·\frac{2\;\ln  \;x}{x\;\ln  \;2}$
+**Solution.** ${x}^{{\log  }_{2}x}\cdot  \frac{2\;\ln  \;x}{x\;\ln  \;2}$
 
 **20.** $y={({x}^{2}-1)}^{\ln  \;x}$
 
 **21.** $y={x}^{\cot  \;x}$
 
-**Solution.** ${x}^{\cot  \;x}·[-{\csc  }^{2}x·\ln  \;x+\frac{\cot  \;x}{x}]$
+**Solution.** ${x}^{\cot  \;x}\cdot  [-{\csc  }^{2}x\cdot  \ln  \;x+\frac{\cot  \;x}{x}]$
 
 **22.** $y=\frac{x+11}{\sqrt[3]{{x}^{2}-4}}$
 
 **23.** $y={x}^{-1\text{/}2}{({x}^{2}+3)}^{2\text{/}3}{(3x-4)}^{4}$
 
-**Solution.** ${x}^{-1\text{/}2}{({x}^{2}+3)}^{2\text{/}3}{(3x-4)}^{4}·[\frac{-1}{2x}+\frac{4x}{3({x}^{2}+3)}+\frac{12}{3x-4}]$
+**Solution.** ${x}^{-1\text{/}2}{({x}^{2}+3)}^{2\text{/}3}{(3x-4)}^{4}\cdot  [\frac{-1}{2x}+\frac{4x}{3({x}^{2}+3)}+\frac{12}{3x-4}]$
 
 **24.** **[T]** Find an equation of the tangent line to the graph of $f(x)=4x{e}^{({x}^{2}-1)}$ at the point where
 
 $x=-1.$ Graph both the function and the tangent line.
 
-**25.** **[T]** Find an equation of the line that is normal to the graph of $f(x)=x·{5}^{x}$ at the point where $x=1.$ Graph both the function and the normal line.
+**25.** **[T]** Find an equation of the line that is normal to the graph of $f(x)=x\cdot  {5}^{x}$ at the point where $x=1.$ Graph both the function and the normal line.
 
 **Solution.**
 
@@ -4000,7 +4000,7 @@ $y=\frac{-1}{5+5\;\ln  \;5}x+(5+\frac{1}{5+5\;\ln  \;5})$
 2. Use a. to determine the rate at which the population is increasing in $t$ years.
 3. Use b. to determine the rate at which the population is increasing in 10 years.
 
-**Solution.** a. $P=500,000{(1.05)}^{t}$ individuals b. ${P}^{\prime }(t)=24395·{(1.05)}^{t}$ individuals per year c. $39,737$ individuals per year
+**Solution.** a. $P=500,000{(1.05)}^{t}$ individuals b. ${P}^{\prime }(t)=24395\cdot  {(1.05)}^{t}$ individuals per year c. $39,737$ individuals per year
 
 **30.** **[T]** An isotope of the element erbium has a half-life of approximately 12 hours. Initially there are 9 grams of the isotope present.
 
@@ -4018,7 +4018,7 @@ where $N(t)$ gives the number of cases (in thousands) and *t* is measured in yea
 
 **Solution.** a. At the beginning of 1960 there were 5.3 thousand cases of the disease in New York City. At the beginning of 1964 there were approximately 723 cases of the disease in the United States. b. At the beginning of 1960 the number of cases of the disease was decreasing at rate of $-4.611$ thousand per year; at the beginning of 1963, the number of cases of the disease was decreasing at a rate of $-0.2808$ thousand per year.
 
-**32.** **[T]** The *relative rate of change* of a differentiable function $y=f(x)$ is given by $\frac{100·{f}^{\prime }(x)}{f(x)}\% .$ One model for population growth is a Gompertz growth function, given by $P(x)=a{e}^{-b·{e}^{-cx}}$ where $a,b,$ and $c$ are constants.
+**32.** **[T]** The *relative rate of change* of a differentiable function $y=f(x)$ is given by $\frac{100\cdot  {f}^{\prime }(x)}{f(x)}\% .$ One model for population growth is a Gompertz growth function, given by $P(x)=a{e}^{-b\cdot  {e}^{-cx}}$ where $a,b,$ and $c$ are constants.
 
 1. Find the relative rate of change formula for the generic Gompertz function.
 2. Use a. to find the relative rate of change of a population in $x=20$ months when $a=204,b=0.0198,$ and $c=0.15.$
@@ -4106,7 +4106,7 @@ Find the following derivatives of various orders.
 
 **15.** First derivative of $y=x\;\ln  \;(x)\;\cos  \;x$
 
-**Solution.** $\cos  \;x·(\ln  \;x+1)-x\;\ln  \;(x)\;\sin  \;x$
+**Solution.** $\cos  \;x\cdot  (\ln  \;x+1)-x\;\ln  \;(x)\;\sin  \;x$
 
 **16.** Third derivative of $y={(3x+2)}^{2}$
 

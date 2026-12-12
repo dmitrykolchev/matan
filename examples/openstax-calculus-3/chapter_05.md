@@ -32,24 +32,24 @@ Here $[a,b]\;\times \;[c,d]$ denotes the Cartesian product of the two closed int
 
 ![The graph of $f(x,y)$ over the rectangle $R$ in the $xy$-plane is a curved surface.](images/CNX_Calc_Figure_15_01_001.jpg)
 
-We divide the region $R$ into small rectangles ${R}_{ij},$ each with area $\text{Δ}A$ and with sides $\text{Δ}x$ and $\text{Δ}y$ (Figure 5.2). We do this by dividing the interval $[a,b]$ into $m$ subintervals and dividing the interval $[c,d]$ into $n$ subintervals. Hence $\text{Δ}x=\frac{b-a}{m},$ $\text{Δ}y=\frac{d-c}{n},$ and $\text{Δ}A=\text{Δ}x\text{Δ}y.$
+We divide the region $R$ into small rectangles ${R}_{ij},$ each with area $\Delta A$ and with sides $\Delta x$ and $\Delta y$ (Figure 5.2). We do this by dividing the interval $[a,b]$ into $m$ subintervals and dividing the interval $[c,d]$ into $n$ subintervals. Hence $\Delta x=\frac{b-a}{m},$ $\Delta y=\frac{d-c}{n},$ and $\Delta A=\Delta x\Delta y.$
 
-![Rectangle $R$ is divided into small rectangles ${R}_{ij},$ each with area $\text{Δ}A.$](images/CNX_Calc_Figure_15_01_002.jpg)
+![Rectangle $R$ is divided into small rectangles ${R}_{ij},$ each with area $\Delta A.$](images/CNX_Calc_Figure_15_01_002.jpg)
 
-The volume of a thin rectangular box above ${R}_{ij}$ is $f({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A,$ where $({x}_{ij}^{*},{y}_{ij}^{*})$ is an arbitrary sample point in each ${R}_{ij}$ as shown in the following figure.
+The volume of a thin rectangular box above ${R}_{ij}$ is $f({x}_{ij}^{*},{y}_{ij}^{*})\Delta A,$ where $({x}_{ij}^{*},{y}_{ij}^{*})$ is an arbitrary sample point in each ${R}_{ij}$ as shown in the following figure.
 
 ![A thin rectangular box above ${R}_{ij}$ with height $f({x}_{ij}^{*},{y}_{ij}^{*}).$](images/CNX_Calc_Figure_15_01_003.jpg)
 
-Using the same idea for all the subrectangles, we obtain an approximate volume of the solid $S$ as $V\approx \sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A.$ This sum is known as a *double Riemann sum* and can be used to approximate the value of the volume of the solid. Here the double sum means that for each subrectangle we evaluate the function at the chosen point, multiply by the area of each rectangle, and then add all the results.
+Using the same idea for all the subrectangles, we obtain an approximate volume of the solid $S$ as $V\approx \sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij}^{*},{y}_{ij}^{*})\Delta A.$ This sum is known as a *double Riemann sum* and can be used to approximate the value of the volume of the solid. Here the double sum means that for each subrectangle we evaluate the function at the chosen point, multiply by the area of each rectangle, and then add all the results.
 
 As we have seen in the single-variable case, we obtain a better approximation to the actual volume if *m* and *n* become larger.
 
-$$V=\lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A\;\text{or}\;V=\lim_{\text{Δ}x,\text{Δ}y\to 0}\sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A.$$
+$$V=\lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij}^{*},{y}_{ij}^{*})\Delta A\;\text{or}\;V=\lim_{\Delta x,\Delta y\to 0}\sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij}^{*},{y}_{ij}^{*})\Delta A.$$
 
 Note that the sum approaches a limit in either case and the limit is the volume of the solid with the base *R*. Now we are ready to define the double integral.
 
 > **Definition.** The *double integral* of the function $f(x,y)$ over the rectangular region $R$ in the $xy$-plane is defined as
-> $$\iint_{R}f(x,y)dA=\lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A.$$
+> $$\iint_{R}f(x,y)dA=\lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij}^{*},{y}_{ij}^{*})\Delta A.$$
 
 If $f(x,y)\ge 0,$ then the volume *V* of the solid *S*, which lies above $R$ in the $xy$-plane and under the graph of *f*, is the double integral of the function $f(x,y)$ over the rectangle $R.$ If the function is ever negative, then the double integral can be considered a “signed” volume in a manner similar to the way we defined net signed area in The Definite Integral.
 
@@ -60,15 +60,15 @@ If $f(x,y)\ge 0,$ then the volume *V* of the solid *S*, which lies above $R$ in 
 3. Divide *R* into four squares with $m=n=2,$ and choose the sample point as the midpoint of each square: $(1\text{/}2,1\text{/}2),(3\text{/}2,1\text{/}2),(1\text{/}2,3\text{/}2),\text{and}\;(3\text{/}2,3\text{/}2)$ to approximate the signed volume.
   images/CNX_Calc_Figure_15_01_004.jpg
 
-**Solution.** 1. As we can see, the function $z=f(x,y)=3{x}^{2}-{y}^{}$ is both above and below the plane. To find the signed volume of *S*, we need to divide the region *R* into small rectangles ${R}_{ij},$ each with area $\text{Δ}A$ and with sides $\text{Δ}x$ and $\text{Δ}y,$ and choose $({x}_{ij}^{*},{y}_{ij}^{*})$ as sample points in each ${R}_{ij}.$ Hence, a double integral is set up as
-  $$V=\iint_{R}(3{x}^{2}-y)dA=\lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}[3{({x}_{ij}^{*})}^{2}-{y}_{ij}^{*}]\text{Δ}A.$$
-2. Approximating the signed volume using a Riemann sum with $m=n=2$ we have $\text{Δ}A=\text{Δ}x\text{Δ}y=1\;\times \;1=1.$ Also, the sample points are (1, 1), (2, 1), (1, 2), and (2, 2) as shown in the following figure.
+**Solution.** 1. As we can see, the function $z=f(x,y)=3{x}^{2}-{y}^{}$ is both above and below the plane. To find the signed volume of *S*, we need to divide the region *R* into small rectangles ${R}_{ij},$ each with area $\Delta A$ and with sides $\Delta x$ and $\Delta y,$ and choose $({x}_{ij}^{*},{y}_{ij}^{*})$ as sample points in each ${R}_{ij}.$ Hence, a double integral is set up as
+  $$V=\iint_{R}(3{x}^{2}-y)dA=\lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}[3{({x}_{ij}^{*})}^{2}-{y}_{ij}^{*}]\Delta A.$$
+2. Approximating the signed volume using a Riemann sum with $m=n=2$ we have $\Delta A=\Delta x\Delta y=1\;\times \;1=1.$ Also, the sample points are (1, 1), (2, 1), (1, 2), and (2, 2) as shown in the following figure.
   images/CNX_Calc_Figure_15_01_005.jpg
   Hence,
-  $$\begin{matrix}V & =\sum_{i=1}^{2}\sum_{j=1}^{2}f({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A\\ & =\sum_{i=1}^{2}(f({x}_{i1}^{*},{y}_{i1}^{*})+f({x}_{i2}^{*},{y}_{i2}^{*}))\text{Δ}A\\ & =f({x}_{11}^{*},{y}_{11}^{*})\text{Δ}A+f({x}_{21}^{*},{y}_{21}^{*})\text{Δ}A+f({x}_{12}^{*},{y}_{12}^{*})\text{Δ}A+f({x}_{22}^{*},{y}_{22}^{*})\text{Δ}A\\ & =f(1,1)(1)+f(2,1)(1)+f(1,2)(1)+f(2,2)(1)\\ & =\left( 3-1 \right)(1)+(12-1)(1)+(3-2)(1)+(12-2)(1)\\ & =2 + 11 + 1 + 10 = 24\end{matrix}$$
-3. Approximating the signed volume using a Riemann sum with $m=n=2,$ we have $\text{Δ}A=\text{Δ}x\text{Δ}y=1\;\times \;1=1.$ In this case the sample points are (1/2, 1/2), (3/2, 1/2), (1/2, 3/2), and (3/2, 3/2). 
+  $$\begin{matrix}V & =\sum_{i=1}^{2}\sum_{j=1}^{2}f({x}_{ij}^{*},{y}_{ij}^{*})\Delta A\\ & =\sum_{i=1}^{2}(f({x}_{i1}^{*},{y}_{i1}^{*})+f({x}_{i2}^{*},{y}_{i2}^{*}))\Delta A\\ & =f({x}_{11}^{*},{y}_{11}^{*})\Delta A+f({x}_{21}^{*},{y}_{21}^{*})\Delta A+f({x}_{12}^{*},{y}_{12}^{*})\Delta A+f({x}_{22}^{*},{y}_{22}^{*})\Delta A\\ & =f(1,1)(1)+f(2,1)(1)+f(1,2)(1)+f(2,2)(1)\\ & =\left( 3-1 \right)(1)+(12-1)(1)+(3-2)(1)+(12-2)(1)\\ & =2 + 11 + 1 + 10 = 24\end{matrix}$$
+3. Approximating the signed volume using a Riemann sum with $m=n=2,$ we have $\Delta A=\Delta x\Delta y=1\;\times \;1=1.$ In this case the sample points are (1/2, 1/2), (3/2, 1/2), (1/2, 3/2), and (3/2, 3/2). 
 Hence
-  $$\begin{matrix}V & =\sum_{i=1}^{2}\sum_{j=1}^{2}f({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A\\ & =f({x}_{11}^{*},{y}_{11}^{*})\text{Δ}A+f({x}_{21}^{*},{y}_{21}^{*})\text{Δ}A+f({x}_{12}^{*},{y}_{12}^{*})\text{Δ}A+f({x}_{22}^{*},{y}_{22}^{*})\text{Δ}A\\ & =f(\frac{1}{2},\frac{1}{2})(1)+f(\frac{3}{2},\frac{1}{2})(1)+f(\frac{1}{2},\frac{3}{2})(1)+f(\frac{3}{2},\frac{3}{2})(1)\\ & =(\frac{3}{4}-\frac{1}{2})(1)+(\frac{27}{4}-\frac{1}{2})(1)+(\frac{3}{4}-\frac{3}{2})(1)+(\frac{27}{4}-\frac{3}{2})(1)\\ & =\frac{1}{4}+\frac{25}{4}+(-\frac{3}{4})+\frac{21}{4}=\frac{44}{4}=11\end{matrix}$$
+  $$\begin{matrix}V & =\sum_{i=1}^{2}\sum_{j=1}^{2}f({x}_{ij}^{*},{y}_{ij}^{*})\Delta A\\ & =f({x}_{11}^{*},{y}_{11}^{*})\Delta A+f({x}_{21}^{*},{y}_{21}^{*})\Delta A+f({x}_{12}^{*},{y}_{12}^{*})\Delta A+f({x}_{22}^{*},{y}_{22}^{*})\Delta A\\ & =f(\frac{1}{2},\frac{1}{2})(1)+f(\frac{3}{2},\frac{1}{2})(1)+f(\frac{1}{2},\frac{3}{2})(1)+f(\frac{3}{2},\frac{3}{2})(1)\\ & =(\frac{3}{4}-\frac{1}{2})(1)+(\frac{27}{4}-\frac{1}{2})(1)+(\frac{3}{4}-\frac{3}{2})(1)+(\frac{27}{4}-\frac{3}{2})(1)\\ & =\frac{1}{4}+\frac{25}{4}+(-\frac{3}{4})+\frac{21}{4}=\frac{44}{4}=11\end{matrix}$$
 
 **Analysis.** Notice that the approximate answers differ due to the choices of the sample points. In either case, we are introducing some error because we are using only a few sample points. Thus, we need to investigate how we can achieve an accurate answer.
 
@@ -76,13 +76,13 @@ Hence
 
 Divide *R* into the same four squares with $m=n=2,$ and choose the sample points as the upper left corner point of each square $(0,1),(1,1),(0,2),$ and $(1,2)$ (Figure 5.5) to approximate the signed volume of the solid *S* that lies above $R$ and “under” the graph of $f.$
 
-**Solution.** $V=\sum_{i=1}^{2}\sum_{j=1}^{2}f({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A=0$
+**Solution.** $V=\sum_{i=1}^{2}\sum_{j=1}^{2}f({x}_{ij}^{*},{y}_{ij}^{*})\Delta A=0$
 
 **Hint.** Follow the steps of the previous example.
 
 Note that we developed the concept of double integral using a rectangular region *R*. This concept can be extended to any general region. However, when a region is not rectangular, the subrectangles may not all fit perfectly into *R*, particularly if the base area is curved. We examine this situation in more detail in the next section, where we study regions that are not always rectangular and subrectangles may not fit perfectly in the region *R*. Also, the heights may not be exact if the surface $z=f(x,y)$ is curved. However, the errors on the sides and the height where the pieces may not fit perfectly within the solid *S* approach 0 as *m* and *n* approach infinity. Also, the double integral of the function $z=f(x,y)$ exists provided that the function $f$ is not too discontinuous. If the function is bounded and continuous over *R* except on a finite number of smooth curves, then the double integral exists and we say that $f$ is integrable over *R*.
 
-Since $\text{Δ}A=\text{Δ}x\text{Δ}y=\text{Δ}y\text{Δ}x,$ we can express $dA$ as $dx\;dy$ or $dy\;dx.$ This means that, when we are using rectangular coordinates, the double integral over a region $R$ denoted by $\iint_{R}f(x,y)dA$ can be written as $\iint_{R}f(x,y)dx\;dy$ or $\iint_{R}f(x,y)dy\;dx.$
+Since $\Delta A=\Delta x\Delta y=\Delta y\Delta x,$ we can express $dA$ as $dx\;dy$ or $dy\;dx.$ This means that, when we are using rectangular coordinates, the double integral over a region $R$ denoted by $\iint_{R}f(x,y)dA$ can be written as $\iint_{R}f(x,y)dx\;dy$ or $\iint_{R}f(x,y)dy\;dx.$
 
 Now let’s list some of the properties that can be helpful to compute double integrals.
 
@@ -257,7 +257,7 @@ In the next example we find the average value of a function over a rectangular r
 
 **Solution.** Place the origin at the southwest corner of the map so that all the values can be considered as being in the first quadrant and hence all are positive. Now divide the entire map into six rectangles $(m=3\;\text{and}\;n=2),$ as shown in Figure 5.10. Assume $f(x,y)$ denotes the storm rainfall in inches at a point approximately $x$ miles to the east of the origin and *y* miles to the north of the origin. Let $R$ represent the entire area of $250\;\times \;300=75000$ square miles. Then the area of each subrectangle is
 
-$$\text{Δ}A=\frac{1}{6}(75,000)=12,500.$$
+$$\Delta A=\frac{1}{6}(75,000)=12,500.$$
 
 Assume $({x}_{ij}^{*},{y}_{ij}^{*})$ are approximately the midpoints of each subrectangle ${R}_{ij}.$ Note the color-coded region at each of these points, and estimate the rainfall. The rainfall at each of these points can be estimated as:
 
@@ -277,7 +277,7 @@ At $(x{*}_{32},y{*}_{32})$ the rainfall is 3.00.
 
 According to our definition, the average storm rainfall in the entire area during those two days was
 
-$$\begin{matrix}{f}_{\text{ave}} & =\frac{1}{\text{Area}\;R}\iint_{R}f(x,y)dx\;dy=\frac{1}{75000}\iint_{R}f(x,y)dx\;dy\\ & \approx \frac{1}{75,000}\sum_{i=1}^{3}\sum_{j=1}^{2}f({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A\\ & \approx \frac{1}{75,000}[f({x}_{11}^{*},{y}_{11}^{*})\text{Δ}A+f({x}_{21}^{*},{y}_{21}^{*})\text{Δ}A\\ & \;+f({x}_{31}^{*},{y}_{31}^{*})\text{Δ}A+f({x}_{12}^{*},{y}_{12}^{*})\text{Δ}A+f({x}_{22}^{*},{y}_{22}^{*})\text{Δ}A+f({x}_{32}^{*},{y}_{32}^{*})\text{Δ}A]\\ & \approx \frac{1}{75,000}[0.08+0.08+0.01+1.70+1.74+3.00]\text{Δ}A\\ & \approx \frac{1}{75,000}[0.08+0.08+0.01+1.70+1.74+3.00]12500\\ & \approx \frac{5}{30}[0.08+0.08+0.01+1.70+1.74+3.00]\\ & \approx 1.10.\end{matrix}$$
+$$\begin{matrix}{f}_{\text{ave}} & =\frac{1}{\text{Area}\;R}\iint_{R}f(x,y)dx\;dy=\frac{1}{75000}\iint_{R}f(x,y)dx\;dy\\ & \approx \frac{1}{75,000}\sum_{i=1}^{3}\sum_{j=1}^{2}f({x}_{ij}^{*},{y}_{ij}^{*})\Delta A\\ & \approx \frac{1}{75,000}[f({x}_{11}^{*},{y}_{11}^{*})\Delta A+f({x}_{21}^{*},{y}_{21}^{*})\Delta A\\ & \;+f({x}_{31}^{*},{y}_{31}^{*})\Delta A+f({x}_{12}^{*},{y}_{12}^{*})\Delta A+f({x}_{22}^{*},{y}_{22}^{*})\Delta A+f({x}_{32}^{*},{y}_{32}^{*})\Delta A]\\ & \approx \frac{1}{75,000}[0.08+0.08+0.01+1.70+1.74+3.00]\Delta A\\ & \approx \frac{1}{75,000}[0.08+0.08+0.01+1.70+1.74+3.00]12500\\ & \approx \frac{5}{30}[0.08+0.08+0.01+1.70+1.74+3.00]\\ & \approx 1.10.\end{matrix}$$
 
 During September 22–23, 2010 this area had an average storm rainfall of approximately 1.10 inches.
 
@@ -303,7 +303,7 @@ During September 22–23, 2010 this area had an average storm rainfall of approx
 
 |  |  |
 |---|---|
-| **Double integral** | $\iint_{R}f(x,y)dA=\lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A$ |
+| **Double integral** | $\iint_{R}f(x,y)dA=\lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij}^{*},{y}_{ij}^{*})\Delta A$ |
 | **Iterated integral** | ${\int }_{a}^{b}{\int }_{c}^{d}f(x,y)dx\;dy={\int }_{a}^{b}[{\int }_{c}^{d}f(x,y)dy]dx$ ${\int }_{c}^{d}{\int }_{b}^{a}f(x,y)dx\;dy={\int }_{c}^{d}[{\int }_{a}^{b}f(x,y)dx]dy$ |
 | **Average value of a function of two variables** | ${f}_{\text{ave}}=\frac{1}{\text{Area}\;R}\iint_{R}f(x,y)dx\;dy$ |
 
@@ -539,7 +539,7 @@ $\;+\int_{a}^{b}\;\int_{c}^{d}g(y)dy\;dx=(b-a)\int_{c}^{d}g(y)dy+\int_{c}^{d}\;\
 
 **53.** **[T]** Consider the function $f(x,y)={e}^{-{x}^{2}-{y}^{2}},$ where $(x,y)\in R=[-1,1]\;\times \;[-1,1].$
 
-1. Use the midpoint rule with $m=n=2,4\text{,…,}\;10$ to estimate the double integral $I=\iint_{R}{e}^{-{x}^{2}-{y}^{2}}dA.$ Round your answers to the nearest hundredths.
+1. Use the midpoint rule with $m=n=2,4\text{,}\dots \text{,}\;10$ to estimate the double integral $I=\iint_{R}{e}^{-{x}^{2}-{y}^{2}}dA.$ Round your answers to the nearest hundredths.
 2. For $m=n=2,$ find the average value of *f* over the region *R*. Round your answer to the nearest hundredths.
 3. Use a CAS to graph in the same coordinate system the solid whose volume is given by $\iint_{R}{e}^{-{x}^{2}-{y}^{2}}dA$ and the plane $z={f}_{\text{ave}}.$
 
@@ -550,7 +550,7 @@ c.
 
 **54.** **[T]** Consider the function $f(x,y)=\sin  ({x}^{2})\cos  ({y}^{2}),$ where $(x,y)\in R=[-1,1]\;\times \;[-1,1].$
 
-1. Use the midpoint rule with $m=n=2,4\text{,…,}\;10$ to estimate the double integral $I=\iint_{R}\sin  ({x}^{2})\cos  ({y}^{2})dA.$ Round your answers to the nearest hundredths.
+1. Use the midpoint rule with $m=n=2,4\text{,}\dots \text{,}\;10$ to estimate the double integral $I=\iint_{R}\sin  ({x}^{2})\cos  ({y}^{2})dA.$ Round your answers to the nearest hundredths.
 2. For $m=n=2,$ find the average value of *f* over the region *R.* Round your answer to the nearest hundredths.
 3. Use a CAS to graph in the same coordinate system the solid whose volume is given by $\iint_{R}\sin  ({x}^{2})\cos  ({y}^{2})dA$ and the plane $z={f}_{\text{ave}}.$
 
@@ -579,8 +579,8 @@ $${f}_{\text{ave}}\approx \frac{1}{{n}^{2}}\sum_{i,j=1}^{n}f(\frac{1}{2}({x}_{i-
 
 ### Key Terms
 
-- **double integral** — of the function $f(x,y)$ over the region $R$ in the $xy$-plane is defined as the limit of a double Riemann sum, $\iint_{R}f(x,y)dA=\lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A.$
-- **double Riemann sum** — of the function $f(x,y)$ over a rectangular region $R$ is $\sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A$ where $R$ is divided into smaller subrectangles ${R}_{ij}$ and $({x}_{ij}^{*},{y}_{ij}^{*})$ is an arbitrary point in ${R}_{ij}$
+- **double integral** — of the function $f(x,y)$ over the region $R$ in the $xy$-plane is defined as the limit of a double Riemann sum, $\iint_{R}f(x,y)dA=\lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij}^{*},{y}_{ij}^{*})\Delta A.$
+- **double Riemann sum** — of the function $f(x,y)$ over a rectangular region $R$ is $\sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij}^{*},{y}_{ij}^{*})\Delta A$ where $R$ is divided into smaller subrectangles ${R}_{ij}$ and $({x}_{ij}^{*},{y}_{ij}^{*})$ is an arbitrary point in ${R}_{ij}$
 - **Fubini’s theorem** — if $f(x,y)$ is a function of two variables that is continuous over a rectangular region $R=\{(x,y)\in {ℝ}^{2}|a\le x\le b,c\le y\le d\},$ then the double integral of $f$ over the region equals an iterated integral, 
   $\iint_{R}f(x,y)dy\;dx={\int }_{a}^{b}{\int }_{c}^{d}f(x,y)dx\;dy={\int }_{c}^{d}{\int }_{a}^{b}f(x,y)dx\;dy$
 - **iterated integral** — for a function $f(x,y)$ over the region $R$ is
@@ -886,7 +886,7 @@ $$\int_{y=0}^{y=1}\;\int_{x={y}^{2}}^{x=y}\frac{{e}^{y}}{y}dx\;dy=\int_{y=0}^{y=
 
 As mentioned before, we also have an improper integral if the region of integration is unbounded. Suppose now that the function $f$ is continuous in an unbounded rectangle $R.$
 
-> **Improper Integrals on an Unbounded Region.** If $R$ is an unbounded rectangle such as $R=\{(x,y)\text{:}\;a\le x<∞,c\le y<∞\},$ then when the limit exists, we have $\iint_{R}f(x,y)dA=\lim_{(b,d)\to (∞,∞)}\int_{a}^{b}(\int_{c}^{d}f(x,y)dy)dx=\lim_{(b,d)\to (∞,∞)}\int_{c}^{d}(\int_{a}^{b}f(x,y)dx)dy.$
+> **Improper Integrals on an Unbounded Region.** If $R$ is an unbounded rectangle such as $R=\{(x,y)\text{:}\;a\le x<\infty ,c\le y<\infty \},$ then when the limit exists, we have $\iint_{R}f(x,y)dA=\lim_{(b,d)\to (\infty ,\infty )}\int_{a}^{b}(\int_{c}^{d}f(x,y)dy)dx=\lim_{(b,d)\to (\infty ,\infty )}\int_{c}^{d}(\int_{a}^{b}f(x,y)dx)dy.$
 
 The following example shows how this theorem can be used in certain cases of improper integrals.
 
@@ -894,7 +894,7 @@ The following example shows how this theorem can be used in certain cases of imp
 
 **Solution.** The region $R$ is the first quadrant of the plane, which is unbounded. So
 
-$$\begin{matrix}\iint_{R}xy{e}^{-{x}^{2}-{y}^{2}}dA & =\lim_{(b,d)\to (∞,∞)}\int_{x=0}^{x=b}(\int_{y=0}^{y=d}xy{e}^{-{x}^{2}-{y}^{2}}dy)dx=\lim_{(b,d)\to (∞,∞)}\int_{y=0}^{y=d}(\int_{x=0}^{x=b}xy{e}^{-{x}^{2}-{y}^{2}}dx)dy\\ & =\lim_{(b,d)\to (∞,∞)}\frac{1}{4}(1-{e}^{-{b}^{2}})(1-{e}^{-{d}^{2}})=\frac{1}{4}\end{matrix}$$
+$$\begin{matrix}\iint_{R}xy{e}^{-{x}^{2}-{y}^{2}}dA & =\lim_{(b,d)\to (\infty ,\infty )}\int_{x=0}^{x=b}(\int_{y=0}^{y=d}xy{e}^{-{x}^{2}-{y}^{2}}dy)dx=\lim_{(b,d)\to (\infty ,\infty )}\int_{y=0}^{y=d}(\int_{x=0}^{x=b}xy{e}^{-{x}^{2}-{y}^{2}}dx)dy\\ & =\lim_{(b,d)\to (\infty ,\infty )}\frac{1}{4}(1-{e}^{-{b}^{2}})(1-{e}^{-{d}^{2}})=\frac{1}{4}\end{matrix}$$
 
 Thus, $\iint_{R}xy{e}^{-{x}^{2}-{y}^{2}}dA$ is convergent and the value is $\frac{1}{4}.$
 
@@ -952,7 +952,7 @@ Another important application in probability that can involve improper double in
 
 **Solution.** Using the first quadrant of the rectangular coordinate plane as the sample space, we have improper integrals for $E(X)$ and $E(Y).$ The expected time for a table is
 
-$$\begin{matrix}E(X) & =\iint_{S}x\frac{1}{600}{e}^{-x\text{/}15}{e}^{-y\text{/}40}dA=\frac{1}{600}\int_{x=0}^{x=∞}\;\int_{y=0}^{y=∞}x{e}^{-x\text{/}15}{e}^{-y\text{/}40}dA\\ & =\frac{1}{600}\lim_{(a,b)\to (∞,∞)}\int_{x=0}^{x=a}\;\int_{y=0}^{y=b}x{e}^{-x\text{/}15}{e}^{-y\text{/}40}dx\;dy\\ & =\frac{1}{600}(\lim_{a\to ∞}\int_{x=0}^{x=a}x{e}^{-x\text{/}15}dx)(\lim_{b\to ∞}\int_{y=0}^{y=b}{e}^{-y\text{/}40}dy)\\ & =\frac{1}{600}({(\lim_{a\to ∞}(-15{e}^{-x\text{/}15}(x+15)))|}_{x=0}^{x=a})({(\lim_{b\to ∞}(-40{e}^{-y\text{/}40}))|}_{y=0}^{y=b})\\ & =\frac{1}{600}(\lim_{a\to ∞}(-15{e}^{-a\text{/}15}(x+15)+225))(\lim_{b\to ∞}(-40{e}^{-b\text{/}40}+40))\\ & =\frac{1}{600}(225)(40)\\ & =15.\end{matrix}$$
+$$\begin{matrix}E(X) & =\iint_{S}x\frac{1}{600}{e}^{-x\text{/}15}{e}^{-y\text{/}40}dA=\frac{1}{600}\int_{x=0}^{x=\infty }\;\int_{y=0}^{y=\infty }x{e}^{-x\text{/}15}{e}^{-y\text{/}40}dA\\ & =\frac{1}{600}\lim_{(a,b)\to (\infty ,\infty )}\int_{x=0}^{x=a}\;\int_{y=0}^{y=b}x{e}^{-x\text{/}15}{e}^{-y\text{/}40}dx\;dy\\ & =\frac{1}{600}(\lim_{a\to \infty }\int_{x=0}^{x=a}x{e}^{-x\text{/}15}dx)(\lim_{b\to \infty }\int_{y=0}^{y=b}{e}^{-y\text{/}40}dy)\\ & =\frac{1}{600}({(\lim_{a\to \infty }(-15{e}^{-x\text{/}15}(x+15)))|}_{x=0}^{x=a})({(\lim_{b\to \infty }(-40{e}^{-y\text{/}40}))|}_{y=0}^{y=b})\\ & =\frac{1}{600}(\lim_{a\to \infty }(-15{e}^{-a\text{/}15}(x+15)+225))(\lim_{b\to \infty }(-40{e}^{-b\text{/}40}+40))\\ & =\frac{1}{600}(225)(40)\\ & =15.\end{matrix}$$
 
 A similar calculation shows that $E(Y)=40.$ This means that the expected values of the two random events are the average waiting time and the average dining time, respectively.
 
@@ -964,7 +964,7 @@ Find the probability that $X$ is at most $10$ and $Y$ is at least $5.$
 
 **Solution.** $\frac{11}{39}\approx 0.282$
 
-**Hint.** Compute the probability $P(X\le 10,Y\ge 5)=\int_{x=-∞}^{10}\;\int_{y=5}^{y=10}\frac{1}{6000}({x}^{2}+{y}^{2})dy\;dx.$
+**Hint.** Compute the probability $P(X\le 10,Y\ge 5)=\int_{x=-\infty }^{10}\;\int_{y=5}^{y=10}\frac{1}{6000}({x}^{2}+{y}^{2})dy\;dx.$
 
 ### Key Concepts
 
@@ -1156,7 +1156,7 @@ In the following exercises, change the order of integration and evaluate the int
 
 **46.** Find the volume of the solid under the surface $z={x}^{3}$ and above the plane region bounded by $x=\sin  \;y,x=-\sin  \;y,$ and $x=1$
 
- for values of $y$ between $y=\frac{-π}{2}\;\text{and}\;y=\frac{π}{2}$
+ for values of $y$ between $y=\frac{-\pi }{2}\;\text{and}\;y=\frac{\pi }{2}$
 
 **Solution.** $\frac{5pi}{32}$
 
@@ -1255,32 +1255,32 @@ Double integrals are sometimes much easier to evaluate if we change rectangular 
 
 When we defined the double integral for a continuous function in rectangular coordinates—say, $g$ over a region $R$ in the $xy$-plane—we divided $R$ into subrectangles with sides parallel to the coordinate axes. These sides have either constant $x$-values and/or constant $y$-values. In polar coordinates, the shape we work with is a *polar rectangle*, whose sides have constant $r$-values and/or constant $theta$-values. This means we can describe a polar rectangle as in Figure 5.27(a), with $R=\{(r,theta)|a\le r\le b,alpha\le theta\le beta\}.$
 
-In this section, we are looking to integrate over polar rectangles. Consider a function $f(r,theta)$ over a polar rectangle $R.$ We divide the interval $[a,b]$ into $m$ subintervals $[{r}_{i-1},{r}_{i}]$ of length $\text{Δ}r=(b-a)\text{/}m$ and divide the interval $[alpha,beta]$ into $n$ subintervals $[{theta}_{j-1},{theta}_{j}]$ of width $\text{Δ}theta=(beta-alpha)\text{/}n.$ This means that the circles $r={r}_{i}$ and rays $theta={theta}_{j}$ for $1\le i\le m$ and $1\le j\le n$ divide the polar rectangle $R$ into smaller polar subrectangles ${R}_{ij}$ (Figure 5.27(b)).
+In this section, we are looking to integrate over polar rectangles. Consider a function $f(r,theta)$ over a polar rectangle $R.$ We divide the interval $[a,b]$ into $m$ subintervals $[{r}_{i-1},{r}_{i}]$ of length $\Delta r=(b-a)\text{/}m$ and divide the interval $[alpha,beta]$ into $n$ subintervals $[{theta}_{j-1},{theta}_{j}]$ of width $\Delta theta=(beta-alpha)\text{/}n.$ This means that the circles $r={r}_{i}$ and rays $theta={theta}_{j}$ for $1\le i\le m$ and $1\le j\le n$ divide the polar rectangle $R$ into smaller polar subrectangles ${R}_{ij}$ (Figure 5.27(b)).
 
 ![(a) A polar rectangle $R$ (b) divided into subrectangles ${R}_{ij}.$ (c) Close-up of a subrectangle.](images/CNX_Calc_Figure_15_03_001.jpg)
 
-As before, we need to find the area $\text{Δ}A$ of the polar subrectangle ${R}_{ij}$ and the “polar” volume of the thin box above ${R}_{ij}.$ Recall that, in a circle of radius $r,$ the length $s$ of an arc subtended by a central angle of $theta$ radians is $s=rtheta.$ Notice that the polar rectangle ${R}_{ij}$ looks a lot like a trapezoid with parallel sides ${r}_{i-1}\text{Δ}theta$ and ${r}_{i}\text{Δ}theta$ and with a width $\text{Δ}r.$ Hence the area of the polar subrectangle ${R}_{ij}$ is
+As before, we need to find the area $\Delta A$ of the polar subrectangle ${R}_{ij}$ and the “polar” volume of the thin box above ${R}_{ij}.$ Recall that, in a circle of radius $r,$ the length $s$ of an arc subtended by a central angle of $theta$ radians is $s=rtheta.$ Notice that the polar rectangle ${R}_{ij}$ looks a lot like a trapezoid with parallel sides ${r}_{i-1}\Delta theta$ and ${r}_{i}\Delta theta$ and with a width $\Delta r.$ Hence the area of the polar subrectangle ${R}_{ij}$ is
 
-$$\text{Δ}A=\frac{1}{2}\text{Δ}r({r}_{i-1}\text{Δ}theta+{r}_{i}\text{Δ}theta).$$
+$$\Delta A=\frac{1}{2}\Delta r({r}_{i-1}\Delta theta+{r}_{i}\Delta theta).$$
 
-Simplifying and letting ${r}_{ij}^{*}=\frac{1}{2}({r}_{i-1}+{r}_{i}),$ we have $\text{Δ}A={r}_{ij}^{*}\text{Δ}r\text{Δ}theta.$ Therefore, the polar volume of the thin box above ${R}_{ij}$ (Figure 5.28) is
+Simplifying and letting ${r}_{ij}^{*}=\frac{1}{2}({r}_{i-1}+{r}_{i}),$ we have $\Delta A={r}_{ij}^{*}\Delta r\Delta theta.$ Therefore, the polar volume of the thin box above ${R}_{ij}$ (Figure 5.28) is
 
-$$f({r}_{ij}^{*},{theta}_{ij}^{*})\text{Δ}A=f({r}_{ij}^{*},{theta}_{ij}^{*}){r}_{ij}^{*}\text{Δ}r\text{Δ}theta.$$
+$$f({r}_{ij}^{*},{theta}_{ij}^{*})\Delta A=f({r}_{ij}^{*},{theta}_{ij}^{*}){r}_{ij}^{*}\Delta r\Delta theta.$$
 
 ![Finding the volume of the thin box above polar rectangle ${R}_{ij}.$](images/CNX_Calc_Figure_15_03_002.jpg)
 
 Using the same idea for all the subrectangles and summing the volumes of the rectangular boxes, we obtain a double Riemann sum as
 
-$$\sum_{i=1}^{m}\sum_{j=1}^{n}f({r}_{ij}^{*},{theta}_{ij}^{*}){r}_{ij}^{*}\text{Δ}r\text{Δ}theta.$$
+$$\sum_{i=1}^{m}\sum_{j=1}^{n}f({r}_{ij}^{*},{theta}_{ij}^{*}){r}_{ij}^{*}\Delta r\Delta theta.$$
 
 As we have seen before, we obtain a better approximation to the polar volume of the solid above the region $R$ when we let $m$ and $n$ become larger. Hence, we define the polar volume as the limit of the double Riemann sum,
 
-$$V=\lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}f({r}_{ij}^{*},{theta}_{ij}^{*}){r}_{ij}^{*}\text{Δ}r\text{Δ}theta.$$
+$$V=\lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}f({r}_{ij}^{*},{theta}_{ij}^{*}){r}_{ij}^{*}\Delta r\Delta theta.$$
 
 This becomes the expression for the double integral.
 
 > **Definition.** The double integral of the function $f(r,theta)$ over the polar rectangular region $R$ in the $rtheta$-plane is defined as
-> $$\iint_{R}f(r,theta)dA=\lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}f({r}_{ij}^{*},{theta}_{ij}^{*})\text{Δ}A=\lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}f({r}_{ij}^{*},{theta}_{ij}^{*}){r}_{ij}^{*}\text{Δ}r\text{Δ}theta.$$
+> $$\iint_{R}f(r,theta)dA=\lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}f({r}_{ij}^{*},{theta}_{ij}^{*})\Delta A=\lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}f({r}_{ij}^{*},{theta}_{ij}^{*}){r}_{ij}^{*}\Delta r\Delta theta.$$
 
 Again, just as in Double Integrals over Rectangular Regions, the double integral over a polar rectangular region can be expressed as an iterated integral in polar coordinates. Hence,
 
@@ -1345,7 +1345,7 @@ To evaluate the double integral of a continuous function by iterated integrals o
 > **Double Integrals over General Polar Regions.** If $f(r,theta)$ is continuous on a general polar region $D$ as described above, then
 > $$\iint_{D}f(r,theta)r\;dr\;dtheta=\int_{theta=alpha}^{theta=beta}\;\int_{r={h}_{1}(theta)}^{r={h}_{2}(theta)}f(r,theta)r\;dr\;dtheta$$
 
-**Example 5.28.** *Evaluating a Double Integral over a General Polar Region.* Evaluate the integral $\iint_{D}{r}^{2} · \sin  theta · r\;dr\;dtheta$ where $D$ is the region bounded by the polar axis and the upper half of the cardioid $r=1+\cos  \;theta.$
+**Example 5.28.** *Evaluating a Double Integral over a General Polar Region.* Evaluate the integral $\iint_{D}{r}^{2} \cdot   \sin  theta \cdot   r\;dr\;dtheta$ where $D$ is the region bounded by the polar axis and the upper half of the cardioid $r=1+\cos  \;theta.$
 
 **Solution.** We can describe the region $D$ as $\{(r,theta)|0\le theta\le pi,0\le r\le 1+\cos  \;theta\}$ as shown in the following figure.
 
@@ -1353,7 +1353,7 @@ To evaluate the double integral of a continuous function by iterated integrals o
 
 Hence, we have
 
-$$\begin{matrix}\iint_{D}{r}^{2} · \sin  theta · r\;dr\;dtheta & =\int_{theta=0}^{theta=pi}\;\int_{r=0}^{r=1+\cos  theta}{r}^{3}  · \sin  theta\;dr\;dtheta\\ & =\frac{1}{4}\int_{theta=0}^{theta=pi}{[{r}^{4}]}_{r=0}^{r=1+\cos  \;theta}\sin  \;theta\;dtheta\\ & =\frac{1}{4}\int_{theta=0}^{theta=pi}{(1+\cos  \;theta)}^{4}\sin  \;theta\;dtheta\\ & =-\frac{1}{4}{[\frac{{(1+\cos  \;theta)}^{5}}{5}]}_{0}^{pi}=\frac{8}{5}.\end{matrix}$$
+$$\begin{matrix}\iint_{D}{r}^{2} \cdot   \sin  theta \cdot   r\;dr\;dtheta & =\int_{theta=0}^{theta=pi}\;\int_{r=0}^{r=1+\cos  theta}{r}^{3}  \cdot   \sin  theta\;dr\;dtheta\\ & =\frac{1}{4}\int_{theta=0}^{theta=pi}{[{r}^{4}]}_{r=0}^{r=1+\cos  \;theta}\sin  \;theta\;dtheta\\ & =\frac{1}{4}\int_{theta=0}^{theta=pi}{(1+\cos  \;theta)}^{4}\sin  \;theta\;dtheta\\ & =-\frac{1}{4}{[\frac{{(1+\cos  \;theta)}^{5}}{5}]}_{0}^{pi}=\frac{8}{5}.\end{matrix}$$
 
 **Checkpoint 5.19.** Evaluate the integral
 
@@ -1483,11 +1483,11 @@ $$A=2(\frac{1}{4}pi+\frac{9}{16}\sqrt{3}+\frac{3}{8}pi-\frac{9}{16}\sqrt{3})=2(\
 
 **Example 5.35.** *Evaluating an Improper Double Integral in Polar Coordinates.* Evaluate the integral $\iint_{{ℝ}^{2}}{e}^{-10({x}^{2}+{y}^{2})}dx\;dy.$
 
-**Solution.** This is an improper integral because we are integrating over an unbounded region ${ℝ}^{2}.$ In polar coordinates, the entire plane ${ℝ}^{2}$ can be seen as $0\le theta\le 2pi,$ $0\le r<∞.$
+**Solution.** This is an improper integral because we are integrating over an unbounded region ${ℝ}^{2}.$ In polar coordinates, the entire plane ${ℝ}^{2}$ can be seen as $0\le theta\le 2pi,$ $0\le r<\infty .$
 
 Using the changes of variables from rectangular coordinates to polar coordinates, we have
 
-$$\begin{matrix}\iint_{{ℝ}^{2}}{e}^{-10({x}^{2}+{y}^{2})}dx\;dy & =\int_{theta=0}^{theta=2pi}\;\int_{r=0}^{r=∞}{e}^{-10{r}^{2}}r\;dr\;dtheta=\int_{theta=0}^{theta=2pi}(\lim_{a\to ∞}\int_{r=0}^{r=a}{e}^{-10{r}^{2}}r\;dr)dtheta\\ & =(\int_{theta=0}^{theta=2pi}dtheta)(\lim_{a\to ∞}\int_{r=0}^{r=a}{e}^{-10{r}^{2}}r\;dr)\\ & =2pi(\lim_{a\to ∞}\int_{r=0}^{r=a}{e}^{-10{r}^{2}}r\;dr)\\ & =2pi\lim_{a\to ∞}(-\frac{1}{20})({{e}^{-10{r}^{2}}|}_{0}^{a})\\ & =2pi(-\frac{1}{20})\lim_{a\to ∞}({e}^{-10{a}^{2}}-1)\\ & =\frac{pi}{10}.\end{matrix}$$
+$$\begin{matrix}\iint_{{ℝ}^{2}}{e}^{-10({x}^{2}+{y}^{2})}dx\;dy & =\int_{theta=0}^{theta=2pi}\;\int_{r=0}^{r=\infty }{e}^{-10{r}^{2}}r\;dr\;dtheta=\int_{theta=0}^{theta=2pi}(\lim_{a\to \infty }\int_{r=0}^{r=a}{e}^{-10{r}^{2}}r\;dr)dtheta\\ & =(\int_{theta=0}^{theta=2pi}dtheta)(\lim_{a\to \infty }\int_{r=0}^{r=a}{e}^{-10{r}^{2}}r\;dr)\\ & =2pi(\lim_{a\to \infty }\int_{r=0}^{r=a}{e}^{-10{r}^{2}}r\;dr)\\ & =2pi\lim_{a\to \infty }(-\frac{1}{20})({{e}^{-10{r}^{2}}|}_{0}^{a})\\ & =2pi(-\frac{1}{20})\lim_{a\to \infty }({e}^{-10{a}^{2}}-1)\\ & =\frac{pi}{10}.\end{matrix}$$
 
 **Checkpoint 5.22.** Evaluate the integral $\iint_{{ℝ}^{2}}{e}^{-4({x}^{2}+{y}^{2})}dx\;dy.$
 
@@ -1507,7 +1507,7 @@ $$\begin{matrix}\iint_{{ℝ}^{2}}{e}^{-10({x}^{2}+{y}^{2})}dx\;dy & =\int_{theta
 
 |  |  |
 |---|---|
-| **Double integral over a polar rectangular region $R$** | $\iint_{R}f(r,theta)dA=\lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}f({r}_{ij}*,{theta}_{ij}*)DeltaA=\lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}f({r}_{ij}*,{theta}_{ij}*){r}_{ij}*DeltarDeltatheta$ |
+| **Double integral over a polar rectangular region $R$** | $\iint_{R}f(r,theta)dA=\lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}f({r}_{ij}*,{theta}_{ij}*)DeltaA=\lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}f({r}_{ij}*,{theta}_{ij}*){r}_{ij}*DeltarDeltatheta$ |
 | **Double integral over a general polar region** | $\iint_{D}f(r,theta)r\;dr\;dtheta=\int_{theta=alpha}^{theta=beta}\;\int_{r={h}_{1}(theta)}^{r={h}_{2}(theta)}f(r,theta)r\;dr\;dtheta$ |
 
 ### Exercises
@@ -1560,7 +1560,7 @@ In the following exercises, evaluate the double integral $\iint_{R}f(x,y)dA$ ove
 
 **13.** $f(x,y)={x}^{2}+{y}^{2},D=\{(r,theta)|3\le r\le 5,0\le theta\le 2pi\}$
 
-**14.** $f(x,y)=x+y,\;\text{}\;D=\{(r,theta)|3\le r\le 5,0\le theta\le 2pi\}$
+**14.** $f(x,y)=x+y,\;\;D=\{(r,theta)|3\le r\le 5,0\le theta\le 2pi\}$
 
 **Solution.** $0$
 
@@ -1717,10 +1717,10 @@ For the following two exercises, consider a spherical ring, which is a sphere wi
 
 **58.** In statistics, the joint density for two independent, normally distributed events with a mean $mu=0$ and a standard distribution $sigma$ is defined by $p(x,y)=\frac{1}{2pi{sigma}^{2}}{e}^{-\frac{{x}^{2}+{y}^{2}}{2{sigma}^{2}}}.$ Consider $(X,Y),$ the Cartesian coordinates of a ball in the resting position after it was released from a position on the *z*-axis toward the $xy$-plane. Assume that the coordinates of the ball are independently normally distributed with a mean $mu=0$ and a standard deviation of $sigma$ (in feet). The probability that the ball will stop no more than $a$ feet from the origin is given by $P[{X}^{2}+{Y}^{2}\le {a}^{2}]=\iint_{D}p(x,y)dy\;dx,$ where $D$ is the disk of radius *a* centered at the origin. Show that $P[{X}^{2}+{Y}^{2}\le {a}^{2}]=1-{e}^{-{a}^{2}\text{/}2{sigma}^{2}}.$
 
-**59.** The double improper integral $\int_{-∞}^{∞}\;\int_{-∞}^{∞}{e}^{-({x}^{2}+{y}^{2})\text{/}2}dy\;dx$ may be defined as the limit value of the double integrals $\iint_{{D}_{a}}{e}^{-({x}^{2}+{y}^{2})\text{/}2}dA$ over disks ${D}_{a}$ of radii *a* centered at the origin, as *a* increases without bound; that is, $\int_{-∞}^{∞}\;\int_{-∞}^{∞}{e}^{-({x}^{2}+{y}^{2})\text{/}2}dy\;dx=\lim_{a\to ∞}\iint_{{D}_{a}}{e}^{-({x}^{2}+{y}^{2})\text{/}2}dA.$
+**59.** The double improper integral $\int_{-\infty }^{\infty }\;\int_{-\infty }^{\infty }{e}^{-({x}^{2}+{y}^{2})\text{/}2}dy\;dx$ may be defined as the limit value of the double integrals $\iint_{{D}_{a}}{e}^{-({x}^{2}+{y}^{2})\text{/}2}dA$ over disks ${D}_{a}$ of radii *a* centered at the origin, as *a* increases without bound; that is, $\int_{-\infty }^{\infty }\;\int_{-\infty }^{\infty }{e}^{-({x}^{2}+{y}^{2})\text{/}2}dy\;dx=\lim_{a\to \infty }\iint_{{D}_{a}}{e}^{-({x}^{2}+{y}^{2})\text{/}2}dA.$
 
-1. Use polar coordinates to show that $\int_{-∞}^{∞}\;\int_{-∞}^{∞}{e}^{-({x}^{2}+{y}^{2})\text{/}2}dy\;dx=2pi.$
-2. Show that $\int_{-∞}^{∞}{e}^{-{x}^{2}\text{/}2}dx=\sqrt{2pi},$ by using the relation $\int_{-∞}^{∞}\;\int_{-∞}^{∞}{e}^{-({x}^{2}+{y}^{2})\text{/}2}dy\;dx=(\int_{-∞}^{∞}{e}^{-{x}^{2}\text{/}2}dx)(\int_{-∞}^{∞}{e}^{-{y}^{2}\text{/}2}dy).$
+1. Use polar coordinates to show that $\int_{-\infty }^{\infty }\;\int_{-\infty }^{\infty }{e}^{-({x}^{2}+{y}^{2})\text{/}2}dy\;dx=2pi.$
+2. Show that $\int_{-\infty }^{\infty }{e}^{-{x}^{2}\text{/}2}dx=\sqrt{2pi},$ by using the relation $\int_{-\infty }^{\infty }\;\int_{-\infty }^{\infty }{e}^{-({x}^{2}+{y}^{2})\text{/}2}dy\;dx=(\int_{-\infty }^{\infty }{e}^{-{x}^{2}\text{/}2}dx)(\int_{-\infty }^{\infty }{e}^{-{y}^{2}\text{/}2}dy).$
 
 ### Key Terms
 
@@ -1742,18 +1742,18 @@ In Double Integrals over Rectangular Regions, we discussed the double integral o
 
 ### Integrable Functions of Three Variables
 
-We can define a rectangular box $B$ in ${ℝ}^{3}$ as $B=\{(x,y,z)|a\le x\le b,c\le y\le d,e\le z\le f\}.$ We follow a similar procedure to what we did in Double Integrals over Rectangular Regions. We divide the interval $[a,b]$ into $l$ subintervals $[{x}_{i-1},{x}_{i}]$ of equal length $\text{Δ}x=\frac{b-a}{l},$ divide the interval $[c,d]$ into $m$ subintervals $[{y}_{j-1},{y}_{j}]$ of equal length $\text{Δ}y=\frac{d-c}{m},$ and divide the interval $[e,f]$ into $n$ subintervals $[{z}_{k-1},{z}_{k}]$ of equal length $\text{Δ}z=\frac{f-e}{n}.$ Then the rectangular box $B$ is subdivided into $lmn$ subboxes ${B}_{ijk}=[{x}_{i-1},{x}_{i}]\;\times \;[{y}_{j-1},{y}_{j}]\;\times \;[{z}_{k-1},{z}_{k}],$ as shown in Figure 5.39.
+We can define a rectangular box $B$ in ${ℝ}^{3}$ as $B=\{(x,y,z)|a\le x\le b,c\le y\le d,e\le z\le f\}.$ We follow a similar procedure to what we did in Double Integrals over Rectangular Regions. We divide the interval $[a,b]$ into $l$ subintervals $[{x}_{i-1},{x}_{i}]$ of equal length $\Delta x=\frac{b-a}{l},$ divide the interval $[c,d]$ into $m$ subintervals $[{y}_{j-1},{y}_{j}]$ of equal length $\Delta y=\frac{d-c}{m},$ and divide the interval $[e,f]$ into $n$ subintervals $[{z}_{k-1},{z}_{k}]$ of equal length $\Delta z=\frac{f-e}{n}.$ Then the rectangular box $B$ is subdivided into $lmn$ subboxes ${B}_{ijk}=[{x}_{i-1},{x}_{i}]\;\times \;[{y}_{j-1},{y}_{j}]\;\times \;[{z}_{k-1},{z}_{k}],$ as shown in Figure 5.39.
 
 ![A rectangular box in ${ℝ}^{3}$ divided into subboxes by planes parallel to the coordinate planes.](images/CNX_Calc_Figure_15_04_001.jpg)
 
-For each $i,j,\;\text{and}\;k,$ consider a sample point $({x}_{ijk}^{*},{y}_{ijk}^{*},{z}_{ijk}^{*})$ in each sub-box ${B}_{ijk}.$ We see that its volume is $\text{Δ}V=\text{Δ}x\text{Δ}y\text{Δ}z.$ Form the triple Riemann sum
+For each $i,j,\;\text{and}\;k,$ consider a sample point $({x}_{ijk}^{*},{y}_{ijk}^{*},{z}_{ijk}^{*})$ in each sub-box ${B}_{ijk}.$ We see that its volume is $\Delta V=\Delta x\Delta y\Delta z.$ Form the triple Riemann sum
 
-$$\sum_{i=1}^{l}\sum_{j=1}^{m}\sum_{k=1}^{n}f({x}_{ijk}^{*},{y}_{ijk}^{*},{z}_{ijk}^{*})\text{Δ}x\text{Δ}y\text{Δ}z.$$
+$$\sum_{i=1}^{l}\sum_{j=1}^{m}\sum_{k=1}^{n}f({x}_{ijk}^{*},{y}_{ijk}^{*},{z}_{ijk}^{*})\Delta x\Delta y\Delta z.$$
 
 We define the triple integral in terms of the limit of a triple Riemann sum, as we did for the double integral in terms of a double Riemann sum.
 
 > **Definition.** The *triple integral* of a function $f(x,y,z)$ over a rectangular box $B$ is defined as
-> $$\lim_{l,m,n\to ∞}\sum_{i=1}^{l}\sum_{j=1}^{m}\sum_{k=1}^{n}f({x}_{ijk}^{*},{y}_{ijk}^{*},{z}_{ijk}^{*})\text{Δ}x\text{Δ}y\text{Δ}z=\iiint_{B}f(x,y,z)dV$$
+> $$\lim_{l,m,n\to \infty }\sum_{i=1}^{l}\sum_{j=1}^{m}\sum_{k=1}^{n}f({x}_{ijk}^{*},{y}_{ijk}^{*},{z}_{ijk}^{*})\Delta x\Delta y\Delta z=\iiint_{B}f(x,y,z)dV$$
 > if this limit exists.
 
 When the triple integral exists on $B,$ the function $f(x,y,z)$ is said to be integrable on $B.$ Also, the triple integral exists if $f(x,y,z)$ is continuous on $B.$ Therefore, we will use continuous functions for our examples. However, continuity is sufficient but not necessary; in other words, $f$ is bounded on $B$ and continuous except possibly on the boundary of $B.$ The sample point $({x}_{ijk}^{*},{y}_{ijk}^{*},{z}_{ijk}^{*})$ can be any point in the rectangular sub-box ${B}_{ijk}$ and all the properties of a double integral apply to a triple integral. Just as the double integral has many practical applications, the triple integral also has many applications, which we discuss in later sections.
@@ -1887,7 +1887,7 @@ $$E=\{(x,y,z)|0\le z\le 1,-1+z\le y\le 1-z,-1+z\le x\le 1-z\}.$$
 
 Thus, we have
 
-$$\iiint_{E}1dV={\int }_{z=0}^{z=1}{\int }_{y=-1+z}^{y=1-z}{\int }_{x=–1+z}^{x=1-z}1dx\;dy\;dz={\int }_{z=0}^{z=1}{\int }_{y=-1+z}^{y=1-z}(2-2z)dy\;dz={\int }_{z=0}^{z=1}{(2-2z)}^{2}dz=\frac{4}{3}.$$
+$$\iiint_{E}1dV={\int }_{z=0}^{z=1}{\int }_{y=-1+z}^{y=1-z}{\int }_{x=-1+z}^{x=1-z}1dx\;dy\;dz={\int }_{z=0}^{z=1}{\int }_{y=-1+z}^{y=1-z}(2-2z)dy\;dz={\int }_{z=0}^{z=1}{(2-2z)}^{2}dz=\frac{4}{3}.$$
 
 Hence, the volume of the pyramid is $\frac{4}{3}$ cubic units.
 
@@ -2018,7 +2018,7 @@ Hence the average value is ${T}_{\text{ave}}=\frac{147\text{/}40}{1\text{/}6}=\f
 
 |  |  |
 |---|---|
-| **Triple integral** | $\lim_{l,m,n\to ∞}\sum_{i=1}^{l}\sum_{j=1}^{m}\sum_{k=1}^{n}f({x}_{ijk}^{*},{y}_{ijk}^{*},{z}_{ijk}^{*})\text{Δ}x\text{Δ}y\text{Δ}z=\iiint_{B}f(x,y,z)dV$ |
+| **Triple integral** | $\lim_{l,m,n\to \infty }\sum_{i=1}^{l}\sum_{j=1}^{m}\sum_{k=1}^{n}f({x}_{ijk}^{*},{y}_{ijk}^{*},{z}_{ijk}^{*})\Delta x\Delta y\Delta z=\iiint_{B}f(x,y,z)dV$ |
 
 ### Exercises
 
@@ -2226,14 +2226,14 @@ In the following exercises, use two circular permutations of the variables $x,y,
 
 ![A complex shape in the first octant with height 1, width 5, and length 1. The shape appears to be a slightly deformed quarter of a cylinder of radius 1 and width 5.](images/CNX_Calc_Figure_15_04_208.jpg)
 
-**53.** The midpoint rule for the triple integral $\iiint_{B}f(x,y,z)dV$ over the rectangular solid box $B$ is a generalization of the midpoint rule for double integrals. The region $B$ is divided into subboxes of equal sizes and the integral is approximated by the triple Riemann sum $\sum_{i=1}^{l}\sum_{j=1}^{m}\sum_{k=1}^{n}f(\overset{-}{{x}_{i}},\overset{-}{{y}_{j}},\overset{-}{{z}_{k}})\text{Δ}V,$ where $(\overset{-}{{x}_{i}},\overset{-}{{y}_{j}},\overset{-}{{z}_{k}})$ is the center of the box ${B}_{ijk}$ and $\text{Δ}V$ is the volume of each subbox. Apply the midpoint rule to approximate $\iiint_{B}{x}^{2}dV$ over the solid $B=\{(x,y,z)|0\le x\le 1,0\le y\le 1,0\le z\le 1\}$ by using a partition of eight cubes of equal size. Round your answer to three decimal places.
+**53.** The midpoint rule for the triple integral $\iiint_{B}f(x,y,z)dV$ over the rectangular solid box $B$ is a generalization of the midpoint rule for double integrals. The region $B$ is divided into subboxes of equal sizes and the integral is approximated by the triple Riemann sum $\sum_{i=1}^{l}\sum_{j=1}^{m}\sum_{k=1}^{n}f(\overset{-}{{x}_{i}},\overset{-}{{y}_{j}},\overset{-}{{z}_{k}})\Delta V,$ where $(\overset{-}{{x}_{i}},\overset{-}{{y}_{j}},\overset{-}{{z}_{k}})$ is the center of the box ${B}_{ijk}$ and $\Delta V$ is the volume of each subbox. Apply the midpoint rule to approximate $\iiint_{B}{x}^{2}dV$ over the solid $B=\{(x,y,z)|0\le x\le 1,0\le y\le 1,0\le z\le 1\}$ by using a partition of eight cubes of equal size. Round your answer to three decimal places.
 
 **Solution.** $\frac{5}{16}\approx 0.313$
 
 **54.** **[T]**
 
 1. Apply the midpoint rule to approximate $\iiint_{B}{e}^{-{x}^{2}}dV$ over the solid $B=\{(x,y,z)|0\le x\le 1,0\le y\le 1,0\le z\le 1\}$ by using a partition of eight cubes of equal size. Round your answer to three decimal places.
-2. Use a CAS to improve the above integral approximation in the case of a partition of ${n}^{3}$ cubes of equal size, where $n=3,4\text{,…,}\;10.$
+2. Use a CAS to improve the above integral approximation in the case of a partition of ${n}^{3}$ cubes of equal size, where $n=3,4\text{,}\dots \text{,}\;10.$
 
 **55.** Suppose that the temperature in degrees Celsius at a point $(x,y,z)$ of a solid $E$ bounded by the coordinate planes and $x+y+z=5$ is $T(x,y,z)=xz+5z+10.$ Find the average temperature over the solid.
 
@@ -2291,14 +2291,14 @@ Triple integrals can often be more readily evaluated by using cylindrical coordi
 |  | ${x}^{2}+{y}^{2}={c}^{2}$ | ${z}^{2}={c}^{2}({x}^{2}+{y}^{2})$ | ${x}^{2}+{y}^{2}+{z}^{2}={c}^{2}$ | $z=c({x}^{2}+{y}^{2})$ |
 |  | $r=c$ | $z=cr$ | ${r}^{2}+{z}^{2}={c}^{2}$ | $z=c{r}^{2}$ |
 
-As before, we start with the simplest bounded region $B$ in ${ℝ}^{3},$ to describe in cylindrical coordinates, in the form of a cylindrical box, $B=\{(r,theta,z)|a\le r\le b,alpha\le theta\le beta,c\le z\le d\}$ (Figure 5.50). Suppose we divide each interval into $l,m\;\text{and}\;n$ subdivisions such that $\text{Δ}r=\frac{b-a}{l},\text{Δ}theta=\frac{beta-alpha}{m},$ and $\text{Δ}z=\frac{d-c}{n}.$ Then we can state the following definition for a triple integral in cylindrical coordinates.
+As before, we start with the simplest bounded region $B$ in ${ℝ}^{3},$ to describe in cylindrical coordinates, in the form of a cylindrical box, $B=\{(r,theta,z)|a\le r\le b,alpha\le theta\le beta,c\le z\le d\}$ (Figure 5.50). Suppose we divide each interval into $l,m\;\text{and}\;n$ subdivisions such that $\Delta r=\frac{b-a}{l},\Delta theta=\frac{beta-alpha}{m},$ and $\Delta z=\frac{d-c}{n}.$ Then we can state the following definition for a triple integral in cylindrical coordinates.
 
 ![A cylindrical box $B$ described by cylindrical coordinates.](images/CNX_Calc_Figure_15_05_002.jpg)
 
 > **Definition.** Consider the cylindrical box (expressed in cylindrical coordinates)
 > $$B=\{(r,theta,z)|a\le r\le b,alpha\le theta\le beta,c\le z\le d\}.$$
 > If the function $f(r,theta,z)$ is continuous on $B$ and if $({r}_{ijk}^{*},{theta}_{ijk}^{*},{z}_{ijk}^{*})$ is any sample point in the cylindrical subbox ${B}_{ijk}=[{r}_{i-1},{r}_{i}]\;\times \;[{theta}_{j-1},{theta}_{j}]\;\times \;[{z}_{k-1},{z}_{k}]$ (Figure 5.50), then we can define the *triple integral in cylindrical coordinates* as the limit of a triple Riemann sum, provided the following limit exists:
-> $$\lim_{l,m,n\to ∞}\sum_{i=1}^{l}\sum_{j=1}^{m}\sum_{k=1}^{n}f({r}_{ijk}^{*},{theta}_{ijk}^{*},{z}_{ijk}^{*}){r}_{ijk}^{*}\text{Δ}r\text{Δ}theta\text{Δ}z.$$
+> $$\lim_{l,m,n\to \infty }\sum_{i=1}^{l}\sum_{j=1}^{m}\sum_{k=1}^{n}f({r}_{ijk}^{*},{theta}_{ijk}^{*},{z}_{ijk}^{*}){r}_{ijk}^{*}\Delta r\Delta theta\Delta z.$$
 
 Note that if $g(x,y,z)$ is the function in rectangular coordinates and the box $B$ is expressed in rectangular coordinates, then the triple integral $\iiint_{B}g(x,y,z)dV$ is equal to the triple integral $\iiint_{B}g(r\;\cos  \;theta,r\;\sin  \;theta,z)r\;dr\;dtheta\;dz$ and we have
 
@@ -2425,11 +2425,11 @@ $${rho}^{2}={x}^{2}+{y}^{2}+{z}^{2},\tan  \;theta=\frac{y}{x},phi=\arccos  (\fra
 
 Other relationships that are important to know for conversions are
 
-$$\begin{matrix}\text{•} &  & r=rho\;\sin  \;phi &  &  & \\\text{•} &  & theta=theta &  &  & \begin{matrix}\text{These equations are used to convert from}\\\text{spherical coordinates to cylindrical coordinates}\end{matrix}\\\text{•} &  & z=rho\;\cos  \;phi &  &  & \end{matrix}$$
+$$\begin{matrix}\bullet  &  & r=rho\;\sin  \;phi &  &  & \\\bullet  &  & theta=theta &  &  & \begin{matrix}\text{These equations are used to convert from}\\\text{spherical coordinates to cylindrical coordinates}\end{matrix}\\\bullet  &  & z=rho\;\cos  \;phi &  &  & \end{matrix}$$
 
 and
 
-$$\begin{matrix}\\\\\text{•} &  & rho=\sqrt{{r}^{2}+{z}^{2}} &  &  & \\\text{•} &  & theta=theta &  &  & \begin{matrix}\text{These equations are used to convert from}\\\text{cylindrical coordinates to spherical}\\\text{coordinates.}\end{matrix}\\\text{•} &  & phi=\arccos  (\frac{z}{\sqrt{{r}^{2}+{z}^{2}}}) &  &  & \end{matrix}$$
+$$\begin{matrix}\\\\\bullet  &  & rho=\sqrt{{r}^{2}+{z}^{2}} &  &  & \\\bullet  &  & theta=theta &  &  & \begin{matrix}\text{These equations are used to convert from}\\\text{cylindrical coordinates to spherical}\\\text{coordinates.}\end{matrix}\\\bullet  &  & phi=\arccos  (\frac{z}{\sqrt{{r}^{2}+{z}^{2}}}) &  &  & \end{matrix}$$
 
 The following figure shows a few solid regions that are convenient to express in spherical coordinates.
 
@@ -2437,14 +2437,14 @@ The following figure shows a few solid regions that are convenient to express in
 
 ### Integration in Spherical Coordinates
 
-We now establish a triple integral in the spherical coordinate system, as we did before in the cylindrical coordinate system. Let the function $f(rho,theta,phi)$ be continuous in a bounded spherical box, $B=\{(rho,theta,phi)|a\le rho\le b,alpha\le theta\le beta,gamma\le phi\le psi\}.$ We then divide each interval into $l,m\;\text{and}\;n$ subdivisions such that $\text{Δ}rho=\frac{b-a}{l},\text{Δ}theta=\frac{beta-alpha}{m},\text{Δ}phi=\frac{psi-gamma}{n}.$
+We now establish a triple integral in the spherical coordinate system, as we did before in the cylindrical coordinate system. Let the function $f(rho,theta,phi)$ be continuous in a bounded spherical box, $B=\{(rho,theta,phi)|a\le rho\le b,alpha\le theta\le beta,gamma\le phi\le psi\}.$ We then divide each interval into $l,m\;\text{and}\;n$ subdivisions such that $\Delta rho=\frac{b-a}{l},\Delta theta=\frac{beta-alpha}{m},\Delta phi=\frac{psi-gamma}{n}.$
 
-Now we can illustrate the following theorem for triple integrals in spherical coordinates with $({rho}_{ijk}^{*},{theta}_{ijk}^{*},{phi}_{ijk}^{*})$ being any sample point in the spherical subbox ${B}_{ijk}.$ For the volume element of the subbox $\text{Δ}V$ in spherical coordinates, we have $\text{Δ}V=(\text{Δ}rho)(rho\text{Δ}phi)(rho\;\sin  \;phi\text{Δ}theta),,$ as shown in the following figure.
+Now we can illustrate the following theorem for triple integrals in spherical coordinates with $({rho}_{ijk}^{*},{theta}_{ijk}^{*},{phi}_{ijk}^{*})$ being any sample point in the spherical subbox ${B}_{ijk}.$ For the volume element of the subbox $\Delta V$ in spherical coordinates, we have $\Delta V=(\Delta rho)(rho\Delta phi)(rho\;\sin  \;phi\Delta theta),,$ as shown in the following figure.
 
 ![The volume element of a box in spherical coordinates.](images/CNX_Calc_Figure_15_05_008.jpg)
 
 > **Definition.** The *triple integral in spherical coordinates* is the limit of a triple Riemann sum,
-> $$\lim_{l,m,n\to ∞}\sum_{i=1}^{l}\sum_{j=1}^{m}\sum_{k=1}^{n}f({rho}_{ijk}^{*},{theta}_{ijk}^{*},{phi}_{ijk}^{*}){({rho}_{ijk}^{*})}^{2}\sin  \;{phi}_{ijk}^{*}\text{Δ}rho\text{Δ}theta\text{Δ}phi$$
+> $$\lim_{l,m,n\to \infty }\sum_{i=1}^{l}\sum_{j=1}^{m}\sum_{k=1}^{n}f({rho}_{ijk}^{*},{theta}_{ijk}^{*},{phi}_{ijk}^{*}){({rho}_{ijk}^{*})}^{2}\sin  \;{phi}_{ijk}^{*}\Delta rho\Delta theta\Delta phi$$
 > provided the limit exists.
 
 As with the other multiple integrals we have examined, all the properties work similarly for a triple integral in the spherical coordinate system, and so do the iterated integrals. Fubini’s theorem takes the following form.
@@ -2505,7 +2505,7 @@ Thus, the triple integral for the volume is $V(E)=\int_{theta=0}^{theta=2pi}\;\i
 For the sphere:
   $$\begin{matrix}{x}^{2}+{y}^{2}+{z}^{2} & = & z\\{rho}^{2} & = & rho\;\cos  \;phi\\rho & = & \cos  \;phi.\end{matrix}$$
   For the cone:
-  $$\begin{matrix}z & = & \sqrt{{x}^{2}+{y}^{2}}\\rho\;\cos  \;phi & = & \sqrt{{rho}^{2}{\sin  }^{2}phi\;{\cos  }^{2}\text{θ}+{rho}^{2}{\sin  }^{2}phi\;{\sin  }^{2}\text{θ}}\\rho\;\cos  \;phi & = & \sqrt{{rho}^{2}{\sin  }^{2}phi({\cos  }^{2}\text{θ}+{\sin  }^{2}\text{θ})}\\rho\;\cos  \;phi & = & rho\;\sin  \;phi\\\cos  \;phi & = & \sin  \;phi\\phi & = & pi\text{/}4.\end{matrix}$$
+  $$\begin{matrix}z & = & \sqrt{{x}^{2}+{y}^{2}}\\rho\;\cos  \;phi & = & \sqrt{{rho}^{2}{\sin  }^{2}phi\;{\cos  }^{2}\theta +{rho}^{2}{\sin  }^{2}phi\;{\sin  }^{2}\theta }\\rho\;\cos  \;phi & = & \sqrt{{rho}^{2}{\sin  }^{2}phi({\cos  }^{2}\theta +{\sin  }^{2}\theta )}\\rho\;\cos  \;phi & = & rho\;\sin  \;phi\\\cos  \;phi & = & \sin  \;phi\\phi & = & pi\text{/}4.\end{matrix}$$
   Hence the integral for the volume of the solid region $E$ becomes
   $$V(E)=\int_{theta=0}^{theta=2pi}\;\int_{phi=0}^{phi=pi\text{/}4}\;\int_{rho=0}^{rho=\cos  \;phi}{rho}^{2}\sin  \;phi\;drho\;dphi\;dtheta.$$
 2. Consider the $phirho$-plane. Note that the ranges for $phi$ and $rho$ (from part a.) are
@@ -2873,9 +2873,9 @@ $p(rho,theta,phi)=\frac{{P}_{0}}{{rho}^{2}}{\cos  }^{2}theta\;{\sin  }^{4}phi,$w
 ### Key Terms
 
 - **triple integral in cylindrical coordinates** — the limit of a triple Riemann sum, provided the following limit exists: 
-$\lim_{l,m,n\to ∞}\sum_{i=1}^{l}\sum_{j=1}^{m}\sum_{k=1}^{n}f({r}_{ijk}^{*},{theta}_{ijk}^{*},{z}_{ijk}^{*}){r}_{ijk}^{*}\text{Δ}r\text{Δ}theta\text{Δ}z$
+$\lim_{l,m,n\to \infty }\sum_{i=1}^{l}\sum_{j=1}^{m}\sum_{k=1}^{n}f({r}_{ijk}^{*},{theta}_{ijk}^{*},{z}_{ijk}^{*}){r}_{ijk}^{*}\Delta r\Delta theta\Delta z$
 - **triple integral in spherical coordinates** — the limit of a triple Riemann sum, provided the following limit exists: 
-$\lim_{l,m,n\to ∞}\sum_{i=1}^{l}\sum_{j=1}^{m}\sum_{k=1}^{n}f({rho}_{ijk}^{*},{theta}_{ijk}^{*},{phi}_{ijk}^{*}){({rho}_{ijk}^{*})}^{2}\sin  \;phi\text{Δ}rho\text{Δ}theta\text{Δ}phi$
+$\lim_{l,m,n\to \infty }\sum_{i=1}^{l}\sum_{j=1}^{m}\sum_{k=1}^{n}f({rho}_{ijk}^{*},{theta}_{ijk}^{*},{phi}_{ijk}^{*}){({rho}_{ijk}^{*})}^{2}\sin  \;phi\Delta rho\Delta theta\Delta phi$
 
 
 ## 5.6. Calculating Centers of Mass and Moments of Inertia
@@ -2903,17 +2903,17 @@ Refer to Moments and Centers of Mass for the definitions and the methods of sing
 
 If we allow a constant density function, then $\overset{-}{x}=\frac{{M}_{y}}{m}\;\text{and}\;\overset{-}{y}=\frac{{M}_{x}}{m}$ give the *centroid* of the lamina.
 
-Suppose that the lamina occupies a region $R$ in the $xy\text{-plane},$ and let $rho(x,y)$ be its density (in units of mass per unit area) at any point $(x,y).$ Hence, $rho(x,y)=\lim_{\text{Δ}A\to 0}\frac{\text{Δ}m}{\text{Δ}A},$ where $\text{Δ}m$ and $\text{Δ}A$ are the mass and area of a small rectangle containing the point $(x,y)$ and the limit is taken as the dimensions of the rectangle go to $0$ (see the following figure).
+Suppose that the lamina occupies a region $R$ in the $xy\text{-plane},$ and let $rho(x,y)$ be its density (in units of mass per unit area) at any point $(x,y).$ Hence, $rho(x,y)=\lim_{\Delta A\to 0}\frac{\Delta m}{\Delta A},$ where $\Delta m$ and $\Delta A$ are the mass and area of a small rectangle containing the point $(x,y)$ and the limit is taken as the dimensions of the rectangle go to $0$ (see the following figure).
 
 ![The density of a lamina at a point is the limit of its mass per area in a small rectangle about the point as the area goes to zero.](images/CNX_Calc_Figure_15_06_002.jpg)
 
-Just as before, we divide the region $R$ into tiny rectangles ${R}_{ij}$ with area $\text{Δ}A$ and choose $({x}_{ij}^{*},{y}_{ij}^{*})$ as sample points. Then the mass ${m}_{ij}$ of each ${R}_{ij}$ is equal to $rho({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A$ (Figure 5.65). Let $k$ and $l$ be the number of subintervals in $x$ and $y,$ respectively. Also, note that the shape might not always be rectangular but the limit works anyway, as seen in previous sections.
+Just as before, we divide the region $R$ into tiny rectangles ${R}_{ij}$ with area $\Delta A$ and choose $({x}_{ij}^{*},{y}_{ij}^{*})$ as sample points. Then the mass ${m}_{ij}$ of each ${R}_{ij}$ is equal to $rho({x}_{ij}^{*},{y}_{ij}^{*})\Delta A$ (Figure 5.65). Let $k$ and $l$ be the number of subintervals in $x$ and $y,$ respectively. Also, note that the shape might not always be rectangular but the limit works anyway, as seen in previous sections.
 
 ![Subdividing the lamina into tiny rectangles ${R}_{ij},$ each containing a sample point $({x}_{ij}^{*},{y}_{ij}^{*}).$](images/CNX_Calc_Figure_15_06_003.jpg)
 
 Hence, the mass of the lamina is
 
-$$m=\lim_{k,l\to ∞}\sum_{i=1}^{k}\sum_{j=1}^{l}{m}_{ij}=\lim_{k,l\to ∞}\sum_{i=1}^{k}\sum_{j=1}^{l}rho({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A=\iint_{R}rho(x,y)dA.$$
+$$m=\lim_{k,l\to \infty }\sum_{i=1}^{k}\sum_{j=1}^{l}{m}_{ij}=\lim_{k,l\to \infty }\sum_{i=1}^{k}\sum_{j=1}^{l}rho({x}_{ij}^{*},{y}_{ij}^{*})\Delta A=\iint_{R}rho(x,y)dA.$$
 
 Let’s see an example now of finding the total mass of a triangular lamina.
 
@@ -2935,11 +2935,11 @@ The computation is straightforward, giving the answer $m=\frac{27}{8}\;\text{kg}
 
 Now that we have established the expression for mass, we have the tools we need for calculating moments and centers of mass. The moment ${M}_{x}$ about the $x\text{-axis}$ for $R$ is the limit of the sums of moments of the regions ${R}_{ij}$ about the $x\text{-axis}\text{.}$ Hence
 
-$${M}_{x}=\lim_{k,l\to ∞}\sum_{i=1}^{k}\sum_{j=1}^{l}({y}_{{}_{ij}}^{*}){m}_{ij}=\lim_{k,l\to ∞}\sum_{i=1}^{k}\sum_{j=1}^{l}({y}_{{}_{ij}}^{*})rho({x}_{{}_{ij}}^{*},{y}_{{}_{ij}}^{*})\text{Δ}A=\iint_{R}yrho(x,y)dA.$$
+$${M}_{x}=\lim_{k,l\to \infty }\sum_{i=1}^{k}\sum_{j=1}^{l}({y}_{{}_{ij}}^{*}){m}_{ij}=\lim_{k,l\to \infty }\sum_{i=1}^{k}\sum_{j=1}^{l}({y}_{{}_{ij}}^{*})rho({x}_{{}_{ij}}^{*},{y}_{{}_{ij}}^{*})\Delta A=\iint_{R}yrho(x,y)dA.$$
 
 Similarly, the moment ${M}_{y}$ about the $y\text{-axis}$ for $R$ is the limit of the sums of moments of the regions ${R}_{ij}$ about the $y\text{-axis}\text{.}$ Hence
 
-$${M}_{y}=\lim_{k,l\to ∞}\sum_{i=1}^{k}\sum_{j=1}^{l}({x}_{{}_{ij}}^{*}){m}_{ij}=\lim_{k,l\to ∞}\sum_{i=1}^{k}\sum_{j=1}^{l}({y}_{{}_{ij}}^{*})rho({x}_{{}_{ij}}^{*},{y}_{{}_{ij}}^{*})\text{Δ}A=\iint_{R}xrho(x,y)dA.$$
+$${M}_{y}=\lim_{k,l\to \infty }\sum_{i=1}^{k}\sum_{j=1}^{l}({x}_{{}_{ij}}^{*}){m}_{ij}=\lim_{k,l\to \infty }\sum_{i=1}^{k}\sum_{j=1}^{l}({y}_{{}_{ij}}^{*})rho({x}_{{}_{ij}}^{*},{y}_{{}_{ij}}^{*})\Delta A=\iint_{R}xrho(x,y)dA.$$
 
 **Example 5.56.** *Finding Moments.* Consider the same triangular lamina $R$ with vertices $(0,0),(0,3),\;(3,0)$ and with density $rho(x,y)=xy.$ Find the moments ${M}_{x}$ and ${M}_{y}.$
 
@@ -3027,15 +3027,15 @@ $$({x}_{c},{y}_{c})=(\frac{2{e}^{2}}{{e}^{2}-1},\frac{1}{4}e({e}^{2}+1)).$$
 
 ### Moments of Inertia
 
-For a clear understanding of how to calculate moments of inertia using double integrals, we need to go back to the general definition of moments and centers of mass in Section 6.6 of Volume 1. The moment of inertia of a particle of mass $m$ about an axis is $m{r}^{2},$ where $r$ is the distance of the particle from the axis. We can see from Figure 5.65 that the moment of inertia of the subrectangle ${R}_{ij}$ about the $x\text{-axis}$ is ${({y}_{ij}^{*})}^{2}rho({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A.$ Similarly, the moment of inertia of the subrectangle ${R}_{ij}$ about the $y\text{-axis}$ is ${({x}_{ij}^{*})}^{2}rho({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A.$ The moment of inertia is related to the rotation of the mass; specifically, it measures the tendency of the mass to resist a change in rotational motion about an axis.
+For a clear understanding of how to calculate moments of inertia using double integrals, we need to go back to the general definition of moments and centers of mass in Section 6.6 of Volume 1. The moment of inertia of a particle of mass $m$ about an axis is $m{r}^{2},$ where $r$ is the distance of the particle from the axis. We can see from Figure 5.65 that the moment of inertia of the subrectangle ${R}_{ij}$ about the $x\text{-axis}$ is ${({y}_{ij}^{*})}^{2}rho({x}_{ij}^{*},{y}_{ij}^{*})\Delta A.$ Similarly, the moment of inertia of the subrectangle ${R}_{ij}$ about the $y\text{-axis}$ is ${({x}_{ij}^{*})}^{2}rho({x}_{ij}^{*},{y}_{ij}^{*})\Delta A.$ The moment of inertia is related to the rotation of the mass; specifically, it measures the tendency of the mass to resist a change in rotational motion about an axis.
 
 The moment of inertia ${I}_{x}$ about the $x\text{-axis}$ for the region $R$ is the limit of the sum of moments of inertia of the regions ${R}_{ij}$ about the $x\text{-axis}\text{.}$ Hence
 
-$${I}_{x}=\lim_{k,l\to ∞}{\sum_{i=1}^{k}\sum_{j=1}^{l}({y}_{ij}^{*})}^{2}{m}_{ij}=\lim_{k,l\to ∞}{\sum_{i=1}^{k}\sum_{j=1}^{l}({y}_{ij}^{*})}^{2}rho({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A=\iint_{R}{y}^{2}rho(x,y)dA.$$
+$${I}_{x}=\lim_{k,l\to \infty }{\sum_{i=1}^{k}\sum_{j=1}^{l}({y}_{ij}^{*})}^{2}{m}_{ij}=\lim_{k,l\to \infty }{\sum_{i=1}^{k}\sum_{j=1}^{l}({y}_{ij}^{*})}^{2}rho({x}_{ij}^{*},{y}_{ij}^{*})\Delta A=\iint_{R}{y}^{2}rho(x,y)dA.$$
 
 Similarly, the moment of inertia ${I}_{y}$ about the $y\text{-axis}$ for $R$ is the limit of the sum of moments of inertia of the regions ${R}_{ij}$ about the $y\text{-axis}\text{.}$ Hence
 
-$${I}_{y}=\lim_{k,l\to ∞}{\sum_{i=1}^{k}\sum_{j=1}^{l}({x}_{ij}^{*})}^{2}{m}_{ij}=\lim_{k,l\to ∞}{\sum_{i=1}^{k}\sum_{j=1}^{l}({x}_{ij}^{*})}^{2}rho({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A=\iint_{R}{x}^{2}rho(x,y)dA.$$
+$${I}_{y}=\lim_{k,l\to \infty }{\sum_{i=1}^{k}\sum_{j=1}^{l}({x}_{ij}^{*})}^{2}{m}_{ij}=\lim_{k,l\to \infty }{\sum_{i=1}^{k}\sum_{j=1}^{l}({x}_{ij}^{*})}^{2}rho({x}_{ij}^{*},{y}_{ij}^{*})\Delta A=\iint_{R}{x}^{2}rho(x,y)dA.$$
 
 Sometimes, we need to find the moment of inertia of an object about the origin, which is known as the polar moment of inertia. We denote this by ${I}_{0}$ and obtain it by adding the moments of inertia ${I}_{x}$ and ${I}_{y}.$ Hence
 
@@ -3082,7 +3082,7 @@ All the expressions of double integrals discussed so far can be modified to beco
 > Its moments about the $xy\text{-plane,}$ the $xz\text{-plane,}$ and the $yz\text{-plane}$ are
 > $$\begin{matrix}{M}_{xy}=\iiint_{Q}zrho(x,y,z)dV,\;{M}_{xz}=\iiint_{Q}yrho(x,y,z)dV,\\{M}_{yz}=\iiint_{Q}xrho(x,y,z)dV.\end{matrix}$$
 > If the center of mass of the object is the point $(\overset{-}{x},\overset{-}{y},\overset{-}{z}),$ then
-> $$\overset{-}{x}=\frac{{M}_{yz}}{m},\text{}\;\overset{-}{y}=\frac{{M}_{xz}}{m},\overset{-}{z}=\frac{{M}_{xy}}{m}.$$
+> $$\overset{-}{x}=\frac{{M}_{yz}}{m},\;\overset{-}{y}=\frac{{M}_{xz}}{m},\overset{-}{z}=\frac{{M}_{xy}}{m}.$$
 > Also, if the solid object is homogeneous (with constant density), then the center of mass becomes the centroid of the solid. Finally, the moments of inertia about the $yz\text{-plane,}$ the $xz\text{-plane,}$ and the $xy\text{-plane}$ are
 > $$\begin{matrix}\\{I}_{x}=\iiint_{Q}({y}^{2}+{z}^{2})rho(x,y,z)dV,\\{I}_{y}=\iiint_{Q}({x}^{2}+{z}^{2})rho(x,y,z)dV,\\{I}_{z}=\iiint_{Q}({x}^{2}+{y}^{2})rho(x,y,z)dV.\end{matrix}$$
 
@@ -3150,7 +3150,7 @@ Finding the mass, center of mass, moments, and moments of inertia in double inte
 - The center of mass is given by $\overset{-}{x}=\frac{{M}_{y}}{m},\overset{-}{y}=\frac{{M}_{x}}{m}.$
 - The center of mass becomes the centroid of the plane when the density is constant.
 - The moments of inertia about the $x-\text{axis,}$ $y-\text{axis,}$ and the origin are
-  $${I}_{x}=\iint_{R}{y}^{2}rho(x,y)dA,\;\text{}\;{I}_{y}=\iint_{R}{x}^{2}rho(x,y)dA,\;\text{and}\;{I}_{0}={I}_{x}+{I}_{y}=\iint_{R}({x}^{2}+{y}^{2})rho(x,y)dA.$$
+  $${I}_{x}=\iint_{R}{y}^{2}rho(x,y)dA,\;\;{I}_{y}=\iint_{R}{x}^{2}rho(x,y)dA,\;\text{and}\;{I}_{0}={I}_{x}+{I}_{y}=\iint_{R}({x}^{2}+{y}^{2})rho(x,y)dA.$$
 
 Finding the mass, center of mass, moments, and moments of inertia in triple integrals:
 
@@ -3166,9 +3166,9 @@ Finding the mass, center of mass, moments, and moments of inertia in triple inte
 
 |  |  |
 |---|---|
-| **Mass of a lamina** | $m=\lim_{k,l\to ∞}\sum_{i=1}^{k}\sum_{j=1}^{l}{m}_{ij}=\lim_{k,l\to ∞}\sum_{i=1}^{k}\sum_{j=1}^{l}rho({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A=\iint_{R}rho(x,y)dA$ |
-| **Moment about the *x*-axis** | ${M}_{x}=\lim_{k,l\to ∞}\sum_{i=1}^{k}\sum_{j=1}^{l}({y}_{ij}^{*}){m}_{ij}=\lim_{k,l\to ∞}\sum_{i=1}^{k}\sum_{j=1}^{l}({y}_{ij}^{*})rho({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A=\iint_{R}yrho(x,y)dA$ |
-| **Moment about the *y*-axis** | ${M}_{y}=\lim_{k,l\to ∞}\sum_{i=1}^{k}\sum_{j=1}^{l}({x}_{ij}^{*}){m}_{ij}=\lim_{k,l\to ∞}\sum_{i=1}^{k}\sum_{j=1}^{l}({x}_{ij}^{*})rho({x}_{ij}^{*},{y}_{ij}^{*})\text{Δ}A=\iint_{R}xrho(x,y)dA$ |
+| **Mass of a lamina** | $m=\lim_{k,l\to \infty }\sum_{i=1}^{k}\sum_{j=1}^{l}{m}_{ij}=\lim_{k,l\to \infty }\sum_{i=1}^{k}\sum_{j=1}^{l}rho({x}_{ij}^{*},{y}_{ij}^{*})\Delta A=\iint_{R}rho(x,y)dA$ |
+| **Moment about the *x*-axis** | ${M}_{x}=\lim_{k,l\to \infty }\sum_{i=1}^{k}\sum_{j=1}^{l}({y}_{ij}^{*}){m}_{ij}=\lim_{k,l\to \infty }\sum_{i=1}^{k}\sum_{j=1}^{l}({y}_{ij}^{*})rho({x}_{ij}^{*},{y}_{ij}^{*})\Delta A=\iint_{R}yrho(x,y)dA$ |
+| **Moment about the *y*-axis** | ${M}_{y}=\lim_{k,l\to \infty }\sum_{i=1}^{k}\sum_{j=1}^{l}({x}_{ij}^{*}){m}_{ij}=\lim_{k,l\to \infty }\sum_{i=1}^{k}\sum_{j=1}^{l}({x}_{ij}^{*})rho({x}_{ij}^{*},{y}_{ij}^{*})\Delta A=\iint_{R}xrho(x,y)dA$ |
 | **Center of mass of a lamina** | $\overset{-}{x}=\frac{{M}_{y}}{m}=\frac{\iint_{R}xrho(x,y)dA}{\iint_{R}rho(x,y)dA}$ $\overset{-}{y}=\frac{{M}_{x}}{m}=\frac{\iint_{R}yrho(x,y)dA}{\iint_{R}rho(x,y)dA}$ |
 
 ### Exercises
@@ -3502,7 +3502,7 @@ All the points in the entire region of the triangle in the $uv\text{-plane}$ are
 
 ### Jacobians
 
-Recall that we mentioned near the beginning of this section that each of the component functions must have continuous first partial derivatives, which means that ${g}_{u},{g}_{v},{h}_{u},$ and ${h}_{v}$ exist and are also continuous. A transformation that has this property is called a ${C}^{1}$ transformation (here $C$ denotes continuous). Let $T(u,v)=(g(u,v),h(u,v)),$ where $x=g(u,v)$ and $y=h(u,v),$ be a one-to-one ${C}^{1}$ transformation. We want to see how it transforms a small rectangular region $S,$ $\text{Δ}u$ units by $\text{Δ}v$ units, in the $uv\text{-plane}$ (see the following figure).
+Recall that we mentioned near the beginning of this section that each of the component functions must have continuous first partial derivatives, which means that ${g}_{u},{g}_{v},{h}_{u},$ and ${h}_{v}$ exist and are also continuous. A transformation that has this property is called a ${C}^{1}$ transformation (here $C$ denotes continuous). Let $T(u,v)=(g(u,v),h(u,v)),$ where $x=g(u,v)$ and $y=h(u,v),$ be a one-to-one ${C}^{1}$ transformation. We want to see how it transforms a small rectangular region $S,$ $\Delta u$ units by $\Delta v$ units, in the $uv\text{-plane}$ (see the following figure).
 
 ![A small rectangle $S$ in the $uv\text{-plane}$ is transformed into a region $R$ in the $xy\text{-plane}\text{.}$](images/CNX_Calc_Figure_15_07_004.jpg)
 
@@ -3516,24 +3516,24 @@ $${\mathbf{r}}_{v}={g}_{v}({u}_{0},{v}_{0})\mathbf{i}+{h}_{v}({u}_{0},{v}_{0})\m
 
 Now, note that
 
-$${\mathbf{r}}_{u}=\lim_{\text{Δ}u\to 0}\frac{\mathbf{r}({u}_{0}+\text{Δ}u,{v}_{0})-\mathbf{r}({u}_{0},{v}_{0})}{\text{Δ}u}\;\text{so}\;\mathbf{r}({u}_{0}+\text{Δ}u,{v}_{0})-\mathbf{r}({u}_{0},{v}_{0})\approx \text{Δ}u{\mathbf{r}}_{u}.$$
+$${\mathbf{r}}_{u}=\lim_{\Delta u\to 0}\frac{\mathbf{r}({u}_{0}+\Delta u,{v}_{0})-\mathbf{r}({u}_{0},{v}_{0})}{\Delta u}\;\text{so}\;\mathbf{r}({u}_{0}+\Delta u,{v}_{0})-\mathbf{r}({u}_{0},{v}_{0})\approx \Delta u{\mathbf{r}}_{u}.$$
 
 Similarly,
 
-$${\mathbf{r}}_{v}=\lim_{\text{Δ}v\to 0}\frac{\mathbf{r}({u}_{0},{v}_{0}+\text{Δ}v)-\mathbf{r}({u}_{0},{v}_{0})}{\text{Δ}v}\;\text{so}\;\mathbf{r}({u}_{0},{v}_{0}+\text{Δ}v)-\mathbf{r}({u}_{0},{v}_{0})\approx \text{Δ}v{\mathbf{r}}_{v}.$$
+$${\mathbf{r}}_{v}=\lim_{\Delta v\to 0}\frac{\mathbf{r}({u}_{0},{v}_{0}+\Delta v)-\mathbf{r}({u}_{0},{v}_{0})}{\Delta v}\;\text{so}\;\mathbf{r}({u}_{0},{v}_{0}+\Delta v)-\mathbf{r}({u}_{0},{v}_{0})\approx \Delta v{\mathbf{r}}_{v}.$$
 
-This allows us to estimate the area $\text{Δ}A$ of the image $R$ by finding the area of the parallelogram formed by the sides $\text{Δ}v{\mathbf{r}}_{v}$ and $\text{Δ}u{\mathbf{r}}_{u}.$ By using the cross product of these two vectors by adding the **k** component as $0,$ the area $\text{Δ}A$ of the image $R$ (refer to The Cross Product) is approximately $\mathbf{||\text{Δ}{ur}_{u}\;\times \;\text{Δ}{vr}_{v}||}=\mathbf{||{r}_{u}\;\times \;{r}_{v}||}\text{Δ}u\text{Δ}v.$ In determinant form, the cross product is
+This allows us to estimate the area $\Delta A$ of the image $R$ by finding the area of the parallelogram formed by the sides $\Delta v{\mathbf{r}}_{v}$ and $\Delta u{\mathbf{r}}_{u}.$ By using the cross product of these two vectors by adding the **k** component as $0,$ the area $\Delta A$ of the image $R$ (refer to The Cross Product) is approximately $\mathbf{||\Delta {ur}_{u}\;\times \;\Delta {vr}_{v}||}=\mathbf{||{r}_{u}\;\times \;{r}_{v}||}\Delta u\Delta v.$ In determinant form, the cross product is
 
 $${\mathbf{r}}_{u}\;\times \;{\mathbf{r}}_{v}=|\begin{matrix}\mathbf{i} &  & \mathbf{j} &  & \mathbf{k}\\\frac{\partial x}{\partial u} &  & \frac{\partial y}{\partial u} &  & 0\\\frac{\partial x}{\partial v} &  & \frac{\partial y}{\partial v} &  & 0\end{matrix}|=|\begin{matrix}\frac{\partial x}{\partial u} &  & \frac{\partial y}{\partial u}\\\frac{\partial x}{\partial v} &  & \frac{\partial y}{\partial v}\end{matrix}|\mathbf{k}=(\frac{\partial x}{\partial u}\;\frac{\partial y}{\partial v}-\frac{\partial x}{\partial v}\;\frac{\partial y}{\partial u})\mathbf{k}.$$
 
-Since $\mathbf{||k||}=1,$ we have $\text{Δ}A\approx \mathbf{||{r}_{u}\;\times \;{r}_{v}||}\text{Δ}u\text{Δ}v=(\frac{\partial x}{\partial u}\;\frac{\partial y}{\partial v}-\frac{\partial x}{\partial v}\;\frac{\partial y}{\partial u})\text{Δ}u\text{Δ}v.$
+Since $\mathbf{||k||}=1,$ we have $\Delta A\approx \mathbf{||{r}_{u}\;\times \;{r}_{v}||}\Delta u\Delta v=(\frac{\partial x}{\partial u}\;\frac{\partial y}{\partial v}-\frac{\partial x}{\partial v}\;\frac{\partial y}{\partial u})\Delta u\Delta v.$
 
 > **Definition.** The *Jacobian* of the ${C}^{1}$ transformation $T(u,v)=(g(u,v),h(u,v))$ is denoted by $J(u,v)$ and is defined by the $2\;\times \;2$ determinant
 > $$J(u,v)=|\frac{\partial (x,y)}{\partial (u,v)}|=|\begin{matrix}\frac{\partial x}{\partial u} &  & \frac{\partial y}{\partial u}\\\frac{\partial x}{\partial v} &  & \frac{\partial y}{\partial v}\end{matrix}|=(\frac{\partial x}{\partial u}\;\frac{\partial y}{\partial v}-\frac{\partial x}{\partial v}\;\frac{\partial y}{\partial u}).$$
 
 Using the definition, we have
 
-$$\text{Δ}A\approx J(u,v)\text{Δ}u\text{Δ}v=|\frac{\partial (x,y)}{\partial (u,v)}|\text{Δ}u\text{Δ}v.$$
+$$\Delta A\approx J(u,v)\Delta u\Delta v=|\frac{\partial (x,y)}{\partial (u,v)}|\Delta u\Delta v.$$
 
 Note that the Jacobian is frequently denoted simply by
 
@@ -3565,13 +3565,13 @@ $$J(u,v)=\frac{\partial (x,y)}{\partial (u,v)}=|\begin{matrix}\frac{\partial x}{
 
 ### Change of Variables for Double Integrals
 
-We have already seen that, under the change of variables $T(u,v)=(x,y)$ where $x=g(u,v)$ and $y=h(u,v),$ a small region $\text{Δ}A$ in the $xy\text{-plane}$ is related to the area formed by the product $\text{Δ}u\text{Δ}v$ in the $uv\text{-plane}$ by the approximation
+We have already seen that, under the change of variables $T(u,v)=(x,y)$ where $x=g(u,v)$ and $y=h(u,v),$ a small region $\Delta A$ in the $xy\text{-plane}$ is related to the area formed by the product $\Delta u\Delta v$ in the $uv\text{-plane}$ by the approximation
 
-$$\text{Δ}A\approx J(u,v)\text{Δ}u,\text{Δ}v.$$
+$$\Delta A\approx J(u,v)\Delta u,\Delta v.$$
 
 Now let’s go back to the definition of double integral for a minute:
 
-$$\iint_{R}f(x,y)dA=\lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij},{y}_{ij})\text{Δ}A.$$
+$$\iint_{R}f(x,y)dA=\lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij},{y}_{ij})\Delta A.$$
 
 Referring to Figure 5.74, observe that we divided the region $S$ in the $uv\text{-plane}$ into small subrectangles ${S}_{ij}$ and we let the subrectangles ${R}_{ij}$ in the $xy\text{-plane}$ be the images of ${S}_{ij}$ under the transformation $T(u,v)=(x,y).$
 
@@ -3579,7 +3579,7 @@ Referring to Figure 5.74, observe that we divided the region $S$ in the $uv\text
 
 Then the double integral becomes
 
-$$\iint_{R}f(x,y)dA=\lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij},{y}_{ij})\text{Δ}A=\lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}f(g({u}_{ij},{v}_{ij}),h({u}_{ij},{v}_{ij}))|J({u}_{ij},{v}_{ij})|\text{Δ}u\text{Δ}v.$$
+$$\iint_{R}f(x,y)dA=\lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}f({x}_{ij},{y}_{ij})\Delta A=\lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}f(g({u}_{ij},{v}_{ij}),h({u}_{ij},{v}_{ij}))|J({u}_{ij},{v}_{ij})|\Delta u\Delta v.$$
 
 Notice this is exactly the double Riemann sum for the integral
 
@@ -3654,7 +3654,7 @@ which is much simpler to compute. In fact, it is easily found to be zero. And th
 
 **Checkpoint 5.46.** Make appropriate changes of variables in the integral $\iint_{R}\frac{4}{{(x-y)}^{2}}dy\;dx,$ where $R$ is the trapezoid bounded by the lines $x-y=2,x-y=4,x=0,\text{and}\;y=0.$ Write the resulting integral.
 
-**Solution.** $x=\frac{1}{2}(v+u)$ and $y=\frac{1}{2}(v-u)$ and $\int_{2}^{4}\;\int_{−u}^{u}\frac{4}{{u}^{2}}(\frac{1}{2})dv\;du.$
+**Solution.** $x=\frac{1}{2}(v+u)$ and $y=\frac{1}{2}(v-u)$ and $\int_{2}^{4}\;\int_{-u}^{u}\frac{4}{{u}^{2}}(\frac{1}{2})dv\;du.$
 
 **Hint.** Follow the steps in the previous example.
 
@@ -4016,7 +4016,7 @@ In the following exercises, use the transformation $u=x+y,v=x-y$ to evaluate the
 1. Graph the region $S.$
 2. Evaluate the integral $\iint_{S}{e}^{-2uv}du\;dv.$ Round your answer to two decimal places.
 
-**54.** **[T]** The transformations ${T}_{i}:{ℝ}^{2}\to {ℝ}^{2},$ $i=1\text{,…,}\;4,$ defined by ${T}_{1}(u,v)=(u,-v),$ ${T}_{2}(u,v)=(-u,v),{T}_{3}(u,v)=(-u,-v),$ and ${T}_{4}(u,v)=(v,u)$ are called reflections about the $x\text{-axis},y\text{-axis},$ origin, and the line $y=x,$ respectively.
+**54.** **[T]** The transformations ${T}_{i}:{ℝ}^{2}\to {ℝ}^{2},$ $i=1\text{,}\dots \text{,}\;4,$ defined by ${T}_{1}(u,v)=(u,-v),$ ${T}_{2}(u,v)=(-u,v),{T}_{3}(u,v)=(-u,-v),$ and ${T}_{4}(u,v)=(v,u)$ are called reflections about the $x\text{-axis},y\text{-axis},$ origin, and the line $y=x,$ respectively.
 
 1. Find the image of the region $S=\{(u,v)|{u}^{2}+{v}^{2}-2u-4v+1\le 0\}$ in the $xy\text{-plane}$ through the transformation ${T}_{1}\circ {T}_{2}\circ {T}_{3}\circ {T}_{4}.$
 2. Use a CAS to graph the image of $S.$

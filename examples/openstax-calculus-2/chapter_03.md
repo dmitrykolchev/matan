@@ -52,9 +52,9 @@ Applying the integration-by-parts formula results in
 
 $$\begin{matrix}\int x\;\sin  \;x\;dx & =(x)(-\cos  \;x)-\int (-\cos  \;x)(1dx) &  & \text{Substitute}.\\ & =-x\;\cos  \;x+\int \cos  \;x\;dx &  & \text{Simplify}.\\ & =-x\;\cos  \;x+\sin  \;x+C. &  & \text{Use}\;\int \cos  \;x\;dx=\sin  \;x+C.\end{matrix}$$
 
-**Analysis.** At this point, there are probably a few items that need clarification. First of all, you may be curious about what would have happened if we had chosen $u=\sin  \;x$ and $dv=x.$ If we had done so, then we would have $du=\cos  \;xdx$ and $v=\frac{1}{2}{x}^{2}.$ Thus, after applying integration by parts, we have ${\int }^{\text{​}}x\;\sin  \;x\;dx=\frac{1}{2}{x}^{2}\sin  \;x-{\int }^{\text{​}}\frac{1}{2}{x}^{2}\cos  \;x\;dx.$ Unfortunately, with the new integral, we are in no better position than before. It is important to keep in mind that when we apply integration by parts, we may need to try several choices for $u$ and $dv$ before finding a choice that works.
+**Analysis.** At this point, there are probably a few items that need clarification. First of all, you may be curious about what would have happened if we had chosen $u=\sin  \;x$ and $dv=x.$ If we had done so, then we would have $du=\cos  \;xdx$ and $v=\frac{1}{2}{x}^{2}.$ Thus, after applying integration by parts, we have ${\int }^{}x\;\sin  \;x\;dx=\frac{1}{2}{x}^{2}\sin  \;x-{\int }^{}\frac{1}{2}{x}^{2}\cos  \;x\;dx.$ Unfortunately, with the new integral, we are in no better position than before. It is important to keep in mind that when we apply integration by parts, we may need to try several choices for $u$ and $dv$ before finding a choice that works.
 
-Second, you may wonder why, when we find $v={\int }^{\text{​}}\sin  \;x\;dx=-\cos  \;x,$ we do not use $v=-\cos  \;x+K.$ To see that it makes no difference, we can rework the problem using $v=-\cos  \;x+K\text{:}$
+Second, you may wonder why, when we find $v={\int }^{}\sin  \;x\;dx=-\cos  \;x,$ we do not use $v=-\cos  \;x+K.$ To see that it makes no difference, we can rework the problem using $v=-\cos  \;x+K\text{:}$
 
 $$\begin{matrix}{\int }^{\;}x\;\sin  \;x\;dx & =(x)(-\cos  \;x+K)-{\int }^{\;}(-\cos  \;x+K)(1dx)\\ & =-x\;\cos  \;x+Kx+{\int }^{\;}\cos  \;x\;dx-{\int }^{\;}Kdx\\ & =-x\;\cos  \;x\;+Kx+\sin  \;x-Kx+C\\ & =-x\;\cos  \;x+\sin  \;x+C.\end{matrix}$$
 
@@ -68,9 +68,9 @@ Therefore, the antiderivative checks out.
 
 > Watch this [video](http://www.openstax.org/l/20_intbyparts1) and visit this [website](http://www.openstax.org/l/20_intbyparts2) for examples of integration by parts.
 
-**Checkpoint 3.1.** Evaluate ${\int }^{\text{​}}x{e}^{2x}dx$ using the integration-by-parts formula with $u=x$ and $dv={e}^{2x}dx.$
+**Checkpoint 3.1.** Evaluate ${\int }^{}x{e}^{2x}dx$ using the integration-by-parts formula with $u=x$ and $dv={e}^{2x}dx.$
 
-**Solution.** ${\int }^{\text{​}}x{e}^{2x}dx=\frac{1}{2}x{e}^{2x}-\frac{1}{4}{e}^{2x}+C$
+**Solution.** ${\int }^{}x{e}^{2x}dx=\frac{1}{2}x{e}^{2x}-\frac{1}{4}{e}^{2x}+C$
 
 **Hint.** Find $du$ and $v,$ and use the previous example as a guide.
 
@@ -84,19 +84,19 @@ Why does this mnemonic work? Remember that whatever we pick to be $dv$ must be s
 
 **Solution.** Begin by rewriting the integral:
 
-$$\int \frac{\ln  \;x}{{x}^{3}}dx={\int }^{\text{​}}{x}^{-3}\ln  \;x\;dx.$$
+$$\int \frac{\ln  \;x}{{x}^{3}}dx={\int }^{}{x}^{-3}\ln  \;x\;dx.$$
 
 Since this integral contains the algebraic function ${x}^{-3}$ and the logarithmic function $\ln  \;x,$ choose $u=\ln  \;x,$ since L comes before A in LIATE. After we have chosen $u=\ln  \;x,$ we must choose $dv={x}^{-3}dx.$
 
-Next, since $u=\ln  \;x,$ we have $du=\frac{1}{x}dx.$ Also, $v={\int }^{\text{​}}{x}^{-3}dx=-\frac{1}{2}{x}^{-2}.$ Summarizing,
+Next, since $u=\ln  \;x,$ we have $du=\frac{1}{x}dx.$ Also, $v={\int }^{}{x}^{-3}dx=-\frac{1}{2}{x}^{-2}.$ Summarizing,
 
-$$\begin{matrix}u & = & \ln  \;x &  & dv & = & {x}^{-3}dx\\du & = & \frac{1}{x}dx &  & v & = & {\int }^{\text{​}}{x}^{-3}dx=-\frac{1}{2}{x}^{-2}.\end{matrix}$$
+$$\begin{matrix}u & = & \ln  \;x &  & dv & = & {x}^{-3}dx\\du & = & \frac{1}{x}dx &  & v & = & {\int }^{}{x}^{-3}dx=-\frac{1}{2}{x}^{-2}.\end{matrix}$$
 
 Substituting into the integration-by-parts formula (Section 3.1) gives
 
-$$\begin{matrix}\int \frac{\ln  \;x}{{x}^{3}}dx & ={\int }^{\text{​}}{x}^{-3}\ln  \;x\;dx=(\ln  \;x)(-\;\frac{1}{2}{x}^{-2})-{\int }^{\text{​}}(-\;\frac{1}{2}{x}^{-2})(\frac{1}{x}dx) &  &  & \\ & =-\frac{1}{2}{x}^{-2}\ln  \;x+{\int }^{\text{​}}\frac{1}{2}{x}^{-3}dx &  &  & \text{Simplify}.\\ & =-\frac{1}{2}{x}^{-2}\ln  \;x-\frac{1}{4}{x}^{-2}+C &  &  & \text{Integrate}.\\ & =-\frac{1}{2{x}^{2}}\ln  \;x-\frac{1}{4{x}^{2}}+C. &  &  & \text{Rewrite with positive integers.}\end{matrix}$$
+$$\begin{matrix}\int \frac{\ln  \;x}{{x}^{3}}dx & ={\int }^{}{x}^{-3}\ln  \;x\;dx=(\ln  \;x)(-\;\frac{1}{2}{x}^{-2})-{\int }^{}(-\;\frac{1}{2}{x}^{-2})(\frac{1}{x}dx) &  &  & \\ & =-\frac{1}{2}{x}^{-2}\ln  \;x+{\int }^{}\frac{1}{2}{x}^{-3}dx &  &  & \text{Simplify}.\\ & =-\frac{1}{2}{x}^{-2}\ln  \;x-\frac{1}{4}{x}^{-2}+C &  &  & \text{Integrate}.\\ & =-\frac{1}{2{x}^{2}}\ln  \;x-\frac{1}{4{x}^{2}}+C. &  &  & \text{Rewrite with positive integers.}\end{matrix}$$
 
-**Checkpoint 3.2.** Evaluate ${\int }^{\text{​}}x\;\ln  \;x\;dx.$
+**Checkpoint 3.2.** Evaluate ${\int }^{}x\;\ln  \;x\;dx.$
 
 **Solution.** $\frac{1}{2}{x}^{2}\ln  \;x-\frac{1}{4}{x}^{2}+C$
 
@@ -104,7 +104,7 @@ $$\begin{matrix}\int \frac{\ln  \;x}{{x}^{3}}dx & ={\int }^{\text{​}}{x}^{-3}\
 
 In some cases, as in the next two examples, it may be necessary to apply integration by parts more than once.
 
-**Example 3.3.** *Applying Integration by Parts More Than Once.* Evaluate ${\int }^{\text{​}}{x}^{2}{e}^{3x}dx.$
+**Example 3.3.** *Applying Integration by Parts More Than Once.* Evaluate ${\int }^{}{x}^{2}{e}^{3x}dx.$
 
 **Solution.** Using LIATE, choose $u={x}^{2}$ and $dv={e}^{3x}dx.$ Thus, $du=2x\;dx$ and $v=\int {e}^{3x}dx=(\frac{1}{3}){e}^{3x}.$ Therefore,
 
@@ -120,37 +120,37 @@ $$\begin{matrix}u & = & x &  & dv & = & \frac{2}{3}{e}^{3x}dx\\du & = & dx &  & 
 
 Substituting back into the previous equation yields
 
-$${\int }^{\text{​}}{x}^{2}{e}^{3x}dx=\frac{1}{3}{x}^{2}{e}^{3x}-(\frac{2}{9}x{e}^{3x}-{\int }^{\text{​}}\frac{2}{9}{e}^{3x}dx).$$
+$${\int }^{}{x}^{2}{e}^{3x}dx=\frac{1}{3}{x}^{2}{e}^{3x}-(\frac{2}{9}x{e}^{3x}-{\int }^{}\frac{2}{9}{e}^{3x}dx).$$
 
 After evaluating the last integral and simplifying, we obtain
 
 $$\int {x}^{2}{e}^{3x}dx=\frac{1}{3}{x}^{2}{e}^{3x}-\frac{2}{9}x{e}^{3x}+\frac{2}{27}{e}^{3x}+C.$$
 
-**Example 3.4.** *Applying Integration by Parts When LIATE Doesn’t Quite Work.* Evaluate ${\int }^{\text{​}}{t}^{3}{e}^{{t}^{2}}dt.$
+**Example 3.4.** *Applying Integration by Parts When LIATE Doesn’t Quite Work.* Evaluate ${\int }^{}{t}^{3}{e}^{{t}^{2}}dt.$
 
-**Solution.** If we use a strict interpretation of the mnemonic LIATE to make our choice of $u,$ we end up with $u={t}^{3}$ and $dv={e}^{{t}^{2}}dt.$ Unfortunately, this choice won’t work because we are unable to evaluate ${\int }^{\text{​}}{e}^{{t}^{2}}dt.$ However, since we can evaluate ${\int }^{\text{​}}t{e}^{{t}^{2}}dt,$ we can try choosing $u={t}^{2}$ and $dv=t{e}^{{t}^{2}}dt.$ With these choices we have
+**Solution.** If we use a strict interpretation of the mnemonic LIATE to make our choice of $u,$ we end up with $u={t}^{3}$ and $dv={e}^{{t}^{2}}dt.$ Unfortunately, this choice won’t work because we are unable to evaluate ${\int }^{}{e}^{{t}^{2}}dt.$ However, since we can evaluate ${\int }^{}t{e}^{{t}^{2}}dt,$ we can try choosing $u={t}^{2}$ and $dv=t{e}^{{t}^{2}}dt.$ With these choices we have
 
-$$\begin{matrix}u & = & {t}^{2} &  & dv & = & t{e}^{{t}^{2}}dt\\du & = & 2t\;dt &  & v & = & {\int }^{\text{​}}t{e}^{{t}^{2}}dt=\frac{1}{2}{e}^{{t}^{2}}.\end{matrix}$$
+$$\begin{matrix}u & = & {t}^{2} &  & dv & = & t{e}^{{t}^{2}}dt\\du & = & 2t\;dt &  & v & = & {\int }^{}t{e}^{{t}^{2}}dt=\frac{1}{2}{e}^{{t}^{2}}.\end{matrix}$$
 
 Thus, we obtain
 
 $$\begin{matrix}{\int }^{\;}{t}^{3}{e}^{{t}^{2}}dt & =\frac{1}{2}{t}^{2}{e}^{{t}^{2}}-\int \frac{1}{2}{e}^{{t}^{2}}2tdt\\ & =\frac{1}{2}{t}^{2}{e}^{{t}^{2}}-\frac{1}{2}{e}^{{t}^{2}}+C.\end{matrix}$$
 
-**Example 3.5.** *Applying Integration by Parts More Than Once.* Evaluate ${\int }^{\text{​}}\sin  (\ln  \;x)dx.$
+**Example 3.5.** *Applying Integration by Parts More Than Once.* Evaluate ${\int }^{}\sin  (\ln  \;x)dx.$
 
-**Solution.** This integral appears to have only one function—namely, $\sin  (\ln  \;x)$ —however, we can always use the constant function 1 as the other function. In this example, let’s choose $u=\sin  (\ln  \;x)$ and $dv=1dx.$ (The decision to use $u=\sin  (\ln  \;x)$ is easy. We can’t choose $dv=\;\sin  (\ln  \;x)dx$ because if we could integrate it, we wouldn’t be using integration by parts in the first place!) Consequently, $du=(1\text{/}x)\cos  (\ln  \;x)dx$ and $v={\int }^{\text{​}}1dx=x.$ After applying integration by parts to the integral and simplifying, we have
+**Solution.** This integral appears to have only one function—namely, $\sin  (\ln  \;x)$ —however, we can always use the constant function 1 as the other function. In this example, let’s choose $u=\sin  (\ln  \;x)$ and $dv=1dx.$ (The decision to use $u=\sin  (\ln  \;x)$ is easy. We can’t choose $dv=\;\sin  (\ln  \;x)dx$ because if we could integrate it, we wouldn’t be using integration by parts in the first place!) Consequently, $du=(1\text{/}x)\cos  (\ln  \;x)dx$ and $v={\int }^{}1dx=x.$ After applying integration by parts to the integral and simplifying, we have
 
-$${\int }^{\text{​}}\sin  (\ln  \;x)dx=x\;\sin  (\ln  \;x)-{\int }^{\text{​}}\cos  (\ln  \;x)dx.$$
+$${\int }^{}\sin  (\ln  \;x)dx=x\;\sin  (\ln  \;x)-{\int }^{}\cos  (\ln  \;x)dx.$$
 
-Unfortunately, this process leaves us with a new integral that is very similar to the original. However, let’s see what happens when we apply integration by parts again. This time let’s choose $u=\cos  (\ln  \;x)$ and $dv=1dx,$ making $du=-(1\text{/}x)\sin  (\ln  \;x)dx$ and $v={\int }^{\text{​}}1dx=x.$ Substituting, we have
+Unfortunately, this process leaves us with a new integral that is very similar to the original. However, let’s see what happens when we apply integration by parts again. This time let’s choose $u=\cos  (\ln  \;x)$ and $dv=1dx,$ making $du=-(1\text{/}x)\sin  (\ln  \;x)dx$ and $v={\int }^{}1dx=x.$ Substituting, we have
 
-$${\int }^{\text{​}}\sin  (\ln  \;x)dx=x\;\sin  (\ln  \;x)-(x\;\cos  (\ln  \;x)-{\int }^{\text{​}}-\sin  (\ln  \;x)dx).$$
+$${\int }^{}\sin  (\ln  \;x)dx=x\;\sin  (\ln  \;x)-(x\;\cos  (\ln  \;x)-{\int }^{}-\sin  (\ln  \;x)dx).$$
 
 After simplifying, we obtain
 
-$${\int }^{\text{​}}\sin  (\ln  \;x)dx=x\;\sin  (\ln  \;x)-x\;\cos  (\ln  \;x)-{\int }^{\text{​}}\sin  (\ln  \;x)dx.$$
+$${\int }^{}\sin  (\ln  \;x)dx=x\;\sin  (\ln  \;x)-x\;\cos  (\ln  \;x)-{\int }^{}\sin  (\ln  \;x)dx.$$
 
-The last integral is now the same as the original. It may seem that we have simply gone in a circle, but now we can actually evaluate the integral. To see how to do this more clearly, substitute $I={\int }^{\text{​}}\sin  (\ln  \;x)dx.$ Thus, the equation becomes
+The last integral is now the same as the original. It may seem that we have simply gone in a circle, but now we can actually evaluate the integral. To see how to do this more clearly, substitute $I={\int }^{}\sin  (\ln  \;x)dx.$ Thus, the equation becomes
 
 $$I=x\;\sin  (\ln  \;x)-x\;\cos  (\ln  \;x)-I.$$
 
@@ -162,19 +162,19 @@ Next, divide by 2:
 
 $$I=\frac{1}{2}x\;\sin  (\ln  \;x)-\frac{1}{2}x\;\cos  (\ln  \;x).$$
 
-Substituting $I={\int }^{\text{​}}\sin  (\ln  \;x)dx$ again, we have
+Substituting $I={\int }^{}\sin  (\ln  \;x)dx$ again, we have
 
-$${\int }^{\text{​}}\sin  (\ln  \;x)dx=\frac{1}{2}x\;\sin  (\ln  \;x)-\frac{1}{2}x\;\cos  (\ln  \;x).$$
+$${\int }^{}\sin  (\ln  \;x)dx=\frac{1}{2}x\;\sin  (\ln  \;x)-\frac{1}{2}x\;\cos  (\ln  \;x).$$
 
 From this we see that $(1\text{/}2)x\;\sin  (\ln  \;x)-(1\text{/}2)x\;\cos  (\ln  \;x)$ is an antiderivative of $\sin  (\ln  \;x)dx.$ For the most general antiderivative, add $+C\text{:}$
 
-$${\int }^{\text{​}}\sin  (\ln  \;x)dx=\frac{1}{2}x\;\sin  (\ln  \;x)-\frac{1}{2}x\;\cos  (\ln  \;x)+C.$$
+$${\int }^{}\sin  (\ln  \;x)dx=\frac{1}{2}x\;\sin  (\ln  \;x)-\frac{1}{2}x\;\cos  (\ln  \;x)+C.$$
 
 **Analysis.** If this method feels a little strange at first, we can check the answer by differentiation:
 
-$$\begin{matrix}\frac{d}{dx}(\frac{1}{2}x\;\sin  (\ln  \;x)-\frac{1}{2}x\;\cos  (\ln  \;x))\\\\=\frac{1}{2}(\sin  (\ln  \;x))+\cos  (\ln  \;x)·\frac{1}{x}·\frac{1}{2}x-(\frac{1}{2}\cos  (\ln  \;x)-\sin  (\ln  \;x)·\frac{1}{x}·\frac{1}{2}x)\\=\sin  (\ln  \;x).\end{matrix}$$
+$$\begin{matrix}\frac{d}{dx}(\frac{1}{2}x\;\sin  (\ln  \;x)-\frac{1}{2}x\;\cos  (\ln  \;x))\\\\=\frac{1}{2}(\sin  (\ln  \;x))+\cos  (\ln  \;x)\cdot  \frac{1}{x}\cdot  \frac{1}{2}x-(\frac{1}{2}\cos  (\ln  \;x)-\sin  (\ln  \;x)\cdot  \frac{1}{x}\cdot  \frac{1}{2}x)\\=\sin  (\ln  \;x).\end{matrix}$$
 
-**Checkpoint 3.3.** Evaluate ${\int }^{\text{​}}{x}^{2}\sin  \;x\;dx.$
+**Checkpoint 3.3.** Evaluate ${\int }^{}{x}^{2}\sin  \;x\;dx.$
 
 **Solution.** $-{x}^{2}\cos  \;x+2x\;\sin  \;x+2\;\cos  \;x+C$
 
@@ -213,7 +213,7 @@ At this point it might not be a bad idea to do a “reality check” on the reas
 
 ![We can use the shell method to find a volume of revolution.](images/CNX_Calc_Figure_07_01_002.jpg)
 
-To find the volume using shells, we must evaluate $2pi{\int }_{0}^{1}x{e}^{-x}dx.$ To do this, let $u=x$ and $dv={e}^{-x}.$ These choices lead to $du=dx$ and $v={\int }^{\text{​}}{e}^{-x}=-{e}^{-x}.$ Substituting into Section 3.5, we obtain
+To find the volume using shells, we must evaluate $2pi{\int }_{0}^{1}x{e}^{-x}dx.$ To do this, let $u=x$ and $dv={e}^{-x}.$ These choices lead to $du=dx$ and $v={\int }^{}{e}^{-x}=-{e}^{-x}.$ Substituting into Section 3.5, we obtain
 
 $$\begin{matrix}\text{Volume} & =2pi\int_{0}^{1}x{e}^{-x}dx=2pi(-x{e}^{-x}{|}_{0}^{1}+\int_{0}^{1}{e}^{-x}dx) &  & \text{Use integration by parts}.\\ & =-2pix{e}^{-x}{|}_{0}^{1}-2pi{e}^{-x}{|}_{0}^{1} &  & \text{Evaluate}\;\int_{0}^{1}{e}^{-x}dx=-{e}^{-x}{|}_{0}^{1}.\\ & =2pi-\frac{4pi}{e}. &  & \text{Evaluate and simplify}.\end{matrix}$$
 
@@ -265,7 +265,7 @@ Find the integral by using the simplest method. Not all problems require integra
 
 **6.** $\int v\;\sin  \;vdv$
 
-**7.** $\int \ln  \;x\;dx$ (*Hint:* $\int \ln  \;x\;dx$ is equivalent to $\int 1·\ln  (x)dx.)$
+**7.** $\int \ln  \;x\;dx$ (*Hint:* $\int \ln  \;x\;dx$ is equivalent to $\int 1\cdot  \ln  (x)dx.)$
 
 **Solution.** $-x+x\;\ln  \;x+C$
 
@@ -351,7 +351,7 @@ Find the integral by using the simplest method. Not all problems require integra
 
 **35.** $\int x\;{\sec  }^{-1}x\;dx$
 
-**Solution.** $\frac{1}{2}x(-\sqrt{1-\frac{1}{{x}^{2}}}+x·{\sec  }^{-1}x)+C$
+**Solution.** $\frac{1}{2}x(-\sqrt{1-\frac{1}{{x}^{2}}}+x\cdot  {\sec  }^{-1}x)+C$
 
 **36.** $\int x\;{\sec  }^{2}x\;dx$
 
@@ -470,7 +470,7 @@ $\frac{11pi}{2}\le x\le \frac{13pi}{2}.$ (Express the answer in exact form.)
 
 ### Key Terms
 
-- **integration by parts** — a technique of integration that allows the exchange of one integral for another using the formula ${\int }^{\text{​}}u\;dv=uv-{\int }^{\text{​}}v\;du$
+- **integration by parts** — a technique of integration that allows the exchange of one integral for another using the formula ${\int }^{}u\;dv=uv-{\int }^{}v\;du$
 
 
 ## 3.2. Trigonometric Integrals
@@ -886,7 +886,7 @@ For the following exercises, solve the differential equations.
 
 **52.** Find the volume generated by revolving the curve $y=\cos  (3x)$ about the *x*-axis, $0\le x\le \frac{pi}{36}.$
 
-For the following exercises, use this information: The inner product of two functions *f* and *g* over $[a,b]$ is defined by $f(x)·g(x)=〈f,g〉={\int }_{a}^{b}f·gdx.$ Two distinct functions *f* and *g* are said to be orthogonal if $〈f,g〉=0.$
+For the following exercises, use this information: The inner product of two functions *f* and *g* over $[a,b]$ is defined by $f(x)\cdot  g(x)=\langle f,g\rangle ={\int }_{a}^{b}f\cdot  gdx.$ Two distinct functions *f* and *g* are said to be orthogonal if $\langle f,g\rangle =0.$
 
 **53.** Show that $\{\sin  (2x),\cos  (3x)\}$ are orthogonal over the interval $[-pi,pi].$
 
@@ -925,19 +925,19 @@ In this section, we explore integrals containing expressions of the form $\sqrt{
 
 Before developing a general strategy for integrals containing $\sqrt{{a}^{2}-{x}^{2}},$ consider the integral $\int \sqrt{9-{x}^{2}}dx.$ This integral cannot be evaluated using any of the techniques we have discussed so far. However, if we make the substitution $x=3\;\sin  \;theta,$ we have $dx=3\;\cos  \;thetadtheta.$ After substituting into the integral, we have
 
-$$\int \sqrt{9-{x}^{2}}\;dx={\int }^{\text{​}}\sqrt{9-{(3\;\sin  \;theta)}^{2}}3\;\cos  \;thetadtheta.$$
+$$\int \sqrt{9-{x}^{2}}\;dx={\int }^{}\sqrt{9-{(3\;\sin  \;theta)}^{2}}3\;\cos  \;thetadtheta.$$
 
 After simplifying, we have
 
-$${\int }^{\text{​}}\sqrt{9-{x}^{2}}\;dx={\int }^{\text{​}}9\sqrt{1-{\sin  }^{2}theta}\;\cos  \;thetadtheta.$$
+$${\int }^{}\sqrt{9-{x}^{2}}\;dx={\int }^{}9\sqrt{1-{\sin  }^{2}theta}\;\cos  \;thetadtheta.$$
 
 Letting $1-{\sin  }^{2}theta={\cos  }^{2}theta,$ we now have
 
-$${\int }^{\text{​}}\sqrt{9-{x}^{2}}\;dx={\int }^{\text{​}}9\sqrt{{\cos  }^{2}theta}\;\cos  \;thetadtheta.$$
+$${\int }^{}\sqrt{9-{x}^{2}}\;dx={\int }^{}9\sqrt{{\cos  }^{2}theta}\;\cos  \;thetadtheta.$$
 
 Assuming that $\cos  \;theta\ge 0,$ we have
 
-$${\int }^{\text{​}}\sqrt{9-{x}^{2}}\;dx={\int }^{\text{​}}9\;{\cos  }^{2}thetadtheta.$$
+$${\int }^{}\sqrt{9-{x}^{2}}\;dx={\int }^{}9\;{\cos  }^{2}thetadtheta.$$
 
 At this point, we can evaluate the integral using the techniques developed for integrating powers and products of trigonometric functions. Before completing this example, let’s take a look at the general theory behind this idea.
 
@@ -960,7 +960,7 @@ The essential part of this discussion is summarized in the following problem-sol
 
 The following example demonstrates the application of this problem-solving strategy.
 
-**Example 3.21.** *Integrating an Expression Involving $\sqrt{{a}^{2}-{x}^{2}}$.* Evaluate ${\int }^{\text{​}}\sqrt{9-{x}^{2}}\;dx.$
+**Example 3.21.** *Integrating an Expression Involving $\sqrt{{a}^{2}-{x}^{2}}$.* Evaluate ${\int }^{}\sqrt{9-{x}^{2}}\;dx.$
 
 **Solution.** Begin by making the substitutions $x=3\;\sin  \;theta$ and $dx=3\;\cos  \;thetadtheta.$ Since $\sin  \;theta=\frac{x}{3},$ we can construct the reference triangle shown in the following figure.
 
@@ -968,7 +968,7 @@ The following example demonstrates the application of this problem-solving strat
 
 Thus,
 
-$$\begin{matrix}{\int }^{\text{​}}\sqrt{9-{x}^{2}}\;dx & ={\int }^{\text{​}}\sqrt{9-{(3\;\sin  \;theta)}^{2}}3\;\cos  \;thetadtheta &  &  & \text{Substitute}\;x=3\;\sin  \;theta\;\text{and}\;dx=3\;\cos  \;thetadtheta.\\ & ={\int }^{\text{​}}\sqrt{9(1-{\sin  }^{2}theta)}3\;\cos  \;thetadtheta &  &  & \text{Simplify.}\\ & ={\int }^{\text{​}}\sqrt{9\;{\cos  }^{2}theta}3\;\cos  \;thetadtheta &  &  & \text{Substitute}\;{\cos  }^{2}theta=1-{\sin  }^{2}theta.\\ & ={\int }^{\text{​}}3|\cos  \;theta|3\;\cos  \;thetadtheta &  &  & \text{Take the square root.}\\ & ={\int }^{\text{​}}9\;{\cos  }^{2}thetadtheta &  &  & \begin{matrix}\text{Simplify. Since}\;-\frac{pi}{2}\le theta\le \frac{pi}{2},\;\cos  \;theta\ge 0\;\text{and}\\|\cos  \;theta|=\cos  \;theta.\end{matrix}\\ & ={\int }^{\text{​}}9(\frac{1}{2}+\frac{1}{2}\cos  (2theta))dtheta &  &  & \begin{matrix}\text{Use the strategy for integrating an even power}\\\text{of}\;\cos  \;theta.\end{matrix}\\ & =\frac{9}{2}theta+\frac{9}{4}\sin  (2theta)+C &  &  & \text{Evaluate the integral.}\\ & =\frac{9}{2}theta+\frac{9}{4}(2\;\sin  \;theta\;\cos  \;theta)+C &  &  & \text{Substitute}\;\sin  (2theta)=2\;\sin  \;theta\;\cos  \;theta.\\ & =\frac{9}{2}{\sin  }^{-1}(\frac{x}{3})+\frac{9}{2}·\frac{x}{3}·\frac{\sqrt{9-{x}^{2}}}{3}+C &  &  & \begin{matrix}\text{Substitute}\;{\sin  }^{-1}(\frac{x}{3})=theta\;\text{and}\;\sin  \;theta=\frac{x}{3}.\;\text{Use}\\\text{the reference triangle to see that}\\\cos  \;theta=\frac{\sqrt{9-{x}^{2}}}{3}\;\text{and make this substitution.}\end{matrix}\\ & =\frac{9}{2}{\sin  }^{-1}(\frac{x}{3})+\frac{x\sqrt{9-{x}^{2}}}{2}+C. &  &  & \text{Simplify.}\end{matrix}$$
+$$\begin{matrix}{\int }^{}\sqrt{9-{x}^{2}}\;dx & ={\int }^{}\sqrt{9-{(3\;\sin  \;theta)}^{2}}3\;\cos  \;thetadtheta &  &  & \text{Substitute}\;x=3\;\sin  \;theta\;\text{and}\;dx=3\;\cos  \;thetadtheta.\\ & ={\int }^{}\sqrt{9(1-{\sin  }^{2}theta)}3\;\cos  \;thetadtheta &  &  & \text{Simplify.}\\ & ={\int }^{}\sqrt{9\;{\cos  }^{2}theta}3\;\cos  \;thetadtheta &  &  & \text{Substitute}\;{\cos  }^{2}theta=1-{\sin  }^{2}theta.\\ & ={\int }^{}3|\cos  \;theta|3\;\cos  \;thetadtheta &  &  & \text{Take the square root.}\\ & ={\int }^{}9\;{\cos  }^{2}thetadtheta &  &  & \begin{matrix}\text{Simplify. Since}\;-\frac{pi}{2}\le theta\le \frac{pi}{2},\;\cos  \;theta\ge 0\;\text{and}\\|\cos  \;theta|=\cos  \;theta.\end{matrix}\\ & ={\int }^{}9(\frac{1}{2}+\frac{1}{2}\cos  (2theta))dtheta &  &  & \begin{matrix}\text{Use the strategy for integrating an even power}\\\text{of}\;\cos  \;theta.\end{matrix}\\ & =\frac{9}{2}theta+\frac{9}{4}\sin  (2theta)+C &  &  & \text{Evaluate the integral.}\\ & =\frac{9}{2}theta+\frac{9}{4}(2\;\sin  \;theta\;\cos  \;theta)+C &  &  & \text{Substitute}\;\sin  (2theta)=2\;\sin  \;theta\;\cos  \;theta.\\ & =\frac{9}{2}{\sin  }^{-1}(\frac{x}{3})+\frac{9}{2}\cdot  \frac{x}{3}\cdot  \frac{\sqrt{9-{x}^{2}}}{3}+C &  &  & \begin{matrix}\text{Substitute}\;{\sin  }^{-1}(\frac{x}{3})=theta\;\text{and}\;\sin  \;theta=\frac{x}{3}.\;\text{Use}\\\text{the reference triangle to see that}\\\cos  \;theta=\frac{\sqrt{9-{x}^{2}}}{3}\;\text{and make this substitution.}\end{matrix}\\ & =\frac{9}{2}{\sin  }^{-1}(\frac{x}{3})+\frac{x\sqrt{9-{x}^{2}}}{2}+C. &  &  & \text{Simplify.}\end{matrix}$$
 
 **Example 3.22.** *Integrating an Expression Involving $\sqrt{{a}^{2}-{x}^{2}}$.* Evaluate $\int \frac{\sqrt{4-{x}^{2}}}{x}dx.$
 
@@ -978,27 +978,27 @@ $$\begin{matrix}{\int }^{\text{​}}\sqrt{9-{x}^{2}}\;dx & ={\int }^{\text{​}}
 
 Thus,
 
-$$\begin{matrix}\int \frac{\sqrt{4-{x}^{2}}}{x}dx & =\int \frac{\sqrt{4-{(2\;\sin  \;theta)}^{2}}}{2\;\sin  \;theta}2\;\cos  \;thetadtheta &  &  & \text{Substitute}\;x=2\;\sin  \;theta\;\text{and}\;dx=2\;\cos  \;thetadtheta.\\ & =\int \frac{2\;{\cos  }^{2}theta}{\sin  \;theta}dtheta &  &  & \text{Substitute}\;{\cos  }^{2}theta=1-{\sin  }^{2}theta\;\text{and simplify.}\\ & =\int \frac{2(1-{\sin  }^{2}theta)}{\sin  \;theta}dtheta &  &  & \text{Substitute}\;{\sin  }^{2}theta=1-{\cos  }^{2}theta.\\ & ={\int }^{\text{​}}(2\;\csc  \;theta-2\;\sin  \;theta)dtheta &  &  & \begin{matrix}\text{Separate the numerator, simplify, and use}\\\csc  \;theta=\frac{1}{\sin  \;theta}.\end{matrix}\\ & =2\;\ln  |\csc  \;theta-\cot  \;theta|+2\;\cos  \;theta+C &  &  & \text{Evaluate the integral.}\\ & =2\;\ln  |\frac{2}{x}-\frac{\sqrt{4-{x}^{2}}}{x}|+\sqrt{4-{x}^{2}}+C. &  &  & \begin{matrix}\text{Use the reference triangle to rewrite the}\\\text{expression in terms of}\;x\;\text{and simplify.}\end{matrix}\end{matrix}$$
+$$\begin{matrix}\int \frac{\sqrt{4-{x}^{2}}}{x}dx & =\int \frac{\sqrt{4-{(2\;\sin  \;theta)}^{2}}}{2\;\sin  \;theta}2\;\cos  \;thetadtheta &  &  & \text{Substitute}\;x=2\;\sin  \;theta\;\text{and}\;dx=2\;\cos  \;thetadtheta.\\ & =\int \frac{2\;{\cos  }^{2}theta}{\sin  \;theta}dtheta &  &  & \text{Substitute}\;{\cos  }^{2}theta=1-{\sin  }^{2}theta\;\text{and simplify.}\\ & =\int \frac{2(1-{\sin  }^{2}theta)}{\sin  \;theta}dtheta &  &  & \text{Substitute}\;{\sin  }^{2}theta=1-{\cos  }^{2}theta.\\ & ={\int }^{}(2\;\csc  \;theta-2\;\sin  \;theta)dtheta &  &  & \begin{matrix}\text{Separate the numerator, simplify, and use}\\\csc  \;theta=\frac{1}{\sin  \;theta}.\end{matrix}\\ & =2\;\ln  |\csc  \;theta-\cot  \;theta|+2\;\cos  \;theta+C &  &  & \text{Evaluate the integral.}\\ & =2\;\ln  |\frac{2}{x}-\frac{\sqrt{4-{x}^{2}}}{x}|+\sqrt{4-{x}^{2}}+C. &  &  & \begin{matrix}\text{Use the reference triangle to rewrite the}\\\text{expression in terms of}\;x\;\text{and simplify.}\end{matrix}\end{matrix}$$
 
 In the next example, we see that we sometimes have a choice of methods.
 
-**Example 3.23.** *Integrating an Expression Involving $\sqrt{{a}^{2}-{x}^{2}}$ Two Ways.* Evaluate ${\int }^{\text{​}}{x}^{3}\sqrt{1-{x}^{2}}\;dx$ two ways: first by using the substitution $u=1-{x}^{2}$ and then by using a trigonometric substitution.
+**Example 3.23.** *Integrating an Expression Involving $\sqrt{{a}^{2}-{x}^{2}}$ Two Ways.* Evaluate ${\int }^{}{x}^{3}\sqrt{1-{x}^{2}}\;dx$ two ways: first by using the substitution $u=1-{x}^{2}$ and then by using a trigonometric substitution.
 
 **Solution.** **Method 1**
 
 Let $u=1-{x}^{2}$ and hence ${x}^{2}=1-u.$ Thus, $du=-2x\;dx.$ In this case, the integral becomes
 
-$$\begin{matrix}{\int }^{\text{​}}{x}^{3}\sqrt{1-{x}^{2}}\;dx & =-\frac{1}{2}{\int }^{\text{​}}{x}^{2}\sqrt{1-{x}^{2}}(-2x\;dx) &  &  & \text{Make the substitution.}\\ & =-\frac{1}{2}{\int }^{\text{​}}(1-u)\sqrt{u}\;du &  &  & \text{Expand the expression.}\\ & =-\frac{1}{2}\int ({u}^{1\text{/}2}-{u}^{3\text{/}2})du &  &  & \text{Evaluate the integral.}\\ & =-\frac{1}{2}(\frac{2}{3}{u}^{3\text{/}2}-\frac{2}{5}{u}^{5\text{/}2})+C &  &  & \text{Rewrite in terms of}\;x.\\ & =-\frac{1}{3}{(1-{x}^{2})}^{3\text{/}2}+\frac{1}{5}{(1-{x}^{2})}^{5\text{/}2}+C. &  &  & \end{matrix}$$
+$$\begin{matrix}{\int }^{}{x}^{3}\sqrt{1-{x}^{2}}\;dx & =-\frac{1}{2}{\int }^{}{x}^{2}\sqrt{1-{x}^{2}}(-2x\;dx) &  &  & \text{Make the substitution.}\\ & =-\frac{1}{2}{\int }^{}(1-u)\sqrt{u}\;du &  &  & \text{Expand the expression.}\\ & =-\frac{1}{2}\int ({u}^{1\text{/}2}-{u}^{3\text{/}2})du &  &  & \text{Evaluate the integral.}\\ & =-\frac{1}{2}(\frac{2}{3}{u}^{3\text{/}2}-\frac{2}{5}{u}^{5\text{/}2})+C &  &  & \text{Rewrite in terms of}\;x.\\ & =-\frac{1}{3}{(1-{x}^{2})}^{3\text{/}2}+\frac{1}{5}{(1-{x}^{2})}^{5\text{/}2}+C. &  &  & \end{matrix}$$
 
 **Method 2**
 
 Let $x=\sin  \;theta.$ In this case, $dx=\cos  \;thetadtheta.$ Using this substitution, we have
 
-$$\begin{matrix}{\int }^{\text{​}}{x}^{3}\sqrt{1-{x}^{2}}\;dx & ={\int }^{\text{​}}{\sin  }^{3}theta\;{\cos  }^{2}thetadtheta &  &  & \\ & ={\int }^{\text{​}}(1-{\cos  }^{2}theta){\cos  }^{2}theta\;\sin  \;thetadtheta &  &  & \text{Let}\;u=\cos  \;theta.\;\text{Thus,}\;du=-\sin  \;thetadtheta.\\ & ={\int }^{\text{​}}({u}^{4}-{u}^{2})du &  &  & \\ & =\frac{1}{5}{u}^{5}-\frac{1}{3}{u}^{3}+C &  &  & \text{Substitute}\;\cos  \;theta=u.\\ & =\frac{1}{5}{\cos  }^{5}theta-\frac{1}{3}{\cos  }^{3}theta+C &  &  & \begin{matrix}\text{Use a reference triangle to see that}\\\cos  \;theta=\sqrt{1-{x}^{2}}.\end{matrix}\\ & =\frac{1}{5}{(1-{x}^{2})}^{5\text{/}2}-\frac{1}{3}{(1-{x}^{2})}^{3\text{/}2}+C. &  &  & \end{matrix}$$
+$$\begin{matrix}{\int }^{}{x}^{3}\sqrt{1-{x}^{2}}\;dx & ={\int }^{}{\sin  }^{3}theta\;{\cos  }^{2}thetadtheta &  &  & \\ & ={\int }^{}(1-{\cos  }^{2}theta){\cos  }^{2}theta\;\sin  \;thetadtheta &  &  & \text{Let}\;u=\cos  \;theta.\;\text{Thus,}\;du=-\sin  \;thetadtheta.\\ & ={\int }^{}({u}^{4}-{u}^{2})du &  &  & \\ & =\frac{1}{5}{u}^{5}-\frac{1}{3}{u}^{3}+C &  &  & \text{Substitute}\;\cos  \;theta=u.\\ & =\frac{1}{5}{\cos  }^{5}theta-\frac{1}{3}{\cos  }^{3}theta+C &  &  & \begin{matrix}\text{Use a reference triangle to see that}\\\cos  \;theta=\sqrt{1-{x}^{2}}.\end{matrix}\\ & =\frac{1}{5}{(1-{x}^{2})}^{5\text{/}2}-\frac{1}{3}{(1-{x}^{2})}^{3\text{/}2}+C. &  &  & \end{matrix}$$
 
 **Checkpoint 3.14.** Rewrite the integral $\int \frac{{x}^{3}}{\sqrt{25-{x}^{2}}}dx$ using the appropriate trigonometric substitution (do not evaluate the integral).
 
-**Solution.** ${\int }^{\text{​}}125\;{\sin  }^{3}thetadtheta$
+**Solution.** ${\int }^{}125\;{\sin  }^{3}thetadtheta$
 
 **Hint.** Substitute $x=5\;\sin  \;theta$ and $dx=5\;\cos  \;thetadtheta.$
 
@@ -1024,11 +1024,11 @@ For integrals containing $\sqrt{{a}^{2}+{x}^{2},}$ let’s first consider the do
 
 Thus,
 
-$$\begin{matrix}\int \frac{dx}{\sqrt{1+{x}^{2}}} & =\int \frac{{\sec  }^{2}theta}{\sec  \;theta}dtheta &  &  & \begin{matrix}\text{Substitute}\;x=\tan  \;theta\;\text{and}\;dx={\sec  }^{2}thetadtheta.\;\text{This}\\\text{substitution makes}\;\sqrt{1+{x}^{2}}=\sec  \;theta.\;\text{Simplify.}\end{matrix}\\ & ={\int }^{\text{​}}\sec  \;thetadtheta &  &  & \text{Evaluate the integral.}\\ & =\ln  |\sec  \;theta+\tan  \;theta|+C &  &  & \begin{matrix}\text{Use the reference triangle to express the result}\\\text{in terms of}\;x.\end{matrix}\\ & =\ln  |\sqrt{1+{x}^{2}}+x|+C. &  &  & \end{matrix}$$
+$$\begin{matrix}\int \frac{dx}{\sqrt{1+{x}^{2}}} & =\int \frac{{\sec  }^{2}theta}{\sec  \;theta}dtheta &  &  & \begin{matrix}\text{Substitute}\;x=\tan  \;theta\;\text{and}\;dx={\sec  }^{2}thetadtheta.\;\text{This}\\\text{substitution makes}\;\sqrt{1+{x}^{2}}=\sec  \;theta.\;\text{Simplify.}\end{matrix}\\ & ={\int }^{}\sec  \;thetadtheta &  &  & \text{Evaluate the integral.}\\ & =\ln  |\sec  \;theta+\tan  \;theta|+C &  &  & \begin{matrix}\text{Use the reference triangle to express the result}\\\text{in terms of}\;x.\end{matrix}\\ & =\ln  |\sqrt{1+{x}^{2}}+x|+C. &  &  & \end{matrix}$$
 
 To check the solution, differentiate:
 
-$$\begin{matrix}\frac{d}{dx}(\ln  |\sqrt{1+{x}^{2}}+x|) & =\frac{1}{\sqrt{1+{x}^{2}}+x}·(\frac{x}{\sqrt{1+{x}^{2}}}+1)\\ & =\frac{1}{\sqrt{1+{x}^{2}}+x}·\frac{x+\sqrt{1+{x}^{2}}}{\sqrt{1+{x}^{2}}}\\ & =\frac{1}{\sqrt{1+{x}^{2}}}.\end{matrix}$$
+$$\begin{matrix}\frac{d}{dx}(\ln  |\sqrt{1+{x}^{2}}+x|) & =\frac{1}{\sqrt{1+{x}^{2}}+x}\cdot  (\frac{x}{\sqrt{1+{x}^{2}}}+1)\\ & =\frac{1}{\sqrt{1+{x}^{2}}+x}\cdot  \frac{x+\sqrt{1+{x}^{2}}}{\sqrt{1+{x}^{2}}}\\ & =\frac{1}{\sqrt{1+{x}^{2}}}.\end{matrix}$$
 
 Since $\sqrt{1+{x}^{2}}+x>0$ for all values of $x,$ we could rewrite $\ln  |\sqrt{1+{x}^{2}}+x|+C=\ln  (\sqrt{1+{x}^{2}}+x)+C,$ if desired.
 
@@ -1036,7 +1036,7 @@ Since $\sqrt{1+{x}^{2}}+x>0$ for all values of $x,$ we could rewrite $\ln  |\sqr
 
 **Solution.** Because $\sinh  \;theta$ has a range of all real numbers, and $1+{\sinh  }^{2}theta={\cosh  }^{2}theta,$ we may also use the substitution $x=\sinh  \;theta$ to evaluate this integral. In this case, $dx=\cosh  \;thetadtheta.$ Consequently,
 
-$$\begin{matrix}\int \frac{dx}{\sqrt{1+{x}^{2}}} & =\int \frac{\cosh  \;theta}{\sqrt{1+{\sinh  }^{2}theta}}dtheta &  &  & \begin{matrix}\text{Substitute}\;x=\sinh  \;theta\;\text{and}\;dx=\cosh  \;thetadtheta.\\\text{Substitute}\;1+{\sinh  }^{2}theta={\cosh  }^{2}theta.\end{matrix}\\ & =\int \frac{\cosh  \;theta}{\sqrt{{\cosh  }^{2}theta}}dtheta &  &  & \sqrt{{\cosh  }^{2}theta}=|\cosh  \;theta|\\ & =\int \frac{\cosh  \;theta}{|\cosh  \;theta|}dtheta &  &  & |\cosh  \;theta|=\cosh  \;theta\;\text{since}\;\cosh  \;theta>0\;\text{for all}\;theta.\\ & =\int \frac{\cosh  \;theta}{\cosh  \;theta}dtheta &  &  & \text{Simplify.}\\ & ={\int }^{\text{​}}1dtheta &  &  & \text{Evaluate the integral.}\\ & =theta+C &  &  & \text{Since}\;x=\sinh  \;theta,\;\text{we know}\;theta={\sinh  }^{-1}x.\\ & ={\sinh  }^{-1}x+C. &  &  & \end{matrix}$$
+$$\begin{matrix}\int \frac{dx}{\sqrt{1+{x}^{2}}} & =\int \frac{\cosh  \;theta}{\sqrt{1+{\sinh  }^{2}theta}}dtheta &  &  & \begin{matrix}\text{Substitute}\;x=\sinh  \;theta\;\text{and}\;dx=\cosh  \;thetadtheta.\\\text{Substitute}\;1+{\sinh  }^{2}theta={\cosh  }^{2}theta.\end{matrix}\\ & =\int \frac{\cosh  \;theta}{\sqrt{{\cosh  }^{2}theta}}dtheta &  &  & \sqrt{{\cosh  }^{2}theta}=|\cosh  \;theta|\\ & =\int \frac{\cosh  \;theta}{|\cosh  \;theta|}dtheta &  &  & |\cosh  \;theta|=\cosh  \;theta\;\text{since}\;\cosh  \;theta>0\;\text{for all}\;theta.\\ & =\int \frac{\cosh  \;theta}{\cosh  \;theta}dtheta &  &  & \text{Simplify.}\\ & ={\int }^{}1dtheta &  &  & \text{Evaluate the integral.}\\ & =theta+C &  &  & \text{Since}\;x=\sinh  \;theta,\;\text{we know}\;theta={\sinh  }^{-1}x.\\ & ={\sinh  }^{-1}x+C. &  &  & \end{matrix}$$
 
 **Analysis.** This answer looks quite different from the answer obtained using the substitution $x=\tan  \;theta.$ To see that the solutions are the same, set $y={\sinh  }^{-1}x.$ Thus, $\sinh  \;y=x.$ From this equation we obtain:
 
@@ -1078,15 +1078,15 @@ To evaluate this integral, use the substitution $x=\frac{1}{2}\tan  \;theta$ and
 
 $$\begin{matrix}{\int }_{0}^{1\text{/}2}\sqrt{1+4{x}^{2}}\;dx & ={\int }_{0}^{pi\text{/}4}\sqrt{1+{\tan  }^{2}theta}\frac{1}{2}{\sec  }^{2}thetadtheta &  &  & \begin{matrix}\text{After substitution,}\\\sqrt{1+4{x}^{2}}=\tan  \;theta.\;\text{Substitute}\\1+{\tan  }^{2}theta={\sec  }^{2}theta\;\text{and simplify.}\end{matrix}\\ & =\frac{1}{2}{\int }_{0}^{pi\text{/}4}{\sec  }^{3}thetadtheta &  &  & \begin{matrix}\text{We derived this integral in the}\\\text{previous section.}\end{matrix}\\ & =\frac{1}{2}(\frac{1}{2}\sec  \;theta\;\tan  \;theta+\frac{1}{2}\ln  |\sec  \;theta+\tan  \;theta|)|{}_{\begin{matrix}\\0\end{matrix}}^{\begin{matrix}pi\text{/}4\\\end{matrix}} &  &  & \text{Evaluate and simplify.}\\ & =\frac{1}{4}(\sqrt{2}+\ln  (\sqrt{2}+1)). &  &  & \end{matrix}$$
 
-**Checkpoint 3.15.** Rewrite ${\int }^{\text{​}}{x}^{3}\sqrt{{x}^{2}+4}\;dx$ by using a substitution involving $\tan  \;theta.$
+**Checkpoint 3.15.** Rewrite ${\int }^{}{x}^{3}\sqrt{{x}^{2}+4}\;dx$ by using a substitution involving $\tan  \;theta.$
 
-**Solution.** ${\int }^{\text{​}}32\;{\tan  }^{3}theta\;{\sec  }^{3}thetadtheta$
+**Solution.** ${\int }^{}32\;{\tan  }^{3}theta\;{\sec  }^{3}thetadtheta$
 
 **Hint.** Use $x=2\;\tan  \;theta$ and $dx=2\;{\sec  }^{2}thetadtheta.$
 
 ### Integrating Expressions Involving $\sqrt{{x}^{2}-{a}^{2}}$
 
-The domain of the expression $\sqrt{{x}^{2}-{a}^{2}}$ is $(-∞,-a]\cup [a,\text{+}∞).$ Thus, either $x\le -a$ or $x\ge a.$ Hence, $\frac{x}{a}\le -1$ or $\frac{x}{a}\ge 1.$ Since these intervals correspond to the range of $\sec  \;theta$ on the set $[0,\frac{pi}{2})\cup (\frac{pi}{2},pi],$ it makes sense to use the substitution $\sec  \;theta=\frac{x}{a}$ or, equivalently, $x=a\;\sec  \;theta,$ where $0\le theta<\frac{pi}{2}$ or $\frac{pi}{2}<theta\le pi.$ The corresponding substitution for $dx$ is $dx=a\;\sec  \;theta\;\tan  \;thetadtheta.$ The procedure for using this substitution is outlined in the following problem-solving strategy.
+The domain of the expression $\sqrt{{x}^{2}-{a}^{2}}$ is $(-\infty ,-a]\cup [a,\text{+}\infty ).$ Thus, either $x\le -a$ or $x\ge a.$ Hence, $\frac{x}{a}\le -1$ or $\frac{x}{a}\ge 1.$ Since these intervals correspond to the range of $\sec  \;theta$ on the set $[0,\frac{pi}{2})\cup (\frac{pi}{2},pi],$ it makes sense to use the substitution $\sec  \;theta=\frac{x}{a}$ or, equivalently, $x=a\;\sec  \;theta,$ where $0\le theta<\frac{pi}{2}$ or $\frac{pi}{2}<theta\le pi.$ The corresponding substitution for $dx$ is $dx=a\;\sec  \;theta\;\tan  \;thetadtheta.$ The procedure for using this substitution is outlined in the following problem-solving strategy.
 
 > **Integrals Involving $\sqrt{{x}^{2}-{a}^{2}}$.**
 > 1. Check to see whether the integral cannot be evaluated using another method. If so, we may wish to consider applying an alternative technique.
@@ -1107,7 +1107,7 @@ The domain of the expression $\sqrt{{x}^{2}-{a}^{2}}$ is $(-∞,-a]\cup [a,\text
 
 We can see that the area is $A={\int }_{3}^{5}\sqrt{{x}^{2}-9}\;dx.$ To evaluate this definite integral, substitute $x=3\;\sec  \;theta$ and $dx=3\;\sec  \;theta\;\tan  \;thetadtheta.$ We must also change the limits of integration. If $x=3,$ then $3=3\;\sec  \;theta$ and hence $theta=0.$ If $x=5,$ then $theta={\sec  }^{-1}(\frac{5}{3}).$ After making these substitutions and simplifying, we have
 
-$$\begin{matrix}\text{Area} & ={\int }_{3}^{5}\sqrt{{x}^{2}-9}\;dx &  &  & \\ & ={\int }_{0}^{{\sec  }^{-1}(5\text{/}3)}9\;{\tan  }^{2}theta\;\sec  \;thetadtheta &  &  & \text{Use}\;{\tan  }^{2}theta=1-{\sec  }^{2}theta.\\ & ={\int }_{0}^{{\sec  }^{-1}(5\text{/}3)}9({\sec  }^{2}theta-1)\sec  \;thetadtheta &  &  & \text{Expand.}\\ & ={\int }_{0}^{{\sec  }^{-1}(5\text{/}3)}9({\sec  }^{3}theta-\sec  \;theta)dtheta &  &  & \text{Evaluate the integral.}\\ & =(\frac{9}{2}\ln  |\sec  \;theta+\tan  \;theta|+\frac{9}{2}\sec  \;theta\;\tan  \;theta)-9\;\ln  |\sec  \;theta+\tan  \;theta||{}_{\begin{matrix}\\0\end{matrix}}^{\begin{matrix}{\sec  }^{-1}(5\text{/}3)\\\end{matrix}} &  &  & \text{Simplify.}\\ & =\frac{9}{2}\sec  \;theta\;\tan  \;theta-\frac{9}{2}\ln  |\sec  \;theta+\tan  \;theta||{}_{\begin{matrix}\\0\end{matrix}}^{\begin{matrix}{\sec  }^{-1}(5\text{/}3)\\\end{matrix}} &  &  & \begin{matrix}\text{Evaluate. Use}\;\sec  ({\sec  }^{-1}\frac{5}{3})=\frac{5}{3}\\\text{and}\;\tan  ({\sec  }^{-1}\frac{5}{3})=\frac{4}{3}.\end{matrix}\\ & =\frac{9}{2}·\frac{5}{3}·\frac{4}{3}-\frac{9}{2}\ln  |\frac{5}{3}+\frac{4}{3}|-(\frac{9}{2}·1·0-\frac{9}{2}\ln  |1+0|) &  &  & \\ & =10-\frac{9}{2}\ln  \;3. &  &  & \end{matrix}$$
+$$\begin{matrix}\text{Area} & ={\int }_{3}^{5}\sqrt{{x}^{2}-9}\;dx &  &  & \\ & ={\int }_{0}^{{\sec  }^{-1}(5\text{/}3)}9\;{\tan  }^{2}theta\;\sec  \;thetadtheta &  &  & \text{Use}\;{\tan  }^{2}theta=1-{\sec  }^{2}theta.\\ & ={\int }_{0}^{{\sec  }^{-1}(5\text{/}3)}9({\sec  }^{2}theta-1)\sec  \;thetadtheta &  &  & \text{Expand.}\\ & ={\int }_{0}^{{\sec  }^{-1}(5\text{/}3)}9({\sec  }^{3}theta-\sec  \;theta)dtheta &  &  & \text{Evaluate the integral.}\\ & =(\frac{9}{2}\ln  |\sec  \;theta+\tan  \;theta|+\frac{9}{2}\sec  \;theta\;\tan  \;theta)-9\;\ln  |\sec  \;theta+\tan  \;theta||{}_{\begin{matrix}\\0\end{matrix}}^{\begin{matrix}{\sec  }^{-1}(5\text{/}3)\\\end{matrix}} &  &  & \text{Simplify.}\\ & =\frac{9}{2}\sec  \;theta\;\tan  \;theta-\frac{9}{2}\ln  |\sec  \;theta+\tan  \;theta||{}_{\begin{matrix}\\0\end{matrix}}^{\begin{matrix}{\sec  }^{-1}(5\text{/}3)\\\end{matrix}} &  &  & \begin{matrix}\text{Evaluate. Use}\;\sec  ({\sec  }^{-1}\frac{5}{3})=\frac{5}{3}\\\text{and}\;\tan  ({\sec  }^{-1}\frac{5}{3})=\frac{4}{3}.\end{matrix}\\ & =\frac{9}{2}\cdot  \frac{5}{3}\cdot  \frac{4}{3}-\frac{9}{2}\ln  |\frac{5}{3}+\frac{4}{3}|-(\frac{9}{2}\cdot  1\cdot  0-\frac{9}{2}\ln  |1+0|) &  &  & \\ & =10-\frac{9}{2}\ln  \;3. &  &  & \end{matrix}$$
 
 **Checkpoint 3.16.** Evaluate $\int \frac{dx}{\sqrt{{x}^{2}-4}}.$ Assume that $x>2.$
 
@@ -1360,7 +1360,7 @@ To integrate $\int \frac{P(x)}{Q(x)}dx,$ where $\deg  (P(x))<\deg  (Q(x)),$ we m
 
 ### Nonrepeated Linear Factors
 
-If $Q(x)$ can be factored as $({a}_{1}x+{b}_{1})({a}_{2}x+{b}_{2})\dots ({a}_{n}x+{b}_{n}),$ where each linear factor is distinct, then it is possible to find constants ${A}_{1},{A}_{2}\text{,…}\;{A}_{n}$ satisfying
+If $Q(x)$ can be factored as $({a}_{1}x+{b}_{1})({a}_{2}x+{b}_{2})\dots ({a}_{n}x+{b}_{n}),$ where each linear factor is distinct, then it is possible to find constants ${A}_{1},{A}_{2}\text{,}\dots \;{A}_{n}$ satisfying
 
 $$\frac{P(x)}{Q(x)}=\frac{{A}_{1}}{{a}_{1}x+{b}_{1}}+\frac{{A}_{2}}{{a}_{2}x+{b}_{2}}+\cdots +\frac{{A}_{n}}{{a}_{n}x+{b}_{n}}.$$
 
@@ -1400,7 +1400,7 @@ There are two different strategies for finding the coefficients $A,$ $B,$ and $C
 
 Now that we have the values of $A,$ $B,$ and $C,$ we rewrite the original integral:
 
-$$\int \frac{3x+2}{{x}^{3}-{x}^{2}-2x}dx=\int (-\;\frac{1}{x}+\frac{4}{3}·\frac{1}{(x-2)}-\frac{1}{3}·\frac{1}{(x+1)})dx.$$
+$$\int \frac{3x+2}{{x}^{3}-{x}^{2}-2x}dx=\int (-\;\frac{1}{x}+\frac{4}{3}\cdot  \frac{1}{(x-2)}-\frac{1}{3}\cdot  \frac{1}{(x+1)})dx.$$
 
 Evaluating the integral gives us
 
@@ -1426,7 +1426,7 @@ Solving for $A$ and $B$ using either method, we obtain $A=11\text{/}4$ and $B=1\
 
 Rewriting the original integral, we have
 
-$$\int \frac{{x}^{2}+3x+1}{{x}^{2}-4}dx=\int (1+\frac{11}{4}·\frac{1}{x-2}+\frac{1}{4}·\frac{1}{x+2})dx.$$
+$$\int \frac{{x}^{2}+3x+1}{{x}^{2}-4}dx=\int (1+\frac{11}{4}\cdot  \frac{1}{x-2}+\frac{1}{4}\cdot  \frac{1}{x+2})dx.$$
 
 Evaluating the integral produces
 
@@ -1561,7 +1561,7 @@ $$\begin{matrix}\int \frac{x+4}{{x}^{2}+2x+4}dx & =\int \frac{x+4}{{(x+1)}^{2}+3
 
 Substituting back into the original integral and simplifying gives
 
-$${\int }^{\text{​}}\frac{dx}{{x}^{3}-8}=\frac{1}{12}\ln  |x-2|-\frac{1}{24}\ln  |{x}^{2}+2x+4|-\frac{\sqrt{3}}{12}{\tan  }^{-1}(\frac{x+1}{\sqrt{3}})+C.$$
+$${\int }^{}\frac{dx}{{x}^{3}-8}=\frac{1}{12}\ln  |x-2|-\frac{1}{24}\ln  |{x}^{2}+2x+4|-\frac{\sqrt{3}}{12}{\tan  }^{-1}(\frac{x+1}{\sqrt{3}})+C.$$
 
 Here again, we can drop the absolute value if we wish to do so, since ${x}^{2}+2x+4>0$ for all $x.$
 
@@ -1573,7 +1573,7 @@ Here again, we can drop the absolute value if we wish to do so, since ${x}^{2}+2
 
 The volume is given by
 
-$$V=2pi{\int }_{0}^{1}x·\frac{{x}^{2}}{{({x}^{2}+1)}^{2}}dx=2pi{\int }_{0}^{1}\frac{{x}^{3}}{{({x}^{2}+1)}^{2}}dx.$$
+$$V=2pi{\int }_{0}^{1}x\cdot  \frac{{x}^{2}}{{({x}^{2}+1)}^{2}}dx=2pi{\int }_{0}^{1}\frac{{x}^{3}}{{({x}^{2}+1)}^{2}}dx.$$
 
 Since $\deg  ({({x}^{2}+1)}^{2})=4>3=\deg  ({x}^{3}),$ we can proceed with partial fraction decomposition. Note that ${({x}^{2}+1)}^{2}$ is a repeated irreducible quadratic. Using the decomposition described in the problem-solving strategy, we get
 
@@ -1585,7 +1585,7 @@ $${x}^{3}=(Ax+B)({x}^{2}+1)+Cx+D.$$
 
 Solving, we obtain $A=1,$ $B=0,$ $C=-1,$ and $D=0.$ Substituting back into the integral, we have
 
-$$\begin{matrix}V & =2pi\int_{0}^{1}\frac{{x}^{3}}{{({x}^{2}+1)}^{2}}dx\\ & =2pi\int_{0}^{1}(\frac{x}{{x}^{2}+1}-\frac{x}{{({x}^{2}+1)}^{2}})dx\\ & =2pi(\frac{1}{2}\ln  ({x}^{2}+1)+\frac{1}{2}·\frac{1}{{x}^{2}+1})|{}_{\begin{matrix}\\0\end{matrix}}^{\begin{matrix}1\\\end{matrix}}\\ & =pi(\ln  \;2-\frac{1}{2}).\end{matrix}$$
+$$\begin{matrix}V & =2pi\int_{0}^{1}\frac{{x}^{3}}{{({x}^{2}+1)}^{2}}dx\\ & =2pi\int_{0}^{1}(\frac{x}{{x}^{2}+1}-\frac{x}{{({x}^{2}+1)}^{2}})dx\\ & =2pi(\frac{1}{2}\ln  ({x}^{2}+1)+\frac{1}{2}\cdot  \frac{1}{{x}^{2}+1})|{}_{\begin{matrix}\\0\end{matrix}}^{\begin{matrix}1\\\end{matrix}}\\ & =pi(\ln  \;2-\frac{1}{2}).\end{matrix}$$
 
 **Checkpoint 3.20.** Set up the partial fraction decomposition for $\int \frac{{x}^{2}+3x+1}{(x+2){(x-3)}^{2}{({x}^{2}+4)}^{2}}dx.$
 
@@ -1870,7 +1870,7 @@ Since these two antiderivatives differ by only a constant, the solutions are equ
 
 > You can access an [integral calculator](http://www.openstax.org/l/20_intcalc) for more examples.
 
-**Example 3.38.** *Using a CAS to Evaluate an Integral.* Evaluate ${\int }^{\text{​}}{\sin  }^{3}x\;dx$ using a CAS. Compare the result to $\frac{1}{3}{\cos  }^{3}x-\cos  \;x+C,$ the result we might have obtained using the technique for integrating odd powers of $\sin  \;x$ discussed earlier in this chapter.
+**Example 3.38.** *Using a CAS to Evaluate an Integral.* Evaluate ${\int }^{}{\sin  }^{3}x\;dx$ using a CAS. Compare the result to $\frac{1}{3}{\cos  }^{3}x-\cos  \;x+C,$ the result we might have obtained using the technique for integrating odd powers of $\sin  \;x$ discussed earlier in this chapter.
 
 **Solution.** Using Wolfram Alpha, we obtain
 
@@ -1916,7 +1916,7 @@ Use a table of integrals to evaluate the following integrals.
 
 **5.** $\int \frac{x}{x+1}dx$
 
-**6.** $\int x·{2}^{{x}^{2}}dx$
+**6.** $\int x\cdot  {2}^{{x}^{2}}dx$
 
 **Solution.** $\frac{{2}^{{x}^{2}-1}}{\ln  \;2}+C$
 
@@ -1996,7 +1996,7 @@ Use a calculator or CAS to evaluate the following integrals.
 
 **Solution.** $0.5=\frac{1}{2}$
 
-**31.** **[T]** ${\int }_{0}^{1}x·{e}^{-{x}^{2}}dx$
+**31.** **[T]** ${\int }_{0}^{1}x\cdot  {e}^{-{x}^{2}}dx$
 
 **32.** **[T]** ${\int }_{0}^{8}\frac{2x}{\sqrt{{x}^{2}+36}}dx$
 
@@ -2020,7 +2020,7 @@ Use tables to evaluate the integrals. You may need to complete the square or cha
 
 **38.** $\int \frac{{e}^{x}}{\sqrt{{e}^{2x}-4}}dx$
 
-**Solution.** $\ln  ({e}^{x}+\sqrt{–4+{e}^{2x}})+C$
+**Solution.** $\ln  ({e}^{x}+\sqrt{-4+{e}^{2x}})+C$
 
 **39.** $\int \frac{\cos  \;x}{{\sin  }^{2}x+2\;\sin  \;x}dx$
 
@@ -2097,33 +2097,33 @@ The antiderivatives of many functions either cannot be expressed or cannot be ex
 
 Earlier in this text we defined the definite integral of a function over an interval as the limit of Riemann sums. In general, any Riemann sum of a function $f(x)$ over an interval $[a,b]$ may be viewed as an estimate of ${\int }_{a}^{b}f(x)dx.$ Recall that a Riemann sum of a function $f(x)$ over an interval $[a,b]$ is obtained by selecting a partition
 
-$$P=\{{x}_{0},{x}_{1},{x}_{2}\text{,…},{x}_{n}\},\;\text{where}\;a={x}_{0}<{x}_{1}<{x}_{2}<\cdots <{x}_{n}=b$$
+$$P=\{{x}_{0},{x}_{1},{x}_{2}\text{,}\dots ,{x}_{n}\},\;\text{where}\;a={x}_{0}<{x}_{1}<{x}_{2}<\cdots <{x}_{n}=b$$
 
 and a set
 
-$$S=\{{x}_{1}^{*},{x}_{2}^{*}\text{,…},{x}_{n}^{*}\},\;\text{where}\;{x}_{i-1}\le {x}_{i}^{*}\le {x}_{i}\;\text{for all}\;i.$$
+$$S=\{{x}_{1}^{*},{x}_{2}^{*}\text{,}\dots ,{x}_{n}^{*}\},\;\text{where}\;{x}_{i-1}\le {x}_{i}^{*}\le {x}_{i}\;\text{for all}\;i.$$
 
-The Riemann sum corresponding to the partition $P$ and the set $S$ is given by $\sum_{i=1}^{n}f({x}_{i}^{*})\text{Δ}{x}_{i},$ where $\text{Δ}{x}_{i}={x}_{i}-{x}_{i-1},$ the length of the *i*th subinterval.
+The Riemann sum corresponding to the partition $P$ and the set $S$ is given by $\sum_{i=1}^{n}f({x}_{i}^{*})\Delta {x}_{i},$ where $\Delta {x}_{i}={x}_{i}-{x}_{i-1},$ the length of the *i*th subinterval.
 
 The *midpoint rule* for estimating a definite integral uses a Riemann sum with subintervals of equal width and the midpoints, ${m}_{i},$ of each subinterval in place of ${x}_{i}^{*}.$ Formally, we state a theorem regarding the convergence of the midpoint rule as follows.
 
-> **The Midpoint Rule.** Assume that $f(x)$ is continuous on $[a,b].$ Let *n* be a positive integer and $\text{Δ}x=\frac{b-a}{n}.$ If $[a,b]$ is divided into $n$ subintervals, each of length $\text{Δ}x,$ and ${m}_{i}$ is the midpoint of the *i*th subinterval, set
-> $${M}_{n}=\sum_{i=1}^{n}f({m}_{i})\text{Δ}x.$$
-> Then $\lim_{n\to ∞}{M}_{n}={\int }_{a}^{b}f(x)dx.$
+> **The Midpoint Rule.** Assume that $f(x)$ is continuous on $[a,b].$ Let *n* be a positive integer and $\Delta x=\frac{b-a}{n}.$ If $[a,b]$ is divided into $n$ subintervals, each of length $\Delta x,$ and ${m}_{i}$ is the midpoint of the *i*th subinterval, set
+> $${M}_{n}=\sum_{i=1}^{n}f({m}_{i})\Delta x.$$
+> Then $\lim_{n\to \infty }{M}_{n}={\int }_{a}^{b}f(x)dx.$
 
-As we can see in Figure 3.12, if $f(x)\ge 0$ over $[a,b],$ then $\sum_{i=1}^{n}f({m}_{i})\text{Δ}x$ corresponds to the sum of the areas of rectangles approximating the area between the graph of $f(x)$ and the *x*-axis over $[a,b].$ The graph shows the rectangles corresponding to ${M}_{4}$ for a nonnegative function over a closed interval $[a,b].$
+As we can see in Figure 3.12, if $f(x)\ge 0$ over $[a,b],$ then $\sum_{i=1}^{n}f({m}_{i})\Delta x$ corresponds to the sum of the areas of rectangles approximating the area between the graph of $f(x)$ and the *x*-axis over $[a,b].$ The graph shows the rectangles corresponding to ${M}_{4}$ for a nonnegative function over a closed interval $[a,b].$
 
 ![The midpoint rule approximates the area between the graph of $f(x)$ and the *x*-axis by summing the areas of rectangles with midpoints that are points on $f(x).$](images/CNX_Calc_Figure_07_06_001.jpg)
 
 **Example 3.39.** *Using the Midpoint Rule with ${M}_{4}$.* Use the midpoint rule to estimate ${\int }_{0}^{1}{x}^{2}dx$ using four subintervals. Compare the result with the actual value of this integral.
 
-**Solution.** Each subinterval has length $\text{Δ}x=\frac{1-0}{4}=\frac{1}{4}.$ Therefore, the subintervals consist of
+**Solution.** Each subinterval has length $\Delta x=\frac{1-0}{4}=\frac{1}{4}.$ Therefore, the subintervals consist of
 
 $$[0,\frac{1}{4}],[\frac{1}{4},\frac{1}{2}],[\frac{1}{2},\frac{3}{4}],\;\text{and}\;[\frac{3}{4},1].$$
 
 The midpoints of these subintervals are $\{\frac{1}{8},\frac{3}{8},\frac{5}{8},\frac{7}{8}\}.$ Thus,
 
-$${M}_{4}=\frac{1}{4}f(\frac{1}{8})+\frac{1}{4}f(\frac{3}{8})+\frac{1}{4}f(\frac{5}{8})+\frac{1}{4}f(\frac{7}{8})=\frac{1}{4}·\frac{1}{64}+\frac{1}{4}·\frac{9}{64}+\frac{1}{4}·\frac{25}{64}+\frac{1}{4}·\frac{49}{64}=\frac{21}{64}.$$
+$${M}_{4}=\frac{1}{4}f(\frac{1}{8})+\frac{1}{4}f(\frac{3}{8})+\frac{1}{4}f(\frac{5}{8})+\frac{1}{4}f(\frac{7}{8})=\frac{1}{4}\cdot  \frac{1}{64}+\frac{1}{4}\cdot  \frac{9}{64}+\frac{1}{4}\cdot  \frac{25}{64}+\frac{1}{4}\cdot  \frac{49}{64}=\frac{21}{64}.$$
 
 Since
 
@@ -2139,7 +2139,7 @@ $${\int }_{1}^{4}\sqrt{1+{(\frac{dy}{dx})}^{2}}\;dx.$$
 
 Since $\frac{dy}{dx}=x,$ this integral becomes ${\int }_{1}^{4}\sqrt{1+{x}^{2}}\;dx.$
 
-If $[1,4]$ is divided into six subintervals, then each subinterval has length $\text{Δ}x=\frac{4-1}{6}=\frac{1}{2}$ and the midpoints of the subintervals are $\{\frac{5}{4},\frac{7}{4},\frac{9}{4},\frac{11}{4},\frac{13}{4},\frac{15}{4}\}.$ If we set $f(x)=\sqrt{1+{x}^{2}},$
+If $[1,4]$ is divided into six subintervals, then each subinterval has length $\Delta x=\frac{4-1}{6}=\frac{1}{2}$ and the midpoints of the subintervals are $\{\frac{5}{4},\frac{7}{4},\frac{9}{4},\frac{11}{4},\frac{13}{4},\frac{15}{4}\}.$ If we set $f(x)=\sqrt{1+{x}^{2}},$
 
 $$\begin{matrix}{M}_{6} & =\frac{1}{2}f(\frac{5}{4})+\frac{1}{2}f(\frac{7}{4})+\frac{1}{2}f(\frac{9}{4})+\frac{1}{2}f(\frac{11}{4})+\frac{1}{2}f(\frac{13}{4})+\frac{1}{2}f(\frac{15}{4})\\ & \approx \frac{1}{2}(1.6008+2.0156+2.4622+2.9262+3.4004+3.8810)=8.1431.\end{matrix}$$
 
@@ -2147,7 +2147,7 @@ $$\begin{matrix}{M}_{6} & =\frac{1}{2}f(\frac{5}{4})+\frac{1}{2}f(\frac{7}{4})+\
 
 **Solution.** $\frac{24}{35}$
 
-**Hint.** $\text{Δ}x=\frac{1}{2},$ ${m}_{1}=\frac{5}{4},$ and ${m}_{2}=\frac{7}{4}.$
+**Hint.** $\Delta x=\frac{1}{2},$ ${m}_{1}=\frac{5}{4},$ and ${m}_{2}=\frac{7}{4}.$
 
 ### The Trapezoidal Rule
 
@@ -2155,31 +2155,31 @@ We can also approximate the value of a definite integral by using trapezoids rat
 
 ![Trapezoids may be used to approximate the area under a curve, hence approximating the definite integral.](images/CNX_Calc_Figure_07_06_002.jpg)
 
-The *trapezoidal rule* for estimating definite integrals uses trapezoids rather than rectangles to approximate the area under a curve. To gain insight into the final form of the rule, consider the trapezoids shown in Figure 3.13. We assume that the length of each subinterval is given by $\text{Δ}x.$ First, recall that the area of a trapezoid with a height of *h* and bases of length ${b}_{1}$ and ${b}_{2}$ is given by $\text{Area}=\frac{1}{2}h({b}_{1}+{b}_{2}).$ We see that the first trapezoid has a height $\text{Δ}x$ and parallel bases of length $f({x}_{0})$ and $f({x}_{1}).$ Thus, the area of the first trapezoid in Figure 3.13 is
+The *trapezoidal rule* for estimating definite integrals uses trapezoids rather than rectangles to approximate the area under a curve. To gain insight into the final form of the rule, consider the trapezoids shown in Figure 3.13. We assume that the length of each subinterval is given by $\Delta x.$ First, recall that the area of a trapezoid with a height of *h* and bases of length ${b}_{1}$ and ${b}_{2}$ is given by $\text{Area}=\frac{1}{2}h({b}_{1}+{b}_{2}).$ We see that the first trapezoid has a height $\Delta x$ and parallel bases of length $f({x}_{0})$ and $f({x}_{1}).$ Thus, the area of the first trapezoid in Figure 3.13 is
 
-$$\frac{1}{2}\text{Δ}x(f({x}_{0})+f({x}_{1})).$$
+$$\frac{1}{2}\Delta x(f({x}_{0})+f({x}_{1})).$$
 
 The areas of the remaining three trapezoids are
 
-$$\frac{1}{2}\text{Δ}x(f({x}_{1})+f({x}_{2})),\frac{1}{2}\text{Δ}x(f({x}_{2})+f({x}_{3})),\text{and}\;\frac{1}{2}\text{Δ}x(f({x}_{3})+f({x}_{4})).$$
+$$\frac{1}{2}\Delta x(f({x}_{1})+f({x}_{2})),\frac{1}{2}\Delta x(f({x}_{2})+f({x}_{3})),\text{and}\;\frac{1}{2}\Delta x(f({x}_{3})+f({x}_{4})).$$
 
 Consequently,
 
-$${\int }_{a}^{b}f(x)dx\approx \frac{1}{2}\text{Δ}x(f({x}_{0})+f({x}_{1}))+\frac{1}{2}\text{Δ}x(f({x}_{1})+f({x}_{2}))+\frac{1}{2}\text{Δ}x(f({x}_{2})+f({x}_{3}))+\frac{1}{2}\text{Δ}x(f({x}_{3})+f({x}_{4})).$$
+$${\int }_{a}^{b}f(x)dx\approx \frac{1}{2}\Delta x(f({x}_{0})+f({x}_{1}))+\frac{1}{2}\Delta x(f({x}_{1})+f({x}_{2}))+\frac{1}{2}\Delta x(f({x}_{2})+f({x}_{3}))+\frac{1}{2}\Delta x(f({x}_{3})+f({x}_{4})).$$
 
-After taking out a common factor of $\frac{1}{2}\text{Δ}x$ and combining like terms, we have
+After taking out a common factor of $\frac{1}{2}\Delta x$ and combining like terms, we have
 
-$${\int }_{a}^{b}f(x)dx\approx \frac{1}{2}\text{Δ}x(f({x}_{0})+2f({x}_{1})+2f({x}_{2})+2f({x}_{3})+f({x}_{4})).$$
+$${\int }_{a}^{b}f(x)dx\approx \frac{1}{2}\Delta x(f({x}_{0})+2f({x}_{1})+2f({x}_{2})+2f({x}_{3})+f({x}_{4})).$$
 
 Generalizing, we formally state the following rule.
 
-> **The Trapezoidal Rule.** Assume that $f(x)$ is continuous over $[a,b].$ Let *n* be a positive integer and $\text{Δ}x=\frac{b-a}{n}.$ Let $[a,b]$ be divided into $n$ subintervals, each of length $\text{Δ}x,$ with endpoints at $P=\{{x}_{0},{x}_{1},{x}_{2}\dots ,{x}_{n}\}.$ Set
-> $${T}_{n}=\frac{1}{2}\text{Δ}x(f({x}_{0})+2f({x}_{1})+2f({x}_{2})+\cdots +2f({x}_{n-1})+f({x}_{n})).$$
-> Then, $\lim_{n\to \text{+}∞}{T}_{n}={\int }_{a}^{b}f(x)dx.$
+> **The Trapezoidal Rule.** Assume that $f(x)$ is continuous over $[a,b].$ Let *n* be a positive integer and $\Delta x=\frac{b-a}{n}.$ Let $[a,b]$ be divided into $n$ subintervals, each of length $\Delta x,$ with endpoints at $P=\{{x}_{0},{x}_{1},{x}_{2}\dots ,{x}_{n}\}.$ Set
+> $${T}_{n}=\frac{1}{2}\Delta x(f({x}_{0})+2f({x}_{1})+2f({x}_{2})+\cdots +2f({x}_{n-1})+f({x}_{n})).$$
+> Then, $\lim_{n\to \text{+}\infty }{T}_{n}={\int }_{a}^{b}f(x)dx.$
 
 Before continuing, let’s make a few observations about the trapezoidal rule. First of all, it is useful to note that
 
-$${T}_{n}=\frac{1}{2}({L}_{n}+{R}_{n})\;\text{where}\;{L}_{n}=\sum_{i=1}^{n}f({x}_{i-1})\text{Δ}x\;\text{and}\;{R}_{n}=\sum_{i=1}^{n}f({x}_{i})\text{Δ}x.$$
+$${T}_{n}=\frac{1}{2}({L}_{n}+{R}_{n})\;\text{where}\;{L}_{n}=\sum_{i=1}^{n}f({x}_{i-1})\Delta x\;\text{and}\;{R}_{n}=\sum_{i=1}^{n}f({x}_{i})\Delta x.$$
 
 That is, ${L}_{n}$ and ${R}_{n}$ approximate the integral using the left-hand and right-hand endpoints of each subinterval, respectively. In addition, a careful examination of Figure 3.14 leads us to make the following observations about using the trapezoidal rules and midpoint rules to estimate the definite integral of a nonnegative function. The trapezoidal rule tends to overestimate the value of a definite integral systematically over intervals where the function is concave up and to underestimate the value of a definite integral systematically over intervals where the function is concave down. On the other hand, the midpoint rule tends to average out these errors somewhat by partially overestimating and partially underestimating the value of the definite integral over these same types of intervals. This leads us to hypothesize that, in general, the midpoint rule tends to be more accurate than the trapezoidal rule.
 
@@ -2187,21 +2187,21 @@ That is, ${L}_{n}$ and ${R}_{n}$ approximate the integral using the left-hand an
 
 **Example 3.41.** *Using the Trapezoidal Rule.* Use the trapezoidal rule to estimate ${\int }_{0}^{1}{x}^{2}dx$ using four subintervals.
 
-**Solution.** The endpoints of the subintervals consist of elements of the set $P=\{0,\frac{1}{4},\frac{1}{2},\frac{3}{4},1\}$ and $\text{Δ}x=\frac{1-0}{4}=\frac{1}{4}.$ Thus,
+**Solution.** The endpoints of the subintervals consist of elements of the set $P=\{0,\frac{1}{4},\frac{1}{2},\frac{3}{4},1\}$ and $\Delta x=\frac{1-0}{4}=\frac{1}{4}.$ Thus,
 
-$$\begin{matrix}{\int }_{0}^{1}{x}^{2}dx & \approx \frac{1}{2}·\frac{1}{4}(f(0)+2f(\frac{1}{4})+2f(\frac{1}{2})+2f(\frac{3}{4})+f(1))\\ & =\frac{1}{8}(0+2·\frac{1}{16}+2·\frac{1}{4}+2·\frac{9}{16}+1)\\ & =\frac{11}{32}.\end{matrix}$$
+$$\begin{matrix}{\int }_{0}^{1}{x}^{2}dx & \approx \frac{1}{2}\cdot  \frac{1}{4}(f(0)+2f(\frac{1}{4})+2f(\frac{1}{2})+2f(\frac{3}{4})+f(1))\\ & =\frac{1}{8}(0+2\cdot  \frac{1}{16}+2\cdot  \frac{1}{4}+2\cdot  \frac{9}{16}+1)\\ & =\frac{11}{32}.\end{matrix}$$
 
 **Checkpoint 3.23.** Use the trapezoidal rule with $n=2$ to estimate ${\int }_{1}^{2}\frac{1}{x}dx.$
 
 **Solution.** $\frac{17}{24}$
 
-**Hint.** Set $\text{Δ}x=\frac{1}{2}.$ The endpoints of the subintervals are the elements of the set $P=\{1,\frac{3}{2},2\}.$
+**Hint.** Set $\Delta x=\frac{1}{2}.$ The endpoints of the subintervals are the elements of the set $P=\{1,\frac{3}{2},2\}.$
 
 ### Absolute and Relative Error
 
 An important aspect of using these numerical approximation rules consists of calculating the error in using them for estimating the value of a definite integral. We first need to define *absolute error* and *relative error*.
 
-> **Definition.** If $B$ is our estimate of some quantity having an actual value of $A,$ then the absolute error is given by $|A-B|.$ The relative error is the error as a percentage of the absolute value and is given by $|\frac{A-B}{A}|=|\frac{A-B}{A}|·100\% .$
+> **Definition.** If $B$ is our estimate of some quantity having an actual value of $A,$ then the absolute error is given by $|A-B|.$ The relative error is the error as a percentage of the absolute value and is given by $|\frac{A-B}{A}|=|\frac{A-B}{A}|\cdot  100\% .$
 
 **Example 3.42.** *Calculating Error in the Midpoint Rule.* Calculate the absolute and relative error in the estimate of ${\int }_{0}^{1}{x}^{2}dx$ using the midpoint rule, found in Example 3.39.
 
@@ -2238,7 +2238,7 @@ $${f}^{\prime\prime }(x)=2{e}^{{x}^{2}}+4{x}^{2}{e}^{{x}^{2}}.$$
 
 Thus,
 
-$$|{f}^{\prime\prime }(x)|=2{e}^{{x}^{2}}(1+2{x}^{2})\le 2·e·3=6e.$$
+$$|{f}^{\prime\prime }(x)|=2{e}^{{x}^{2}}(1+2{x}^{2})\le 2\cdot  e\cdot  3=6e.$$
 
 From the error-bound Section 3.6, we have
 
@@ -2268,28 +2268,28 @@ To understand the formula that we obtain for Simpson’s rule, we begin by deriv
 
 $$\begin{matrix}f({x}_{0})=p({x}_{0})=A{x}_{0}{}^{2}+B{x}_{0}+C\\f({x}_{1})=p({x}_{1})=A{x}_{1}{}^{2}+B{x}_{1}+C\\f({x}_{2})=p({x}_{2})=A{x}_{2}{}^{2}+B{x}_{2}+C\end{matrix}$$
 
-${x}_{2}-{x}_{0}=2\text{Δ}x,$ where $\text{Δ}x$ is the length of a subinterval.
+${x}_{2}-{x}_{0}=2\Delta x,$ where $\Delta x$ is the length of a subinterval.
 
 $${x}_{2}+{x}_{0}=2{x}_{1},\;\text{since}\;{x}_{1}=\frac{({x}_{2}+{x}_{0})}{2}.$$
 
 Thus,
 
-$$\begin{matrix}{\int }_{{x}_{0}}^{{x}_{2}}f(x)dx & \approx {\int }_{{x}_{0}}^{{x}_{2}}p(x)dx &  &  & \\ & ={\int }_{{x}_{0}}^{{x}_{2}}(A{x}^{2}+Bx+C)dx &  &  & \\ & =\frac{A}{3}{x}^{3}+\frac{B}{2}{x}^{2}+Cx|\begin{matrix}{}^{{x}_{2}}\\{}_{{x}_{0}}\end{matrix} &  &  & \text{Find the antiderivative.}\\ & =\frac{A}{3}({x}_{2}{}^{3}-{x}_{0}{}^{3})+\frac{B}{2}({x}_{2}{}^{2}-{x}_{0}{}^{2})+C({x}_{2}-{x}_{0}) &  &  & \text{Evaluate the antiderivative.}\\ & =\frac{A}{3}({x}_{2}-{x}_{0})({x}_{2}{}^{2}+{x}_{2}{x}_{0}+{x}_{0}{}^{2}) &  &  & \\ & +\frac{B}{2}({x}_{2}-{x}_{0})({x}_{2}+{x}_{0})+C({x}_{2}-{x}_{0}) &  &  & \\ & =\frac{{x}_{2}-{x}_{0}}{6}(2A({x}_{2}{}^{2}+{x}_{2}{x}_{0}+{x}_{0}{}^{2})+3B({x}_{2}+{x}_{0})+6C) &  &  & \text{Factor out}\;\frac{{x}_{2}-{x}_{0}}{6}.\\ & =\frac{\text{Δ}x}{3}((A{x}_{2}{}^{2}+B{x}_{2}+C)+(A{x}_{0}{}^{2}+B{x}_{0}+C) &  &  & \\ & +A({x}_{2}{}^{2}+2{x}_{2}{x}_{0}+{x}_{0}{}^{2})+2B({x}_{2}+{x}_{0})+4C) &  &  & \\ & =\frac{\text{Δ}x}{3}(f({x}_{2})+f({x}_{0})+A{({x}_{2}+{x}_{0})}^{2}+2B({x}_{2}+{x}_{0})+4C) &  &  & \text{Rearrange the terms.}\\ &  &  &  & \begin{matrix}\text{Factor and substitute.}\\f({x}_{2})=A{x}_{2}{}^{2}+B{x}_{2}+C\;\text{and}\\f({x}_{0})=A{x}_{0}{}^{2}+B{x}_{0}+C.\end{matrix}\\ & =\frac{\text{Δ}x}{3}(f({x}_{2})+f({x}_{0})+A{(2{x}_{1})}^{2}+2B(2{x}_{1})+4C) &  &  & \text{Substitute}\;{x}_{2}+{x}_{0}=2{x}_{1}.\\ & =\frac{\text{Δ}x}{3}(f({x}_{2})+4f({x}_{1})+f({x}_{0})). &  &  & \begin{matrix}\text{Expand and substitute}\\f({x}_{1})=A{x}_{1}{}^{2}+B{x}_{1}\text{+}C.\end{matrix}\end{matrix}$$
+$$\begin{matrix}{\int }_{{x}_{0}}^{{x}_{2}}f(x)dx & \approx {\int }_{{x}_{0}}^{{x}_{2}}p(x)dx &  &  & \\ & ={\int }_{{x}_{0}}^{{x}_{2}}(A{x}^{2}+Bx+C)dx &  &  & \\ & =\frac{A}{3}{x}^{3}+\frac{B}{2}{x}^{2}+Cx|\begin{matrix}{}^{{x}_{2}}\\{}_{{x}_{0}}\end{matrix} &  &  & \text{Find the antiderivative.}\\ & =\frac{A}{3}({x}_{2}{}^{3}-{x}_{0}{}^{3})+\frac{B}{2}({x}_{2}{}^{2}-{x}_{0}{}^{2})+C({x}_{2}-{x}_{0}) &  &  & \text{Evaluate the antiderivative.}\\ & =\frac{A}{3}({x}_{2}-{x}_{0})({x}_{2}{}^{2}+{x}_{2}{x}_{0}+{x}_{0}{}^{2}) &  &  & \\ & +\frac{B}{2}({x}_{2}-{x}_{0})({x}_{2}+{x}_{0})+C({x}_{2}-{x}_{0}) &  &  & \\ & =\frac{{x}_{2}-{x}_{0}}{6}(2A({x}_{2}{}^{2}+{x}_{2}{x}_{0}+{x}_{0}{}^{2})+3B({x}_{2}+{x}_{0})+6C) &  &  & \text{Factor out}\;\frac{{x}_{2}-{x}_{0}}{6}.\\ & =\frac{\Delta x}{3}((A{x}_{2}{}^{2}+B{x}_{2}+C)+(A{x}_{0}{}^{2}+B{x}_{0}+C) &  &  & \\ & +A({x}_{2}{}^{2}+2{x}_{2}{x}_{0}+{x}_{0}{}^{2})+2B({x}_{2}+{x}_{0})+4C) &  &  & \\ & =\frac{\Delta x}{3}(f({x}_{2})+f({x}_{0})+A{({x}_{2}+{x}_{0})}^{2}+2B({x}_{2}+{x}_{0})+4C) &  &  & \text{Rearrange the terms.}\\ &  &  &  & \begin{matrix}\text{Factor and substitute.}\\f({x}_{2})=A{x}_{2}{}^{2}+B{x}_{2}+C\;\text{and}\\f({x}_{0})=A{x}_{0}{}^{2}+B{x}_{0}+C.\end{matrix}\\ & =\frac{\Delta x}{3}(f({x}_{2})+f({x}_{0})+A{(2{x}_{1})}^{2}+2B(2{x}_{1})+4C) &  &  & \text{Substitute}\;{x}_{2}+{x}_{0}=2{x}_{1}.\\ & =\frac{\Delta x}{3}(f({x}_{2})+4f({x}_{1})+f({x}_{0})). &  &  & \begin{matrix}\text{Expand and substitute}\\f({x}_{1})=A{x}_{1}{}^{2}+B{x}_{1}\text{+}C.\end{matrix}\end{matrix}$$
 
 If we approximate ${\int }_{{x}_{2}}^{{x}_{4}}f(x)dx$ using the same method, we see that we have
 
-$${\int }_{{x}_{2}}^{{x}_{4}}f(x)dx\approx \frac{\text{Δ}x}{3}(f({x}_{4})+4f({x}_{3})+f({x}_{2})).$$
+$${\int }_{{x}_{2}}^{{x}_{4}}f(x)dx\approx \frac{\Delta x}{3}(f({x}_{4})+4f({x}_{3})+f({x}_{2})).$$
 
 Combining these two approximations, we get
 
-$${\int }_{{x}_{2}}^{{x}_{4}}f(x)dx=\frac{\text{Δ}x}{3}(f({x}_{0})+4f({x}_{1})+2f({x}_{2})+4f({x}_{3})+f({x}_{4})).$$
+$${\int }_{{x}_{2}}^{{x}_{4}}f(x)dx=\frac{\Delta x}{3}(f({x}_{0})+4f({x}_{1})+2f({x}_{2})+4f({x}_{3})+f({x}_{4})).$$
 
 The pattern continues as we add pairs of subintervals to our approximation. The general rule may be stated as follows.
 
-> **Simpson’s Rule.** Assume that $f(x)$ is continuous over $[a,b].$ Let *n* be a positive even integer and $\text{Δ}x=\frac{b-a}{n}.$ Let $[a,b]$ be divided into $n$ subintervals, each of length $\text{Δ}x,$ with endpoints at $P=\{{x}_{0},{x}_{1},{x}_{2}\text{,…},{x}_{n}\}.$ Set
-> $${S}_{n}=\frac{\text{Δ}x}{3}(f({x}_{0})+4f({x}_{1})+2f({x}_{2})+4f({x}_{3})+2f({x}_{4})+\cdots +2f({x}_{n-2})+4f({x}_{n-1})+f({x}_{n})).$$
+> **Simpson’s Rule.** Assume that $f(x)$ is continuous over $[a,b].$ Let *n* be a positive even integer and $\Delta x=\frac{b-a}{n}.$ Let $[a,b]$ be divided into $n$ subintervals, each of length $\Delta x,$ with endpoints at $P=\{{x}_{0},{x}_{1},{x}_{2}\text{,}\dots ,{x}_{n}\}.$ Set
+> $${S}_{n}=\frac{\Delta x}{3}(f({x}_{0})+4f({x}_{1})+2f({x}_{2})+4f({x}_{3})+2f({x}_{4})+\cdots +2f({x}_{n-2})+4f({x}_{n-1})+f({x}_{n})).$$
 > Then,
-> $$\lim_{n\to \text{+}∞}{S}_{n}={\int }_{a}^{b}f(x)dx.$$
+> $$\lim_{n\to \text{+}\infty }{S}_{n}={\int }_{a}^{b}f(x)dx.$$
 
 Just as the trapezoidal rule is the average of the left-hand and right-hand rules for estimating definite integrals, Simpson’s rule may be obtained from the midpoint and trapezoidal rules by using a weighted average. It can be shown that ${S}_{2n}=(\frac{2}{3}){M}_{n}+(\frac{1}{3}){T}_{n}.$
 
@@ -2300,9 +2300,9 @@ It is also possible to put a bound on the error when using Simpson’s rule to a
 
 **Example 3.45.** *Applying Simpson’s Rule 1.* Use ${S}_{2}$ to approximate ${\int }_{0}^{1}{x}^{3}dx.$ Estimate a bound for the error in ${S}_{2}.$
 
-**Solution.** Since $[0,1]$ is divided into two intervals, each subinterval has length $\text{Δ}x=\frac{1-0}{2}=\frac{1}{2}.$ The endpoints of these subintervals are $\{0,\frac{1}{2},1\}.$ If we set $f(x)={x}^{3},$ then
+**Solution.** Since $[0,1]$ is divided into two intervals, each subinterval has length $\Delta x=\frac{1-0}{2}=\frac{1}{2}.$ The endpoints of these subintervals are $\{0,\frac{1}{2},1\}.$ If we set $f(x)={x}^{3},$ then
 
-${S}_{4}=\frac{1}{3}·\frac{1}{2}(f(0)+4f(\frac{1}{2})+f(1))=\frac{1}{6}(0+4·\frac{1}{8}+1)=\frac{1}{4}.$ Since ${f}^{(4)}(x)=0$ and consequently $M=0,$ we see that
+${S}_{4}=\frac{1}{3}\cdot  \frac{1}{2}(f(0)+4f(\frac{1}{2})+f(1))=\frac{1}{6}(0+4\cdot  \frac{1}{8}+1)=\frac{1}{4}.$ Since ${f}^{(4)}(x)=0$ and consequently $M=0,$ we see that
 
 $$\text{Error in}\;{S}_{2}\le \frac{0{(1)}^{5}}{180\cdot {2}^{4}}=0.$$
 
@@ -2310,19 +2310,19 @@ This bound indicates that the value obtained through Simpson’s rule is exact. 
 
 **Example 3.46.** *Applying Simpson’s Rule 2.* Use ${S}_{6}$ to estimate the length of the curve $y=\frac{1}{2}{x}^{2}$ over $[1,4].$
 
-**Solution.** The length of $y=\frac{1}{2}{x}^{2}$ over $[1,4]$ is ${\int }_{1}^{4}\sqrt{1+{x}^{2}}\;dx.$ If we divide $[1,4]$ into six subintervals, then each subinterval has length $\text{Δ}x=\frac{4-1}{6}=\frac{1}{2},$ and the endpoints of the subintervals are $\{1,\frac{3}{2},2,\frac{5}{2},3,\frac{7}{2},4\}.$ Setting $f(x)=\sqrt{1+{x}^{2}},$
+**Solution.** The length of $y=\frac{1}{2}{x}^{2}$ over $[1,4]$ is ${\int }_{1}^{4}\sqrt{1+{x}^{2}}\;dx.$ If we divide $[1,4]$ into six subintervals, then each subinterval has length $\Delta x=\frac{4-1}{6}=\frac{1}{2},$ and the endpoints of the subintervals are $\{1,\frac{3}{2},2,\frac{5}{2},3,\frac{7}{2},4\}.$ Setting $f(x)=\sqrt{1+{x}^{2}},$
 
-$${S}_{6}=\frac{1}{3}·\frac{1}{2}(f(1)+4f(\frac{3}{2})+2f(2)+4f(\frac{5}{2})+2f(3)+4f(\frac{7}{2})+f(4)).$$
+$${S}_{6}=\frac{1}{3}\cdot  \frac{1}{2}(f(1)+4f(\frac{3}{2})+2f(2)+4f(\frac{5}{2})+2f(3)+4f(\frac{7}{2})+f(4)).$$
 
 After substituting, we have
 
-$$\begin{matrix}{S}_{6} & =\frac{1}{6}(1.4142+4·1.80278+2·2.23607+4·2.69258+2·3.16228+4·3.64005+4.12311)\\ & \approx 8.14594.\end{matrix}$$
+$$\begin{matrix}{S}_{6} & =\frac{1}{6}(1.4142+4\cdot  1.80278+2\cdot  2.23607+4\cdot  2.69258+2\cdot  3.16228+4\cdot  3.64005+4.12311)\\ & \approx 8.14594.\end{matrix}$$
 
 **Checkpoint 3.26.** Use ${S}_{2}$ to estimate ${\int }_{1}^{2}\frac{1}{x}dx.$
 
 **Solution.** $\frac{25}{36}$
 
-**Hint.** ${S}_{2}=(\frac{1}{3}\text{Δ}x(f({x}_{0})+4f({x}_{1})+f({x}_{2}))$
+**Hint.** ${S}_{2}=(\frac{1}{3}\Delta x(f({x}_{0})+4f({x}_{1})+f({x}_{2}))$
 
 ### Key Concepts
 
@@ -2335,9 +2335,9 @@ $$\begin{matrix}{S}_{6} & =\frac{1}{6}(1.4142+4·1.80278+2·2.23607+4·2.69258+2
 
 |  |  |
 |---|---|
-| **Midpoint rule** | ${M}_{n}=\sum_{i=1}^{n}f({m}_{i})\text{Δ}x$ |
-| **Trapezoidal rule** | ${T}_{n}=\frac{1}{2}\text{Δ}x(f({x}_{0})+2f({x}_{1})+2f({x}_{2})+\cdots +2f({x}_{n-1})+f({x}_{n}))$ |
-| **Simpson’s rule** | ${S}_{n}=\frac{\text{Δ}x}{3}(f({x}_{0})+4f({x}_{1})+2f({x}_{2})+4f({x}_{3})+2f({x}_{4})+4f({x}_{5})+\cdots +2f({x}_{n-2})+4f({x}_{n-1})+f({x}_{n}))$ |
+| **Midpoint rule** | ${M}_{n}=\sum_{i=1}^{n}f({m}_{i})\Delta x$ |
+| **Trapezoidal rule** | ${T}_{n}=\frac{1}{2}\Delta x(f({x}_{0})+2f({x}_{1})+2f({x}_{2})+\cdots +2f({x}_{n-1})+f({x}_{n}))$ |
+| **Simpson’s rule** | ${S}_{n}=\frac{\Delta x}{3}(f({x}_{0})+4f({x}_{1})+2f({x}_{2})+4f({x}_{3})+2f({x}_{4})+4f({x}_{5})+\cdots +2f({x}_{n-2})+4f({x}_{n-1})+f({x}_{n}))$ |
 | **Error bound for midpoint rule** | $\text{Error in}\;{M}_{n}\le \frac{M{(b-a)}^{3}}{24{n}^{2}}$ |
 | **Error bound for trapezoidal rule** | $\text{Error in}\;{T}_{n}\le \frac{M{(b-a)}^{3}}{12{n}^{2}}$ |
 | **Error bound for Simpson’s rule** | $\text{Error in}\;{S}_{n}\le \frac{M{(b-a)}^{5}}{180{n}^{4}}$ |
@@ -2480,7 +2480,7 @@ Approximate the integral to three decimal places using the indicated rule.
 
 **44.** Given that we know the Fundamental Theorem of Calculus, why would we want to develop numerical methods for definite integrals?
 
-**45.** The table represents the coordinates $(x,\text{​}y)$ that give the boundary of a lot. The units of measurement are meters. Use the trapezoidal rule to estimate the number of square meters of land that is in this lot.
+**45.** The table represents the coordinates $(x,y)$ that give the boundary of a lot. The units of measurement are meters. Use the trapezoidal rule to estimate the number of square meters of land that is in this lot.
 
 | *x* | *y* | *x* | *y* |
 |---|---|---|---|
@@ -2514,10 +2514,10 @@ Approximate the integral to three decimal places using the indicated rule.
 ### Key Terms
 
 - **absolute error** — if $B$ is an estimate of some quantity having an actual value of $A,$ then the absolute error is given by $|A-B|$
-- **midpoint rule** — a rule that uses a Riemann sum of the form ${M}_{n}=\sum_{i=1}^{n}f({m}_{i})\text{Δ}x,$ where ${m}_{i}$ is the midpoint of the *i*th subinterval to approximate ${\int }_{a}^{b}f(x)dx$
+- **midpoint rule** — a rule that uses a Riemann sum of the form ${M}_{n}=\sum_{i=1}^{n}f({m}_{i})\Delta x,$ where ${m}_{i}$ is the midpoint of the *i*th subinterval to approximate ${\int }_{a}^{b}f(x)dx$
 - **numerical integration** — the variety of numerical methods used to estimate the value of a definite integral, including the midpoint rule, trapezoidal rule, and Simpson’s rule
-- **relative error** — error as a percentage of the absolute value, given by $|\frac{A-B}{A}|=|\frac{A-B}{A}|·100\%$
-- **Simpson’s rule** — a rule that approximates ${\int }_{a}^{b}f(x)dx$ using the integrals of a piecewise quadratic function. The approximation ${S}_{n}$ to ${\int }_{a}^{b}f(x)dx$ is given by ${S}_{n}=\frac{\text{Δ}x}{3}(\begin{matrix}f({x}_{0})+4f({x}_{1})+2f({x}_{2})+4f({x}_{3})+2f({x}_{4})+4f({x}_{5})\\+\cdots +2f({x}_{n-2})+4f({x}_{n-1})+f({x}_{n})\end{matrix})$ trapezoidal rule a rule that approximates ${\int }_{a}^{b}f(x)dx$ using trapezoids
+- **relative error** — error as a percentage of the absolute value, given by $|\frac{A-B}{A}|=|\frac{A-B}{A}|\cdot  100\%$
+- **Simpson’s rule** — a rule that approximates ${\int }_{a}^{b}f(x)dx$ using the integrals of a piecewise quadratic function. The approximation ${S}_{n}$ to ${\int }_{a}^{b}f(x)dx$ is given by ${S}_{n}=\frac{\Delta x}{3}(\begin{matrix}f({x}_{0})+4f({x}_{1})+2f({x}_{2})+4f({x}_{3})+2f({x}_{4})+4f({x}_{5})\\+\cdots +2f({x}_{n-2})+4f({x}_{n-1})+f({x}_{n})\end{matrix})$ trapezoidal rule a rule that approximates ${\int }_{a}^{b}f(x)dx$ using trapezoids
 
 
 ## 3.7. Improper Integrals
@@ -2529,57 +2529,57 @@ Approximate the integral to three decimal places using the indicated rule.
 - Evaluate an integral over a closed interval with an infinite discontinuity within the interval.
 - Use the comparison theorem to determine whether a definite integral is convergent.
 
-Is the area between the graph of $f(x)=\frac{1}{x}$ and the *x*-axis over the interval $[1,\text{+}∞)$ finite or infinite? If this same region is revolved about the *x*-axis, is the volume finite or infinite? Surprisingly, the area of the region described is infinite, but the volume of the solid obtained by revolving this region about the *x*-axis is finite.
+Is the area between the graph of $f(x)=\frac{1}{x}$ and the *x*-axis over the interval $[1,\text{+}\infty )$ finite or infinite? If this same region is revolved about the *x*-axis, is the volume finite or infinite? Surprisingly, the area of the region described is infinite, but the volume of the solid obtained by revolving this region about the *x*-axis is finite.
 
 In this section, we define integrals over an infinite interval as well as integrals of functions containing a discontinuity on the interval. Integrals of these types are called improper integrals. We examine several techniques for evaluating improper integrals, all of which involve taking limits.
 
 ### Integrating over an Infinite Interval
 
-How should we go about defining an integral of the type ${\int }_{a}^{+∞}f(x)dx?$ We can integrate ${\int }_{a}^{t}f(x)dx$ for any value of $t,$ so it is reasonable to look at the behavior of this integral as we substitute larger values of $t.$ Figure 3.16 shows that ${\int }_{a}^{t}f(x)dx$ may be interpreted as area for various values of $t.$ In other words, we may define an improper integral as a limit, taken as one of the limits of integration increases or decreases without bound.
+How should we go about defining an integral of the type ${\int }_{a}^{+\infty }f(x)dx?$ We can integrate ${\int }_{a}^{t}f(x)dx$ for any value of $t,$ so it is reasonable to look at the behavior of this integral as we substitute larger values of $t.$ Figure 3.16 shows that ${\int }_{a}^{t}f(x)dx$ may be interpreted as area for various values of $t.$ In other words, we may define an improper integral as a limit, taken as one of the limits of integration increases or decreases without bound.
 
 ![To integrate a function over an infinite interval, we consider the limit of the integral as the upper limit increases without bound.](images/CNX_Calc_Figure_07_07_001.jpg)
 
 > **Definition.**
-> 1. Let $f(x)$ be continuous over an interval of the form $[a,\text{+}∞).$ Then
->   $${\int }_{a}^{+∞}f(x)dx=\lim_{t\to \text{+}∞}{\int }_{a}^{t}f(x)dx,$$
+> 1. Let $f(x)$ be continuous over an interval of the form $[a,\text{+}\infty ).$ Then
+>   $${\int }_{a}^{+\infty }f(x)dx=\lim_{t\to \text{+}\infty }{\int }_{a}^{t}f(x)dx,$$
 >   provided this limit exists.
-> 2. Let $f(x)$ be continuous over an interval of the form $(-∞,b].$ Then
->   $${\int }_{-∞}^{b}f(x)dx=\lim_{t\to -∞}{\int }_{t}^{b}f(x)dx,$$
+> 2. Let $f(x)$ be continuous over an interval of the form $(-\infty ,b].$ Then
+>   $${\int }_{-\infty }^{b}f(x)dx=\lim_{t\to -\infty }{\int }_{t}^{b}f(x)dx,$$
 >   provided this limit exists. 
 >   In each case, if the limit exists, then the *improper integral* is said to converge. If the limit does not exist, then the improper integral is said to diverge.
-> 3. Let $f(x)$ be continuous over $(-∞,\text{+}∞).$ Then
->   $${\int }_{-∞}^{+∞}f(x)dx={\int }_{-∞}^{0}f(x)dx+{\int }_{0}^{+∞}f(x)dx,$$
->   provided that ${\int }_{-∞}^{0}f(x)dx$ and ${\int }_{0}^{+∞}f(x)dx$ both converge. If either one or both of these two integrals diverge, then ${\int }_{-∞}^{+∞}f(x)dx$ diverges. (It can be shown that, in fact, ${\int }_{-∞}^{+∞}f(x)dx={\int }_{-∞}^{a}f(x)dx+{\int }_{a}^{+∞}f(x)dx$ for any value of $a.)$
+> 3. Let $f(x)$ be continuous over $(-\infty ,\text{+}\infty ).$ Then
+>   $${\int }_{-\infty }^{+\infty }f(x)dx={\int }_{-\infty }^{0}f(x)dx+{\int }_{0}^{+\infty }f(x)dx,$$
+>   provided that ${\int }_{-\infty }^{0}f(x)dx$ and ${\int }_{0}^{+\infty }f(x)dx$ both converge. If either one or both of these two integrals diverge, then ${\int }_{-\infty }^{+\infty }f(x)dx$ diverges. (It can be shown that, in fact, ${\int }_{-\infty }^{+\infty }f(x)dx={\int }_{-\infty }^{a}f(x)dx+{\int }_{a}^{+\infty }f(x)dx$ for any value of $a.)$
 
-In our first example, we return to the question we posed at the start of this section: Is the area between the graph of $f(x)=\frac{1}{x}$ and the $x$-axis over the interval $[1,\text{+}∞)$ finite or infinite?
+In our first example, we return to the question we posed at the start of this section: Is the area between the graph of $f(x)=\frac{1}{x}$ and the $x$-axis over the interval $[1,\text{+}\infty )$ finite or infinite?
 
-**Example 3.47.** *Finding an Area.* Determine whether the area between the graph of $f(x)=\frac{1}{x}$ and the *x*-axis over the interval $[1,\text{+}∞)$ is finite or infinite.
+**Example 3.47.** *Finding an Area.* Determine whether the area between the graph of $f(x)=\frac{1}{x}$ and the *x*-axis over the interval $[1,\text{+}\infty )$ is finite or infinite.
 
 **Solution.** We first do a quick sketch of the region in question, as shown in the following graph.
 
 ![We can find the area between the curve $f(x)=1\text{/}x$ and the *x*-axis on an infinite interval.](images/CNX_Calc_Figure_07_07_002.jpg)
 
-We can see that the area of this region is given by $A={\int }_{1}^{∞}\frac{1}{x}dx.$ Then we have
+We can see that the area of this region is given by $A={\int }_{1}^{\infty }\frac{1}{x}dx.$ Then we have
 
-$$\begin{matrix}A & ={\int }_{1}^{∞}\frac{1}{x}dx &  &  & \\ & =\lim_{t\to \text{+}∞}{\int }_{1}^{t}\frac{1}{x}dx &  &  & \text{Rewrite the improper integral as a limit.}\\ & =\lim_{t\to \text{+}∞}\ln  |x||{}_{\begin{matrix}\\1\end{matrix}}^{\begin{matrix}t\\\end{matrix}} &  &  & \text{Find the antiderivative.}\\ & =\lim_{t\to \text{+}∞}(\ln  |t|-\ln  \;1) &  &  & \text{Evaluate the antiderivative.}\\ & =\text{+}∞. &  &  & \text{Evaluate the limit.}\end{matrix}$$
+$$\begin{matrix}A & ={\int }_{1}^{\infty }\frac{1}{x}dx &  &  & \\ & =\lim_{t\to \text{+}\infty }{\int }_{1}^{t}\frac{1}{x}dx &  &  & \text{Rewrite the improper integral as a limit.}\\ & =\lim_{t\to \text{+}\infty }\ln  |x||{}_{\begin{matrix}\\1\end{matrix}}^{\begin{matrix}t\\\end{matrix}} &  &  & \text{Find the antiderivative.}\\ & =\lim_{t\to \text{+}\infty }(\ln  |t|-\ln  \;1) &  &  & \text{Evaluate the antiderivative.}\\ & =\text{+}\infty . &  &  & \text{Evaluate the limit.}\end{matrix}$$
 
-Since the improper integral diverges to $+∞,$ the area of the region is infinite.
+Since the improper integral diverges to $+\infty ,$ the area of the region is infinite.
 
-**Example 3.48.** *Finding a Volume.* Find the volume of the solid obtained by revolving the region bounded by the graph of $f(x)=\frac{1}{x}$ and the *x*-axis over the interval $[1,\text{+}∞)$ about the $x$-axis.
+**Example 3.48.** *Finding a Volume.* Find the volume of the solid obtained by revolving the region bounded by the graph of $f(x)=\frac{1}{x}$ and the *x*-axis over the interval $[1,\text{+}\infty )$ about the $x$-axis.
 
 **Solution.** The solid is shown in Figure 3.18. Using the disk method, we see that the volume *V* is
 
-$$V=pi{\int }_{1}^{+∞}\frac{1}{{x}^{2}}dx.$$
+$$V=pi{\int }_{1}^{+\infty }\frac{1}{{x}^{2}}dx.$$
 
 ![The solid of revolution can be generated by rotating an infinite area about the *x*-axis.](images/CNX_Calc_Figure_07_07_003.jpg)
 
 Then we have
 
-$$\begin{matrix}V & =pi{\int }_{1}^{+∞}\frac{1}{{x}^{2}}dx &  &  & \\ & =pi\lim_{t\to \text{+}∞}{\int }_{1}^{t}\frac{1}{{x}^{2}}dx &  &  & \text{Rewrite as a limit.}\\ & =pi\lim_{t\to \text{+}∞}-\frac{1}{x}|{}_{\begin{matrix}\\1\end{matrix}}^{\begin{matrix}t\\\end{matrix}} &  &  & \text{Find the antiderivative.}\\ & =pi\lim_{t\to \text{+}∞}(-\;\frac{1}{t}+1) &  &  & \text{Evaluate the antiderivative.}\\ & =pi. &  &  & \end{matrix}$$
+$$\begin{matrix}V & =pi{\int }_{1}^{+\infty }\frac{1}{{x}^{2}}dx &  &  & \\ & =pi\lim_{t\to \text{+}\infty }{\int }_{1}^{t}\frac{1}{{x}^{2}}dx &  &  & \text{Rewrite as a limit.}\\ & =pi\lim_{t\to \text{+}\infty }-\frac{1}{x}|{}_{\begin{matrix}\\1\end{matrix}}^{\begin{matrix}t\\\end{matrix}} &  &  & \text{Find the antiderivative.}\\ & =pi\lim_{t\to \text{+}\infty }(-\;\frac{1}{t}+1) &  &  & \text{Evaluate the antiderivative.}\\ & =pi. &  &  & \end{matrix}$$
 
 The improper integral converges to $pi.$ Therefore, the volume of the solid of revolution is $pi.$
 
-In conclusion, although the area of the region between the *x*-axis and the graph of $f(x)=1\text{/}x$ over the interval $[1,\text{+}∞)$ is infinite, the volume of the solid generated by revolving this region about the *x*-axis is finite. The solid generated is known as *Gabriel’s Horn*.
+In conclusion, although the area of the region between the *x*-axis and the graph of $f(x)=1\text{/}x$ over the interval $[1,\text{+}\infty )$ is infinite, the volume of the solid generated by revolving this region about the *x*-axis is finite. The solid generated is known as *Gabriel’s Horn*.
 
 > Visit this [website](http://www.openstax.org/l/20_GabrielsHorn) to read more about Gabriel’s Horn.
 
@@ -2589,45 +2589,45 @@ In the chapter opener, we stated the following problem: Suppose that at a busy i
 
 **Solution.** Let $x$ represent the amount of time it takes for the next accident to occur. We want to know how likely it is that $x>10$.
 
-Define the rate parameter $λ$ to be the average number of accidents per month. According to probability theory, for $a>0$,
+Define the rate parameter $\lambda$ to be the average number of accidents per month. According to probability theory, for $a>0$,
 
 $$P\left( x>a \right)={\int }_{a}^{\infty }lambda{e}^{-lambdax}dx,$$
 
-In this example, since one accident happens every three months, on average, $λ=\frac{1}{3}$. The desired probability is:
+In this example, since one accident happens every three months, on average, $\lambda =\frac{1}{3}$. The desired probability is:
 
 $$\begin{matrix}P(x>10)={\int }_{10}^{\infty }\frac{1}{3}{e}^{-\frac{1}{3}x}dx\\=\lim_{t\to \infty }{\int }_{10}^{t}\frac{1}{3}{e}^{-\frac{1}{3}x}dx\\=\lim_{t\to \infty }-{e}^{-\frac{1}{3}x}{|}_{10}^{t}\\=\lim_{t\to \infty }(-{e}^{-\frac{t}{3}}+{e}^{-\frac{10}{3}})\\\approx 0.0357\end{matrix}$$
 
 The value $3.8\;\times \;{10}^{-11}$ represents the probability of no accidents in 8 months under the initial conditions. Since this value is very, very small, it is reasonable to conclude the changes were effective.
 
-**Example 3.50.** *Evaluating an Improper Integral over an Infinite Interval.* Evaluate ${\int }_{-∞}^{0}\frac{1}{{x}^{2}+4}dx.$ State whether the improper integral converges or diverges.
+**Example 3.50.** *Evaluating an Improper Integral over an Infinite Interval.* Evaluate ${\int }_{-\infty }^{0}\frac{1}{{x}^{2}+4}dx.$ State whether the improper integral converges or diverges.
 
-**Solution.** Begin by rewriting ${\int }_{-∞}^{0}\frac{1}{{x}^{2}+4}dx$ as a limit using Section 3.7 from the definition. Thus,
+**Solution.** Begin by rewriting ${\int }_{-\infty }^{0}\frac{1}{{x}^{2}+4}dx$ as a limit using Section 3.7 from the definition. Thus,
 
-$$\begin{matrix}{\int }_{-∞}^{0}\frac{1}{{x}^{2}+4}dx & =\lim_{x\to -∞}{\int }_{t}^{0}\frac{1}{{x}^{2}+4}dx &  &  & \text{Rewrite as a limit.}\\ & =\lim_{t\to -∞}\frac{1}{2}{\tan  }^{-1}\frac{x}{2}|{}_{\begin{matrix}\\t\end{matrix}}^{\begin{matrix}0\\\end{matrix}} &  &  & \text{Find the antiderivative.}\\ & =\frac{1}{2}\lim_{t\to -∞}({\tan  }^{-1}0-{\tan  }^{-1}\frac{t}{2}) &  &  & \text{Evaluate the antiderivative.}\\ & =\frac{pi}{4}. &  &  & \text{Evaluate the limit and simplify.}\end{matrix}$$
+$$\begin{matrix}{\int }_{-\infty }^{0}\frac{1}{{x}^{2}+4}dx & =\lim_{x\to -\infty }{\int }_{t}^{0}\frac{1}{{x}^{2}+4}dx &  &  & \text{Rewrite as a limit.}\\ & =\lim_{t\to -\infty }\frac{1}{2}{\tan  }^{-1}\frac{x}{2}|{}_{\begin{matrix}\\t\end{matrix}}^{\begin{matrix}0\\\end{matrix}} &  &  & \text{Find the antiderivative.}\\ & =\frac{1}{2}\lim_{t\to -\infty }({\tan  }^{-1}0-{\tan  }^{-1}\frac{t}{2}) &  &  & \text{Evaluate the antiderivative.}\\ & =\frac{pi}{4}. &  &  & \text{Evaluate the limit and simplify.}\end{matrix}$$
 
 The improper integral converges to $\frac{pi}{4}.$
 
-**Example 3.51.** *Evaluating an Improper Integral on $(-∞,\text{+}∞)$.* Evaluate ${\int }_{-∞}^{+∞}x{e}^{x}dx.$ State whether the improper integral converges or diverges.
+**Example 3.51.** *Evaluating an Improper Integral on $(-\infty ,\text{+}\infty )$.* Evaluate ${\int }_{-\infty }^{+\infty }x{e}^{x}dx.$ State whether the improper integral converges or diverges.
 
 **Solution.** Start by splitting up the integral:
 
-$${\int }_{-∞}^{+∞}x{e}^{x}dx={\int }_{-∞}^{0}x{e}^{x}dx+{\int }_{0}^{+∞}x{e}^{x}dx.$$
+$${\int }_{-\infty }^{+\infty }x{e}^{x}dx={\int }_{-\infty }^{0}x{e}^{x}dx+{\int }_{0}^{+\infty }x{e}^{x}dx.$$
 
-If either ${\int }_{-∞}^{0}x{e}^{x}dx$ or ${\int }_{0}^{+∞}x{e}^{x}dx$ diverges, then ${\int }_{-∞}^{+∞}x{e}^{x}dx$ diverges. Compute each integral separately. For the first integral,
+If either ${\int }_{-\infty }^{0}x{e}^{x}dx$ or ${\int }_{0}^{+\infty }x{e}^{x}dx$ diverges, then ${\int }_{-\infty }^{+\infty }x{e}^{x}dx$ diverges. Compute each integral separately. For the first integral,
 
-$$\begin{matrix}{\int }_{-∞}^{0}x{e}^{x}dx & =\lim_{t\to -∞}{\int }_{t}^{0}x{e}^{x}dx &  &  & \text{Rewrite as a limit.}\\ & =\lim_{t\to -∞}(x{e}^{x}-{e}^{x})|{}_{\begin{matrix}\\t\end{matrix}}^{\begin{matrix}0\\\end{matrix}} &  &  & \begin{matrix}\text{Use integration by parts to find the}\\\text{antiderivative. (Here}\;u=x\;\text{and}\;dv={e}^{x}dx.)\end{matrix}\\ & =\lim_{t\to -∞}(-1-t{e}^{t}+{e}^{t}) &  &  & \text{Evaluate the antiderivative.}\\ & =-1. &  &  & \begin{matrix}\text{Evaluate the limit.}\;\text{Note:}\;\lim_{t\to -∞}t{e}^{t}\;\text{is}\\\text{indeterminate of the form}\;0·∞.\;\text{Thus,}\\\lim_{t\to -∞}t{e}^{t}=\lim_{t\to -∞}\frac{t}{{e}^{-t}}=\lim_{t\to -∞}\frac{-1}{{e}^{-t}}=\lim_{t\to -∞}-{e}^{t}=0\;\text{by}\\\text{L’Hôpital’s Rule.}\end{matrix}\end{matrix}$$
+$$\begin{matrix}{\int }_{-\infty }^{0}x{e}^{x}dx & =\lim_{t\to -\infty }{\int }_{t}^{0}x{e}^{x}dx &  &  & \text{Rewrite as a limit.}\\ & =\lim_{t\to -\infty }(x{e}^{x}-{e}^{x})|{}_{\begin{matrix}\\t\end{matrix}}^{\begin{matrix}0\\\end{matrix}} &  &  & \begin{matrix}\text{Use integration by parts to find the}\\\text{antiderivative. (Here}\;u=x\;\text{and}\;dv={e}^{x}dx.)\end{matrix}\\ & =\lim_{t\to -\infty }(-1-t{e}^{t}+{e}^{t}) &  &  & \text{Evaluate the antiderivative.}\\ & =-1. &  &  & \begin{matrix}\text{Evaluate the limit.}\;\text{Note:}\;\lim_{t\to -\infty }t{e}^{t}\;\text{is}\\\text{indeterminate of the form}\;0\cdot  \infty .\;\text{Thus,}\\\lim_{t\to -\infty }t{e}^{t}=\lim_{t\to -\infty }\frac{t}{{e}^{-t}}=\lim_{t\to -\infty }\frac{-1}{{e}^{-t}}=\lim_{t\to -\infty }-{e}^{t}=0\;\text{by}\\\text{L’Hôpital’s Rule.}\end{matrix}\end{matrix}$$
 
 The first improper integral converges. For the second integral,
 
-$$\begin{matrix}{\int }_{0}^{+∞}x{e}^{x}dx & =\lim_{t\to \text{+}∞}{\int }_{0}^{t}x{e}^{x}dx &  &  & \text{Rewrite as a limit.}\\ & =\lim_{t\to \text{+}∞}(x{e}^{x}-{e}^{x})|{}_{\begin{matrix}\\0\end{matrix}}^{\begin{matrix}t\\\end{matrix}} &  &  & \text{Find the antiderivative.}\\ & =\lim_{t\to \text{+}∞}(t{e}^{t}-{e}^{t}+1) &  &  & \text{Evaluate the antiderivative.}\\ & =\lim_{t\to \text{+}∞}((t-1){e}^{t}+1) &  &  & \text{Rewrite.}\;(t{e}^{t}-{e}^{t}\;\text{is indeterminate.)}\\ & =\text{+}∞. &  &  & \text{Evaluate the limit.}\end{matrix}$$
+$$\begin{matrix}{\int }_{0}^{+\infty }x{e}^{x}dx & =\lim_{t\to \text{+}\infty }{\int }_{0}^{t}x{e}^{x}dx &  &  & \text{Rewrite as a limit.}\\ & =\lim_{t\to \text{+}\infty }(x{e}^{x}-{e}^{x})|{}_{\begin{matrix}\\0\end{matrix}}^{\begin{matrix}t\\\end{matrix}} &  &  & \text{Find the antiderivative.}\\ & =\lim_{t\to \text{+}\infty }(t{e}^{t}-{e}^{t}+1) &  &  & \text{Evaluate the antiderivative.}\\ & =\lim_{t\to \text{+}\infty }((t-1){e}^{t}+1) &  &  & \text{Rewrite.}\;(t{e}^{t}-{e}^{t}\;\text{is indeterminate.)}\\ & =\text{+}\infty . &  &  & \text{Evaluate the limit.}\end{matrix}$$
 
-Thus, ${\int }_{0}^{+∞}x{e}^{x}dx$ diverges. Since this integral diverges, ${\int }_{-∞}^{+∞}x{e}^{x}dx$ diverges as well.
+Thus, ${\int }_{0}^{+\infty }x{e}^{x}dx$ diverges. Since this integral diverges, ${\int }_{-\infty }^{+\infty }x{e}^{x}dx$ diverges as well.
 
-**Checkpoint 3.27.** Evaluate ${\int }_{-3}^{+∞}{e}^{-x}dx.$ State whether the improper integral converges or diverges.
+**Checkpoint 3.27.** Evaluate ${\int }_{-3}^{+\infty }{e}^{-x}dx.$ State whether the improper integral converges or diverges.
 
 **Solution.** ${e}^{3},$ converges
 
-**Hint.** ${\int }_{-3}^{+∞}{e}^{-x}dx=\lim_{t\to \text{+}∞}{\int }_{-3}^{t}{e}^{-x}dx$
+**Hint.** ${\int }_{-3}^{+\infty }{e}^{-x}dx=\lim_{t\to \text{+}\infty }{\int }_{-3}^{t}{e}^{-x}dx$
 
 ### Integrating a Discontinuous Integrand
 
@@ -2661,7 +2661,7 @@ The improper integral converges.
 
 **Solution.** Since $f(x)=x\;\ln  \;x$ is continuous over $(0,2]$ and is discontinuous at zero, we can rewrite the integral in limit form using Section 3.7:
 
-$$\begin{matrix}{\int }_{0}^{2}x\;\ln  \;x\;dx & =\lim_{t\to {0}^{+}}{\int }_{t}^{2}x\;\ln  \;x\;dx &  &  & \text{Rewrite as a limit.}\\ & =\lim_{t\to {0}^{+}}(\frac{1}{2}{x}^{2}\ln  \;x-\frac{1}{4}{x}^{2})|{}_{\begin{matrix}\\t\end{matrix}}^{\begin{matrix}2\\\end{matrix}} &  &  & \begin{matrix}\text{Evaluate}\;{\int }^{\text{​}}x\;\ln  \;x\;dx\;\text{using integration by parts}\\\text{with}\;u=\ln  \;x\;\text{and}\;dv=xdx.\end{matrix}\\ & =\lim_{t\to {0}^{+}}(2\;\ln  \;2-1-\frac{1}{2}{t}^{2}\ln  \;t+\frac{1}{4}{t}^{2}). &  &  & \text{Evaluate the antiderivative.}\\ & =2\;\ln  \;2-1. &  &  & \begin{matrix}\text{Evaluate the limit.}\;\lim_{t\to {0}^{+}}{t}^{2}\ln  \;t\;\text{is indeterminate.}\\\text{To evaluate it, rewrite as a quotient and apply}\\\text{L’Hôpital’s rule.}\end{matrix}\end{matrix}$$
+$$\begin{matrix}{\int }_{0}^{2}x\;\ln  \;x\;dx & =\lim_{t\to {0}^{+}}{\int }_{t}^{2}x\;\ln  \;x\;dx &  &  & \text{Rewrite as a limit.}\\ & =\lim_{t\to {0}^{+}}(\frac{1}{2}{x}^{2}\ln  \;x-\frac{1}{4}{x}^{2})|{}_{\begin{matrix}\\t\end{matrix}}^{\begin{matrix}2\\\end{matrix}} &  &  & \begin{matrix}\text{Evaluate}\;{\int }^{}x\;\ln  \;x\;dx\;\text{using integration by parts}\\\text{with}\;u=\ln  \;x\;\text{and}\;dv=xdx.\end{matrix}\\ & =\lim_{t\to {0}^{+}}(2\;\ln  \;2-1-\frac{1}{2}{t}^{2}\ln  \;t+\frac{1}{4}{t}^{2}). &  &  & \text{Evaluate the antiderivative.}\\ & =2\;\ln  \;2-1. &  &  & \begin{matrix}\text{Evaluate the limit.}\;\lim_{t\to {0}^{+}}{t}^{2}\ln  \;t\;\text{is indeterminate.}\\\text{To evaluate it, rewrite as a quotient and apply}\\\text{L’Hôpital’s rule.}\end{matrix}\end{matrix}$$
 
 The improper integral converges.
 
@@ -2673,13 +2673,13 @@ $${\int }_{-1}^{1}\frac{1}{{x}^{3}}dx={\int }_{-1}^{0}\frac{1}{{x}^{3}}dx+{\int 
 
 If either of the two integrals diverges, then the original integral diverges. Begin with ${\int }_{-1}^{0}\frac{1}{{x}^{3}}dx:$
 
-$$\begin{matrix}{\int }_{-1}^{0}\frac{1}{{x}^{3}}dx & =\lim_{t\to {0}^{-}}{\int }_{-1}^{t}\frac{1}{{x}^{3}}dx &  &  & \text{Rewrite as a limit.}\\ & =\lim_{t\to {0}^{-}}(-\frac{1}{2{x}^{2}})|{}_{\begin{matrix}\\-1\end{matrix}}^{\begin{matrix}t\\\end{matrix}} &  &  & \text{Find the antiderivative.}\\ & =\lim_{t\to {0}^{-}}(-\frac{1}{2{t}^{2}}+\frac{1}{2}) &  &  & \text{Evaluate the antiderivative.}\\ & =-∞. &  &  & \text{Evaluate the limit.}\end{matrix}$$
+$$\begin{matrix}{\int }_{-1}^{0}\frac{1}{{x}^{3}}dx & =\lim_{t\to {0}^{-}}{\int }_{-1}^{t}\frac{1}{{x}^{3}}dx &  &  & \text{Rewrite as a limit.}\\ & =\lim_{t\to {0}^{-}}(-\frac{1}{2{x}^{2}})|{}_{\begin{matrix}\\-1\end{matrix}}^{\begin{matrix}t\\\end{matrix}} &  &  & \text{Find the antiderivative.}\\ & =\lim_{t\to {0}^{-}}(-\frac{1}{2{t}^{2}}+\frac{1}{2}) &  &  & \text{Evaluate the antiderivative.}\\ & =-\infty . &  &  & \text{Evaluate the limit.}\end{matrix}$$
 
 Therefore, ${\int }_{-1}^{0}\frac{1}{{x}^{3}}dx$ diverges. Since ${\int }_{-1}^{0}\frac{1}{{x}^{3}}dx$ diverges, ${\int }_{-1}^{1}\frac{1}{{x}^{3}}dx$ diverges.
 
 **Checkpoint 3.28.** Evaluate ${\int }_{0}^{2}\frac{1}{x}dx.$ State whether the integral converges or diverges.
 
-**Solution.** $+∞,$ diverges
+**Solution.** $+\infty ,$ diverges
 
 **Hint.** Write ${\int }_{0}^{2}\frac{1}{x}dx$ in limit form using Section 3.7.
 
@@ -2693,77 +2693,77 @@ $$0\le {\int }_{a}^{t}f(x)dx\le {\int }_{a}^{t}g(x)dx\;\text{for}\;t\ge a.$$
 
 Thus, if
 
-$${\int }_{a}^{+∞}f(x)dx=\lim_{t\to \text{+}∞}{\int }_{a}^{t}f(x)dx=\text{+}∞,$$
+$${\int }_{a}^{+\infty }f(x)dx=\lim_{t\to \text{+}\infty }{\int }_{a}^{t}f(x)dx=\text{+}\infty ,$$
 
 then
 
-${\int }_{a}^{+∞}g(x)dx=\lim_{t\to \text{+}∞}{\int }_{a}^{t}g(x)dx=\text{+}∞$ as well. That is, if the area of the region between the graph of $f(x)$ and the *x*-axis over $[a,\text{+}∞)$ is infinite, then the area of the region between the graph of $g(x)$ and the *x*-axis over $[a,\text{+}∞)$ is infinite too.
+${\int }_{a}^{+\infty }g(x)dx=\lim_{t\to \text{+}\infty }{\int }_{a}^{t}g(x)dx=\text{+}\infty$ as well. That is, if the area of the region between the graph of $f(x)$ and the *x*-axis over $[a,\text{+}\infty )$ is infinite, then the area of the region between the graph of $g(x)$ and the *x*-axis over $[a,\text{+}\infty )$ is infinite too.
 
 On the other hand, if
 
-${\int }_{a}^{+∞}g(x)dx=\lim_{t\to \text{+}∞}{\int }_{a}^{t}g(x)dx=L$ for some real number $L,$ then
+${\int }_{a}^{+\infty }g(x)dx=\lim_{t\to \text{+}\infty }{\int }_{a}^{t}g(x)dx=L$ for some real number $L,$ then
 
-${\int }_{a}^{+∞}f(x)dx=\lim_{t\to \text{+}∞}{\int }_{a}^{t}f(x)dx$ must converge to some value less than or equal to $L,$ since ${\int }_{a}^{t}f(x)dx$ increases as $t$ increases and ${\int }_{a}^{t}f(x)dx\le L$ for all $t\ge a.$
+${\int }_{a}^{+\infty }f(x)dx=\lim_{t\to \text{+}\infty }{\int }_{a}^{t}f(x)dx$ must converge to some value less than or equal to $L,$ since ${\int }_{a}^{t}f(x)dx$ increases as $t$ increases and ${\int }_{a}^{t}f(x)dx\le L$ for all $t\ge a.$
 
-If the area of the region between the graph of $g(x)$ and the *x*-axis over $[a,\text{+}∞)$ is finite, then the area of the region between the graph of $f(x)$ and the *x*-axis over $[a,\text{+}∞)$ is also finite.
+If the area of the region between the graph of $g(x)$ and the *x*-axis over $[a,\text{+}\infty )$ is finite, then the area of the region between the graph of $f(x)$ and the *x*-axis over $[a,\text{+}\infty )$ is also finite.
 
 These conclusions are summarized in the following theorem.
 
-> **A Comparison Theorem.** Let $f(x)$ and $g(x)$ be continuous over $[a,\text{+}∞).$ Assume that $0\le f(x)\le g(x)$ for $x\ge a.$
-> 1. If ${\int }_{a}^{+∞}f(x)dx=\lim_{t\to \text{+}∞}{\int }_{a}^{t}f(x)dx=\text{+}∞,$ then ${\int }_{a}^{+∞}g(x)dx=\lim_{t\to \text{+}∞}{\int }_{a}^{t}g(x)dx=\text{+}∞.$
-> 2. If ${\int }_{a}^{+∞}g(x)dx=\lim_{t\to \text{+}∞}{\int }_{a}^{t}g(x)dx=L,$ where $L$ is a real number, then ${\int }_{a}^{+∞}f(x)dx=\lim_{t\to \text{+}∞}{\int }_{a}^{t}f(x)dx=M$ for some real number $M\le L.$
+> **A Comparison Theorem.** Let $f(x)$ and $g(x)$ be continuous over $[a,\text{+}\infty ).$ Assume that $0\le f(x)\le g(x)$ for $x\ge a.$
+> 1. If ${\int }_{a}^{+\infty }f(x)dx=\lim_{t\to \text{+}\infty }{\int }_{a}^{t}f(x)dx=\text{+}\infty ,$ then ${\int }_{a}^{+\infty }g(x)dx=\lim_{t\to \text{+}\infty }{\int }_{a}^{t}g(x)dx=\text{+}\infty .$
+> 2. If ${\int }_{a}^{+\infty }g(x)dx=\lim_{t\to \text{+}\infty }{\int }_{a}^{t}g(x)dx=L,$ where $L$ is a real number, then ${\int }_{a}^{+\infty }f(x)dx=\lim_{t\to \text{+}\infty }{\int }_{a}^{t}f(x)dx=M$ for some real number $M\le L.$
 
-**Example 3.55.** *Applying the Comparison Theorem.* Use a comparison to show that ${\int }_{1}^{+∞}\frac{1}{x{e}^{x}}dx$ converges.
+**Example 3.55.** *Applying the Comparison Theorem.* Use a comparison to show that ${\int }_{1}^{+\infty }\frac{1}{x{e}^{x}}dx$ converges.
 
 **Solution.** We can see that
 
 $$0\le \frac{1}{x{e}^{x}}\le \frac{1}{{e}^{x}}={e}^{-x},$$
 
-so if ${\int }_{1}^{+∞}{e}^{-x}dx$ converges, then so does ${\int }_{1}^{+∞}\frac{1}{x{e}^{x}}dx.$ To evaluate ${\int }_{1}^{+∞}{e}^{-x}dx,$ first rewrite it as a limit:
+so if ${\int }_{1}^{+\infty }{e}^{-x}dx$ converges, then so does ${\int }_{1}^{+\infty }\frac{1}{x{e}^{x}}dx.$ To evaluate ${\int }_{1}^{+\infty }{e}^{-x}dx,$ first rewrite it as a limit:
 
-$$\begin{matrix}{\int }_{1}^{+∞}{e}^{-x}dx & =\lim_{t\to \text{+}∞}{\int }_{1}^{t}{e}^{-x}dx\\ & =\lim_{t\to \text{+}∞}(-{e}^{-x})|\begin{matrix}t\\1\end{matrix}\\ & =\lim_{t\to \text{+}∞}(-{e}^{-t}+{e}^{–1})\\ & ={e}^{–1}.\end{matrix}$$
+$$\begin{matrix}{\int }_{1}^{+\infty }{e}^{-x}dx & =\lim_{t\to \text{+}\infty }{\int }_{1}^{t}{e}^{-x}dx\\ & =\lim_{t\to \text{+}\infty }(-{e}^{-x})|\begin{matrix}t\\1\end{matrix}\\ & =\lim_{t\to \text{+}\infty }(-{e}^{-t}+{e}^{-1})\\ & ={e}^{-1}.\end{matrix}$$
 
-Since ${\int }_{1}^{+∞}{e}^{-x}dx$ converges, so does ${\int }_{1}^{+∞}\frac{1}{x{e}^{x}}dx.$
+Since ${\int }_{1}^{+\infty }{e}^{-x}dx$ converges, so does ${\int }_{1}^{+\infty }\frac{1}{x{e}^{x}}dx.$
 
-**Example 3.56.** *Applying the Comparison Theorem.* Use the comparison theorem to show that ${\int }_{1}^{+∞}\frac{1}{{x}^{p}}dx$ diverges for all $p<1.$
+**Example 3.56.** *Applying the Comparison Theorem.* Use the comparison theorem to show that ${\int }_{1}^{+\infty }\frac{1}{{x}^{p}}dx$ diverges for all $p<1.$
 
-**Solution.** For $p<1,$ $1\text{/}x\le 1\text{/}({x}^{p})$ over $[1,\text{+}∞).$ In Example 3.47, we showed that ${\int }_{1}^{+∞}\frac{1}{x}dx=\text{+}∞.$ Therefore, ${\int }_{1}^{+∞}\frac{1}{{x}^{p}}dx$ diverges for all $p<1.$
+**Solution.** For $p<1,$ $1\text{/}x\le 1\text{/}({x}^{p})$ over $[1,\text{+}\infty ).$ In Example 3.47, we showed that ${\int }_{1}^{+\infty }\frac{1}{x}dx=\text{+}\infty .$ Therefore, ${\int }_{1}^{+\infty }\frac{1}{{x}^{p}}dx$ diverges for all $p<1.$
 
-**Checkpoint 3.29.** Use a comparison to show that ${\int }_{e}^{+∞}\frac{\ln  \;x}{x}dx$ diverges.
+**Checkpoint 3.29.** Use a comparison to show that ${\int }_{e}^{+\infty }\frac{\ln  \;x}{x}dx$ diverges.
 
-**Solution.** Since ${\int }_{e}^{+∞}\frac{1}{x}dx=\text{+}∞,$ ${\int }_{e}^{+∞}\frac{\ln  \;x}{x}dx$ diverges.
+**Solution.** Since ${\int }_{e}^{+\infty }\frac{1}{x}dx=\text{+}\infty ,$ ${\int }_{e}^{+\infty }\frac{\ln  \;x}{x}dx$ diverges.
 
-**Hint.** $\frac{1}{x}\le \frac{\ln  \;x}{x}$ on $[e,\text{+}∞)$
+**Hint.** $\frac{1}{x}\le \frac{\ln  \;x}{x}$ on $[e,\text{+}\infty )$
 
 > **Laplace Transforms.** In the last few chapters, we have looked at several ways to use integration for solving real-world problems. For this next project, we are going to explore a more advanced application of integration: integral transforms. Specifically, we describe the Laplace transform and some of its properties. The Laplace transform is used in engineering and physics to simplify the computations needed to solve some problems. It takes functions expressed in terms of time and *transforms* them to functions expressed in terms of frequency. It turns out that, in many cases, the computations needed to solve problems in the frequency domain are much simpler than those required in the time domain.
 > The Laplace transform is defined in terms of an integral as
-> $$L\{f(t)\}=F(s)={\int }_{0}^{∞}{e}^{-st}f(t)dt.$$
+> $$L\{f(t)\}=F(s)={\int }_{0}^{\infty }{e}^{-st}f(t)dt.$$
 > Note that the input to a Laplace transform is a function of time, $f(t),$ and the output is a function of frequency, $F(s).$ Although many real-world examples require the use of complex numbers (involving the imaginary number $i=\sqrt{-1}),$ in this project we limit ourselves to functions of real numbers.
 > Let’s start with a simple example. Here we calculate the Laplace transform of $f(t)=t$. We have
-> $$L\{t\}={\int }_{0}^{∞}t{e}^{-st}dt.$$
+> $$L\{t\}={\int }_{0}^{\infty }t{e}^{-st}dt.$$
 > This is an improper integral, so we express it in terms of a limit, which gives
-> $$L\{t\}={\int }_{0}^{∞}t{e}^{-st}dt=\lim_{z\to ∞}{\int }_{0}^{z}t{e}^{-st}dt.$$
+> $$L\{t\}={\int }_{0}^{\infty }t{e}^{-st}dt=\lim_{z\to \infty }{\int }_{0}^{z}t{e}^{-st}dt.$$
 > Now we use integration by parts to evaluate the integral. Note that we are integrating with respect to *t*, so we treat the variable *s* as a constant. We have
 > $$\begin{matrix}u & = & t &  &  & dv & = & {e}^{-st}dt\\du & = & dt &  &  & v & = & -\frac{1}{s}{e}^{-st}.\end{matrix}$$
 > Then we obtain
-> $$\begin{matrix}\lim_{z\to ∞}{\int }_{0}^{z}t{e}^{-st}dt & =\lim_{z\to ∞}[{[-\frac{t}{s}{e}^{-st}]|}_{0}^{z}+\frac{1}{s}{\int }_{0}^{z}{e}^{-st}dt]\\ & =\lim_{z\to ∞}[[-\frac{z}{s}{e}^{-sz}+\frac{0}{s}{e}^{-0s}]+\frac{1}{s}{\int }_{0}^{z}{e}^{-st}dt]\\ & =\lim_{z\to ∞}[[-\frac{z}{s}{e}^{-sz}+0]-\frac{1}{s}{[\frac{{e}^{-st}}{s}]|}_{0}^{z}]\\ & =\lim_{z\to ∞}[[-\frac{z}{s}{e}^{-sz}]-\frac{1}{{s}^{2}}[{e}^{-sz}-1]]\\ & =\lim_{z\to ∞}[-\frac{z}{s{e}^{sz}}]-\lim_{z\to ∞}[\frac{1}{{s}^{2}{e}^{sz}}]+\lim_{z\to ∞}\frac{1}{{s}^{2}}\\ & =0-0+\frac{1}{{s}^{2}}\\ & =\frac{1}{{s}^{2}}.\end{matrix}$$
+> $$\begin{matrix}\lim_{z\to \infty }{\int }_{0}^{z}t{e}^{-st}dt & =\lim_{z\to \infty }[{[-\frac{t}{s}{e}^{-st}]|}_{0}^{z}+\frac{1}{s}{\int }_{0}^{z}{e}^{-st}dt]\\ & =\lim_{z\to \infty }[[-\frac{z}{s}{e}^{-sz}+\frac{0}{s}{e}^{-0s}]+\frac{1}{s}{\int }_{0}^{z}{e}^{-st}dt]\\ & =\lim_{z\to \infty }[[-\frac{z}{s}{e}^{-sz}+0]-\frac{1}{s}{[\frac{{e}^{-st}}{s}]|}_{0}^{z}]\\ & =\lim_{z\to \infty }[[-\frac{z}{s}{e}^{-sz}]-\frac{1}{{s}^{2}}[{e}^{-sz}-1]]\\ & =\lim_{z\to \infty }[-\frac{z}{s{e}^{sz}}]-\lim_{z\to \infty }[\frac{1}{{s}^{2}{e}^{sz}}]+\lim_{z\to \infty }\frac{1}{{s}^{2}}\\ & =0-0+\frac{1}{{s}^{2}}\\ & =\frac{1}{{s}^{2}}.\end{matrix}$$
 > 1. Calculate the Laplace transform of $f(t)=1.$
 > 2. Calculate the Laplace transform of $f(t)={e}^{-3t}.$
 > 3. Calculate the Laplace transform of $f(t)={t}^{2}.$ (Note, you will have to integrate by parts twice.) 
 > Laplace transforms are often used to solve differential equations. Differential equations are not covered in detail until later in this book; but, for now, let’s look at the relationship between the Laplace transform of a function and the Laplace transform of its derivative. 
 > Let’s start with the definition of the Laplace transform. We have
->   $$L\{f(t)\}={\int }_{0}^{∞}{e}^{-st}f(t)dt=\lim_{z\to ∞}{\int }_{0}^{z}{e}^{-st}f(t)dt.$$
-> 4. Use integration by parts to evaluate $\lim_{z\to ∞}{\int }_{0}^{z}{e}^{-st}f(t)dt.$ (Let $u=f(t)$ and $dv={e}^{-st}dt.)$ 
+>   $$L\{f(t)\}={\int }_{0}^{\infty }{e}^{-st}f(t)dt=\lim_{z\to \infty }{\int }_{0}^{z}{e}^{-st}f(t)dt.$$
+> 4. Use integration by parts to evaluate $\lim_{z\to \infty }{\int }_{0}^{z}{e}^{-st}f(t)dt.$ (Let $u=f(t)$ and $dv={e}^{-st}dt.)$ 
 > After integrating by parts and evaluating the limit, you should see that
 >   $$L\{f(t)\}=\frac{f(0)}{s}+\frac{1}{s}[L\{{f}^{\prime }(t)\}].$$
 >   Then,
 >   $$L\{{f}^{\prime }(t)\}=sL\{f(t)\}-f(0).$$
 >   Thus, differentiation in the time domain simplifies to multiplication by *s* in the frequency domain. 
 >   The final thing we look at in this project is how the Laplace transforms of $f(t)$ and its antiderivative are related. Let $g(t)={\int }_{0}^{t}f(u)du.$ Then,
->   $$L\{g(t)\}={\int }_{0}^{∞}{e}^{-st}g(t)dt=\lim_{z\to ∞}{\int }_{0}^{z}{e}^{-st}g(t)dt.$$
-> 5. Use integration by parts to evaluate $\lim_{z\to ∞}{\int }_{0}^{z}{e}^{-st}g(t)dt.$ (Let $u=g(t)$ and $dv={e}^{-st}dt.$ Note, by the way, that we have defined $g(t),$ $du=f(t)dt.)$ 
+>   $$L\{g(t)\}={\int }_{0}^{\infty }{e}^{-st}g(t)dt=\lim_{z\to \infty }{\int }_{0}^{z}{e}^{-st}g(t)dt.$$
+> 5. Use integration by parts to evaluate $\lim_{z\to \infty }{\int }_{0}^{z}{e}^{-st}g(t)dt.$ (Let $u=g(t)$ and $dv={e}^{-st}dt.$ Note, by the way, that we have defined $g(t),$ $du=f(t)dt.)$ 
 > As you might expect, you should see that
->   $$L\{g(t)\}=\frac{1}{s}·L\{f(t)\}.$$
+>   $$L\{g(t)\}=\frac{1}{s}\cdot  L\{f(t)\}.$$
 >   Integration in the time domain simplifies to division by *s* in the frequency domain.
 
 ### Key Concepts
@@ -2776,7 +2776,7 @@ Since ${\int }_{1}^{+∞}{e}^{-x}dx$ converges, so does ${\int }_{1}^{+∞}\frac
 
 |  |  |
 |---|---|
-| **Improper integrals** | $\begin{matrix}{\int }_{a}^{+∞}f(x)dx=\lim_{t\to \text{+}∞}{\int }_{a}^{t}f(x)dx\\{\int }_{-∞}^{b}f(x)dx=\lim_{t\to -∞}{\int }_{t}^{b}f(x)dx\\{\int }_{-∞}^{+∞}f(x)dx={\int }_{-∞}^{0}f(x)dx+{\int }_{0}^{+∞}f(x)dx\end{matrix}$ |
+| **Improper integrals** | $\begin{matrix}{\int }_{a}^{+\infty }f(x)dx=\lim_{t\to \text{+}\infty }{\int }_{a}^{t}f(x)dx\\{\int }_{-\infty }^{b}f(x)dx=\lim_{t\to -\infty }{\int }_{t}^{b}f(x)dx\\{\int }_{-\infty }^{+\infty }f(x)dx={\int }_{-\infty }^{0}f(x)dx+{\int }_{0}^{+\infty }f(x)dx\end{matrix}$ |
 
 ### Exercises
 
@@ -2786,33 +2786,33 @@ Evaluate the following integrals. If the integral is not convergent, answer “d
 
 **Solution.** divergent
 
-**2.** ${\int }_{0}^{∞}\frac{1}{4+{x}^{2}}dx$
+**2.** ${\int }_{0}^{\infty }\frac{1}{4+{x}^{2}}dx$
 
 **3.** ${\int }_{0}^{2}\frac{1}{\sqrt{4-{x}^{2}}}dx$
 
 **Solution.** $\frac{pi}{2}$
 
-**4.** ${\int }_{1}^{∞}\frac{1}{x\;\ln  \;x}dx$
+**4.** ${\int }_{1}^{\infty }\frac{1}{x\;\ln  \;x}dx$
 
-**5.** ${\int }_{1}^{∞}x{e}^{-x}dx$
+**5.** ${\int }_{1}^{\infty }x{e}^{-x}dx$
 
 **Solution.** $\frac{2}{e}$
 
-**6.** ${\int }_{-∞}^{∞}\frac{x}{{x}^{2}+1}dx$
+**6.** ${\int }_{-\infty }^{\infty }\frac{x}{{x}^{2}+1}dx$
 
-**7.** Without integrating, determine whether the integral ${\int }_{1}^{∞}\frac{1}{\sqrt{{x}^{3}+1}}dx$ converges or diverges by comparing the function $f(x)=\frac{1}{\sqrt{{x}^{3}+1}}$ with $g(x)=\frac{1}{\sqrt{{x}^{3}}}.$
+**7.** Without integrating, determine whether the integral ${\int }_{1}^{\infty }\frac{1}{\sqrt{{x}^{3}+1}}dx$ converges or diverges by comparing the function $f(x)=\frac{1}{\sqrt{{x}^{3}+1}}$ with $g(x)=\frac{1}{\sqrt{{x}^{3}}}.$
 
 **Solution.** Converges
 
-**8.** Without integrating, determine whether the integral ${\int }_{1}^{∞}\frac{1}{\sqrt{x+1}}dx$ converges or diverges.
+**8.** Without integrating, determine whether the integral ${\int }_{1}^{\infty }\frac{1}{\sqrt{x+1}}dx$ converges or diverges.
 
 Determine whether the improper integrals converge or diverge. If possible, determine the value of the integrals that converge.
 
-**9.** ${\int }_{0}^{∞}{e}^{-x}\cos  \;x\;dx$
+**9.** ${\int }_{0}^{\infty }{e}^{-x}\cos  \;x\;dx$
 
 **Solution.** Converges to 1/2.
 
-**10.** ${\int }_{1}^{∞}\frac{\ln  \;x}{x}dx$
+**10.** ${\int }_{1}^{\infty }\frac{\ln  \;x}{x}dx$
 
 **11.** ${\int }_{0}^{1}\frac{\ln  \;x}{\sqrt{x}}dx$
 
@@ -2820,7 +2820,7 @@ Determine whether the improper integrals converge or diverge. If possible, deter
 
 **12.** ${\int }_{0}^{1}\ln  \;x\;dx$
 
-**13.** ${\int }_{-∞}^{∞}\frac{1}{{x}^{2}+1}dx$
+**13.** ${\int }_{-\infty }^{\infty }\frac{1}{{x}^{2}+1}dx$
 
 **Solution.** $pi$
 
@@ -2830,13 +2830,13 @@ Determine whether the improper integrals converge or diverge. If possible, deter
 
 **Solution.** diverges
 
-**16.** ${\int }_{0}^{∞}{e}^{-x}dx$
+**16.** ${\int }_{0}^{\infty }{e}^{-x}dx$
 
-**17.** ${\int }_{0}^{∞}\sin  \;x\;dx$
+**17.** ${\int }_{0}^{\infty }\sin  \;x\;dx$
 
 **Solution.** diverges
 
-**18.** ${\int }_{-∞}^{∞}\frac{{e}^{x}}{1+{e}^{2x}}dx$
+**18.** ${\int }_{-\infty }^{\infty }\frac{{e}^{x}}{1+{e}^{2x}}dx$
 
 **19.** ${\int }_{0}^{1}\frac{dx}{\sqrt[3]{x}}$
 
@@ -2854,7 +2854,7 @@ Determine whether the improper integrals converge or diverge. If possible, deter
 
 **Solution.** diverges
 
-**24.** ${\int }_{1}^{∞}\frac{5}{{x}^{3}}dx$
+**24.** ${\int }_{1}^{\infty }\frac{5}{{x}^{3}}dx$
 
 **25.** ${\int }_{3}^{5}\frac{5}{{(x-4)}^{2}}dx$
 
@@ -2862,15 +2862,15 @@ Determine whether the improper integrals converge or diverge. If possible, deter
 
 Determine the convergence of each of the following integrals by comparison with the given integral. If the integral converges, find the number to which it converges.
 
-**26.** ${\int }_{1}^{∞}\frac{dx}{{x}^{2}+4x};$ compare with ${\int }_{1}^{∞}\frac{dx}{{x}^{2}}.$
+**26.** ${\int }_{1}^{\infty }\frac{dx}{{x}^{2}+4x};$ compare with ${\int }_{1}^{\infty }\frac{dx}{{x}^{2}}.$
 
-**27.** ${\int }_{1}^{∞}\frac{dx}{\sqrt{x}+1};$ compare with ${\int }_{1}^{∞}\frac{dx}{2\sqrt{x}}.$
+**27.** ${\int }_{1}^{\infty }\frac{dx}{\sqrt{x}+1};$ compare with ${\int }_{1}^{\infty }\frac{dx}{2\sqrt{x}}.$
 
 **Solution.** Both integrals diverge.
 
 Evaluate the integrals. If the integral diverges, answer “diverges.”
 
-**28.** ${\int }_{1}^{∞}\frac{dx}{{x}^{e}}$
+**28.** ${\int }_{1}^{\infty }\frac{dx}{{x}^{e}}$
 
 **29.** ${\int }_{0}^{1}\frac{dx}{{x}^{pi}}$
 
@@ -2882,7 +2882,7 @@ Evaluate the integrals. If the integral diverges, answer “diverges.”
 
 **Solution.** diverges
 
-**32.** ${\int }_{-∞}^{0}\frac{dx}{{x}^{2}+1}$
+**32.** ${\int }_{-\infty }^{0}\frac{dx}{{x}^{2}+1}$
 
 **33.** ${\int }_{-1}^{1}\frac{dx}{\sqrt{1-{x}^{2}}}$
 
@@ -2894,13 +2894,13 @@ Evaluate the integrals. If the integral diverges, answer “diverges.”
 
 **Solution.** 0.0
 
-**36.** ${\int }_{0}^{∞}x{e}^{-x}dx$
+**36.** ${\int }_{0}^{\infty }x{e}^{-x}dx$
 
-**37.** ${\int }_{-∞}^{∞}\frac{x}{{({x}^{2}+1)}^{2}}dx$
+**37.** ${\int }_{-\infty }^{\infty }\frac{x}{{({x}^{2}+1)}^{2}}dx$
 
 **Solution.** 0.0
 
-**38.** ${\int }_{0}^{∞}{e}^{x}dx$
+**38.** ${\int }_{0}^{\infty }{e}^{x}dx$
 
 Evaluate the improper integrals. Each of these integrals has an infinite discontinuity either at an endpoint or at an interior point of the interval.
 
@@ -2928,7 +2928,7 @@ Evaluate the improper integrals. Each of these integrals has an infinite discont
 
 **46.** Evaluate ${\int }_{1}^{4}\frac{dx}{\sqrt{{x}^{2}-1}}.$ (Express the answer in exact form.)
 
-**47.** Evaluate ${\int }_{2}^{∞}\frac{dx}{{({x}^{2}-1)}^{3\text{/}2}}.$
+**47.** Evaluate ${\int }_{2}^{\infty }\frac{dx}{{({x}^{2}-1)}^{3\text{/}2}}.$
 
 **Solution.** $-1+\frac{2}{\sqrt{3}}$
 
@@ -2944,7 +2944,7 @@ Evaluate the improper integrals. Each of these integrals has an infinite discont
 
 **Solution.** $\frac{5pi}{2}$
 
-**52.** Find the volume of the solid generated by revolving about the *x*-axis the region under the curve $y=\frac{3}{x}$ from $x=1$ to $x=∞.$
+**52.** Find the volume of the solid generated by revolving about the *x*-axis the region under the curve $y=\frac{3}{x}$ from $x=1$ to $x=\infty .$
 
 **53.** Find the volume of the solid generated by revolving about the *y*-axis the region under the curve $y=6{e}^{-2x}$ in the first quadrant.
 
@@ -2952,7 +2952,7 @@ Evaluate the improper integrals. Each of these integrals has an infinite discont
 
 **54.** Find the volume of the solid generated by revolving about the *x*-axis the area under the curve $y=3{e}^{-x}$ in the first quadrant.
 
-The Laplace transform of a continuous function over the interval $[0,∞)$ is defined by $F(s)={\int }_{0}^{∞}{e}^{-sx}f(x)dx$ (see the Student Project). This definition is used to solve some important initial-value problems in differential equations, as discussed later. The domain of *F* is the set of all real numbers *s* such that the improper integral converges. Find the Laplace transform *F* of each of the following functions and give the domain of *F*.
+The Laplace transform of a continuous function over the interval $[0,\infty )$ is defined by $F(s)={\int }_{0}^{\infty }{e}^{-sx}f(x)dx$ (see the Student Project). This definition is used to solve some important initial-value problems in differential equations, as discussed later. The domain of *F* is the set of all real numbers *s* such that the improper integral converges. Find the Laplace transform *F* of each of the following functions and give the domain of *F*.
 
 **55.** $f(x)=1$
 
@@ -2970,7 +2970,7 @@ The Laplace transform of a continuous function over the interval $[0,∞)$ is de
 
 **Solution.** Answers will vary.
 
-A non-negative function is a probability density function if it satisfies the following definition: ${\int }_{-∞}^{∞}f(t)dt=1.$ The probability that a random variable *x* lies between *a* and *b* is given by $P(a\le x\le b)={\int }_{a}^{b}f(t)dt.$
+A non-negative function is a probability density function if it satisfies the following definition: ${\int }_{-\infty }^{\infty }f(t)dt=1.$ The probability that a random variable *x* lies between *a* and *b* is given by $P(a\le x\le b)={\int }_{a}^{b}f(t)dt.$
 
 **60.** Show that $f(x)=\begin{cases}0\;\text{if}\;x<0\\7{e}^{-7x}\text{if}\;x\ge 0\end{cases}$ is a probability density function.
 
@@ -3044,17 +3044,17 @@ For the following exercises, approximate the integrals using the midpoint rule, 
 
 For the following exercises, evaluate the integrals, if possible.
 
-**19.** ${\int }_{1}^{∞}\frac{1}{{x}^{n}}dx,$ for what values of $n$ does this integral converge or diverge?
+**19.** ${\int }_{1}^{\infty }\frac{1}{{x}^{n}}dx,$ for what values of $n$ does this integral converge or diverge?
 
-**20.** ${\int }_{1}^{∞}\frac{{e}^{-x}}{x}dx$
+**20.** ${\int }_{1}^{\infty }\frac{{e}^{-x}}{x}dx$
 
 **Solution.** approximately 0.2194
 
-For the following exercises, consider the gamma function given by $\text{Γ}(a)={\int }_{0}^{∞}{e}^{-y}{y}^{a-1}dy.$
+For the following exercises, consider the gamma function given by $\Gamma (a)={\int }_{0}^{\infty }{e}^{-y}{y}^{a-1}dy.$
 
-**21.** Show that $\text{Γ}(a)=(a-1)\text{Γ}(a-1).$
+**21.** Show that $\Gamma (a)=(a-1)\Gamma (a-1).$
 
-**22.** Extend to show that $\text{Γ}(a)=(a-1)\text{!},$ assuming $a$ is a positive integer.
+**22.** Extend to show that $\Gamma (a)=(a-1)\text{!},$ assuming $a$ is a positive integer.
 
 The fastest car in the world, the Bugati Veyron, can reach a top speed of 408 km/h. The graph represents its velocity.
 

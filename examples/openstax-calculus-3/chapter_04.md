@@ -925,7 +925,7 @@ For the following two exercises, determine the region in which the function is c
 
 **40.** Determine the region of the $xy\text{-plane}$ in which the function $g(x,y)=\arctan  (\frac{x{y}^{2}}{x+y})$ is continuous. Use technology to support your conclusion.
 
-**Solution.** Since the function $\arctan  \;x$ is continuous over $(-∞,∞),$ $g(x,y)=\arctan  (\frac{x{y}^{2}}{x+y})$ is continuous where $z=\frac{x{y}^{2}}{x+y}$ is continuous. The inner function $z$ is continuous on all points of the $xy\text{-plane}$ except where $y=-x.$ Thus, $g(x,y)=\arctan  (\frac{x{y}^{2}}{x+y})$ is continuous on all points of the coordinate plane *except* at points at which $y=-x.$
+**Solution.** Since the function $\arctan  \;x$ is continuous over $(-\infty ,\infty ),$ $g(x,y)=\arctan  (\frac{x{y}^{2}}{x+y})$ is continuous where $z=\frac{x{y}^{2}}{x+y}$ is continuous. The inner function $z$ is continuous on all points of the $xy\text{-plane}$ except where $y=-x.$ Thus, $g(x,y)=\arctan  (\frac{x{y}^{2}}{x+y})$ is continuous on all points of the coordinate plane *except* at points at which $y=-x.$
 
 **41.** Determine the region of the $xy\text{-plane}$ in which $f(x,y)=\ln  ({x}^{2}+{y}^{2}-1)$ is continuous. Use technology to support your conclusion. (*Hint*: Choose the range of values for $x\;\text{and}\;y$ carefully!)
 
@@ -1116,7 +1116,7 @@ Compare this with the exact answer.
 
 **Solution.** Using the curves corresponding to $c=-2\;\text{and}\;c=-3,$ we obtain
 
-${\frac{\partial f}{\partial y}|}_{(x,y)=(0,\sqrt{2})}\approx \frac{f(0,\sqrt{3})-f(0,\sqrt{2})}{\sqrt{3}-\sqrt{2}}=\frac{-3-(-2)}{\sqrt{3}-\sqrt{2}}·\frac{\sqrt{3}+\sqrt{2}}{\sqrt{3}+\sqrt{2}}=-\sqrt{3}-\sqrt{2}\approx -3.146.$
+${\frac{\partial f}{\partial y}|}_{(x,y)=(0,\sqrt{2})}\approx \frac{f(0,\sqrt{3})-f(0,\sqrt{2})}{\sqrt{3}-\sqrt{2}}=\frac{-3-(-2)}{\sqrt{3}-\sqrt{2}}\cdot  \frac{\sqrt{3}+\sqrt{2}}{\sqrt{3}+\sqrt{2}}=-\sqrt{3}-\sqrt{2}\approx -3.146.$
 
 The exact answer is
 
@@ -1488,15 +1488,15 @@ Find the indicated higher-order partial derivatives.
 
 **Solution.** ${c}^{2}\frac{{\partial }^{2}z}{\partial {x}^{2}}={e}^{-t}\cos  (\frac{x}{c})$
 
-**41.** Find $\lim_{\text{Δ}x\to 0}\frac{f(x+\text{Δ}x\text{,}y)-f(x,y)}{\text{Δ}x}$ for $f(x,y)=-7x-2xy+7y.$
+**41.** Find $\lim_{\Delta x\to 0}\frac{f(x+\Delta x\text{,}y)-f(x,y)}{\Delta x}$ for $f(x,y)=-7x-2xy+7y.$
 
-**42.** Find $\lim_{\text{Δ}y\to 0}\frac{f(x,y+\text{Δ}y)-f(x,y)}{\text{Δ}y}$ for $f(x,y)=-7x-2xy+7y.$
+**42.** Find $\lim_{\Delta y\to 0}\frac{f(x,y+\Delta y)-f(x,y)}{\Delta y}$ for $f(x,y)=-7x-2xy+7y.$
 
 **Solution.** $\frac{\partial f}{\partial y}=-2x+7$
 
-**43.** Find $\lim_{\text{Δ}x\to 0}\frac{\text{Δ}f}{\text{Δ}x}=\lim_{\text{Δ}x\to 0}\frac{f(x+\text{Δ}x,y)-f(x,y)}{\text{Δ}x}$ for $f(x,y)={x}^{2}{y}^{2}+xy+y.$
+**43.** Find $\lim_{\Delta x\to 0}\frac{\Delta f}{\Delta x}=\lim_{\Delta x\to 0}\frac{f(x+\Delta x,y)-f(x,y)}{\Delta x}$ for $f(x,y)={x}^{2}{y}^{2}+xy+y.$
 
-**44.** Find $\lim_{\text{Δ}x\to 0}\frac{\text{Δ}f}{\text{Δ}x}=\lim_{\text{Δ}x\to 0}\frac{f(x+\text{Δ}x,y)-f(x,y)}{\text{Δ}x}$ for $f(x,y)=\sin  (xy).$
+**44.** Find $\lim_{\Delta x\to 0}\frac{\Delta f}{\Delta x}=\lim_{\Delta x\to 0}\frac{f(x+\Delta x,y)-f(x,y)}{\Delta x}$ for $f(x,y)=\sin  (xy).$
 
 **Solution.** $\frac{\partial f}{\partial x}=y\;\cos  \;xy$
 
@@ -1559,7 +1559,7 @@ $$\begin{matrix}\mathbf{a}\;\times \;\mathbf{b} & =(\mathbf{j}+{f}_{y}({x}_{0},{
 
 This vector is perpendicular to both lines and is therefore perpendicular to the tangent plane. We can use this vector as a normal vector to the tangent plane, along with the point ${P}_{0}=({x}_{0},{y}_{0},f({x}_{0},{y}_{0}))$ in the equation for a plane:
 
-$$\begin{matrix}\mathbf{n}·((x-{x}_{0})\mathbf{i}+(y-{y}_{0})\mathbf{j}+(z-f({x}_{0},{y}_{0}))\mathbf{k}) & = & 0\\({f}_{x}({x}_{0},{y}_{0})\mathbf{i}+{f}_{y}({x}_{0},{y}_{0})\mathbf{j}\text{-}\mathbf{k})·((x-{x}_{0})\mathbf{i}+(y-{y}_{0})\mathbf{j}+(z-f({x}_{0},{y}_{0}))\mathbf{k}) & = & 0\\{f}_{x}({x}_{0},{y}_{0})(x-{x}_{0})+{f}_{y}({x}_{0},{y}_{0})(y-{y}_{0})-(z-f({x}_{0},{y}_{0})) & = & 0.\end{matrix}$$
+$$\begin{matrix}\mathbf{n}\cdot  ((x-{x}_{0})\mathbf{i}+(y-{y}_{0})\mathbf{j}+(z-f({x}_{0},{y}_{0}))\mathbf{k}) & = & 0\\({f}_{x}({x}_{0},{y}_{0})\mathbf{i}+{f}_{y}({x}_{0},{y}_{0})\mathbf{j}\text{-}\mathbf{k})\cdot  ((x-{x}_{0})\mathbf{i}+(y-{y}_{0})\mathbf{j}+(z-f({x}_{0},{y}_{0}))\mathbf{k}) & = & 0\\{f}_{x}({x}_{0},{y}_{0})(x-{x}_{0})+{f}_{y}({x}_{0},{y}_{0})(y-{y}_{0})-(z-f({x}_{0},{y}_{0})) & = & 0.\end{matrix}$$
 
 Solving this equation for $z$ gives Section 4.8.
 
@@ -1689,7 +1689,7 @@ Since $E(x,y)\ge 0$ for any value of $x\;\text{or}\;y,$ the original limit must 
 
 **Solution.** $f(-1,2)=-19,\;{f}_{x}(-1,2)=3,{f}_{y}(-1,2)=-16,E(x,y)=-4{(y-2)}^{2}.$
 
-$\begin{matrix}\lim_{(x,y)\to ({x}_{0},{y}_{0})}\frac{E(x,y)}{\sqrt{{(x-{x}_{0})}^{2}+{(y-{y}_{0})}^{2}}} & =\lim_{(x,y)\to (-1,2)}\frac{-4{(y-2)}^{2}}{\sqrt{{(x+1)}^{2}+{(y-2)}^{2}}}\\ & \le \lim_{(x,y)\to (-1,2)}\frac{-4({(x+1)}^{2}+{(y-2)}^{2})}{\sqrt{{(x+1)}^{2}+{(y-2)}^{2}}}\\ & =\lim_{(x,y)\to (–1,2)}-4\sqrt{{(x+1)}^{2}+{(y-2)}^{2}}\\ & =0.\end{matrix}$
+$\begin{matrix}\lim_{(x,y)\to ({x}_{0},{y}_{0})}\frac{E(x,y)}{\sqrt{{(x-{x}_{0})}^{2}+{(y-{y}_{0})}^{2}}} & =\lim_{(x,y)\to (-1,2)}\frac{-4{(y-2)}^{2}}{\sqrt{{(x+1)}^{2}+{(y-2)}^{2}}}\\ & \le \lim_{(x,y)\to (-1,2)}\frac{-4({(x+1)}^{2}+{(y-2)}^{2})}{\sqrt{{(x+1)}^{2}+{(y-2)}^{2}}}\\ & =\lim_{(x,y)\to (-1,2)}-4\sqrt{{(x+1)}^{2}+{(y-2)}^{2}}\\ & =0.\end{matrix}$
 
 **Hint.** First, calculate $f({x}_{0},{y}_{0}),{f}_{x}({x}_{0},{y}_{0}),\;\text{and}\;{f}_{y}({x}_{0},{y}_{0})$ using ${x}_{0}=-1$ and ${y}_{0}=2,$ then use Section 4.4 to find $E(x,y).$ Last, calculate the limit.
 
@@ -1739,28 +1739,28 @@ If $y>0,$ then this expression equals $1\text{/}{({k}^{2}+1)}^{3\text{/}2};$ if 
 
 ### Differentials
 
-In Linear Approximations and Differentials we first studied the concept of differentials. The differential of $y,$ written $dy,$ is defined as ${f}^{\prime }(x)dx.$ The differential is used to approximate $\text{Δ}y=f(x+\text{Δ}x)-f(x),$ where $\text{Δ}x=dx.$ Extending this idea to the linear approximation of a function of two variables at the point $({x}_{0},{y}_{0})$ yields the formula for the total differential for a function of two variables.
+In Linear Approximations and Differentials we first studied the concept of differentials. The differential of $y,$ written $dy,$ is defined as ${f}^{\prime }(x)dx.$ The differential is used to approximate $\Delta y=f(x+\Delta x)-f(x),$ where $\Delta x=dx.$ Extending this idea to the linear approximation of a function of two variables at the point $({x}_{0},{y}_{0})$ yields the formula for the total differential for a function of two variables.
 
-> **Definition.** Let $z=f(x,y)$ be a function of two variables with $({x}_{0},{y}_{0})$ in the domain of $f,$ and let $\text{Δ}x$ and $\text{Δ}y$ be chosen so that $({x}_{0}+\text{Δ}x,{y}_{0}+\text{Δ}y)$ is also in the domain of $f.$ If $f$ is differentiable at the point $({x}_{0},{y}_{0}),$ then the differentials $dx$ and $dy$ are defined as
-> $$dx=\text{Δ}x\;\text{and}\;dy=\text{Δ}y.$$
+> **Definition.** Let $z=f(x,y)$ be a function of two variables with $({x}_{0},{y}_{0})$ in the domain of $f,$ and let $\Delta x$ and $\Delta y$ be chosen so that $({x}_{0}+\Delta x,{y}_{0}+\Delta y)$ is also in the domain of $f.$ If $f$ is differentiable at the point $({x}_{0},{y}_{0}),$ then the differentials $dx$ and $dy$ are defined as
+> $$dx=\Delta x\;\text{and}\;dy=\Delta y.$$
 > The differential $dz,$ also called the *total differential* of $z=f(x,y)$ at $({x}_{0},{y}_{0}),$ is defined as
 > $$dz={f}_{x}({x}_{0},{y}_{0})dx+{f}_{y}({x}_{0},{y}_{0})dy.$$
 
-Notice that the symbol $\partial$ is not used to denote the total differential; rather, $d$ appears in front of $z.$ Now, let’s define $\text{Δ}z=f(x+\text{Δ}x,y+\text{Δ}y)-f(x,y).$ We use $dz$ to approximate $\text{Δ}z,$ so
+Notice that the symbol $\partial$ is not used to denote the total differential; rather, $d$ appears in front of $z.$ Now, let’s define $\Delta z=f(x+\Delta x,y+\Delta y)-f(x,y).$ We use $dz$ to approximate $\Delta z,$ so
 
-$$\text{Δ}z\approx dz={f}_{x}({x}_{0},{y}_{0})dx+{f}_{y}({x}_{0},{y}_{0})dy.$$
+$$\Delta z\approx dz={f}_{x}({x}_{0},{y}_{0})dx+{f}_{y}({x}_{0},{y}_{0})dy.$$
 
-Therefore, the differential is used to approximate the change in the function $z=f({x}_{0},{y}_{0})$ at the point $({x}_{0},{y}_{0})$ for given values of $\text{Δ}x$ and $\text{Δ}y.$ Since $\text{Δ}z=f(x+\text{Δ}x,y+\text{Δ}y)-f(x,y),$ this can be used further to approximate $f(x+\text{Δ}x,y+\text{Δ}y)\text{:}$
+Therefore, the differential is used to approximate the change in the function $z=f({x}_{0},{y}_{0})$ at the point $({x}_{0},{y}_{0})$ for given values of $\Delta x$ and $\Delta y.$ Since $\Delta z=f(x+\Delta x,y+\Delta y)-f(x,y),$ this can be used further to approximate $f(x+\Delta x,y+\Delta y)\text{:}$
 
-$$\begin{matrix}f(x+\text{Δ}x,y+\text{Δ}y) & =f(x,y)+\text{Δ}z\\ & \approx f(x,y)+{f}_{x}({x}_{0},{y}_{0})\text{Δ}x+{f}_{y}({x}_{0},{y}_{0})\text{Δ}y.\end{matrix}$$
+$$\begin{matrix}f(x+\Delta x,y+\Delta y) & =f(x,y)+\Delta z\\ & \approx f(x,y)+{f}_{x}({x}_{0},{y}_{0})\Delta x+{f}_{y}({x}_{0},{y}_{0})\Delta y.\end{matrix}$$
 
 See the following figure.
 
-![The linear approximation is calculated via the formula $f(x+\text{Δ}x,y+\text{Δ}y)\approx f(x,y)+{f}_{x}({x}_{0},{y}_{0})\text{Δ}x+{f}_{y}({x}_{0},{y}_{0})\text{Δ}y.$](images/CNX_Calc_Figure_14_04_008.jpg)
+![The linear approximation is calculated via the formula $f(x+\Delta x,y+\Delta y)\approx f(x,y)+{f}_{x}({x}_{0},{y}_{0})\Delta x+{f}_{y}({x}_{0},{y}_{0})\Delta y.$](images/CNX_Calc_Figure_14_04_008.jpg)
 
 One such application of this idea is to determine error propagation. For example, if we are manufacturing a gadget and are off by a certain amount in measuring a given quantity, the differential can be used to estimate the error in the total volume of the gadget.
 
-**Example 4.25.** *Approximation by Differentials.* Find the differential $dz$ of the function $f(x,y)=3{x}^{2}-2xy+{y}^{2}$ and use it to approximate $\text{Δ}z$ at point $(2,-3).$ Use $\text{Δ}x=0.1$ and $\text{Δ}y=-0.05.$ What is the exact value of $\text{Δ}z?$
+**Example 4.25.** *Approximation by Differentials.* Find the differential $dz$ of the function $f(x,y)=3{x}^{2}-2xy+{y}^{2}$ and use it to approximate $\Delta z$ at point $(2,-3).$ Use $\Delta x=0.1$ and $\Delta y=-0.05.$ What is the exact value of $\Delta z?$
 
 **Solution.** First, we must calculate $f({x}_{0},{y}_{0}),{f}_{x}({x}_{0},{y}_{0}),\;\text{and}\;{f}_{y}({x}_{0},{y}_{0})$ using ${x}_{0}=2$ and ${y}_{0}=-3\text{:}$
 
@@ -1770,13 +1770,13 @@ Then, we substitute these quantities into Section 4.4:
 
 $$\begin{matrix}dz={f}_{x}({x}_{0},{y}_{0})dx+{f}_{y}({x}_{0},{y}_{0})dy\\dz=18(0.1)-10(-0.05)=1.8+0.5=2.3.\end{matrix}$$
 
-This is the approximation to $\text{Δ}z=f({x}_{0}+\text{Δ}x,{y}_{0}+\text{Δ}y)-f({x}_{0},{y}_{0}).$ The exact value of $\text{Δ}z$ is given by
+This is the approximation to $\Delta z=f({x}_{0}+\Delta x,{y}_{0}+\Delta y)-f({x}_{0},{y}_{0}).$ The exact value of $\Delta z$ is given by
 
-$$\begin{matrix}\text{Δ}z & =f({x}_{0}+\text{Δ}x,{y}_{0}+\text{Δ}y)-f({x}_{0},{y}_{0})\\ & =f(2+0.1,-3-0.05)-f(2,-3)\\ & =f(2.1,-3.05)-f(2,-3)\\ & =2.3425.\end{matrix}$$
+$$\begin{matrix}\Delta z & =f({x}_{0}+\Delta x,{y}_{0}+\Delta y)-f({x}_{0},{y}_{0})\\ & =f(2+0.1,-3-0.05)-f(2,-3)\\ & =f(2.1,-3.05)-f(2,-3)\\ & =2.3425.\end{matrix}$$
 
-**Checkpoint 4.22.** Find the differential $dz$ of the function $f(x,y)=4{y}^{2}+{x}^{2}y-2xy$ and use it to approximate $\text{Δ}z$ at point $(1,-1).$ Use $\text{Δ}x=0.03$ and $\text{Δ}y=-0.02.$ What is the exact value of $\text{Δ}z?$
+**Checkpoint 4.22.** Find the differential $dz$ of the function $f(x,y)=4{y}^{2}+{x}^{2}y-2xy$ and use it to approximate $\Delta z$ at point $(1,-1).$ Use $\Delta x=0.03$ and $\Delta y=-0.02.$ What is the exact value of $\Delta z?$
 
-**Solution.** $\begin{matrix}dz & = & 0.18\\\text{Δ}z & = & f(1.03,-1.02)-f(1,-1)=0.180682\end{matrix}$
+**Solution.** $\begin{matrix}dz & = & 0.18\\\Delta z & = & f(1.03,-1.02)-f(1,-1)=0.180682\end{matrix}$
 
 **Hint.** First, calculate ${f}_{x}({x}_{0},{y}_{0})$ and ${f}_{y}({x}_{0},{y}_{0})$ using ${x}_{0}=1$ and ${y}_{0}=-1,$ then use Section 4.4.
 
@@ -1796,7 +1796,7 @@ If a function of three variables is differentiable at a point $({x}_{0},{y}_{0},
 - The analog of a tangent line to a curve is a tangent plane to a surface for functions of two variables.
 - Tangent planes can be used to approximate values of functions near known values.
 - A function is differentiable at a point if it is ”smooth” at that point (i.e., no corners or discontinuities exist at that point).
-- The total differential can be used to approximate the change in a function $z=f({x}_{0},{y}_{0})$ at the point $({x}_{0},{y}_{0})$ for given values of $\text{Δ}x$ and $\text{Δ}y.$
+- The total differential can be used to approximate the change in a function $z=f({x}_{0},{y}_{0})$ at the point $({x}_{0},{y}_{0})$ for given values of $\Delta x$ and $\Delta y.$
 
 ### Key Equations
 
@@ -1874,7 +1874,7 @@ For the following exercises, find the equation for the tangent plane to the surf
 
 **Solution.** $-2(x-1)+2(y-2)-(z-1)=0$
 
-For the following exercises, find parametric equations for the normal line to the surface at the indicated point. (Recall that to find the equation of a line in space, you need a point on the line, ${P}_{0}({x}_{0,}{y}_{0},{z}_{0}),$ and a vector $\mathbf{n}=〈a,b,c〉$ that is parallel to the line. Then the equation of the line is $x-{x}_{0}=at,y-{y}_{0}=bt,z-{z}_{0}=ct.)$
+For the following exercises, find parametric equations for the normal line to the surface at the indicated point. (Recall that to find the equation of a line in space, you need a point on the line, ${P}_{0}({x}_{0,}{y}_{0},{z}_{0}),$ and a vector $\mathbf{n}=\langle a,b,c\rangle$ that is parallel to the line. Then the equation of the line is $x-{x}_{0}=at,y-{y}_{0}=bt,z-{z}_{0}=ct.)$
 
 **20.** $-3x+9y+4z=-4,P(1,-1,2)$
 
@@ -1914,15 +1914,15 @@ For the following exercises, complete each task.
 
 **30.** Find the total differential of the function $w={e}^{y}\cos  (x)+{z}^{2}.$
 
-**31.** Show that $f(x,y)={x}^{2}+3y$ is differentiable at every point. In other words, show that $\text{Δ}z=f(x+\text{Δ}x,y+\text{Δ}y)-f(x,y)={f}_{x}\text{Δ}x+{f}_{y}\text{Δ}y+{epsilon}_{1}\text{Δ}x+{epsilon}_{2}\text{Δ}y,$ where both ${epsilon}_{1}$ and ${epsilon}_{2}$ approach zero as $(\text{Δ}x,\text{Δ}y)$ approaches $(0,0).$
+**31.** Show that $f(x,y)={x}^{2}+3y$ is differentiable at every point. In other words, show that $\Delta z=f(x+\Delta x,y+\Delta y)-f(x,y)={f}_{x}\Delta x+{f}_{y}\Delta y+{epsilon}_{1}\Delta x+{epsilon}_{2}\Delta y,$ where both ${epsilon}_{1}$ and ${epsilon}_{2}$ approach zero as $(\Delta x,\Delta y)$ approaches $(0,0).$
 
-**Solution.** $\text{Δ}z=2x\text{Δ}x+3\text{Δ}y+{(\text{Δ}x)}^{2}.$ ${(\text{Δ}x)}^{2}\to 0$ for small $\text{Δ}x$ and $z$ satisfies the definition of differentiability.
+**Solution.** $\Delta z=2x\Delta x+3\Delta y+{(\Delta x)}^{2}.$ ${(\Delta x)}^{2}\to 0$ for small $\Delta x$ and $z$ satisfies the definition of differentiability.
 
 **32.** Find the total differential of the function $z=\frac{xy}{y+x}$ where $x$ changes from $10\;\text{to}\;10.5$ and $y$ changes from $15\;\text{to}\;13.$
 
-**33.** Let $z=f(x,y)=x{e}^{y}.$ Compute $\text{Δ}z$ from $P(1,2)$ to $Q(1.05,2.1)$ and then find the approximate change in $z$ from point $P$ to point $Q.$ Recall $\text{Δ}z=f(x+\text{Δ}x,y+\text{Δ}y)-f(x,y),$ and $dz$ and $\text{Δ}z$ are approximately equal.
+**33.** Let $z=f(x,y)=x{e}^{y}.$ Compute $\Delta z$ from $P(1,2)$ to $Q(1.05,2.1)$ and then find the approximate change in $z$ from point $P$ to point $Q.$ Recall $\Delta z=f(x+\Delta x,y+\Delta y)-f(x,y),$ and $dz$ and $\Delta z$ are approximately equal.
 
-**Solution.** $\text{Δ}z\approx 1.185422$ and $dz\approx 1.108.$ They are relatively close.
+**Solution.** $\Delta z\approx 1.185422$ and $dz\approx 1.108.$ They are relatively close.
 
 **34.** The volume of a right circular cylinder is given by $V(r,h)=pi{r}^{2}h.$ Find the differential $dV.$ Interpret the formula geometrically.
 
@@ -1934,7 +1934,7 @@ For the following exercises, complete each task.
 
 **37.** Let $z=f(x,y)={x}^{2}+3xy-{y}^{2}.$ Find the exact change in the function and the approximate change in the function as $x$ changes from $2.00\;\text{to}\;2.05$ and $y$ changes from $3.00\;\text{to}\;2.96.$
 
-**Solution.** $\text{Δ}z=$ exact change $=0.6449,$ approximate change is $dz=0.65.$ The two values are close.
+**Solution.** $\Delta z=$ exact change $=0.6449,$ approximate change is $dz=0.65.$ The two values are close.
 
 **38.** The centripetal acceleration of a particle moving in a circle is given by $a(r,v)=\frac{{v}^{2}}{r},$ where $v$ is the velocity and $r$ is the radius of the circle. Approximate the maximum percent error in measuring the acceleration resulting from errors of $3\%$ in $v$ and $2\%$ in $r.$ (Recall that the percentage error is the ratio of the amount of error over the original amount. So, in this case, the percentage error in $a$ is given by $\frac{da}{a}.)$
 
@@ -1944,7 +1944,7 @@ For the following exercises, complete each task.
 
 **40.** The base radius and height of a right circular cone are measured as $10$ in. and $25$ in., respectively, with a possible error in measurement of as much as $0.1$ in. each. Use differentials to estimate the maximum error in the calculated volume of the cone.
 
-**41.** The electrical resistance $R$ produced by wiring resistors ${R}_{1}$ and ${R}_{2}$ in parallel can be calculated from the formula $\frac{1}{R}=\frac{1}{{R}_{1}}+\frac{1}{{R}_{2}}.$ If ${R}_{1}$ and ${R}_{2}$ are measured to be $7\text{Ω}$ and $6\text{Ω},$ respectively, and if these measurements are accurate to within $0.05\text{Ω},$ estimate the maximum possible error in computing $R.$ (The symbol $\text{Ω}$ represents an ohm, the unit of electrical resistance.)
+**41.** The electrical resistance $R$ produced by wiring resistors ${R}_{1}$ and ${R}_{2}$ in parallel can be calculated from the formula $\frac{1}{R}=\frac{1}{{R}_{1}}+\frac{1}{{R}_{2}}.$ If ${R}_{1}$ and ${R}_{2}$ are measured to be $7\Omega$ and $6\Omega ,$ respectively, and if these measurements are accurate to within $0.05\Omega ,$ estimate the maximum possible error in computing $R.$ (The symbol $\Omega$ represents an ohm, the unit of electrical resistance.)
 
 **Solution.** $0.025$
 
@@ -1956,7 +1956,7 @@ $A=piab.$ Approximate the percent change in the area when $a$ increases by $2\%$
 
 **Solution.** $0.3\%$
 
-**44.** Electrical power $P$ is given by $P=\frac{{V}^{2}}{R},$ where $V$ is the voltage and $R$ is the resistance. Approximate the maximum percentage error in calculating power if $120$ $V$ is applied to a $2000-\text{Ω}$ resistor and the possible percent errors in measuring $V$ and $R$ are $3\%$ and $4\% ,$ respectively.
+**44.** Electrical power $P$ is given by $P=\frac{{V}^{2}}{R},$ where $V$ is the voltage and $R$ is the resistance. Approximate the maximum percentage error in calculating power if $120$ $V$ is applied to a $2000-\Omega$ resistor and the possible percent errors in measuring $V$ and $R$ are $3\%$ and $4\% ,$ respectively.
 
 For the following exercises, find the linear approximation of each function at the indicated point.
 
@@ -2015,7 +2015,7 @@ $$\frac{d}{dx}(f(g(x)))=f\prime (g(x))g\prime (x).$$
 In this equation, both $f(x)$ and $g(x)$ are functions of one variable. Now suppose that $f$ is a function of two variables and $g$ is a function of one variable. Or perhaps they are both functions of two variables, or even more. How would we calculate the derivative in these cases? The following theorem gives us the answer for the case of one independent variable.
 
 > **Chain Rule for One Independent Variable.** Suppose that $x=g(t)$ and $y=h(t)$ are differentiable functions of $t$ and $z=f(x,y)$ is a differentiable function of $x\;\text{and}\;y.$ Then $z=f(x(t),y(t))$ is a differentiable function of $t$ and
-> $$\frac{dz}{dt}=\frac{\partial z}{\partial x}·\frac{dx}{dt}+\frac{\partial z}{\partial y}·\frac{dy}{dt},$$
+> $$\frac{dz}{dt}=\frac{\partial z}{\partial x}\cdot  \frac{dx}{dt}+\frac{\partial z}{\partial y}\cdot  \frac{dy}{dt},$$
 > where the ordinary derivatives are evaluated at $t$ and the partial derivatives are evaluated at $(x,y).$
 
 #### Proof
@@ -2058,7 +2058,7 @@ Since $x(t)$ and $y(t)$ are both differentiable functions of $t,$ both limits in
 
 □
 
-Closer examination of Section 4.5 reveals an interesting pattern. The first term in the equation is $\frac{\partial f}{\partial x}·\frac{dx}{dt}$ and the second term is $\frac{\partial f}{\partial y}·\frac{dy}{dt}.$ Recall that when multiplying fractions, cancelation can be used. If we treat these derivatives as fractions, then each product “simplifies” to something resembling $\partial f\text{/}dt.$ The variables $x\;\text{and}\;y$ that disappear in this simplification are often called *intermediate variables*: they are independent variables for the function $f,$ but are dependent variables for the variable $t.$ Two terms appear on the right-hand side of the formula, and $f$ is a function of two variables. This pattern works with functions of more than two variables as well, as we see later in this section.
+Closer examination of Section 4.5 reveals an interesting pattern. The first term in the equation is $\frac{\partial f}{\partial x}\cdot  \frac{dx}{dt}$ and the second term is $\frac{\partial f}{\partial y}\cdot  \frac{dy}{dt}.$ Recall that when multiplying fractions, cancelation can be used. If we treat these derivatives as fractions, then each product “simplifies” to something resembling $\partial f\text{/}dt.$ The variables $x\;\text{and}\;y$ that disappear in this simplification are often called *intermediate variables*: they are independent variables for the function $f,$ but are dependent variables for the variable $t.$ Two terms appear on the right-hand side of the formula, and $f$ is a function of two variables. This pattern works with functions of more than two variables as well, as we see later in this section.
 
 **Example 4.26.** *Using the Chain Rule.* Calculate $dz\text{/}dt$ for each of the following functions:
 
@@ -2068,7 +2068,7 @@ Closer examination of Section 4.5 reveals an interesting pattern. The first term
 **Solution.** 1. To use the chain rule, we need four quantities—$\partial z\text{/}\partial x,\partial z\text{/}\partial y,dx\text{/}dt,$ and $dy\text{/}dt\text{:}$
   $$\begin{matrix}\frac{\partial z}{\partial x}=8x &  &  & \frac{\partial z}{\partial y}=6y\\\frac{dx}{dt}=\cos  \;t &  &  & \frac{dy}{dt}=-\sin  \;t\end{matrix}$$
   Now, we substitute each of these into Section 4.5:
-  $$\begin{matrix}\frac{dz}{dt} & =\frac{\partial z}{\partial x}·\frac{dx}{dt}+\frac{\partial z}{\partial y}·\frac{dy}{dt}\\ & =(8x)(\cos  \;t)+(6y)(-\sin  \;t)\\ & =8x\;\cos  \;t-6y\;\sin  \;t.\end{matrix}$$
+  $$\begin{matrix}\frac{dz}{dt} & =\frac{\partial z}{\partial x}\cdot  \frac{dx}{dt}+\frac{\partial z}{\partial y}\cdot  \frac{dy}{dt}\\ & =(8x)(\cos  \;t)+(6y)(-\sin  \;t)\\ & =8x\;\cos  \;t-6y\;\sin  \;t.\end{matrix}$$
   This answer has three variables in it. To reduce it to one variable, use the fact that $x(t)=\sin  \;t\;\text{and}\;y(t)=\cos  \;t.$ We obtain
   $$\begin{matrix}\frac{dz}{dt} & =8x\;\cos  \;t-6y\;\sin  \;t\\ & =8(\sin  \;t)\cos  \;t-6(\cos  \;t)\sin  \;t\\ & =2\;\sin  \;t\;\cos  \;t.\end{matrix}$$
   This derivative can also be calculated by first substituting $x(t)$ and $y(t)$ into $f(x,y),$ then differentiating with respect to $t\text{:}$
@@ -2079,11 +2079,11 @@ Closer examination of Section 4.5 reveals an interesting pattern. The first term
 2. To use the chain rule, we again need four quantities—$\partial z\text{/}\partial x,\partial z\text{/}dy,dx\text{/}dt,$ and $dy\text{/}dt\text{:}$
   $$\begin{matrix}\frac{\partial z}{\partial x}=\frac{x}{\sqrt{{x}^{2}-{y}^{2}}} &  &  & \frac{\partial z}{\partial y}=\frac{-y}{\sqrt{{x}^{2}-{y}^{2}}}\\\frac{dx}{dt}=2{e}^{2t} &  &  & \frac{dy}{dt}=-{e}^{-t}.\end{matrix}$$
   We substitute each of these into Section 4.5:
-  $$\begin{matrix}\frac{dz}{dt} & =\frac{\partial z}{\partial x}·\frac{dx}{dt}+\frac{\partial z}{\partial y}·\frac{dy}{dt}\\ & =(\frac{x}{\sqrt{{x}^{2}-{y}^{2}}})(2{e}^{2t})+(\frac{-y}{\sqrt{{x}^{2}-{y}^{2}}})(-{e}^{-t})\\ & =\frac{2x{e}^{2t}+y{e}^{-t}}{\sqrt{{x}^{2}-{y}^{2}}}.\end{matrix}$$
+  $$\begin{matrix}\frac{dz}{dt} & =\frac{\partial z}{\partial x}\cdot  \frac{dx}{dt}+\frac{\partial z}{\partial y}\cdot  \frac{dy}{dt}\\ & =(\frac{x}{\sqrt{{x}^{2}-{y}^{2}}})(2{e}^{2t})+(\frac{-y}{\sqrt{{x}^{2}-{y}^{2}}})(-{e}^{-t})\\ & =\frac{2x{e}^{2t}+y{e}^{-t}}{\sqrt{{x}^{2}-{y}^{2}}}.\end{matrix}$$
   To reduce this to one variable, we use the fact that $x(t)={e}^{2t}$ and $y(t)={e}^{-t}.$ Therefore,
   $$\begin{matrix}\frac{dz}{dt} & =\frac{2x{e}^{2t}+y{e}^{-t}}{\sqrt{{x}^{2}-{y}^{2}}}\\ & =\frac{2({e}^{2t}){e}^{2t}+({e}^{-t}){e}^{-t}}{\sqrt{{e}^{4t}-{e}^{-2t}}}\\ & =\frac{2{e}^{4t}+{e}^{-2t}}{\sqrt{{e}^{4t}-{e}^{-2t}}}.\end{matrix}$$
   To eliminate negative exponents, we multiply the top by ${e}^{2t}$ and the bottom by $\sqrt{{e}^{4t}}\text{:}$
-  $$\begin{matrix}\frac{dz}{dt} & =\frac{2{e}^{4t}+{e}^{-2t}}{\sqrt{{e}^{4t}-{e}^{-2t}}}·\frac{{e}^{2t}}{\sqrt{{e}^{4t}}}\\ & =\frac{2{e}^{6t}+1}{\sqrt{{e}^{8t}-{e}^{2t}}}\\ & =\frac{2{e}^{6t}+1}{\sqrt{{e}^{2t}({e}^{6t}-1)}}\\ & =\frac{2{e}^{6t}+1}{{e}^{t}\sqrt{{e}^{6t}-1}}.\end{matrix}$$
+  $$\begin{matrix}\frac{dz}{dt} & =\frac{2{e}^{4t}+{e}^{-2t}}{\sqrt{{e}^{4t}-{e}^{-2t}}}\cdot  \frac{{e}^{2t}}{\sqrt{{e}^{4t}}}\\ & =\frac{2{e}^{6t}+1}{\sqrt{{e}^{8t}-{e}^{2t}}}\\ & =\frac{2{e}^{6t}+1}{\sqrt{{e}^{2t}({e}^{6t}-1)}}\\ & =\frac{2{e}^{6t}+1}{{e}^{t}\sqrt{{e}^{6t}-1}}.\end{matrix}$$
   Again, this derivative can also be calculated by first substituting $x(t)$ and $y(t)$ into $f(x,y),$ then differentiating with respect to $t\text{:}$
   $$\begin{matrix}z & =f(x,y)\\ & =f(x(t),y(t))\\ & =\sqrt{{(x(t))}^{2}-{(y(t))}^{2}}\\ & =\sqrt{{e}^{4t}-{e}^{-2t}}\\ & ={({e}^{4t}-{e}^{-2t})}^{1\text{/}2}.\end{matrix}$$
   Then
@@ -2100,7 +2100,7 @@ $$z=f(x,y)={x}^{2}-3xy+2{y}^{2},x=x(t)=3\;\sin  \;2t,y=y(t)=4\;\cos  \;2t$$
 
 It is often useful to create a visual representation of Section 4.5 for the chain rule. This is called a *tree diagram* for the chain rule for functions of one variable and it provides a way to remember the formula (Figure 4.33). This diagram can be expanded for functions of more than one variable, as we shall see very shortly.
 
-![Tree diagram for the case $\frac{dz}{dt}=\frac{\partial z}{\partial x}·\frac{dx}{dt}+\frac{\partial z}{\partial y}·\frac{dy}{dt}.$](images/CNX_Calc_Figure_14_05_001.jpg)
+![Tree diagram for the case $\frac{dz}{dt}=\frac{\partial z}{\partial x}\cdot  \frac{dx}{dt}+\frac{\partial z}{\partial y}\cdot  \frac{dy}{dt}.$](images/CNX_Calc_Figure_14_05_001.jpg)
 
 In this diagram, the leftmost corner corresponds to $z=f(x,y).$ Since $f$ has two independent variables, there are two lines coming from this corner. The upper branch corresponds to the variable $x$ and the lower branch corresponds to the variable $y.$ Since each of these variables is then dependent on one variable $t,$ one branch then comes from $x$ and one branch comes from $y.$ Last, each of the branches on the far right has a label that represents the path traveled to reach that branch. The top branch is reached by following the $x$ branch, then the $t$ branch; therefore, it is labeled $(\partial z\text{/}\partial x)\;\times \;(dx\text{/}dt).$ The bottom branch is similar: first the $y$ branch, then the $t$ branch. This branch is labeled $(\partial z\text{/}\partial y)\;\times \;(dy\text{/}dt).$ To get the formula for $dz\text{/}dt,$ add all the terms that appear on the rightmost side of the diagram. This gives us Section 4.5.
 
@@ -2113,7 +2113,7 @@ In Section 4.5, $z=f(x,y)$ is a function of $x\;\text{and}\;y,$ and both $x=g(u,
 
 We can draw a tree diagram for each of these formulas as well as follows.
 
-![Tree diagram for $\frac{\partial z}{\partial u}=\frac{\partial z}{\partial x}·\frac{\partial x}{\partial u}+\frac{\partial z}{\partial y}·\frac{\partial y}{\partial u}$ and $\frac{\partial z}{\partial v}=\frac{\partial z}{\partial x}·\frac{\partial x}{\partial v}+\frac{\partial z}{\partial y}·\frac{\partial y}{\partial v}.$](images/CNX_Calc_Figure_14_05_002.jpg)
+![Tree diagram for $\frac{\partial z}{\partial u}=\frac{\partial z}{\partial x}\cdot  \frac{\partial x}{\partial u}+\frac{\partial z}{\partial y}\cdot  \frac{\partial y}{\partial u}$ and $\frac{\partial z}{\partial v}=\frac{\partial z}{\partial x}\cdot  \frac{\partial x}{\partial v}+\frac{\partial z}{\partial y}\cdot  \frac{\partial y}{\partial v}.$](images/CNX_Calc_Figure_14_05_002.jpg)
 
 To derive the formula for $\partial z\text{/}\partial u,$ start from the left side of the diagram, then follow only the branches that end with $u$ and add the terms that appear at the end of those branches. For the formula for $\partial z\text{/}\partial v,$ follow only the branches that end with $v$ and add the terms that appear at the end of those branches.
 
@@ -2155,9 +2155,9 @@ $$z=f(x,y)=\frac{2x-y}{x+3y},x(u,v)={e}^{2u}\cos  \;3v,y(u,v)={e}^{2u}\sin  \;3v
 
 Now that we’ve see how to extend the original chain rule to functions of two variables, it is natural to ask: Can we extend the rule to more than two variables? The answer is yes, as the *generalized chain rule* states.
 
-> **Generalized Chain Rule.** Let $w=f({x}_{1},{x}_{2}\text{,…,}\;{x}_{m})$ be a differentiable function of $m$ independent variables, and for each $i\in \{1\text{,…,}\;m\},$ let ${x}_{i}={x}_{i}({t}_{1},{t}_{2}\text{,…,}\;{t}_{n})$ be a differentiable function of $n$ independent variables. Then
+> **Generalized Chain Rule.** Let $w=f({x}_{1},{x}_{2}\text{,}\dots \text{,}\;{x}_{m})$ be a differentiable function of $m$ independent variables, and for each $i\in \{1\text{,}\dots \text{,}\;m\},$ let ${x}_{i}={x}_{i}({t}_{1},{t}_{2}\text{,}\dots \text{,}\;{t}_{n})$ be a differentiable function of $n$ independent variables. Then
 > $$\frac{\partial w}{\partial {t}_{j}}=\frac{\partial w}{\partial {x}_{1}}\;\frac{\partial {x}_{1}}{\partial {t}_{j}}+\frac{\partial w}{\partial {x}_{2}}\;\frac{\partial {x}_{2}}{\partial {t}_{j}}+\cdots +\frac{\partial w}{\partial {x}_{m}}\;\frac{\partial {x}_{m}}{\partial {t}_{j}}$$
-> for any $j\in \{1,2\text{,…,}\;n\}.$
+> for any $j\in \{1,2\text{,}\dots \text{,}\;n\}.$
 
 In the next example we calculate the derivative of a function of three independent variables in which each of the three variables is dependent on two other variables.
 
@@ -2167,7 +2167,7 @@ $$\begin{matrix}\\w & = & f(x,y,z)=3{x}^{2}-2xy+4{z}^{2}\\x & = & x(u,v)={e}^{u}
 
 **Solution.** The formulas for $\partial w\text{/}\partial u$ and $\partial w\text{/}\partial v$ are
 
-$$\begin{matrix}\frac{\partial w}{\partial u}=\frac{\partial w}{\partial x}·\frac{\partial x}{\partial u}+\frac{\partial w}{\partial y}·\frac{\partial y}{\partial u}+\frac{\partial w}{\partial z}·\frac{\partial z}{\partial u}\\\frac{\partial w}{\partial v}=\frac{\partial w}{\partial x}·\frac{\partial x}{\partial v}+\frac{\partial w}{\partial y}·\frac{\partial y}{\partial v}+\frac{\partial w}{\partial z}·\frac{\partial z}{\partial v}.\end{matrix}$$
+$$\begin{matrix}\frac{\partial w}{\partial u}=\frac{\partial w}{\partial x}\cdot  \frac{\partial x}{\partial u}+\frac{\partial w}{\partial y}\cdot  \frac{\partial y}{\partial u}+\frac{\partial w}{\partial z}\cdot  \frac{\partial z}{\partial u}\\\frac{\partial w}{\partial v}=\frac{\partial w}{\partial x}\cdot  \frac{\partial x}{\partial v}+\frac{\partial w}{\partial y}\cdot  \frac{\partial y}{\partial v}+\frac{\partial w}{\partial z}\cdot  \frac{\partial z}{\partial v}.\end{matrix}$$
 
 Therefore, there are nine different partial derivatives that need to be calculated and substituted. We need to calculate each of them:
 
@@ -2175,7 +2175,7 @@ $$\begin{matrix}\frac{\partial w}{\partial x} & = & 6x-2y &  &  & \frac{\partial
 
 Now, we substitute each of them into the first formula to calculate $\partial w\text{/}\partial u\text{:}$
 
-$$\begin{matrix}\frac{\partial w}{\partial u} & =\frac{\partial w}{\partial x}·\frac{\partial x}{\partial u}+\frac{\partial w}{\partial y}·\frac{\partial y}{\partial u}+\frac{\partial w}{\partial z}·\frac{\partial z}{\partial u}\\ & =(6x-2y){e}^{u}\sin  \;v-2x{e}^{u}\cos  \;v+8z{e}^{u},\end{matrix}$$
+$$\begin{matrix}\frac{\partial w}{\partial u} & =\frac{\partial w}{\partial x}\cdot  \frac{\partial x}{\partial u}+\frac{\partial w}{\partial y}\cdot  \frac{\partial y}{\partial u}+\frac{\partial w}{\partial z}\cdot  \frac{\partial z}{\partial u}\\ & =(6x-2y){e}^{u}\sin  \;v-2x{e}^{u}\cos  \;v+8z{e}^{u},\end{matrix}$$
 
 then substitute $x(u,v)={e}^{u}\sin  \;v,y(u,v)={e}^{u}\cos  \;v,$ and $z(u,v)={e}^{u}$ into this equation:
 
@@ -2183,7 +2183,7 @@ $$\begin{matrix}\frac{\partial w}{\partial u} & =(6x-2y){e}^{u}\sin  \;v-2x{e}^{
 
 Next, we calculate $\partial w\text{/}\partial v\text{:}$
 
-$$\begin{matrix}\frac{\partial w}{\partial v} & =\frac{\partial w}{\partial x}·\frac{\partial x}{\partial v}+\frac{\partial w}{\partial y}·\frac{\partial y}{\partial v}+\frac{\partial w}{\partial z}·\frac{\partial z}{\partial v}\\ & =(6x-2y){e}^{u}\cos  \;v-2x(-{e}^{u}\sin  \;v)+8z(0),\end{matrix}$$
+$$\begin{matrix}\frac{\partial w}{\partial v} & =\frac{\partial w}{\partial x}\cdot  \frac{\partial x}{\partial v}+\frac{\partial w}{\partial y}\cdot  \frac{\partial y}{\partial v}+\frac{\partial w}{\partial z}\cdot  \frac{\partial z}{\partial v}\\ & =(6x-2y){e}^{u}\cos  \;v-2x(-{e}^{u}\sin  \;v)+8z(0),\end{matrix}$$
 
 then we substitute $x(u,v)={e}^{u}\sin  \;v,y(u,v)={e}^{u}\cos  \;v,$ and $z(u,v)={e}^{u}$ into this equation:
 
@@ -2241,12 +2241,12 @@ We can also define a function $z=f(x,y)$ by using the left-hand side of the equa
 > $$\frac{dy}{dx}=-\frac{\partial f\text{/}\partial x}{\partial f\text{/}\partial y}$$
 > provided ${f}_{y}(x,y)\ne 0.$
 > If the equation $f(x,y,z)=0$ defines $z$ implicitly as a differentiable function of $x\;\text{and}\;y,$ then
-> $$\frac{∂z}{∂x}=-\frac{\partial f\text{/}\partial x}{\partial f\text{/}\partial z}\;\text{and}\;\frac{∂z}{∂y}=-\frac{\partial f\text{/}\partial y}{\partial f\text{/}\partial z}$$
+> $$\frac{\partial z}{\partial x}=-\frac{\partial f\text{/}\partial x}{\partial f\text{/}\partial z}\;\text{and}\;\frac{\partial z}{\partial y}=-\frac{\partial f\text{/}\partial y}{\partial f\text{/}\partial z}$$
 > as long as ${f}_{z}(x,y,z)\ne 0.$
 
 Section 4.7 is a direct consequence of Section 4.5. In particular, if we assume that $y$ is defined implicitly as a function of $x$ via the equation $f(x,y)=0,$ we can apply the chain rule to find $dy\text{/}dx\text{:}$
 
-$$\begin{matrix}\frac{d}{dx}f(x,y) & = & \frac{d}{dx}(0)\\\frac{\partial f}{\partial x}·\frac{dx}{dx}+\frac{\partial f}{\partial y}·\frac{dy}{dx} & = & 0\\\frac{\partial f}{\partial x}+\frac{\partial f}{\partial y}·\frac{dy}{dx} & = & 0.\end{matrix}$$
+$$\begin{matrix}\frac{d}{dx}f(x,y) & = & \frac{d}{dx}(0)\\\frac{\partial f}{\partial x}\cdot  \frac{dx}{dx}+\frac{\partial f}{\partial y}\cdot  \frac{dy}{dx} & = & 0\\\frac{\partial f}{\partial x}+\frac{\partial f}{\partial y}\cdot  \frac{dy}{dx} & = & 0.\end{matrix}$$
 
 Solving this equation for $dy\text{/}dx$ gives Section 4.7. Section 4.5 can be derived in a similar fashion.
 
@@ -2292,7 +2292,7 @@ Equation of the tangent line: $y=-\frac{11}{4}x+\frac{25}{4}$
 
 |  |  |
 |---|---|
-| **Chain rule, one independent variable** | $\frac{dz}{dt}=\frac{\partial z}{\partial x}·\frac{dx}{dt}+\frac{\partial z}{\partial y}·\frac{dy}{dt}$ |
+| **Chain rule, one independent variable** | $\frac{dz}{dt}=\frac{\partial z}{\partial x}\cdot  \frac{dx}{dt}+\frac{\partial z}{\partial y}\cdot  \frac{dy}{dt}$ |
 | **Chain rule, two independent variables** | $\frac{dz}{du}=\frac{\partial z}{\partial x}\frac{\partial x}{\partial u}+\frac{\partial z}{\partial y}\frac{\partial y}{\partial u}$ $\frac{dz}{dv}=\frac{\partial z}{\partial x}\frac{\partial x}{\partial v}+\frac{\partial z}{\partial y}\frac{\partial y}{\partial v}$ |
 | **Generalized chain rule** | $\frac{\partial w}{\partial {t}_{j}}=\frac{\partial w}{\partial {x}_{1}}\;\frac{\partial {x}_{1}}{\partial {t}_{j}}+\frac{\partial w}{\partial {x}_{2}}\;\frac{\partial {x}_{1}}{\partial {t}_{j}}+\cdots +\frac{\partial w}{\partial {x}_{m}}\;\frac{\partial {x}_{m}}{\partial {t}_{j}}$ |
 
@@ -2308,7 +2308,7 @@ For the following exercises, use the information provided to solve the problem.
 
 **3.** If $w=5{x}^{2}+2{y}^{2},x=-3s+t,$ and $y=s-4t,$ find $\frac{\partial w}{\partial s}$ and $\frac{\partial w}{\partial t}.$
 
-**Solution.** $\frac{\partial w}{\partial s}=94s-46t,$ $\frac{\partial w}{\partial t}=–46s+74t$
+**Solution.** $\frac{\partial w}{\partial s}=94s-46t,$ $\frac{\partial w}{\partial t}=-46s+74t$
 
 **4.** If $w=x{y}^{2},x=5\;\cos  (2t),$ and $y=5\;\sin  (2t),$ find $\frac{dw}{dt}.$
 
@@ -2432,7 +2432,7 @@ For the following exercises, use this information: A function $f(x,y)$ is said t
 
 **Solution.** $\frac{dA}{dt}=12\;\text{in}{.}^{2}\text{/}\min$
 
-**42.** The total resistance in a circuit that has three individual resistances represented by $x,y,$ and $z$ is given by the formula $R(x,y,z)=\frac{xyz}{yz+xz+xy}.$ Suppose at a given time the $x$ resistance is $100\text{Ω},$ the *y* resistance is $200\text{Ω},$ and the $z$ resistance is $300\text{Ω}.$ Also, suppose the $x$ resistance is changing at a rate of $2\text{Ω}\text{/}\min  ,$ the $y$ resistance is changing at the rate of $1\text{Ω}\text{/}\min  ,$ and the $z$ resistance has no change. Find the rate of change of the total resistance in this circuit at this time.
+**42.** The total resistance in a circuit that has three individual resistances represented by $x,y,$ and $z$ is given by the formula $R(x,y,z)=\frac{xyz}{yz+xz+xy}.$ Suppose at a given time the $x$ resistance is $100\Omega ,$ the *y* resistance is $200\Omega ,$ and the $z$ resistance is $300\Omega .$ Also, suppose the $x$ resistance is changing at a rate of $2\Omega \text{/}\min  ,$ the $y$ resistance is changing at the rate of $1\Omega \text{/}\min  ,$ and the $z$ resistance has no change. Find the rate of change of the total resistance in this circuit at this time.
 
 **43.** The temperature $T$ at a point $(x,y)$ is $T(x,y)$ and is measured using the Celsius scale. A fly crawls so that its position after $t$ seconds is given by $x=\sqrt{1+t}$ and $y=2+\frac{1}{3}t,$ where $x\;\text{and}\;y$ are measured in centimeters. The temperature function satisfies ${T}_{x}(2,3)=4$ and ${T}_{y}(2,3)=3.$ How fast is the temperature increasing on the fly’s path after $3$ sec?
 
@@ -2557,7 +2557,7 @@ This is the same answer obtained in Example 4.31.
 
 The right-hand side of Section 4.6 is equal to ${f}_{x}(x,y)\cos  \;theta+{f}_{y}(x,y)\sin  \;theta,$ which can be written as the dot product of two vectors. Define the first vector as $\nabla f(x,y)={f}_{x}(x,y)\text{i}+{f}_{y}(x,y)\text{j}$ and the second vector as $\mathbf{u}=(\cos  \;theta)\mathbf{i}+(\sin  \;theta)\mathbf{j}.$ Then the right-hand side of the equation can be written as the dot product of these two vectors:
 
-$${D}_{\mathbf{u}}f(x,y)=\nabla f(x,y)·\mathbf{u}.$$
+$${D}_{\mathbf{u}}f(x,y)=\nabla f(x,y)\cdot  \mathbf{u}.$$
 
 The first vector in Section 4.6 has a special name: the gradient of the function $f.$ The symbol $\nabla$ is called *nabla* and the vector $\nabla f$ is read $\text{“del}\;f\text{.”}$
 
@@ -2565,9 +2565,9 @@ The first vector in Section 4.6 has a special name: the gradient of the function
 > $$\nabla f(x,y)={f}_{x}(x,y)\mathbf{i}+{f}_{y}(x,y)\mathbf{j}.$$
 > The vector $\nabla f(x,y)$ is also written as $\text{“grad}\;f\text{.”}$
 
-If the vector that is given for the direction of the derivative is not a unit vector, then it is only necessary to divide by the norm of the vector. For example, if we wished to find the directional derivative of the function in Example 4.32 in the direction of the vector $〈-5,12〉,$ we would first divide by its magnitude to get $\mathbf{u}.$ This gives us $\mathbf{u}=〈-(5\text{/}13),12\text{/}13〉.$ Then
+If the vector that is given for the direction of the derivative is not a unit vector, then it is only necessary to divide by the norm of the vector. For example, if we wished to find the directional derivative of the function in Example 4.32 in the direction of the vector $\langle -5,12\rangle ,$ we would first divide by its magnitude to get $\mathbf{u}.$ This gives us $\mathbf{u}=\langle -(5\text{/}13),12\text{/}13\rangle .$ Then
 
-$$\begin{matrix}{D}_{\mathbf{u}}f(x,y) & =\nabla f(x,y)·\mathbf{u}\\ & =-\frac{5}{13}(2x-\frac{77}{12}y)+\frac{12}{13}(-x+6y)\\ & =-\frac{22}{13}x+\frac{17}{13}y.\end{matrix}$$
+$$\begin{matrix}{D}_{\mathbf{u}}f(x,y) & =\nabla f(x,y)\cdot  \mathbf{u}\\ & =-\frac{5}{13}(2x-\frac{77}{12}y)+\frac{12}{13}(-x+6y)\\ & =-\frac{22}{13}x+\frac{17}{13}y.\end{matrix}$$
 
 **Example 4.33.** *Finding Gradients.* Find the gradient $\nabla f(x,y)$ of each of the following functions:
 
@@ -2585,11 +2585,11 @@ $$\begin{matrix}{D}_{\mathbf{u}}f(x,y) & =\nabla f(x,y)·\mathbf{u}\\ & =-\frac{
 
 **Hint.** Calculate the partial derivatives, then use Section 4.6.
 
-The gradient has some important properties. We have already seen one formula that uses the gradient: the formula for the directional derivative. Recall from The Dot Product that if the angle between two vectors $\mathbf{a}$ and $\mathbf{b}$ is $phi,$ then $\mathbf{a}·\text{b}=\| \mathbf{a}\| \| \text{b}\| \cos  \;phi.$ Therefore, if the angle between $\nabla f({x}_{0},{y}_{0})$ and $\mathbf{u}=(\cos  \;theta)\mathbf{i}+(\sin  \;theta)\mathbf{j}$ is $phi,$ we have
+The gradient has some important properties. We have already seen one formula that uses the gradient: the formula for the directional derivative. Recall from The Dot Product that if the angle between two vectors $\mathbf{a}$ and $\mathbf{b}$ is $phi,$ then $\mathbf{a}\cdot  \text{b}=\| \mathbf{a}\| \| \text{b}\| \cos  \;phi.$ Therefore, if the angle between $\nabla f({x}_{0},{y}_{0})$ and $\mathbf{u}=(\cos  \;theta)\mathbf{i}+(\sin  \;theta)\mathbf{j}$ is $phi,$ we have
 
-$${D}_{\mathbf{u}}f({x}_{0},{y}_{0})=\nabla f({x}_{0},{y}_{0})·\mathbf{u}=\| \nabla f({x}_{0},{y}_{0})\| \| \mathbf{u}\| \cos  \;phi=\| \nabla f({x}_{0},{y}_{0})\| \cos  \;phi.$$
+$${D}_{\mathbf{u}}f({x}_{0},{y}_{0})=\nabla f({x}_{0},{y}_{0})\cdot  \mathbf{u}=\| \nabla f({x}_{0},{y}_{0})\| \| \mathbf{u}\| \cos  \;phi=\| \nabla f({x}_{0},{y}_{0})\| \cos  \;phi.$$
 
-The $\| \mathbf{u}\|$ disappears because $\mathbf{u}$ is a unit vector. Therefore, the directional derivative is equal to the magnitude of the gradient evaluated at $({x}_{0},{y}_{0})$ multiplied by $\cos  \;phi.$ Recall that $\cos  \;phi$ ranges from $-1$ to $1.$ If $phi=0,$ then $\cos  \;phi=1$ and $\nabla f({x}_{0},{y}_{0})$ and $\mathbf{u}$ both point in the same direction. If $phi=pi,$ then $\cos  \;phi=-1$ and $\nabla f({x}_{0},{y}_{0})$ and $\mathbf{u}$ point in opposite directions. In the first case, the value of ${D}_{\text{u}}f({x}_{0},{y}_{0})$ is maximized; in the second case, the value of ${D}_{\text{u}}f({x}_{0},{y}_{0})$ is minimized. If $\nabla f({x}_{0},{y}_{0})=0,$ then ${D}_{\mathbf{u}}f({x}_{0},{y}_{0})=\nabla f({x}_{0},{y}_{0})·\mathbf{u}=0$ for any vector $\mathbf{u}.$ These three cases are outlined in the following theorem.
+The $\| \mathbf{u}\|$ disappears because $\mathbf{u}$ is a unit vector. Therefore, the directional derivative is equal to the magnitude of the gradient evaluated at $({x}_{0},{y}_{0})$ multiplied by $\cos  \;phi.$ Recall that $\cos  \;phi$ ranges from $-1$ to $1.$ If $phi=0,$ then $\cos  \;phi=1$ and $\nabla f({x}_{0},{y}_{0})$ and $\mathbf{u}$ both point in the same direction. If $phi=pi,$ then $\cos  \;phi=-1$ and $\nabla f({x}_{0},{y}_{0})$ and $\mathbf{u}$ point in opposite directions. In the first case, the value of ${D}_{\text{u}}f({x}_{0},{y}_{0})$ is maximized; in the second case, the value of ${D}_{\text{u}}f({x}_{0},{y}_{0})$ is minimized. If $\nabla f({x}_{0},{y}_{0})=0,$ then ${D}_{\mathbf{u}}f({x}_{0},{y}_{0})=\nabla f({x}_{0},{y}_{0})\cdot  \mathbf{u}=0$ for any vector $\mathbf{u}.$ These three cases are outlined in the following theorem.
 
 > **Properties of the Gradient.** Suppose the function $z=f(x,y)$ is differentiable at $({x}_{0},{y}_{0})$ (Figure 4.40).
 > 1. If $\nabla f({x}_{0},{y}_{0})=\mathbf{0},$ then ${D}_{\mathbf{u}}f({x}_{0},{y}_{0})=0$ for any unit vector $\mathbf{u}.$
@@ -2648,11 +2648,11 @@ $${f}_{x}(x(t),y(t)){x}^{\prime }(t)+{f}_{y}(x(t),y(t)){y}^{\prime }(t)=0;$$
 
 on the other hand,
 
-$${f}_{x}(x(t),y(t)){x}^{\prime }(t)+{f}_{y}(x(t),y(t)){y}^{\prime }(t)=\nabla f(x,y)·〈{x}^{\prime }(t),{y}^{\prime }(t)〉\text{.}$$
+$${f}_{x}(x(t),y(t)){x}^{\prime }(t)+{f}_{y}(x(t),y(t)){y}^{\prime }(t)=\nabla f(x,y)\cdot  \langle {x}^{\prime }(t),{y}^{\prime }(t)\rangle \text{.}$$
 
 Therefore,
 
-$$\nabla f(x,y)·〈{x}^{\prime }(t),{y}^{\prime }(t)〉=0.$$
+$$\nabla f(x,y)\cdot  \langle {x}^{\prime }(t),{y}^{\prime }(t)\rangle =0.$$
 
 Thus, the dot product of these vectors is equal to zero, which implies they are orthogonal. However, the second vector is tangent to the level curve, which implies the gradient must be normal to the level curve, which gives rise to the following theorem.
 
@@ -2717,7 +2717,7 @@ The directional derivative can also be generalized to functions of three variabl
 We can calculate the directional derivative of a function of three variables by using the gradient, leading to a formula that is analogous to Section 4.6.
 
 > **Directional Derivative of a Function of Three Variables.** Let $f(x,y,z)$ be a differentiable function of three variables and let $\mathbf{u}=\cos  \;alpha\mathbf{i}+\cos  \;beta\mathbf{j}+\cos  \;gamma\mathbf{k}$ be a unit vector. Then, the directional derivative of $f$ in the direction of $\mathbf{u}$ is given by
-> $$\begin{matrix}{D}_{\mathbf{u}}f(x,y,z) & =\nabla f(x,y,z)·\mathbf{u}\\ & ={f}_{x}(x,y,z)\cos  \;alpha+{f}_{y}(x,y,z)\cos  \;beta+{f}_{z}(x,y,z)\cos  \;gamma.\end{matrix}$$
+> $$\begin{matrix}{D}_{\mathbf{u}}f(x,y,z) & =\nabla f(x,y,z)\cdot  \mathbf{u}\\ & ={f}_{x}(x,y,z)\cos  \;alpha+{f}_{y}(x,y,z)\cos  \;beta+{f}_{z}(x,y,z)\cos  \;gamma.\end{matrix}$$
 
 The three angles $alpha,beta,\;\text{and}\;gamma$ determine the unit vector $\mathbf{u}.$ In practice, we can use an arbitrary (nonunit) vector, then divide by its magnitude to obtain a unit vector in the desired direction.
 
@@ -2760,7 +2760,7 @@ $$\begin{matrix}{D}_{\mathbf{u}}f(1,-2,3) & =-\frac{8(1)}{3}-\frac{2(-2)}{3}-\fr
 | **directional derivative (two dimensions)** | ${D}_{\mathbf{u}}f(a,b)=\lim_{h\to 0}\frac{f(a+h\;\cos  \;theta,b+h\;\sin  \;theta)-f(a,b)}{h}$ ${D}_{\mathbf{u}}f(x,y)={f}_{x}(x,y)\cos  \;theta+{f}_{y}(x,y)\sin  \;theta$ |
 | **gradient (two dimensions)** | $\nabla f(x,y)={f}_{x}(x,y)\mathbf{i}+{f}_{y}(x,y)\mathbf{j}$ |
 | **gradient (three dimensions)** | $\nabla f(x,y,z)={f}_{x}(x,y,z)\mathbf{i}+{f}_{y}(x,y,z)\mathbf{j}+{f}_{z}(x,y,z)\mathbf{k}$ |
-| **directional derivative (three dimensions)** | $\begin{matrix}{D}_{\mathbf{u}}f(x,y,z) & =\nabla f(x,y,z)·\mathbf{u}\\ & ={f}_{x}(x,y,z)\cos  \;alpha+{f}_{y}(x,y,z)\cos  \;beta+{f}_{x}(x,y,z)\cos  \;gamma\end{matrix}$ |
+| **directional derivative (three dimensions)** | $\begin{matrix}{D}_{\mathbf{u}}f(x,y,z) & =\nabla f(x,y,z)\cdot  \mathbf{u}\\ & ={f}_{x}(x,y,z)\cos  \;alpha+{f}_{y}(x,y,z)\cos  \;beta+{f}_{x}(x,y,z)\cos  \;gamma\end{matrix}$ |
 
 ### Exercises
 
@@ -2786,27 +2786,27 @@ For the following exercises, find the directional derivative of the function at 
 
 **Solution.** $\frac{2}{\sqrt{6}}$
 
-**7.** $f(x,y)=xy,P(1,1),\mathbf{u}=〈\frac{\sqrt{2}}{2},\frac{\sqrt{2}}{2}〉$
+**7.** $f(x,y)=xy,P(1,1),\mathbf{u}=\langle \frac{\sqrt{2}}{2},\frac{\sqrt{2}}{2}\rangle$
 
-**8.** $f(x,y)={x}^{2}-{y}^{2},\begin{matrix}\mathbf{u}=〈\frac{\sqrt{3}}{2},\frac{1}{2}〉, & P(1,0)\end{matrix}$
+**8.** $f(x,y)={x}^{2}-{y}^{2},\begin{matrix}\mathbf{u}=\langle \frac{\sqrt{3}}{2},\frac{1}{2}\rangle , & P(1,0)\end{matrix}$
 
 **Solution.** $\sqrt{3}$
 
-**9.** $f(x,y)=3x+4y+7,\begin{matrix}\mathbf{u}=〈\frac{3}{5},\frac{4}{5}〉, & P(0,\frac{pi}{2})\end{matrix}$
+**9.** $f(x,y)=3x+4y+7,\begin{matrix}\mathbf{u}=\langle \frac{3}{5},\frac{4}{5}\rangle , & P(0,\frac{pi}{2})\end{matrix}$
 
-**10.** $\begin{matrix}f(x,y)={e}^{x}\cos  \;y, & \mathbf{u}=〈0,1〉, & P=(0,\frac{pi}{2})\end{matrix}$
+**10.** $\begin{matrix}f(x,y)={e}^{x}\cos  \;y, & \mathbf{u}=\langle 0,1\rangle , & P=(0,\frac{pi}{2})\end{matrix}$
 
 **Solution.** $-1.0$
 
-**11.** $\begin{matrix}f(x,y)={y}^{10}, & \mathbf{u}=〈0,-1〉, & P=(1,-1)\end{matrix}$
+**11.** $\begin{matrix}f(x,y)={y}^{10}, & \mathbf{u}=\langle 0,-1\rangle , & P=(1,-1)\end{matrix}$
 
-**12.** $f(x,y)=\ln  ({x}^{2}+{y}^{2}),\begin{matrix}\mathbf{u}=〈\frac{3}{5},\frac{4}{5}〉, & P(1,2)\end{matrix}$
+**12.** $f(x,y)=\ln  ({x}^{2}+{y}^{2}),\begin{matrix}\mathbf{u}=\langle \frac{3}{5},\frac{4}{5}\rangle , & P(1,2)\end{matrix}$
 
 **Solution.** $\frac{22}{25}$
 
 **13.** $f(x,y)={x}^{2}y,\begin{matrix}P(-5,5), & \mathbf{v}=3\mathbf{i}-4\mathbf{j}\end{matrix}$
 
-**14.** $f(x,y,z)={y}^{2}+xz,\begin{matrix}P(1,2,2), & \mathbf{v}=〈2,-1,2〉\end{matrix}$
+**14.** $f(x,y,z)={y}^{2}+xz,\begin{matrix}P(1,2,2), & \mathbf{v}=\langle 2,-1,2\rangle \end{matrix}$
 
 **Solution.** $\frac{2}{3}$
 
@@ -2836,7 +2836,7 @@ For the following exercises, find the gradient.
 
 **22.** Find the gradient of $f(x,y,z)=xy+yz+xz$ at point $P(1,2,3).$
 
-**Solution.** $〈5,4,3〉$
+**Solution.** $\langle 5,4,3\rangle$
 
 **23.** Find the gradient of $f(x,y,z)$ at $P$ and the directional derivative in the direction of $\mathbf{u}\text{:}$ $f(x,y,z)=\ln  ({x}^{2}+2{y}^{2}+3{z}^{2}),\begin{matrix}P(2,1,4), & \mathbf{u}=\frac{-3}{13}\mathbf{i}-\frac{4}{13}\mathbf{j}-\frac{12}{13}\mathbf{k}\end{matrix}.$
 
@@ -2902,13 +2902,13 @@ For the following exercises, find the maximum rate of change of $f$ at the given
 
 **40.** $f(x,y)=x{e}^{-y},$ $(1,0)$
 
-**Solution.** $\sqrt{2},〈1,-1〉$
+**Solution.** $\sqrt{2},\langle 1,-1\rangle$
 
 **41.** $f(x,y)=\sqrt{{x}^{2}+2y},$ $(4,10)$
 
 **42.** $f(x,y)=\cos  (3x+2y),(\frac{pi}{6},-\frac{pi}{8})$
 
-**Solution.** $\sqrt{\frac{13}{2}},〈-3,-2〉$
+**Solution.** $\sqrt{\frac{13}{2}},\langle -3,-2\rangle$
 
 For the following exercises, find equations of
 
@@ -2936,20 +2936,20 @@ For the following exercises, solve the problem.
 
 **48.** The electrical potential (voltage) in a certain region of space is given by the function $V(x,y,z)=5{x}^{2}-3xy+xyz.$
 
-1. Find the rate of change of the voltage at point $(3,4,5)$ in the direction of the vector $〈1,1,-1〉.$
+1. Find the rate of change of the voltage at point $(3,4,5)$ in the direction of the vector $\langle 1,1,-1\rangle .$
 2. In which direction does the voltage change most rapidly at point $(3,4,5)?$
 3. What is the maximum rate of change of the voltage at point $(3,4,5)?$
 
-**Solution.** a. $\frac{32}{\sqrt{3}},$ b. $〈38,6,12〉,$ c. $2\sqrt{406}$
+**Solution.** a. $\frac{32}{\sqrt{3}},$ b. $\langle 38,6,12\rangle ,$ c. $2\sqrt{406}$
 
 **49.** If the electric potential at a point $(x,y)$ in the *xy*-plane is $V(x,y)={e}^{-2x}\cos  (2y),$ then the electric intensity vector at $(x,y)$ is $\mathbf{E}=-\nabla V(x,y).$
 
 1. Find the electric intensity vector at $(\frac{pi}{4},0).$
 2. Show that, at each point in the plane, the electric potential decreases most rapidly in the direction of the vector $\mathbf{E}.$
 
-**50.** In two dimensions, the motion of an ideal fluid is governed by a velocity potential $phi.$ The velocity components of the fluid $u$ in the *x-*direction and $v$ in the *y*-direction, are given by $〈u,v〉=\nabla phi.$ Find the velocity components associated with the velocity potential $phi(x,y)=\sin  \;pix\;\sin  \;2piy.$
+**50.** In two dimensions, the motion of an ideal fluid is governed by a velocity potential $phi.$ The velocity components of the fluid $u$ in the *x-*direction and $v$ in the *y*-direction, are given by $\langle u,v\rangle =\nabla phi.$ Find the velocity components associated with the velocity potential $phi(x,y)=\sin  \;pix\;\sin  \;2piy.$
 
-**Solution.** $〈u,v〉=〈pi\;\cos  (pix)\sin  (2piy),2pi\;\sin  (pix)\cos  (2piy)〉$
+**Solution.** $\langle u,v\rangle =\langle pi\;\cos  (pix)\sin  (2piy),2pi\;\sin  (pix)\cos  (2piy)\rangle$
 
 ### Key Terms
 
@@ -3442,11 +3442,11 @@ $$x=x(s)\;\text{and}\;y=y(s)$$
 
 where *s* is an arc length parameter with reference point $({x}_{0},{y}_{0})$ at $s=0.$ Therefore, the quantity $z=f(x(s),y(s))$ has a relative maximum or relative minimum at $s=0,$ and this implies that $\frac{dz}{ds}=0$ at that point. From the chain rule,
 
-$$\frac{dz}{ds}=\frac{\partial f}{\partial x}·\frac{dx}{ds}+\frac{\partial f}{\partial y}·\frac{dy}{ds}=(\frac{\partial f}{\partial x}\overset{\^{}}{\mathbf{i}}+\frac{\partial f}{\partial y}\overset{\^{}}{\mathbf{j}})·(\frac{dx}{ds}\overset{\^{}}{\mathbf{i}}+\frac{dy}{ds}\overset{\^{}}{\mathbf{j}})=0,$$
+$$\frac{dz}{ds}=\frac{\partial f}{\partial x}\cdot  \frac{dx}{ds}+\frac{\partial f}{\partial y}\cdot  \frac{dy}{ds}=(\frac{\partial f}{\partial x}\hat{\mathbf{i}}+\frac{\partial f}{\partial y}\hat{\mathbf{j}})\cdot  (\frac{dx}{ds}\hat{\mathbf{i}}+\frac{dy}{ds}\hat{\mathbf{j}})=0,$$
 
 where the derivatives are all evaluated at $s=0.$ However, the first factor in the dot product is the gradient of $f,$ and the second factor is the unit tangent vector $\text{T}(0)$ to the constraint curve. Since the point $({x}_{0},{y}_{0})$ corresponds to $s=0,$ it follows from this equation that
 
-$$\nabla f({x}_{0},{y}_{0})·\text{T}(0)=0,$$
+$$\nabla f({x}_{0},{y}_{0})\cdot  \text{T}(0)=0,$$
 
 which implies that the gradient is either $\mathbf{0}$ or is normal to the constraint curve at a constrained relative extremum. However, the constraint curve $g(x,y)=0$ is a level curve for the function $g(x,y)$ so that if $\nabla g({x}_{0},{y}_{0})\ne 0$ then $\nabla g({x}_{0},{y}_{0})$ is normal to this curve at $({x}_{0},{y}_{0})$ It follows, then, that there is some scalar $lambda$ such that
 
@@ -3538,9 +3538,9 @@ $$\begin{matrix}\nabla f(x,y,z) & = & lambda\nabla g(x,y,z)\\g(x,y,z) & = & 0.\e
 
 **Solution.** 1. The optimization function is $f(x,y,z)={x}^{2}+{y}^{2}+{z}^{2}.$ To determine the constraint function, we subtract $1$ from each side of the constraint: $x+y+z-1=0$ which gives the constraint function as $g(x,y,z)=x+y+z-1.$
 2. Next, we calculate $\nabla f(x,y,z)$ and $\nabla g(x,y,z)\text{:}$
-  $$\begin{matrix}\nabla f(x,y,z)=〈2x,2y,2z〉\\\nabla g(x,y,z)=〈1,1,1〉\text{.}\end{matrix}$$
+  $$\begin{matrix}\nabla f(x,y,z)=\langle 2x,2y,2z\rangle \\\nabla g(x,y,z)=\langle 1,1,1\rangle \text{.}\end{matrix}$$
   This leads to the equations
-  $$\begin{matrix}〈2{x}_{0},2{y}_{0},2{z}_{0}〉 & = & lambda〈1,1,1〉\\{x}_{0}+{y}_{0}+{z}_{0}-1 & = & 0\end{matrix}$$
+  $$\begin{matrix}\langle 2{x}_{0},2{y}_{0},2{z}_{0}\rangle  & = & lambda\langle 1,1,1\rangle \\{x}_{0}+{y}_{0}+{z}_{0}-1 & = & 0\end{matrix}$$
   which can be rewritten in the following form:
   $$\begin{matrix}2{x}_{0} & = & lambda\\2{y}_{0} & = & lambda\\2{z}_{0} & = & lambda\\{x}_{0}+{y}_{0}+{z}_{0}-1 & = & 0.\end{matrix}$$
 3. Since each of the first three equations has $lambda$ on the right-hand side, we know that $2{x}_{0}=2{y}_{0}=2{z}_{0}$ and all three variables are equal to each other. Substituting ${y}_{0}={x}_{0}$ and ${z}_{0}={x}_{0}$ into the last equation yields $3{x}_{0}-1=0,$ so ${x}_{0}=\frac{1}{3}$ and ${y}_{0}=\frac{1}{3}$ and ${z}_{0}=\frac{1}{3}$ which corresponds to a critical point on the constraint curve.
@@ -3738,7 +3738,7 @@ For the next group of exercises, use the method of Lagrange multipliers to solve
 
 **Solution.** $\sqrt{3}$
 
-**31.** A large container in the shape of a rectangular solid must have a volume of $480$ m³. The bottom of the container costs $5/m² to construct whereas the top and sides cost $3/m² to construct. Use Lagrange multipliers to find the dimensions of the container of this size that has the minimum cost.
+**31.** A large container in the shape of a rectangular solid must have a volume of $480$ m³. The bottom of the container costs `$`5/m² to construct whereas the top and sides cost `$`3/m² to construct. Use Lagrange multipliers to find the dimensions of the container of this size that has the minimum cost.
 
 **32.** Find the point on the line $y=2x+3$ that is closest to point $(4,2).$
 
@@ -3756,7 +3756,7 @@ For the next group of exercises, use the method of Lagrange multipliers to solve
 
 $(1,0,0),(0,1,0),(0,0,1),$ and the origin. The base of the box has dimensions $x,y,$ and the height of the box is $z.$ If the sum of $x,y,\;\text{and}\;z$ is 1.0, find the dimensions that maximizes the volume of the rectangular solid.
 
-**36.** **[T]** By investing *x* units of labor and *y* units of capital, a watch manufacturer can produce $P(x,y)=50{x}^{0.4}{y}^{0.6}$ watches. Find the maximum number of watches that can be produced on a budget of `$`$20,000$ if labor costs $100/unit and capital costs $200/unit. Use a CAS to sketch a contour plot of the function.
+**36.** **[T]** By investing *x* units of labor and *y* units of capital, a watch manufacturer can produce $P(x,y)=50{x}^{0.4}{y}^{0.6}$ watches. Find the maximum number of watches that can be produced on a budget of `$`$20,000$ if labor costs `$`100/unit and capital costs `$`200/unit. Use a CAS to sketch a contour plot of the function.
 
 **Solution.** Roughly 3365 watches at the critical point $(80,60)$
 
@@ -3828,15 +3828,15 @@ For the following exercises, find an equation of the tangent plane to the specif
 
 **17.** Approximate $f(x,y)={e}^{{x}^{2}}+\sqrt{y}$ at $(0.1,9.1).$ Write down your linear approximation function $L(x,y).$ How accurate is the approximation to the exact answer, rounded to four digits?
 
-**18.** Find the differential $dz$ of $h(x,y)=4{x}^{2}+2xy-3y$ and approximate $\text{Δ}z$ at the point $(1,-2).$ Let $\text{Δ}x=0.1$ and $\text{Δ}y=0.01.$
+**18.** Find the differential $dz$ of $h(x,y)=4{x}^{2}+2xy-3y$ and approximate $\Delta z$ at the point $(1,-2).$ Let $\Delta x=0.1$ and $\Delta y=0.01.$
 
-**Solution.** $dz=4dx-dy,$ $dz(0.1,0.01)=0.39,$ $\text{Δ}z=0.432$
+**Solution.** $dz=4dx-dy,$ $dz(0.1,0.01)=0.39,$ $\Delta z=0.432$
 
 **19.** Find the directional derivative of $f(x,y)={x}^{2}+6xy-{y}^{2}$ in the direction $\text{v}=\mathbf{i}+4\mathbf{j}.$
 
 **20.** Find the maximal directional derivative magnitude and direction for the function $f(x,y)={x}^{3}+2xy-\cos  (piy)$ at point $(3,0).$
 
-**Solution.** $3\sqrt{85},〈27,6〉$
+**Solution.** $3\sqrt{85},\langle 27,6\rangle$
 
 For the following exercises, find the gradient.
 

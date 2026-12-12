@@ -63,8 +63,9 @@ OPS = {
     '≤': r'\le', '≥': r'\ge', '≠': r'\ne', '≈': r'\approx', '≡': r'\equiv',
     '≅': r'\cong', '≃': r'\simeq', '∼': r'\sim', '≲': r'\lesssim',
     '≪': r'\ll', '≫': r'\gg', '∝': r'\propto',
-    '×': r'\times', '⋅': r'\cdot', '∙': r'\cdot', '÷': r'\div',
-    '±': r'\pm', '∓': r'\mp', '∘': r'\circ', '∗': r'\ast', '⋆': r'\star',
+    '×': r'\times', '⋅': r'\cdot', '∙': r'\cdot', '·': r'\cdot ', '÷': r'\div',
+    '±': r'\pm', '∓': r'\mp', '∘': r'\circ', '◦': r'\circ', '∗': r'\ast', '⋆': r'\star',
+    '•': r'\bullet ', '‴': r'\prime\prime\prime ', '↛': r'\nrightarrow ',
     '⊕': r'\oplus', '⊗': r'\otimes', '⊖': r'\ominus', '⊙': r'\odot',
     '∂': r'\partial', '∇': r'\nabla',
     '∫': r'\int', '∬': r'\iint', '∭': r'\iiint', '∮': r'\oint',
@@ -78,12 +79,14 @@ OPS = {
     '⇒': r'\Rightarrow', '⇐': r'\Leftarrow', '⇔': r'\Leftrightarrow',
     '↑': r'\uparrow', '↓': r'\downarrow', '↗': r'\nearrow', '↘': r'\searrow',
     '∞': r'\infty', '′': r'\prime', '″': r'\prime\prime',
-    '°': r'^\circ ', '…': r'\dots', '⋯': r'\cdots', '⋮': r'\vdots',
+    '°': r'^\circ ', 'º': r'^\circ ', '…': r'\dots', '⋯': r'\cdots', '⋮': r'\vdots',
     '⋱': r'\ddots', '∣': r'\mid', '∥': r'\parallel', '∠': r'\angle',
     '⊥': r'\perp', '≜': r'\triangleq', '≝': r'\triangleq',
     '⁢': '', '⁡': '', '⁣': '', '⁤': '',
     '⌈': r'\lceil', '⌉': r'\rceil', '⌊': r'\lfloor', '⌋': r'\rfloor',
-    '⟨': r'\langle', '⟩': r'\rangle', '〈': r'\langle', '〉': r'\rangle', '‖': r'\|', '%': r'\%',
+    '⟨': r'\langle', '⟩': r'\rangle', '〈': r'\langle', '〉': r'\rangle',
+    '〈': r'\langle', '〉': r'\rangle',
+    '‖': r'\|', '%': r'\%', '¢': r'\text{¢}', '¥': r'\text{¥}',
 }
 
 # fences that get \left..\right in mfenced contexts
@@ -138,12 +141,32 @@ def mi_tex(e):
 
 
 def esc_math_char(c):
-    """Escape a literal character for math mode (letters/digits pass through).
-    '$' becomes the DOLLAR_MARK placeholder: KaTeX cannot render a dollar sign
-    in math mode at all."""
+    """Map a literal character for math mode: greek and known operators to
+    commands, quotes/dashes to LaTeX equivalents, '$' to the dollar mark."""
     if c == '$':
         return DOLLAR_MARK
-    if c.isalnum() or c in ".,;:!?()[]|+-*/=<> '\"“”‘’":
+    if c in GREEK:
+        return '\\' + GREEK[c] + ' '
+    if c in OPS:
+        v = OPS[c]
+        return v + ' ' if (v.startswith('\\') and not v.endswith(' ')) else v
+    if c == '’':
+        return r'^{\prime} '
+    if c == '′':
+        return r'\prime '
+    if c == '‘':
+        return '`'
+    if c == '“':
+        return '``'
+    if c == '”':
+        return "''"
+    if c == '–':
+        return '--'
+    if c == '—':
+        return '---'
+    if c in ('\u200b', '\ufeff', '\u200c', '\u200d'):
+        return ''
+    if c.isalnum() or c in ".,;:!?()[]|+-*/=<> '\"~^\\{}":
         return c
     return TEX_ESCAPES.get(c, c)
 
@@ -178,14 +201,31 @@ def mtext_tex(e):
     # that the renderer splits on (see Renderer.dollar_split)
     if '$' in body:
         return DOLLAR_MARK * body.count('$')
-    # a symbol-only mtext is real math (unary minus, degree, …), not a word
+    # a symbol-only mtext is real math (unary minus, greek cap, degree, …)
     if len(body) == 1 and body in OPS:
         v = OPS[body]
-        return v + ' ' if v.startswith('\\') else v
+        return v + ' ' if (v.startswith('\\') and not v.endswith(' ')) else v
+    if len(body) == 1 and body in GREEK:
+        return '\\' + GREEK[body] + ' '
     if body in FUNCS:
         return func_tex(body) + ' '
     body = body.replace('−', '-').replace('\u00a0', ' ')
-    return r'\text{%s}' % tex_escape_text(body)
+    body = body.replace('\u200b', '').replace('\ufeff', '')
+    # mixed text/symbol content: symbols become commands, words stay \text{}
+    out = []
+    run = ''
+    for c in body:
+        if c in OPS or c in GREEK:
+            if run:
+                out.append(r'\text{%s}' % tex_escape_text(run))
+                run = ''
+            v = OPS[c] if c in OPS else '\\' + GREEK[c]
+            out.append(v + ' ' if (v.startswith('\\') and not v.endswith(' ')) else v)
+        else:
+            run += c
+    if run:
+        out.append(r'\text{%s}' % tex_escape_text(run))
+    return ''.join(out)
 
 
 def children_tex(e):
@@ -200,7 +240,7 @@ def tex(e):
     """Convert a MathML element to a LaTeX string."""
     t = _local(e)
     if t == 'math':
-        return children_tex(e)
+        return children_tex(e).replace('\u200b', '').replace('\ufeff', '')
     if t == 'mrow' or t == 'mpadded':
         kids = list(e)
         # piecewise function: { \begin{cases} ... \end{cases} }
@@ -280,14 +320,15 @@ def tex(e):
     if t == 'munder':
         b, u = list(e)[:2]
         bt, ut = tex(b), tex(u)
+        if '⏟' in ut:
+            # an underbrace annotation: the brace sits under the base
+            return r'\underbrace{%s}' % bt
         if bt.strip() in BIG_OPS or bt.strip() == r'\lim':
             return r'%s_{%s}' % (bt.strip(), ut)
         if bt == r'\to':
             return r'\xleftarrow{%s}' % ut
         if bt == r'\Rightarrow':
             return r'\xLeftarrow{%s}' % ut
-        if 'brace' in bt:
-            return r'\underbrace{%s}_{%s}' % (tex(list(b)[0]), ut) if False else bt
         return r'\underset{%s}{%s}' % (ut, bt)
     if t == 'mover':
         b, o = list(e)[:2]
@@ -578,13 +619,15 @@ class Renderer:
 
     # ---- inline ------------------------------------------------------------
     def walk_children(self, e):
-        """Yield ('text', str) / ('el', child) in document order (tails included)."""
+        """Yield ('text', str) / ('el', child) in document order (tails included).
+        A literal '$' in prose would pair with the next $…$ math delimiter in
+        the viewer, so it is emitted as a '`$`' code span."""
         if e.text:
-            yield ('text', e.text)
+            yield ('text', e.text.replace('$', '`$`'))
         for c in e:
             yield ('el', c)
             if c.tail:
-                yield ('text', c.tail)
+                yield ('text', c.tail.replace('$', '`$`'))
 
     def inline_children(self, e):
         parts = []

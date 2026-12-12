@@ -31,7 +31,7 @@ Our first step in studying the calculus of vector-valued functions is to define 
 > **Definition.** A *vector-valued function* is a function of the form
 > $$\mathbf{\text{r}}(t)=f(t)\;\mathbf{\text{i}}+g(t)\;\mathbf{\text{j}}\;\text{or}\;\mathbf{\text{r}}(t)=f(t)\;\mathbf{\text{i}}+g(t)\;\mathbf{\text{j}}+h(t)\;\mathbf{\text{k}},$$
 > where the *component functions* *f, g,* and *h*, are real-valued functions of the parameter *t.* Vector-valued functions are also written in the form
-> $$\mathbf{\text{r}}(t)=〈f(t),g(t)〉\;\text{or}\;\mathbf{\text{r}}(t)=〈f(t),g(t),h(t)〉.$$
+> $$\mathbf{\text{r}}(t)=\langle f(t),g(t)\rangle \;\text{or}\;\mathbf{\text{r}}(t)=\langle f(t),g(t),h(t)\rangle .$$
 > In both cases, the first form of the function defines a two-dimensional vector-valued function; the second form describes a three-dimensional vector-valued function.
 
 The parameter *t* can lie between two real numbers: $a\le t\le b.$ Another possibility is that the value of *t* might take on all real numbers. Last, the component functions themselves may have domain restrictions that enforce restrictions on the value of *t.* We often use *t* as a parameter because *t* can represent time.
@@ -174,7 +174,7 @@ Now that we know how to calculate the limit of a vector-valued function, we can 
 
 |  |  |
 |---|---|
-| **Vector-valued function** | $\mathbf{\text{r}}(t)=f(t)\;\mathbf{\text{i}}+g(t)\;\mathbf{\text{j}}\;\text{or}\;\mathbf{\text{r}}(t)=f(t)\;\mathbf{\text{i}}+g(t)\;\mathbf{\text{j}}+h(t)\;\mathbf{\text{k}},\;\text{or}\;\mathbf{\text{r}}(t)=〈f(t),g(t)〉\;\text{or}\;\mathbf{\text{r}}(t)=〈f(t),g(t),h(t)〉$ |
+| **Vector-valued function** | $\mathbf{\text{r}}(t)=f(t)\;\mathbf{\text{i}}+g(t)\;\mathbf{\text{j}}\;\text{or}\;\mathbf{\text{r}}(t)=f(t)\;\mathbf{\text{i}}+g(t)\;\mathbf{\text{j}}+h(t)\;\mathbf{\text{k}},\;\text{or}\;\mathbf{\text{r}}(t)=\langle f(t),g(t)\rangle \;\text{or}\;\mathbf{\text{r}}(t)=\langle f(t),g(t),h(t)\rangle$ |
 | **Limit of a vector-valued function** | $\lim_{t\to a}\;\mathbf{\text{r}}(t)=[\lim_{t\to a}f(t)]\;\mathbf{\text{i}}+[\lim_{t\to a}g(t)]\;\mathbf{\text{j}}\;\text{or}\;\lim_{t\to a}\;\mathbf{\text{r}}(t)=[\lim_{t\to a}f(t)]\;\mathbf{\text{i}}+[\lim_{t\to a}g(t)]\;\mathbf{\text{j}}+[\lim_{t\to a}h(t)]\;\mathbf{\text{k}}$ |
 
 ### Exercises
@@ -195,20 +195,20 @@ Now that we know how to calculate the limit of a vector-valued function, we can 
 
 ![This figure is the graph of the function r(t) = 3sect i + 2tant j. The graph has two slant asymptotes. They are diagonal and pass through the origin. The curve has two parts, one to the left of the y-axis with a hyperbolic bend. Also, there is a second part of the curve to the right of the y-axis with a hyperbolic bend. The orientation is represented by arrows on the curve. Both curves have orientation that is rising.](images/CNX_Calc_Figure_13_01_201.jpg)
 
-**4.** Evaluate $\lim_{t\to 0}〈{e}^{t}\;,\frac{\sin  \;t}{t}\;,{e}^{-t}〉.$
+**4.** Evaluate $\lim_{t\to 0}\langle {e}^{t}\;,\frac{\sin  \;t}{t}\;,{e}^{-t}\rangle .$
 
-**5.** Given the vector-valued function $\mathbf{\text{r}}(t)=〈\cos  \;t,\sin  \;t〉,$ find the following values:
+**5.** Given the vector-valued function $\mathbf{\text{r}}(t)=\langle \cos  \;t,\sin  \;t\rangle ,$ find the following values:
 
 1. $\lim_{t\to \frac{pi}{3}}\;\mathbf{\text{r}}(t)$
 2. $\mathbf{\text{r}}(\frac{pi}{3})$
 3. Is $\mathbf{\text{r}}(t)$ continuous at $t=\frac{pi}{3}?$
 4. Graph $\mathbf{\text{r}}(t).$
 
-**Solution.** a. $〈\frac{1}{2},\frac{\sqrt{3}}{2}〉,$ b. $〈\frac{1}{2},\frac{\sqrt{3}}{2}〉,$ c. Yes, the limit as *t* approaches $pi\text{/}3$ is equal to $\mathbf{\text{r}}(pi\text{/}3),$ d.
+**Solution.** a. $\langle \frac{1}{2},\frac{\sqrt{3}}{2}\rangle ,$ b. $\langle \frac{1}{2},\frac{\sqrt{3}}{2}\rangle ,$ c. Yes, the limit as *t* approaches $pi\text{/}3$ is equal to $\mathbf{\text{r}}(pi\text{/}3),$ d.
 
 ![This figure is a graph of a circle centered at the origin. The circle has radius of 1 and has counter-clockwise orientation with arrows representing the orientation.](images/CNX_Calc_Figure_13_01_202.jpg)
 
-**6.** Given the vector-valued function $\mathbf{\text{r}}(t)=〈t,{t}^{2}+1〉,$ find the following values:
+**6.** Given the vector-valued function $\mathbf{\text{r}}(t)=\langle t,{t}^{2}+1\rangle ,$ find the following values:
 
 1. $\lim_{t\to -3}\;\mathbf{\text{r}}(t)$
 2. $\mathbf{\text{r}}(-3)$
@@ -221,25 +221,25 @@ Now that we know how to calculate the limit of a vector-valued function, we can 
 2. $\lim_{t\to pi\text{/}4}\;\mathbf{\text{r}}(t)$
 3. Is $\mathbf{\text{r}}(t)$ continuous at $t=\frac{pi}{4}?$
 
-**Solution.** a. $〈{e}^{pi\text{/}4},\frac{\sqrt{2}}{2},\ln  (\frac{pi}{4})〉;$ b. $〈{e}^{pi\text{/}4},\frac{\sqrt{2}}{2},\ln  (\frac{pi}{4})〉;$ c. Yes
+**Solution.** a. $\langle {e}^{pi\text{/}4},\frac{\sqrt{2}}{2},\ln  (\frac{pi}{4})\rangle ;$ b. $\langle {e}^{pi\text{/}4},\frac{\sqrt{2}}{2},\ln  (\frac{pi}{4})\rangle ;$ c. Yes
 
 Find the limit of the following vector-valued functions at the indicated value of *t*.
 
-**8.** $\lim_{t\to 4}〈\sqrt{t-3},\frac{\sqrt{t}-2}{t-4},\tan  (\frac{pi}{t})〉$
+**8.** $\lim_{t\to 4}\langle \sqrt{t-3},\frac{\sqrt{t}-2}{t-4},\tan  (\frac{pi}{t})\rangle$
 
 **9.** $\lim_{t\to pi\text{/}2}\;\mathbf{\text{r}}(t)$ for $\mathbf{\text{r}}(t)={e}^{t}\;\mathbf{\text{i}}+\sin  \;t\;\mathbf{\text{j}}+\ln  \;t\;\mathbf{\text{k}}$
 
-**Solution.** $〈{e}^{pi\text{/}2},1,\ln  (\frac{pi}{2})〉$
+**Solution.** $\langle {e}^{pi\text{/}2},1,\ln  (\frac{pi}{2})\rangle$
 
-**10.** $\lim_{t\to ∞}〈{e}^{-2t},\frac{2t+3}{3t-1},\arctan  (2t)〉$
+**10.** $\lim_{t\to \infty }\langle {e}^{-2t},\frac{2t+3}{3t-1},\arctan  (2t)\rangle$
 
-**11.** $\lim_{t\to {e}^{2}}〈t\;\ln  (t),\frac{\ln  \;t}{{t}^{2}},\sqrt{\ln  \;({t}^{2})}〉$
+**11.** $\lim_{t\to {e}^{2}}\langle t\;\ln  (t),\frac{\ln  \;t}{{t}^{2}},\sqrt{\ln  \;({t}^{2})}\rangle$
 
 **Solution.** $2{e}^{2}\;\mathbf{\text{i}}+\frac{2}{{e}^{4}}\;\mathbf{\text{j}}+2\;\mathbf{\text{k}}$
 
-**12.** $\lim_{t\to pi\text{/}6}〈{\cos  }^{2}t,{\sin  }^{2}t,1〉$
+**12.** $\lim_{t\to pi\text{/}6}\langle {\cos  }^{2}t,{\sin  }^{2}t,1\rangle$
 
-**13.** $\lim_{t\to ∞}\;\mathbf{\text{r}}(t)$ for $\mathbf{\text{r}}(t)=2{e}^{-t}\;\mathbf{\text{i}}+{e}^{-t}\;\mathbf{\text{j}}+\ln  (t-1)\;\mathbf{\text{k}}$
+**13.** $\lim_{t\to \infty }\;\mathbf{\text{r}}(t)$ for $\mathbf{\text{r}}(t)=2{e}^{-t}\;\mathbf{\text{i}}+{e}^{-t}\;\mathbf{\text{j}}+\ln  (t-1)\;\mathbf{\text{k}}$
 
 **Solution.** The limit does not exist because the limit of $\ln  (t-1)$ as *t* approaches infinity does not exist.
 
@@ -247,17 +247,17 @@ Find the limit of the following vector-valued functions at the indicated value o
 
 Find the domain of the vector-valued functions.
 
-**15.** Domain: $\mathbf{\text{r}}(t)=〈{t}^{2},\tan  \;t,\ln  \;t〉$
+**15.** Domain: $\mathbf{\text{r}}(t)=\langle {t}^{2},\tan  \;t,\ln  \;t\rangle$
 
 **Solution.** $t>0,t\ne (2k+1)\frac{pi}{2},$ where k is an integer
 
-**16.** Domain: $\mathbf{\text{r}}(t)=〈{t}^{2},\sqrt{t-3},\frac{3}{2t+1}〉$
+**16.** Domain: $\mathbf{\text{r}}(t)=\langle {t}^{2},\sqrt{t-3},\frac{3}{2t+1}\rangle$
 
-**17.** Domain: $\mathbf{\text{r}}(t)=〈\csc  (t),\frac{1}{\sqrt{t-3}},\ln  (t-2)〉$
+**17.** Domain: $\mathbf{\text{r}}(t)=\langle \csc  (t),\frac{1}{\sqrt{t-3}},\ln  (t-2)\rangle$
 
 **Solution.** $t>3,t\ne npi,$ where *n* is an integer
 
-Let $\mathbf{\text{r}}(t)=〈\cos  \;t,t,\sin  \;t〉$ and use it to answer the following questions.
+Let $\mathbf{\text{r}}(t)=\langle \cos  \;t,t,\sin  \;t\rangle$ and use it to answer the following questions.
 
 **18.** For what values of *t* is $\mathbf{\text{r}}(t)$ continuous?
 
@@ -271,7 +271,7 @@ Let $\mathbf{\text{r}}(t)=〈\cos  \;t,t,\sin  \;t〉$ and use it to answer the 
 
 **21.** For what values of *t* is $\mathbf{\text{r}}(t)=2{e}^{-t}\;\mathbf{\text{i}}+{e}^{-t}\;\mathbf{\text{j}}+\ln  (t-1)\;\mathbf{\text{k}}$ continuous?
 
-**Solution.** All *t* such that $t\in (1,∞)$
+**Solution.** All *t* such that $t\in (1,\infty )$
 
 Eliminate the parameter *t*, write the equation in Cartesian coordinates, then sketch the graphs of the vector-valued functions.
 
@@ -291,7 +291,7 @@ Eliminate the parameter *t*, write the equation in Cartesian coordinates, then s
 
 ![This figure is the graph of x^2 + y^2 = 9. It is a circle centered at the origin with radius 3. It has orientation counter-clockwise represented with arrows on the curve.](images/CNX_Calc_Figure_13_01_207.jpg)
 
-**26.** $\mathbf{\text{r}}(t)=〈3\;\sin  \;t,3\;\cos  \;t〉$
+**26.** $\mathbf{\text{r}}(t)=\langle 3\;\sin  \;t,3\;\cos  \;t\rangle$
 
 Use a graphing utility to sketch each of the following vector-valued functions:
 
@@ -301,9 +301,9 @@ Use a graphing utility to sketch each of the following vector-valued functions:
 
 ![This figure is the graph of r(t) = 2cost^2 i + (2 – the square root of t) j. The curve spirals in the first quadrant, touching the y-axis. As the curve gets closer to the x-axis, the spirals become tighter. It has the look of a spring being compressed. The arrows on the curve represent orientation going downward.](images/CNX_Calc_Figure_13_01_208.jpg)
 
-**28.** **[T]** $\mathbf{\text{r}}(t)=〈{e}^{\cos  (3t)},{e}^{-\sin  (t)}〉$
+**28.** **[T]** $\mathbf{\text{r}}(t)=\langle {e}^{\cos  (3t)},{e}^{-\sin  (t)}\rangle$
 
-**29.** **[T]** $\mathbf{\text{r}}(t)=〈2-\sin  (2t),3+2\;\cos  \;t〉$
+**29.** **[T]** $\mathbf{\text{r}}(t)=\langle 2-\sin  (2t),3+2\;\cos  \;t\rangle$
 
 **Solution.**
 
@@ -313,7 +313,7 @@ Find a vector-valued function that traces out the given curve in the indicated d
 
 **30.** $4{x}^{2}+9{y}^{2}=36;$ clockwise and counterclockwise
 
-**31.** $\mathbf{\text{r}}(t)=〈t,{t}^{2}〉;$ from left to right
+**31.** $\mathbf{\text{r}}(t)=\langle t,{t}^{2}\rangle ;$ from left to right
 
 **Solution.** For left to right, $y={x}^{2},$ where t increases
 
@@ -325,7 +325,7 @@ Consider the curve described by the vector-valued function $\mathbf{\text{r}}(t)
 
 **Solution.** $(50,0,0)$
 
-**34.** What is $\lim_{t\to ∞}\;\mathbf{\text{r}}(t)?$
+**34.** What is $\lim_{t\to \infty }\;\mathbf{\text{r}}(t)?$
 
 **35.** **[T]** Use technology to sketch the curve.
 
@@ -382,9 +382,9 @@ To study the calculus of vector-valued functions, we follow a similar path to th
 Now that we have seen what a vector-valued function is and how to take its limit, the next step is to learn how to differentiate a vector-valued function. The definition of the derivative of a vector-valued function is nearly identical to the definition of a real-valued function of one variable. However, because the range of a vector-valued function consists of vectors, the same is true for the range of the derivative of a vector-valued function.
 
 > **Definition.** The *derivative of a vector-valued function* $\mathbf{\text{r}}(t)$ is
-> $$\mathbf{{r}^{\prime }}(t)=\lim_{\text{Δ}t\to 0}\frac{\mathbf{\text{r}}(t+\text{Δ}t)-\mathbf{\text{r}}(t)}{\text{Δ}t},$$
+> $$\mathbf{{r}^{\prime }}(t)=\lim_{\Delta t\to 0}\frac{\mathbf{\text{r}}(t+\Delta t)-\mathbf{\text{r}}(t)}{\Delta t},$$
 > provided the limit exists. If $\mathbf{{r}^{\prime }}(t)$ exists, then **r** is differentiable at *t.* If $\mathbf{{r}^{\prime }}(t)$ exists for all *t* in an open interval $(a,b),$ then **r** is differentiable over the interval $(a,b).$ For the function to be differentiable over the closed interval $[a,b],$ the following two limits must exist as well:
-> $$\mathbf{{r}^{\prime }}(a)=\lim_{\text{Δ}t\to {0}^{+}}\frac{\mathbf{\text{r}}(a+\text{Δ}t)-\mathbf{\text{r}}(a)}{\text{Δ}t}\;\text{and}\;\mathbf{{r}^{\prime }}(b)=\lim_{\text{Δ}t\to {0}^{-}}\frac{\mathbf{\text{r}}(b+\text{Δ}t)-\mathbf{\text{r}}(b)}{\text{Δ}t}.$$
+> $$\mathbf{{r}^{\prime }}(a)=\lim_{\Delta t\to {0}^{+}}\frac{\mathbf{\text{r}}(a+\Delta t)-\mathbf{\text{r}}(a)}{\Delta t}\;\text{and}\;\mathbf{{r}^{\prime }}(b)=\lim_{\Delta t\to {0}^{-}}\frac{\mathbf{\text{r}}(b+\Delta t)-\mathbf{\text{r}}(b)}{\Delta t}.$$
 
 Many of the rules for calculating derivatives of real-valued functions can be applied to calculating the derivatives of vector-valued functions as well. Recall that the derivative of a real-valued function can be interpreted as the slope of a tangent line or the instantaneous rate of change of the function. The derivative of a vector-valued function can be understood to be an instantaneous rate of change as well; for example, when the function represents the position of an object at a given point in time, the derivative represents its velocity at that same point in time.
 
@@ -396,7 +396,7 @@ $$\mathbf{\text{r}}(t)=(3t+4)\;\mathbf{\text{i}}+({t}^{2}-4t+3)\;\mathbf{\text{j
 
 **Solution.** Let’s use Section 3.2:
 
-$$\begin{matrix}\mathbf{{r}^{\prime }}(t) & =\lim_{\text{Δ}t\to 0}\frac{\mathbf{\text{r}}(t+\text{Δ}t)-\mathbf{\text{r}}(t)}{\text{Δ}t}\\ & =\lim_{\text{Δ}t\to 0}\frac{[(3(t+\text{Δ}t)+4)\;\mathbf{\text{i}}+({(t+\text{Δ}t)}^{2}-4(t+\text{Δ}t)+3)\;\mathbf{\text{j}}]-[(3t+4)\;\mathbf{\text{i}}+({t}^{2}-4t+3)\;\mathbf{\text{j}}]}{\text{Δ}t}\\ & =\lim_{\text{Δ}t\to 0}\frac{(3t+3\text{Δ}t+4)\;\mathbf{\text{i}}-(3t+4)\;\mathbf{\text{i}}+({t}^{2}+2t\text{Δ}t+{(\text{Δ}t)}^{2}-4t-4\text{Δ}t+3)\;\mathbf{\text{j}}-({t}^{2}-4t+3)\;\mathbf{\text{j}}}{\text{Δ}t}\\ & =\lim_{\text{Δ}t\to 0}\frac{(3\text{Δ}t)\;\mathbf{\text{i}}+(2t\text{Δ}t+{(\text{Δ}t)}^{2}-4\text{Δ}t)\;\mathbf{\text{j}}}{\text{Δ}t}\\ & =\lim_{\text{Δ}t\to 0}(3\;\mathbf{\text{i}}+(2t+\text{Δ}t-4)\;\mathbf{\text{j}})\\ & =3\;\mathbf{\text{i}}+(2t-4)\;\mathbf{\text{j}}.\end{matrix}$$
+$$\begin{matrix}\mathbf{{r}^{\prime }}(t) & =\lim_{\Delta t\to 0}\frac{\mathbf{\text{r}}(t+\Delta t)-\mathbf{\text{r}}(t)}{\Delta t}\\ & =\lim_{\Delta t\to 0}\frac{[(3(t+\Delta t)+4)\;\mathbf{\text{i}}+({(t+\Delta t)}^{2}-4(t+\Delta t)+3)\;\mathbf{\text{j}}]-[(3t+4)\;\mathbf{\text{i}}+({t}^{2}-4t+3)\;\mathbf{\text{j}}]}{\Delta t}\\ & =\lim_{\Delta t\to 0}\frac{(3t+3\Delta t+4)\;\mathbf{\text{i}}-(3t+4)\;\mathbf{\text{i}}+({t}^{2}+2t\Delta t+{(\Delta t)}^{2}-4t-4\Delta t+3)\;\mathbf{\text{j}}-({t}^{2}-4t+3)\;\mathbf{\text{j}}}{\Delta t}\\ & =\lim_{\Delta t\to 0}\frac{(3\Delta t)\;\mathbf{\text{i}}+(2t\Delta t+{(\Delta t)}^{2}-4\Delta t)\;\mathbf{\text{j}}}{\Delta t}\\ & =\lim_{\Delta t\to 0}(3\;\mathbf{\text{i}}+(2t+\Delta t-4)\;\mathbf{\text{j}})\\ & =3\;\mathbf{\text{i}}+(2t-4)\;\mathbf{\text{j}}.\end{matrix}$$
 
 **Checkpoint 3.4.** Use the definition to calculate the derivative of the function $\mathbf{\text{r}}(t)=(2{t}^{2}+3)\;\mathbf{\text{i}}+(5t-6)\;\mathbf{\text{j}}.$
 
@@ -433,7 +433,7 @@ $$\mathbf{\text{r}}(t)=(t\;\ln  \;t)\;\mathbf{\text{i}}+(5{e}^{t})\;\mathbf{\tex
 We can extend to vector-valued functions the properties of the derivative that we presented in the Introduction to Derivatives. In particular, the constant multiple rule, the sum and difference rules, the product rule, and the chain rule all extend to vector-valued functions. However, in the case of the product rule, there are actually three extensions: (1) for a real-valued function multiplied by a vector-valued function, (2) for the dot product of two vector-valued functions, and (3) for the cross product of two vector-valued functions.
 
 > **Properties of the Derivative of Vector-Valued Functions.** Let **r** and **u** be differentiable vector-valued functions of *t*, let *f* be a differentiable real-valued function of *t,* and let *c* be a scalar.
-> $$\begin{matrix}\text{i.} &  & \frac{d}{dt}[c\;\mathbf{\text{r}}(t)] & = & c\;\mathbf{{r}^{\prime }}(t) &  & \text{Scalar multiple}\\\text{ii.} &  & \frac{d}{dt}[\;\mathbf{\text{r}}(t)\pm \;\mathbf{\text{u}}(t)] & = & \mathbf{{r}^{\prime }}(t)\pm \;\mathbf{{u}^{\prime }}(t) &  & \text{Sum and difference}\\\text{iii.} &  & \frac{d}{dt}[f(t)\;\mathbf{\text{u}}(t)] & = & {f}^{\prime }(t)\;\mathbf{\text{u}}(t)+f(t)\;\mathbf{{u}^{\prime }}(t) &  & \text{Scalar product}\\\text{iv.} &  & \frac{d}{dt}[\;\mathbf{\text{r}}(t)·\;\mathbf{\text{u}}(t)] & = & \mathbf{{r}^{\prime }}(t)·\;\mathbf{\text{u}}(t)+\;\mathbf{\text{r}}(t)·\;\mathbf{{u}^{\prime }}(t) &  & \text{Dot product}\\\text{v.} &  & \frac{d}{dt}[\;\mathbf{\text{r}}(t)\;\times \;\mathbf{\text{u}}(t)] & = & \mathbf{{r}^{\prime }}(t)\;\times \;\mathbf{\text{u}}(t)+\;\mathbf{\text{r}}(t)\;\times \;\mathbf{{u}^{\prime }}(t) &  & \text{Cross product}\\\text{vi.} &  & \frac{d}{dt}[\;\mathbf{\text{r}}(f(t))] & = & \mathbf{{r}^{\prime }}(f(t))·{f}^{\prime }(t) &  & \text{Chain rule}\\\text{vii.} &  & \text{If}\;\mathbf{\text{r}}(t)·\;\mathbf{\text{r}}(t) & = & c,\;\text{then}\;\mathbf{\text{r}}(t)·\;\mathbf{{r}^{\prime }}(t)=0. &  & \end{matrix}$$
+> $$\begin{matrix}\text{i.} &  & \frac{d}{dt}[c\;\mathbf{\text{r}}(t)] & = & c\;\mathbf{{r}^{\prime }}(t) &  & \text{Scalar multiple}\\\text{ii.} &  & \frac{d}{dt}[\;\mathbf{\text{r}}(t)\pm \;\mathbf{\text{u}}(t)] & = & \mathbf{{r}^{\prime }}(t)\pm \;\mathbf{{u}^{\prime }}(t) &  & \text{Sum and difference}\\\text{iii.} &  & \frac{d}{dt}[f(t)\;\mathbf{\text{u}}(t)] & = & {f}^{\prime }(t)\;\mathbf{\text{u}}(t)+f(t)\;\mathbf{{u}^{\prime }}(t) &  & \text{Scalar product}\\\text{iv.} &  & \frac{d}{dt}[\;\mathbf{\text{r}}(t)\cdot  \;\mathbf{\text{u}}(t)] & = & \mathbf{{r}^{\prime }}(t)\cdot  \;\mathbf{\text{u}}(t)+\;\mathbf{\text{r}}(t)\cdot  \;\mathbf{{u}^{\prime }}(t) &  & \text{Dot product}\\\text{v.} &  & \frac{d}{dt}[\;\mathbf{\text{r}}(t)\;\times \;\mathbf{\text{u}}(t)] & = & \mathbf{{r}^{\prime }}(t)\;\times \;\mathbf{\text{u}}(t)+\;\mathbf{\text{r}}(t)\;\times \;\mathbf{{u}^{\prime }}(t) &  & \text{Cross product}\\\text{vi.} &  & \frac{d}{dt}[\;\mathbf{\text{r}}(f(t))] & = & \mathbf{{r}^{\prime }}(f(t))\cdot  {f}^{\prime }(t) &  & \text{Chain rule}\\\text{vii.} &  & \text{If}\;\mathbf{\text{r}}(t)\cdot  \;\mathbf{\text{r}}(t) & = & c,\;\text{then}\;\mathbf{\text{r}}(t)\cdot  \;\mathbf{{r}^{\prime }}(t)=0. &  & \end{matrix}$$
 
 #### Proof
 
@@ -443,11 +443,11 @@ $$\begin{matrix}\frac{d}{dt}[f(t)\;\mathbf{\text{u}}(t)] & =\frac{d}{dt}[f(t)(g(
 
 To prove property iv. let $\mathbf{\text{r}}(t)={f}_{1}(t)\;\mathbf{\text{i}}+{g}_{1}(t)\;\mathbf{\text{j}}$ and $\mathbf{\text{u}}(t)={f}_{2}(t)\;\mathbf{\text{i}}+{g}_{2}(t)\;\mathbf{\text{j}}.$ Then
 
-$$\begin{matrix}\frac{d}{dt}[\;\mathbf{\text{r}}(t)·\;\mathbf{\text{u}}(t)] & =\frac{d}{dt}[{f}_{1}(t){f}_{2}(t)+{g}_{1}(t){g}_{2}(t)]\\ & ={f}_{1}{}^{\prime }(t){f}_{2}(t)+{f}_{1}(t){f}_{2}{}^{\prime }(t)+{g}_{1}{}^{\prime }(t){g}_{2}(t)+{g}_{1}(t){g}_{2}{}^{\prime }(t)\\ & ={f}_{1}{}^{\prime }(t){f}_{2}(t)+{g}_{1}{}^{\prime }(t){g}_{2}(t)+{f}_{1}(t){f}_{2}{}^{\prime }(t)+{g}_{1}(t){g}_{2}{}^{\prime }(t)\\ & =({f}_{1}{}^{\prime }\;\mathbf{\text{i}}+{g}_{1}{}^{\prime }\;\mathbf{\text{j}})·({f}_{2}\;\mathbf{\text{i}}+{g}_{2}\;\mathbf{\text{j}})+({f}_{1}\;\mathbf{\text{i}}+{g}_{1}\;\mathbf{\text{j}})·({f}_{2}{}^{\prime }\;\mathbf{\text{i}}+{g}_{2}{}^{\prime }\;\mathbf{\text{j}})\\ & =\mathbf{{r}^{\prime }}(t)·\;\mathbf{\text{u}}(t)+\;\mathbf{\text{r}}(t)·\;\mathbf{{u}^{\prime }}(t).\end{matrix}$$
+$$\begin{matrix}\frac{d}{dt}[\;\mathbf{\text{r}}(t)\cdot  \;\mathbf{\text{u}}(t)] & =\frac{d}{dt}[{f}_{1}(t){f}_{2}(t)+{g}_{1}(t){g}_{2}(t)]\\ & ={f}_{1}{}^{\prime }(t){f}_{2}(t)+{f}_{1}(t){f}_{2}{}^{\prime }(t)+{g}_{1}{}^{\prime }(t){g}_{2}(t)+{g}_{1}(t){g}_{2}{}^{\prime }(t)\\ & ={f}_{1}{}^{\prime }(t){f}_{2}(t)+{g}_{1}{}^{\prime }(t){g}_{2}(t)+{f}_{1}(t){f}_{2}{}^{\prime }(t)+{g}_{1}(t){g}_{2}{}^{\prime }(t)\\ & =({f}_{1}{}^{\prime }\;\mathbf{\text{i}}+{g}_{1}{}^{\prime }\;\mathbf{\text{j}})\cdot  ({f}_{2}\;\mathbf{\text{i}}+{g}_{2}\;\mathbf{\text{j}})+({f}_{1}\;\mathbf{\text{i}}+{g}_{1}\;\mathbf{\text{j}})\cdot  ({f}_{2}{}^{\prime }\;\mathbf{\text{i}}+{g}_{2}{}^{\prime }\;\mathbf{\text{j}})\\ & =\mathbf{{r}^{\prime }}(t)\cdot  \;\mathbf{\text{u}}(t)+\;\mathbf{\text{r}}(t)\cdot  \;\mathbf{{u}^{\prime }}(t).\end{matrix}$$
 
 The proof of property v. is similar to that of property iv. Property vi. can be proved using the chain rule. Last, property vii. follows from property iv:
 
-$$\begin{matrix}\frac{d}{dt}[\;\mathbf{\text{r}}(t)·\;\mathbf{\text{r}}(t)] & = & \frac{d}{dt}[c]\\\mathbf{{r}^{\prime }}(t)·\;\mathbf{\text{r}}(t)+\;\mathbf{\text{r}}(t)·\;\mathbf{{r}^{\prime }}(t) & = & 0\\2\;\mathbf{\text{r}}(t)·\;\mathbf{{r}^{\prime }}(t) & = & 0\\\mathbf{\text{r}}(t)·\;\mathbf{{r}^{\prime }}(t) & = & 0.\end{matrix}$$
+$$\begin{matrix}\frac{d}{dt}[\;\mathbf{\text{r}}(t)\cdot  \;\mathbf{\text{r}}(t)] & = & \frac{d}{dt}[c]\\\mathbf{{r}^{\prime }}(t)\cdot  \;\mathbf{\text{r}}(t)+\;\mathbf{\text{r}}(t)\cdot  \;\mathbf{{r}^{\prime }}(t) & = & 0\\2\;\mathbf{\text{r}}(t)\cdot  \;\mathbf{{r}^{\prime }}(t) & = & 0\\\mathbf{\text{r}}(t)\cdot  \;\mathbf{{r}^{\prime }}(t) & = & 0.\end{matrix}$$
 
 □
 
@@ -463,21 +463,21 @@ $$\mathbf{\text{u}}(t)=({t}^{2}-3)\;\mathbf{\text{i}}+(2t+4)\;\mathbf{\text{j}}+
 
 calculate each of the following derivatives using the properties of the derivative of vector-valued functions.
 
-1. $\frac{d}{dt}[\;\mathbf{\text{r}}(t)·\;\mathbf{\text{u}}(t)]$
+1. $\frac{d}{dt}[\;\mathbf{\text{r}}(t)\cdot  \;\mathbf{\text{u}}(t)]$
 2. $\frac{d}{dt}[\;\mathbf{\text{u}}(t)\;\times \;\mathbf{{u}^{\prime }}(t)]$
 
 **Solution.** 1. We have $\mathbf{{r}^{\prime }}(t)=6\;\mathbf{\text{i}}+(8t+2)\;\mathbf{\text{j}}+5\;\mathbf{\text{k}}$ and $\mathbf{{u}^{\prime }}(t)=2t\;\mathbf{\text{i}}+2\;\mathbf{\text{j}}+(3{t}^{2}-3)\;\mathbf{\text{k}}.$ Therefore, according to property iv.:
-  $$\begin{matrix}\frac{d}{dt}[\;\mathbf{\text{r}}(t)·\;\mathbf{\text{u}}(t)] & =\mathbf{{r}^{\prime }}(t)·\;\mathbf{\text{u}}(t)+\;\mathbf{\text{r}}(t)·\;\mathbf{{u}^{\prime }}(t)\\ & =(6\;\mathbf{\text{i}}+(8t+2)\;\mathbf{\text{j}}+5\;\mathbf{\text{k}})·(({t}^{2}-3)\;\mathbf{\text{i}}+(2t+4)\;\mathbf{\text{j}}+({t}^{3}-3t)\;\mathbf{\text{k}})\\ & \;+((6t+8)\;\mathbf{\text{i}}+(4{t}^{2}+2t-3)\;\mathbf{\text{j}}+5t\;\mathbf{\text{k}})·(2t\;\mathbf{\text{i}}+2\;\mathbf{\text{j}}+(3{t}^{2}-3)\;\mathbf{\text{k}})\\ & =6({t}^{2}-3)+(8t+2)(2t+4)+5({t}^{3}-3t)\\ & \;+2t(6t+8)+2(4{t}^{2}+2t-3)+5t(3{t}^{2}-3)\\ & =20{t}^{3}+42{t}^{2}+26t-16.\end{matrix}$$
+  $$\begin{matrix}\frac{d}{dt}[\;\mathbf{\text{r}}(t)\cdot  \;\mathbf{\text{u}}(t)] & =\mathbf{{r}^{\prime }}(t)\cdot  \;\mathbf{\text{u}}(t)+\;\mathbf{\text{r}}(t)\cdot  \;\mathbf{{u}^{\prime }}(t)\\ & =(6\;\mathbf{\text{i}}+(8t+2)\;\mathbf{\text{j}}+5\;\mathbf{\text{k}})\cdot  (({t}^{2}-3)\;\mathbf{\text{i}}+(2t+4)\;\mathbf{\text{j}}+({t}^{3}-3t)\;\mathbf{\text{k}})\\ & \;+((6t+8)\;\mathbf{\text{i}}+(4{t}^{2}+2t-3)\;\mathbf{\text{j}}+5t\;\mathbf{\text{k}})\cdot  (2t\;\mathbf{\text{i}}+2\;\mathbf{\text{j}}+(3{t}^{2}-3)\;\mathbf{\text{k}})\\ & =6({t}^{2}-3)+(8t+2)(2t+4)+5({t}^{3}-3t)\\ & \;+2t(6t+8)+2(4{t}^{2}+2t-3)+5t(3{t}^{2}-3)\\ & =20{t}^{3}+42{t}^{2}+26t-16.\end{matrix}$$
 2. First, we need to adapt property v. for this problem:
-  $$\frac{d}{dt}[\;\mathbf{\text{u}}(t)\;\times \;\mathbf{{u}^{\prime }}(t)]=\mathbf{{u}^{\prime }}(t)\;\times \;\mathbf{{u}^{\prime }}(t)+\;\mathbf{\text{u}}(t)\;\times \;\mathbf{\text{u″}}(t).$$
-  Recall that the cross product of any vector with itself is zero. Furthermore, $\mathbf{\text{u″}}(t)$ represents the second derivative of $\mathbf{\text{u}}(t)\text{:}$
-  $$\mathbf{\text{u″}}(t)=\frac{d}{dt}[\;\mathbf{{u}^{\prime }}(t)]=\frac{d}{dt}[2t\;\mathbf{\text{i}}+2\;\mathbf{\text{j}}+(3{t}^{2}-3)\;\mathbf{\text{k}}]=2\;\mathbf{\text{i}}+6t\;\mathbf{\text{k}}.$$
+  $$\frac{d}{dt}[\;\mathbf{\text{u}}(t)\;\times \;\mathbf{{u}^{\prime }}(t)]=\mathbf{{u}^{\prime }}(t)\;\times \;\mathbf{{u}^{\prime }}(t)+\;\mathbf{\text{u}}(t)\;\times \;\mathbf{\text{u}\prime\prime }(t).$$
+  Recall that the cross product of any vector with itself is zero. Furthermore, $\mathbf{\text{u}\prime\prime }(t)$ represents the second derivative of $\mathbf{\text{u}}(t)\text{:}$
+  $$\mathbf{\text{u}\prime\prime }(t)=\frac{d}{dt}[\;\mathbf{{u}^{\prime }}(t)]=\frac{d}{dt}[2t\;\mathbf{\text{i}}+2\;\mathbf{\text{j}}+(3{t}^{2}-3)\;\mathbf{\text{k}}]=2\;\mathbf{\text{i}}+6t\;\mathbf{\text{k}}.$$
   Therefore,
   $$\begin{matrix}\frac{d}{dt}[\;\mathbf{\text{u}}(t)\;\times \;\mathbf{{u}^{\prime }}(t)] & =\mathbf{0}+(({t}^{2}-3)\;\mathbf{\text{i}}+(2t+4)\;\mathbf{\text{j}}+({t}^{3}-3t)\;\mathbf{\text{k}})\;\times \;(2\;\mathbf{\text{i}}+6t\;\mathbf{\text{k}})\\ & =|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\{t}^{2}-3 & 2t+4 & {t}^{3}-3t\\2 & 0 & 6t\end{matrix}|\\ & =6t(2t+4)\;\mathbf{\text{i}}-(6t({t}^{2}-3)-2({t}^{3}-3t))\;\mathbf{\text{j}}-2(2t+4)\;\mathbf{\text{k}}\\ & =(12{t}^{2}+24t)\;\mathbf{\text{i}}+(12t-4{t}^{3})\;\mathbf{\text{j}}-(4t+8)\;\mathbf{\text{k}}.\end{matrix}$$
 
-**Checkpoint 3.6.** Given the vector-valued functions $\mathbf{\text{r}}(t)=\cos  \;t\;\mathbf{\text{i}}+\sin  \;t\;\mathbf{\text{j}}-{e}^{2t}\;\mathbf{\text{k}}$ and $\mathbf{\text{u}}(t)=t\;\mathbf{\text{i}}+\sin  \;t\;\mathbf{\text{j}}+\cos  \;t\;\mathbf{\text{k}},$ calculate $\frac{d}{dt}[\;\mathbf{\text{r}}(t)·\;\mathbf{{r}^{\prime }}(t)]$ and $\frac{d}{dt}[\;\mathbf{\text{u}}(t)\;\times \;\mathbf{\text{r}}(t)].$
+**Checkpoint 3.6.** Given the vector-valued functions $\mathbf{\text{r}}(t)=\cos  \;t\;\mathbf{\text{i}}+\sin  \;t\;\mathbf{\text{j}}-{e}^{2t}\;\mathbf{\text{k}}$ and $\mathbf{\text{u}}(t)=t\;\mathbf{\text{i}}+\sin  \;t\;\mathbf{\text{j}}+\cos  \;t\;\mathbf{\text{k}},$ calculate $\frac{d}{dt}[\;\mathbf{\text{r}}(t)\cdot  \;\mathbf{{r}^{\prime }}(t)]$ and $\frac{d}{dt}[\;\mathbf{\text{u}}(t)\;\times \;\mathbf{\text{r}}(t)].$
 
-**Solution.** $\frac{d}{dt}[\;\mathbf{\text{r}}(t)·\;\mathbf{{r}^{\prime }}(t)]=8{e}^{4t}$
+**Solution.** $\frac{d}{dt}[\;\mathbf{\text{r}}(t)\cdot  \;\mathbf{{r}^{\prime }}(t)]=8{e}^{4t}$
 
 $\begin{matrix}\frac{d}{dt}[\;\mathbf{\text{u}}(t)\;\times \;\mathbf{\text{r}}(t)]\\=-({e}^{2t}(\cos  \;t+2\;\sin  \;t)+\cos  \;2t)\;\mathbf{\text{i}}+({e}^{2t}(2t+1)-\sin  \;2t)\;\mathbf{\text{j}}+(t\;\cos  \;t+\sin  \;t-\cos  \;2t)\;\mathbf{\text{k}}\end{matrix}$
 
@@ -506,7 +506,7 @@ The unit tangent vector is exactly what it sounds like: a unit vector that is ta
 1. $\mathbf{\text{r}}(t)=\cos  \;t\;\mathbf{\text{i}}+\sin  \;t\;\mathbf{\text{j}}$
 2. $\mathbf{\text{u}}(t)=(3{t}^{2}+2t)\;\mathbf{\text{i}}+(2-4{t}^{3})\;\mathbf{\text{j}}+(6t+5)\;\mathbf{\text{k}}$
 
-**Solution.** 1. $\begin{matrix}\text{First step:} & \mathbf{{r}^{\prime }}(t) & = & −sin\;t\;\mathbf{\text{i}}+\cos  \;t\;\mathbf{\text{j}}\\\text{Second step:} & \| \;\mathbf{{r}^{\prime }}(t)\|  & = & \sqrt{{(-\sin  \;t)}^{2}+{(\cos  \;t)}^{2}}=1\\\text{Third step:} & \mathbf{\text{T}}(t) & = & \frac{\mathbf{{r}^{\prime }}(t)}{\| \;\mathbf{{r}^{\prime }}(t)\| }=\frac{\text{-sin}\;t\;\mathbf{\text{i}}+\cos  \;t\;\mathbf{\text{j}}}{1}=\text{-sin}\;t\;\mathbf{\text{i}}+\cos  \;t\;\mathbf{\text{j}}\end{matrix}$
+**Solution.** 1. $\begin{matrix}\text{First step:} & \mathbf{{r}^{\prime }}(t) & = & -sin\;t\;\mathbf{\text{i}}+\cos  \;t\;\mathbf{\text{j}}\\\text{Second step:} & \| \;\mathbf{{r}^{\prime }}(t)\|  & = & \sqrt{{(-\sin  \;t)}^{2}+{(\cos  \;t)}^{2}}=1\\\text{Third step:} & \mathbf{\text{T}}(t) & = & \frac{\mathbf{{r}^{\prime }}(t)}{\| \;\mathbf{{r}^{\prime }}(t)\| }=\frac{\text{-sin}\;t\;\mathbf{\text{i}}+\cos  \;t\;\mathbf{\text{j}}}{1}=\text{-sin}\;t\;\mathbf{\text{i}}+\cos  \;t\;\mathbf{\text{j}}\end{matrix}$
 2. $\begin{matrix}\text{First step:} & \mathbf{{u}^{\prime }}(t) & = & (6t+2)\;\mathbf{\text{i}}-12{t}^{2}\;\mathbf{\text{j}}+6\;\mathbf{\text{k}}\\\text{Second step:} & \| \;\mathbf{{u}^{\prime }}(t)\|  & = & \sqrt{{(6t+2)}^{2}+{(-12{t}^{2})}^{2}+{6}^{2}}\\ &  & = & \sqrt{144{t}^{4}+36{t}^{2}+24t+40}\\ &  & = & 2\sqrt{36{t}^{4}+9{t}^{2}+6t+10}\\\text{Third step:} & \mathbf{\text{T}}(t) & = & \frac{\mathbf{{u}^{\prime }}(t)}{\| \;\mathbf{{u}^{\prime }}(t)\| }=\frac{(6t+2)\;\mathbf{\text{i}}-12{t}^{2}\;\mathbf{\text{j}}+6\;\mathbf{\text{k}}}{2\sqrt{36{t}^{4}+9{t}^{2}+6t+10}}\\ &  & = & \frac{3t+1}{\sqrt{36{t}^{4}+9{t}^{2}+6t+10}}\;\mathbf{\text{i}}-\frac{6{t}^{2}}{\sqrt{36{t}^{4}+9{t}^{2}+6t+10}}\;\mathbf{\text{j}}+\frac{3}{\sqrt{36{t}^{4}+9{t}^{2}+6t+10}}\;\mathbf{\text{k}}\end{matrix}$
 
 **Checkpoint 3.7.** Find the unit tangent vector for the vector-valued function
@@ -546,15 +546,15 @@ where $\mathbf{\text{C}}={C}_{1}\;\mathbf{\text{i}}+{C}_{2}\;\mathbf{\text{j}}.$
 **Example 3.8.** *Integrating Vector-Valued Functions.* Calculate each of the following integrals:
 
 1. $\int [(3{t}^{2}+2t)\;\mathbf{\text{i}}+(3t-6)\;\mathbf{\text{j}}+(6{t}^{3}+5{t}^{2}-4)\;\mathbf{\text{k}}]\;dt$
-2. $\int [〈t,{t}^{2},{t}^{3}〉\;\times \;〈{t}^{3},{t}^{2},t〉]\;dt$
+2. $\int [\langle t,{t}^{2},{t}^{3}\rangle \;\times \;\langle {t}^{3},{t}^{2},t\rangle ]\;dt$
 3. ${\int }_{0}^{pi\text{/}3}[\sin  \;2t\;\mathbf{\text{i}}+\tan  \;t\;\mathbf{\text{j}}+{e}^{-2t}\;\mathbf{\text{k}}]\;dt$
 
 **Solution.** 1. We use the first part of the definition of the integral of a space curve:
   $$\begin{matrix}\int [(3{t}^{2}+2t)\;\mathbf{\text{i}}+(3t-6)\;\mathbf{\text{j}}+(6{t}^{3}+5{t}^{2}-4)\;\mathbf{\text{k}}]dt\\\\\;=[\;\int 3{t}^{2}+2t\;dt]\;\mathbf{\text{i}}+[\;\int 3t-6dt]\;\mathbf{\text{j}}+[\;\int 6{t}^{3}+5{t}^{2}-4dt]\;\mathbf{\text{k}}\\\;=({t}^{3}+{t}^{2})\;\mathbf{\text{i}}+(\frac{3}{2}{t}^{2}-6t)\;\mathbf{\text{j}}+(\frac{3}{2}{t}^{4}+\frac{5}{3}{t}^{3}-4t)\;\mathbf{\text{k}}+\;\mathbf{\text{C}}.\end{matrix}$$
-2. First calculate $〈t,{t}^{2},{t}^{3}〉\;\times \;〈{t}^{3},{t}^{2},t〉\text{:}$
-  $$\begin{matrix}〈t,{t}^{2},{t}^{3}〉\;\times \;〈{t}^{3},{t}^{2},t〉 & =|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\t & {t}^{2} & {t}^{3}\\{t}^{3} & {t}^{2} & t\end{matrix}|\\ & =({t}^{2}(t)-{t}^{3}({t}^{2}))\;\mathbf{\text{i}}-({t}^{2}-{t}^{3}({t}^{3}))\;\mathbf{\text{j}}+(t({t}^{2})-{t}^{2}({t}^{3}))\;\mathbf{\text{k}}\\ & =({t}^{3}-{t}^{5})\;\mathbf{\text{i}}+({t}^{6}-{t}^{2})\;\mathbf{\text{j}}+({t}^{3}-{t}^{5})\;\mathbf{\text{k}}.\end{matrix}$$
+2. First calculate $\langle t,{t}^{2},{t}^{3}\rangle \;\times \;\langle {t}^{3},{t}^{2},t\rangle \text{:}$
+  $$\begin{matrix}\langle t,{t}^{2},{t}^{3}\rangle \;\times \;\langle {t}^{3},{t}^{2},t\rangle  & =|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\t & {t}^{2} & {t}^{3}\\{t}^{3} & {t}^{2} & t\end{matrix}|\\ & =({t}^{2}(t)-{t}^{3}({t}^{2}))\;\mathbf{\text{i}}-({t}^{2}-{t}^{3}({t}^{3}))\;\mathbf{\text{j}}+(t({t}^{2})-{t}^{2}({t}^{3}))\;\mathbf{\text{k}}\\ & =({t}^{3}-{t}^{5})\;\mathbf{\text{i}}+({t}^{6}-{t}^{2})\;\mathbf{\text{j}}+({t}^{3}-{t}^{5})\;\mathbf{\text{k}}.\end{matrix}$$
   Next, substitute this back into the integral and integrate:
-  $$\begin{matrix}\int [〈t,{t}^{2},{t}^{3}〉\;\times \;〈{t}^{3},{t}^{2},t〉]dt & =\int ({t}^{3}-{t}^{5})\;\mathbf{\text{i}}+({t}^{6}-{t}^{2})\;\mathbf{\text{j}}+({t}^{3}-{t}^{5})\;\mathbf{\text{k}}\;dt\\ & =(\frac{{t}^{4}}{4}-\frac{{t}^{6}}{6})\;\mathbf{\text{i}}+(\frac{{t}^{7}}{7}-\frac{{t}^{3}}{3})\;\mathbf{\text{j}}+(\frac{{t}^{4}}{4}-\frac{{t}^{6}}{6})\;\mathbf{\text{k}}+\;\mathbf{\text{C}}.\end{matrix}$$
+  $$\begin{matrix}\int [\langle t,{t}^{2},{t}^{3}\rangle \;\times \;\langle {t}^{3},{t}^{2},t\rangle ]dt & =\int ({t}^{3}-{t}^{5})\;\mathbf{\text{i}}+({t}^{6}-{t}^{2})\;\mathbf{\text{j}}+({t}^{3}-{t}^{5})\;\mathbf{\text{k}}\;dt\\ & =(\frac{{t}^{4}}{4}-\frac{{t}^{6}}{6})\;\mathbf{\text{i}}+(\frac{{t}^{7}}{7}-\frac{{t}^{3}}{3})\;\mathbf{\text{j}}+(\frac{{t}^{4}}{4}-\frac{{t}^{6}}{6})\;\mathbf{\text{k}}+\;\mathbf{\text{C}}.\end{matrix}$$
 3. Use the second part of the definition of the integral of a space curve:
   $$\begin{matrix}{\int }_{0}^{pi\text{/}3}[\sin  \;2t\;\mathbf{\text{i}}+\tan  \;t\;\mathbf{\text{j}}+{e}^{-2t}\;\mathbf{\text{k}}]dt\\\\=[\;{\int }_{0}^{pi\text{/}3}\sin  \;2tdt]\;\mathbf{\text{i}}+[\;{\int }_{0}^{pi\text{/}3}\tan  \;tdt]\;\mathbf{\text{j}}+[\;{\int }_{0}^{pi\text{/}3}{e}^{-2t}dt]\;\mathbf{\text{k}}\\={(-\frac{1}{2}\cos  \;2t)|}_{0}^{pi\text{/}3}\;\mathbf{\text{i}}-{(\ln  (\cos  \;t))|}_{0}^{pi\text{/}3}\;\mathbf{\text{j}}-{(\frac{1}{2}{e}^{-2t})|}_{0}^{pi\text{/}3}\;\mathbf{\text{k}}\\=(-\frac{1}{2}\cos  \;\frac{2pi}{3}+\frac{1}{2}\cos  \;0)\;\mathbf{\text{i}}-(\ln  (\cos  \;\frac{pi}{3})-\ln  (\cos  \;0))\;\mathbf{\text{j}}-(\frac{1}{2}{e}^{-2pi\text{/}3}-\frac{1}{2}{e}^{-2(0)})\;\mathbf{\text{k}}\\=(\frac{1}{4}+\frac{1}{2})\;\mathbf{\text{i}}-(-\ln  \;2)\;\mathbf{\text{j}}-(\frac{1}{2}{e}^{-2pi\text{/}3}-\frac{1}{2})\;\mathbf{\text{k}}\\=\frac{3}{4}\;\mathbf{\text{i}}+(\ln  \;2)\;\mathbf{\text{j}}+(\frac{1}{2}-\frac{1}{2}{e}^{-2pi\text{/}3})\;\mathbf{\text{k}}.\end{matrix}$$
 
@@ -578,7 +578,7 @@ $${\int }_{1}^{3}[(2t+4)\;\mathbf{\text{i}}+(3{t}^{2}-4t)\;\mathbf{\text{j}}]dt.
 
 |  |  |
 |---|---|
-| **Derivative of a vector-valued function** | $\mathbf{{r}^{\prime }}(t)=\lim_{\text{Δ}t\to 0}\frac{\mathbf{\text{r}}(t+\text{Δ}t)-\mathbf{\text{r}}(t)}{\text{Δ}t}$ |
+| **Derivative of a vector-valued function** | $\mathbf{{r}^{\prime }}(t)=\lim_{\Delta t\to 0}\frac{\mathbf{\text{r}}(t+\Delta t)-\mathbf{\text{r}}(t)}{\Delta t}$ |
 | **Principal unit tangent vector** | $\mathbf{\text{T}}(t)=\frac{\mathbf{{r}^{\prime }}(t)}{\\| \;\mathbf{{r}^{\prime }}(t)\\| }$ |
 | **Indefinite integral of a vector-valued function** | $\int [f(t)\;\mathbf{\text{i}}+g(t)\;\mathbf{\text{j}}+h(t)\;\mathbf{\text{k}}]dt=[\;\int f(t)dt]\;\mathbf{\text{i}}+[\;\int g(t)dt]\;\mathbf{\text{j}}+[\;\int h(t)dt]\;\mathbf{\text{k}}$ |
 | **Definite integral of a vector-valued function** | ${\int }_{a}^{b}[f(t)\;\mathbf{\text{i}}+g(t)\;\mathbf{\text{j}}+h(t)\;\mathbf{\text{k}}]dt=[\;{\int }_{a}^{b}f(t)dt]\;\mathbf{\text{i}}+[\;{\int }_{a}^{b}g(t)dt]\;\mathbf{\text{j}}+[\;{\int }_{a}^{b}h(t)dt]\;\mathbf{\text{k}}$ |
@@ -589,33 +589,33 @@ Compute the derivatives of the vector-valued functions.
 
 **1.** $\mathbf{\text{r}}(t)={t}^{3}\;\mathbf{\text{i}}+3{t}^{2}\;\mathbf{\text{j}}+\frac{{t}^{3}}{6}\;\mathbf{\text{k}}$
 
-**Solution.** $〈3{t}^{2},6t,\frac{1}{2}{t}^{2}〉$
+**Solution.** $\langle 3{t}^{2},6t,\frac{1}{2}{t}^{2}\rangle$
 
 **2.** $\mathbf{\text{r}}(t)=\sin  (t)\;\mathbf{\text{i}}+\cos  (t)\;\mathbf{\text{j}}+{e}^{t}\;\mathbf{\text{k}}$
 
-**3.** $\mathbf{\text{r}}(t)={e}^{-t}\;\mathbf{\text{i}}+\sin  (3t)\text{​}\;\mathbf{\text{j}}+10\sqrt{t}\;\mathbf{\text{k}}.$ A sketch of the graph is shown here. Notice the varying periodic nature of the graph.
+**3.** $\mathbf{\text{r}}(t)={e}^{-t}\;\mathbf{\text{i}}+\sin  (3t)\;\mathbf{\text{j}}+10\sqrt{t}\;\mathbf{\text{k}}.$ A sketch of the graph is shown here. Notice the varying periodic nature of the graph.
 
 ![This figure is a 3 dimensional graph. It is a curve inside of a box. The curve starts at the bottom of the box and spirals around the middle, with upward orientation.](images/CNX_Calc_Figure_13_02_202.jpg)
 
-**Solution.** $〈-{e}^{-t},3\;\cos  (3t),\frac{5}{\sqrt{t}}〉$
+**Solution.** $\langle -{e}^{-t},3\;\cos  (3t),\frac{5}{\sqrt{t}}\rangle$
 
 **4.** $\mathbf{\text{r}}(t)={e}^{t}\;\mathbf{\text{i}}+2{e}^{t}\;\mathbf{\text{j}}+\;\mathbf{\text{k}}$
 
 **5.** $\mathbf{\text{r}}(t)=\mathbf{\text{i}}+\;\mathbf{\text{j}}+\;\mathbf{\text{k}}$
 
-**Solution.** $〈0,0,0〉$
+**Solution.** $\langle 0,0,0\rangle$
 
 **6.** $\mathbf{\text{r}}(t)=t{e}^{t}\;\mathbf{\text{i}}+t\;\ln  (t)\;\mathbf{\text{j}}+\sin  (3t)\;\mathbf{\text{k}}$
 
 **7.** $\mathbf{\text{r}}(t)=\frac{1}{t+1}\;\mathbf{\text{i}}+\arctan  (t)\;\mathbf{\text{j}}+\ln  \;{t}^{3}\;\mathbf{\text{k}}$
 
-**Solution.** $〈\frac{-1}{{(t+1)}^{2}},\frac{1}{1+{t}^{2}},\frac{3}{t}〉$
+**Solution.** $\langle \frac{-1}{{(t+1)}^{2}},\frac{1}{1+{t}^{2}},\frac{3}{t}\rangle$
 
 **8.** $\mathbf{\text{r}}(t)=\tan  (2t)\;\mathbf{\text{i}}+\sec  (2t)\;\mathbf{\text{j}}+{\sin  }^{2}(t)\;\mathbf{\text{k}}$
 
 **9.** $\mathbf{\text{r}}(t)=3\;\mathbf{\text{i}}+4\;\sin  (3t)\;\mathbf{\text{j}}+t\;\cos  (t)\;\mathbf{\text{k}}$
 
-**Solution.** $〈0,12\;\cos  (3t),\cos  \;t-t\;\sin  \;t〉$
+**Solution.** $\langle 0,12\;\cos  (3t),\cos  \;t-t\;\sin  \;t\rangle$
 
 **10.** $\mathbf{\text{r}}(t)={t}^{2}\;\mathbf{\text{i}}+t{e}^{-2t}\;\mathbf{\text{j}}-5{e}^{-4t}\;\mathbf{\text{k}}$
 
@@ -623,13 +623,13 @@ For the following problems, find a tangent vector at the indicated value of *t*.
 
 **11.** $\mathbf{\text{r}}(t)=t\;\mathbf{\text{i}}+\sin  (2t)\;\mathbf{\text{j}}+\cos  (3t)\;\mathbf{\text{k}};t=\frac{pi}{3}$
 
-**Solution.** $〈1,-1,0〉$
+**Solution.** $\langle 1,-1,0\rangle$
 
 **12.** $\mathbf{\text{r}}(t)=3{t}^{3}\;\mathbf{\text{i}}+2{t}^{2}\;\mathbf{\text{j}}+\frac{1}{t}\;\mathbf{\text{k}};t=1$
 
 **13.** $\mathbf{\text{r}}(t)=3{e}^{t}\;\mathbf{\text{i}}+2{e}^{-3t}\;\mathbf{\text{j}}+4{e}^{2t}\;\mathbf{\text{k}};$ $t=\ln  (2)$
 
-**Solution.** $〈6,-\frac{3}{4},32〉$
+**Solution.** $\langle 6,-\frac{3}{4},32\rangle$
 
 **14.** $\mathbf{\text{r}}(t)=\cos  (2t)\;\mathbf{\text{i}}+2\;\sin  \;t\;\mathbf{\text{j}}+{t}^{2}\;\mathbf{\text{k}};t=\frac{pi}{2}$
 
@@ -639,7 +639,7 @@ Find the unit tangent vector for the following parameterized curves.
 
 ![This figure has two graphs. The first graph is inside a 3 dimensional box. It has a lattice-look to the graph in the middle of the box, crossing over itself. The second graph is the same as the first, with a different position of the box for a different perspective of the lattice-looking curve.](images/CNX_Calc_Figure_13_02_203.jpg)
 
-**Solution.** $\frac{1}{\sqrt{9\;{\sin  }^{2}(3t)+144\;{\cos  }^{2}(4t)}}〈0,-3\;\sin  (3t),12\;\cos  (4t)〉$
+**Solution.** $\frac{1}{\sqrt{9\;{\sin  }^{2}(3t)+144\;{\cos  }^{2}(4t)}}\langle 0,-3\;\sin  (3t),12\;\cos  (4t)\rangle$
 
 **16.** $\mathbf{\text{r}}(t)=\cos  \;t\;\mathbf{\text{i}}+\sin  \;t\;\mathbf{\text{j}}+\sin  \;t\;\mathbf{\text{k}},$ $0\le t<2pi.$
 
@@ -657,17 +657,17 @@ Find the following.
 
 **19.** $\frac{d}{dt}[\mathbf{\text{r}}({t}^{2})]$
 
-**Solution.** $〈2t,4{t}^{3},-8{t}^{7}〉$
+**Solution.** $\langle 2t,4{t}^{3},-8{t}^{7}\rangle$
 
-**20.** $\frac{d}{dt}[{t}^{2}·\mathbf{\text{s}}(t)]$
+**20.** $\frac{d}{dt}[{t}^{2}\cdot  \mathbf{\text{s}}(t)]$
 
-**21.** $\frac{d}{dt}[\mathbf{\text{r}}(t)·\mathbf{\text{s}}(t)]$
+**21.** $\frac{d}{dt}[\mathbf{\text{r}}(t)\cdot  \mathbf{\text{s}}(t)]$
 
 **Solution.** $\sin  (t)+2t{e}^{t}-4{t}^{3}\cos  (t)+t\;\cos  (t)+{t}^{2}{e}^{t}+{t}^{4}\sin  (t)$
 
 **22.** Compute the first, second, and third derivatives of $\mathbf{\text{r}}(t)=3t\;\mathbf{\text{i}}+6\;\ln  (t)\;\mathbf{\text{j}}+5{e}^{-3t}\;\mathbf{\text{k}}.$
 
-**23.** Find $\mathbf{\text{r}}\prime (t)·\;\mathbf{\text{r}}\prime\prime (t)\;\text{for}\;\mathbf{\text{r}}(t)=-3{t}^{5}\;\mathbf{\text{i}}+5t\;\mathbf{\text{j}}+2{t}^{2}\;\mathbf{\text{k}}.$
+**23.** Find $\mathbf{\text{r}}\prime (t)\cdot  \;\mathbf{\text{r}}\prime\prime (t)\;\text{for}\;\mathbf{\text{r}}(t)=-3{t}^{5}\;\mathbf{\text{i}}+5t\;\mathbf{\text{j}}+2{t}^{2}\;\mathbf{\text{k}}.$
 
 **Solution.** $900{t}^{7}+16t$
 
@@ -691,7 +691,7 @@ A particle moves on a circular path of radius *b* according to the function $\ma
 
 **27.** Find the velocity function and show that $\mathbf{\text{v}}(t)$ is always orthogonal to $\mathbf{\text{r}}(t).$
 
-**Solution.** $\mathbf{\text{r}}'(t)=-bomega\;\sin  (omegat)\;\mathbf{\text{i}}+bomega\;\cos  (omegat)\;\mathbf{\text{j}}.$ To show orthogonality, note that $\mathbf{\text{r}}'(t)·\;\mathbf{\text{r}}(t)=0.$
+**Solution.** $\mathbf{\text{r}}'(t)=-bomega\;\sin  (omegat)\;\mathbf{\text{i}}+bomega\;\cos  (omegat)\;\mathbf{\text{j}}.$ To show orthogonality, note that $\mathbf{\text{r}}'(t)\cdot  \;\mathbf{\text{r}}(t)=0.$
 
 **28.** Show that the speed of the particle is proportional to the angular velocity.
 
@@ -709,26 +709,26 @@ A particle moves on a circular path of radius *b* according to the function $\ma
 
 **33.** Show that if the speed of a particle traveling along a curve represented by a vector-valued function is constant, then the velocity function is always perpendicular to the acceleration function.
 
-**Solution.** $\begin{matrix}\| \;\mathbf{\text{v}}(t)\|  & = & k\\\mathbf{\text{v}}(t)·\;\mathbf{\text{v}}(t) & = & k\\\frac{d}{dt}(\;\mathbf{\text{v}}(t)·\;\mathbf{\text{v}}(t)) & = & \frac{d}{dt}k=0\\\mathbf{\text{v}}(t)·\;\mathbf{\text{v}}'(t)+\;\mathbf{\text{v}}'(t)·\;\mathbf{\text{v}}(t) & = & 0\\2\;\mathbf{\text{v}}(t)·\;\mathbf{\text{v}}'(t) & = & 0\\\mathbf{\text{v}}(t)·\;\mathbf{\text{v}}'(t) & = & 0.\end{matrix}$ 
+**Solution.** $\begin{matrix}\| \;\mathbf{\text{v}}(t)\|  & = & k\\\mathbf{\text{v}}(t)\cdot  \;\mathbf{\text{v}}(t) & = & k\\\frac{d}{dt}(\;\mathbf{\text{v}}(t)\cdot  \;\mathbf{\text{v}}(t)) & = & \frac{d}{dt}k=0\\\mathbf{\text{v}}(t)\cdot  \;\mathbf{\text{v}}'(t)+\;\mathbf{\text{v}}'(t)\cdot  \;\mathbf{\text{v}}(t) & = & 0\\2\;\mathbf{\text{v}}(t)\cdot  \;\mathbf{\text{v}}'(t) & = & 0\\\mathbf{\text{v}}(t)\cdot  \;\mathbf{\text{v}}'(t) & = & 0.\end{matrix}$ 
 The last statement implies that the velocity and acceleration are perpendicular or orthogonal.
 
 **34.** Given $\mathbf{\text{r}}(t)=t\;\mathbf{\text{i}}+3t\;\mathbf{\text{j}}+{t}^{2}\;\mathbf{\text{k}}$ and $\mathbf{\text{u}}(t)=4t\;\mathbf{\text{i}}+{t}^{2}\;\mathbf{\text{j}}+{t}^{3}\;\mathbf{\text{k}},$ find $\frac{d}{dt}(\;\mathbf{\text{r}}(t)\;\times \;\mathbf{\text{u}}(t)).$
 
-**35.** Given $\mathbf{\text{r}}(t)=〈t+\cos  \;t,t-\sin  \;t〉,$ find the velocity and the speed at any time.
+**35.** Given $\mathbf{\text{r}}(t)=\langle t+\cos  \;t,t-\sin  \;t\rangle ,$ find the velocity and the speed at any time.
 
-**Solution.** $\mathbf{\text{v}}(t)=〈1-\sin  \;t,1-\cos  \;t〉,$ $\text{speed}\;=\| \;\mathbf{\text{v}}(t)\| =\sqrt{3-2(\sin  \;t+\cos  \;t)}$
+**Solution.** $\mathbf{\text{v}}(t)=\langle 1-\sin  \;t,1-\cos  \;t\rangle ,$ $\text{speed}\;=\| \;\mathbf{\text{v}}(t)\| =\sqrt{3-2(\sin  \;t+\cos  \;t)}$
 
-**36.** Find the velocity vector for the function $\mathbf{\text{r}}(t)=〈{e}^{t},{e}^{-t},0〉.$
+**36.** Find the velocity vector for the function $\mathbf{\text{r}}(t)=\langle {e}^{t},{e}^{-t},0\rangle .$
 
-**37.** Find an equation of the tangent line to the curve $\mathbf{\text{r}}(t)=〈{e}^{t},{e}^{-t},0〉$ at $t=0.$
+**37.** Find an equation of the tangent line to the curve $\mathbf{\text{r}}(t)=\langle {e}^{t},{e}^{-t},0\rangle$ at $t=0.$
 
 **Solution.** $x=t+1,y=-t+1,z=0$
 
-**38.** Describe and sketch the curve represented by the vector-valued function $\mathbf{\text{r}}(t)=〈6t,6t-{t}^{2}〉.$
+**38.** Describe and sketch the curve represented by the vector-valued function $\mathbf{\text{r}}(t)=\langle 6t,6t-{t}^{2}\rangle .$
 
-**39.** Locate the highest point on the curve $\mathbf{\text{r}}(t)=〈6t,6t-{t}^{2}〉$ and give the value of the function at this point.
+**39.** Locate the highest point on the curve $\mathbf{\text{r}}(t)=\langle 6t,6t-{t}^{2}\rangle$ and give the value of the function at this point.
 
-**Solution.** $\mathbf{\text{r}}(t)=〈18,9〉$ at $t=3$
+**Solution.** $\mathbf{\text{r}}(t)=\langle 18,9\rangle$ at $t=3$
 
 The position vector for a particle is $\mathbf{\text{r}}(t)=t\;\mathbf{\text{i}}+{t}^{2}\;\mathbf{\text{j}}+{t}^{3}\;\mathbf{\text{k}}.$ The graph is shown here:
 
@@ -750,7 +750,7 @@ Find the following:
 
 **43.** Velocity of the particle at any time
 
-**Solution.** $\mathbf{\text{v}}(t)=〈-\sin  \;t,\cos  \;t,1〉$
+**Solution.** $\mathbf{\text{v}}(t)=\langle -\sin  \;t,\cos  \;t,1\rangle$
 
 **44.** Speed of the particle at any time
 
@@ -764,15 +764,15 @@ A particle travels along the path of an ellipse with the equation $\mathbf{\text
 
 **47.** Velocity of the particle
 
-**Solution.** $\mathbf{\text{v}}(t)=〈-\sin  \;t,2\;\cos  \;t,0〉$
+**Solution.** $\mathbf{\text{v}}(t)=\langle -\sin  \;t,2\;\cos  \;t,0\rangle$
 
 **48.** Speed of the particle at $t=\frac{pi}{4}$
 
 **49.** Acceleration of the particle at $t=\frac{pi}{4}$
 
-**Solution.** $\mathbf{\text{a}}(t)=〈-\frac{\sqrt{2}}{2},-\sqrt{2},0〉$
+**Solution.** $\mathbf{\text{a}}(t)=\langle -\frac{\sqrt{2}}{2},-\sqrt{2},0\rangle$
 
-Given the vector-valued function $\mathbf{\text{r}}(t)=〈\tan  \;t,\sec  \;t,0〉$ (graph is shown here), find the following:
+Given the vector-valued function $\mathbf{\text{r}}(t)=\langle \tan  \;t,\sec  \;t,0\rangle$ (graph is shown here), find the following:
 
 ![This figure is the graph of a curve in 3 dimensions. The curve is inside of a box. The box represents an octant. The curve has asymptotes that are the diagonals of the box. The curve is hyperbolic.](images/CNX_Calc_Figure_13_02_209.jpg)
 
@@ -784,7 +784,7 @@ Given the vector-valued function $\mathbf{\text{r}}(t)=〈\tan  \;t,\sec  \;t,0�
 
 **52.** Acceleration
 
-**53.** Find the minimum speed of a particle traveling along the curve $\mathbf{\text{r}}(t)=〈t+\cos  \;t,t-\sin  \;t〉$ $t\in [0,2pi).$
+**53.** Find the minimum speed of a particle traveling along the curve $\mathbf{\text{r}}(t)=\langle t+\cos  \;t,t-\sin  \;t\rangle$ $t\in [0,2pi).$
 
 **Solution.** $\sqrt{3-2\sqrt{2}}$
 
@@ -794,36 +794,36 @@ Given $\mathbf{\text{r}}(t)=t\;\mathbf{\text{i}}+2\;\sin  \;t\;\mathbf{\text{j}}
 
 **55.** $\frac{d}{dt}(\;\mathbf{\text{r}}(t)\;\times \;\mathbf{\text{u}}(t))$
 
-**Solution.** $〈0,2\;\sin  \;t(t-\frac{1}{t})-2\;\cos  \;t(1+\frac{1}{{t}^{2}}),2\;\sin  \;t(1+\frac{1}{{t}^{2}})+2\;\cos  \;t(t-\frac{2}{t})〉$
+**Solution.** $\langle 0,2\;\sin  \;t(t-\frac{1}{t})-2\;\cos  \;t(1+\frac{1}{{t}^{2}}),2\;\sin  \;t(1+\frac{1}{{t}^{2}})+2\;\cos  \;t(t-\frac{2}{t})\rangle$
 
 **56.** Now, use the product rule for the derivative of the cross product of two vectors and show this result is the same as the answer for the preceding problem.
 
 Find the unit tangent vector **T**(*t*) for the following vector-valued functions.
 
-**57.** $\mathbf{\text{r}}(t)=〈t,\frac{1}{t}〉.$ The graph is shown here:
+**57.** $\mathbf{\text{r}}(t)=\langle t,\frac{1}{t}\rangle .$ The graph is shown here:
 
 ![This figure is the graph of a hyperbolic curve. The y-axis is a vertical asymptote and the x-axis is the horizontal asymptote.](images/CNX_Calc_Figure_13_02_210.jpg)
 
-**Solution.** $\mathbf{\text{T}}(t)=〈\frac{{t}^{2}}{\sqrt{{t}^{4}+1}},\frac{-1}{\sqrt{{t}^{4}+1}}〉$
+**Solution.** $\mathbf{\text{T}}(t)=\langle \frac{{t}^{2}}{\sqrt{{t}^{4}+1}},\frac{-1}{\sqrt{{t}^{4}+1}}\rangle$
 
-**58.** $\mathbf{\text{r}}(t)=〈t\;\cos  \;t,t\;\sin  \;t〉$
+**58.** $\mathbf{\text{r}}(t)=\langle t\;\cos  \;t,t\;\sin  \;t\rangle$
 
-**59.** $\mathbf{\text{r}}(t)=〈t+1,2t+1,2t+2〉$
+**59.** $\mathbf{\text{r}}(t)=\langle t+1,2t+1,2t+2\rangle$
 
-**Solution.** $\mathbf{\text{T}}(t)=\frac{1}{3}〈1,2,2〉$
+**Solution.** $\mathbf{\text{T}}(t)=\frac{1}{3}\langle 1,2,2\rangle$
 
 Evaluate the following integrals:
 
 **60.** $\int ({e}^{t}\;\mathbf{\text{i}}+\sin  \;t\;\mathbf{\text{j}}+\frac{1}{2t-1}\;\mathbf{\text{k}})dt$
 
-**61.** ${\int }_{0}^{1}\;\mathbf{\text{r}}(t)dt,$ where $\mathbf{\text{r}}(t)=〈\sqrt[3]{t},\frac{1}{t+1},{e}^{-t}〉$
+**61.** ${\int }_{0}^{1}\;\mathbf{\text{r}}(t)dt,$ where $\mathbf{\text{r}}(t)=\langle \sqrt[3]{t},\frac{1}{t+1},{e}^{-t}\rangle$
 
 **Solution.** $\frac{3}{4}\;\text{i}+ln(2)\;\text{j}+(1-\frac{1}{e})\;\text{k}$
 
 ### Key Terms
 
 - **definite integral of a vector-valued function** — the vector obtained by calculating the definite integral of each of the component functions of a given vector-valued function, then using the results as the components of the resulting function
-- **derivative of a vector-valued function** — the derivative of a vector-valued function $\mathbf{\text{r}}(t)$ is $\mathbf{{r}^{\prime }}(t)=\lim_{\text{Δ}t\to 0}\frac{\mathbf{\text{r}}(t+\text{Δ}t)-\mathbf{\text{r}}(t)}{\text{Δ}t},$ provided the limit exists
+- **derivative of a vector-valued function** — the derivative of a vector-valued function $\mathbf{\text{r}}(t)$ is $\mathbf{{r}^{\prime }}(t)=\lim_{\Delta t\to 0}\frac{\mathbf{\text{r}}(t+\Delta t)-\mathbf{\text{r}}(t)}{\Delta t},$ provided the limit exists
 - **indefinite integral of a vector-valued function** — a vector-valued function with a derivative that is equal to a given vector-valued function
 - **principal unit tangent vector** — a unit vector tangent to a curve *C*
 - **tangent vector** — to $\mathbf{\text{r}}(t)$ at $t={t}_{0}$ any vector **v** such that, when the tail of the vector is placed at point $\mathbf{\text{r}}({t}_{0})$ on the graph, vector **v** is tangent to curve *C*
@@ -865,11 +865,11 @@ The two formulas are very similar; they differ only in the fact that a space cur
 **Example 3.9.** *Finding the Arc Length.* Calculate the arc length for each of the following vector-valued functions:
 
 1. $\mathbf{\text{r}}(t)=(3t-2)\;\mathbf{\text{i}}+(4t+5)\;\mathbf{\text{j}},1\le t\le 5$
-2. $\mathbf{\text{r}}(t)=〈t\;\cos  \;t,t\;\sin  \;t,2t〉,0\le t\le 2pi$
+2. $\mathbf{\text{r}}(t)=\langle t\;\cos  \;t,t\;\sin  \;t,2t\rangle ,0\le t\le 2pi$
 
 **Solution.** 1. Using Section 3.3, $\mathbf{{r}^{\prime }}(t)=3\mathbf{\text{i}}+4\mathbf{\text{j}},$ so
   $$\begin{matrix}s & ={\int }_{a}^{b}\| \mathbf{{r}^{\prime }}(t)\| \;dt\\ & ={\int }_{a}^{5}\sqrt{{3}^{2}+{4}^{2}}dt\\ & ={\int }_{1}^{5}5\;dt={5t|}_{1}^{5}=20.\end{matrix}$$
-2. Using Section 3.3, $\mathbf{{r}^{\prime }}(t)=〈\cos  \;t-t\;\sin  \;t,\sin  \;t+t\;\cos  \;t,2〉,$ so
+2. Using Section 3.3, $\mathbf{{r}^{\prime }}(t)=\langle \cos  \;t-t\;\sin  \;t,\sin  \;t+t\;\cos  \;t,2\rangle ,$ so
   $$\begin{matrix}s & ={\int }_{a}^{b}\| \mathbf{{r}^{\prime }}(t)\| \;dt\\ & ={\int }_{0}^{2pi}\sqrt{{(\cos  \;t-t\;\sin  \;t)}^{2}+{(\sin  \;t+t\;\cos  \;t)}^{2}+{2}^{2}}dt\\ & ={\int }_{0}^{2pi}\sqrt{({\cos  }^{2}t-2t\;\sin  \;t\;\cos  \;t+{t}^{2}{\sin  }^{2}t)+({\sin  }^{2}t+2t\;\sin  \;t\;\cos  \;t+{t}^{2}{\cos  }^{2}t)+4}\;dt\\ & ={\int }_{0}^{2pi}\sqrt{{\cos  }^{2}t+{\sin  }^{2}t+{t}^{2}({\cos  }^{2}t+{\sin  }^{2}t)+4}\;dt\\ & ={\int }_{0}^{2pi}\sqrt{{t}^{2}+5}\;dt.\end{matrix}$$
   Here we can use a table integration formula
   $$\int \sqrt{{u}^{2}+{a}^{2}}\;du=\frac{u}{2}\sqrt{{u}^{2}+{a}^{2}}+\frac{{a}^{2}}{2}\ln  \;|u+\sqrt{{u}^{2}+{a}^{2}}|+C,$$
@@ -878,9 +878,9 @@ The two formulas are very similar; they differ only in the fact that a space cur
 
 **Checkpoint 3.9.** Calculate the arc length of the parameterized curve
 
-$$\mathbf{\text{r}}(t)=〈2{t}^{2}+1,2{t}^{2}-1,{t}^{3}〉,0\le t\le 3.$$
+$$\mathbf{\text{r}}(t)=\langle 2{t}^{2}+1,2{t}^{2}-1,{t}^{3}\rangle ,0\le t\le 3.$$
 
-**Solution.** $\mathbf{{r}^{\prime }}(t)=〈4t,4t,3{t}^{2}〉,$ so $s=\frac{1}{27}({113}^{3\text{/}2}-{32}^{3\text{/}2})\approx 37.785$
+**Solution.** $\mathbf{{r}^{\prime }}(t)=\langle 4t,4t,3{t}^{2}\rangle ,$ so $s=\frac{1}{27}({113}^{3\text{/}2}-{32}^{3\text{/}2})\approx 37.785$
 
 **Hint.** Use Section 3.3.
 
@@ -920,35 +920,35 @@ which means that *t* represents the arc length as long as $a=0.$
 > $$s(t)={\int }_{a}^{t}\| \mathbf{{r}^{\prime }}(u)\| \;du.$$
 > Furthermore, $\frac{ds}{dt}=\| \mathbf{{r}^{\prime }}(t)\| >0.$ If $\| \mathbf{{r}^{\prime }}(t)\| =1$ for all $t\ge a,$ then the parameter *t* represents the arc length from the starting point at $t=a.$
 
-A useful application of this theorem is to find an alternative parameterization of a given curve, called an *arc-length parameterization*. Recall that any vector-valued function can be reparameterized via a change of variables. For example, if we have a function $\mathbf{\text{r}}(t)=〈3\;\cos  \;t,3\;\sin  \;t〉,0\le t\le 2pi$ that parameterizes a circle of radius 3, we can change the parameter from *t* to $4t,$ obtaining a new parameterization $\mathbf{\text{r}}(t)=〈3\;\cos  \;4t,3\;\sin  \;4t〉.$ The new parameterization still defines a circle of radius 3, but now we need only use the values $0\le t\le pi\text{/}2$ to traverse the circle once.
+A useful application of this theorem is to find an alternative parameterization of a given curve, called an *arc-length parameterization*. Recall that any vector-valued function can be reparameterized via a change of variables. For example, if we have a function $\mathbf{\text{r}}(t)=\langle 3\;\cos  \;t,3\;\sin  \;t\rangle ,0\le t\le 2pi$ that parameterizes a circle of radius 3, we can change the parameter from *t* to $4t,$ obtaining a new parameterization $\mathbf{\text{r}}(t)=\langle 3\;\cos  \;4t,3\;\sin  \;4t\rangle .$ The new parameterization still defines a circle of radius 3, but now we need only use the values $0\le t\le pi\text{/}2$ to traverse the circle once.
 
 Suppose that we find the arc-length function $s(t)$ and are able to solve this function for *t* as a function of *s.* We can then reparameterize the original function $\mathbf{\text{r}}(t)$ by substituting the expression for *t* back into $\mathbf{\text{r}}(t).$ The vector-valued function is now written in terms of the parameter *s.* Since the variable *s* represents the arc length, we call this an *arc-length parameterization* of the original function $\mathbf{\text{r}}(t).$ One advantage of finding the arc-length parameterization is that the distance traveled along the curve starting from $s=0$ is now equal to the parameter *s.* The arc-length parameterization also appears in the context of curvature (which we examine later in this section) and line integrals, which we study in the Introduction to Vector Calculus.
 
 **Example 3.10.** *Finding an Arc-Length Parameterization.* Find the arc-length parameterization for each of the following curves:
 
 1. $\mathbf{\text{r}}(t)=4\;\cos  \;t\;\mathbf{\text{i}}+4\;\sin  \;t\;\mathbf{\text{j}},t\ge 0$
-2. $\mathbf{\text{r}}(t)=〈t+3,\;2t-4,2t〉,t\ge 3$
+2. $\mathbf{\text{r}}(t)=\langle t+3,\;2t-4,2t\rangle ,t\ge 3$
 
 **Solution.** 1. First we find the arc-length function using Section 3.3:
-  $$\begin{matrix}s(t) & ={\int }_{a}^{t}\| \mathbf{{r}^{\prime }}(u)\| \;du\\ & ={\int }_{0}^{t}\| 〈-4\;\sin  \;u,4\;\cos  \;u〉\| \;du\\ & ={\int }_{0}^{t}\sqrt{{(-4\;\sin  \;u)}^{2}+{(4\;\cos  \;u)}^{2}}\;du\\ & ={\int }_{0}^{t}\sqrt{16\;{\sin  }^{2}u+16\;{\cos  }^{2}u}\;du\\ & ={\int }_{0}^{t}4\;du=4t,\end{matrix}$$
+  $$\begin{matrix}s(t) & ={\int }_{a}^{t}\| \mathbf{{r}^{\prime }}(u)\| \;du\\ & ={\int }_{0}^{t}\| \langle -4\;\sin  \;u,4\;\cos  \;u\rangle \| \;du\\ & ={\int }_{0}^{t}\sqrt{{(-4\;\sin  \;u)}^{2}+{(4\;\cos  \;u)}^{2}}\;du\\ & ={\int }_{0}^{t}\sqrt{16\;{\sin  }^{2}u+16\;{\cos  }^{2}u}\;du\\ & ={\int }_{0}^{t}4\;du=4t,\end{matrix}$$
   which gives the relationship between the arc length *s* and the parameter *t* as $s=4t;$ so, $t=s\text{/}4.$ Next we replace the variable *t* in the original function $\mathbf{\text{r}}(t)=4\;\cos  \;t\;\mathbf{\text{i}}+4\;\sin  \;t\;\mathbf{\text{j}}$ with the expression $s\text{/}4$ to obtain
   $$\mathbf{\text{r}}(t)=4\;\cos  (\frac{s}{4})\;\mathbf{\text{i}}+4\;\sin  (\frac{s}{4})\;\mathbf{\text{j}}\text{.}$$
   This is the arc-length parameterization of $\mathbf{\text{r}}(t).$ Since the original restriction on *t* was given by $t\ge 0,$ the restriction on *s* becomes $s\text{/}4\ge 0,$ or $s\ge 0.$
 2. The arc-length function is given by Section 3.3:
-  $$\begin{matrix}s(t) & ={\int }_{a}^{t}\| \mathbf{{r}^{\prime }}(u)\| \;du\\ & ={\int }_{3}^{t}\| 〈1,2,2〉\| \;du\\ & ={\int }_{3}^{t}\sqrt{{1}^{2}+{2}^{2}+{2}^{2}}\;du\\ & ={\int }_{3}^{t}3\;du\\ & =3t-9.\end{matrix}$$
-  Therefore, the relationship between the arc length *s* and the parameter *t* is $s=3t-9,$ so $t=\frac{s}{3}+3.$ Substituting this into the original function $\mathbf{\text{r}}(t)=〈t+3,\;2t-4,2t〉$ yields
-  $$\mathbf{\text{r}}(s)=〈(\frac{s}{3}+3)+3,\;2(\frac{s}{3}+3)-4,2(\frac{s}{3}+3)〉=〈\frac{s}{3}+6,\;\frac{2s}{3}+2,\frac{2s}{3}+6〉.$$
+  $$\begin{matrix}s(t) & ={\int }_{a}^{t}\| \mathbf{{r}^{\prime }}(u)\| \;du\\ & ={\int }_{3}^{t}\| \langle 1,2,2\rangle \| \;du\\ & ={\int }_{3}^{t}\sqrt{{1}^{2}+{2}^{2}+{2}^{2}}\;du\\ & ={\int }_{3}^{t}3\;du\\ & =3t-9.\end{matrix}$$
+  Therefore, the relationship between the arc length *s* and the parameter *t* is $s=3t-9,$ so $t=\frac{s}{3}+3.$ Substituting this into the original function $\mathbf{\text{r}}(t)=\langle t+3,\;2t-4,2t\rangle$ yields
+  $$\mathbf{\text{r}}(s)=\langle (\frac{s}{3}+3)+3,\;2(\frac{s}{3}+3)-4,2(\frac{s}{3}+3)\rangle =\langle \frac{s}{3}+6,\;\frac{2s}{3}+2,\frac{2s}{3}+6\rangle .$$
   This is an arc-length parameterization of $\mathbf{\text{r}}(t).$ The original restriction on the parameter $t$ was $t\ge 3,$ so the restriction on *s* is $(s\text{/}3)+3\ge 3,$ or $s\ge 0.$
 
 **Checkpoint 3.10.** Find the arc-length function for the helix
 
-$$\mathbf{\text{r}}(t)=〈3\;\cos  \;t,3\;\sin  \;t,4t〉,t\ge 0.$$
+$$\mathbf{\text{r}}(t)=\langle 3\;\cos  \;t,3\;\sin  \;t,4t\rangle ,t\ge 0.$$
 
 Then, use the relationship between the arc length and the parameter *t* to find an arc-length parameterization of $\mathbf{\text{r}}(t).$
 
-**Solution.** $s=5t,$ or $t=s\text{/}5.$ Substituting this into $\mathbf{\text{r}}(t)=〈3\;\cos  \;t,3\;\sin  \;t,4t〉$ gives
+**Solution.** $s=5t,$ or $t=s\text{/}5.$ Substituting this into $\mathbf{\text{r}}(t)=\langle 3\;\cos  \;t,3\;\sin  \;t,4t\rangle$ gives
 
-$\mathbf{\text{r}}(s)=〈3\;\cos  (\frac{s}{5}),\;3\;\sin  (\frac{s}{5}),\frac{4s}{5}〉,s\ge 0.$
+$\mathbf{\text{r}}(s)=\langle 3\;\cos  (\frac{s}{5}),\;3\;\sin  (\frac{s}{5}),\frac{4s}{5}\rangle ,s\ge 0.$
 
 **Hint.** Start by finding the arc-length function.
 
@@ -1001,7 +1001,7 @@ Since $\mathbf{\text{T}}(t)\;\times \;\mathbf{\text{T}}(t)=\mathbf{0},$ this red
 $$\mathbf{{r}^{\prime }}(t)\;\times \;\mathbf{{r}^{\prime\prime }}(t)={(\frac{ds}{dt})}^{2}\mathbf{\text{T}}(t)\;\times \;\mathbf{{T}^{\prime }}(t).$$
 
 Because $\mathbf{T}(t)$ is a unit vector, $\| \mathbf{T}(t)\| =1$ for all values of $t$. So, 
-$\mathbf{T}\left( t \right)·\mathbf{T}\left( t \right)=$
+$\mathbf{T}\left( t \right)\cdot  \mathbf{T}\left( t \right)=$
   ${\| \mathbf{T}(t)\| }^{2}=1$.
 
 By Section 3.3, we have
@@ -1040,18 +1040,18 @@ $$kappa=\frac{\| \mathbf{{r}^{\prime }}(t)\;\times \;\mathbf{{r}^{\prime\prime }
 **Solution.** 1. This function describes a helix.
   images/CNX_Calc_Figure_13_03_002.jpg
   The curvature of the helix at $t=(4pi)\text{/}3$ can be found by using Section 3.3. First, calculate $\mathbf{\text{T}}(t)\text{:}$
-  $$\begin{matrix}\mathbf{\text{T}}(t) & =\frac{\mathbf{{r}^{\prime }}(t)}{\| \mathbf{{r}^{\prime }}(t)\| }\\ & =\frac{〈-4\;\sin  \;t,4\;\cos  \;t,3〉}{\sqrt{{(-4\;\sin  \;t)}^{2}+{(4\;\cos  \;t)}^{2}+{3}^{2}}}\\ & =〈-\frac{4}{5}\sin  \;t,\frac{4}{5}\cos  \;t,\frac{3}{5}〉.\end{matrix}$$
+  $$\begin{matrix}\mathbf{\text{T}}(t) & =\frac{\mathbf{{r}^{\prime }}(t)}{\| \mathbf{{r}^{\prime }}(t)\| }\\ & =\frac{\langle -4\;\sin  \;t,4\;\cos  \;t,3\rangle }{\sqrt{{(-4\;\sin  \;t)}^{2}+{(4\;\cos  \;t)}^{2}+{3}^{2}}}\\ & =\langle -\frac{4}{5}\sin  \;t,\frac{4}{5}\cos  \;t,\frac{3}{5}\rangle .\end{matrix}$$
   Next, calculate $\mathbf{{T}^{\prime }}(t)\text{:}$
-  $$\mathbf{{T}^{\prime }}(t)=〈-\frac{4}{5}\cos  \;t,-\frac{4}{5}\sin  \;t,0〉.$$
+  $$\mathbf{{T}^{\prime }}(t)=\langle -\frac{4}{5}\cos  \;t,-\frac{4}{5}\sin  \;t,0\rangle .$$
   Last, apply Section 3.3:
-  $$\begin{matrix}kappa & =\frac{\| \mathbf{{T}^{\prime }}(t)\| }{\| \mathbf{{r}^{\prime }}(t)\| }=\frac{\| 〈-\frac{4}{5}\cos  \;t,-\frac{4}{5}\sin  \;t,0〉\| }{\| 〈-4\;\sin  \;t,4\;\cos  \;t,3〉\| }\\ & =\frac{\sqrt{{(-\frac{4}{5}\cos  \;t)}^{2}+{(-\frac{4}{5}\sin  \;t)}^{2}+{0}^{2}}}{\sqrt{{(-4\;\sin  \;t)}^{2}+{(4\;\cos  \;t)}^{2}+{3}^{2}}}\\ & =\frac{4\text{/}5}{5}=\frac{4}{25}.\end{matrix}$$
+  $$\begin{matrix}kappa & =\frac{\| \mathbf{{T}^{\prime }}(t)\| }{\| \mathbf{{r}^{\prime }}(t)\| }=\frac{\| \langle -\frac{4}{5}\cos  \;t,-\frac{4}{5}\sin  \;t,0\rangle \| }{\| \langle -4\;\sin  \;t,4\;\cos  \;t,3\rangle \| }\\ & =\frac{\sqrt{{(-\frac{4}{5}\cos  \;t)}^{2}+{(-\frac{4}{5}\sin  \;t)}^{2}+{0}^{2}}}{\sqrt{{(-4\;\sin  \;t)}^{2}+{(4\;\cos  \;t)}^{2}+{3}^{2}}}\\ & =\frac{4\text{/}5}{5}=\frac{4}{25}.\end{matrix}$$
   The curvature of this helix is constant at all points on the helix.
 2. This function describes a semicircle.
   images/CNX_Calc_Figure_13_03_003.jpg
   To find the curvature of this graph, we must use Section 3.3. First, we calculate ${y}^{\prime }$ and ${y}^{\prime\prime }\text{:}$
   $$\begin{matrix}y & =\sqrt{4x-{x}^{2}}={(4x-{x}^{2})}^{1\text{/}2}\\{y}^{\prime } & =\frac{1}{2}{(4x-{x}^{2})}^{-1\text{/}2}(4-2x)=(2-x){(4x-{x}^{2})}^{-1\text{/}2}\\{y}^{\prime\prime } & =-{(4x-{x}^{2})}^{-1\text{/}2}+(2-x)(-\frac{1}{2}){(4x-{x}^{2})}^{-3\text{/}2}(4-2x)\\ & =-\frac{4x-{x}^{2}}{{(4x-{x}^{2})}^{3\text{/}2}}-\frac{{(2-x)}^{2}}{{(4x-{x}^{2})}^{3\text{/}2}}\\ & =\frac{{x}^{2}-4x-(4-4x+{x}^{2})}{{(4x-{x}^{2})}^{3\text{/}2}}\\ & =-\frac{4}{{(4x-{x}^{2})}^{3\text{/}2}}.\end{matrix}$$
   Then, we apply Section 3.3:
-  $$\begin{matrix}kappa & =\frac{|{y}^{\prime\prime }|}{{[1+{({y}^{\prime })}^{2}]}^{3\text{/}2}}\\ & =\frac{|-\frac{4}{{(4x-{x}^{2})}^{3\text{/}2}}|}{{[1+{((2-x){(4x-{x}^{2})}^{-1\text{/}2})}^{2}]}^{3\text{/}2}}=\frac{|\frac{4}{{(4x-{x}^{2})}^{3\text{/}2}}|}{{[1+\frac{{(2-x)}^{2}}{4x-{x}^{2}}]}^{3\text{/}2}}\\ & =\frac{|\frac{4}{{(4x-{x}^{2})}^{3\text{/}2}}|}{{[\frac{4x-{x}^{2}+{x}^{2}-4x+4}{4x-{x}^{2}}]}^{3\text{/}2}}=|\frac{4}{{(4x-{x}^{2})}^{3\text{/}2}}|·\frac{{(4x-{x}^{2})}^{3\text{/}2}}{8}\\ & =\frac{1}{2}.\end{matrix}$$
+  $$\begin{matrix}kappa & =\frac{|{y}^{\prime\prime }|}{{[1+{({y}^{\prime })}^{2}]}^{3\text{/}2}}\\ & =\frac{|-\frac{4}{{(4x-{x}^{2})}^{3\text{/}2}}|}{{[1+{((2-x){(4x-{x}^{2})}^{-1\text{/}2})}^{2}]}^{3\text{/}2}}=\frac{|\frac{4}{{(4x-{x}^{2})}^{3\text{/}2}}|}{{[1+\frac{{(2-x)}^{2}}{4x-{x}^{2}}]}^{3\text{/}2}}\\ & =\frac{|\frac{4}{{(4x-{x}^{2})}^{3\text{/}2}}|}{{[\frac{4x-{x}^{2}+{x}^{2}-4x+4}{4x-{x}^{2}}]}^{3\text{/}2}}=|\frac{4}{{(4x-{x}^{2})}^{3\text{/}2}}|\cdot  \frac{{(4x-{x}^{2})}^{3\text{/}2}}{8}\\ & =\frac{1}{2}.\end{matrix}$$
   The curvature of this circle is equal to the reciprocal of its radius.
 
 **Checkpoint 3.11.** Find the curvature of the curve defined by the function
@@ -1094,7 +1094,7 @@ The principal unit normal vector can be challenging to calculate because the uni
   Next, we use Section 3.3:
   $$\begin{matrix}\mathbf{\text{N}}(t) & =\frac{\mathbf{{T}^{\prime }}(t)}{\| \mathbf{{T}^{\prime }}(t)\| }\\ & =\frac{-\cos  \;t\;\mathbf{\text{i}}+\sin  \;t\;\mathbf{\text{j}}}{\sqrt{{(-\cos  \;t)}^{2}+{(\sin  \;t)}^{2}}}\\ & =\frac{-\cos  \;t\;\mathbf{\text{i}}+\sin  \;t\;\mathbf{\text{j}}}{\sqrt{{\cos  }^{2}t+{\sin  }^{2}t}}\\ & =-\cos  \;t\;\mathbf{\text{i}}+\sin  \;t\;\mathbf{\text{j}}.\end{matrix}$$
   Notice that the unit tangent vector and the principal unit normal vector are orthogonal to each other for all values of *t*:
-  $$\begin{matrix}\mathbf{\text{T}}(t)·\mathbf{\text{N}}(t) & =〈-\sin  \;t,-\cos  \;t〉·〈-\cos  \;t,\sin  \;t〉\\ & =\sin  \;t\;\cos  \;t-\cos  \;t\;\sin  \;t\\ & =0.\end{matrix}$$
+  $$\begin{matrix}\mathbf{\text{T}}(t)\cdot  \mathbf{\text{N}}(t) & =\langle -\sin  \;t,-\cos  \;t\rangle \cdot  \langle -\cos  \;t,\sin  \;t\rangle \\ & =\sin  \;t\;\cos  \;t-\cos  \;t\;\sin  \;t\\ & =0.\end{matrix}$$
   Furthermore, the principal unit normal vector points toward the center of the circle from every point on the circle. Since $\mathbf{\text{r}}(t)$ defines a curve in two dimensions, we cannot calculate the binormal vector.
   images/CNX_Calc_Figure_13_03_005.jpg
 2. This function looks like this:
@@ -1106,7 +1106,7 @@ The principal unit normal vector can be challenging to calculate because the uni
   Therefore, according to Section 3.3:
   $$\begin{matrix}\mathbf{\text{N}}(t) & =\frac{\mathbf{{T}^{\prime }}(t)}{\| \mathbf{{T}^{\prime }}(t)\| }\\ & =(-\frac{3t}{5{({t}^{2}+1)}^{3\text{/}2}}\mathbf{\text{i}}+\frac{1}{{({t}^{2}+1)}^{3\text{/}2}}\mathbf{\text{j}}+\frac{4t}{5{({t}^{2}+1)}^{3\text{/}2}}\mathbf{\text{k}})({t}^{2}+1)\\ & =-\frac{3t}{5{({t}^{2}+1)}^{1\text{/}2}}\mathbf{\text{i}}+\frac{5}{5{({t}^{2}+1)}^{1\text{/}2}}\mathbf{\text{j}}+\frac{4t}{5{({t}^{2}+1)}^{1\text{/}2}}\mathbf{\text{k}}\\ & =-\frac{3t\;\mathbf{\text{i}}-5\mathbf{\text{j}}-4t\;\mathbf{\text{k}}}{5\sqrt{{t}^{2}+1}}.\end{matrix}$$
   Once again, the unit tangent vector and the principal unit normal vector are orthogonal to each other for all values of *t*:
-  $$\begin{matrix}\mathbf{\text{T}}(t)·\mathbf{\text{N}}(t) & =(\frac{3\;\mathbf{\text{i}}+5t\;\mathbf{\text{j}}-4\mathbf{\text{k}}}{5\sqrt{{t}^{2}+1}})·(-\frac{3t\;\mathbf{\text{i}}-5\mathbf{\text{j}}-4t\;\mathbf{\text{k}}}{5\sqrt{{t}^{2}+1}})\\ & =\frac{3(-3t)-5t(-5)-4(4t)}{5\sqrt{{t}^{2}+1}}\\ & =\frac{-9t+25t-16t}{5\sqrt{{t}^{2}+1}}\\ & =0.\end{matrix}$$
+  $$\begin{matrix}\mathbf{\text{T}}(t)\cdot  \mathbf{\text{N}}(t) & =(\frac{3\;\mathbf{\text{i}}+5t\;\mathbf{\text{j}}-4\mathbf{\text{k}}}{5\sqrt{{t}^{2}+1}})\cdot  (-\frac{3t\;\mathbf{\text{i}}-5\mathbf{\text{j}}-4t\;\mathbf{\text{k}}}{5\sqrt{{t}^{2}+1}})\\ & =\frac{3(-3t)-5t(-5)-4(4t)}{5\sqrt{{t}^{2}+1}}\\ & =\frac{-9t+25t-16t}{5\sqrt{{t}^{2}+1}}\\ & =0.\end{matrix}$$
   Last, since $\mathbf{\text{r}}(t)$ represents a three-dimensional curve, we can calculate the binormal vector using Section 3.3:
   $$\begin{matrix}\text{B}(t) & =\text{T}(t)\;\times \;\text{N}(t)\\ & =|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\\frac{3}{5\sqrt{{t}^{2}+1}} & +\frac{5t}{5\sqrt{{t}^{2}+1}} & -\frac{4}{5\sqrt{{t}^{2}+1}}\\-\frac{3t}{5\sqrt{{t}^{2}+1}} & +\frac{5}{5\sqrt{{t}^{2}+1}} & \frac{4t}{5\sqrt{{t}^{2}+1}}\end{matrix}|\\ & =((+\frac{5t}{5\sqrt{{t}^{2}+1}})(\frac{4t}{5\sqrt{{t}^{2}+1}})-(-\frac{4}{5\sqrt{{t}^{2}+1}})(+\frac{5}{5\sqrt{{t}^{2}+1}}))\;\text{i}\\ & \;+((\frac{3}{5\sqrt{{t}^{2}+1}})(\frac{4t}{5\sqrt{{t}^{2}+1}})-(-\frac{4}{5\sqrt{{t}^{2}+1}})(-\frac{3t}{5\sqrt{{t}^{2}+1}}))\;\text{j}\\ & \;+((\frac{3}{5\sqrt{{t}^{2}+1}})(+\frac{5}{5\sqrt{{t}^{2}+1}})-(+\frac{5t}{5\sqrt{{t}^{2}+1}})(-\frac{3t}{5\sqrt{{t}^{2}+1}}))\;\text{k}\\ & =(\frac{20{t}^{2}+20}{25({t}^{2}+1)})\;\text{i}+(\frac{-15-15{t}^{2}}{25({t}^{2}+1)})\;\text{k}\\ & =20(\frac{{t}^{2}+1}{25({t}^{2}+1)})\;\text{i+}15(\frac{{t}^{2}+1}{25({t}^{2}+1)})\;\text{k}\\ & =\frac{4}{5}\text{i+}\frac{3}{5}\text{k}.\end{matrix}$$
 
@@ -1191,15 +1191,15 @@ Find the arc length of the curve on the given interval.
 
 **Solution.** $8\sqrt{5}$
 
-**3.** $\mathbf{\text{r}}(t)=〈2\;\sin  \;t,5t,2\;\cos  \;t〉,0\le t\le pi.$ This portion of the graph is shown here:
+**3.** $\mathbf{\text{r}}(t)=\langle 2\;\sin  \;t,5t,2\;\cos  \;t\rangle ,0\le t\le pi.$ This portion of the graph is shown here:
 
 ![This figure is the graph of a curve in 3 dimensions. It is inside of a box. The box represents an octant. The curve begins in the upper right corner of the box and bends through the box to the other side.](images/CNX_Calc_Figure_13_03_204.jpg)
 
-**4.** $\mathbf{\text{r}}(t)=〈{t}^{2}+1,4{t}^{3}+3〉,\;-1\le t\le 0$
+**4.** $\mathbf{\text{r}}(t)=\langle {t}^{2}+1,4{t}^{3}+3\rangle ,\;-1\le t\le 0$
 
 **Solution.** $\frac{1}{54}({37}^{3\text{/}2}-1)$
 
-**5.** $\mathbf{\text{r}}(t)=〈{e}^{-t}\cos  \;t,{e}^{-t}\sin  \;t〉$ over the interval $[0,\frac{pi}{2}].$ Here is the portion of the graph on the indicated interval:
+**5.** $\mathbf{\text{r}}(t)=\langle {e}^{-t}\cos  \;t,{e}^{-t}\sin  \;t\rangle$ over the interval $[0,\frac{pi}{2}].$ Here is the portion of the graph on the indicated interval:
 
 ![This figure is the graph of a curve in the first quadrant. It begins approximately at 0.20 on the y axis and increases to approximately where x = 0.3. Then the curve decreases, meeting the x-axis at 1.0.](images/CNX_Calc_Figure_13_03_205.jpg)
 
@@ -1215,13 +1215,13 @@ Find the arc length of the curve on the given interval.
 
 **9.** Set up an integral to find the circumference of the ellipse with the equation $\mathbf{\text{r}}(t)=\cos  \;t\mathbf{\text{i}}+2\;\sin  \;t\mathbf{\text{j}}+0\mathbf{\text{k}}.$
 
-**10.** Find the length of the curve $\mathbf{\text{r}}(t)=〈\sqrt{2}t,{e}^{t},{e}^{-t}〉$ over the interval $0\le t\le 1.$ The graph is shown here:
+**10.** Find the length of the curve $\mathbf{\text{r}}(t)=\langle \sqrt{2}t,{e}^{t},{e}^{-t}\rangle$ over the interval $0\le t\le 1.$ The graph is shown here:
 
 ![This figure is the graph of a curve in 3 dimensions. It is inside of a box. The box represents an octant. The curve begins in the upper left corner of the box and bends through the box to the bottom of the other side.](images/CNX_Calc_Figure_13_03_206.jpg)
 
 **Solution.** $e-\frac{1}{e}$
 
-**11.** Find the length of the curve $\mathbf{\text{r}}(t)=〈2\;\sin  \;t,5t,2\;\cos  \;t〉$ for $t\in [-10,10].$
+**11.** Find the length of the curve $\mathbf{\text{r}}(t)=\langle 2\;\sin  \;t,5t,2\;\cos  \;t\rangle$ for $t\in [-10,10].$
 
 **12.** The position function for a particle is $\mathbf{\text{r}}(t)=a\;\cos  (omegat)\mathbf{\text{i}}+b\;\sin  (omegat)\mathbf{\text{j}}.$ Find the unit tangent vector and the unit normal vector at $t=0.$
 
@@ -1229,17 +1229,17 @@ Find the arc length of the curve on the given interval.
 
 **13.** Given $\mathbf{\text{r}}(t)=a\;\cos  (omegat)\mathbf{\text{i}}+b\;\sin  (omegat)\mathbf{\text{j}},$ find the binormal vector $\mathbf{\text{B}}(0).$
 
-**14.** Given $\mathbf{\text{r}}(t)=〈2{e}^{t},{e}^{t}\cos  \;t,{e}^{t}\sin  \;t〉,$ determine the tangent vector $\mathbf{\text{T}}(t).$
+**14.** Given $\mathbf{\text{r}}(t)=\langle 2{e}^{t},{e}^{t}\cos  \;t,{e}^{t}\sin  \;t\rangle ,$ determine the tangent vector $\mathbf{\text{T}}(t).$
 
-**Solution.** $\mathbf{\text{T}}(t)=〈\frac{2}{\sqrt{6}},\frac{\cos  \;t-\sin  \;t}{\sqrt{6}},\frac{\cos  \;t+\sin  \;t}{\sqrt{6}}〉$
+**Solution.** $\mathbf{\text{T}}(t)=\langle \frac{2}{\sqrt{6}},\frac{\cos  \;t-\sin  \;t}{\sqrt{6}},\frac{\cos  \;t+\sin  \;t}{\sqrt{6}}\rangle$
 
-**15.** Given $\mathbf{\text{r}}(t)=〈2{e}^{t},{e}^{t}\cos  \;t,{e}^{t}\sin  \;t〉,$ determine the unit tangent vector $\mathbf{\text{T}}(t)$ evaluated at $t=0.$
+**15.** Given $\mathbf{\text{r}}(t)=\langle 2{e}^{t},{e}^{t}\cos  \;t,{e}^{t}\sin  \;t\rangle ,$ determine the unit tangent vector $\mathbf{\text{T}}(t)$ evaluated at $t=0.$
 
-**16.** Given $\mathbf{\text{r}}(t)=〈2{e}^{t},{e}^{t}\cos  \;t,{e}^{t}\sin  \;t〉,$ find the unit normal vector $\mathbf{\text{N}}(t)$ evaluated at $t=0,$ $\mathbf{\text{N}}(0).$
+**16.** Given $\mathbf{\text{r}}(t)=\langle 2{e}^{t},{e}^{t}\cos  \;t,{e}^{t}\sin  \;t\rangle ,$ find the unit normal vector $\mathbf{\text{N}}(t)$ evaluated at $t=0,$ $\mathbf{\text{N}}(0).$
 
 **Solution.** $\text{N}\left( 0 \right)=\langle 0,-\frac{\sqrt{2}}{2},\frac{\sqrt{2}}{2}\rangle$
 
-**17.** Given $\mathbf{\text{r}}(t)=〈2{e}^{t},{e}^{t}\cos  \;t,{e}^{t}\sin  \;t〉,$ find the unit binormal vector evaluated at $t=0.$
+**17.** Given $\mathbf{\text{r}}(t)=\langle 2{e}^{t},{e}^{t}\cos  \;t,{e}^{t}\sin  \;t\rangle ,$ find the unit binormal vector evaluated at $t=0.$
 
 **18.** Given $\mathbf{\text{r}}(t)=t\mathbf{\text{i}}+{t}^{2}\mathbf{\text{j}}+t\mathbf{\text{k}},$ find the unit tangent vector $\mathbf{\text{T}}(t).$ The graph is shown here:
 
@@ -1247,7 +1247,7 @@ Find the arc length of the curve on the given interval.
 
 **Solution.** $\mathbf{\text{T}}(t)=\frac{1}{\sqrt{4{t}^{2}+2}}<1,2t,1>$
 
-**19.** Find the unit tangent vector $\mathbf{\text{T}}(t)$ and unit normal vector $\mathbf{\text{N}}(t)$ at $t=0$ for the plane curve $\mathbf{\text{r}}(t)=〈{t}^{3}-4t,5{t}^{2}-2〉.$ The graph is shown here:
+**19.** Find the unit tangent vector $\mathbf{\text{T}}(t)$ and unit normal vector $\mathbf{\text{N}}(t)$ at $t=0$ for the plane curve $\mathbf{\text{r}}(t)=\langle {t}^{3}-4t,5{t}^{2}-2\rangle .$ The graph is shown here:
 
 ![This figure is the graph of a curve above the x-axis. The curve decreases in the second quadrant, passes through the y-axis at y=20. Then it intersects the origin. The curve loops at the origin, increasing back through y=20 into the first quadrant.](images/CNX_Calc_Figure_13_03_208.jpg)
 
@@ -1255,7 +1255,7 @@ Find the arc length of the curve on the given interval.
 
 **Solution.** $\mathbf{\text{T}}(t)=\frac{1}{\sqrt{100{t}^{2}+13}}(3\mathbf{\text{i}}+10t\mathbf{\text{j}}+2\mathbf{\text{k}})$
 
-**21.** Find the principal normal vector to the curve $\mathbf{\text{r}}(t)=〈6\;\cos  \;t,6\;\sin  \;t〉$ at the point determined by $t=pi\text{/}3.$
+**21.** Find the principal normal vector to the curve $\mathbf{\text{r}}(t)=\langle 6\;\cos  \;t,6\;\sin  \;t\rangle$ at the point determined by $t=pi\text{/}3.$
 
 **22.** Find $\mathbf{\text{T}}(t)$ for the curve $\mathbf{\text{r}}(t)=({t}^{3}-4t)\;\mathbf{\text{i}}+(5{t}^{2}-2)\;\mathbf{\text{j}}.$
 
@@ -1263,13 +1263,13 @@ Find the arc length of the curve on the given interval.
 
 **23.** Find $\mathbf{\text{N}}(t)$ for the curve $\mathbf{\text{r}}(t)=({t}^{3}-4t)\;\mathbf{\text{i}}+(5{t}^{2}-2)\;\mathbf{\text{j}}.$
 
-**24.** Find the unit normal vector $\mathbf{\text{N}}(t)$ for $\mathbf{\text{r}}(t)=〈2\;\sin  \;t,5t,2\;\cos  \;t〉.$
+**24.** Find the unit normal vector $\mathbf{\text{N}}(t)$ for $\mathbf{\text{r}}(t)=\langle 2\;\sin  \;t,5t,2\;\cos  \;t\rangle .$
 
-**Solution.** $\mathbf{\text{N}}(t)=〈-\sin  \;t,0,-\cos  \;t〉$
+**Solution.** $\mathbf{\text{N}}(t)=\langle -\sin  \;t,0,-\cos  \;t\rangle$
 
-**25.** Find the unit tangent vector $\mathbf{\text{T}}(t)$ for $\mathbf{\text{r}}(t)=〈2\;\sin  \;t,5t,2\;\cos  \;t〉.$
+**25.** Find the unit tangent vector $\mathbf{\text{T}}(t)$ for $\mathbf{\text{r}}(t)=\langle 2\;\sin  \;t,5t,2\;\cos  \;t\rangle .$
 
-**26.** Find the arc-length function $s(t)$ for the line segment given by $\mathbf{\text{r}}(t)=〈3-3t,4t〉.$ Write *r* as a parameter of *s.*
+**26.** Find the arc-length function $s(t)$ for the line segment given by $\mathbf{\text{r}}(t)=\langle 3-3t,4t\rangle .$ Write *r* as a parameter of *s.*
 
 **Solution.** Arc-length function: $s(t)=5t;$ r as a parameter of *s*: $\mathbf{\text{r}}(s)=(3-\frac{3s}{5})\;\mathbf{\text{i}}+\frac{4s}{5}\mathbf{\text{j}}$
 
@@ -1301,7 +1301,7 @@ Find the arc length of the curve on the given interval.
 
 **Solution.** $kappa\approx \frac{49.477}{{(17+144{t}^{2})}^{3\text{/}2}}$
 
-**35.** Find the curvature of $\mathbf{\text{r}}(t)=〈2\;\sin  \;t,5t,2\;\cos  \;t〉.$
+**35.** Find the curvature of $\mathbf{\text{r}}(t)=\langle 2\;\sin  \;t,5t,2\;\cos  \;t\rangle .$
 
 **36.** Find the curvature of $\mathbf{\text{r}}(t)=\sqrt{2}t\mathbf{\text{i}}+{e}^{t}\mathbf{\text{j}}+{e}^{-t}\mathbf{\text{k}}$ at point $P(0,1,1).$
 
@@ -1309,13 +1309,13 @@ Find the arc length of the curve on the given interval.
 
 **37.** At what point does the curve $y={e}^{x}$ have maximum curvature?
 
-**38.** What happens to the curvature as $x\to ∞$ for the curve $y={e}^{x}?$
+**38.** What happens to the curvature as $x\to \infty$ for the curve $y={e}^{x}?$
 
 **Solution.** The curvature approaches zero.
 
 **39.** Find the point of maximum curvature on the curve $y=\ln  \;x.$
 
-**40.** Find the equations of the normal plane and the osculating plane of the curve $\mathbf{\text{r}}(t)=〈2\;\sin  (3t),t,2\;\cos  (3t)〉$ at point $(0,pi,-2).$
+**40.** Find the equations of the normal plane and the osculating plane of the curve $\mathbf{\text{r}}(t)=\langle 2\;\sin  (3t),t,2\;\cos  (3t)\rangle$ at point $(0,pi,-2).$
 
 **Solution.** $y=6x+pi$ and $x+6y=6pi$
 
@@ -1327,7 +1327,7 @@ Find the arc length of the curve on the given interval.
 
 **43.** Find the radius of curvature of $6y={x}^{3}$ at the point $(2,\frac{4}{3}).$
 
-**44.** Find the curvature at each point $(x,y)$ on the hyperbola $\mathbf{\text{r}}(t)=〈a\;\cosh  (t),b\;\sinh  (t)〉.$
+**44.** Find the curvature at each point $(x,y)$ on the hyperbola $\mathbf{\text{r}}(t)=\langle a\;\cosh  (t),b\;\sinh  (t)\rangle .$
 
 **Solution.** $\frac{{a}^{4}{b}^{4}}{{({b}^{4}{x}^{2}+{a}^{4}{y}^{2})}^{3\text{/}2}}$
 
@@ -1394,7 +1394,7 @@ Our starting point is using vector-valued functions to represent the position of
 > **Definition.** Let $\mathbf{\text{r}}(t)$ be a twice-differentiable vector-valued function of the parameter *t* that represents the position of an object as a function of time. The *velocity vector* $\mathbf{\text{v}}(t)$ of the object is given by
 > $$\text{Velocity}=\mathbf{\text{v}}(t)=\mathbf{{r}^{\prime }}(t).$$
 > The *acceleration vector* $\mathbf{\text{a}}(t)$ is defined to be
-> $$\text{Acceleration}=\mathbf{\text{a}}(t)=\mathbf{{v}^{\prime }}(t)=\mathbf{\text{r″}}(t).$$
+> $$\text{Acceleration}=\mathbf{\text{a}}(t)=\mathbf{{v}^{\prime }}(t)=\mathbf{\text{r}\prime\prime }(t).$$
 > The *speed* is defined to be
 > $$\text{Speed}=v(t)=\| \mathbf{\text{v}}(t)\| =\| \mathbf{{r}^{\prime }}(t)\| =\frac{ds}{dt}.$$
 
@@ -1461,10 +1461,10 @@ A formula for curvature is $kappa=\frac{\| \mathbf{{T}^{\prime }}(t)\| }{\| \mat
 
 The coefficients of $\mathbf{\text{T}}(t)$ and $\mathbf{\text{N}}(t)$ are referred to as the *tangential component of acceleration* and the *normal component of acceleration*, respectively. We write ${a}_{\mathbf{\text{T}}}$ to denote the tangential component and ${a}_{\mathbf{\text{N}}}$ to denote the normal component.
 
-> **Tangential and Normal Components of Acceleration.** Let $\mathbf{\text{r}}(t)$ be a vector-valued function that denotes the position of an object as a function of time. Then $\mathbf{\text{a}}(t)=\mathbf{\text{r″}}(t)$ is the acceleration vector. The tangential and normal components of acceleration ${a}_{\mathbf{\text{T}}}$ and ${a}_{\mathbf{\text{N}}}$ are given by the formulas
-> $${a}_{\mathbf{\text{T}}}=\mathbf{\text{a}}·\mathbf{\text{T}}=\frac{\mathbf{\text{v}}·\mathbf{\text{a}}}{\| \mathbf{\text{v}}\| }$$
+> **Tangential and Normal Components of Acceleration.** Let $\mathbf{\text{r}}(t)$ be a vector-valued function that denotes the position of an object as a function of time. Then $\mathbf{\text{a}}(t)=\mathbf{\text{r}\prime\prime }(t)$ is the acceleration vector. The tangential and normal components of acceleration ${a}_{\mathbf{\text{T}}}$ and ${a}_{\mathbf{\text{N}}}$ are given by the formulas
+> $${a}_{\mathbf{\text{T}}}=\mathbf{\text{a}}\cdot  \mathbf{\text{T}}=\frac{\mathbf{\text{v}}\cdot  \mathbf{\text{a}}}{\| \mathbf{\text{v}}\| }$$
 > and
-> $${a}_{\mathbf{\text{N}}}=\mathbf{\text{a}}·\mathbf{\text{N}}=\frac{\| \mathbf{\text{v}}\;\times \;\mathbf{\text{a}}\| }{\| \mathbf{\text{v}}\| }=\sqrt{{\| \mathbf{\text{a}}\| }^{2}-{a}_{\mathbf{\text{T}}}^{2}}.$$
+> $${a}_{\mathbf{\text{N}}}=\mathbf{\text{a}}\cdot  \mathbf{\text{N}}=\frac{\| \mathbf{\text{v}}\;\times \;\mathbf{\text{a}}\| }{\| \mathbf{\text{v}}\| }=\sqrt{{\| \mathbf{\text{a}}\| }^{2}-{a}_{\mathbf{\text{T}}}^{2}}.$$
 > These components are related by the formula
 > $$\mathbf{\text{a}}(t)={a}_{\mathbf{\text{T}}}\mathbf{\text{T}}(t)+{a}_{\mathbf{\text{N}}}\mathbf{\text{N}}(t).$$
 > Here $\mathbf{\text{T}}(t)$ is the unit tangent vector to the curve defined by $\mathbf{\text{r}}(t),$ and $\mathbf{\text{N}}(t)$ is the unit normal vector to the curve defined by $\mathbf{\text{r}}(t).$
@@ -1481,7 +1481,7 @@ The tangential and normal unit vectors at any given point on the curve provide a
 2. Find ${a}_{\mathbf{\text{T}}}$ and ${a}_{\mathbf{\text{N}}}$ at time $t=2.$
 
 **Solution.** 1. Let’s start with Section 3.4:
-  $$\begin{matrix}\mathbf{\text{v}}(t) & = & \mathbf{{r}^{\prime }}(t)=2t\;\mathbf{\text{i}}+2\mathbf{\text{j}}+(6t-3)\;\mathbf{\text{k}}\\\mathbf{\text{a}}(t) & = & \mathbf{{v}^{\prime }}(t)=2\mathbf{\text{i}}+6\mathbf{\text{k}}\\{a}_{\mathbf{\text{T}}} & = & \frac{\mathbf{\text{v}}·\mathbf{\text{a}}}{\| \mathbf{\text{v}}\| }\\ & = & \frac{(2t\;\mathbf{\text{i}}+2\mathbf{\text{j}}+(6t-3)\;\mathbf{\text{k}})·(2\mathbf{\text{i}}+6\mathbf{\text{k}})}{\| 2t\;\mathbf{\text{i}}+2\mathbf{\text{j}}+(6t-3)\;\mathbf{\text{k}}\| }\\ & = & \frac{4t+6(6t-3)}{\sqrt{{(2t)}^{2}+{2}^{2}+{(6t-3)}^{2}}}\\ & = & \frac{40t-18}{\sqrt{40{t}^{2}-36t+13}}.\end{matrix}$$
+  $$\begin{matrix}\mathbf{\text{v}}(t) & = & \mathbf{{r}^{\prime }}(t)=2t\;\mathbf{\text{i}}+2\mathbf{\text{j}}+(6t-3)\;\mathbf{\text{k}}\\\mathbf{\text{a}}(t) & = & \mathbf{{v}^{\prime }}(t)=2\mathbf{\text{i}}+6\mathbf{\text{k}}\\{a}_{\mathbf{\text{T}}} & = & \frac{\mathbf{\text{v}}\cdot  \mathbf{\text{a}}}{\| \mathbf{\text{v}}\| }\\ & = & \frac{(2t\;\mathbf{\text{i}}+2\mathbf{\text{j}}+(6t-3)\;\mathbf{\text{k}})\cdot  (2\mathbf{\text{i}}+6\mathbf{\text{k}})}{\| 2t\;\mathbf{\text{i}}+2\mathbf{\text{j}}+(6t-3)\;\mathbf{\text{k}}\| }\\ & = & \frac{4t+6(6t-3)}{\sqrt{{(2t)}^{2}+{2}^{2}+{(6t-3)}^{2}}}\\ & = & \frac{40t-18}{\sqrt{40{t}^{2}-36t+13}}.\end{matrix}$$
   Then we apply Section 3.4:
   $$\begin{matrix}{a}_{\mathbf{\text{N}}} & =\sqrt{{\| \mathbf{\text{a}}\| }^{2}-{a\;\mathbf{\text{T}}}^{2}}\\ & =\sqrt{{\| 2\mathbf{\text{i}}+6\mathbf{\text{k}}\| }^{2}-{(\frac{40t-18}{\sqrt{40{t}^{2}-36t+13}})}^{2}}\\ & =\sqrt{4+36-\frac{{(40t-18)}^{2}}{40{t}^{2}-36t+13}}\\ & =\sqrt{\frac{40(40{t}^{2}-36t+13)-(1600{t}^{2}-1440t+324)}{40{t}^{2}-36t+13}}\\ & =\sqrt{\frac{196}{40{t}^{2}-36t+13}}\\ & =\frac{14}{\sqrt{40{t}^{2}-36t+13}}.\end{matrix}$$
 2. We must evaluate each of the answers from part a. at $t=2\text{:}$
@@ -1624,13 +1624,13 @@ Kepler’s laws were formulated based on observations from Brahe; however, they 
 
 #### Proof
 
-Let’s now prove Kepler’s first law using the calculus of vector-valued functions. First we need a coordinate system. Let’s place the Sun at the origin of the coordinate system and let the vector-valued function $\mathbf{\text{r}}(t)$ represent the location of a planet as a function of time. Newton proved Kepler’s law using his second law of motion and his law of universal gravitation. Newton’s second law of motion can be written as $\mathbf{\text{F}}=m\;\mathbf{\text{a}},$ where **F** represents the net force acting on the planet. His law of universal gravitation can be written in the form $\mathbf{\text{F}}=-\frac{GmM}{{\| \mathbf{\text{r}}\| }^{2}}·\frac{\mathbf{\text{r}}}{\| \mathbf{\text{r}}\| },$ which indicates that the force resulting from the gravitational attraction of the Sun points back toward the Sun, and has magnitude $\frac{GmM}{{\| \mathbf{\text{r}}\| }^{2}}$ (Figure 3.18).
+Let’s now prove Kepler’s first law using the calculus of vector-valued functions. First we need a coordinate system. Let’s place the Sun at the origin of the coordinate system and let the vector-valued function $\mathbf{\text{r}}(t)$ represent the location of a planet as a function of time. Newton proved Kepler’s law using his second law of motion and his law of universal gravitation. Newton’s second law of motion can be written as $\mathbf{\text{F}}=m\;\mathbf{\text{a}},$ where **F** represents the net force acting on the planet. His law of universal gravitation can be written in the form $\mathbf{\text{F}}=-\frac{GmM}{{\| \mathbf{\text{r}}\| }^{2}}\cdot  \frac{\mathbf{\text{r}}}{\| \mathbf{\text{r}}\| },$ which indicates that the force resulting from the gravitational attraction of the Sun points back toward the Sun, and has magnitude $\frac{GmM}{{\| \mathbf{\text{r}}\| }^{2}}$ (Figure 3.18).
 
 ![The gravitational force between Earth and the Sun is equal to the mass of the earth times its acceleration.](images/CNX_Calc_Figure_13_04_009.jpg)
 
 Setting these two forces equal to each other, and using the fact that $\mathbf{\text{a}}(t)=\mathbf{{v}^{\prime }}(t),$ we obtain
 
-$$m\;\mathbf{{v}^{\prime }}(t)=-\frac{GmM}{{\| \mathbf{\text{r}}\| }^{2}}·\frac{\mathbf{\text{r}}}{\| \mathbf{\text{r}}\| },$$
+$$m\;\mathbf{{v}^{\prime }}(t)=-\frac{GmM}{{\| \mathbf{\text{r}}\| }^{2}}\cdot  \frac{\mathbf{\text{r}}}{\| \mathbf{\text{r}}\| },$$
 
 which can be rewritten as
 
@@ -1644,25 +1644,25 @@ This proves that $\mathbf{\text{r}}\;\times \;\mathbf{\text{v}}$ is a constant v
 
 Next we calculate the expression $d\;\mathbf{\text{v}}\text{/}dt\;\times \;\mathbf{\text{C}}\text{:}$
 
-$$\frac{d\;\mathbf{\text{v}}}{dt}\;\times \;\mathbf{\text{C}}=-\frac{GM}{{\| \mathbf{\text{r}}\| }^{3}}\mathbf{\text{r}}\;\times \;(\mathbf{\text{r}}\;\times \;\mathbf{\text{v}})=-\frac{GM}{{\| \mathbf{\text{r}}\| }^{3}}[(\mathbf{\text{r}}·\mathbf{\text{v}})\;\mathbf{\text{r}}-(\mathbf{\text{r}}·\mathbf{\text{r}})\;\mathbf{\text{v}}].$$
+$$\frac{d\;\mathbf{\text{v}}}{dt}\;\times \;\mathbf{\text{C}}=-\frac{GM}{{\| \mathbf{\text{r}}\| }^{3}}\mathbf{\text{r}}\;\times \;(\mathbf{\text{r}}\;\times \;\mathbf{\text{v}})=-\frac{GM}{{\| \mathbf{\text{r}}\| }^{3}}[(\mathbf{\text{r}}\cdot  \mathbf{\text{v}})\;\mathbf{\text{r}}-(\mathbf{\text{r}}\cdot  \mathbf{\text{r}})\;\mathbf{\text{v}}].$$
 
 The last equality in Section 3.4 is from the triple cross product formula.
 
-We need an expression for $\mathbf{\text{r}}·\mathbf{\text{v}}.$ To calculate this, we differentiate $\mathbf{\text{r}}·\mathbf{\text{r}}$ with respect to time:
+We need an expression for $\mathbf{\text{r}}\cdot  \mathbf{\text{v}}.$ To calculate this, we differentiate $\mathbf{\text{r}}\cdot  \mathbf{\text{r}}$ with respect to time:
 
-$$\frac{d}{dt}(\mathbf{\text{r}}·\mathbf{\text{r}})=\frac{d\;\mathbf{\text{r}}}{dt}·\mathbf{\text{r}}+\mathbf{\text{r}}·\frac{d\;\mathbf{\text{r}}}{dt}=2\mathbf{\text{r}}·\frac{d\;\mathbf{\text{r}}}{dt}=2\mathbf{\text{r}}·\mathbf{\text{v}}.$$
+$$\frac{d}{dt}(\mathbf{\text{r}}\cdot  \mathbf{\text{r}})=\frac{d\;\mathbf{\text{r}}}{dt}\cdot  \mathbf{\text{r}}+\mathbf{\text{r}}\cdot  \frac{d\;\mathbf{\text{r}}}{dt}=2\mathbf{\text{r}}\cdot  \frac{d\;\mathbf{\text{r}}}{dt}=2\mathbf{\text{r}}\cdot  \mathbf{\text{v}}.$$
 
-Since $\mathbf{\text{r}}·\mathbf{\text{r}}={\| \mathbf{\text{r}}\| }^{2},$ we also have
+Since $\mathbf{\text{r}}\cdot  \mathbf{\text{r}}={\| \mathbf{\text{r}}\| }^{2},$ we also have
 
-$$\frac{d}{dt}(\mathbf{\text{r}}·\mathbf{\text{r}})=\frac{d}{dt}{\| \mathbf{\text{r}}\| }^{2}=2\| \mathbf{\text{r}}\| \frac{d}{dt}\| \mathbf{\text{r}}\| .$$
+$$\frac{d}{dt}(\mathbf{\text{r}}\cdot  \mathbf{\text{r}})=\frac{d}{dt}{\| \mathbf{\text{r}}\| }^{2}=2\| \mathbf{\text{r}}\| \frac{d}{dt}\| \mathbf{\text{r}}\| .$$
 
 Combining Section 3.4 and Section 3.4, we get
 
-$$\begin{matrix}2\mathbf{\text{r}}·\mathbf{\text{v}} & = & 2\| \mathbf{\text{r}}\| \frac{d}{dt}\| \mathbf{\text{r}}\| \\\mathbf{\text{r}}·\mathbf{\text{v}} & = & \| \mathbf{\text{r}}\| \frac{d}{dt}\| \mathbf{\text{r}}\| .\end{matrix}$$
+$$\begin{matrix}2\mathbf{\text{r}}\cdot  \mathbf{\text{v}} & = & 2\| \mathbf{\text{r}}\| \frac{d}{dt}\| \mathbf{\text{r}}\| \\\mathbf{\text{r}}\cdot  \mathbf{\text{v}} & = & \| \mathbf{\text{r}}\| \frac{d}{dt}\| \mathbf{\text{r}}\| .\end{matrix}$$
 
 Substituting this into Section 3.4 gives us
 
-$$\begin{matrix}\frac{d\;\mathbf{\text{v}}}{dt}\;\times \;\mathbf{\text{C}} & =-\frac{GM}{{\| \mathbf{\text{r}}\| }^{3}}[(\mathbf{\text{r}}·\mathbf{\text{v}})\;\mathbf{\text{r}}-(\mathbf{\text{r}}·\mathbf{\text{r}})\;\mathbf{\text{v}}]\\ & =-\frac{GM}{{\| \mathbf{\text{r}}\| }^{3}}[\| \mathbf{\text{r}}\| (\frac{d}{dt}\| \mathbf{\text{r}}\| )\;\mathbf{\text{r}}-{\| \mathbf{\text{r}}\| }^{2}\mathbf{\text{v}}]\\ & =-GM[\frac{1}{{\| \mathbf{\text{r}}\| }^{2}}(\frac{d}{dt}\| \mathbf{\text{r}}\| )\;\mathbf{\text{r}}-\frac{1}{\| \mathbf{\text{r}}\| }\mathbf{\text{v}}]\\ & =GM[\frac{\mathbf{\text{v}}}{\| \mathbf{\text{r}}\| }-\frac{\mathbf{\text{r}}}{{\| \mathbf{\text{r}}\| }^{2}}(\frac{d}{dt}\| \mathbf{\text{r}}\| )].\end{matrix}$$
+$$\begin{matrix}\frac{d\;\mathbf{\text{v}}}{dt}\;\times \;\mathbf{\text{C}} & =-\frac{GM}{{\| \mathbf{\text{r}}\| }^{3}}[(\mathbf{\text{r}}\cdot  \mathbf{\text{v}})\;\mathbf{\text{r}}-(\mathbf{\text{r}}\cdot  \mathbf{\text{r}})\;\mathbf{\text{v}}]\\ & =-\frac{GM}{{\| \mathbf{\text{r}}\| }^{3}}[\| \mathbf{\text{r}}\| (\frac{d}{dt}\| \mathbf{\text{r}}\| )\;\mathbf{\text{r}}-{\| \mathbf{\text{r}}\| }^{2}\mathbf{\text{v}}]\\ & =-GM[\frac{1}{{\| \mathbf{\text{r}}\| }^{2}}(\frac{d}{dt}\| \mathbf{\text{r}}\| )\;\mathbf{\text{r}}-\frac{1}{\| \mathbf{\text{r}}\| }\mathbf{\text{v}}]\\ & =GM[\frac{\mathbf{\text{v}}}{\| \mathbf{\text{r}}\| }-\frac{\mathbf{\text{r}}}{{\| \mathbf{\text{r}}\| }^{2}}(\frac{d}{dt}\| \mathbf{\text{r}}\| )].\end{matrix}$$
 
 However,
 
@@ -1676,19 +1676,19 @@ Since **C** is a constant vector, we can integrate both sides and obtain
 
 $$\mathbf{\text{v}}\;\times \;\mathbf{\text{C}}=GM\frac{\mathbf{\text{r}}}{\| \mathbf{\text{r}}\| }+\mathbf{\text{D}},$$
 
-where **D** is a constant vector. Our goal is to solve for $\| \mathbf{\text{r}}\| .$ Let’s start by calculating $\mathbf{\text{r}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{C}})\text{:}$
+where **D** is a constant vector. Our goal is to solve for $\| \mathbf{\text{r}}\| .$ Let’s start by calculating $\mathbf{\text{r}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{C}})\text{:}$
 
-$$\mathbf{\text{r}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{C}})=\mathbf{\text{r}}·(GM\frac{\mathbf{\text{r}}}{\| \mathbf{\text{r}}\| }+\mathbf{\text{D}})=GM\frac{{\| \mathbf{\text{r}}\| }^{2}}{\| \mathbf{\text{r}}\| }+\mathbf{\text{r}}·\mathbf{\text{D}}=GM\| \mathbf{\text{r}}\| +\mathbf{\text{r}}·\mathbf{\text{D}}.$$
+$$\mathbf{\text{r}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{C}})=\mathbf{\text{r}}\cdot  (GM\frac{\mathbf{\text{r}}}{\| \mathbf{\text{r}}\| }+\mathbf{\text{D}})=GM\frac{{\| \mathbf{\text{r}}\| }^{2}}{\| \mathbf{\text{r}}\| }+\mathbf{\text{r}}\cdot  \mathbf{\text{D}}=GM\| \mathbf{\text{r}}\| +\mathbf{\text{r}}\cdot  \mathbf{\text{D}}.$$
 
-However, $\mathbf{\text{r}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{C}})=(\mathbf{\text{r}}\;\times \;\mathbf{\text{v}})·\mathbf{\text{C}},$ so
+However, $\mathbf{\text{r}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{C}})=(\mathbf{\text{r}}\;\times \;\mathbf{\text{v}})\cdot  \mathbf{\text{C}},$ so
 
-$$(\mathbf{\text{r}}\;\times \;\mathbf{\text{v}})·\mathbf{\text{C}}=GM\| \mathbf{\text{r}}\| +\mathbf{\text{r}}·\mathbf{\text{D}}.$$
+$$(\mathbf{\text{r}}\;\times \;\mathbf{\text{v}})\cdot  \mathbf{\text{C}}=GM\| \mathbf{\text{r}}\| +\mathbf{\text{r}}\cdot  \mathbf{\text{D}}.$$
 
 Since $\mathbf{\text{r}}\;\times \;\mathbf{\text{v}}=\mathbf{\text{C}},$ we have
 
-$${\| \mathbf{\text{C}}\| }^{2}=GM\| \mathbf{\text{r}}\| +\mathbf{\text{r}}·\mathbf{\text{D}}.$$
+$${\| \mathbf{\text{C}}\| }^{2}=GM\| \mathbf{\text{r}}\| +\mathbf{\text{r}}\cdot  \mathbf{\text{D}}.$$
 
-Note that $\mathbf{\text{r}}·\mathbf{\text{D}}=\| \mathbf{\text{r}}\| \| \mathbf{\text{D}}\| \cos  \;theta,$ where $theta$ is the angle between **r** and **D.** Therefore,
+Note that $\mathbf{\text{r}}\cdot  \mathbf{\text{D}}=\| \mathbf{\text{r}}\| \| \mathbf{\text{D}}\| \cos  \;theta,$ where $theta$ is the angle between **r** and **D.** Therefore,
 
 $${\| \mathbf{\text{C}}\| }^{2}=GM\| \mathbf{\text{r}}\| +\| \mathbf{\text{r}}\| \| \mathbf{\text{D}}\| \cos  \;theta.$$
 
@@ -1709,7 +1709,7 @@ where *m* is the mass of the Moon and *M* is the mass of Earth, *a* represents t
 Given that the mass of the Moon is 
 	$7.35\;\times \;{10}^{22}\;\text{kg,}$ the mass of Earth is 
 	$5.97\;\times \;{10}^{24}\;\text{kg,}$ 
-	$G=6.67\;\times \;{10}^{-11}{\text{m}}^{3}\text{/}\text{kg}·{\sec  }^{2},$ and the period of the moon is 27.3 days, let’s find the length of the major axis of the orbit of the Moon around Earth.
+	$G=6.67\;\times \;{10}^{-11}{\text{m}}^{3}\text{/}\text{kg}\cdot  {\sec  }^{2},$ and the period of the moon is 27.3 days, let’s find the length of the major axis of the orbit of the Moon around Earth.
 
 **Solution.** It is important to be consistent with units. Since the universal gravitational constant contains seconds in the units, we need to use seconds for the period of the Moon as well:
 
@@ -1717,11 +1717,11 @@ $$27.3\;\text{days}\;\times \;\frac{24\;\text{hr}}{1\;\text{day}}\;\times \;\fra
 
 Substitute all the data into Section 3.4 and solve for *a:*
 
-$$\begin{matrix}{(2,358,720\;\sec  )}^{2} & = & \frac{4{pi}^{2}{a}^{3}}{(6.67\;\times \;{10}^{-11}\;\frac{{\text{m}}^{3}}{\text{kg}·\;{\sec  }^{2}})(7.35\;x\;{10}^{22}\text{kg}+5.97\;x\;{10}^{24}\text{kg})}\\5.563\;\times \;{10}^{12} & = & \frac{4{pi}^{2}{a}^{3}}{(6.67\;\times \;{10}^{-11}\;{\text{m}}^{3})(6.04\;x\;{10}^{24})}\\(5.563\;\times \;{10}^{12})(6.67\;\times \;{10}^{-11}\;{\text{m}}^{3})(6.04\;\times \;{10}^{24}) & = & 4{pi}^{2}{a}^{3}\\{a}^{3} & = & \frac{2.241\;\times \;{10}^{27}}{4{pi}^{2}}{\text{m}}^{3}\\a & = & 3.84\;\times \;{10}^{8}\text{m}\\ & \approx  & 384,000\;\text{km.}\end{matrix}$$
+$$\begin{matrix}{(2,358,720\;\sec  )}^{2} & = & \frac{4{pi}^{2}{a}^{3}}{(6.67\;\times \;{10}^{-11}\;\frac{{\text{m}}^{3}}{\text{kg}\cdot  \;{\sec  }^{2}})(7.35\;x\;{10}^{22}\text{kg}+5.97\;x\;{10}^{24}\text{kg})}\\5.563\;\times \;{10}^{12} & = & \frac{4{pi}^{2}{a}^{3}}{(6.67\;\times \;{10}^{-11}\;{\text{m}}^{3})(6.04\;x\;{10}^{24})}\\(5.563\;\times \;{10}^{12})(6.67\;\times \;{10}^{-11}\;{\text{m}}^{3})(6.04\;\times \;{10}^{24}) & = & 4{pi}^{2}{a}^{3}\\{a}^{3} & = & \frac{2.241\;\times \;{10}^{27}}{4{pi}^{2}}{\text{m}}^{3}\\a & = & 3.84\;\times \;{10}^{8}\text{m}\\ & \approx  & 384,000\;\text{km.}\end{matrix}$$
 
 **Analysis.** According to solarsystem.nasa.gov, the actual average distance from the Moon to Earth is 384,400 km. This is calculated using reflectors left on the Moon by Apollo astronauts back in the 1960s.
 
-**Checkpoint 3.17.** Titan is the largest moon of Saturn. The mass of Titan is approximately $1.35\;\times \;{10}^{23}$ kg. The mass of Saturn is approximately $5.68\;\times \;{10}^{26}$ kg. Titan takes approximately 16 days to orbit Saturn. Use this information, along with the universal gravitation constant $G=6.67\;\times \;{10}^{-11}{\text{m}}^{3}\text{/}\text{kg}·{\sec  }^{2}$ to estimate the distance from Titan to Saturn.
+**Checkpoint 3.17.** Titan is the largest moon of Saturn. The mass of Titan is approximately $1.35\;\times \;{10}^{23}$ kg. The mass of Saturn is approximately $5.68\;\times \;{10}^{26}$ kg. Titan takes approximately 16 days to orbit Saturn. Use this information, along with the universal gravitation constant $G=6.67\;\times \;{10}^{-11}{\text{m}}^{3}\text{/}\text{kg}\cdot  {\sec  }^{2}$ to estimate the distance from Titan to Saturn.
 
 **Solution.** $a=1.224\;\times \;{10}^{9}\text{m}\approx 1,224,000\;\text{km}$
 
@@ -1745,7 +1745,7 @@ This is approximately $3.3\;\times \;{10}^{9}$ mi. The average distance from Plu
 > - The radius of the circle;
 > - The “steepness” of the turn.
 > In this project we investigate this question for NASCAR racecars at the Bristol Motor Speedway in Tennessee. Before considering this track in particular, we use vector functions to develop the mathematics and physics necessary for answering questions such as this.
-> A car of mass *m* moves with constant angular speed $omega$ around a circular curve of radius *R* (Figure 3.19). The curve is banked at an angle $theta.$ If the height of the car off the ground is *h*, then the position of the car at time *t* is given by the function $r(t)=〈R\;\cos  (omegat),R\;\sin  (omegat),h〉.$
+> A car of mass *m* moves with constant angular speed $omega$ around a circular curve of radius *R* (Figure 3.19). The curve is banked at an angle $theta.$ If the height of the car off the ground is *h*, then the position of the car at time *t* is given by the function $r(t)=\langle R\;\cos  (omegat),R\;\sin  (omegat),h\rangle .$
 > ![Views of a race car moving around a track.](images/CNX_Calc_Figure_13_01_005.jpg)
 > 1. Find the velocity function $\mathbf{\text{v}}(t)$ of the car. Show that **v** is tangent to the circular curve. This means that, without a force to keep the car on the curve, the car will shoot off of it.
 > 2. Show that the speed of the car is $omegaR.$ Use this to show that $(2pir)\text{/}|\mathbf{\text{v}}|=(2pi)\text{/}omega.$
@@ -1774,7 +1774,7 @@ This is approximately $3.3\;\times \;{10}^{9}$ mi. The average distance from Plu
 
 ### Key Concepts
 
-- If $\mathbf{\text{r}}(t)$ represents the position of an object at time *t*, then $\mathbf{\text{r}}\prime (t)$ represents the velocity and $\mathbf{\text{r″}}(t)$ represents the acceleration of the object at time *t.* The magnitude of the velocity vector is speed.
+- If $\mathbf{\text{r}}(t)$ represents the position of an object at time *t*, then $\mathbf{\text{r}}\prime (t)$ represents the velocity and $\mathbf{\text{r}\prime\prime }(t)$ represents the acceleration of the object at time *t.* The magnitude of the velocity vector is speed.
 - The acceleration vector always points toward the concave side of the curve defined by $\mathbf{\text{r}}(t).$ The tangential and normal components of acceleration ${a}_{\mathbf{\text{T}}}$ and ${a}_{\mathbf{\text{N}}}$ are the projections of the acceleration vector onto the unit tangent and unit normal vectors to the curve.
 - Kepler’s three laws of planetary motion describe the motion of objects in orbit around the Sun. His third law can be modified to describe motion of objects in orbit around other celestial objects as well.
 - Newton was able to use his law of universal gravitation in conjunction with his second law of motion and calculus to prove Kepler’s three laws.
@@ -1784,10 +1784,10 @@ This is approximately $3.3\;\times \;{10}^{9}$ mi. The average distance from Plu
 |  |  |
 |---|---|
 | **Velocity** | $\mathbf{\text{v}}(t)=\mathbf{{r}^{\prime }}(t)$ |
-| **Acceleration** | $\mathbf{\text{a}}(t)=\mathbf{{v}^{\prime }}(t)=\mathbf{\text{r″}}(t)$ |
+| **Acceleration** | $\mathbf{\text{a}}(t)=\mathbf{{v}^{\prime }}(t)=\mathbf{\text{r}\prime\prime }(t)$ |
 | **Speed** | $v(t)=\\| \mathbf{\text{v}}(t)\\| =\\| \mathbf{{r}^{\prime }}(t)\\| =\frac{ds}{dt}$ |
-| **Tangential component of acceleration** | ${a}_{\mathbf{\text{T}}}=\mathbf{\text{a}}·\mathbf{\text{T}}=\frac{\mathbf{\text{v}}·\mathbf{\text{a}}}{\\| \mathbf{\text{v}}\\| }$ |
-| **Normal component of acceleration** | ${a}_{\mathbf{\text{N}}}=\mathbf{\text{a}}·\mathbf{\text{N}}=\frac{\\| \mathbf{\text{v}}\;\times \;\mathbf{\text{a}}\\| }{\\| \mathbf{\text{v}}\\| }=\sqrt{{\\| \mathbf{\text{a}}\\| }^{2}-{a\;}_{\mathbf{\text{T}}}^{2}}$ |
+| **Tangential component of acceleration** | ${a}_{\mathbf{\text{T}}}=\mathbf{\text{a}}\cdot  \mathbf{\text{T}}=\frac{\mathbf{\text{v}}\cdot  \mathbf{\text{a}}}{\\| \mathbf{\text{v}}\\| }$ |
+| **Normal component of acceleration** | ${a}_{\mathbf{\text{N}}}=\mathbf{\text{a}}\cdot  \mathbf{\text{N}}=\frac{\\| \mathbf{\text{v}}\;\times \;\mathbf{\text{a}}\\| }{\\| \mathbf{\text{v}}\\| }=\sqrt{{\\| \mathbf{\text{a}}\\| }^{2}-{a\;}_{\mathbf{\text{T}}}^{2}}$ |
 
 ### Exercises
 
@@ -1801,9 +1801,9 @@ This is approximately $3.3\;\times \;{10}^{9}$ mi. The average distance from Plu
 
 Given the following position functions, find the velocity, acceleration, and speed in terms of the parameter *t*.
 
-**3.** $\mathbf{\text{r}}(t)=〈3\;\cos  \;t,3\;\sin  \;t,{t}^{2}〉$
+**3.** $\mathbf{\text{r}}(t)=\langle 3\;\cos  \;t,3\;\sin  \;t,{t}^{2}\rangle$
 
-**Solution.** $\mathbf{\text{v}}(t)=〈-3\;\sin  \;t,3\;\cos  \;t,2t〉,$ $\mathbf{\text{a}}(t)=〈-3\;\cos  \;t,-3\;\sin  \;t,2〉,$ $\text{speed}=\sqrt{9+4{t}^{2}}$
+**Solution.** $\mathbf{\text{v}}(t)=\langle -3\;\sin  \;t,3\;\cos  \;t,2t\rangle ,$ $\mathbf{\text{a}}(t)=\langle -3\;\cos  \;t,-3\;\sin  \;t,2\rangle ,$ $\text{speed}=\sqrt{9+4{t}^{2}}$
 
 **4.** $\mathbf{\text{r}}(t)={e}^{-t}\mathbf{\text{i}}+{t}^{2}\mathbf{\text{j}}+\tan  \;t\;\mathbf{\text{k}}$
 
@@ -1813,17 +1813,17 @@ Given the following position functions, find the velocity, acceleration, and spe
 
 Find the velocity, acceleration, and speed of a particle with the given position function.
 
-**6.** $\mathbf{\text{r}}(t)=〈{t}^{2}-1,t〉$
+**6.** $\mathbf{\text{r}}(t)=\langle {t}^{2}-1,t\rangle$
 
-**7.** $\mathbf{\text{r}}(t)=〈{e}^{t},{e}^{-t}〉$. The graph is shown here:
+**7.** $\mathbf{\text{r}}(t)=\langle {e}^{t},{e}^{-t}\rangle$. The graph is shown here:
 
 ![This figure is a curve in 3 dimensions. It is inside of a box. The box represents an octant. The curve begins in the bottom of the box, from the lower left, and bends through the box to the other side, in the lower right.](images/CNX_Calc_Figure_13_04_207.jpg)
 
 **Solution.** $\mathbf{\text{v}}(t)={e}^{t}\mathbf{\text{i}}-{e}^{-t}\mathbf{\text{j}},$ $\mathbf{\text{a}}(t)={e}^{t}\mathbf{\text{i}}+{e}^{-t}\mathbf{\text{j}},$ speed = $\| \mathbf{\text{v}}(t)\| =\sqrt{{e}^{2t}+{e}^{-2t}}$
 
-**8.** $\mathbf{\text{r}}(t)=〈\sin  \;t,t,\cos  \;t〉.$
+**8.** $\mathbf{\text{r}}(t)=\langle \sin  \;t,t,\cos  \;t\rangle .$
 
-**9.** The position function of an object is given by $\mathbf{\text{r}}(t)=〈{t}^{2},5t,{t}^{2}-16t〉.$ At what time is the speed a minimum?
+**9.** The position function of an object is given by $\mathbf{\text{r}}(t)=\langle {t}^{2},5t,{t}^{2}-16t\rangle .$ At what time is the speed a minimum?
 
 **Solution.** $t=4$
 
@@ -1851,17 +1851,17 @@ Find the following quantities:
 
 **14.** The times, if any, at which the glider’s acceleration is orthogonal to its velocity
 
-Given that $\mathbf{\text{r}}(t)=〈{e}^{-5t}\sin  \;t,{e}^{-5t}\cos  \;t,4{e}^{-5t}〉$ is the position vector of a moving particle, find the following quantities:
+Given that $\mathbf{\text{r}}(t)=\langle {e}^{-5t}\sin  \;t,{e}^{-5t}\cos  \;t,4{e}^{-5t}\rangle$ is the position vector of a moving particle, find the following quantities:
 
 **15.** The velocity of the particle
 
-**Solution.** $\mathbf{\text{v}}(t)=〈{e}^{-5t}(\cos  \;t-5\;\sin  \;t),-{e}^{-5t}(\sin  \;t+5\;\cos  \;t),-20{e}^{-5t}〉$
+**Solution.** $\mathbf{\text{v}}(t)=\langle {e}^{-5t}(\cos  \;t-5\;\sin  \;t),-{e}^{-5t}(\sin  \;t+5\;\cos  \;t),-20{e}^{-5t}\rangle$
 
 **16.** The speed of the particle
 
 **17.** The acceleration of the particle
 
-**Solution.** $\mathbf{\text{a}}(t)={〈e}^{-5t}(-\sin  \;t-5\;\cos  \;t)-5{e}^{-5t}(\cos  \;t-5\;\sin  \;t),$ $-{e}^{-5t}(\cos  \;t-5\;\sin  \;t)+5{e}^{-5t}(\sin  \;t+5\;\cos  \;t),100{e}^{-5t}〉$
+**Solution.** $\mathbf{\text{a}}(t)={\langle e}^{-5t}(-\sin  \;t-5\;\cos  \;t)-5{e}^{-5t}(\cos  \;t-5\;\sin  \;t),$ $-{e}^{-5t}(\cos  \;t-5\;\sin  \;t)+5{e}^{-5t}(\sin  \;t+5\;\cos  \;t),100{e}^{-5t}\rangle$
 
 **18.** Find the maximum speed of a point on the circumference of an automobile tire of radius 1 ft when the automobile is traveling at 55 mph.
 
@@ -1915,21 +1915,21 @@ A projectile is fired at a height of 1.5 m above the ground with an initial velo
 
 For each of the following problems, find the tangential and normal components of acceleration.
 
-**33.** $\mathbf{\text{r}}(t)=〈{e}^{t}\cos  \;t,{e}^{t}\sin  \;t,{e}^{t}〉.$ The graph is shown here:
+**33.** $\mathbf{\text{r}}(t)=\langle {e}^{t}\cos  \;t,{e}^{t}\sin  \;t,{e}^{t}\rangle .$ The graph is shown here:
 
 ![This figure is a curve in 3 dimensions. It is inside of a box. The box represents an octant. The curve begins in the bottom of the box, from the lower left, and bends through the box to the other side, in the upper left.](images/CNX_Calc_Figure_13_04_210.jpg)
 
 **Solution.** ${a}_{T}=\sqrt{3}{e}^{t},$ ${a}_{N}=\sqrt{2}{e}^{t}$
 
-**34.** $\mathbf{\text{r}}(t)=〈\cos  (2t),\sin  (2t),1〉$
+**34.** $\mathbf{\text{r}}(t)=\langle \cos  (2t),\sin  (2t),1\rangle$
 
-**35.** $\mathbf{\text{r}}(t)=〈2t,{t}^{2},\frac{{t}^{3}}{3}〉$
+**35.** $\mathbf{\text{r}}(t)=\langle 2t,{t}^{2},\frac{{t}^{3}}{3}\rangle$
 
 **Solution.** ${a}_{T}=2t,$ ${a}_{N}=2$
 
-**36.** $\mathbf{\text{r}}(t)=〈\frac{2}{3}{(1+t)}^{3\text{/}2},\frac{2}{3}{(1-t)}^{3\text{/}2},\sqrt{2}t〉$
+**36.** $\mathbf{\text{r}}(t)=\langle \frac{2}{3}{(1+t)}^{3\text{/}2},\frac{2}{3}{(1-t)}^{3\text{/}2},\sqrt{2}t\rangle$
 
-**37.** $\mathbf{\text{r}}(t)=〈6t,3{t}^{2},2{t}^{3}〉$
+**37.** $\mathbf{\text{r}}(t)=\langle 6t,3{t}^{2},2{t}^{3}\rangle$
 
 **Solution.** ${a}_{T}\frac{6t+12{t}^{3}}{\sqrt{1+{t}^{4}+{t}^{2}}},$ ${a}_{N}=6\sqrt{\frac{1+4{t}^{2}+{t}^{4}}{1+{t}^{2}+{t}^{4}}}$
 
@@ -1941,7 +1941,7 @@ For each of the following problems, find the tangential and normal components of
 
 **40.** Find the position vector-valued function $\mathbf{\text{r}}(t),$ given that $\mathbf{\text{a}}(t)=\mathbf{\text{i}}+{e}^{t}\mathbf{\text{j}},$ $\mathbf{\text{v}}(0)=2\mathbf{\text{j}},$ and $\mathbf{\text{r}}(0)=2\mathbf{\text{i}}.$
 
-**41.** The force on a particle is given by $\mathbf{\text{f}}(t)=(\cos  \;t)\;\mathbf{\text{i}}+(\sin  \;t)\;\mathbf{\text{j}}.$ The particle is located at point $(c,0)$ at $t=0.$ The initial velocity of the particle is given by $\mathbf{\text{v}}(0)={v}_{0}\mathbf{\text{j}}.$ Find the path of the particle of mass **m**. (Recall, $\mathbf{\text{F}}=m·\mathbf{\text{a}}.)$
+**41.** The force on a particle is given by $\mathbf{\text{f}}(t)=(\cos  \;t)\;\mathbf{\text{i}}+(\sin  \;t)\;\mathbf{\text{j}}.$ The particle is located at point $(c,0)$ at $t=0.$ The initial velocity of the particle is given by $\mathbf{\text{v}}(0)={v}_{0}\mathbf{\text{j}}.$ Find the path of the particle of mass **m**. (Recall, $\mathbf{\text{F}}=m\cdot  \mathbf{\text{a}}.)$
 
 **Solution.** $\mathbf{\text{r}}(t)=(\frac{-1}{m}\cos  \;t+c+\frac{1}{m})\;\mathbf{\text{i}}+(\frac{-\sin  \;t}{m}+({v}_{0}+\frac{1}{m})t)\;\mathbf{\text{j}}$
 
@@ -1967,7 +1967,7 @@ Suppose that the position function for an object in three dimensions is given by
 
 *True or False*? Justify your answer with a proof or a counterexample.
 
-**1.** A parametric equation that passes through points P and Q can be given by $\mathbf{\text{r}}(t)=〈{t}^{2},3t+1,t-2〉,$ where $P(1,4,-1)$ and $Q(16,11,2).$
+**1.** A parametric equation that passes through points P and Q can be given by $\mathbf{\text{r}}(t)=\langle {t}^{2},3t+1,t-2\rangle ,$ where $P(1,4,-1)$ and $Q(16,11,2).$
 
 **2.** $\frac{d}{dt}[\mathbf{\text{u}}(t)\;\times \;\mathbf{\text{u}}(t)]=2\mathbf{{\text{u}}^{\prime }}(t)\;\times \;\mathbf{\text{u}}(t)$
 
@@ -1981,17 +1981,17 @@ Suppose that the position function for an object in three dimensions is given by
 
 Find the domains of the vector-valued functions.
 
-**5.** $\mathbf{\text{r}}(t)=〈\sin  (t),\ln  (t),\sqrt{t}〉$
+**5.** $\mathbf{\text{r}}(t)=\langle \sin  (t),\ln  (t),\sqrt{t}\rangle$
 
-**6.** $\mathbf{\text{r}}(t)=〈{e}^{t},\frac{1}{\sqrt{4-t}},\sec  (t)〉$
+**6.** $\mathbf{\text{r}}(t)=\langle {e}^{t},\frac{1}{\sqrt{4-t}},\sec  (t)\rangle$
 
 **Solution.** $t<4,$ $t\ne \frac{npi}{2}$
 
 Sketch the curves for the following vector equations. Use a calculator if needed.
 
-**7.** **[T]** $\mathbf{\text{r}}(t)=〈{t}^{2},{t}^{3}〉$
+**7.** **[T]** $\mathbf{\text{r}}(t)=\langle {t}^{2},{t}^{3}\rangle$
 
-**8.** **[T]** $\mathbf{\text{r}}(t)=〈\sin  (20t){e}^{-t},\cos  (20t){e}^{-t},{e}^{-t}〉$
+**8.** **[T]** $\mathbf{\text{r}}(t)=\langle \sin  (20t){e}^{-t},\cos  (20t){e}^{-t},{e}^{-t}\rangle$
 
 **Solution.**
 
@@ -2003,27 +2003,27 @@ Find a vector function that describes the following curves.
 
 **10.** Intersection of the cone $z=\sqrt{{x}^{2}+{y}^{2}}$ and plane $z=y-4$
 
-**Solution.** $\mathbf{\text{r}}(t)=〈t,2-\frac{{t}^{2}}{8},-2-\frac{{t}^{2}}{8}〉$
+**Solution.** $\mathbf{\text{r}}(t)=\langle t,2-\frac{{t}^{2}}{8},-2-\frac{{t}^{2}}{8}\rangle$
 
-Find the derivatives of $\mathbf{\text{u}}(t),$ $\mathbf{{\text{u}}^{\prime }}(t),$ $\mathbf{{\text{u}}^{\prime }}(t)\;\times \;\mathbf{\text{u}}(t),$ $\mathbf{\text{u}}(t)\;\times \;\mathbf{{\text{u}}^{\prime }}(t),$ and $\mathbf{\text{u}}(t)·\mathbf{{\text{u}}^{\prime }}(t).$ Find the unit tangent vector.
+Find the derivatives of $\mathbf{\text{u}}(t),$ $\mathbf{{\text{u}}^{\prime }}(t),$ $\mathbf{{\text{u}}^{\prime }}(t)\;\times \;\mathbf{\text{u}}(t),$ $\mathbf{\text{u}}(t)\;\times \;\mathbf{{\text{u}}^{\prime }}(t),$ and $\mathbf{\text{u}}(t)\cdot  \mathbf{{\text{u}}^{\prime }}(t).$ Find the unit tangent vector.
 
-**11.** $\mathbf{\text{u}}(t)=〈{e}^{t},{e}^{-t}〉$
+**11.** $\mathbf{\text{u}}(t)=\langle {e}^{t},{e}^{-t}\rangle$
 
-**12.** $\mathbf{\text{u}}(t)=〈{t}^{2},2t+6,4{t}^{5}-12〉$
+**12.** $\mathbf{\text{u}}(t)=\langle {t}^{2},2t+6,4{t}^{5}-12\rangle$
 
-**Solution.** $\mathbf{{\text{u}}^{\prime }}(t)=〈2t,2,20{t}^{4}〉,$ $\mathbf{\text{u}\prime\prime }(t)=〈2,0,80{t}^{3}〉,$ $\frac{d}{dt}[\mathbf{{\text{u}}^{\prime }}(t)\;\times \;\mathbf{\text{u}}(t)]=〈-480{t}^{3}-160{t}^{4},24+75{t}^{2},12+4t〉,$ $\frac{d}{dt}[\mathbf{\text{u}}(t)\;\times \;\mathbf{{\text{u}}^{\prime }}(t)]=〈480{t}^{3}+160{t}^{4},-24-75{t}^{2},-12-4t〉,$ $\frac{d}{dt}[\mathbf{\text{u}}(t)·\mathbf{{\text{u}}^{\prime }}(t)]=720{t}^{8}-9600{t}^{3}+6{t}^{2}+4,$ unit tangent vector: $\mathbf{\text{T}}(t)=\frac{2t}{\sqrt{400{t}^{8}+4{t}^{2}+4}}\;\mathbf{\text{i}}+\frac{2}{\sqrt{400{t}^{8}+4{t}^{2}+4}}\;\mathbf{\text{j}}+\frac{20{t}^{4}}{\sqrt{400{t}^{8}+4{t}^{2}+4}}\;\mathbf{\text{k}}$
+**Solution.** $\mathbf{{\text{u}}^{\prime }}(t)=\langle 2t,2,20{t}^{4}\rangle ,$ $\mathbf{\text{u}\prime\prime }(t)=\langle 2,0,80{t}^{3}\rangle ,$ $\frac{d}{dt}[\mathbf{{\text{u}}^{\prime }}(t)\;\times \;\mathbf{\text{u}}(t)]=\langle -480{t}^{3}-160{t}^{4},24+75{t}^{2},12+4t\rangle ,$ $\frac{d}{dt}[\mathbf{\text{u}}(t)\;\times \;\mathbf{{\text{u}}^{\prime }}(t)]=\langle 480{t}^{3}+160{t}^{4},-24-75{t}^{2},-12-4t\rangle ,$ $\frac{d}{dt}[\mathbf{\text{u}}(t)\cdot  \mathbf{{\text{u}}^{\prime }}(t)]=720{t}^{8}-9600{t}^{3}+6{t}^{2}+4,$ unit tangent vector: $\mathbf{\text{T}}(t)=\frac{2t}{\sqrt{400{t}^{8}+4{t}^{2}+4}}\;\mathbf{\text{i}}+\frac{2}{\sqrt{400{t}^{8}+4{t}^{2}+4}}\;\mathbf{\text{j}}+\frac{20{t}^{4}}{\sqrt{400{t}^{8}+4{t}^{2}+4}}\;\mathbf{\text{k}}$
 
 Evaluate the following integrals.
 
 **13.** $\int (\tan  (t)\sec  (t)\mathbf{\text{i}}-t{e}^{3t}\mathbf{\text{j}})dt$
 
-**14.** $\int_{1}^{4}\mathbf{\text{u}}(t)dt,$ with $\mathbf{\text{u}}(t)=〈\frac{\ln  (t)}{t},\frac{1}{\sqrt{t}},\sin  (\frac{tpi}{4})〉$
+**14.** $\int_{1}^{4}\mathbf{\text{u}}(t)dt,$ with $\mathbf{\text{u}}(t)=\langle \frac{\ln  (t)}{t},\frac{1}{\sqrt{t}},\sin  (\frac{tpi}{4})\rangle$
 
 **Solution.** $\frac{\ln  {(4)}^{2}}{2}\mathbf{\text{i}}+2\mathbf{\text{j}}+\frac{2(2+\sqrt{2})}{pi}\mathbf{\text{k}}$
 
 Find the length for the following curves.
 
-**15.** $\mathbf{\text{r}}(t)=〈3t,4\;\cos  (t),4\;\sin  (t)〉$ for $1\le t\le 4$
+**15.** $\mathbf{\text{r}}(t)=\langle 3t,4\;\cos  (t),4\;\sin  (t)\rangle$ for $1\le t\le 4$
 
 **16.** $\mathbf{\text{r}}(t)=2\mathbf{\text{i}}+\text{t}\;\mathbf{\text{j}}+3{t}^{2}\mathbf{\text{k}}$ for $0\le t\le 1$
 
@@ -2047,15 +2047,15 @@ Find the curvature for the following vector functions.
 
 **21.** Find the unit tangent vector, the unit normal vector, and the binormal vector for $\mathbf{\text{r}}(t)=2\;\cos  \;t\;\mathbf{\text{i}}+3t\;\mathbf{\text{j}}+2\;\sin  \;t\;\mathbf{\text{k}}.$
 
-**22.** Find the tangential and normal acceleration components with the position vector $\mathbf{\text{r}}(t)=〈\cos  \;t,\sin  \;t,{e}^{t}〉.$
+**22.** Find the tangential and normal acceleration components with the position vector $\mathbf{\text{r}}(t)=\langle \cos  \;t,\sin  \;t,{e}^{t}\rangle .$
 
 **Solution.** ${a}_{T}=\frac{{e}^{2t}}{\sqrt{1+{e}^{2t}}},$ ${a}_{N}=\frac{\sqrt{2{e}^{2t}+1}}{\sqrt{1+{e}^{2t}}}$
 
 **23.** A Ferris wheel car is moving at a constant speed $v$ and has a constant radius $r.$ Find the tangential and normal acceleration of the Ferris wheel car.
 
-**24.** The position of a particle is given by $\mathbf{\text{r}}(t)=〈{t}^{2},\ln  (t),\sin  (pit)〉,$ where $t$ is measured in seconds and $\mathbf{\text{r}}$ is measured in meters. Find the velocity, acceleration, and speed functions. What are the position, velocity, speed, and acceleration of the particle at 1 sec?
+**24.** The position of a particle is given by $\mathbf{\text{r}}(t)=\langle {t}^{2},\ln  (t),\sin  (pit)\rangle ,$ where $t$ is measured in seconds and $\mathbf{\text{r}}$ is measured in meters. Find the velocity, acceleration, and speed functions. What are the position, velocity, speed, and acceleration of the particle at 1 sec?
 
-**Solution.** $\mathbf{\text{v}}(t)=〈2t,\frac{1}{t},pi\cos  (pit)〉$ m/sec, $\mathbf{\text{a}}(t)=〈2,-\frac{1}{{t}^{2}},-{pi}^{2}\sin  (pit)〉{\;\text{m/sec}}^{2},$ $\text{speed}=\sqrt{4{t}^{2}+\frac{1}{{t}^{2}}+{{pi}^{2}\cos  }^{2}(pit)}$ m/sec; at $t=1,$ $\mathbf{\text{r}}(1)=〈1,0,0〉$ m, $\mathbf{\text{v}}(1)=〈2,1,–pi〉$ m/sec, $\mathbf{\text{a}}(1)=〈2,-1,0〉$ m/sec², and $\text{speed}=\sqrt{5+{pi}^{2}}$ m/sec
+**Solution.** $\mathbf{\text{v}}(t)=\langle 2t,\frac{1}{t},pi\cos  (pit)\rangle$ m/sec, $\mathbf{\text{a}}(t)=\langle 2,-\frac{1}{{t}^{2}},-{pi}^{2}\sin  (pit)\rangle {\;\text{m/sec}}^{2},$ $\text{speed}=\sqrt{4{t}^{2}+\frac{1}{{t}^{2}}+{{pi}^{2}\cos  }^{2}(pit)}$ m/sec; at $t=1,$ $\mathbf{\text{r}}(1)=\langle 1,0,0\rangle$ m, $\mathbf{\text{v}}(1)=\langle 2,1,-pi\rangle$ m/sec, $\mathbf{\text{a}}(1)=\langle 2,-1,0\rangle$ m/sec², and $\text{speed}=\sqrt{5+{pi}^{2}}$ m/sec
 
 The following problems consider launching a cannonball out of a cannon. The cannonball is shot out of the cannon with an angle $theta$ and initial velocity ${\text{v}}_{0}.$ The only force acting on the cannonball is gravity, so we begin with a constant acceleration $\mathbf{\text{a}}(t)=-g\;\mathbf{\text{j}}.$
 
@@ -2063,7 +2063,7 @@ The following problems consider launching a cannonball out of a cannon. The cann
 
 **26.** Find the position vector $\mathbf{\text{r}}(t)$ and the parametric representation for the position.
 
-**Solution.** $\mathbf{\text{r}}(t)={\text{v}}_{0}t-\frac{g}{2}{t}^{2}\;\mathbf{\text{j}},$ $\mathbf{\text{r}}(t)=〈{\text{v}}_{0}(\cos  \;theta)t,{\text{v}}_{0}(\sin  \;theta)t,-\frac{g}{2}{t}^{2}〉$
+**Solution.** $\mathbf{\text{r}}(t)={\text{v}}_{0}t-\frac{g}{2}{t}^{2}\;\mathbf{\text{j}},$ $\mathbf{\text{r}}(t)=\langle {\text{v}}_{0}(\cos  \;theta)t,{\text{v}}_{0}(\sin  \;theta)t,-\frac{g}{2}{t}^{2}\rangle$
 
 **27.** At what angle do you need to fire the cannonball for the horizontal distance to be greatest? What is the total distance it would travel?
 

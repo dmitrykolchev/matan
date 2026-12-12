@@ -65,7 +65,7 @@ Let’s try a couple of examples of using sigma notation.
 
 The properties associated with the summation process are given in the following rule.
 
-> **Rule: Properties of Sigma Notation.** Let ${a}_{1},{a}_{2}\text{,…,}\;{a}_{n}$ and ${b}_{1},{b}_{2}\text{,…,}\;{b}_{n}$ represent two sequences of terms and let *c* be a constant. The following properties hold for all positive integers *n* and for integers *m*, with $1\le m\le n.$
+> **Rule: Properties of Sigma Notation.** Let ${a}_{1},{a}_{2}\text{,}\dots \text{,}\;{a}_{n}$ and ${b}_{1},{b}_{2}\text{,}\dots \text{,}\;{b}_{n}$ represent two sequences of terms and let *c* be a constant. The following properties hold for all positive integers *n* and for integers *m*, with $1\le m\le n.$
 > 1. $$\sum_{i=1}^{n}c=nc$$
 > 2. $$\sum_{i=1}^{n}c{a}_{i}=c\sum_{i=1}^{n}{a}_{i}$$
 > 3. $$\sum_{i=1}^{n}({a}_{i}+{b}_{i})=\sum_{i=1}^{n}{a}_{i}+\sum_{i=1}^{n}{b}_{i}$$
@@ -98,7 +98,7 @@ A few more formulas for frequently found functions simplify the summation proces
 
 **Example 5.2.** *Evaluation Using Sigma Notation.* Write using sigma notation and evaluate:
 
-1. The sum of the terms ${(i-3)}^{2}$ for $i=1,2\text{,…,}\;200.$
+1. The sum of the terms ${(i-3)}^{2}$ for $i=1,2\text{,}\dots \text{,}\;200.$
 2. The sum of the terms $({i}^{3}-{i}^{2})$ for $i=1,2,3,4,5,6.$
 
 **Solution.** 1. Multiplying out ${(i-3)}^{2},$ we can break the expression into three terms.
@@ -106,13 +106,13 @@ A few more formulas for frequently found functions simplify the summation proces
 2. Use sigma notation property iv. and the rules for the sum of squared terms and the sum of cubed terms.
   $$\begin{matrix}\sum_{i=1}^{6}({i}^{3}-{i}^{2}) & =\sum_{i=1}^{6}{i}^{3}-\sum_{i=1}^{6}{i}^{2}\\\\\\\\ & =\frac{{6}^{2}{(6+1)}^{2}}{4}-\frac{6(6+1)(2(6)+1)}{6}\\ & =\frac{1764}{4}-\frac{546}{6}\\ & =350\end{matrix}$$
 
-**Checkpoint 5.2.** Find the sum of the values of $4+3i$ for $i=1,2\text{,…,}\;100.$
+**Checkpoint 5.2.** Find the sum of the values of $4+3i$ for $i=1,2\text{,}\dots \text{,}\;100.$
 
 **Solution.** 15,550
 
 **Hint.** Use the properties of sigma notation to solve the problem.
 
-**Example 5.3.** *Finding the Sum of the Function Values.* Find the sum of the values of $f(x)={x}^{3}$ over the integers $1,2,3\text{,…,}\;10.$
+**Example 5.3.** *Finding the Sum of the Function Values.* Find the sum of the values of $f(x)={x}^{3}$ over the integers $1,2,3\text{,}\dots \text{,}\;10.$
 
 **Solution.** Using the formula, we have
 
@@ -130,56 +130,56 @@ Now that we have the necessary notation, we return to the problem at hand: appro
 
 ![An area (shaded region) bounded by the curve $f(x)$ at top, the *x*-axis at bottom, the line $x=a$ to the left, and the line $x=b$ at right.](images/CNX_Calc_Figure_05_01_017.jpg)
 
-How do we approximate the area under this curve? The approach is a geometric one. By dividing a region into many small shapes that have known area formulas, we can sum these areas and obtain a reasonable estimate of the true area. We begin by dividing the interval $[a,b]$ into *n* subintervals of equal width, $\frac{b-a}{n}.$ We do this by selecting equally spaced points ${x}_{0},{x}_{1},{x}_{2}\text{,…,}\;{x}_{n}$ with ${x}_{0}=a,{x}_{n}=b,$ and
+How do we approximate the area under this curve? The approach is a geometric one. By dividing a region into many small shapes that have known area formulas, we can sum these areas and obtain a reasonable estimate of the true area. We begin by dividing the interval $[a,b]$ into *n* subintervals of equal width, $\frac{b-a}{n}.$ We do this by selecting equally spaced points ${x}_{0},{x}_{1},{x}_{2}\text{,}\dots \text{,}\;{x}_{n}$ with ${x}_{0}=a,{x}_{n}=b,$ and
 
 $${x}_{i}-{x}_{i-1}=\frac{b-a}{n}$$
 
-for $i=1,2,3\text{,…,}\;n.$
+for $i=1,2,3\text{,}\dots \text{,}\;n.$
 
-We denote the width of each subinterval with the notation Δ*x*, so $\text{Δ}x=\frac{b-a}{n}$ and
+We denote the width of each subinterval with the notation Δ*x*, so $\Delta x=\frac{b-a}{n}$ and
 
-$${x}_{i}={x}_{0}+i\text{Δ}x$$
+$${x}_{i}={x}_{0}+i\Delta x$$
 
-for $i=1,2,3\text{,…,}\;n.$ This notion of dividing an interval $[a,b]$ into subintervals by selecting points from within the interval is used quite often in approximating the area under a curve, so let’s define some relevant terminology.
+for $i=1,2,3\text{,}\dots \text{,}\;n.$ This notion of dividing an interval $[a,b]$ into subintervals by selecting points from within the interval is used quite often in approximating the area under a curve, so let’s define some relevant terminology.
 
-> **Definition.** A set of points $P=\{{x}_{i}\}$ for $i=0,1,2\text{,…,}\;n$ with $a={x}_{0}<{x}_{1}<{x}_{2}<\cdots <{x}_{n}=b,$ which divides the interval $[a,b]$ into subintervals of the form $[{x}_{0},{x}_{1}],[{x}_{1},{x}_{2}]\text{,…,}\;[{x}_{n-1},{x}_{n}]$ is called a *partition* of $[a,b].$ If the subintervals all have the same width, the set of points forms a *regular partition* of the interval $[a,b].$
+> **Definition.** A set of points $P=\{{x}_{i}\}$ for $i=0,1,2\text{,}\dots \text{,}\;n$ with $a={x}_{0}<{x}_{1}<{x}_{2}<\cdots <{x}_{n}=b,$ which divides the interval $[a,b]$ into subintervals of the form $[{x}_{0},{x}_{1}],[{x}_{1},{x}_{2}]\text{,}\dots \text{,}\;[{x}_{n-1},{x}_{n}]$ is called a *partition* of $[a,b].$ If the subintervals all have the same width, the set of points forms a *regular partition* of the interval $[a,b].$
 
 We can use this regular partition as the basis of a method for estimating the area under the curve. We next examine two methods: the left-endpoint approximation and the right-endpoint approximation.
 
-> **Rule: Left-Endpoint Approximation.** On each subinterval $[{x}_{i-1},{x}_{i}]$ (for $i=1,2,3\text{,…,}\;n),$ construct a rectangle with width Δ*x* and height equal to $f({x}_{i-1}),$ which is the function value at the left endpoint of the subinterval. Then the area of this rectangle is $f({x}_{i-1})\text{Δ}x.$ Adding the areas of all these rectangles, we get an approximate value for *A* (Figure 5.2). We use the notation *Lₙ* to denote that this is a *left-endpoint approximation* of *A* using *n* subintervals.
-> $$\begin{matrix}A\approx {L}_{n} & =f({x}_{0})\text{Δ}x+f({x}_{1})\text{Δ}x+\cdots +f({x}_{n-1})\text{Δ}x\\\\\\\\ & =\sum_{i=1}^{n}f({x}_{i-1})\text{Δ}x\end{matrix}$$
+> **Rule: Left-Endpoint Approximation.** On each subinterval $[{x}_{i-1},{x}_{i}]$ (for $i=1,2,3\text{,}\dots \text{,}\;n),$ construct a rectangle with width Δ*x* and height equal to $f({x}_{i-1}),$ which is the function value at the left endpoint of the subinterval. Then the area of this rectangle is $f({x}_{i-1})\Delta x.$ Adding the areas of all these rectangles, we get an approximate value for *A* (Figure 5.2). We use the notation *Lₙ* to denote that this is a *left-endpoint approximation* of *A* using *n* subintervals.
+> $$\begin{matrix}A\approx {L}_{n} & =f({x}_{0})\Delta x+f({x}_{1})\Delta x+\cdots +f({x}_{n-1})\Delta x\\\\\\\\ & =\sum_{i=1}^{n}f({x}_{i-1})\Delta x\end{matrix}$$
 
 ![In the left-endpoint approximation of area under a curve, the height of each rectangle is determined by the function value at the left of each subinterval.](images/CNX_Calc_Figure_05_01_001.jpg)
 
 The second method for approximating area under a curve is the right-endpoint approximation. It is almost the same as the left-endpoint approximation, but now the heights of the rectangles are determined by the function values at the right of each subinterval.
 
-> **Rule: Right-Endpoint Approximation.** Construct a rectangle on each subinterval $[{x}_{i-1},{x}_{i}],$ only this time the height of the rectangle is determined by the function value $f({x}_{i})$ at the right endpoint of the subinterval. Then, the area of each rectangle is $f({x}_{i})\text{Δ}x$ and the approximation for *A* is given by
-> $$\begin{matrix}A\approx {R}_{n} & =f({x}_{1})\text{Δ}x+f({x}_{2})\text{Δ}x+\cdots +f({x}_{n})\text{Δ}x\\\\\\\\ & =\sum_{i=1}^{n}f({x}_{i})\text{Δ}x.\end{matrix}$$
+> **Rule: Right-Endpoint Approximation.** Construct a rectangle on each subinterval $[{x}_{i-1},{x}_{i}],$ only this time the height of the rectangle is determined by the function value $f({x}_{i})$ at the right endpoint of the subinterval. Then, the area of each rectangle is $f({x}_{i})\Delta x$ and the approximation for *A* is given by
+> $$\begin{matrix}A\approx {R}_{n} & =f({x}_{1})\Delta x+f({x}_{2})\Delta x+\cdots +f({x}_{n})\Delta x\\\\\\\\ & =\sum_{i=1}^{n}f({x}_{i})\Delta x.\end{matrix}$$
 > The notation ${R}_{n}$ indicates this is a *right-endpoint approximation* for *A* (Figure 5.3).
 
 ![In the right-endpoint approximation of area under a curve, the height of each rectangle is determined by the function value at the right of each subinterval. Note that the right-endpoint approximation differs from the left-endpoint approximation in Figure 5.2.](images/CNX_Calc_Figure_05_01_002.jpg)
 
-The graphs in Figure 5.4 represent the curve $f(x)=\frac{{x}^{2}}{2}.$ In graph (a) we divide the region represented by the interval $[0,3]$ into six subintervals, each of width 0.5. Thus, $\text{Δ}x=0.5.$ We then form six rectangles by drawing vertical lines perpendicular to ${x}_{i-1},$ the left endpoint of each subinterval. We determine the height of each rectangle by calculating $f({x}_{i-1})$ for $i=1,2,3,4,5,6.$ The intervals are $[0,0.5],[0.5,1],[1,1.5],[1.5,2],[2,2.5],[2.5,3].$ We find the area of each rectangle by multiplying the height by the width. Then, the sum of the rectangular areas approximates the area between $f(x)$ and the *x*-axis. When the left endpoints are used to calculate height, we have a left-endpoint approximation. Thus,
+The graphs in Figure 5.4 represent the curve $f(x)=\frac{{x}^{2}}{2}.$ In graph (a) we divide the region represented by the interval $[0,3]$ into six subintervals, each of width 0.5. Thus, $\Delta x=0.5.$ We then form six rectangles by drawing vertical lines perpendicular to ${x}_{i-1},$ the left endpoint of each subinterval. We determine the height of each rectangle by calculating $f({x}_{i-1})$ for $i=1,2,3,4,5,6.$ The intervals are $[0,0.5],[0.5,1],[1,1.5],[1.5,2],[2,2.5],[2.5,3].$ We find the area of each rectangle by multiplying the height by the width. Then, the sum of the rectangular areas approximates the area between $f(x)$ and the *x*-axis. When the left endpoints are used to calculate height, we have a left-endpoint approximation. Thus,
 
-$$\begin{matrix}\\\\A\approx {L}_{6} & =\sum_{i=1}^{6}f({x}_{i-1})\text{Δ}x=f({x}_{0})\text{Δ}x+f({x}_{1})\text{Δ}x+f({x}_{2})\text{Δ}x+f({x}_{3})\text{Δ}x+f({x}_{4})\text{Δ}x+f({x}_{5})\text{Δ}x\\ & =f(0)0.5+f(0.5)0.5+f(1)0.5+f(1.5)0.5+f(2)0.5+f(2.5)0.5\\ & =(0)0.5+(0.125)0.5+(0.5)0.5+(1.125)0.5+(2)0.5+(3.125)0.5\\ & =0+0.0625+0.25+0.5625+1+1.5625\\ & =3.4375.\end{matrix}$$
+$$\begin{matrix}\\\\A\approx {L}_{6} & =\sum_{i=1}^{6}f({x}_{i-1})\Delta x=f({x}_{0})\Delta x+f({x}_{1})\Delta x+f({x}_{2})\Delta x+f({x}_{3})\Delta x+f({x}_{4})\Delta x+f({x}_{5})\Delta x\\ & =f(0)0.5+f(0.5)0.5+f(1)0.5+f(1.5)0.5+f(2)0.5+f(2.5)0.5\\ & =(0)0.5+(0.125)0.5+(0.5)0.5+(1.125)0.5+(2)0.5+(3.125)0.5\\ & =0+0.0625+0.25+0.5625+1+1.5625\\ & =3.4375.\end{matrix}$$
 
 ![Methods of approximating the area under a curve by using (a) the left endpoints and (b) the right endpoints.](images/CNX_Calc_Figure_05_01_003.jpg)
 
 In Figure 5.4(b), we draw vertical lines perpendicular to ${x}_{i}$ such that ${x}_{i}$ is the right endpoint of each subinterval, and calculate $f({x}_{i})$ for $i=1,2,3,4,5,6.$ We multiply each $f({x}_{i})$ by Δ*x* to find the rectangular areas, and then add them. This is a right-endpoint approximation of the area under $f(x).$ Thus,
 
-$$\begin{matrix}\\\\A\approx {R}_{6} & =\sum_{i=1}^{6}f({x}_{i})\text{Δ}x=f({x}_{1})\text{Δ}x+f({x}_{2})\text{Δ}x+f({x}_{3})\text{Δ}x+f({x}_{4})\text{Δ}x+f({x}_{5})\text{Δ}x+f({x}_{6})\text{Δ}x\\ & =f(0.5)0.5+f(1)0.5+f(1.5)0.5+f(2)0.5+f(2.5)0.5+f(3)0.5\\ & =(0.125)0.5+(0.5)0.5+(1.125)0.5+(2)0.5+(3.125)0.5+(4.5)0.5\\ & =0.0625+0.25+0.5625+1+1.5625+2.25\\ & =5.6875.\end{matrix}$$
+$$\begin{matrix}\\\\A\approx {R}_{6} & =\sum_{i=1}^{6}f({x}_{i})\Delta x=f({x}_{1})\Delta x+f({x}_{2})\Delta x+f({x}_{3})\Delta x+f({x}_{4})\Delta x+f({x}_{5})\Delta x+f({x}_{6})\Delta x\\ & =f(0.5)0.5+f(1)0.5+f(1.5)0.5+f(2)0.5+f(2.5)0.5+f(3)0.5\\ & =(0.125)0.5+(0.5)0.5+(1.125)0.5+(2)0.5+(3.125)0.5+(4.5)0.5\\ & =0.0625+0.25+0.5625+1+1.5625+2.25\\ & =5.6875.\end{matrix}$$
 
 **Example 5.4.** *Approximating the Area Under a Curve.* Use both left-endpoint and right-endpoint approximations to approximate the area under the curve of $f(x)={x}^{2}$ on the interval $[0,2];$ use $n=4.$
 
-**Solution.** First, divide the interval $[0,2]$ into *n* equal subintervals. Using $n=4,\text{Δ}x=\frac{(2-0)}{4}=0.5.$ This is the width of each rectangle. The intervals $[0,0.5],[0.5,1],[1,1.5],[1.5,2]$ are shown in Figure 5.5. Using a left-endpoint approximation, the heights are $f(0)=0,f(0.5)=0.25,f(1)=1,f(1.5)=2.25.$ Then,
+**Solution.** First, divide the interval $[0,2]$ into *n* equal subintervals. Using $n=4,\Delta x=\frac{(2-0)}{4}=0.5.$ This is the width of each rectangle. The intervals $[0,0.5],[0.5,1],[1,1.5],[1.5,2]$ are shown in Figure 5.5. Using a left-endpoint approximation, the heights are $f(0)=0,f(0.5)=0.25,f(1)=1,f(1.5)=2.25.$ Then,
 
-$$\begin{matrix}{L}_{4} & =f({x}_{0})\text{Δ}x+f({x}_{1})\text{Δ}x+f({x}_{2})\text{Δ}x+f({x}_{3})\text{Δ}x\\ & =0(0.5)+0.25(0.5)+1(0.5)+2.25(0.5)\\ & =1.75.\end{matrix}$$
+$$\begin{matrix}{L}_{4} & =f({x}_{0})\Delta x+f({x}_{1})\Delta x+f({x}_{2})\Delta x+f({x}_{3})\Delta x\\ & =0(0.5)+0.25(0.5)+1(0.5)+2.25(0.5)\\ & =1.75.\end{matrix}$$
 
 ![The graph shows the left-endpoint approximation of the area under $f(x)={x}^{2}$ from 0 to 2.](images/CNX_Calc_Figure_05_01_010.jpg)
 
-The right-endpoint approximation is shown in Figure 5.6. The intervals are the same, $\text{Δ}x=0.5,$ but now use the right endpoint to calculate the height of the rectangles. We have
+The right-endpoint approximation is shown in Figure 5.6. The intervals are the same, $\Delta x=0.5,$ but now use the right endpoint to calculate the height of the rectangles. We have
 
-$$\begin{matrix}{R}_{4} & =f({x}_{1})\text{Δ}x+f({x}_{2})\text{Δ}x+f({x}_{3})\text{Δ}x+f({x}_{4})\text{Δ}x\\ & =0.25(0.5)+1(0.5)+2.25(0.5)+4(0.5)\\ & =3.75.\end{matrix}$$
+$$\begin{matrix}{R}_{4} & =f({x}_{1})\Delta x+f({x}_{2})\Delta x+f({x}_{3})\Delta x+f({x}_{4})\Delta x\\ & =0.25(0.5)+1(0.5)+2.25(0.5)+4(0.5)\\ & =3.75.\end{matrix}$$
 
 ![The graph shows the right-endpoint approximation of the area under $f(x)={x}^{2}$ from 0 to 2.](images/CNX_Calc_Figure_05_01_011.jpg)
 
@@ -197,7 +197,7 @@ Looking at Figure 5.4 and the graphs in Example 5.4, we can see that when we use
 
 We can demonstrate the improved approximation obtained through smaller intervals with an example. Let’s explore the idea of increasing *n*, first in a left-endpoint approximation with four rectangles, then eight rectangles, and finally 32 rectangles. Then, let’s do the same thing in a right-endpoint approximation, using the same sets of intervals, of the same curved region. Figure 5.7 shows the area of the region under the curve $f(x)={(x-1)}^{3}+4$ on the interval $[0,2]$ using a left-endpoint approximation where $n=4.$ The width of each rectangle is
 
-$$\text{Δ}x=\frac{2-0}{4}=\frac{1}{2}.$$
+$$\Delta x=\frac{2-0}{4}=\frac{1}{2}.$$
 
 The area is approximated by the summed areas of the rectangles, or
 
@@ -223,7 +223,7 @@ $$\begin{matrix}{R}_{4} & =f(0.5)(0.5)+f(1)(0.5)+f(1.5)(0.5)+f(2)(0.5)\\ & =8.5.
 
 ![Now we divide the area under the curve into four equal subintervals for a right-endpoint approximation.](images/CNX_Calc_Figure_05_01_007.jpg)
 
-Dividing the region over the interval $[0,2]$ into eight rectangles results in $\text{Δ}x=\frac{2-0}{8}=0.25.$ The graph is shown in Figure 5.11. The area is
+Dividing the region over the interval $[0,2]$ into eight rectangles results in $\Delta x=\frac{2-0}{8}=0.25.$ The graph is shown in Figure 5.11. The area is
 
 $$\begin{matrix}{R}_{8} & =f(0.25)(0.25)+f(0.5)(0.25)+f(0.75)(0.25)+f(1)(0.25)\\ & \;+f(1.25)(0.25)+f(1.5)(0.25)+f(1.75)(0.25)+f(2)(0.25)\\ & =8.25.\end{matrix}$$
 
@@ -247,31 +247,31 @@ Based on these figures and calculations, it appears we are on the right track; t
 
 So far we have been using rectangles to approximate the area under a curve. The heights of these rectangles have been determined by evaluating the function at either the right or left endpoints of the subinterval $[{x}_{i-1},{x}_{i}].$ In reality, there is no reason to restrict evaluation of the function to one of these two points only. We could evaluate the function at any point ${x}_{i}^{*}$ in the subinterval $[{x}_{i-1},{x}_{i}],$ and use $f({x}_{i}^{*})$ as the height of our rectangle. This gives us an estimate for the area of the form
 
-$$A\approx \sum_{i=1}^{n}f({x}_{i}^{*})\text{Δ}x.$$
+$$A\approx \sum_{i=1}^{n}f({x}_{i}^{*})\Delta x.$$
 
 A sum of this form is called a Riemann sum, named for the 19th-century mathematician Bernhard Riemann, who developed the idea.
 
 > **Definition.** Let $f(x)$ be defined on a closed interval $[a,b]$ and let *P* be a regular partition of $[a,b].$ Let Δ*x* be the width of each subinterval $[{x}_{i-1},{x}_{i}]$ and for each *i*, let ${x}_{i}^{*}$ be any point in $[{x}_{i-1},{x}_{i}].$ A *Riemann sum* is defined for $f(x)$ as
-> $$\sum_{i=1}^{n}f({x}_{i}^{*})\text{Δ}x.$$
+> $$\sum_{i=1}^{n}f({x}_{i}^{*})\Delta x.$$
 
 Recall that with the left- and right-endpoint approximations, the estimates seem to get better and better as *n* get larger and larger. The same thing happens with Riemann sums. Riemann sums give better approximations for larger values of *n*. We are now ready to define the area under a curve in terms of Riemann sums.
 
-> **Definition.** Let $f(x)$ be a continuous, nonnegative function on an interval $[a,b],$ and let $\sum_{i=1}^{n}f({x}_{i}^{*})\text{Δ}x$ be a Riemann sum for $f(x).$ Then, the *area under the curve* $y=f(x)$ on $[a,b]$ is given by
-> $$A=\lim_{n\to ∞}\sum_{i=1}^{n}f({x}_{i}^{*})\text{Δ}x.$$
+> **Definition.** Let $f(x)$ be a continuous, nonnegative function on an interval $[a,b],$ and let $\sum_{i=1}^{n}f({x}_{i}^{*})\Delta x$ be a Riemann sum for $f(x).$ Then, the *area under the curve* $y=f(x)$ on $[a,b]$ is given by
+> $$A=\lim_{n\to \infty }\sum_{i=1}^{n}f({x}_{i}^{*})\Delta x.$$
 
 > See a [graphical demonstration](http://www.openstax.org/l/20_riemannsums) of the construction of a Riemann sum.
 
 Some subtleties here are worth discussing. First, note that taking the limit of a sum is a little different from taking the limit of a function $f(x)$ as *x* goes to infinity. Limits of sums are discussed in detail in the chapter on Sequences and Series; however, for now we can assume that the computational techniques we used to compute limits of functions can also be used to calculate limits of sums.
 
-Second, we must consider what to do if the expression converges to different limits for different choices of $\{{x}_{i}^{*}\}.$ Fortunately, this does not happen. Although the proof is beyond the scope of this text, it can be shown that if $f(x)$ is continuous on the closed interval $[a,b],$ then $\lim_{n\to ∞}\sum_{i=1}^{n}f({x}_{i}^{*})\text{Δ}x$ exists and is unique (in other words, it does not depend on the choice of $\{{x}_{i}^{*}\}\text{).}$
+Second, we must consider what to do if the expression converges to different limits for different choices of $\{{x}_{i}^{*}\}.$ Fortunately, this does not happen. Although the proof is beyond the scope of this text, it can be shown that if $f(x)$ is continuous on the closed interval $[a,b],$ then $\lim_{n\to \infty }\sum_{i=1}^{n}f({x}_{i}^{*})\Delta x$ exists and is unique (in other words, it does not depend on the choice of $\{{x}_{i}^{*}\}\text{).}$
 
 We look at some examples shortly. But, before we do, let’s take a moment and talk about some specific choices for $\{{x}_{i}^{*}\}.$ Although any choice for $\{{x}_{i}^{*}\}$ gives us an estimate of the area under the curve, we don’t necessarily know whether that estimate is too high (overestimate) or too low (underestimate). If it is important to know whether our estimate is high or low, we can select our value for $\{{x}_{i}^{*}\}$ to guarantee one result or the other.
 
-If we want an overestimate, for example, we can choose $\{{x}_{i}^{*}\}$ such that for $i=1,2,3\text{,…,}\;n,f({x}_{i}^{*})\ge f(x)$ for all $x\in [{x}_{i-1},{x}_{i}].$ In other words, we choose $\{{x}_{i}^{*}\}$ so that for $i=1,2,3\text{,…,}\;n,f({x}_{i}^{*})$ is the maximum function value on the interval $[{x}_{i-1},{x}_{i}].$ If we select $\{{x}_{i}^{*}\}$ in this way, then the Riemann sum $\sum_{i=1}^{n}f({x}_{i}^{*})\text{Δ}x$ is called an *upper sum*. Similarly, if we want an underestimate, we can choose $\{{x}_{i}^{*}\}$ so that for $i=1,2,3\text{,…,}\;n,f({x}_{i}^{*})$ is the minimum function value on the interval $[{x}_{i-1},{x}_{i}].$ In this case, the associated Riemann sum is called a *lower sum*. Note that if $f(x)$ is either increasing or decreasing throughout the interval $[a,b],$ then the maximum and minimum values of the function occur at the endpoints of the subintervals, so the upper and lower sums are just the same as the left- and right-endpoint approximations.
+If we want an overestimate, for example, we can choose $\{{x}_{i}^{*}\}$ such that for $i=1,2,3\text{,}\dots \text{,}\;n,f({x}_{i}^{*})\ge f(x)$ for all $x\in [{x}_{i-1},{x}_{i}].$ In other words, we choose $\{{x}_{i}^{*}\}$ so that for $i=1,2,3\text{,}\dots \text{,}\;n,f({x}_{i}^{*})$ is the maximum function value on the interval $[{x}_{i-1},{x}_{i}].$ If we select $\{{x}_{i}^{*}\}$ in this way, then the Riemann sum $\sum_{i=1}^{n}f({x}_{i}^{*})\Delta x$ is called an *upper sum*. Similarly, if we want an underestimate, we can choose $\{{x}_{i}^{*}\}$ so that for $i=1,2,3\text{,}\dots \text{,}\;n,f({x}_{i}^{*})$ is the minimum function value on the interval $[{x}_{i-1},{x}_{i}].$ In this case, the associated Riemann sum is called a *lower sum*. Note that if $f(x)$ is either increasing or decreasing throughout the interval $[a,b],$ then the maximum and minimum values of the function occur at the endpoints of the subintervals, so the upper and lower sums are just the same as the left- and right-endpoint approximations.
 
 **Example 5.5.** *Finding Lower and Upper Sums.* Find a lower sum for $f(x)=10-{x}^{2}$ on $[1,2];$ let $n=4$ subintervals.
 
-**Solution.** With $n=4$ over the interval $[1,2],\text{Δ}x=\frac{1}{4}.$ We can list the intervals as $[1,1.25],[1.25,1.5],[1.5,1.75],[1.75,2].$ Because the function is decreasing over the interval $[1,2],$ Figure 5.13 shows that a lower sum is obtained by using the right endpoints.
+**Solution.** With $n=4$ over the interval $[1,2],\Delta x=\frac{1}{4}.$ We can list the intervals as $[1,1.25],[1.25,1.5],[1.5,1.75],[1.75,2].$ Because the function is decreasing over the interval $[1,2],$ Figure 5.13 shows that a lower sum is obtained by using the right endpoints.
 
 ![The graph of $f(x)=10-{x}^{2}$ is set up for a right-endpoint approximation of the area bounded by the curve and the *x*-axis on $(1,2),$ and it shows a lower sum.](images/CNX_Calc_Figure_05_01_014.jpg)
 
@@ -293,7 +293,7 @@ The area of 7.28 is a lower sum and an underestimate.
 
 **Solution.** Let’s first look at the graph in Figure 5.14 to get a better idea of the area of interest.
 
-![The graph of $y=\sin  \;x$ is divided into six regions: $\text{Δ}x=\frac{pi\text{/}2}{6}=\frac{pi}{12}.$](images/CNX_Calc_Figure_05_01_016.jpg)
+![The graph of $y=\sin  \;x$ is divided into six regions: $\Delta x=\frac{pi\text{/}2}{6}=\frac{pi}{12}.$](images/CNX_Calc_Figure_05_01_016.jpg)
 
 The intervals are $[0,\frac{pi}{12}],[\frac{pi}{12},\frac{pi}{6}],[\frac{pi}{6},\frac{pi}{4}],[\frac{pi}{4},\frac{pi}{3}],[\frac{pi}{3},\frac{5pi}{12}],$ and $[\frac{5pi}{12},\frac{pi}{2}].$ Note that $f(x)=\sin  \;x$ is increasing on the interval $[0,\frac{pi}{2}],$ so a left-endpoint approximation gives us the lower sum. A left-endpoint approximation is the Riemann sum $\sum_{i=0}^{5}\sin  \;{x}_{i}(\frac{pi}{12}).$ We have
 
@@ -309,8 +309,8 @@ $$\begin{matrix}A & \approx \sin  (0)(\frac{pi}{12})+\sin  (\frac{pi}{12})(\frac
 
 - The use of sigma (summation) notation of the form $\sum_{i=1}^{n}{a}_{i}$ is useful for expressing long sums of values in compact form.
 - For a continuous function defined over an interval $[a,b],$ the process of dividing the interval into *n* equal parts, extending a rectangle to the graph of the function, calculating the areas of the series of rectangles, and then summing the areas yields an approximation of the area of that region.
-- The width of each rectangle is $\text{Δ}x=\frac{b-a}{n}.$
-- Riemann sums are expressions of the form $\sum_{i=1}^{n}f({x}_{i}^{*})\text{Δ}x,$ and can be used to estimate the area under the curve $y=f(x).$ Left- and right-endpoint approximations are special kinds of Riemann sums where the values of $\{{x}_{i}^{*}\}$ are chosen to be the left or right endpoints of the subintervals, respectively.
+- The width of each rectangle is $\Delta x=\frac{b-a}{n}.$
+- Riemann sums are expressions of the form $\sum_{i=1}^{n}f({x}_{i}^{*})\Delta x,$ and can be used to estimate the area under the curve $y=f(x).$ Left- and right-endpoint approximations are special kinds of Riemann sums where the values of $\{{x}_{i}^{*}\}$ are chosen to be the left or right endpoints of the subintervals, respectively.
 - Riemann sums allow for much flexibility in choosing the set of points $\{{x}_{i}^{*}\}$ at which the function is evaluated, often with an eye to obtaining a lower sum or an upper sum.
 
 ### Key Equations
@@ -319,8 +319,8 @@ $$\begin{matrix}A & \approx \sin  (0)(\frac{pi}{12})+\sin  (\frac{pi}{12})(\frac
 |---|---|
 | **Properties of Sigma Notation** | $\sum_{i=1}^{n}c=nc$ $\sum_{i=1}^{n}c{a}_{i}=c\sum_{i=1}^{n}{a}_{i}$ $\sum_{i=1}^{n}({a}_{i}+{b}_{i})=\sum_{i=1}^{n}{a}_{i}+\sum_{i=1}^{n}{b}_{i}$ $\sum_{i=1}^{n}({a}_{i}-{b}_{i})=\sum_{i=1}^{n}{a}_{i}-\sum_{i=1}^{n}{b}_{i}$ $\sum_{i=1}^{n}{a}_{i}=\sum_{i=1}^{m}{a}_{i}+\sum_{i=m+1}^{n}{a}_{i}$ |
 | **Sums and Powers of Integers** | $\sum_{i=1}^{n}i=1+2+\cdots +n=\frac{n(n+1)}{2}$ $\sum_{i=1}^{n}{i}^{2}={1}^{2}+{2}^{2}+\cdots +{n}^{2}=\frac{n(n+1)(2n+1)}{6}$ $\sum_{i=0}^{n}{i}^{3}={1}^{3}+{2}^{3}+\cdots +{n}^{3}=\frac{{n}^{2}{(n+1)}^{2}}{4}$ |
-| **Left-Endpoint Approximation** | $A\approx {L}_{n}=f({x}_{0})\text{Δ}x+f({x}_{1})\text{Δ}x+\cdots +f({x}_{n-1})\text{Δ}x=\sum_{i=1}^{n}f({x}_{i-1})\text{Δ}x$ |
-| **Right-Endpoint Approximation** | $A\approx {R}_{n}=f({x}_{1})\text{Δ}x+f({x}_{2})\text{Δ}x+\cdots +f({x}_{n})\text{Δ}x=\sum_{i=1}^{n}f({x}_{i})\text{Δ}x$ |
+| **Left-Endpoint Approximation** | $A\approx {L}_{n}=f({x}_{0})\Delta x+f({x}_{1})\Delta x+\cdots +f({x}_{n-1})\Delta x=\sum_{i=1}^{n}f({x}_{i-1})\Delta x$ |
+| **Right-Endpoint Approximation** | $A\approx {R}_{n}=f({x}_{1})\Delta x+f({x}_{2})\Delta x+\cdots +f({x}_{n})\Delta x=\sum_{i=1}^{n}f({x}_{i})\Delta x$ |
 
 ### Exercises
 
@@ -361,13 +361,13 @@ In the following exercises, use summation properties and formulas to rewrite and
 
 **9.** $\sum_{j=1}^{50}({j}^{2}-2j)$
 
-**Solution.** $\sum_{j=1}^{50}{j}^{2}-2\sum_{j=1}^{50}j=\frac{(50)(51)(101)}{6}-\frac{2(50)(51)}{2}=40,\text{​}375$
+**Solution.** $\sum_{j=1}^{50}{j}^{2}-2\sum_{j=1}^{50}j=\frac{(50)(51)(101)}{6}-\frac{2(50)(51)}{2}=40,375$
 
 **10.** $\sum_{j=11}^{20}({j}^{2}-10j)$
 
 **11.** $\sum_{k=1}^{25}[{(2k)}^{2}-100k]$
 
-**Solution.** $4\sum_{k=1}^{25}{k}^{2}-100\sum_{k=1}^{25}k=\frac{4(25)(26)(51)}{6}-50(25)(26)=-10,\text{​}400$
+**Solution.** $4\sum_{k=1}^{25}{k}^{2}-100\sum_{k=1}^{25}k=\frac{4(25)(26)(51)}{6}-50(25)(26)=-10,400$
 
 Let ${L}_{n}$ denote the left-endpoint sum using *n* subintervals and let ${R}_{n}$ denote the corresponding right-endpoint sum. In the following exercises, compute the indicated left and right sums for the given functions on the indicated interval.
 
@@ -471,7 +471,7 @@ ${L}_{100}=3.555,{R}_{100}=3.700$ The plot shows that the left Riemann sum is an
 
 **Solution.** Add the numbers to get 8.1-in. net increase.
 
-**40.** The following table gives the approximate increase in dollars in the average price of a gallon of gas per decade since 1950. If the average price of a gallon of gas in 2010 was $2.60, what was the average price of a gallon of gas in 1950?
+**40.** The following table gives the approximate increase in dollars in the average price of a gallon of gas per decade since 1950. If the average price of a gallon of gas in 2010 was `$`2.60, what was the average price of a gallon of gas in 1950?
 
 **41.** The following table gives the percent growth of the U.S. population beginning in July of the year indicated. If the U.S. population was 281,421,906 in July 2000, estimate the U.S. population in July 2010.
 
@@ -525,7 +525,7 @@ In the following exercises, use a calculator or a computer program to evaluate t
 
 **55.** Show that, in general, ${R}_{N}-{L}_{N}=(b-a)\;\times \;\frac{f(b)-f(a)}{N}.$
 
-**Solution.** ${L}_{N}=\frac{b-a}{N}\sum_{i=1}^{N}f(a+(b-a)\frac{i-1}{N})=\frac{b-a}{N}\sum_{i=0}^{N-1}f(a+(b-a)\frac{i}{N})$ and ${R}_{N}=\frac{b-a}{N}\sum_{i=1}^{N}f(a+(b-a)\frac{i}{N}).$ The left sum has a term corresponding to $i=0$ and the right sum has a term corresponding to $i=N.$ In ${R}_{N}-{L}_{N},$ any term corresponding to $i=1,2\text{,…,}\;N-1$ occurs once with a plus sign and once with a minus sign, so each such term cancels and one is left with ${R}_{N}-{L}_{N}=\frac{b-a}{N}(f(a+(b-a))\frac{N}{N})-(f(a)+(b-a)\frac{0}{N})=\frac{b-a}{N}(f(b)-f(a)).$
+**Solution.** ${L}_{N}=\frac{b-a}{N}\sum_{i=1}^{N}f(a+(b-a)\frac{i-1}{N})=\frac{b-a}{N}\sum_{i=0}^{N-1}f(a+(b-a)\frac{i}{N})$ and ${R}_{N}=\frac{b-a}{N}\sum_{i=1}^{N}f(a+(b-a)\frac{i}{N}).$ The left sum has a term corresponding to $i=0$ and the right sum has a term corresponding to $i=N.$ In ${R}_{N}-{L}_{N},$ any term corresponding to $i=1,2\text{,}\dots \text{,}\;N-1$ occurs once with a plus sign and once with a minus sign, so each such term cancels and one is left with ${R}_{N}-{L}_{N}=\frac{b-a}{N}(f(a+(b-a))\frac{N}{N})-(f(a)+(b-a)\frac{0}{N})=\frac{b-a}{N}(f(b)-f(a)).$
 
 **56.** Explain why, if *f* is increasing on $[a,b],$ the error between either *LN* or *RN* and the area *A* below the graph of *f* is at most $(b-a)\frac{f(b)-f(a)}{N}.$
 
@@ -545,7 +545,7 @@ $B=\cos  (\frac{pi}{n})+\sin  (\frac{pi}{n})\tan  (\frac{pi}{n})$ and the height
 
 ![A wedge of a circle cut at an acute angle theta = 2pi / n. Several extra lines are drawn. The first is a line A connecting the ends of the two radii, creating a triangle. The second is another line B parallel to the A, connecting the radii a few units in from each endpoint. A concentric curve C connects the endpoints of B and is tangent to A near its midpoint. The area between this curve C and the edge of the circle is shaded in pink, and the rest of the wedge is purple. A final concentric curve is drawn very close to angle theta.](images/CNX_Calc_Figure_05_01_213.jpg)
 
-**Solution.** Let *A* be the area of the unit circle. The circle encloses *n* congruent triangles each of area $\frac{\sin  (\frac{2pi}{n})}{2},$ so $\frac{n}{2}\sin  (\frac{2pi}{n})\le A.$ Similarly, the circle is contained inside *n* congruent triangles each of area $\frac{BH}{2}=\frac{1}{2}{\left( \cos \left( \frac{\mathrm{π}}{n} \right)+\sin \left( \frac{\mathrm{π}}{n} \right)\tan \left( \frac{\mathrm{π}}{n} \right) \right)}^{2}\sin \left( \frac{2\mathrm{π}}{n} \right),$ so $A\le \frac{n}{2}\sin  (\frac{2pi}{n})(\cos  (\frac{pi}{n})+\sin  (\frac{pi}{n})\tan  {(\frac{pi}{n}))}^{2}.$ As $n\to ∞,\frac{n}{2}\sin  (\frac{2pi}{n})=\frac{\;\sin  (\frac{2pi}{n})}{(\frac{2}{n})}Α\to pi,$ so we conclude $pi\le A.$ Also, as $n\to ∞,\cos  (\frac{pi}{n})+\sin  (\frac{pi}{n})\tan  (\frac{pi}{n})\to 1,$ so we also have $A\le pi.$ By the squeeze theorem for limits, we conclude that $A=pi.$
+**Solution.** Let *A* be the area of the unit circle. The circle encloses *n* congruent triangles each of area $\frac{\sin  (\frac{2pi}{n})}{2},$ so $\frac{n}{2}\sin  (\frac{2pi}{n})\le A.$ Similarly, the circle is contained inside *n* congruent triangles each of area $\frac{BH}{2}=\frac{1}{2}{\left( \cos \left( \frac{\mathrm{π}}{n} \right)+\sin \left( \frac{\mathrm{π}}{n} \right)\tan \left( \frac{\mathrm{π}}{n} \right) \right)}^{2}\sin \left( \frac{2\mathrm{π}}{n} \right),$ so $A\le \frac{n}{2}\sin  (\frac{2pi}{n})(\cos  (\frac{pi}{n})+\sin  (\frac{pi}{n})\tan  {(\frac{pi}{n}))}^{2}.$ As $n\to \infty ,\frac{n}{2}\sin  (\frac{2pi}{n})=\frac{\;\sin  (\frac{2pi}{n})}{(\frac{2}{n})}Α\to pi,$ so we conclude $pi\le A.$ Also, as $n\to \infty ,\cos  (\frac{pi}{n})+\sin  (\frac{pi}{n})\tan  (\frac{pi}{n})\to 1,$ so we also have $A\le pi.$ By the squeeze theorem for limits, we conclude that $A=pi.$
 
 ### Key Terms
 
@@ -553,7 +553,7 @@ $B=\cos  (\frac{pi}{n})+\sin  (\frac{pi}{n})\tan  (\frac{pi}{n})$ and the height
 - **lower sum** — a sum obtained by using the minimum value of $f(x)$ on each subinterval
 - **partition** — a set of points that divides an interval into subintervals
 - **regular partition** — a partition in which the subintervals all have the same width
-- **riemann sum** — an estimate of the area under the curve of the form $A\approx \sum_{i=1}^{n}f({x}_{i}^{*})\text{Δ}x$
+- **riemann sum** — an estimate of the area under the curve of the form $A\approx \sum_{i=1}^{n}f({x}_{i}^{*})\Delta x$
 - **right-endpoint approximation** — the right-endpoint approximation is an approximation of the area of the rectangles under a curve using the right endpoint of each subinterval to construct the vertical sides of each rectangle
 - **sigma notation** — (also, **summation notation**) the Greek letter sigma (Σ) indicates addition of the values; the values of the index above and below the sigma indicate where to begin the summation and where to end it
 - **upper sum** — a sum obtained by using the maximum value of $f(x)$ on each subinterval
@@ -573,7 +573,7 @@ $B=\cos  (\frac{pi}{n})+\sin  (\frac{pi}{n})\tan  (\frac{pi}{n})$ and the height
 
 In the preceding section we defined the area under a curve in terms of Riemann sums:
 
-$$A=\lim_{n\to ∞}\sum_{i=1}^{n}f({x}_{i}^{*})\text{Δ}x.$$
+$$A=\lim_{n\to \infty }\sum_{i=1}^{n}f({x}_{i}^{*})\Delta x.$$
 
 However, this definition came with restrictions. We required $f(x)$ to be continuous and nonnegative. Unfortunately, real-world problems don’t always meet these restrictions. In this section, we look at how to apply the concept of the area under the curve to a broader set of functions through the use of the definite integral.
 
@@ -582,18 +582,18 @@ However, this definition came with restrictions. We required $f(x)$ to be contin
 The definite integral generalizes the concept of the area under a curve. We lift the requirements that $f(x)$ be continuous and nonnegative, and define the definite integral as follows.
 
 > **Definition.** If $f(x)$ is a function defined on an interval $[a,b],$ the *definite integral* of *f* from *a* to *b* is given by
-> $${\int }_{a}^{b}f(x)dx=\lim_{n\to ∞}\sum_{i=1}^{n}f({x}_{i}^{*})\text{Δ}x,$$
+> $${\int }_{a}^{b}f(x)dx=\lim_{n\to \infty }\sum_{i=1}^{n}f({x}_{i}^{*})\Delta x,$$
 > provided the limit exists. If this limit exists, the function $f(x)$ is said to be integrable on $[a,b],$ or is an *integrable function*.
 
 The integral symbol in the previous definition should look familiar. We have seen similar notation in the chapter on Applications of Derivatives, where we used the indefinite integral symbol (without the *a* and *b* above and below) to represent an antiderivative. Although the notation for indefinite integrals may look similar to the notation for a definite integral, they are not the same. A definite integral is a number. An indefinite integral is a family of functions. Later in this chapter we examine how these concepts are related. However, close attention should always be paid to notation so we know whether we’re working with a definite integral or an indefinite integral.
 
-Integral notation goes back to the late seventeenth century and is one of the contributions of Gottfried Wilhelm Leibniz, who is often considered to be the codiscoverer of calculus, along with Isaac Newton. The integration symbol ∫ is an elongated S, suggesting sigma or summation. On a definite integral, above and below the summation symbol are the boundaries of the interval, $[a,b].$ The numbers *a* and *b* are *x*-values and are called the *limits of integration*; specifically, *a* is the lower limit and *b* is the upper limit. To clarify, we are using the word *limit* in two different ways in the context of the definite integral. First, we talk about the limit of a sum as $n\to ∞.$ Second, the boundaries of the region are called the *limits of integration*.
+Integral notation goes back to the late seventeenth century and is one of the contributions of Gottfried Wilhelm Leibniz, who is often considered to be the codiscoverer of calculus, along with Isaac Newton. The integration symbol ∫ is an elongated S, suggesting sigma or summation. On a definite integral, above and below the summation symbol are the boundaries of the interval, $[a,b].$ The numbers *a* and *b* are *x*-values and are called the *limits of integration*; specifically, *a* is the lower limit and *b* is the upper limit. To clarify, we are using the word *limit* in two different ways in the context of the definite integral. First, we talk about the limit of a sum as $n\to \infty .$ Second, the boundaries of the region are called the *limits of integration*.
 
 We call the function $f(x)$ the *integrand*, and the *dx* indicates that $f(x)$ is a function with respect to *x*, called the *variable of integration*. Note that, like the index in a sum, the variable of integration is a dummy variable, and has no impact on the computation of the integral. We could use any variable we like as the variable of integration:
 
 $${\int }_{a}^{b}f(x)dx={\int }_{a}^{b}f(t)dt={\int }_{a}^{b}f(u)du$$
 
-Previously, we discussed the fact that if $f(x)$ is continuous on $[a,b],$ then the limit $\lim_{n\to ∞}\sum_{i=1}^{n}f({x}_{i}^{*})\text{Δ}x$ exists and is unique. This leads to the following theorem, which we state without proof.
+Previously, we discussed the fact that if $f(x)$ is continuous on $[a,b],$ then the limit $\lim_{n\to \infty }\sum_{i=1}^{n}f({x}_{i}^{*})\Delta x$ exists and is unique. This leads to the following theorem, which we state without proof.
 
 > **Continuous Functions Are Integrable.** If $f(x)$ is continuous on $[a,b],$ then *f* is integrable on $[a,b].$
 
@@ -603,13 +603,13 @@ It is also worth noting here that we have retained the use of a regular partitio
 
 **Example 5.7.** *Evaluating an Integral Using the Definition.* Use the definition of the definite integral to evaluate ${\int }_{0}^{2}{x}^{2}dx.$ Use a right-endpoint approximation to generate the Riemann sum.
 
-**Solution.** We first want to set up a Riemann sum. Based on the limits of integration, we have $a=0$ and $b=2.$ For $i=0,1,2\text{,…,}\;n,$ let $P=\{{x}_{i}\}$ be a regular partition of $[0,2].$ Then
+**Solution.** We first want to set up a Riemann sum. Based on the limits of integration, we have $a=0$ and $b=2.$ For $i=0,1,2\text{,}\dots \text{,}\;n,$ let $P=\{{x}_{i}\}$ be a regular partition of $[0,2].$ Then
 
-$$\text{Δ}x=\frac{b-a}{n}=\frac{2}{n}.$$
+$$\Delta x=\frac{b-a}{n}=\frac{2}{n}.$$
 
 Since we are using a right-endpoint approximation to generate Riemann sums, for each *i*, we need to calculate the function value at the right endpoint of the interval $[{x}_{i-1},{x}_{i}].$ The right endpoint of the interval is ${x}_{i},$ and since *P* is a regular partition,
 
-$${x}_{i}={x}_{0}+i\text{Δ}x=0+i[\frac{2}{n}]=\frac{2i}{n}.$$
+$${x}_{i}={x}_{0}+i\Delta x=0+i[\frac{2}{n}]=\frac{2i}{n}.$$
 
 Thus, the function value at the right endpoint of the interval is
 
@@ -617,15 +617,15 @@ $$f({x}_{i})={x}_{i}^{2}={(\frac{2i}{n})}^{2}=\frac{4{i}^{2}}{{n}^{2}}.$$
 
 Then the Riemann sum takes the form
 
-$$\sum_{i=1}^{n}f({x}_{i})\text{Δ}x=\sum_{i=1}^{n}(\frac{4{i}^{2}}{{n}^{2}})\frac{2}{n}=\sum_{i=1}^{n}\frac{8{i}^{2}}{{n}^{3}}=\frac{8}{{n}^{3}}\sum_{i=1}^{n}{i}^{2}.$$
+$$\sum_{i=1}^{n}f({x}_{i})\Delta x=\sum_{i=1}^{n}(\frac{4{i}^{2}}{{n}^{2}})\frac{2}{n}=\sum_{i=1}^{n}\frac{8{i}^{2}}{{n}^{3}}=\frac{8}{{n}^{3}}\sum_{i=1}^{n}{i}^{2}.$$
 
 Using the summation formula for $\sum_{i=1}^{n}{i}^{2},$ we have
 
-$$\begin{matrix}\sum_{i=1}^{n}f({x}_{i})\text{Δ}x & =\frac{8}{{n}^{3}}\sum_{i=1}^{n}{i}^{2}\\\\\\\\ & =\frac{8}{{n}^{3}}[\frac{n(n+1)(2n+1)}{6}]\\ & =\frac{8}{{n}^{3}}[\frac{2{n}^{3}+3{n}^{2}+n}{6}]\\ & =\frac{16{n}^{3}+24{n}^{2}+8n}{6{n}^{3}}\\ & =\frac{8}{3}+\frac{4}{n}+\frac{8}{6{n}^{2}}.\end{matrix}$$
+$$\begin{matrix}\sum_{i=1}^{n}f({x}_{i})\Delta x & =\frac{8}{{n}^{3}}\sum_{i=1}^{n}{i}^{2}\\\\\\\\ & =\frac{8}{{n}^{3}}[\frac{n(n+1)(2n+1)}{6}]\\ & =\frac{8}{{n}^{3}}[\frac{2{n}^{3}+3{n}^{2}+n}{6}]\\ & =\frac{16{n}^{3}+24{n}^{2}+8n}{6{n}^{3}}\\ & =\frac{8}{3}+\frac{4}{n}+\frac{8}{6{n}^{2}}.\end{matrix}$$
 
-Now, to calculate the definite integral, we need to take the limit as $n\to ∞.$ We get
+Now, to calculate the definite integral, we need to take the limit as $n\to \infty .$ We get
 
-$$\begin{matrix}{\int }_{0}^{2}{x}^{2}dx & =\lim_{n\to ∞}\sum_{i=1}^{n}f({x}_{i})\text{Δ}x\\\\\\ & =\lim_{n\to ∞}(\frac{8}{3}+\frac{4}{n}+\frac{8}{6{n}^{2}})\\ & =\lim_{n\to ∞}(\frac{8}{3})+\lim_{n\to ∞}(\frac{4}{n})+\lim_{n\to ∞}(\frac{8}{6{n}^{2}})\\ & =\frac{8}{3}+0+0=\frac{8}{3}.\end{matrix}$$
+$$\begin{matrix}{\int }_{0}^{2}{x}^{2}dx & =\lim_{n\to \infty }\sum_{i=1}^{n}f({x}_{i})\Delta x\\\\\\ & =\lim_{n\to \infty }(\frac{8}{3}+\frac{4}{n}+\frac{8}{6{n}^{2}})\\ & =\lim_{n\to \infty }(\frac{8}{3})+\lim_{n\to \infty }(\frac{4}{n})+\lim_{n\to \infty }(\frac{8}{6{n}^{2}})\\ & =\frac{8}{3}+0+0=\frac{8}{3}.\end{matrix}$$
 
 **Checkpoint 5.7.** Use the definition of the definite integral to evaluate ${\int }_{0}^{3}(2x-1)dx.$ Use a right-endpoint approximation to generate the Riemann sum.
 
@@ -661,15 +661,15 @@ When we defined the definite integral, we lifted the requirement that $f(x)$ be 
 
 #### Net Signed Area
 
-Let us return to the Riemann sum. Consider, for example, the function $f(x)=2-2{x}^{2}$ (shown in Figure 5.16) on the interval $[0,2].$ Use $n=8$ and choose $\{{x}_{i}^{*}\text{\}}$ as the left endpoint of each interval. Construct a rectangle on each subinterval of height $f({x}_{i}^{*})$ and width Δ*x*. When $f({x}_{i}^{*})$ is positive, the product $f({x}_{i}^{*})\text{Δ}x$ represents the area of the rectangle, as before. When $f({x}_{i}^{*})$ is negative, however, the product $f({x}_{i}^{*})\text{Δ}x$ represents the *negative* of the area of the rectangle. The Riemann sum then becomes
+Let us return to the Riemann sum. Consider, for example, the function $f(x)=2-2{x}^{2}$ (shown in Figure 5.16) on the interval $[0,2].$ Use $n=8$ and choose $\{{x}_{i}^{*}\text{\}}$ as the left endpoint of each interval. Construct a rectangle on each subinterval of height $f({x}_{i}^{*})$ and width Δ*x*. When $f({x}_{i}^{*})$ is positive, the product $f({x}_{i}^{*})\Delta x$ represents the area of the rectangle, as before. When $f({x}_{i}^{*})$ is negative, however, the product $f({x}_{i}^{*})\Delta x$ represents the *negative* of the area of the rectangle. The Riemann sum then becomes
 
-$$\sum_{i=1}^{8}f({x}_{i}^{*})\text{Δ}x=(\text{Area of rectangles above the}\;x\text{-axis})-(\text{Area of rectangles below the}\;x\text{-axis})$$
+$$\sum_{i=1}^{8}f({x}_{i}^{*})\Delta x=(\text{Area of rectangles above the}\;x\text{-axis})-(\text{Area of rectangles below the}\;x\text{-axis})$$
 
 ![For a function that is partly negative, the Riemann sum is the area of the rectangles above the *x*-axis less the area of the rectangles below the *x*-axis.](images/CNX_Calc_Figure_05_02_003.jpg)
 
-Taking the limit as $n\to ∞,$ the Riemann sum approaches the area between the curve above the *x*-axis and the *x*-axis, less the area between the curve below the *x*-axis and the *x*-axis, as shown in Figure 5.17. Then,
+Taking the limit as $n\to \infty ,$ the Riemann sum approaches the area between the curve above the *x*-axis and the *x*-axis, less the area between the curve below the *x*-axis and the *x*-axis, as shown in Figure 5.17. Then,
 
-$$\begin{matrix}{\int }_{0}^{2}f(x)dx & =\lim_{n\to ∞}\sum_{i=1}^{n}f({c}_{i})\text{Δ}x\\ & ={A}_{1}-{A}_{2}.\end{matrix}$$
+$$\begin{matrix}{\int }_{0}^{2}f(x)dx & =\lim_{n\to \infty }\sum_{i=1}^{n}f({c}_{i})\Delta x\\ & ={A}_{1}-{A}_{2}.\end{matrix}$$
 
 The quantity ${A}_{1}-{A}_{2}$ is called the *net signed area*.
 
@@ -746,9 +746,9 @@ $${\int }_{0}^{6}|(x-2)|dx={A}_{2}+{A}_{1}.$$
 
 Then, using the formula for the area of a triangle, we obtain
 
-$${A}_{2}=\frac{1}{2}bh=\frac{1}{2}·2·2=2$$
+$${A}_{2}=\frac{1}{2}bh=\frac{1}{2}\cdot  2\cdot  2=2$$
 
-$${A}_{1}=\frac{1}{2}bh=\frac{1}{2}·4·4=8.$$
+$${A}_{1}=\frac{1}{2}bh=\frac{1}{2}\cdot  4\cdot  4=8.$$
 
 The total area, then, is
 
@@ -838,23 +838,23 @@ Therefore, your average test grade is approximately 80.33, which translates to a
 
 Suppose, however, that we have a function $v(t)$ that gives us the speed of an object at any time *t*, and we want to find the object’s average speed. The function $v(t)$ takes on an infinite number of values, so we can’t use the process just described. Fortunately, we can use a definite integral to find the average value of a function such as this.
 
-Let $f(x)$ be continuous over the interval $[a,b]$ and let $[a,b]$ be divided into *n* subintervals of width $\text{Δ}x=(b-a)\text{/}n.$ Choose a representative ${x}_{i}^{*}$ in each subinterval and calculate $f({x}_{i}^{*})$ for $i=1,2\text{,…,}\;n.$ In other words, consider each $f({x}_{i}^{*})$ as a sampling of the function over each subinterval. The average value of the function may then be approximated as
+Let $f(x)$ be continuous over the interval $[a,b]$ and let $[a,b]$ be divided into *n* subintervals of width $\Delta x=(b-a)\text{/}n.$ Choose a representative ${x}_{i}^{*}$ in each subinterval and calculate $f({x}_{i}^{*})$ for $i=1,2\text{,}\dots \text{,}\;n.$ In other words, consider each $f({x}_{i}^{*})$ as a sampling of the function over each subinterval. The average value of the function may then be approximated as
 
 $$\frac{f({x}_{1}^{*})+f({x}_{2}^{*})+\cdots +f({x}_{n}^{*})}{n},$$
 
 which is basically the same expression used to calculate the average of discrete values.
 
-But we know $\text{Δ}x=\frac{b-a}{n},$ so $n=\frac{b-a}{\text{Δ}x},$ and we get
+But we know $\Delta x=\frac{b-a}{n},$ so $n=\frac{b-a}{\Delta x},$ and we get
 
-$$\frac{f({x}_{1}^{*})+f({x}_{2}^{*})+\cdots +f({x}_{n}^{*})}{n}=\frac{f({x}_{1}^{*})+f({x}_{2}^{*})+\cdots +f({x}_{n}^{*})}{\frac{(b-a)}{\text{Δ}x}}.$$
+$$\frac{f({x}_{1}^{*})+f({x}_{2}^{*})+\cdots +f({x}_{n}^{*})}{n}=\frac{f({x}_{1}^{*})+f({x}_{2}^{*})+\cdots +f({x}_{n}^{*})}{\frac{(b-a)}{\Delta x}}.$$
 
 Following through with the algebra, the numerator is a sum that is represented as $\sum_{i=1}^{n}f({x}_{i}^{*}),$ and we are dividing by a fraction. To divide by a fraction, invert the denominator and multiply. Thus, an approximate value for the average value of the function is given by
 
-$$\begin{matrix}\frac{\sum_{i=1}^{n}f({x}_{i}^{*})}{\frac{(b-a)}{\text{Δ}x}} & =(\frac{\text{Δ}x}{b-a})\sum_{i=1}^{n}f({x}_{i}^{*})\\\\ & =(\frac{1}{b-a})\sum_{i=1}^{n}f({x}_{i}^{*})\text{Δ}x.\end{matrix}$$
+$$\begin{matrix}\frac{\sum_{i=1}^{n}f({x}_{i}^{*})}{\frac{(b-a)}{\Delta x}} & =(\frac{\Delta x}{b-a})\sum_{i=1}^{n}f({x}_{i}^{*})\\\\ & =(\frac{1}{b-a})\sum_{i=1}^{n}f({x}_{i}^{*})\Delta x.\end{matrix}$$
 
 This is a Riemann sum. Then, to get the *exact* average value, take the limit as *n* goes to infinity. Thus, the average value of a function is given by
 
-$$\frac{1}{b-a}\lim_{n\to ∞}\sum_{i=1}^{n}f({x}_{i})\text{Δ}x=\frac{1}{b-a}{\int }_{a}^{b}f(x)dx.$$
+$$\frac{1}{b-a}\lim_{n\to \infty }\sum_{i=1}^{n}f({x}_{i})\Delta x=\frac{1}{b-a}{\int }_{a}^{b}f(x)dx.$$
 
 > **Definition.** Let $f(x)$ be continuous over the interval $[a,b].$ Then, the *average value of the function* $f(x)$ (or *f*ₐᵥₑ) on $[a,b]$ is given by
 > $${f}_{\text{ave}}=\frac{1}{b-a}{\int }_{a}^{b}f(x)dx.$$
@@ -867,11 +867,11 @@ $$\frac{1}{b-a}\lim_{n\to ∞}\sum_{i=1}^{n}f({x}_{i})\text{Δ}x=\frac{1}{b-a}{\
 
 The region is a trapezoid lying on its side, so we can use the area formula for a trapezoid $A=\frac{1}{2}h(a+b),$ where *h* represents height, and *a* and *b* represent the two parallel sides. Then,
 
-$$\begin{matrix}{\int }_{0}^{5}x+1dx & =\frac{1}{2}h(a+b)\\ & =\frac{1}{2}·5·(1+6)\\ & =\frac{35}{2}.\end{matrix}$$
+$$\begin{matrix}{\int }_{0}^{5}x+1dx & =\frac{1}{2}h(a+b)\\ & =\frac{1}{2}\cdot  5\cdot  (1+6)\\ & =\frac{35}{2}.\end{matrix}$$
 
 Thus the average value of the function is
 
-$$\frac{1}{5-0}{\int }_{0}^{5}x+1dx=\frac{1}{5}·\frac{35}{2}=\frac{7}{2}.$$
+$$\frac{1}{5-0}{\int }_{0}^{5}x+1dx=\frac{1}{5}\cdot  \frac{35}{2}=\frac{7}{2}.$$
 
 **Checkpoint 5.13.** Find the average value of $f(x)=6-2x$ over the interval $[0,3].$
 
@@ -892,26 +892,26 @@ $$\frac{1}{5-0}{\int }_{0}^{5}x+1dx=\frac{1}{5}·\frac{35}{2}=\frac{7}{2}.$$
 
 |  |  |
 |---|---|
-| **Definite Integral** | ${\int }_{a}^{b}f(x)dx=\lim_{n\to ∞}\sum_{i=1}^{n}f({x}_{i}^{*})\text{Δ}x$ |
+| **Definite Integral** | ${\int }_{a}^{b}f(x)dx=\lim_{n\to \infty }\sum_{i=1}^{n}f({x}_{i}^{*})\Delta x$ |
 | **Properties of the Definite Integral** | ${\int }_{a}^{a}f(x)dx=0$ ${\int }_{b}^{a}f(x)dx=-{\int }_{a}^{b}f(x)dx$ ${\int }_{a}^{b}[f(x)+g(x)]dx={\int }_{a}^{b}f(x)dx+{\int }_{a}^{b}g(x)dx$ ${\int }_{a}^{b}[f(x)-g(x)]dx={\int }_{a}^{b}f(x)dx-{\int }_{a}^{b}g(x)dx$ ${\int }_{a}^{b}cf(x)dx=c{\int }_{a}^{b}f(x)$ *c* ${\int }_{a}^{b}f(x)dx={\int }_{a}^{c}f(x)dx+{\int }_{c}^{b}f(x)dx$ |
 
 ### Exercises
 
 In the following exercises, express the limits as integrals.
 
-**1.** $\lim_{n\to ∞}\sum_{i=1}^{n}({x}_{i}^{*})\text{Δ}x$ over $[1,3]$
+**1.** $\lim_{n\to \infty }\sum_{i=1}^{n}({x}_{i}^{*})\Delta x$ over $[1,3]$
 
-**2.** $\lim_{n\to ∞}\sum_{i=1}^{n}(5{({x}_{i}^{*})}^{2}-3{({x}_{i}^{*})}^{3})\text{Δ}x$ over $[0,2]$
+**2.** $\lim_{n\to \infty }\sum_{i=1}^{n}(5{({x}_{i}^{*})}^{2}-3{({x}_{i}^{*})}^{3})\Delta x$ over $[0,2]$
 
 **Solution.** ${\int }_{0}^{2}(5{x}^{2}-3{x}^{3})dx$
 
-**3.** $\lim_{n\to ∞}\sum_{i=1}^{n}{\sin  }^{2}(2pi{x}_{i}^{*})\text{Δ}x$ over $[0,1]$
+**3.** $\lim_{n\to \infty }\sum_{i=1}^{n}{\sin  }^{2}(2pi{x}_{i}^{*})\Delta x$ over $[0,1]$
 
-**4.** $\lim_{n\to ∞}\sum_{i=1}^{n}{\cos  }^{2}(2pi{x}_{i}^{*})\text{Δ}x$ over $[0,1]$
+**4.** $\lim_{n\to \infty }\sum_{i=1}^{n}{\cos  }^{2}(2pi{x}_{i}^{*})\Delta x$ over $[0,1]$
 
 **Solution.** ${\int }_{0}^{1}{\cos  }^{2}(2pix)dx$
 
-In the following exercises, given *Lₙ* or *Rₙ* as indicated, express their limits as $n\to ∞$ as definite integrals, identifying the correct intervals.
+In the following exercises, given *Lₙ* or *Rₙ* as indicated, express their limits as $n\to \infty$ as definite integrals, identifying the correct intervals.
 
 **5.** ${L}_{n}=\frac{1}{n}\sum_{i=1}^{n}\frac{i-1}{n}$
 
@@ -937,7 +937,7 @@ In the following exercises, evaluate the integrals of the functions graphed usin
 
 **12.** ![A graph of three isosceles triangles corresponding to the functions 1 - |x-1| over (0,2), 2 - |x-4| over (2,4), and 3 - |x-9| over (6,12). The first triangle has endpoints at (0,0), (2,0), and (1,1). The second triangle has endpoints at (2,0), (6,0), and (4,2). The last has endpoints at (6,0), (12,0), and (9,3). All three are shaded.](images/CNX_Calc_Figure_05_02_202.jpg)
 
-**Solution.** $1+2·2+3·3=14$
+**Solution.** $1+2\cdot  2+3\cdot  3=14$
 
 **13.** ![A graph with three parts. The first is the upper half of a circle with center at (1, 0) and radius 1, which corresponds to the function sqrt(2x – x^2) over (0,2). The second is a triangle with endpoints at (2, 0), (6, 0), and (4, -2), which corresponds to the function |x-4| - 2 over (2, 6). The last is the upper half of a circle with center at (9, 0) and radius 3, which corresponds to the function sqrt(-72 + 18x – x^2) over (6,12). All three are shaded.](images/CNX_Calc_Figure_05_02_203.jpg)
 
@@ -1144,7 +1144,7 @@ In the following exercises, compute the average value using the left Riemann sum
 
 **73.** Suppose the average value of *f* over $[a,b]$ is 1 and the average value of *f* over $[b,c]$ is 1 where $a<c<b.$ Show that the average value of *f* over $[a,c]$ is also 1.
 
-**74.** Suppose that $[a,b]$ can be partitioned. taking $a={a}_{0}<{a}_{1}<\cdots <{a}_{N}=b$ such that the average value of *f* over each subinterval $[{a}_{i-1},{a}_{i}]=1$ is equal to 1 for each $i=1\text{,…,}\;N.$ Explain why the average value of *f* over $[a,b]$ is also equal to 1.
+**74.** Suppose that $[a,b]$ can be partitioned. taking $a={a}_{0}<{a}_{1}<\cdots <{a}_{N}=b$ such that the average value of *f* over each subinterval $[{a}_{i-1},{a}_{i}]=1$ is equal to 1 for each $i=1\text{,}\dots \text{,}\;N.$ Explain why the average value of *f* over $[a,b]$ is also equal to 1.
 
 **Solution.** The integral of *f* over an interval is the same as the integral of the average of *f* over that interval. Thus, $\begin{matrix}{\int }_{a}^{b}f(t)dt={\int }_{{a}_{0}}^{{a}_{1}}f(t)dt+{\int }_{{a}_{1}}^{{a}_{2}}f(t)dt+\cdots +{\int }_{{a}_{N+1}}^{{a}_{N}}f(t)dt={\int }_{{a}_{0}}^{{a}_{1}}1dt+{\int }_{{a}_{1}}^{{a}_{2}}1dt+\cdots +{\int }_{{a}_{N+1}}^{{a}_{N}}1dt\\=({a}_{1}-{a}_{0})+({a}_{2}-{a}_{1})+\cdots +({a}_{N}-{a}_{N-1})={a}_{N}-{a}_{0}=b-a.\end{matrix}$ Dividing through by $b-a$ gives the desired identity.
 
@@ -1337,7 +1337,7 @@ $${g}^{\prime }\text{(}x)=\frac{1}{{x}^{3}+1}.$$
 
 **Solution.** Letting $u(x)=\sqrt{x},$ we have $F(x)={\int }_{1}^{u(x)}\sin  \;tdt.$ Thus, by the Fundamental Theorem of Calculus and the chain rule,
 
-$$\begin{matrix}\\{F}^{\prime }\text{(}x) & =\sin  (u(x))\frac{du}{dx}\\ & =\sin  (u(x))·(\frac{1}{2}{x}^{-1\text{/}2})\\ & =\frac{\sin  \sqrt{x}}{2\sqrt{x}}.\end{matrix}$$
+$$\begin{matrix}\\{F}^{\prime }\text{(}x) & =\sin  (u(x))\frac{du}{dx}\\ & =\sin  (u(x))\cdot  (\frac{1}{2}{x}^{-1\text{/}2})\\ & =\frac{\sin  \sqrt{x}}{2\sqrt{x}}.\end{matrix}$$
 
 **Checkpoint 5.17.** Let $F(x)={\int }_{1}^{{x}^{3}}\cos  \;tdt.$ Find ${F}^{\prime }\text{(}x).$
 
@@ -1357,7 +1357,7 @@ $$\frac{d}{dx}[-{\int }_{0}^{x}{t}^{3}dt]=-{x}^{3}.$$
 
 Differentiating the second term, we first let $u(x)=2x.$ Then,
 
-$$\begin{matrix}\\\frac{d}{dx}[{\int }_{0}^{2x}{t}^{3}dt] & =\frac{d}{dx}[{\int }_{0}^{u(x)}{t}^{3}dt]\\ & ={(u(x))}^{3}\frac{du}{dx}\\ & ={(2x)}^{3}·2\\ & =16{x}^{3}.\end{matrix}$$
+$$\begin{matrix}\\\frac{d}{dx}[{\int }_{0}^{2x}{t}^{3}dt] & =\frac{d}{dx}[{\int }_{0}^{u(x)}{t}^{3}dt]\\ & ={(u(x))}^{3}\frac{du}{dx}\\ & ={(2x)}^{3}\cdot  2\\ & =16{x}^{3}.\end{matrix}$$
 
 Thus,
 
@@ -1384,21 +1384,21 @@ The *Fundamental Theorem of Calculus, Part 2* (also known as the *evaluation the
 
 #### Proof
 
-Let $P=\{{x}_{i}\},i=0,1\text{,…,}\;n$ be a regular partition of $[a,b].$ Then, we can write
+Let $P=\{{x}_{i}\},i=0,1\text{,}\dots \text{,}\;n$ be a regular partition of $[a,b].$ Then, we can write
 
 $$\begin{matrix}F(b)-F(a) & =F({x}_{n})-F({x}_{0})\\ & =[F({x}_{n})-F({x}_{n-1})]+[F({x}_{n-1})-F({x}_{n-2})]+\dots +[F({x}_{1})-F({x}_{0})]\\\\ & =\sum_{i=1}^{n}[F({x}_{i})-F({x}_{i-1})].\end{matrix}$$
 
-Now, we know *F* is an antiderivative of *f* over $[a,b],$ so by the Mean Value Theorem (see The Mean Value Theorem) for $i=0,1\text{,…,}\;n$ we can find ${c}_{i}$ in $[{x}_{i-1},{x}_{i}]$ such that
+Now, we know *F* is an antiderivative of *f* over $[a,b],$ so by the Mean Value Theorem (see The Mean Value Theorem) for $i=0,1\text{,}\dots \text{,}\;n$ we can find ${c}_{i}$ in $[{x}_{i-1},{x}_{i}]$ such that
 
-$$F({x}_{i})-F({x}_{i-1})={F}^{\prime }\text{(}{c}_{i})({x}_{i}-{x}_{i-1})=f({c}_{i})\text{Δ}x.$$
+$$F({x}_{i})-F({x}_{i-1})={F}^{\prime }\text{(}{c}_{i})({x}_{i}-{x}_{i-1})=f({c}_{i})\Delta x.$$
 
 Then, substituting into the previous equation, we have
 
-$$F(b)-F(a)=\sum_{i=1}^{n}f({c}_{i})\text{Δ}x.$$
+$$F(b)-F(a)=\sum_{i=1}^{n}f({c}_{i})\Delta x.$$
 
-Taking the limit of both sides as $n\to ∞,$ we obtain
+Taking the limit of both sides as $n\to \infty ,$ we obtain
 
-$$\begin{matrix}\\\\F(b)-F(a) & =\lim_{n\to ∞}\sum_{i=1}^{n}f({c}_{i})\text{Δ}x\\ & ={\int }_{a}^{b}f(x)dx.\end{matrix}$$
+$$\begin{matrix}\\\\F(b)-F(a) & =\lim_{n\to \infty }\sum_{i=1}^{n}f({c}_{i})\Delta x\\ & ={\int }_{a}^{b}f(x)dx.\end{matrix}$$
 
 □
 
@@ -1902,7 +1902,7 @@ To verify the integration formula for even functions, we can calculate the integ
 
 $$\begin{matrix}{\int }_{0}^{2}(3{x}^{8}-2)dx & =(\frac{{x}^{9}}{3}-2x){|}_{0}^{2}\\\\ & =\frac{512}{3}-4\\ & =\frac{500}{3}\end{matrix}$$
 
-Since $2·\frac{500}{3}=\frac{1000}{3},$ we have verified the formula for even functions in this particular example.
+Since $2\cdot  \frac{500}{3}=\frac{1000}{3},$ we have verified the formula for even functions in this particular example.
 
 ![Graph (a) shows the positive area between the curve and the *x*-axis, whereas graph (b) shows the negative area between the curve and the *x*-axis. Both views show the symmetry about the *y*-axis.](images/CNX_Calc_Figure_05_04_005.jpg)
 
@@ -2042,17 +2042,17 @@ Estimate the net energy used in kilojoules (kJ), noting that 1W = 1 J/s, and the
 
 Estimate the net energy used in kilojoules, noting that 1W = 1 J/s.
 
-**31.** The distribution of incomes as of 2012 in the United States in $5000 increments is given in the following table. The *k*th row denotes the percentage of households with incomes between `$`$5000xk$ and $5000xk+4999.$ The row $k=40$ contains all households with income between $200,000 and $250,000.
+**31.** The distribution of incomes as of 2012 in the United States in `$`5000 increments is given in the following table. The *k*th row denotes the percentage of households with incomes between `$`$5000xk$ and $5000xk+4999.$ The row $k=40$ contains all households with income between `$`200,000 and `$`250,000.
 
-1. Estimate the percentage of U.S. households in 2012 with incomes less than $55,000.
-2. What percentage of households had incomes exceeding $85,000?
+1. Estimate the percentage of U.S. households in 2012 with incomes less than `$`55,000.
+2. What percentage of households had incomes exceeding `$`85,000?
 3. Plot the data and try to fit its shape to that of a graph of the form $a(x+c){e}^{-b(x+e)}$ for suitable $a,b,c.$
 
 **Solution.** a. 54.3%; b. 27.00%; c. The curve in the following plot is $2.35(t+3){e}^{-0.15(t+3)}.$
 
 ![A graph of the data and a function approximating the data. The function is a very close approximation.](images/CNX_Calc_Figure_05_04_202.jpg)
 
-**32.** Newton’s law of gravity states that the gravitational force exerted by an object of mass *M* and one of mass *m* with centers that are separated by a distance *r* is $F=G\frac{mM}{{r}^{2}},$ with *G* an empirical constant $G=6.67x{10}^{-11}\;{m}^{3}\text{/}(kg·{s}^{2}).$ The work done by a variable force over an interval $[a,b]$ is defined as $W={\int }_{a}^{b}F(x)dx.$ If Earth has mass $5.97219\;\times \;{10}^{24}$ and radius 6371 km, compute the amount of work to elevate a polar weather satellite of mass 1400 kg to its orbiting altitude of 850 km above Earth.
+**32.** Newton’s law of gravity states that the gravitational force exerted by an object of mass *M* and one of mass *m* with centers that are separated by a distance *r* is $F=G\frac{mM}{{r}^{2}},$ with *G* an empirical constant $G=6.67x{10}^{-11}\;{m}^{3}\text{/}(kg\cdot  {s}^{2}).$ The work done by a variable force over an interval $[a,b]$ is defined as $W={\int }_{a}^{b}F(x)dx.$ If Earth has mass $5.97219\;\times \;{10}^{24}$ and radius 6371 km, compute the amount of work to elevate a polar weather satellite of mass 1400 kg to its orbiting altitude of 850 km above Earth.
 
 **33.** For a given motor vehicle, the maximum achievable deceleration from braking is approximately 7 m/sec² on dry concrete. On wet asphalt, it is approximately 2.5 m/sec². Given that 1 mph corresponds to 0.447 m/sec, find the total distance that a car travels in meters on dry concrete after the brakes are applied until it comes to a complete stop if the initial velocity is 67 mph (30 m/sec) or if the initial braking velocity is 56 mph (25 m/sec). Find the corresponding distances if the surface is slippery wet asphalt.
 
@@ -2064,7 +2064,7 @@ Estimate the net energy used in kilojoules, noting that 1W = 1 J/s.
 
 **Solution.** 225 cal
 
-**36.** A motor vehicle has a maximum efficiency of 33 mpg at a cruising speed of 40 mph. The efficiency drops at a rate of 0.1 mpg/mph between 40 mph and 50 mph, and at a rate of 0.4 mpg/mph between 50 mph and 80 mph. What is the efficiency in miles per gallon if the car is cruising at 50 mph? What is the efficiency in miles per gallon if the car is cruising at 80 mph? If gasoline costs $3.50/gal, what is the cost of fuel to drive 50 mi at 40 mph, at 50 mph, and at 80 mph?
+**36.** A motor vehicle has a maximum efficiency of 33 mpg at a cruising speed of 40 mph. The efficiency drops at a rate of 0.1 mpg/mph between 40 mph and 50 mph, and at a rate of 0.4 mpg/mph between 50 mph and 80 mph. What is the efficiency in miles per gallon if the car is cruising at 50 mph? What is the efficiency in miles per gallon if the car is cruising at 80 mph? If gasoline costs `$`3.50/gal, what is the cost of fuel to drive 50 mi at 40 mph, at 50 mph, and at 80 mph?
 
 **37.** Although some engines are more efficient at given a horsepower than others, on average, fuel efficiency decreases with horsepower at a rate of $1\text{/}25$ mpg/horsepower. If a typical 50-horsepower engine has an average fuel efficiency of 32 mpg, what is the average fuel efficiency of an engine with the following horsepower: 150, 300, 450?
 
@@ -2072,7 +2072,7 @@ Estimate the net energy used in kilojoules, noting that 1W = 1 J/s.
 
 **38.** **[T]** The following table lists the 2013 schedule of federal income tax versus taxable income.
 
-Suppose that Steve just received a $10,000 raise. How much of this raise is left after federal taxes if Steve’s salary before receiving the raise was $40,000? If it was $90,000? If it was $385,000?
+Suppose that Steve just received a `$`10,000 raise. How much of this raise is left after federal taxes if Steve’s salary before receiving the raise was `$`40,000? If it was `$`90,000? If it was `$`385,000?
 
 **39.** **[T]** The following table provides hypothetical data regarding the level of service for a certain highway.
 
@@ -2185,7 +2185,7 @@ $$\begin{matrix}\int f[g(x)]{g}^{\prime }\text{(}x)dx & =\int f(u)du\\ & =F(u)+C
 
 Returning to the problem we looked at originally, we let $u={x}^{2}-3$ and then $du=2xdx.$ Rewrite the integral in terms of *u*:
 
-$$\int {\underset{u}{\underset{⏟}{({x}^{2}-3)}}}^{3}\underset{du}{\underset{⏟}{(2xdx)}}=\int {u}^{3}du.$$
+$$\int {\underset{u}{\underbrace{({x}^{2}-3)}}}^{3}\underset{du}{\underbrace{(2xdx)}}=\int {u}^{3}du.$$
 
 Using the power rule for integrals, we have
 
@@ -2575,7 +2575,7 @@ In the following exercises, use a change of variables to show that each definite
 
 **Solution.** Setting $u=cx$ and $du=cdx$ gets you $\frac{1}{\frac{b}{c}-\frac{a}{c}}{\int }_{a\text{/}c}^{b\text{/}c}f(cx)dx=\frac{c}{b-a}\;{\int }_{u=a}^{u=b}f(u)\frac{du}{c}=\frac{1}{b-a}{\int }_{a}^{b}f(u)du.$
 
-**61.** Find the area under the graph of $f(t)=\frac{t}{{(1+{t}^{2})}^{a}}$ between $t=0$ and $t=x$ where $a>0$ and $a\ne 1$ is fixed, and evaluate the limit as $x\to ∞.$
+**61.** Find the area under the graph of $f(t)=\frac{t}{{(1+{t}^{2})}^{a}}$ between $t=0$ and $t=x$ where $a>0$ and $a\ne 1$ is fixed, and evaluate the limit as $x\to \infty .$
 
 **62.** Find the area under the graph of $g(t)=\frac{t}{{(1-{t}^{2})}^{a}}$ between $t=0$ and $t=x,$ where $0<x<1$ and $a>0$ is fixed. Evaluate the limit as $x\to 1.$
 
@@ -2676,7 +2676,7 @@ As mentioned at the beginning of this section, exponential functions are used in
 
 A price–demand function tells us the relationship between the quantity of a product demanded and the price of the product. In general, price decreases as quantity demanded increases. The marginal price–demand function is the derivative of the price–demand function and it tells us how fast the price changes at a given level of production. These functions are used in business to determine the price–elasticity of demand, and to help companies determine whether changing production levels would be profitable.
 
-**Example 5.40.** *Finding a Price–Demand Equation.* Find the price–demand equation for a particular brand of toothpaste at a supermarket chain when the demand is 50 tubes per week at $2.35 per tube, given that the marginal price—demand function, ${p}^{\prime }\text{(}x),$ for *x* number of tubes per week, is given as
+**Example 5.40.** *Finding a Price–Demand Equation.* Find the price–demand equation for a particular brand of toothpaste at a supermarket chain when the demand is 50 tubes per week at `$`2.35 per tube, given that the marginal price—demand function, ${p}^{\prime }\text{(}x),$ for *x* number of tubes per week, is given as
 
 $$p'(x)=-0.015{e}^{-0.01x}.$$
 
@@ -2690,7 +2690,7 @@ Using substitution, let $u=-0.01x$ and $du=-0.01dx.$ Then, divide both sides of 
 
 $$\begin{matrix}\frac{-0.015}{-0.01}\int {e}^{u}du & =1.5\int {e}^{u}du\\\\ & =1.5{e}^{u}+C\\ & =1.5{e}^{-0.01x}+C.\end{matrix}$$
 
-The next step is to solve for *C*. We know that when the price is $2.35 per tube, the demand is 50 tubes per week. This means
+The next step is to solve for *C*. We know that when the price is `$`2.35 per tube, the demand is 50 tubes per week. This means
 
 $$\begin{matrix}\\\\p(50) & =1.5{e}^{-0.01(50)}+C\\ & =2.35.\end{matrix}$$
 
@@ -2706,7 +2706,7 @@ If the supermarket sells 100 tubes of toothpaste per week, the price would be
 
 $$p(100)=1.5{e}^{-0.01(100)}+1.44=1.5{e}^{-1}+1.44\approx 1.99.$$
 
-The supermarket should charge $1.99 per tube if it is selling 100 tubes per week.
+The supermarket should charge `$`1.99 per tube if it is selling 100 tubes per week.
 
 **Example 5.41.** *Evaluating a Definite Integral Involving an Exponential Function.* Evaluate the definite integral ${\int }_{1}^{2}{e}^{1-x}dx.$
 
@@ -3081,13 +3081,13 @@ The following exercises are intended to derive the fundamental properties of the
 
 **65.** Use a change of variable in the integral ${\int }_{1}^{xy}\frac{1}{t}dt$ to show that $\ln  \;xy=\ln  \;x+\ln  \;y\;\text{for}\;x,y>0.$
 
-**66.** Use the identity $\ln  \;x={\int }_{1}^{x}\frac{dt}{t}$ to show that $\ln  (x)$ is an increasing function of *x* on $[0,∞),$ and use the previous exercises to show that the range of $\ln  (x)$ is $(-∞,∞).$ Without any further assumptions, conclude that $\ln  (x)$ has an inverse function defined on $(-∞,∞).$
+**66.** Use the identity $\ln  \;x={\int }_{1}^{x}\frac{dt}{t}$ to show that $\ln  (x)$ is an increasing function of *x* on $[0,\infty ),$ and use the previous exercises to show that the range of $\ln  (x)$ is $(-\infty ,\infty ).$ Without any further assumptions, conclude that $\ln  (x)$ has an inverse function defined on $(-\infty ,\infty ).$
 
 **Solution.** Answers will vary.
 
-**67.** Pretend, for the moment, that we do not know that ${e}^{x}$ is the inverse function of $\ln  (x),$ but keep in mind that $\ln  (x)$ has an inverse function defined on $(-∞,∞).$ Call it *E*. Use the identity $\ln  \;xy=\ln  \;x+\ln  \;y$ to deduce that $E(a+b)=E(a)E(b)$ for any real numbers *a*, *b*.
+**67.** Pretend, for the moment, that we do not know that ${e}^{x}$ is the inverse function of $\ln  (x),$ but keep in mind that $\ln  (x)$ has an inverse function defined on $(-\infty ,\infty ).$ Call it *E*. Use the identity $\ln  \;xy=\ln  \;x+\ln  \;y$ to deduce that $E(a+b)=E(a)E(b)$ for any real numbers *a*, *b*.
 
-**68.** Pretend, for the moment, that we do not know that ${e}^{x}$ is the inverse function of $\ln  \;x,$ but keep in mind that $\ln  \;x$ has an inverse function defined on $(-∞,∞).$ Call it *E*. Show that $E'(t)=E(t).$
+**68.** Pretend, for the moment, that we do not know that ${e}^{x}$ is the inverse function of $\ln  \;x,$ but keep in mind that $\ln  \;x$ has an inverse function defined on $(-\infty ,\infty ).$ Call it *E*. Show that $E'(t)=E(t).$
 
 **Solution.** $x=E(\ln  (x)).$ Then, $1=\frac{E'(\ln  \;x)}{x}\;\text{or}\;x=E'(\ln  \;x).$ Since any number *t* can be written $t=\ln  \;x$ for some *x*, and for such *t* we have $x=E(t),$ it follows that for any $t,E'(t)=E(t).$
 
@@ -3346,7 +3346,7 @@ The general antiderivative is ${\tan  }^{-1}(x\;\sin  \;x)+C.$ Taking $C=-{\tan 
 
 ![A graph of the function f(x) = arctan(ln(x)) over (0, 2). It is an increasing curve with x-intercept at (1,0).](images/CNX_Calc_Figure_05_07_209.jpg)
 
-The general antiderivative is ${\tan  }^{-1}(\ln  \;x)+C.$ Taking $C=\frac{pi}{2}={\tan  }^{-1}∞$ recovers the definite integral.
+The general antiderivative is ${\tan  }^{-1}(\ln  \;x)+C.$ Taking $C=\frac{pi}{2}={\tan  }^{-1}\infty$ recovers the definite integral.
 
 **32.** **[T]** $\int \frac{{\sin  }^{-1}x}{\sqrt{1-{x}^{2}}}dx$ over $[-1,1]$
 
@@ -3386,9 +3386,9 @@ In the following exercises, compute each definite integral.
 
 **43.** For $A>0,$ compute $I(A)={\int }_{-A}^{A}\frac{dt}{1+{t}^{2}}$ and evaluate $\lim_{A\to \infty }I(A),$ the area under the graph of $\frac{1}{1+{t}^{2}}$ on $[-\infty ,\infty ].$
 
-**Solution.** $2{\tan  }^{-1}(A)\to pi$ as $A\to ∞$
+**Solution.** $2{\tan  }^{-1}(A)\to pi$ as $A\to \infty$
 
-**44.** For $1<B<∞,$ compute $I(B)={\int }_{1}^{B}\frac{dt}{t\sqrt{{t}^{2}-1}}$ and evaluate $\lim_{B\to ∞}I(B),$ the area under the graph of $\frac{1}{t\sqrt{{t}^{2}-1}}$ over $[1,∞).$
+**44.** For $1<B<\infty ,$ compute $I(B)={\int }_{1}^{B}\frac{dt}{t\sqrt{{t}^{2}-1}}$ and evaluate $\lim_{B\to \infty }I(B),$ the area under the graph of $\frac{1}{t\sqrt{{t}^{2}-1}}$ over $[1,\infty ).$
 
 **45.** Use the substitution $u=\sqrt{2}\;\cot  \;x$ and the identity $1+{\cot  }^{2}x={\csc  }^{2}x$ to evaluate $\int \frac{dx}{1+{\cos  }^{2}x}.$ (*Hint:* Multiply the top and bottom of the integrand by ${\csc  }^{2}x.\text{)}$
 
@@ -3488,15 +3488,15 @@ The following problems consider the historic average cost per gigabyte of RAM on
 |  |  |
 |  |  |
 
-**21.** If the average cost per gigabyte of RAM in 2010 is $12, find the average cost per gigabyte of RAM in 1980.
+**21.** If the average cost per gigabyte of RAM in 2010 is `$`12, find the average cost per gigabyte of RAM in 1980.
 
-**Solution.** $6,328,113
+**Solution.** `$`6,328,113
 
-**22.** The average cost per gigabyte of RAM can be approximated by the function $C(t)=8,500,000{(0.65)}^{t},$ where $t$ is measured in years since 1980, and $C$ is cost in US$. Find the average cost per gigabyte of RAM for 1980 to 2010.
+**22.** The average cost per gigabyte of RAM can be approximated by the function $C(t)=8,500,000{(0.65)}^{t},$ where $t$ is measured in years since 1980, and $C$ is cost in US`$`. Find the average cost per gigabyte of RAM for 1980 to 2010.
 
 **23.** Find the average cost of 1GB RAM for 2005 to 2010.
 
-**Solution.** $73.36
+**Solution.** `$`73.36
 
 **24.** The velocity of a bullet from a rifle can be approximated by $v(t)=6400{t}^{2}-6505t+2686,$ where $t$ is seconds after the shot and $v$ is the velocity measured in feet per second. This equation only models the velocity for the first half-second after the shot: $0\le t\le 0.5.$ What is the total distance the bullet travels in 0.5 sec?
 

@@ -43,7 +43,7 @@ $$V\prime (t)=4pi{[r(t)]}^{2}{r}^{\prime }(t).$$
 
 The balloon is being filled with air at the constant rate of 2 cm³/sec, so $V\prime (t)=2{\;\text{cm}}^{3}\text{/}\sec  .$ Therefore,
 
-$$2{\text{cm}}^{3}\text{/}\sec  =(4pi{[r(t)]}^{2}{\text{cm}}^{2})·(r\prime (t)\text{cm/s})\text{,}$$
+$$2{\text{cm}}^{3}\text{/}\sec  =(4pi{[r(t)]}^{2}{\text{cm}}^{2})\cdot  (r\prime (t)\text{cm/s})\text{,}$$
 
 which implies
 
@@ -98,11 +98,11 @@ $${3000}^{2}+{4000}^{2}={s}^{2}$$
 
 for $s,$ we have $s=5000\;\text{ft}$ at the time of interest. Using these values, we conclude that $ds\text{/}dt$ is a solution of the equation
 
-$$(3000)(600)=(5000)·\frac{ds}{dt}.$$
+$$(3000)(600)=(5000)\cdot  \frac{ds}{dt}.$$
 
 Therefore,
 
-$$\frac{ds}{dt}=\frac{3000·600}{5000}=360\;\text{ft/sec}.$$
+$$\frac{ds}{dt}=\frac{3000\cdot  600}{5000}=360\;\text{ft/sec}.$$
 
 *Note*: When solving related-rates problems, it is important not to substitute values for the variables too soon. For example, in step 3, we related the variable quantities $x(t)$ and $s(t)$ by the equation
 
@@ -208,7 +208,7 @@ $$\frac{dV}{dt}=\frac{pi}{4}\;{h}^{2}\frac{dh}{dt}.$$
 
 Step 5: We want to find $\frac{dh}{dt}$ when $h=\frac{1}{2}\;\text{ft}.$ Since water is leaving at the rate of $0.0{3\;\text{ft}}^{3}\text{/sec},$ we know that $\frac{dV}{dt}=-0.03{\;\text{ft}}^{3}\text{/sec}.$ Therefore,
 
-$$-0.03=\frac{pi}{4}{(\frac{1}{2})}^{2}\frac{dh}{dt}\text{},$$
+$$-0.03=\frac{pi}{4}{(\frac{1}{2})}^{2}\frac{dh}{dt},$$
 
 which implies
 
@@ -248,7 +248,7 @@ For the following exercises, find the quantities for the given equation.
 
 For the following exercises, sketch the situation if necessary and used related rates to solve for the quantities.
 
-**4.** **[T]** If two electrical resistors are connected in parallel, the total resistance (measured in ohms, denoted by the Greek capital letter omega, $\text{Ω})$ is given by the equation $\frac{1}{R}=\frac{1}{{R}_{1}}+\frac{1}{{R}_{2}}.$ If ${R}_{1}$ is increasing at a rate of $0.5\;\text{Ω}\text{/}\min$ and ${R}_{2}$ decreases at a rate of $1.1\text{Ω/min},$ at what rate does the total resistance change when ${R}_{1}=20\text{Ω}$ and ${R}_{2}=50\text{Ω}$?
+**4.** **[T]** If two electrical resistors are connected in parallel, the total resistance (measured in ohms, denoted by the Greek capital letter omega, $\Omega )$ is given by the equation $\frac{1}{R}=\frac{1}{{R}_{1}}+\frac{1}{{R}_{2}}.$ If ${R}_{1}$ is increasing at a rate of $0.5\;\Omega \text{/}\min$ and ${R}_{2}$ decreases at a rate of $1.1\Omega \text{/min},$ at what rate does the total resistance change when ${R}_{1}=20\Omega$ and ${R}_{2}=50\Omega$?
 
 **5.** A 10-ft ladder is leaning against a wall. If the top of the ladder slides down the wall at a rate of 2 ft/sec, how fast is the bottom moving along the ground when the bottom of the ladder is 5 ft from the wall?
 
@@ -559,7 +559,7 @@ This is the familiar expression we have used to denote a derivative. Section 4.2
 1. Since $f(x)={x}^{2}+2x,$ we know $f\prime (x)=2x+2,$ and therefore
   $$dy=(2x+2)dx.$$
   When $x=3$ and $dx=0.1,$
-  $$dy=(2·3+2)(0.1)=0.8.$$
+  $$dy=(2\cdot  3+2)(0.1)=0.8.$$
 2. Since $f(x)=\cos  \;x,$ $f\prime (x)=-\sin  (x).$ This gives us
   $$dy=-\sin  \;x\;dx.$$
   When $x=3$ and $dx=0.1,$
@@ -571,9 +571,9 @@ This is the familiar expression we have used to denote a derivative. Section 4.2
 
 **Hint.** $dy=f\prime (x)dx$
 
-We now connect differentials to linear approximations. Differentials can be used to estimate the change in the value of a function resulting from a small change in input values. Consider a function $f$ that is differentiable at point $a.$ Suppose the input $x$ changes by a small amount. We are interested in how much the output $y$ changes. If $x$ changes from $a$ to $a+dx,$ then the change in $x$ is $dx$ (also denoted $\text{Δ}x),$ and the change in $y$ is given by
+We now connect differentials to linear approximations. Differentials can be used to estimate the change in the value of a function resulting from a small change in input values. Consider a function $f$ that is differentiable at point $a.$ Suppose the input $x$ changes by a small amount. We are interested in how much the output $y$ changes. If $x$ changes from $a$ to $a+dx,$ then the change in $x$ is $dx$ (also denoted $\Delta x),$ and the change in $y$ is given by
 
-$$\text{Δ}y=f(a+dx)-f(a).$$
+$$\Delta y=f(a+dx)-f(a).$$
 
 Instead of calculating the exact change in $y,$ however, it is often easier to approximate the change in $y$ by using a linear approximation. For $x$ near $a,$ $f(x)$ can be approximated by the linear approximation
 
@@ -589,7 +589,7 @@ $$f(a+dx)-f(a)\approx L(a+dx)-f(a)=f\prime (a)dx.$$
 
 In other words, the actual change in the function $f$ if $x$ increases from $a$ to $a+dx$ is approximately the difference between $L(a+dx)$ and $f(a),$ where $L(x)$ is the linear approximation of $f$ at $a.$ By definition of $L(x),$ this difference is equal to $f\prime (a)dx.$ In summary,
 
-$$\text{Δ}y=f(a+dx)-f(a)\approx L(a+dx)-f(a)=f\prime (a)dx=dy.$$
+$$\Delta y=f(a+dx)-f(a)\approx L(a+dx)-f(a)=f\prime (a)dx=dy.$$
 
 Therefore, we can use the differential $dy=f\prime (a)dx$ to approximate the change in $y$ if $x$ increases from $x=a$ to $x=a+dx.$ We can see this in the following graph.
 
@@ -597,37 +597,37 @@ Therefore, we can use the differential $dy=f\prime (a)dx$ to approximate the cha
 
 We now take a look at how to use differentials to approximate the change in the value of the function that results from a small change in the value of the input. Note the calculation with differentials is much simpler than calculating actual values of functions and the result is very close to what we would obtain with the more exact calculation.
 
-**Example 4.9.** *Approximating Change with Differentials.* Let $y={x}^{2}+2x.$ Compute $\text{Δ}y$ and *dy* at $x=3$ if $dx=0.1.$
+**Example 4.9.** *Approximating Change with Differentials.* Let $y={x}^{2}+2x.$ Compute $\Delta y$ and *dy* at $x=3$ if $dx=0.1.$
 
 **Solution.** The actual change in $y$ if $x$ changes from $x=3$ to $x=3.1$ is given by
 
-$$\text{Δ}y=f(3.1)-f(3)=[{(3.1)}^{2}+2(3.1)]-[{3}^{2}+2(3)]=0.81.$$
+$$\Delta y=f(3.1)-f(3)=[{(3.1)}^{2}+2(3.1)]-[{3}^{2}+2(3)]=0.81.$$
 
 The approximate change in $y$ is given by $dy=f\prime (3)dx.$ Since $f\prime (x)=2x+2,$ we have
 
 $$dy=f\prime (3)dx=(2(3)+2)(0.1)=0.8.$$
 
-**Checkpoint 4.9.** For $y={x}^{2}+2x,$ find $\text{Δ}y$ and $dy$ at $x=3$ if $dx=0.2.$
+**Checkpoint 4.9.** For $y={x}^{2}+2x,$ find $\Delta y$ and $dy$ at $x=3$ if $dx=0.2.$
 
-**Solution.** $dy=1.6,$ $\text{Δ}y=1.64$
+**Solution.** $dy=1.6,$ $\Delta y=1.64$
 
-**Hint.** $dy=f\prime (3)dx,$ $\text{Δ}y=f(3.2)-f(3)$
+**Hint.** $dy=f\prime (3)dx,$ $\Delta y=f(3.2)-f(3)$
 
 ### Calculating the Amount of Error
 
 Any type of measurement is prone to a certain amount of error. In many applications, certain quantities are calculated based on measurements. For example, the area of a circle is calculated by measuring the radius of the circle. An error in the measurement of the radius leads to an error in the computed value of the area. Here we examine this type of error and study how differentials can be used to estimate the error.
 
-Consider a function $f$ with an input that is a measured quantity. Suppose the exact value of the measured quantity is $a,$ but the measured value is $a+dx.$ We say the measurement error is *dx* (or $\text{Δ}x).$ As a result, an error occurs in the calculated quantity $f(x).$ This type of error is known as a *propagated error* and is given by
+Consider a function $f$ with an input that is a measured quantity. Suppose the exact value of the measured quantity is $a,$ but the measured value is $a+dx.$ We say the measurement error is *dx* (or $\Delta x).$ As a result, an error occurs in the calculated quantity $f(x).$ This type of error is known as a *propagated error* and is given by
 
-$$\text{Δ}y=f(a+dx)-f(a).$$
+$$\Delta y=f(a+dx)-f(a).$$
 
-Since all measurements are prone to some degree of error, we do not know the exact value of a measured quantity, so we cannot calculate the propagated error exactly. However, given an estimate of the accuracy of a measurement, we can use differentials to approximate the propagated error $\text{Δ}y.$ Specifically, if $f$ is a differentiable function at $a,$ the propagated error is
+Since all measurements are prone to some degree of error, we do not know the exact value of a measured quantity, so we cannot calculate the propagated error exactly. However, given an estimate of the accuracy of a measurement, we can use differentials to approximate the propagated error $\Delta y.$ Specifically, if $f$ is a differentiable function at $a,$ the propagated error is
 
-$$\text{Δ}y\approx dy=f\prime (a)dx.$$
+$$\Delta y\approx dy=f\prime (a)dx.$$
 
 Unfortunately, we do not know the exact value $a.$ However, we can use the measured value $a+dx,$ and estimate
 
-$$\text{Δ}y\approx dy\approx f\prime (a+dx)dx.$$
+$$\Delta y\approx dy\approx f\prime (a+dx)dx.$$
 
 In the next example, we look at how differentials can be used to estimate the error in calculating the volume of a box if we assume the measurement of the side length is made with a certain amount of accuracy.
 
@@ -649,9 +649,9 @@ In the next example, we look at how differentials can be used to estimate the er
   If the side length is actually 5.1 cm, then the volume of the cube is
   $$V(5.1)={(5.1)}^{3}=132.651{\;\text{cm}}^{3}.$$
   Therefore, the actual volume of the cube is between 117.649 and 132.651. Since the side length is measured to be 5 cm, the computed volume is $V(5)={5}^{3}=125.$ Therefore, the error in the computed volume is
-  $$117.649-125\le \text{Δ}V\le 132.651-125.$$
+  $$117.649-125\le \Delta V\le 132.651-125.$$
   That is,
-  $$-7.351\le \text{Δ}V\le 7.651.$$
+  $$-7.351\le \Delta V\le 7.651.$$
   We see the estimated error $dV$ is relatively close to the actual potential error in the computed volume.
 
 **Checkpoint 4.10.** Estimate the error in the computed volume of a cube if the side length is measured to be 6 cm with an accuracy of 0.2 cm.
@@ -660,7 +660,7 @@ In the next example, we look at how differentials can be used to estimate the er
 
 **Hint.** $dV=3{x}^{2}dx$
 
-The measurement error *dx* $(\text{=Δ}x)$ and the propagated error $\text{Δ}y$ are absolute errors. We are typically interested in the size of an error relative to the size of the quantity being measured or calculated. Given an absolute error $\text{Δ}q$ for a particular quantity, we define the *relative error* as $\frac{\text{Δ}q}{q},$ where $q$ is the actual value of the quantity. The *percentage error* is the relative error expressed as a percentage. For example, if we measure the height of a ladder to be 63 in. when the actual height is 62 in., the absolute error is 1 in. but the relative error is $\frac{1}{62}=0.016,$ or $1.6\% .$ By comparison, if we measure the width of a piece of cardboard to be 8.25 in. when the actual width is 8 in., our absolute error is $\frac{1}{4}$ in., whereas the relative error is $\frac{0.25}{8}=\frac{1}{32},$ or $3.1\% .$ Therefore, the percentage error in the measurement of the cardboard is larger, even though 0.25 in. is less than 1 in.
+The measurement error *dx* $(\text{=}\Delta x)$ and the propagated error $\Delta y$ are absolute errors. We are typically interested in the size of an error relative to the size of the quantity being measured or calculated. Given an absolute error $\Delta q$ for a particular quantity, we define the *relative error* as $\frac{\Delta q}{q},$ where $q$ is the actual value of the quantity. The *percentage error* is the relative error expressed as a percentage. For example, if we measure the height of a ladder to be 63 in. when the actual height is 62 in., the absolute error is 1 in. but the relative error is $\frac{1}{62}=0.016,$ or $1.6\% .$ By comparison, if we measure the width of a piece of cardboard to be 8.25 in. when the actual width is 8 in., our absolute error is $\frac{1}{4}$ in., whereas the relative error is $\frac{0.25}{8}=\frac{1}{32},$ or $3.1\% .$ Therefore, the percentage error in the measurement of the cardboard is larger, even though 0.25 in. is less than 1 in.
 
 **Example 4.11.** *Relative and Percentage Error.* An astronaut using a camera measures the radius of Earth as 4000 mi with an error of $\pm 80$ mi. Let’s use differentials to estimate the relative and percentage error of using this radius measurement to calculate the volume of Earth, assuming the planet is a perfect sphere.
 
@@ -699,10 +699,10 @@ The relative error is 0.06 and the percentage error is $6\% .$
 - For a function $y=f(x),$ if $x$ changes from $a$ to $a+dx,$ then
   $$dy=f\prime (x)dx$$
   is an approximation for the change in $y.$ The actual change in $y$ is
-  $$\text{Δ}y=f(a+dx)-f(a).$$
+  $$\Delta y=f(a+dx)-f(a).$$
 - A measurement error $dx$ can lead to an error in a calculated quantity $f(x).$ The error in the calculated quantity is known as the *propagated error*. The propagated error can be estimated by
   $$dy\approx f\prime (x)dx.$$
-- To estimate the relative error of a particular quantity $q,$ we estimate $\frac{\text{Δ}q}{q}.$
+- To estimate the relative error of a particular quantity $q,$ we estimate $\frac{\Delta q}{q}.$
 
 ### Key Equations
 
@@ -862,7 +862,7 @@ For the following exercises, confirm the approximations by using the linear appr
 - **linear approximation** — the linear function $L(x)=f(a)+f\prime (a)(x-a)$ is the linear approximation of $f$ at $x=a$
 - **percentage error** — the relative error expressed as a percentage
 - **propagated error** — the error that results in a calculated quantity $f(x)$ resulting from a measurement error *dx*
-- **relative error** — given an absolute error $\text{Δ}q$ for a particular quantity, $\frac{\text{Δ}q}{q}$ is the relative error.
+- **relative error** — given an absolute error $\Delta q$ for a particular quantity, $\frac{\Delta q}{q}$ is the relative error.
 - **tangent line approximation (linearization)** — since the linear approximation of $f$ at $x=a$ is defined using the equation of the tangent line, the linear approximation of $f$ at $x=a$ is also known as the tangent line approximation to $f$ at $x=a$
 
 
@@ -880,21 +880,21 @@ Given a particular function, we are often interested in determining the largest 
 
 ### Absolute Extrema
 
-Consider the function $f(x)={x}^{2}+1$ over the interval $(-∞,∞).$ As $x\to \pm ∞,$ $f(x)\to ∞.$ Therefore, the function does not have a largest value. However, since ${x}^{2}+1\ge 1$ for all real numbers $x$ and ${x}^{2}+1=1$ when $x=0,$ the function has a smallest value, 1, when $x=0.$ We say that 1 is the absolute minimum of $f(x)={x}^{2}+1$ and it occurs at $x=0.$ We say that $f(x)={x}^{2}+1$ does not have an absolute maximum (see the following figure).
+Consider the function $f(x)={x}^{2}+1$ over the interval $(-\infty ,\infty ).$ As $x\to \pm \infty ,$ $f(x)\to \infty .$ Therefore, the function does not have a largest value. However, since ${x}^{2}+1\ge 1$ for all real numbers $x$ and ${x}^{2}+1=1$ when $x=0,$ the function has a smallest value, 1, when $x=0.$ We say that 1 is the absolute minimum of $f(x)={x}^{2}+1$ and it occurs at $x=0.$ We say that $f(x)={x}^{2}+1$ does not have an absolute maximum (see the following figure).
 
 ![The given function has an absolute minimum of 1 at $x=0.$ The function does not have an absolute maximum.](images/CNX_Calc_Figure_04_03_001.jpg)
 
 > **Definition.** Let $f$ be a function defined over an interval $I$ and let $c\in I.$ We say $f$ has an *absolute maximum* on $I$ at $c$ if $f(c)\ge f(x)$ for all $x\in I.$ We say $f$ has an *absolute minimum* on $I$ at $c$ if $f(c)\le f(x)$ for all $x\in I.$ If $f$ has an absolute maximum on $I$ at $c$ or an absolute minimum on $I$ at $c,$ we say $f$ has an *absolute extremum* on $I$ at $c.$
 
-Before proceeding, let’s note two important issues regarding this definition. First, the term *absolute* here does not refer to absolute value. An absolute extremum may be positive, negative, or zero. Second, if a function $f$ has an absolute extremum over an interval $I$ at $c,$ the absolute extremum is $f(c).$ The real number $c$ is a point in the domain at which the absolute extremum occurs. For example, consider the function $f(x)=1\text{/}({x}^{2}+1)$ over the interval $(-∞,∞).$ Since
+Before proceeding, let’s note two important issues regarding this definition. First, the term *absolute* here does not refer to absolute value. An absolute extremum may be positive, negative, or zero. Second, if a function $f$ has an absolute extremum over an interval $I$ at $c,$ the absolute extremum is $f(c).$ The real number $c$ is a point in the domain at which the absolute extremum occurs. For example, consider the function $f(x)=1\text{/}({x}^{2}+1)$ over the interval $(-\infty ,\infty ).$ Since
 
 $$f(0)=1\ge \frac{1}{{x}^{2}+1}=f(x)$$
 
-for all real numbers $x,$ we say $f$ has an absolute maximum over $(-∞,∞)$ at $x=0.$ The absolute maximum is $f(0)=1.$ It occurs at $x=0,$ as shown in Figure 4.12(b).
+for all real numbers $x,$ we say $f$ has an absolute maximum over $(-\infty ,\infty )$ at $x=0.$ The absolute maximum is $f(0)=1.$ It occurs at $x=0,$ as shown in Figure 4.12(b).
 
 A function may have both an absolute maximum and an absolute minimum, just one extremum, or neither. Figure 4.12 shows several functions and some of the different possibilities regarding absolute extrema. However, the following theorem, called the *Extreme Value Theorem*, guarantees that a continuous function $f$ over a closed, bounded interval $[a,b]$ has both an absolute maximum and an absolute minimum.
 
-![Graphs (a), (b), and (c) show several possibilities for absolute extrema for functions with a domain of $(-∞,∞).$ Graphs (d), (e), and (f) show several possibilities for absolute extrema for functions with a domain that is a bounded interval.](images/CNX_Calc_Figure_04_03_010.jpg)
+![Graphs (a), (b), and (c) show several possibilities for absolute extrema for functions with a domain of $(-\infty ,\infty ).$ Graphs (d), (e), and (f) show several possibilities for absolute extrema for functions with a domain that is a bounded interval.](images/CNX_Calc_Figure_04_03_010.jpg)
 
 > **Extreme Value Theorem.** If $f$ is a continuous function over the closed, bounded interval $[a,b],$ then there is a point in $[a,b]$ at which $f$ has an absolute maximum over $[a,b]$ and there is a point in $[a,b]$ at which $f$ has an absolute minimum over $[a,b].$
 
@@ -942,7 +942,7 @@ Since $f(c)$ is a local maximum, we see that $f(x)-f(c)\le 0$ for $x$ near $c.$ 
 
 From Fermat’s theorem, we conclude that if $f$ has a local extremum at $c,$ then either $f\prime (c)=0$ or $f\prime (c)$ is undefined. In other words, local extrema can only occur at critical points.
 
-Note this theorem does not claim that a function $f$ must have a local extremum at a critical point. Rather, it states that critical points are candidates for local extrema. For example, consider the function $f(x)={x}^{3}.$ We have $f\prime (x)=3{x}^{2}=0$ when $x=0.$ Therefore, $x=0$ is a critical number. However, $f(x)={x}^{3}$ is increasing over $(-∞,∞),$ and thus $f$ does not have a local extremum at $x=0.$ In Figure 4.14, we see several different possibilities for critical points. In some of these cases, the functions have local extrema at critical points, whereas in other cases the functions do not. Note that these graphs do not show all possibilities for the behavior of a function at a critical point.
+Note this theorem does not claim that a function $f$ must have a local extremum at a critical point. Rather, it states that critical points are candidates for local extrema. For example, consider the function $f(x)={x}^{3}.$ We have $f\prime (x)=3{x}^{2}=0$ when $x=0.$ Therefore, $x=0$ is a critical number. However, $f(x)={x}^{3}$ is increasing over $(-\infty ,\infty ),$ and thus $f$ does not have a local extremum at $x=0.$ In Figure 4.14, we see several different possibilities for critical points. In some of these cases, the functions have local extrema at critical points, whereas in other cases the functions do not. Note that these graphs do not show all possibilities for the behavior of a function at a critical point.
 
 ![(a–e) A function $f$ has a critical number at $c$ if $f\prime (c)=0$ or $f\prime (c)$ is undefined. A function may or may not have a local extremum at a critical point.](images/CNX_Calc_Figure_04_03_004.jpg)
 
@@ -1046,9 +1046,9 @@ At this point, we know how to locate absolute extrema for continuous functions o
 
 **Solution.** Answers will vary
 
-**5.** Can you have a finite absolute maximum for $y=a{x}^{2}+bx+c$ over $(-∞,∞)?$ Explain why or why not using graphical arguments.
+**5.** Can you have a finite absolute maximum for $y=a{x}^{2}+bx+c$ over $(-\infty ,\infty )?$ Explain why or why not using graphical arguments.
 
-**6.** Can you have a finite absolute maximum for $y=a{x}^{3}+b{x}^{2}+cx+d$ over $(-∞,∞)$ assuming *a* is non-zero? Explain why or why not using graphical arguments.
+**6.** Can you have a finite absolute maximum for $y=a{x}^{3}+b{x}^{2}+cx+d$ over $(-\infty ,\infty )$ assuming *a* is non-zero? Explain why or why not using graphical arguments.
 
 **Solution.** No; answers will vary
 
@@ -1158,7 +1158,7 @@ For the following exercises, find the local and/or absolute extrema for the func
 
 **39.** $y=4\;\sin  \;theta-3\;\cos  \;theta$ over $[0,2pi]$
 
-For the following exercises, find the local and absolute minima and maxima for the functions over $(-∞,∞).$
+For the following exercises, find the local and absolute minima and maxima for the functions over $(-\infty ,\infty ).$
 
 **40.** $y={x}^{2}+4x+5$
 
@@ -1462,13 +1462,13 @@ For the following exercises, determine over what intervals (if any) the Mean Val
 
 **6.** $y=\frac{1}{{x}^{3}}$
 
-**Solution.** Any closed interval in $(-∞,0) \text{or} (0,∞)$
+**Solution.** Any closed interval in $(-\infty ,0) \text{or} (0,\infty )$
 
 **7.** $y=\sqrt{4-{x}^{2}}$
 
 **8.** $y=\sqrt{{x}^{2}-4}$
 
-**Solution.** Any closed interval in $(-∞,-2) \text{or} (2,∞)$
+**Solution.** Any closed interval in $(-\infty ,-2) \text{or} (2,\infty )$
 
 **9.** $y=\ln  (3x-5)$
 
@@ -1695,17 +1695,17 @@ Now let’s look at how to use this strategy to locate all local extrema for par
 
 $$3({x}^{2}-2x-3)=3(x-3)(x+1)=0.$$
 
-Therefore, the critical points are $x=3,-1.$ Now divide the interval $(-∞,∞)$ into the smaller intervals $(-∞,-1),(-1,3)\;\text{and}\;(3,∞).$
+Therefore, the critical points are $x=3,-1.$ Now divide the interval $(-\infty ,\infty )$ into the smaller intervals $(-\infty ,-1),(-1,3)\;\text{and}\;(3,\infty ).$
 
-Step 2. Since $f\prime$ is a continuous function, to determine the sign of ${f}^{\prime }(x)$ over each subinterval, it suffices to choose a point over each of the intervals $(-∞,-1),(-1,3)\;\text{and}\;(3,∞)$ and determine the sign of ${f}^{\prime }$ at each of these points. For example, let’s choose $x=-2,x=0,\;\text{and}\;x=4$ as test points.
+Step 2. Since $f\prime$ is a continuous function, to determine the sign of ${f}^{\prime }(x)$ over each subinterval, it suffices to choose a point over each of the intervals $(-\infty ,-1),(-1,3)\;\text{and}\;(3,\infty )$ and determine the sign of ${f}^{\prime }$ at each of these points. For example, let’s choose $x=-2,x=0,\;\text{and}\;x=4$ as test points.
 
 |  |  | ${f}^{\prime }(x)=3(x-3)(x+1)$ |  |
 |---|---|---|---|
-| $(-∞,-1)$ | $x=-2$ | $(\text{+})(-)(-)=+$ | $f$ |
+| $(-\infty ,-1)$ | $x=-2$ | $(\text{+})(-)(-)=+$ | $f$ |
 | $(-1,3)$ | $x=0$ | $(\text{+})(-)(\text{+})=-$ | $f$ |
-| $(3,∞)$ | $x=4$ | $(\text{+})(\text{+})(\text{+})=+$ | $f$ |
+| $(3,\infty )$ | $x=4$ | $(\text{+})(\text{+})(\text{+})=+$ | $f$ |
 
-Step 3. Since ${f}^{\prime }$ switches sign from positive to negative as $x$ increases through $–1,f$ has a local maximum at $x=-1.$ Since ${f}^{\prime }$ switches sign from negative to positive as $x$ increases through $3,f$ has a local minimum at $x=3.$ These analytical results agree with the following graph.
+Step 3. Since ${f}^{\prime }$ switches sign from positive to negative as $x$ increases through $-1,f$ has a local maximum at $x=-1.$ Since ${f}^{\prime }$ switches sign from negative to positive as $x$ increases through $3,f$ has a local minimum at $x=3.$ These analytical results agree with the following graph.
 
 ![The function $f$ has a maximum at $x=-1$ and a minimum at $x=3$](images/CNX_Calc_Figure_04_05_008.jpg)
 
@@ -1721,18 +1721,18 @@ Step 3. Since ${f}^{\prime }$ switches sign from positive to negative as $x$ inc
 
 $${f}^{\prime }(x)=\frac{5}{3}{x}^{-2\text{/}3}-\frac{5}{3}{x}^{2\text{/}3}=\frac{5}{3{x}^{2\text{/}3}}-\frac{5{x}^{2\text{/}3}}{3}=\frac{5-5{x}^{4\text{/}3}}{3{x}^{2\text{/}3}}=\frac{5(1-{x}^{4\text{/}3})}{3{x}^{2\text{/}3}}.$$
 
-The derivative ${f}^{\prime }(x)=0$ when $1-{x}^{4\text{/}3}=0.$ Therefore, ${f}^{\prime }(x)=0$ at $x=\pm 1.$ The derivative ${f}^{\prime }(x)$ is undefined at $x=0.$ Therefore, we have three critical points: $x=0,$ $x=1,$ and $x=-1.$ Consequently, divide the interval $(-∞,∞)$ into the smaller intervals $(-∞,-1),(-1,0),(0,1),$ and $(1,∞).$
+The derivative ${f}^{\prime }(x)=0$ when $1-{x}^{4\text{/}3}=0.$ Therefore, ${f}^{\prime }(x)=0$ at $x=\pm 1.$ The derivative ${f}^{\prime }(x)$ is undefined at $x=0.$ Therefore, we have three critical points: $x=0,$ $x=1,$ and $x=-1.$ Consequently, divide the interval $(-\infty ,\infty )$ into the smaller intervals $(-\infty ,-1),(-1,0),(0,1),$ and $(1,\infty ).$
 
 Step 2: Since ${f}^{\prime }$ is continuous over each subinterval, it suffices to choose a test point $x$ in each of the intervals from step $1$ and determine the sign of ${f}^{\prime }$ at each of these points. The points $x=-2,x=-\frac{1}{2},x=\frac{1}{2},\;\text{and}\;x=2$ are test points for these intervals.
 
 |  |  | ${f}^{\prime }(x)=\frac{5(1-{x}^{4\text{/}3})}{3{x}^{2\text{/}3}}$ |  |
 |---|---|---|---|
-| $(-∞,-1)$ | $x=-2$ | $\frac{(\text{+})(-)}{+}=-$ | $f$ |
+| $(-\infty ,-1)$ | $x=-2$ | $\frac{(\text{+})(-)}{+}=-$ | $f$ |
 | $(-1,0)$ | $x=-\frac{1}{2}$ | $\frac{(\text{+})(\text{+})}{+}=+$ | $f$ |
 | $(0,1)$ | $x=\frac{1}{2}$ | $\frac{(\text{+})(\text{+})}{+}=+$ | $f$ |
-| $(1,∞)$ | $x=2$ | $\frac{(\text{+})(-)}{+}=-$ | $f$ |
+| $(1,\infty )$ | $x=2$ | $\frac{(\text{+})(-)}{+}=-$ | $f$ |
 
-Step 3: Since $f$ is decreasing over the interval $(-∞,-1)$ and increasing over the interval $(-1,0),$ $f$ has a local minimum at $x=-1.$ Since $f$ is increasing over the interval $(-1,0)$ and the interval $(0,1),$ $f$ does not have a local extremum at $x=0.$ Since $f$ is increasing over the interval $(0,1)$ and decreasing over the interval $(1,∞),f$ has a local maximum at $x=1.$ The analytical results agree with the following graph.
+Step 3: Since $f$ is decreasing over the interval $(-\infty ,-1)$ and increasing over the interval $(-1,0),$ $f$ has a local minimum at $x=-1.$ Since $f$ is increasing over the interval $(-1,0)$ and the interval $(0,1),$ $f$ does not have a local extremum at $x=0.$ Since $f$ is increasing over the interval $(0,1)$ and decreasing over the interval $(1,\infty ),f$ has a local maximum at $x=1.$ The analytical results agree with the following graph.
 
 ![The function *f* has a local minimum at $x=-1$ and a local maximum at $x=1.$](images/CNX_Calc_Figure_04_05_009.jpg)
 
@@ -1762,24 +1762,24 @@ We conclude that we can determine the concavity of a function $f$ by looking at 
 
 > **Definition.** If $f$ is continuous at $a$ and $f$ changes concavity at $a,$ the point $(a,f(a))$ is an *inflection point* of $f.$
 
-![Since ${f}^{\prime\prime }(x)>0$ for $x<a,$ the function $f$ is concave up over the interval $(-∞,a).$ Since ${f}^{\prime\prime }(x)<0$ for $x>a,$ the function $f$ is concave down over the interval $(a,∞).$ The point $(a,f(a))$ is an inflection point of $f.$](images/CNX_Calc_Figure_04_05_004.jpg)
+![Since ${f}^{\prime\prime }(x)>0$ for $x<a,$ the function $f$ is concave up over the interval $(-\infty ,a).$ Since ${f}^{\prime\prime }(x)<0$ for $x>a,$ the function $f$ is concave down over the interval $(a,\infty ).$ The point $(a,f(a))$ is an inflection point of $f.$](images/CNX_Calc_Figure_04_05_004.jpg)
 
 **Example 4.19.** *Testing for Concavity.* For the function $f(x)={x}^{3}-6{x}^{2}+9x+30,$ determine all intervals where $f$ is concave up and all intervals where $f$ is concave down. List all inflection points for $f.$ Use a graphing utility to confirm your results.
 
-**Solution.** To determine concavity, we need to find the second derivative ${f}^{\prime\prime }(x).$ The first derivative is $f\prime (x)=3{x}^{2}-12x+9,$ so the second derivative is ${f}^{\prime\prime }(x)=6x-12.$ If the function changes concavity, it occurs either when ${f}^{\prime\prime }(x)=0$ or ${f}^{\prime\prime }(x)$ is undefined. Since ${f}^{\prime\prime }$ is defined for all real numbers $x,$ we need only find where ${f}^{\prime\prime }(x)=0.$ Solving the equation $6x-12=0,$ we see that $x=2$ is the only place where $f$ could change concavity. We now test points over the intervals $(-∞,2)$ and $(2,∞)$ to determine the concavity of $f.$ The points $x=0$ and $x=3$ are test points for these intervals.
+**Solution.** To determine concavity, we need to find the second derivative ${f}^{\prime\prime }(x).$ The first derivative is $f\prime (x)=3{x}^{2}-12x+9,$ so the second derivative is ${f}^{\prime\prime }(x)=6x-12.$ If the function changes concavity, it occurs either when ${f}^{\prime\prime }(x)=0$ or ${f}^{\prime\prime }(x)$ is undefined. Since ${f}^{\prime\prime }$ is defined for all real numbers $x,$ we need only find where ${f}^{\prime\prime }(x)=0.$ Solving the equation $6x-12=0,$ we see that $x=2$ is the only place where $f$ could change concavity. We now test points over the intervals $(-\infty ,2)$ and $(2,\infty )$ to determine the concavity of $f.$ The points $x=0$ and $x=3$ are test points for these intervals.
 
 |  |  | ${f}^{\prime\prime }(x)=6x-12$ |  |
 |---|---|---|---|
-| $(-∞,2)$ | $x=0$ | $-$ | $f$ |
-| $(2,∞)$ | $x=3$ | $+$ | $f$ |
+| $(-\infty ,2)$ | $x=0$ | $-$ | $f$ |
+| $(2,\infty )$ | $x=3$ | $+$ | $f$ |
 
-We conclude that $f$ is concave down over the interval $(-∞,2)$ and concave up over the interval $(2,∞).$ Since $f$ changes concavity at $x=2,$ the point $(2,f(2))=(2,32)$ is an inflection point. Figure 4.35 confirms the analytical results.
+We conclude that $f$ is concave down over the interval $(-\infty ,2)$ and concave up over the interval $(2,\infty ).$ Since $f$ changes concavity at $x=2,$ the point $(2,f(2))=(2,32)$ is an inflection point. Figure 4.35 confirms the analytical results.
 
 ![The given function has a point of inflection at $(2,32)$ where the graph changes concavity.](images/CNX_Calc_Figure_04_05_011.jpg)
 
 **Checkpoint 4.18.** For $f(x)=-{x}^{3}+\frac{3}{2}{x}^{2}+18x,$ find all intervals where $f$ is concave up and all intervals where $f$ is concave down.
 
-**Solution.** $f$ is concave up over the interval $(-∞,\frac{1}{2})$ and concave down over the interval $(\frac{1}{2},∞)$
+**Solution.** $f$ is concave up over the interval $(-\infty ,\frac{1}{2})$ and concave down over the interval $(\frac{1}{2},\infty )$
 
 **Hint.** Find where ${f}^{\prime\prime }(x)=0.$
 
@@ -1837,7 +1837,7 @@ By the second derivative test, we conclude that $f$ has a local maximum at $x=-\
 
 **Hint.** ${f}^{\prime\prime }(x)=6x-3$
 
-We have now developed the tools we need to determine where a function is increasing and decreasing, as well as acquired an understanding of the basic shape of the graph. In the next section we discuss what happens to a function as $x\to \pm ∞.$ At that point, we have enough tools to provide accurate graphs of a large variety of functions.
+We have now developed the tools we need to determine where a function is increasing and decreasing, as well as acquired an understanding of the basic shape of the graph. In the next section we discuss what happens to a function as $x\to \pm \infty .$ At that point, we have enough tools to provide accurate graphs of a large variety of functions.
 
 ### Key Concepts
 
@@ -1926,7 +1926,7 @@ For the following exercises, analyze the graphs of ${f}^{\prime },$ then list al
 
 **Solution.** Concave up for $x<0$ and $x>1,$ concave down for $0<x<1,$ inflection points at $x=0$ and $x=1$
 
-For the following exercises, draw a graph that satisfies the given specifications for the domain $xϵ[-3,3].$ The function does not have to be continuous or differentiable.
+For the following exercises, draw a graph that satisfies the given specifications for the domain $x\varepsilon [-3,3].$ The function does not have to be continuous or differentiable.
 
 **23.** $f(x)>0,{f}^{\prime }(x)>0$ over $x>1,-3<x<0,{f}^{\prime }(x)=0$ over $0<x<1$
 
@@ -2081,7 +2081,7 @@ For the following exercises, consider a third-degree polynomial $f(x),$ which ha
 - Recognize an oblique asymptote on the graph of a function.
 - Analyze a function and its derivatives to draw its graph.
 
-We have shown how to use the first and second derivatives of a function to describe the shape of a graph. To graph a function $f$ defined on an unbounded domain, we also need to know the behavior of $f$ as $x\to \pm ∞.$ In this section, we define limits at infinity and show how these limits affect the graph of a function. At the end of this section, we outline a strategy for graphing an arbitrary function $f.$
+We have shown how to use the first and second derivatives of a function to describe the shape of a graph. To graph a function $f$ defined on an unbounded domain, we also need to know the behavior of $f$ as $x\to \pm \infty .$ In this section, we define limits at infinity and show how these limits affect the graph of a function. At the end of this section, we outline a strategy for graphing an arbitrary function $f.$
 
 ### Limits at Infinity
 
@@ -2089,9 +2089,9 @@ We begin by examining what it means for a function to have a finite limit at inf
 
 #### Limits at Infinity and Horizontal Asymptotes
 
-Recall that $\lim_{x\to a}f(x)=L$ means $f(x)$ becomes arbitrarily close to $L$ as long as $x$ is sufficiently close to $a.$ We can extend this idea to limits at infinity. For example, consider the function $f(x)=2+\frac{1}{x}.$ As can be seen graphically in Figure 4.39 and numerically in Section 4.6, as the values of $x$ get larger, the values of $f(x)$ approach $2.$ We say the limit as $x$ approaches $∞$ of $f(x)$ is $2$ and write $\lim_{x\to ∞}f(x)=2.$ Similarly, for $x<0,$ as the values $|x|$ get larger, the values of $f(x)$ approaches $2.$ We say the limit as $x$ approaches $-∞$ of $f(x)$ is $2$ and write $\lim_{x\to -∞}f(x)=2.$
+Recall that $\lim_{x\to a}f(x)=L$ means $f(x)$ becomes arbitrarily close to $L$ as long as $x$ is sufficiently close to $a.$ We can extend this idea to limits at infinity. For example, consider the function $f(x)=2+\frac{1}{x}.$ As can be seen graphically in Figure 4.39 and numerically in Section 4.6, as the values of $x$ get larger, the values of $f(x)$ approach $2.$ We say the limit as $x$ approaches $\infty$ of $f(x)$ is $2$ and write $\lim_{x\to \infty }f(x)=2.$ Similarly, for $x<0,$ as the values $|x|$ get larger, the values of $f(x)$ approaches $2.$ We say the limit as $x$ approaches $-\infty$ of $f(x)$ is $2$ and write $\lim_{x\to -\infty }f(x)=2.$
 
-![The function approaches the asymptote $y=2$ as $x$ approaches $\pm ∞.$](images/CNX_Calc_Figure_04_06_019.jpg)
+![The function approaches the asymptote $y=2$ as $x$ approaches $\pm \infty .$](images/CNX_Calc_Figure_04_06_019.jpg)
 
 |  |  |  |  |  |
 |---|---|---|---|---|
@@ -2100,81 +2100,81 @@ Recall that $\lim_{x\to a}f(x)=L$ means $f(x)$ becomes arbitrarily close to $L$ 
 | **$x$** | $-10$ | $-100$ | $-1000$ | $-10,000$ |
 | **$2+\frac{1}{x}$** | $1.9$ | $1.99$ | $1.999$ | $1.9999$ |
 
-More generally, for any function $f,$ we say the limit as $x\to ∞$ of $f(x)$ is $L$ if $f(x)$ becomes arbitrarily close to $L$ as long as $x$ is sufficiently large. In that case, we write $\lim_{x\to ∞}f(x)=L.$ Similarly, we say the limit as $x\to -∞$ of $f(x)$ is $L$ if $f(x)$ becomes arbitrarily close to $L$ as long as $x<0$ and $|x|$ is sufficiently large. In that case, we write $\lim_{x\to -∞}f(x)=L.$ We now look at the definition of a function having a limit at infinity.
+More generally, for any function $f,$ we say the limit as $x\to \infty$ of $f(x)$ is $L$ if $f(x)$ becomes arbitrarily close to $L$ as long as $x$ is sufficiently large. In that case, we write $\lim_{x\to \infty }f(x)=L.$ Similarly, we say the limit as $x\to -\infty$ of $f(x)$ is $L$ if $f(x)$ becomes arbitrarily close to $L$ as long as $x<0$ and $|x|$ is sufficiently large. In that case, we write $\lim_{x\to -\infty }f(x)=L.$ We now look at the definition of a function having a limit at infinity.
 
 > **Definition.** (Informal) If the values of $f(x)$ become arbitrarily close to $L$ as $x$ becomes sufficiently large, we say the function $f$ has a *limit at infinity* and write
-> $$\lim_{x\to ∞}f(x)=L.$$
+> $$\lim_{x\to \infty }f(x)=L.$$
 > If the values of $f(x)$ becomes arbitrarily close to $L$ for $x<0$ as $|x|$ becomes sufficiently large, we say that the function $f$ has a limit at negative infinity and write
-> $$\lim_{x\to –∞}f(x)=L.$$
+> $$\lim_{x\to -\infty }f(x)=L.$$
 
-If the values $f(x)$ are getting arbitrarily close to some finite value $L$ as $x\to ∞$ or $x\to -∞,$ the graph of $f$ approaches the line $y=L.$ In that case, the line $y=L$ is a horizontal asymptote of $f$ (Figure 4.40). For example, for the function $f(x)=\frac{1}{x},$ since $\lim_{x\to ∞}f(x)=0,$ the line $y=0$ is a horizontal asymptote of $f(x)=\frac{1}{x}.$
+If the values $f(x)$ are getting arbitrarily close to some finite value $L$ as $x\to \infty$ or $x\to -\infty ,$ the graph of $f$ approaches the line $y=L.$ In that case, the line $y=L$ is a horizontal asymptote of $f$ (Figure 4.40). For example, for the function $f(x)=\frac{1}{x},$ since $\lim_{x\to \infty }f(x)=0,$ the line $y=0$ is a horizontal asymptote of $f(x)=\frac{1}{x}.$
 
-> **Definition.** If $\lim_{x\to ∞}f(x)=L$ or $\lim_{x\to -∞}f(x)=L,$ we say the line $y=L$ is a *horizontal asymptote* of $f.$
+> **Definition.** If $\lim_{x\to \infty }f(x)=L$ or $\lim_{x\to -\infty }f(x)=L,$ we say the line $y=L$ is a *horizontal asymptote* of $f.$
 
-![(a) As $x\to ∞,$ the values of $f$ are getting arbitrarily close to $L.$ The line $y=L$ is a horizontal asymptote of $f.$ (b) As $x\to -∞,$ the values of $f$ are getting arbitrarily close to $M.$ The line $y=M$ is a horizontal asymptote of $f.$](images/CNX_Calc_Figure_04_06_020.jpg)
+![(a) As $x\to \infty ,$ the values of $f$ are getting arbitrarily close to $L.$ The line $y=L$ is a horizontal asymptote of $f.$ (b) As $x\to -\infty ,$ the values of $f$ are getting arbitrarily close to $M.$ The line $y=M$ is a horizontal asymptote of $f.$](images/CNX_Calc_Figure_04_06_020.jpg)
 
-A function cannot cross a vertical asymptote because the graph must approach infinity (or $-∞)$ from at least one direction as $x$ approaches the vertical asymptote. However, a function may cross a horizontal asymptote. In fact, a function may cross a horizontal asymptote an unlimited number of times. For example, the function $f(x)=\frac{(\cos  \;x)}{x}+1$ shown in Figure 4.41 intersects the horizontal asymptote $y=1$ an infinite number of times as it oscillates around the asymptote with ever-decreasing amplitude.
+A function cannot cross a vertical asymptote because the graph must approach infinity (or $-\infty )$ from at least one direction as $x$ approaches the vertical asymptote. However, a function may cross a horizontal asymptote. In fact, a function may cross a horizontal asymptote an unlimited number of times. For example, the function $f(x)=\frac{(\cos  \;x)}{x}+1$ shown in Figure 4.41 intersects the horizontal asymptote $y=1$ an infinite number of times as it oscillates around the asymptote with ever-decreasing amplitude.
 
 ![The graph of $f(x)=(\cos  \;x)\text{/}x+1$ crosses its horizontal asymptote $y=1$ an infinite number of times.](images/CNX_Calc_Figure_04_06_002.jpg)
 
 The algebraic limit laws and squeeze theorem we introduced in Introduction to Limits also apply to limits at infinity. We illustrate how to use these laws to compute several limits at infinity.
 
-**Example 4.21.** *Computing Limits at Infinity.* For each of the following functions $f,$ evaluate $\lim_{x\to ∞}f(x)$ and $\lim_{x\to -∞}f(x).$ Determine the horizontal asymptote(s) for $f.$
+**Example 4.21.** *Computing Limits at Infinity.* For each of the following functions $f,$ evaluate $\lim_{x\to \infty }f(x)$ and $\lim_{x\to -\infty }f(x).$ Determine the horizontal asymptote(s) for $f.$
 
 1. $f(x)=5-\frac{2}{{x}^{2}}$
 2. $f(x)=\frac{\sin  \;x}{x}$
 3. $f(x)={\tan  }^{-1}(x)$
 
-**Solution.** 1. Using the algebraic limit laws, we have $\lim_{x\to ∞}(5-\frac{2}{{x}^{2}})=\lim_{x\to ∞}5-2(\lim_{x\to ∞}\frac{1}{x}).(\lim_{x\to ∞}\frac{1}{x})=5-2·0=5.$ 
+**Solution.** 1. Using the algebraic limit laws, we have $\lim_{x\to \infty }(5-\frac{2}{{x}^{2}})=\lim_{x\to \infty }5-2(\lim_{x\to \infty }\frac{1}{x}).(\lim_{x\to \infty }\frac{1}{x})=5-2\cdot  0=5.$ 
 
-Similarly, $\lim_{x\to -∞}f(x)=5.$
+Similarly, $\lim_{x\to -\infty }f(x)=5.$
 
-Therefore, $f(x)=5-\frac{2}{{x}^{2}}$ has a horizontal asymptote of $y=5$ and $f$ approaches this horizontal asymptote as $x\to \pm ∞$ as shown in the following graph.
+Therefore, $f(x)=5-\frac{2}{{x}^{2}}$ has a horizontal asymptote of $y=5$ and $f$ approaches this horizontal asymptote as $x\to \pm \infty$ as shown in the following graph.
   images/CNX_Calc_Figure_04_06_003.jpg
 2. Since $-1\le \sin  \;x\le 1$ for all $x,$ we have
   $$\frac{-1}{x}\le \frac{\sin  \;x}{x}\le \frac{1}{x}$$
   for all $x\ne 0.$ Also, since
-  $$\lim_{x\to ∞}\frac{-1}{x}=0=\lim_{x\to ∞}\frac{1}{x},$$
+  $$\lim_{x\to \infty }\frac{-1}{x}=0=\lim_{x\to \infty }\frac{1}{x},$$
   we can apply the squeeze theorem to conclude that
-  $$\lim_{x\to ∞}\frac{\sin  \;x}{x}=0.$$
+  $$\lim_{x\to \infty }\frac{\sin  \;x}{x}=0.$$
   Similarly,
-  $$\lim_{x\to -∞}\frac{\sin  \;x}{x}=0.$$
-  Thus, $f(x)=\frac{\sin  \;x}{x}$ has a horizontal asymptote of $y=0$ and $f(x)$ approaches this horizontal asymptote as $x\to \pm ∞$ as shown in the following graph.
+  $$\lim_{x\to -\infty }\frac{\sin  \;x}{x}=0.$$
+  Thus, $f(x)=\frac{\sin  \;x}{x}$ has a horizontal asymptote of $y=0$ and $f(x)$ approaches this horizontal asymptote as $x\to \pm \infty$ as shown in the following graph.
   images/CNX_Calc_Figure_04_06_004.jpg
-3. To evaluate $\lim_{x\to ∞}{\tan  }^{-1}(x)$ and $\lim_{x\to -∞}{\tan  }^{-1}(x),$ we first consider the graph of $y=\tan  (x)$ over the interval $(-pi\text{/}2,pi\text{/}2)$ as shown in the following graph.
+3. To evaluate $\lim_{x\to \infty }{\tan  }^{-1}(x)$ and $\lim_{x\to -\infty }{\tan  }^{-1}(x),$ we first consider the graph of $y=\tan  (x)$ over the interval $(-pi\text{/}2,pi\text{/}2)$ as shown in the following graph.
   images/CNX_Calc_Figure_04_06_021.jpg
 
 Since
 
-$$\lim_{x\to {(pi\text{/}2)}^{-}}\tan  \;x=∞,$$
+$$\lim_{x\to {(pi\text{/}2)}^{-}}\tan  \;x=\infty ,$$
 
 it follows that
 
-$$\lim_{x\to ∞}{\tan  }^{-1}(x)=\frac{pi}{2}.$$
+$$\lim_{x\to \infty }{\tan  }^{-1}(x)=\frac{pi}{2}.$$
 
 Similarly, since
 
-$$\lim_{x\to {(–pi\text{/}2)}^{+}}\tan  \;x=-∞,$$
+$$\lim_{x\to {(-pi\text{/}2)}^{+}}\tan  \;x=-\infty ,$$
 
 it follows that
 
-$$\lim_{x\to -∞}{\tan  }^{-1}(x)=-\frac{pi}{2}.$$
+$$\lim_{x\to -\infty }{\tan  }^{-1}(x)=-\frac{pi}{2}.$$
 
 As a result, $y=\frac{pi}{2}$ and $y=-\frac{pi}{2}$ are horizontal asymptotes of $f(x)={\tan  }^{-1}(x)$ as shown in the following graph.
 
 ![This function has two horizontal asymptotes.](images/CNX_Calc_Figure_04_06_005.jpg)
 
-**Checkpoint 4.20.** Evaluate $\lim_{x\to -∞}(3+\frac{4}{x})$ and $\lim_{x\to ∞}(3+\frac{4}{x}).$ Determine the horizontal asymptotes of $f(x)=3+\frac{4}{x},$ if any.
+**Checkpoint 4.20.** Evaluate $\lim_{x\to -\infty }(3+\frac{4}{x})$ and $\lim_{x\to \infty }(3+\frac{4}{x}).$ Determine the horizontal asymptotes of $f(x)=3+\frac{4}{x},$ if any.
 
 **Solution.** Both limits are $3.$ The line $y=3$ is a horizontal asymptote.
 
-**Hint.** $\lim_{x\to \pm ∞}1\text{/}x=0$
+**Hint.** $\lim_{x\to \pm \infty }1\text{/}x=0$
 
 #### Infinite Limits at Infinity
 
-Sometimes the values of a function $f$ become arbitrarily large as $x\to ∞$ (or as $x\to -∞).$ In this case, we write $\lim_{x\to ∞}f(x)=∞$ (or $\lim_{x\to -∞}f(x)=∞).$ On the other hand, if the values of $f$ are negative but become arbitrarily large in magnitude as $x\to ∞$ (or as $x\to -∞),$ we write $\lim_{x\to ∞}f(x)=-∞$ (or $\lim_{x\to -∞}f(x)=-∞).$
+Sometimes the values of a function $f$ become arbitrarily large as $x\to \infty$ (or as $x\to -\infty ).$ In this case, we write $\lim_{x\to \infty }f(x)=\infty$ (or $\lim_{x\to -\infty }f(x)=\infty ).$ On the other hand, if the values of $f$ are negative but become arbitrarily large in magnitude as $x\to \infty$ (or as $x\to -\infty ),$ we write $\lim_{x\to \infty }f(x)=-\infty$ (or $\lim_{x\to -\infty }f(x)=-\infty ).$
 
-For example, consider the function $f(x)={x}^{3}.$ As seen in Section 4.6 and Figure 4.46, as $x\to ∞$ the values $f(x)$ become arbitrarily large. Therefore, $\lim_{x\to ∞}{x}^{3}=∞.$ On the other hand, as $x\to -∞,$ the values of $f(x)={x}^{3}$ are negative but become arbitrarily large in magnitude. Consequently, $\lim_{x\to -∞}{x}^{3}=-∞.$
+For example, consider the function $f(x)={x}^{3}.$ As seen in Section 4.6 and Figure 4.46, as $x\to \infty$ the values $f(x)$ become arbitrarily large. Therefore, $\lim_{x\to \infty }{x}^{3}=\infty .$ On the other hand, as $x\to -\infty ,$ the values of $f(x)={x}^{3}$ are negative but become arbitrarily large in magnitude. Consequently, $\lim_{x\to -\infty }{x}^{3}=-\infty .$
 
 |  |  |  |  |  |  |
 |---|---|---|---|---|---|
@@ -2183,13 +2183,13 @@ For example, consider the function $f(x)={x}^{3}.$ As seen in Section 4.6 and Fi
 | **$x$** | $-10$ | $-20$ | $-50$ | $-100$ | $-1000$ |
 | **${x}^{3}$** | $-1000$ | $-8000$ | $-125,000$ | $-1,000,000$ | $-1,000,000,000$ |
 
-![For this function, the functional values approach infinity as $x\to \pm ∞.$](images/CNX_Calc_Figure_04_06_022.jpg)
+![For this function, the functional values approach infinity as $x\to \pm \infty .$](images/CNX_Calc_Figure_04_06_022.jpg)
 
 > **Definition.** (Informal) We say a function $f$ has an infinite limit at infinity and write
-> $$\lim_{x\to ∞}f(x)=∞.$$
+> $$\lim_{x\to \infty }f(x)=\infty .$$
 > if $f(x)$ becomes arbitrarily large for $x$ sufficiently large. We say a function has a negative infinite limit at infinity and write
-> $$\lim_{x\to ∞}f(x)=-∞.$$
-> if $f(x)<0$ and $|f(x)|$ becomes arbitrarily large for $x$ sufficiently large. Similarly, we can define infinite limits as $x\to -∞.$
+> $$\lim_{x\to \infty }f(x)=-\infty .$$
+> if $f(x)<0$ and $|f(x)|$ becomes arbitrarily large for $x$ sufficiently large. Similarly, we can define infinite limits as $x\to -\infty .$
 
 #### Formal Definitions
 
@@ -2198,60 +2198,60 @@ Earlier, we used the terms *arbitrarily close*, *arbitrarily large*, and *suffic
 > **Definition.** (Formal) We say a function $f$ has a *limit at infinity*, if there exists a real number $L$ such that for all $epsilon>0,$ there exists $N>0$ such that
 > $$|f(x)-L|<epsilon$$
 > for all $x>N.$ In that case, we write
-> $$\lim_{x\to ∞}f(x)=L$$
+> $$\lim_{x\to \infty }f(x)=L$$
 > (see Figure 4.47).
 > We say a function $f$ has a limit at negative infinity if there exists a real number $L$ such that for all $epsilon>0,$ there exists $N<0$ such that
 > $$|f(x)-L|<epsilon$$
 > for all $x<N.$ In that case, we write
-> $$\lim_{x\to -∞}f(x)=L.$$
+> $$\lim_{x\to -\infty }f(x)=L.$$
 
 ![For a function with a limit at infinity, for all $x>N,$ $|f(x)-L|<epsilon.$](images/CNX_Calc_Figure_04_06_023.jpg)
 
-Earlier in this section, we used graphical evidence in Figure 4.39 and numerical evidence in Section 4.6 to conclude that $\lim_{x\to ∞}(2+\frac{1}{x})=2.$ Here we use the formal definition of limit at infinity to prove this result rigorously.
+Earlier in this section, we used graphical evidence in Figure 4.39 and numerical evidence in Section 4.6 to conclude that $\lim_{x\to \infty }(2+\frac{1}{x})=2.$ Here we use the formal definition of limit at infinity to prove this result rigorously.
 
-**Example 4.22.** Use the formal definition of limit at infinity to prove that $\lim_{x\to ∞}(2+\frac{1}{x})=2.$
+**Example 4.22.** Use the formal definition of limit at infinity to prove that $\lim_{x\to \infty }(2+\frac{1}{x})=2.$
 
 **Solution.** Let $epsilon>0.$ Let $N=\frac{1}{epsilon}.$ Therefore, for all $x>N,$ we have
 
 $$|2+\frac{1}{x}-2|=|\frac{1}{x}|=\frac{1}{x}<\frac{1}{N}=epsilon\text{.}$$
 
-**Checkpoint 4.21.** Use the formal definition of limit at infinity to prove that $\lim_{x\to ∞}(3-\frac{1}{{x}^{2}})=3.$
+**Checkpoint 4.21.** Use the formal definition of limit at infinity to prove that $\lim_{x\to \infty }(3-\frac{1}{{x}^{2}})=3.$
 
 **Solution.** Let $epsilon>0.$ Let $N=\frac{1}{\sqrt{epsilon}}.$ Therefore, for all $x>N,$ we have
 
 $|3-\frac{1}{{x}^{2}}-3|=\frac{1}{{x}^{2}}<\frac{1}{{N}^{2}}=epsilon$
 
-Therefore, $\lim_{x\to ∞}(3-1\text{/}{x}^{2})=3.$
+Therefore, $\lim_{x\to \infty }(3-1\text{/}{x}^{2})=3.$
 
 **Hint.** Let $N=\frac{1}{\sqrt{epsilon}}.$
 
 We now turn our attention to a more precise definition for an infinite limit at infinity.
 
 > **Definition.** (Formal) We say a function $f$ has an *infinite limit at infinity* and write
-> $$\lim_{x\to ∞}f(x)=∞$$
+> $$\lim_{x\to \infty }f(x)=\infty$$
 > if for all $M>0,$ there exists an $N>0$ such that
 > $$f(x)>M$$
 > for all $x>N$ (see Figure 4.48).
 > We say a function has a negative infinite limit at infinity and write
-> $$\lim_{x\to ∞}f(x)=-∞$$
+> $$\lim_{x\to \infty }f(x)=-\infty$$
 > if for all $M<0,$ there exists an $N>0$ such that
 > $$f(x)<M$$
 > for all $x>N.$
-> Similarly we can define limits as $x\to -∞.$
+> Similarly we can define limits as $x\to -\infty .$
 
 ![For a function with an infinite limit at infinity, for all $x>N,$ $f(x)>M.$](images/CNX_Calc_Figure_04_06_024.jpg)
 
-Earlier, we used graphical evidence (Figure 4.46) and numerical evidence (Section 4.6) to conclude that $\lim_{x\to ∞}{x}^{3}=∞.$ Here we use the formal definition of infinite limit at infinity to prove that result.
+Earlier, we used graphical evidence (Figure 4.46) and numerical evidence (Section 4.6) to conclude that $\lim_{x\to \infty }{x}^{3}=\infty .$ Here we use the formal definition of infinite limit at infinity to prove that result.
 
-**Example 4.23.** Use the formal definition of infinite limit at infinity to prove that $\lim_{x\to ∞}{x}^{3}=∞.$
+**Example 4.23.** Use the formal definition of infinite limit at infinity to prove that $\lim_{x\to \infty }{x}^{3}=\infty .$
 
 **Solution.** Let $M>0.$ Let $N=\sqrt[3]{M}.$ Then, for all $x>N,$ we have
 
 $${x}^{3}>{N}^{3}={(\sqrt[3]{M})}^{3}=M.$$
 
-Therefore, $\lim_{x\to ∞}{x}^{3}=∞.$
+Therefore, $\lim_{x\to \infty }{x}^{3}=\infty .$
 
-**Checkpoint 4.22.** Use the formal definition of infinite limit at infinity to prove that $\lim_{x\to ∞}3{x}^{2}=∞.$
+**Checkpoint 4.22.** Use the formal definition of infinite limit at infinity to prove that $\lim_{x\to \infty }3{x}^{2}=\infty .$
 
 **Solution.** Let $M>0.$ Let $N=\sqrt{\frac{M}{3}}.$ Then, for all $x>N,$ we have
 
@@ -2261,11 +2261,11 @@ $3{x}^{2}>3{N}^{2}=3{(\sqrt{\frac{M}{3}})}^{2}{}^{2}=\frac{3M}{3}=M$
 
 ### End Behavior
 
-The behavior of a function as $x\to \pm ∞$ is called the function’s *end behavior*. At each of the function’s ends, the function could exhibit one of the following types of behavior:
+The behavior of a function as $x\to \pm \infty$ is called the function’s *end behavior*. At each of the function’s ends, the function could exhibit one of the following types of behavior:
 
 1. The function $f(x)$ approaches a horizontal asymptote $y=L.$
-2. The function $f(x)\to ∞$ or $f(x)\to -∞.$
-3. The function does not approach a finite limit, nor does it approach $∞$ or $-∞.$ In this case, the function may have some oscillatory behavior.
+2. The function $f(x)\to \infty$ or $f(x)\to -\infty .$
+3. The function does not approach a finite limit, nor does it approach $\infty$ or $-\infty .$ In this case, the function may have some oscillatory behavior.
 
 Let’s consider several classes of functions here and look at the different types of end behaviors for these functions.
 
@@ -2273,41 +2273,41 @@ Let’s consider several classes of functions here and look at the different typ
 
 Consider the power function $f(x)={x}^{n}$ where $n$ is a positive integer. From Figure 4.49 and Figure 4.50, we see that
 
-$$\lim_{x\to ∞}{x}^{n}=∞;n=1,2,3\text{,…}$$
+$$\lim_{x\to \infty }{x}^{n}=\infty ;n=1,2,3\text{,}\dots$$
 
 and
 
-$$\lim_{x\to -∞}{x}^{n}=\begin{cases}∞;n=2,4,6\text{,…}\\-∞;n=1,3,5\text{,…}\end{cases}$$
+$$\lim_{x\to -\infty }{x}^{n}=\begin{cases}\infty ;n=2,4,6\text{,}\dots \\-\infty ;n=1,3,5\text{,}\dots \end{cases}$$
 
-![For power functions with an even exponent of $n,$ $\lim_{x\to ∞}{x}^{n}=∞=\lim_{x\to -∞}{x}^{n}.$](images/CNX_Calc_Figure_04_06_025.jpg)
+![For power functions with an even exponent of $n,$ $\lim_{x\to \infty }{x}^{n}=\infty =\lim_{x\to -\infty }{x}^{n}.$](images/CNX_Calc_Figure_04_06_025.jpg)
 
-![For power functions with an odd exponent of $n,$ $\lim_{x\to ∞}{x}^{n}=∞$ and $\lim_{x\to -∞}{x}^{n}=-∞.$](images/CNX_Calc_Figure_04_06_026.jpg)
+![For power functions with an odd exponent of $n,$ $\lim_{x\to \infty }{x}^{n}=\infty$ and $\lim_{x\to -\infty }{x}^{n}=-\infty .$](images/CNX_Calc_Figure_04_06_026.jpg)
 
-Using these facts, it is not difficult to evaluate $\lim_{x\to ∞}c{x}^{n}$ and $\lim_{x\to -∞}c{x}^{n},$ where $c$ is any constant and $n$ is a positive integer. If $c>0,$ the graph of $y=c{x}^{n}$ is a vertical stretch or compression of $y={x}^{n},$ and therefore
+Using these facts, it is not difficult to evaluate $\lim_{x\to \infty }c{x}^{n}$ and $\lim_{x\to -\infty }c{x}^{n},$ where $c$ is any constant and $n$ is a positive integer. If $c>0,$ the graph of $y=c{x}^{n}$ is a vertical stretch or compression of $y={x}^{n},$ and therefore
 
-$$\lim_{x\to ∞}c{x}^{n}=\lim_{x\to ∞}{x}^{n}\;\text{and}\;\lim_{x\to -∞}c{x}^{n}=\lim_{x\to -∞}{x}^{n}\;\text{if}\;c>0.$$
+$$\lim_{x\to \infty }c{x}^{n}=\lim_{x\to \infty }{x}^{n}\;\text{and}\;\lim_{x\to -\infty }c{x}^{n}=\lim_{x\to -\infty }{x}^{n}\;\text{if}\;c>0.$$
 
 If $c<0,$ the graph of $y=c{x}^{n}$ is a vertical stretch or compression combined with a reflection about the $x$-axis, and therefore
 
-$$\lim_{x\to ∞}c{x}^{n}=-\lim_{x\to ∞}{x}^{n}\;\text{and}\;\lim_{x\to -∞}c{x}^{n}=-\lim_{x\to -∞}{x}^{n}\;\text{if}\;c<0.$$
+$$\lim_{x\to \infty }c{x}^{n}=-\lim_{x\to \infty }{x}^{n}\;\text{and}\;\lim_{x\to -\infty }c{x}^{n}=-\lim_{x\to -\infty }{x}^{n}\;\text{if}\;c<0.$$
 
-If $c=0,y=c{x}^{n}=0,$ in which case $\lim_{x\to ∞}c{x}^{n}=0=\lim_{x\to -∞}c{x}^{n}.$
+If $c=0,y=c{x}^{n}=0,$ in which case $\lim_{x\to \infty }c{x}^{n}=0=\lim_{x\to -\infty }c{x}^{n}.$
 
-**Example 4.24.** *Limits at Infinity for Power Functions.* For each function $f,$ evaluate $\lim_{x\to ∞}f(x)$ and $\lim_{x\to -∞}f(x).$
+**Example 4.24.** *Limits at Infinity for Power Functions.* For each function $f,$ evaluate $\lim_{x\to \infty }f(x)$ and $\lim_{x\to -\infty }f(x).$
 
 1. $f(x)=-5{x}^{3}$
 2. $f(x)=2{x}^{4}$
 
-**Solution.** 1. Since the coefficient of ${x}^{3}$ is $-5,$ the graph of $f(x)=-5{x}^{3}$ involves a vertical stretch and reflection of the graph of $y={x}^{3}$ about the $x$-axis. Therefore, $\lim_{x\to ∞}(-5{x}^{3})=-∞$ and $\lim_{x\to -∞}(-5{x}^{3})=∞.$
-2. Since the coefficient of ${x}^{4}$ is $2,$ the graph of $f(x)=2{x}^{4}$ is a vertical stretch of the graph of $y={x}^{4}.$ Therefore, $\lim_{x\to ∞}2{x}^{4}=∞$ and $\lim_{x\to -∞}2{x}^{4}=∞.$
+**Solution.** 1. Since the coefficient of ${x}^{3}$ is $-5,$ the graph of $f(x)=-5{x}^{3}$ involves a vertical stretch and reflection of the graph of $y={x}^{3}$ about the $x$-axis. Therefore, $\lim_{x\to \infty }(-5{x}^{3})=-\infty$ and $\lim_{x\to -\infty }(-5{x}^{3})=\infty .$
+2. Since the coefficient of ${x}^{4}$ is $2,$ the graph of $f(x)=2{x}^{4}$ is a vertical stretch of the graph of $y={x}^{4}.$ Therefore, $\lim_{x\to \infty }2{x}^{4}=\infty$ and $\lim_{x\to -\infty }2{x}^{4}=\infty .$
 
-**Checkpoint 4.23.** Let $f(x)=-3{x}^{4}.$ Find $\lim_{x\to ∞}f(x).$
+**Checkpoint 4.23.** Let $f(x)=-3{x}^{4}.$ Find $\lim_{x\to \infty }f(x).$
 
-**Solution.** $-∞$
+**Solution.** $-\infty$
 
 **Hint.** The coefficient $-3$ is negative.
 
-We now look at how the limits at infinity for power functions can be used to determine $\lim_{x\to \pm ∞}f(x)$ for any polynomial function $f.$ Consider a polynomial function
+We now look at how the limits at infinity for power functions can be used to determine $\lim_{x\to \pm \infty }f(x)$ for any polynomial function $f.$ Consider a polynomial function
 
 $$f(x)={a}_{n}{x}^{n}+{a}_{n-1}{x}^{n-1}+\dots +{a}_{1}x+{a}_{0}$$
 
@@ -2315,11 +2315,11 @@ of degree $n\ge 1$ so that ${a}_{n}\ne 0.$ Factoring, we see that
 
 $$f(x)={a}_{n}{x}^{n}(1+\frac{{a}_{n-1}}{{a}_{n}}\;\frac{1}{x}+\dots +\frac{{a}_{1}}{{a}_{n}}\;\frac{1}{{x}^{n-1}}+\frac{{a}_{0}}{{a}_{n}}\frac{1}{{x}^{n}}).$$
 
-As $x\to \pm ∞,$ all the terms inside the parentheses approach zero except the first term. We conclude that
+As $x\to \pm \infty ,$ all the terms inside the parentheses approach zero except the first term. We conclude that
 
-$$\lim_{x\to \pm ∞}f(x)=\lim_{x\to \pm ∞}{a}_{n}{x}^{n}.$$
+$$\lim_{x\to \pm \infty }f(x)=\lim_{x\to \pm \infty }{a}_{n}{x}^{n}.$$
 
-For example, the function $f(x)=5{x}^{3}-3{x}^{2}+4$ behaves like $g(x)=5{x}^{3}$ as $x\to \pm ∞$ as shown in Figure 4.51 and Section 4.6.
+For example, the function $f(x)=5{x}^{3}-3{x}^{2}+4$ behaves like $g(x)=5{x}^{3}$ as $x\to \pm \infty$ as shown in Figure 4.51 and Section 4.6.
 
 ![The end behavior of a polynomial is determined by the behavior of the term with the largest exponent.](images/CNX_Calc_Figure_04_06_006.jpg)
 
@@ -2336,42 +2336,42 @@ For example, the function $f(x)=5{x}^{3}-3{x}^{2}+4$ behaves like $g(x)=5{x}^{3}
 
 The end behavior for rational functions and functions involving radicals is a little more complicated than for polynomials. In Example 4.25, we show that the limits at infinity of a rational function $f(x)=\frac{p(x)}{q(x)}$ depend on the relationship between the degree of the numerator and the degree of the denominator. To evaluate the limits at infinity for a rational function, we divide the numerator and denominator by the highest power of $x$ appearing in the denominator. This determines which term in the overall expression dominates the behavior of the function at large values of $x.$
 
-**Example 4.25.** *Determining End Behavior for Rational Functions.* For each of the following functions, determine the limits as $x\to ∞$ and $x\to -∞.$ Then, use this information to describe the end behavior of the function.
+**Example 4.25.** *Determining End Behavior for Rational Functions.* For each of the following functions, determine the limits as $x\to \infty$ and $x\to -\infty .$ Then, use this information to describe the end behavior of the function.
 
 1. $f(x)=\frac{3x-1}{2x+5}$ (*Note:* The degree of the numerator and the denominator are the same.)
 2. $f(x)=\frac{3{x}^{2}+2x}{4{x}^{3}-5x+7}$ (*Note:* The degree of numerator is less than the degree of the denominator.)
 3. $f(x)=\frac{3{x}^{2}+4x}{x+2}$ (*Note:* The degree of numerator is greater than the degree of the denominator.)
 
 **Solution.** 1. The highest power of $x$ in the denominator is $x.$ Therefore, dividing the numerator and denominator by $x$ and applying the algebraic limit laws, we see that
-  $$\begin{matrix}\lim_{x\to \pm ∞}\frac{3x-1}{2x+5} & =\lim_{x\to \pm ∞}\frac{3-1\text{/}x}{2+5\text{/}x}\\ & =\frac{\lim_{x\to \pm ∞}(3-1\text{/}x)}{\lim_{x\to \pm ∞}(2+5\text{/}x)}\\ & =\frac{\lim_{x\to \pm ∞}3-\lim_{x\to \pm ∞}1\text{/}x}{\lim_{x\to \pm ∞}2+\lim_{x\to \pm ∞}5\text{/}x}\\ & =\frac{3-0}{2+0}=\frac{3}{2}.\end{matrix}$$
-  Since $\lim_{x\to \pm ∞}f(x)=\frac{3}{2},$ we know that $y=\frac{3}{2}$ is a horizontal asymptote for this function as shown in the following graph.
+  $$\begin{matrix}\lim_{x\to \pm \infty }\frac{3x-1}{2x+5} & =\lim_{x\to \pm \infty }\frac{3-1\text{/}x}{2+5\text{/}x}\\ & =\frac{\lim_{x\to \pm \infty }(3-1\text{/}x)}{\lim_{x\to \pm \infty }(2+5\text{/}x)}\\ & =\frac{\lim_{x\to \pm \infty }3-\lim_{x\to \pm \infty }1\text{/}x}{\lim_{x\to \pm \infty }2+\lim_{x\to \pm \infty }5\text{/}x}\\ & =\frac{3-0}{2+0}=\frac{3}{2}.\end{matrix}$$
+  Since $\lim_{x\to \pm \infty }f(x)=\frac{3}{2},$ we know that $y=\frac{3}{2}$ is a horizontal asymptote for this function as shown in the following graph.
   images/CNX_Calc_Figure_04_06_007.jpg
 2. Since the largest power of $x$ appearing in the denominator is ${x}^{3},$ divide the numerator and denominator by ${x}^{3}.$ After doing so and applying algebraic limit laws, we obtain
-  $$\lim_{x\to \pm ∞}\frac{3{x}^{2}+2x}{4{x}^{3}-5x+7}=\lim_{x\to \pm ∞}\frac{3\text{/}x+2\text{/}{x}^{2}}{4-5\text{/}{x}^{2}+7\text{/}{x}^{3}}=\frac{3(0)+2(0)}{4-5(0)+7(0)}=0.$$
+  $$\lim_{x\to \pm \infty }\frac{3{x}^{2}+2x}{4{x}^{3}-5x+7}=\lim_{x\to \pm \infty }\frac{3\text{/}x+2\text{/}{x}^{2}}{4-5\text{/}{x}^{2}+7\text{/}{x}^{3}}=\frac{3(0)+2(0)}{4-5(0)+7(0)}=0.$$
   Therefore $f$ has a horizontal asymptote of $y=0$ as shown in the following graph.
   images/CNX_Calc_Figure_04_06_008.jpg
 3. Dividing the numerator and denominator by $x,$ we have
-  $$\lim_{x\to \pm ∞}\frac{3{x}^{2}+4x}{x+2}=\lim_{x\to \pm ∞}\frac{3x+4}{1+2\text{/}x}.$$
-  As $x\to \pm ∞,$ the denominator approaches $1.$ As $x\to ∞,$ the numerator approaches $+∞.$ As $x\to -∞,$ the numerator approaches $-∞.$ Therefore $\lim_{x\to ∞}f(x)=∞,$ whereas $\lim_{x\to -∞}f(x)=-∞$ as shown in the following figure.
+  $$\lim_{x\to \pm \infty }\frac{3{x}^{2}+4x}{x+2}=\lim_{x\to \pm \infty }\frac{3x+4}{1+2\text{/}x}.$$
+  As $x\to \pm \infty ,$ the denominator approaches $1.$ As $x\to \infty ,$ the numerator approaches $+\infty .$ As $x\to -\infty ,$ the numerator approaches $-\infty .$ Therefore $\lim_{x\to \infty }f(x)=\infty ,$ whereas $\lim_{x\to -\infty }f(x)=-\infty$ as shown in the following figure.
   images/CNX_Calc_Figure_04_06_027.jpg
 
-**Checkpoint 4.24.** Evaluate $\lim_{x\to \pm ∞}\frac{3{x}^{2}+2x-1}{5{x}^{2}-4x+7}$ and use these limits to determine the end behavior of $f(x)=\frac{3{x}^{2}+2x-1}{5{x}^{2}-4x+7}.$
+**Checkpoint 4.24.** Evaluate $\lim_{x\to \pm \infty }\frac{3{x}^{2}+2x-1}{5{x}^{2}-4x+7}$ and use these limits to determine the end behavior of $f(x)=\frac{3{x}^{2}+2x-1}{5{x}^{2}-4x+7}.$
 
 **Solution.** $\frac{3}{5}$
 
 **Hint.** Divide the numerator and denominator by ${x}^{2}.$
 
-Before proceeding, consider the graph of $f(x)=\frac{(3{x}^{2}+4x)}{(x+2)}$ shown in Figure 4.55. As $x\to ∞$ and $x\to -∞,$ the graph of $f$ appears almost linear. Although $f$ is certainly not a linear function, we now investigate why the graph of $f$ seems to be approaching a linear function. First, using long division of polynomials, we can write
+Before proceeding, consider the graph of $f(x)=\frac{(3{x}^{2}+4x)}{(x+2)}$ shown in Figure 4.55. As $x\to \infty$ and $x\to -\infty ,$ the graph of $f$ appears almost linear. Although $f$ is certainly not a linear function, we now investigate why the graph of $f$ seems to be approaching a linear function. First, using long division of polynomials, we can write
 
 $$f(x)=\frac{3{x}^{2}+4x}{x+2}=3x-2+\frac{4}{x+2}.$$
 
-Since $\frac{4}{(x+2)}\to 0$ as $x\to \pm ∞,$ we conclude that
+Since $\frac{4}{(x+2)}\to 0$ as $x\to \pm \infty ,$ we conclude that
 
-$$\lim_{x\to \pm ∞}(f(x)-(3x-2))=\lim_{x\to \pm ∞}\frac{4}{x+2}=0.$$
+$$\lim_{x\to \pm \infty }(f(x)-(3x-2))=\lim_{x\to \pm \infty }\frac{4}{x+2}=0.$$
 
-Therefore, the graph of $f$ approaches the line $y=3x-2$ as $x\to \pm ∞.$ This line is known as an *oblique asymptote* for $f$ (Figure 4.55).
+Therefore, the graph of $f$ approaches the line $y=3x-2$ as $x\to \pm \infty .$ This line is known as an *oblique asymptote* for $f$ (Figure 4.55).
 
-![The graph of the rational function $f(x)=(3{x}^{2}+4x)\text{/}(x+2)$ approaches the oblique asymptote $y=3x-2\;\text{as}\;x\to \pm ∞.$](images/CNX_Calc_Figure_04_06_009.jpg)
+![The graph of the rational function $f(x)=(3{x}^{2}+4x)\text{/}(x+2)$ approaches the oblique asymptote $y=3x-2\;\text{as}\;x\to \pm \infty .$](images/CNX_Calc_Figure_04_06_009.jpg)
 
 We can summarize the results of Example 4.25 to make the following conclusion regarding end behavior for rational functions. Consider a rational function
 
@@ -2379,14 +2379,14 @@ $$f(x)=\frac{p(x)}{q(x)}=\frac{{a}_{n}{x}^{n}+{a}_{n-1}{x}^{n-1}+\dots +{a}_{1}x
 
 where ${a}_{n}\ne 0\;\text{and}\;{b}_{m}\ne 0.$
 
-1. If the degree of the numerator is the same as the degree of the denominator $(n=m),$ then $f$ has a horizontal asymptote of $y={a}_{n}\text{/}{b}_{m}$ as $x\to \pm ∞.$
-2. If the degree of the numerator is less than the degree of the denominator $(n<m),$ then $f$ has a horizontal asymptote of $y=0$ as $x\to \pm ∞.$
+1. If the degree of the numerator is the same as the degree of the denominator $(n=m),$ then $f$ has a horizontal asymptote of $y={a}_{n}\text{/}{b}_{m}$ as $x\to \pm \infty .$
+2. If the degree of the numerator is less than the degree of the denominator $(n<m),$ then $f$ has a horizontal asymptote of $y=0$ as $x\to \pm \infty .$
 3. If the degree of the numerator is greater than the degree of the denominator $(n>m),$ then $f$ does not have a horizontal asymptote. The limits at infinity are either positive or negative infinity, depending on the signs of the leading terms. In addition, using long division, the function can be rewritten as
   $$f(x)=\frac{p(x)}{q(x)}=g(x)+\frac{r(x)}{q(x)},$$
-  where the degree of $r(x)$ is less than the degree of $q(x).$ As a result, $\lim_{x\to \pm ∞}r(x)\text{/}q(x)=0.$ Therefore, the values of $[f(x)-g(x)]$ approach zero as $x\to \pm ∞.$ If the degree of $p(x)$ is exactly one more than the degree of $q(x)$ $(n=m+1),$ the function $g(x)$ is a linear function. In this case, we call $g(x)$ an oblique asymptote. 
+  where the degree of $r(x)$ is less than the degree of $q(x).$ As a result, $\lim_{x\to \pm \infty }r(x)\text{/}q(x)=0.$ Therefore, the values of $[f(x)-g(x)]$ approach zero as $x\to \pm \infty .$ If the degree of $p(x)$ is exactly one more than the degree of $q(x)$ $(n=m+1),$ the function $g(x)$ is a linear function. In this case, we call $g(x)$ an oblique asymptote. 
   Now let’s consider the end behavior for functions involving a radical.
 
-**Example 4.26.** *Determining End Behavior for a Function Involving a Radical.* Find the limits as $x\to ∞$ and $x\to -∞$ for $f(x)=\frac{3x-2}{\sqrt{4{x}^{2}+5}}$ and describe the end behavior of $f.$
+**Example 4.26.** *Determining End Behavior for a Function Involving a Radical.* Find the limits as $x\to \infty$ and $x\to -\infty$ for $f(x)=\frac{3x-2}{\sqrt{4{x}^{2}+5}}$ and describe the end behavior of $f.$
 
 **Solution.** Let’s use the same strategy as we did for rational functions: divide the numerator and denominator by a power of $x.$ To determine the appropriate power of $x,$ consider the expression $\sqrt{4{x}^{2}+5}$ in the denominator. Since
 
@@ -2394,13 +2394,13 @@ $$\sqrt{4{x}^{2}+5}\approx \sqrt{4{x}^{2}}=2|x|$$
 
 for large values of $x$ in effect $x$ appears just to the first power in the denominator. Therefore, we divide the numerator and denominator by $|x|.$ Then, using the fact that $|x|=x$ for $x>0,$ $|x|=-x$ for $x<0,$ and $|x|=\sqrt{{x}^{2}}$ for all $x,$ we calculate the limits as follows:
 
-$$\begin{matrix}\lim_{x\to ∞}\frac{3x-2}{\sqrt{4{x}^{2}+5}} & = & \lim_{x\to ∞}\frac{(1\text{/}|x|)(3x-2)}{(1\text{/}|x|)\sqrt{4{x}^{2}+5}}\\ & = & \lim_{x\to ∞}\frac{(1\text{/}x)(3x-2)}{\sqrt{(1\text{/}{x}^{2})(4{x}^{2}+5)}}\\ & = & \lim_{x\to ∞}\frac{3-2\text{/}x}{\sqrt{4+5\text{/}{x}^{2}}}=\frac{3}{\sqrt{4}}=\frac{3}{2}\\\lim_{x\to -∞}\frac{3x-2}{\sqrt{4{x}^{2}+5}} & = & \lim_{x\to -∞}\frac{(1\text{/}|x|)(3x-2)}{(1\text{/}|x|)\sqrt{4{x}^{2}+5}}\\ & = & \lim_{x\to -∞}\frac{(-1\text{/}x)(3x-2)}{\sqrt{(1\text{/}{x}^{2})(4{x}^{2}+5)}}\\ & = & \lim_{x\to -∞}\frac{-3+2\text{/}x}{\sqrt{4+5\text{/}{x}^{2}}}=\frac{-3}{\sqrt{4}}=\frac{-3}{2}.\end{matrix}$$
+$$\begin{matrix}\lim_{x\to \infty }\frac{3x-2}{\sqrt{4{x}^{2}+5}} & = & \lim_{x\to \infty }\frac{(1\text{/}|x|)(3x-2)}{(1\text{/}|x|)\sqrt{4{x}^{2}+5}}\\ & = & \lim_{x\to \infty }\frac{(1\text{/}x)(3x-2)}{\sqrt{(1\text{/}{x}^{2})(4{x}^{2}+5)}}\\ & = & \lim_{x\to \infty }\frac{3-2\text{/}x}{\sqrt{4+5\text{/}{x}^{2}}}=\frac{3}{\sqrt{4}}=\frac{3}{2}\\\lim_{x\to -\infty }\frac{3x-2}{\sqrt{4{x}^{2}+5}} & = & \lim_{x\to -\infty }\frac{(1\text{/}|x|)(3x-2)}{(1\text{/}|x|)\sqrt{4{x}^{2}+5}}\\ & = & \lim_{x\to -\infty }\frac{(-1\text{/}x)(3x-2)}{\sqrt{(1\text{/}{x}^{2})(4{x}^{2}+5)}}\\ & = & \lim_{x\to -\infty }\frac{-3+2\text{/}x}{\sqrt{4+5\text{/}{x}^{2}}}=\frac{-3}{\sqrt{4}}=\frac{-3}{2}.\end{matrix}$$
 
-Therefore, $f(x)$ approaches the horizontal asymptote $y=\frac{3}{2}$ as $x\to ∞$ and the horizontal asymptote $y=-\frac{3}{2}$ as $x\to -∞$ as shown in the following graph.
+Therefore, $f(x)$ approaches the horizontal asymptote $y=\frac{3}{2}$ as $x\to \infty$ and the horizontal asymptote $y=-\frac{3}{2}$ as $x\to -\infty$ as shown in the following graph.
 
 ![This function has two horizontal asymptotes and it crosses one of the asymptotes.](images/CNX_Calc_Figure_04_06_010.jpg)
 
-**Checkpoint 4.25.** Evaluate $\lim_{x\to ∞}\frac{\sqrt{3{x}^{2}+4}}{x+6}.$
+**Checkpoint 4.25.** Evaluate $\lim_{x\to \infty }\frac{\sqrt{3{x}^{2}+4}}{x+6}.$
 
 **Solution.** $\pm \sqrt{3}$
 
@@ -2408,47 +2408,47 @@ Therefore, $f(x)$ approaches the horizontal asymptote $y=\frac{3}{2}$ as $x\to �
 
 #### Determining End Behavior for Transcendental Functions
 
-The six basic trigonometric functions are periodic and do not approach a finite limit as $x\to \pm ∞.$ For example, $\sin  \;x$ oscillates between $1\;\text{and}\;-1$ (Figure 4.57). The tangent function, $\tan  \left( x \right)$, has an infinite number of vertical asymptotes as $x\to \pm ∞;$ therefore, it does not approach a finite limit nor does it approach $\pm ∞$ as $x\to \pm ∞$ as shown in Figure 4.58.
+The six basic trigonometric functions are periodic and do not approach a finite limit as $x\to \pm \infty .$ For example, $\sin  \;x$ oscillates between $1\;\text{and}\;-1$ (Figure 4.57). The tangent function, $\tan  \left( x \right)$, has an infinite number of vertical asymptotes as $x\to \pm \infty ;$ therefore, it does not approach a finite limit nor does it approach $\pm \infty$ as $x\to \pm \infty$ as shown in Figure 4.58.
 
-![The function $f(x)=\sin  \;x$ oscillates between $1\;\text{and}\;-1$ as $x\to \pm ∞$](images/CNX_Calc_Figure_04_06_011.jpg)
+![The function $f(x)=\sin  \;x$ oscillates between $1\;\text{and}\;-1$ as $x\to \pm \infty$](images/CNX_Calc_Figure_04_06_011.jpg)
 
-![The function $f(x)=\tan  \;x$ does not approach a limit and does not approach $\pm ∞$ as $x\to \pm ∞$](images/CNX_Calc_Figure_04_06_012.jpg)
+![The function $f(x)=\tan  \;x$ does not approach a limit and does not approach $\pm \infty$ as $x\to \pm \infty$](images/CNX_Calc_Figure_04_06_012.jpg)
 
-Recall that for any base $b>0,b\ne 1,$ the function $y={b}^{x}$ is an exponential function with domain $(-∞,∞)$ and range $(0,∞).$ If $b>1,y={b}^{x}$ is increasing over $`(-∞,∞).$ If $0<b<1,$ $y={b}^{x}$ is decreasing over $(-∞,∞).$ For the natural exponential function $f(x)={e}^{x},$ $e\approx 2.718>1.$ Therefore, $f(x)={e}^{x}$ is increasing on $`(-∞,∞)$ and the range is $`(0,∞).$ The exponential function $f(x)={e}^{x}$ approaches $∞$ as $x\to ∞$ and approaches $0$ as $x\to -∞$ as shown in Section 4.6 and Figure 4.59.
+Recall that for any base $b>0,b\ne 1,$ the function $y={b}^{x}$ is an exponential function with domain $(-\infty ,\infty )$ and range $(0,\infty ).$ If $b>1,y={b}^{x}$ is increasing over $`(-\infty ,\infty ).$ If $0<b<1,$ $y={b}^{x}$ is decreasing over $(-\infty ,\infty ).$ For the natural exponential function $f(x)={e}^{x},$ $e\approx 2.718>1.$ Therefore, $f(x)={e}^{x}$ is increasing on $`(-\infty ,\infty )$ and the range is $`(0,\infty ).$ The exponential function $f(x)={e}^{x}$ approaches $\infty$ as $x\to \infty$ and approaches $0$ as $x\to -\infty$ as shown in Section 4.6 and Figure 4.59.
 
 |  |  |  |  |  |  |
 |---|---|---|---|---|---|
 | **$x$** | $-5$ | $-2$ | $0$ | $2$ | $5$ |
 | **${e}^{x}$** | $0.00674$ | $0.135$ | $1$ | $7.389$ | $148.413$ |
 
-![The exponential function approaches zero as $x\to -∞$ and approaches $∞$ as $x\to ∞.$](images/CNX_Calc_Figure_04_06_013.jpg)
+![The exponential function approaches zero as $x\to -\infty$ and approaches $\infty$ as $x\to \infty .$](images/CNX_Calc_Figure_04_06_013.jpg)
 
-Recall that the natural logarithm function $f(x)=\ln  (x)$ is the inverse of the natural exponential function $y={e}^{x}.$ Therefore, the domain of $f(x)=\ln  (x)$ is $(0,∞)$ and the range is $(-∞,∞).$ The graph of $f(x)=\ln  (x)$ is the reflection of the graph of $y={e}^{x}$ about the line $y=x.$ Therefore, $\ln  (x)\to -∞$ as $x\to {0}^{+}$ and $\ln  (x)\to ∞$ as $x\to ∞$ as shown in Figure 4.60 and Section 4.6.
+Recall that the natural logarithm function $f(x)=\ln  (x)$ is the inverse of the natural exponential function $y={e}^{x}.$ Therefore, the domain of $f(x)=\ln  (x)$ is $(0,\infty )$ and the range is $(-\infty ,\infty ).$ The graph of $f(x)=\ln  (x)$ is the reflection of the graph of $y={e}^{x}$ about the line $y=x.$ Therefore, $\ln  (x)\to -\infty$ as $x\to {0}^{+}$ and $\ln  (x)\to \infty$ as $x\to \infty$ as shown in Figure 4.60 and Section 4.6.
 
 |  |  |  |  |  |  |
 |---|---|---|---|---|---|
 | **$x$** | $0.01$ | $0.1$ | $1$ | $10$ | $100$ |
 | **$\ln  (x)$** | $-4.605$ | $-2.303$ | $0$ | $2.303$ | $4.605$ |
 
-![The natural logarithm function approaches $∞$ as $x\to ∞.$](images/CNX_Calc_Figure_04_06_014.jpg)
+![The natural logarithm function approaches $\infty$ as $x\to \infty .$](images/CNX_Calc_Figure_04_06_014.jpg)
 
-**Example 4.27.** *Determining End Behavior for a Transcendental Function.* Find the limits as $x\to ∞$ and $x\to -∞$ for $f(x)=\frac{(2+3{e}^{x})}{(7-5{e}^{x})}$ and describe the end behavior of $f.$
+**Example 4.27.** *Determining End Behavior for a Transcendental Function.* Find the limits as $x\to \infty$ and $x\to -\infty$ for $f(x)=\frac{(2+3{e}^{x})}{(7-5{e}^{x})}$ and describe the end behavior of $f.$
 
-**Solution.** To find the limit as $x\to ∞,$ divide the numerator and denominator by ${e}^{x}\text{:}$
+**Solution.** To find the limit as $x\to \infty ,$ divide the numerator and denominator by ${e}^{x}\text{:}$
 
-$$\begin{matrix}\lim_{x\to ∞}f(x) & =\lim_{x\to ∞}\frac{2+3{e}^{x}}{7-5{e}^{x}}\\ & =\lim_{x\to ∞}\frac{(2\text{/}{e}^{x})+3}{(7\text{/}{e}^{x})-5}.\end{matrix}$$
+$$\begin{matrix}\lim_{x\to \infty }f(x) & =\lim_{x\to \infty }\frac{2+3{e}^{x}}{7-5{e}^{x}}\\ & =\lim_{x\to \infty }\frac{(2\text{/}{e}^{x})+3}{(7\text{/}{e}^{x})-5}.\end{matrix}$$
 
-As shown in Figure 4.59, ${e}^{x}\to ∞$ as $x\to ∞.$ Therefore,
+As shown in Figure 4.59, ${e}^{x}\to \infty$ as $x\to \infty .$ Therefore,
 
-$$\lim_{x\to ∞}\frac{2}{{e}^{x}}=0=\lim_{x\to ∞}\frac{7}{{e}^{x}}.$$
+$$\lim_{x\to \infty }\frac{2}{{e}^{x}}=0=\lim_{x\to \infty }\frac{7}{{e}^{x}}.$$
 
-We conclude that $\lim_{x\to ∞}f(x)=-\frac{3}{5},$ and the graph of $f$ approaches the horizontal asymptote $y=-\frac{3}{5}$ as $x\to ∞.$ To find the limit as $x\to -∞,$ use the fact that ${e}^{x}\to 0$ as $x\to -∞$ to conclude that $\lim_{x\to ∞}f(x)=\frac{2}{7},$ and therefore the graph of approaches the horizontal asymptote $y=\frac{2}{7}$ as $x\to -∞.$
+We conclude that $\lim_{x\to \infty }f(x)=-\frac{3}{5},$ and the graph of $f$ approaches the horizontal asymptote $y=-\frac{3}{5}$ as $x\to \infty .$ To find the limit as $x\to -\infty ,$ use the fact that ${e}^{x}\to 0$ as $x\to -\infty$ to conclude that $\lim_{x\to \infty }f(x)=\frac{2}{7},$ and therefore the graph of approaches the horizontal asymptote $y=\frac{2}{7}$ as $x\to -\infty .$
 
-**Checkpoint 4.26.** Find the limits as $x\to ∞$ and $x\to -∞$ for $f(x)=\frac{(3{e}^{x}-4)}{(5{e}^{x}+2)}.$
+**Checkpoint 4.26.** Find the limits as $x\to \infty$ and $x\to -\infty$ for $f(x)=\frac{(3{e}^{x}-4)}{(5{e}^{x}+2)}.$
 
-**Solution.** $\lim_{x\to ∞}f(x)=\frac{3}{5},$ $\lim_{x\to -∞}f(x)=-2$
+**Solution.** $\lim_{x\to \infty }f(x)=\frac{3}{5},$ $\lim_{x\to -\infty }f(x)=-2$
 
-**Hint.** $\lim_{x\to ∞}{e}^{x}=∞$ and $\lim_{x\to ∞}{e}^{x}=0.$
+**Hint.** $\lim_{x\to \infty }{e}^{x}=\infty$ and $\lim_{x\to \infty }{e}^{x}=0.$
 
 ### Guidelines for Drawing the Graph of a Function
 
@@ -2457,9 +2457,9 @@ We now have enough analytical tools to draw graphs of a wide variety of algebrai
 > **Drawing the Graph of a Function.** Given a function $f,$ use the following steps to sketch a graph of $f\text{:}$
 > 1. Determine the domain of the function.
 > 2. Locate the $x$- and $y$-intercepts.
-> 3. Evaluate $\lim_{x\to ∞}f(x)$ and $\lim_{x\to -∞}f(x)$ to determine the end behavior. If either of these limits is a finite number $L,$ then $y=L$ is a horizontal asymptote. If either of these limits is $∞$ or $-∞,$ determine whether $f$ has an oblique asymptote. If $f$ is a rational function such that $f(x)=\frac{p(x)}{q(x)},$ where the degree of the numerator is greater than the degree of the denominator, then $f$ can be written as
+> 3. Evaluate $\lim_{x\to \infty }f(x)$ and $\lim_{x\to -\infty }f(x)$ to determine the end behavior. If either of these limits is a finite number $L,$ then $y=L$ is a horizontal asymptote. If either of these limits is $\infty$ or $-\infty ,$ determine whether $f$ has an oblique asymptote. If $f$ is a rational function such that $f(x)=\frac{p(x)}{q(x)},$ where the degree of the numerator is greater than the degree of the denominator, then $f$ can be written as
 >   $$f(x)=\frac{p(x)}{q(x)}=g(x)+\frac{r(x)}{q(x)},$$
->   where the degree of $r(x)$ is less than the degree of $q(x).$ The values of $f(x)$ approach the values of $g(x)$ as $x\to \pm ∞.$ If $g(x)$ is a linear function, it is known as an *oblique asymptote*.
+>   where the degree of $r(x)$ is less than the degree of $q(x).$ The values of $f(x)$ approach the values of $g(x)$ as $x\to \pm \infty .$ If $g(x)$ is a linear function, it is known as an *oblique asymptote*.
 > 4. Determine whether $f$ has any vertical asymptotes.
 > 5. Calculate ${f}^{\prime }.$ Find all critical points and determine the intervals where $f$ is increasing and where $f$ is decreasing. Determine whether $f$ has any local extrema.
 > 6. Calculate ${f}^{\prime\prime }.$ Determine the intervals where $f$ is concave up and where $f$ is concave down. Use this information to determine whether $f$ has any inflection points. The second derivative can also be used as an alternate means to determine or verify that $f$ has a local extremum at a critical point.
@@ -2472,11 +2472,11 @@ Now let’s use this strategy to graph several different functions. We start by 
 
 Step 2. When $x=0,f(x)=2.$ Therefore, the $y$-intercept is $(0,2).$ To find the $x$-intercepts, we need to solve the equation ${(x-1)}^{2}(x+2)=0,$ gives us the $x$-intercepts $(1,0)$ and $(-2,0)$
 
-Step 3. We need to evaluate the end behavior of $f.$ As $x\to ∞,$ ${(x-1)}^{2}\to ∞$ and $(x+2)\to ∞.$ Therefore, $\lim_{x\to ∞}f(x)=∞.$ As $x\to -∞,$ ${(x-1)}^{2}\to ∞$ and $(x+2)\to -∞.$ Therefore, $\lim_{x\to -∞}f(x)=-∞.$ To get even more information about the end behavior of $f,$ we can multiply the factors of $f.$ When doing so, we see that
+Step 3. We need to evaluate the end behavior of $f.$ As $x\to \infty ,$ ${(x-1)}^{2}\to \infty$ and $(x+2)\to \infty .$ Therefore, $\lim_{x\to \infty }f(x)=\infty .$ As $x\to -\infty ,$ ${(x-1)}^{2}\to \infty$ and $(x+2)\to -\infty .$ Therefore, $\lim_{x\to -\infty }f(x)=-\infty .$ To get even more information about the end behavior of $f,$ we can multiply the factors of $f.$ When doing so, we see that
 
 $$f(x)={(x-1)}^{2}(x+2)={x}^{3}-3x+2.$$
 
-Since the leading term of $f$ is ${x}^{3},$ we conclude that $f$ behaves like $y={x}^{3}$ as $x\to \pm ∞.$
+Since the leading term of $f$ is ${x}^{3},$ we conclude that $f$ behaves like $y={x}^{3}$ as $x\to \pm \infty .$
 
 Step 4. Since $f$ is a polynomial function, it does not have any vertical asymptotes.
 
@@ -2484,13 +2484,13 @@ Step 5. The first derivative of $f$ is
 
 $${f}^{\prime }(x)=3{x}^{2}-3.$$
 
-Therefore, $f$ has two critical points: $x=1,-1.$ Divide the interval $(-∞,∞)$ into the three smaller intervals: $(-∞,-1),$ $(-1,1),$ and $(1,∞).$ Then, choose test points $x=-2,$ $x=0,$ and $x=2$ from these intervals and evaluate the sign of ${f}^{\prime }(x)$ at each of these test points, as shown in the following table.
+Therefore, $f$ has two critical points: $x=1,-1.$ Divide the interval $(-\infty ,\infty )$ into the three smaller intervals: $(-\infty ,-1),$ $(-1,1),$ and $(1,\infty ).$ Then, choose test points $x=-2,$ $x=0,$ and $x=2$ from these intervals and evaluate the sign of ${f}^{\prime }(x)$ at each of these test points, as shown in the following table.
 
 |  |  | $f\prime (x)=3{x}^{2}-3=3(x-1)(x+1)$ |  |
 |---|---|---|---|
-| $(-∞,-1)$ | $x=-2$ | $(\text{+})(-)(-)=+$ | $f$ |
+| $(-\infty ,-1)$ | $x=-2$ | $(\text{+})(-)(-)=+$ | $f$ |
 | $(-1,1)$ | $x=0$ | $(\text{+})(-)(\text{+})=-$ | $f$ |
-| $(1,∞)$ | $x=2$ | $(\text{+})(\text{+})(\text{+})=+$ | $f$ |
+| $(1,\infty )$ | $x=2$ | $(\text{+})(\text{+})(\text{+})=+$ | $f$ |
 
 From the table, we see that $f$ has a local maximum at $x=-1$ and a local minimum at $x=1.$ Evaluating $f(x)$ at those two points, we find that the local maximum value is $f(-1)=4$ and the local minimum value is $f(1)=0.$
 
@@ -2498,12 +2498,12 @@ Step 6. The second derivative of $f$ is
 
 $${f}^{\prime\prime }(x)=6x.$$
 
-The second derivative is zero at $x=0.$ Therefore, to determine the concavity of $f,$ divide the interval $(-∞,∞)$ into the smaller intervals $(-∞,0)$ and $(0,∞),$ and choose test points $x=-1$ and $x=1$ to determine the concavity of $f$ on each of these smaller intervals as shown in the following table.
+The second derivative is zero at $x=0.$ Therefore, to determine the concavity of $f,$ divide the interval $(-\infty ,\infty )$ into the smaller intervals $(-\infty ,0)$ and $(0,\infty ),$ and choose test points $x=-1$ and $x=1$ to determine the concavity of $f$ on each of these smaller intervals as shown in the following table.
 
 |  |  | ${f}^{\prime\prime }(x)=6x$ |  |
 |---|---|---|---|
-| $(-∞,0)$ | $x=-1$ | $-$ | $f$ |
-| $(0,∞)$ | $x=1$ | $+$ | $f$ |
+| $(-\infty ,0)$ | $x=-1$ | $-$ | $f$ |
+| $(0,\infty )$ | $x=1$ | $+$ | $f$ |
 
 We note that the information in the preceding table confirms the fact, found in step $5,$ that $f$ has a local maximum at $x=-1$ and a local minimum at $x=1.$ In addition, the information found in step $5$—namely, $f$ has a local maximum at $x=-1$ and a local minimum at $x=1,$ and ${f}^{\prime }(x)=0$ at those points—combined with the fact that ${f}^{\prime\prime }$ changes sign only at $x=0$ confirms the results found in step $6$ on the concavity of $f.$
 
@@ -2527,30 +2527,30 @@ Step 2. Find the intercepts. If $x=0,$ then $f(x)=0,$ so $0$ is an intercept. If
 
 Step 3. Evaluate the limits at infinity. Since $f$ is a rational function, divide the numerator and denominator by the highest power in the denominator: ${x}^{2}.$ We obtain
 
-$$\lim_{x\to \pm ∞}\frac{{x}^{2}}{1-{x}^{2}}=\lim_{x\to \pm ∞}\frac{1}{\frac{1}{{x}^{2}}-1}=-1.$$
+$$\lim_{x\to \pm \infty }\frac{{x}^{2}}{1-{x}^{2}}=\lim_{x\to \pm \infty }\frac{1}{\frac{1}{{x}^{2}}-1}=-1.$$
 
-Therefore, $f$ has a horizontal asymptote of $y=-1$ as $x\to ∞$ and $x\to -∞.$
+Therefore, $f$ has a horizontal asymptote of $y=-1$ as $x\to \infty$ and $x\to -\infty .$
 
 Step 4. To determine whether $f$ has any vertical asymptotes, first check to see whether the denominator has any zeroes. We find the denominator is zero when $x=\pm 1.$ To determine whether the lines $x=1$ or $x=-1$ are vertical asymptotes of $f,$ evaluate $\lim_{x\to 1}f(x)$ and $\lim_{x\to -1}f(x).$ By looking at each one-sided limit as $x\to 1,$ we see that
 
-$$\lim_{x\to {1}^{+}}\frac{{x}^{2}}{1-{x}^{2}}=-∞\;\text{and}\;\lim_{x\to {1}^{-}}\frac{{x}^{2}}{1-{x}^{2}}=∞.$$
+$$\lim_{x\to {1}^{+}}\frac{{x}^{2}}{1-{x}^{2}}=-\infty \;\text{and}\;\lim_{x\to {1}^{-}}\frac{{x}^{2}}{1-{x}^{2}}=\infty .$$
 
 In addition, by looking at each one-sided limit as $x\to -1,$ we find that
 
-$$\lim_{x\to -{1}^{+}}\frac{{x}^{2}}{1-{x}^{2}}=∞\;\text{and}\;\lim_{x\to -{1}^{-}}\frac{{x}^{2}}{1-{x}^{2}}=-∞.$$
+$$\lim_{x\to -{1}^{+}}\frac{{x}^{2}}{1-{x}^{2}}=\infty \;\text{and}\;\lim_{x\to -{1}^{-}}\frac{{x}^{2}}{1-{x}^{2}}=-\infty .$$
 
 Step 5. Calculate the first derivative:
 
 $${f}^{\prime }(x)=\frac{(1-{x}^{2})(2x)-{x}^{2}(-2x)}{{(1-{x}^{2})}^{2}}=\frac{2x}{{(1-{x}^{2})}^{2}}.$$
 
-Critical points occur at points $x$ where ${f}^{\prime }(x)=0$ or ${f}^{\prime }(x)$ is undefined. We see that ${f}^{\prime }(x)=0$ when $x=0.$ The derivative ${f}^{\prime }$ is not undefined at any point in the domain of $f.$ However, $x=\pm 1$ are not in the domain of $f.$ Therefore, to determine where $f$ is increasing and where $f$ is decreasing, divide the interval $(-∞,∞)$ into four smaller intervals: $(-∞,-1),$ $(-1,0),$ $(0,1),$ and $(1,∞),$ and choose a test point in each interval to determine the sign of ${f}^{\prime }(x)$ in each of these intervals. The values $x=-2,$ $x=-\frac{1}{2},$ $x=\frac{1}{2},$ and $x=2$ are good choices for test points as shown in the following table.
+Critical points occur at points $x$ where ${f}^{\prime }(x)=0$ or ${f}^{\prime }(x)$ is undefined. We see that ${f}^{\prime }(x)=0$ when $x=0.$ The derivative ${f}^{\prime }$ is not undefined at any point in the domain of $f.$ However, $x=\pm 1$ are not in the domain of $f.$ Therefore, to determine where $f$ is increasing and where $f$ is decreasing, divide the interval $(-\infty ,\infty )$ into four smaller intervals: $(-\infty ,-1),$ $(-1,0),$ $(0,1),$ and $(1,\infty ),$ and choose a test point in each interval to determine the sign of ${f}^{\prime }(x)$ in each of these intervals. The values $x=-2,$ $x=-\frac{1}{2},$ $x=\frac{1}{2},$ and $x=2$ are good choices for test points as shown in the following table.
 
 |  |  | ${f}^{\prime }(x)=\frac{2x}{{(1-{x}^{2})}^{2}}$ |  |
 |---|---|---|---|
-| $(-∞,-1)$ | $x=-2$ | $-\text{/}+=-$ | $f$ |
+| $(-\infty ,-1)$ | $x=-2$ | $-\text{/}+=-$ | $f$ |
 | $(-1,0)$ | $x=-1\text{/}2$ | $-\text{/}+=-$ | $f$ |
 | $(0,1)$ | $x=1\text{/}2$ | $+\text{/}+=+$ | $f$ |
-| $(1,∞)$ | $x=2$ | $+\text{/}+=+$ | $f$ |
+| $(1,\infty )$ | $x=2$ | $+\text{/}+=+$ | $f$ |
 
 From this analysis, we conclude that $f$ has a local minimum at $x=0$ but no local maximum.
 
@@ -2558,13 +2558,13 @@ Step 6. Calculate the second derivative:
 
 $$\begin{matrix}{f}^{\prime\prime }(x) & =\frac{{(1-{x}^{2})}^{2}(2)-2x(2(1-{x}^{2})(-2x))}{{(1-{x}^{2})}^{4}}\\ & =\frac{(1-{x}^{2})[2(1-{x}^{2})+8{x}^{2}]}{{(1-{x}^{2})}^{4}}\\ & =\frac{2(1-{x}^{2})+8{x}^{2}}{{(1-{x}^{2})}^{3}}\\ & =\frac{6{x}^{2}+2}{{(1-{x}^{2})}^{3}}.\end{matrix}$$
 
-To determine the intervals where $f$ is concave up and where $f$ is concave down, we first need to find all points $x$ where ${f}^{\prime\prime }(x)=0$ or ${f}^{\prime\prime }(x)$ is undefined. Since the numerator $6{x}^{2}+2\ne 0$ for any $x,$ ${f}^{\prime\prime }(x)$ is never zero. Furthermore, ${f}^{\prime\prime }$ is not undefined for any $x$ in the domain of $f.$ However, as discussed earlier, $x=\pm 1$ are not in the domain of $f.$ Therefore, to determine the concavity of $f,$ we divide the interval $(-∞,∞)$ into the three smaller intervals $(-∞,-1),$ $(-1,-1),$ and $(1,∞),$ and choose a test point in each of these intervals to evaluate the sign of ${f}^{\prime\prime }(x).$ in each of these intervals. The values $x=-2,$ $x=0,$ and $x=2$ are possible test points as shown in the following table.
+To determine the intervals where $f$ is concave up and where $f$ is concave down, we first need to find all points $x$ where ${f}^{\prime\prime }(x)=0$ or ${f}^{\prime\prime }(x)$ is undefined. Since the numerator $6{x}^{2}+2\ne 0$ for any $x,$ ${f}^{\prime\prime }(x)$ is never zero. Furthermore, ${f}^{\prime\prime }$ is not undefined for any $x$ in the domain of $f.$ However, as discussed earlier, $x=\pm 1$ are not in the domain of $f.$ Therefore, to determine the concavity of $f,$ we divide the interval $(-\infty ,\infty )$ into the three smaller intervals $(-\infty ,-1),$ $(-1,-1),$ and $(1,\infty ),$ and choose a test point in each of these intervals to evaluate the sign of ${f}^{\prime\prime }(x).$ in each of these intervals. The values $x=-2,$ $x=0,$ and $x=2$ are possible test points as shown in the following table.
 
 |  |  | ${f}^{\prime\prime }(x)=\frac{6{x}^{2}+2}{{(1-{x}^{2})}^{3}}$ |  |
 |---|---|---|---|
-| $(-∞,-1)$ | $x=-2$ | $+\text{/}-=-$ | $f$ |
+| $(-\infty ,-1)$ | $x=-2$ | $+\text{/}-=-$ | $f$ |
 | $(-1,-1)$ | $x=0$ | $+\text{/}+=+$ | $f$ |
-| $(1,∞)$ | $x=2$ | $+\text{/}-=-$ | $f$ |
+| $(1,\infty )$ | $x=2$ | $+\text{/}-=-$ | $f$ |
 
 Combining all this information, we arrive at the graph of $f$ shown below. Note that, although $f$ changes concavity at $x=-1$ and $x=1,$ there are no inflection points at either of these places because $f$ is not continuous at $x=-1$ or $x=1.$
 
@@ -2576,7 +2576,7 @@ Combining all this information, we arrive at the graph of $f$ shown below. Note 
 
 ![The function f(x) = (3x + 5)/(8 + 4x) is graphed. It appears to have asymptotes at x = −2 and y = 1.](images/CNX_Calc_Figure_04_06_029.jpg)
 
-**Hint.** A line $y=L$ is a horizontal asymptote of $f$ if the limit as $x\to ∞$ or the limit as $x\to -∞$ of $f(x)$ is $L.$ A line $x=a$ is a vertical asymptote if at least one of the one-sided limits of $f$ as $x\to a$ is $∞$ or $-∞.$
+**Hint.** A line $y=L$ is a horizontal asymptote of $f$ if the limit as $x\to \infty$ or the limit as $x\to -\infty$ of $f(x)$ is $L.$ A line $x=a$ is a vertical asymptote if at least one of the one-sided limits of $f$ as $x\to a$ is $\infty$ or $-\infty .$
 
 **Example 4.30.** *Sketching a Rational Function with an Oblique Asymptote.* Sketch the graph of $f(x)=\frac{{x}^{2}}{(x-1)}$
 
@@ -2588,11 +2588,11 @@ Step 3. Evaluate the limits at infinity. Since the degree of the numerator is on
 
 $$f(x)=\frac{{x}^{2}}{x-1}=x+1+\frac{1}{x-1}.$$
 
-Since $1\text{/}(x-1)\to 0$ as $x\to \pm ∞,$ $f(x)$ approaches the line $y=x+1$ as $x\to \pm ∞.$ The line $y=x+1$ is an oblique asymptote for $f.$
+Since $1\text{/}(x-1)\to 0$ as $x\to \pm \infty ,$ $f(x)$ approaches the line $y=x+1$ as $x\to \pm \infty .$ The line $y=x+1$ is an oblique asymptote for $f.$
 
 Step 4. To check for vertical asymptotes, look at where the denominator is zero. Here the denominator is zero at $x=1.$ Looking at both one-sided limits as $x\to 1,$ we find
 
-$$\lim_{x\to {1}^{+}}\frac{{x}^{2}}{x-1}=∞\;\text{and}\;\lim_{x\to {1}^{-}}\frac{{x}^{2}}{x-1}=-∞.$$
+$$\lim_{x\to {1}^{+}}\frac{{x}^{2}}{x-1}=\infty \;\text{and}\;\lim_{x\to {1}^{-}}\frac{{x}^{2}}{x-1}=-\infty .$$
 
 Therefore, $x=1$ is a vertical asymptote, and we have determined the behavior of $f$ as $x$ approaches $1$ from the right and the left.
 
@@ -2600,14 +2600,14 @@ Step 5. Calculate the first derivative:
 
 $${f}^{\prime }(x)=\frac{(x-1)(2x)-{x}^{2}(1)}{{(x-1)}^{2}}=\frac{{x}^{2}-2x}{{(x-1)}^{2}}.$$
 
-We have ${f}^{\prime }(x)=0$ when ${x}^{2}-2x=x(x-2)=0.$ Therefore, $x=0$ and $x=2$ are critical points. Since $f$ is undefined at $x=1,$ we need to divide the interval $(-∞,∞)$ into the smaller intervals $(-∞,0),$ $(0,1),$ $(1,2),$ and $(2,∞),$ and choose a test point from each interval to evaluate the sign of ${f}^{\prime }(x)$ in each of these smaller intervals. For example, let $x=-1,$ $x=\frac{1}{2},$ $x=\frac{3}{2},$ and $x=3$ be the test points as shown in the following table.
+We have ${f}^{\prime }(x)=0$ when ${x}^{2}-2x=x(x-2)=0.$ Therefore, $x=0$ and $x=2$ are critical points. Since $f$ is undefined at $x=1,$ we need to divide the interval $(-\infty ,\infty )$ into the smaller intervals $(-\infty ,0),$ $(0,1),$ $(1,2),$ and $(2,\infty ),$ and choose a test point from each interval to evaluate the sign of ${f}^{\prime }(x)$ in each of these smaller intervals. For example, let $x=-1,$ $x=\frac{1}{2},$ $x=\frac{3}{2},$ and $x=3$ be the test points as shown in the following table.
 
 |  |  | $f\prime (x)=\frac{{x}^{2}-2x}{{(x-1)}^{2}}=\frac{x(x-2)}{{(x-1)}^{2}}$ |  |
 |---|---|---|---|
-| $(-∞,0)$ | $x=-1$ | $(-)(-)\text{/}+=+$ | $f$ |
+| $(-\infty ,0)$ | $x=-1$ | $(-)(-)\text{/}+=+$ | $f$ |
 | $(0,1)$ | $x=1\text{/}2$ | $(\text{+})(-)\text{/}+=-$ | $f$ |
 | $(1,2)$ | $x=3\text{/}2$ | $(\text{+})(-)\text{/}+=-$ | $f$ |
-| $(2,∞)$ | $x=3$ | $(\text{+})(\text{+})\text{/}+=+$ | $f$ |
+| $(2,\infty )$ | $x=3$ | $(\text{+})(\text{+})\text{/}+=+$ | $f$ |
 
 From this table, we see that $f$ has a local maximum at $x=0$ and a local minimum at $x=2.$ The value of $f$ at the local maximum is $f(0)=0$ and the value of $f$ at the local minimum is $f(2)=4.$ Therefore, $(0,0)$ and $(2,4)$ are important points on the graph.
 
@@ -2615,12 +2615,12 @@ Step 6. Calculate the second derivative:
 
 $$\begin{matrix}{f}^{\prime\prime }(x) & =\frac{{(x-1)}^{2}(2x-2)-({x}^{2}-2x)(2(x-1))}{{(x-1)}^{4}}\\ & =\frac{(x-1)[(x-1)(2x-2)-2({x}^{2}-2x)]}{{(x-1)}^{4}}\\ & =\frac{(x-1)(2x-2)-2({x}^{2}-2x)}{{(x-1)}^{3}}\\ & =\frac{2{x}^{2}-4x+2-(2{x}^{2}-4x)}{{(x-1)}^{3}}\\ & =\frac{2}{{(x-1)}^{3}}.\end{matrix}$$
 
-We see that ${f}^{\prime\prime }(x)$ is never zero or undefined for $x$ in the domain of $f.$ Since $f$ is undefined at $x=1,$ to check concavity we just divide the interval $(-∞,∞)$ into the two smaller intervals $(-∞,1)$ and $(1,∞),$ and choose a test point from each interval to evaluate the sign of ${f}^{\prime\prime }(x)$ in each of these intervals. The values $x=0$ and $x=2$ are possible test points as shown in the following table.
+We see that ${f}^{\prime\prime }(x)$ is never zero or undefined for $x$ in the domain of $f.$ Since $f$ is undefined at $x=1,$ to check concavity we just divide the interval $(-\infty ,\infty )$ into the two smaller intervals $(-\infty ,1)$ and $(1,\infty ),$ and choose a test point from each interval to evaluate the sign of ${f}^{\prime\prime }(x)$ in each of these intervals. The values $x=0$ and $x=2$ are possible test points as shown in the following table.
 
 |  |  | ${f}^{\prime\prime }(x)=\frac{2}{{(x-1)}^{3}}$ |  |
 |---|---|---|---|
-| $(-∞,1)$ | $x=0$ | $+\text{/}-=-$ | $f$ |
-| $(1,∞)$ | $x=2$ | $+\text{/}+=+$ | $f$ |
+| $(-\infty ,1)$ | $x=0$ | $+\text{/}-=-$ | $f$ |
+| $(1,\infty )$ | $x=2$ | $+\text{/}+=+$ | $f$ |
 
 From the information gathered, we arrive at the following graph for $f.$
 
@@ -2638,7 +2638,7 @@ From the information gathered, we arrive at the following graph for $f.$
 
 Step 2: To find the $y$-intercept, evaluate $f(0).$ Since $f(0)=1,$ the $y$-intercept is $(0,1).$ To find the $x$-intercept, solve ${(x-1)}^{2\text{/}3}=0.$ The solution of this equation is $x=1,$ so the $x$-intercept is $(1,0).$
 
-Step 3: Since $\lim_{x\to \pm ∞}{(x-1)}^{2\text{/}3}=∞,$ the function continues to grow without bound as $x\to ∞$ and $x\to -∞.$
+Step 3: Since $\lim_{x\to \pm \infty }{(x-1)}^{2\text{/}3}=\infty ,$ the function continues to grow without bound as $x\to \infty$ and $x\to -\infty .$
 
 Step 4: The function has no vertical asymptotes.
 
@@ -2646,16 +2646,16 @@ Step 5: To determine where $f$ is increasing or decreasing, calculate ${f}^{\pri
 
 $${f}^{\prime }(x)=\frac{2}{3}{(x-1)}^{-1\text{/}3}=\frac{2}{3{(x-1)}^{1\text{/}3}}.$$
 
-This function is not zero anywhere, but it is undefined when $x=1.$ Therefore, the only critical point is $x=1.$ Divide the interval $(-∞,∞)$ into the smaller intervals $(-∞,1)$ and $(1,∞),$ and choose test points in each of these intervals to determine the sign of ${f}^{\prime }(x)$ in each of these smaller intervals. Let $x=0$ and $x=2$ be the test points as shown in the following table.
+This function is not zero anywhere, but it is undefined when $x=1.$ Therefore, the only critical point is $x=1.$ Divide the interval $(-\infty ,\infty )$ into the smaller intervals $(-\infty ,1)$ and $(1,\infty ),$ and choose test points in each of these intervals to determine the sign of ${f}^{\prime }(x)$ in each of these smaller intervals. Let $x=0$ and $x=2$ be the test points as shown in the following table.
 
 |  |  | ${f}^{\prime }(x)=\frac{2}{3{(x-1)}^{1\text{/}3}}$ |  |
 |---|---|---|---|
-| $(-∞,1)$ | $x=0$ | $+\text{/}-=-$ | $f$ |
-| $(1,∞)$ | $x=2$ | $+\text{/}+=+$ | $f$ |
+| $(-\infty ,1)$ | $x=0$ | $+\text{/}-=-$ | $f$ |
+| $(1,\infty )$ | $x=2$ | $+\text{/}+=+$ | $f$ |
 
 We conclude that $f$ has a local minimum at $x=1.$ Evaluating $f$ at $x=1,$ we find that the value of $f$ at the local minimum is zero. Note that ${f}^{\prime }(1)$ is undefined, so to determine the behavior of the function at this critical point, we need to examine $\lim_{x\to 1}{f}^{\prime }(x).$ Looking at the one-sided limits, we have
 
-$$\lim_{x\to {1}^{+}}\frac{2}{3{(x-1)}^{1\text{/}3}}=∞\;\text{and}\;\lim_{x\to {1}^{-}}\frac{2}{3{(x-1)}^{1\text{/}3}}=-∞.$$
+$$\lim_{x\to {1}^{+}}\frac{2}{3{(x-1)}^{1\text{/}3}}=\infty \;\text{and}\;\lim_{x\to {1}^{-}}\frac{2}{3{(x-1)}^{1\text{/}3}}=-\infty .$$
 
 Therefore, $f$ has a cusp at $x=1.$
 
@@ -2663,12 +2663,12 @@ Step 6: To determine concavity, we calculate the second derivative of $f\text{:}
 
 $${f}^{\prime\prime }(x)=-\frac{2}{9}{(x-1)}^{-4\text{/}3}=\frac{-2}{9{(x-1)}^{4\text{/}3}}.$$
 
-We find that ${f}^{\prime\prime }(x)$ is defined for all $x,$ but is undefined when $x=1.$ Therefore, divide the interval $(-∞,∞)$ into the smaller intervals $(-∞,1)$ and $(1,∞),$ and choose test points to evaluate the sign of ${f}^{\prime\prime }(x)$ in each of these intervals. As we did earlier, let $x=0$ and $x=2$ be test points as shown in the following table.
+We find that ${f}^{\prime\prime }(x)$ is defined for all $x,$ but is undefined when $x=1.$ Therefore, divide the interval $(-\infty ,\infty )$ into the smaller intervals $(-\infty ,1)$ and $(1,\infty ),$ and choose test points to evaluate the sign of ${f}^{\prime\prime }(x)$ in each of these intervals. As we did earlier, let $x=0$ and $x=2$ be test points as shown in the following table.
 
 |  |  | ${f}^{\prime\prime }(x)=\frac{-2}{9{(x-1)}^{4\text{/}3}}$ |  |
 |---|---|---|---|
-| $(-∞,1)$ | $x=0$ | $-\text{/}+=-$ | $f$ |
-| $(1,∞)$ | $x=2$ | $-\text{/}+=-$ | $f$ |
+| $(-\infty ,1)$ | $x=0$ | $-\text{/}+=-$ | $f$ |
+| $(1,\infty )$ | $x=2$ | $-\text{/}+=-$ | $f$ |
 
 From this table, we conclude that $f$ is concave down everywhere. Combining all of this information, we arrive at the following graph for $f.$
 
@@ -2676,16 +2676,16 @@ From this table, we conclude that $f$ is concave down everywhere. Combining all 
 
 **Checkpoint 4.30.** Consider the function $f(x)=5-{x}^{2\text{/}3}.$ Determine the point on the graph where a cusp is located. Determine the end behavior of $f.$
 
-**Solution.** The function $f$ has a cusp at $(0,5)$ $\lim_{x\to {0}^{-}}{f}^{\prime }(x)=∞,$ $\lim_{x\to {0}^{+}}{f}^{\prime }(x)=-∞.$ For end behavior, $\lim_{x\to \pm ∞}f(x)=-∞.$
+**Solution.** The function $f$ has a cusp at $(0,5)$ $\lim_{x\to {0}^{-}}{f}^{\prime }(x)=\infty ,$ $\lim_{x\to {0}^{+}}{f}^{\prime }(x)=-\infty .$ For end behavior, $\lim_{x\to \pm \infty }f(x)=-\infty .$
 
-**Hint.** A function $f$ has a cusp at a point $a$ if $f(a)$ exists, $f\prime (a)$ is undefined, one of the one-sided limits as $x\to a$ of $f\prime (x)$ is $+∞,$ and the other one-sided limit is $-∞.$
+**Hint.** A function $f$ has a cusp at a point $a$ if $f(a)$ exists, $f\prime (a)$ is undefined, one of the one-sided limits as $x\to a$ of $f\prime (x)$ is $+\infty ,$ and the other one-sided limit is $-\infty .$
 
 ### Key Concepts
 
-- The limit of $f(x)$ is $L$ as $x\to ∞$ (or as $x\to -∞)$ if the values $f(x)$ become arbitrarily close to $L$ as $x$ becomes sufficiently large.
-- The limit of $f(x)$ is $∞$ as $x\to ∞$ if $f(x)$ becomes arbitrarily large as $x$ becomes sufficiently large. The limit of $f(x)$ is $-∞$ as $x\to ∞$ if $f(x)<0$ and $|f(x)|$ becomes arbitrarily large as $x$ becomes sufficiently large. We can define the limit of $f(x)$ as $x$ approaches $-∞$ similarly.
-- For a polynomial function $p(x)={a}_{n}{x}^{n}+{a}_{n-1}{x}^{n-1}+\dots +{a}_{1}x+{a}_{0},$ where ${a}_{n}\ne 0,$ the end behavior is determined by the leading term ${a}_{n}{x}^{n}.$ If $n\ne 0,$ $p(x)$ approaches $∞$ or $-∞$ at each end.
-- For a rational function $f(x)=\frac{p(x)}{q(x)},$ the end behavior is determined by the relationship between the degree of $p$ and the degree of $q.$ If the degree of $p$ is less than the degree of $q,$ the line $y=0$ is a horizontal asymptote for $f.$ If the degree of $p$ is equal to the degree of $q,$ then the line $y=\frac{{a}_{n}}{{b}_{n}}$ is a horizontal asymptote, where ${a}_{n}$ and ${b}_{n}$ are the leading coefficients of $p$ and $q,$ respectively. If the degree of $p$ is greater than the degree of $q,$ then $f$ approaches $∞$ or $-∞$ at each end.
+- The limit of $f(x)$ is $L$ as $x\to \infty$ (or as $x\to -\infty )$ if the values $f(x)$ become arbitrarily close to $L$ as $x$ becomes sufficiently large.
+- The limit of $f(x)$ is $\infty$ as $x\to \infty$ if $f(x)$ becomes arbitrarily large as $x$ becomes sufficiently large. The limit of $f(x)$ is $-\infty$ as $x\to \infty$ if $f(x)<0$ and $|f(x)|$ becomes arbitrarily large as $x$ becomes sufficiently large. We can define the limit of $f(x)$ as $x$ approaches $-\infty$ similarly.
+- For a polynomial function $p(x)={a}_{n}{x}^{n}+{a}_{n-1}{x}^{n-1}+\dots +{a}_{1}x+{a}_{0},$ where ${a}_{n}\ne 0,$ the end behavior is determined by the leading term ${a}_{n}{x}^{n}.$ If $n\ne 0,$ $p(x)$ approaches $\infty$ or $-\infty$ at each end.
+- For a rational function $f(x)=\frac{p(x)}{q(x)},$ the end behavior is determined by the relationship between the degree of $p$ and the degree of $q.$ If the degree of $p$ is less than the degree of $q,$ the line $y=0$ is a horizontal asymptote for $f.$ If the degree of $p$ is equal to the degree of $q,$ then the line $y=\frac{{a}_{n}}{{b}_{n}}$ is a horizontal asymptote, where ${a}_{n}$ and ${b}_{n}$ are the leading coefficients of $p$ and $q,$ respectively. If the degree of $p$ is greater than the degree of $q,$ then $f$ approaches $\infty$ or $-\infty$ at each end.
 
 ### Exercises
 
@@ -2725,35 +2725,35 @@ For the following functions $f(x),$ determine whether there is an asymptote at $
 
 For the following exercises, evaluate the limit.
 
-**11.** $\lim_{x\to ∞}\frac{1}{3x+6}$
+**11.** $\lim_{x\to \infty }\frac{1}{3x+6}$
 
 **Solution.** $0$
 
-**12.** $\lim_{x\to ∞}\frac{2x-5}{4x}$
+**12.** $\lim_{x\to \infty }\frac{2x-5}{4x}$
 
-**13.** $\lim_{x\to ∞}\frac{{x}^{2}-2x+5}{x+2}$
+**13.** $\lim_{x\to \infty }\frac{{x}^{2}-2x+5}{x+2}$
 
-**Solution.** $∞$
+**Solution.** $\infty$
 
-**14.** $\lim_{x\to -∞}\frac{3{x}^{3}-2x}{{x}^{2}+2x+8}$
+**14.** $\lim_{x\to -\infty }\frac{3{x}^{3}-2x}{{x}^{2}+2x+8}$
 
-**15.** $\lim_{x\to -∞}\frac{{x}^{4}-4{x}^{3}+1}{2-2{x}^{2}-7{x}^{4}}$
+**15.** $\lim_{x\to -\infty }\frac{{x}^{4}-4{x}^{3}+1}{2-2{x}^{2}-7{x}^{4}}$
 
 **Solution.** $-\frac{1}{7}$
 
-**16.** $\lim_{x\to ∞}\frac{3x}{\sqrt{{x}^{2}+1}}$
+**16.** $\lim_{x\to \infty }\frac{3x}{\sqrt{{x}^{2}+1}}$
 
-**17.** $\lim_{x\to -∞}\frac{\sqrt{4{x}^{2}-1}}{x+2}$
+**17.** $\lim_{x\to -\infty }\frac{\sqrt{4{x}^{2}-1}}{x+2}$
 
 **Solution.** $-2$
 
-**18.** $\lim_{x\to ∞}\frac{4x}{\sqrt{{x}^{2}-1}}$
+**18.** $\lim_{x\to \infty }\frac{4x}{\sqrt{{x}^{2}-1}}$
 
-**19.** $\lim_{x\to -∞}\frac{4x}{\sqrt{{x}^{2}-1}}$
+**19.** $\lim_{x\to -\infty }\frac{4x}{\sqrt{{x}^{2}-1}}$
 
 **Solution.** $-4$
 
-**20.** $\lim_{x\to ∞}\frac{2\sqrt{x}}{x-\sqrt{x}+1}$
+**20.** $\lim_{x\to \infty }\frac{2\sqrt{x}}{x-\sqrt{x}+1}$
 
 For the following exercises, find the horizontal and vertical asymptotes.
 
@@ -2821,13 +2821,13 @@ For the following exercises, graph the function on a graphing calculator on the 
 
 **40.** **[T]** $f(x)=\frac{x+1}{{x}^{2}+7x+6}$
 
-**41.** **[T]** $\lim_{x\to -∞}{x}^{2}+10x+25$
+**41.** **[T]** $\lim_{x\to -\infty }{x}^{2}+10x+25$
 
-**Solution.** $∞$
+**Solution.** $\infty$
 
-**42.** **[T]** $\lim_{x\to -∞}\frac{x+2}{{x}^{2}+7x+6}$
+**42.** **[T]** $\lim_{x\to -\infty }\frac{x+2}{{x}^{2}+7x+6}$
 
-**43.** **[T]** $\lim_{x\to ∞}\frac{3x+2}{x+5}$
+**43.** **[T]** $\lim_{x\to \infty }\frac{3x+2}{x+5}$
 
 **Solution.** $y=3$
 
@@ -2891,17 +2891,17 @@ For the following exercises, draw a graph of the functions without using a calcu
 
 **59.** Both $f(x)=\frac{1}{(x-1)}$ and $g(x)=\frac{1}{{(x-1)}^{2}}$ have asymptotes at $x=1$ and $y=0.$ What is the most obvious difference between these two functions?
 
-**Solution.** $\lim_{x\to {1}^{-}}f(x)=-∞\;\text{and}\;\lim_{x\to {1}^{-}}g(x)=∞$
+**Solution.** $\lim_{x\to {1}^{-}}f(x)=-\infty \;\text{and}\;\lim_{x\to {1}^{-}}g(x)=\infty$
 
 **60.** True or false: Every ratio of polynomials has vertical asymptotes.
 
 ### Key Terms
 
-- **end behavior** — the behavior of a function as $x\to ∞$ and $x\to -∞$
-- **horizontal asymptote** — if $\lim_{x\to ∞}f(x)=L$ or $\lim_{x\to -∞}f(x)=L,$ then $y=L$ is a horizontal asymptote of $f$
+- **end behavior** — the behavior of a function as $x\to \infty$ and $x\to -\infty$
+- **horizontal asymptote** — if $\lim_{x\to \infty }f(x)=L$ or $\lim_{x\to -\infty }f(x)=L,$ then $y=L$ is a horizontal asymptote of $f$
 - **infinite limit at infinity** — a function that becomes arbitrarily large as *x* becomes large
-- **limit at infinity** — the limiting value, if it exists, of a function as $x\to ∞$ or $x\to -∞$
-- **oblique asymptote** — the line $y=mx+b$ if $f(x)$ approaches it as $x\to ∞$ or $x\to -∞$
+- **limit at infinity** — the limiting value, if it exists, of a function as $x\to \infty$ or $x\to -\infty$
+- **oblique asymptote** — the line $y=mx+b$ if $f(x)$ approaches it as $x\to \infty$ or $x\to -\infty$
 
 
 ## 4.7. Applied Optimization Problems
@@ -2923,7 +2923,7 @@ The basic idea of the *optimization problems* that follow is the same. We have a
 
 **Solution.** Let $x$ denote the length of the side of the garden perpendicular to the rock wall and $y$ denote the length of the side parallel to the rock wall. Then the area of the garden is
 
-$$A=x·y.$$
+$$A=x\cdot  y.$$
 
 We want to find the maximum possible area subject to the constraint that the total fencing is $100\;\text{ft}.$ From Figure 4.61, the total amount of fencing used will be $2x+y.$ Therefore, the constraint equation is
 
@@ -2931,7 +2931,7 @@ $$2x+y=100.$$
 
 Solving this equation for $y,$ we have $y=100-2x.$ Thus, we can write the area as
 
-$$A(x)=x·(100-2x)=100x-2{x}^{2}.$$
+$$A(x)=x\cdot  (100-2x)=100x-2{x}^{2}.$$
 
 Before trying to maximize the area function $A(x)=100x-2{x}^{2},$ we need to determine the domain under consideration. To construct a rectangular garden, we certainly need the lengths of both sides to be positive. Therefore, we need $x>0$ and $y>0.$ Since $y=100-2x,$ if $y>0,$ then $x<50.$ Therefore, we are trying to determine the maximum value of $A(x)$ for $x$ over the open interval $(0,50).$ We do not know that a function necessarily has a maximum value over an open interval. However, we do know that a continuous function has an absolute maximum (and absolute minimum) over a closed interval. Therefore, let’s consider the function $A(x)=100x-2{x}^{2}$ over the closed interval $[0,50].$ If the maximum value occurs at an interior point, then we have found the value $x$ in the open interval $(0,50)$ that maximizes the area of the garden. Therefore, we consider the following problem:
 
@@ -2971,7 +2971,7 @@ Now let’s apply this strategy to maximize the volume of an open-top box given 
 
 Step 2: We are trying to maximize the volume of a box. Therefore, the problem is to maximize $V.$
 
-Step 3: As mentioned in step $2,$ we are trying to maximize the volume of a box. The volume of a box is $V=L·W·H,$ where $L,W,\;\text{and}\;H$ are the length, width, and height, respectively.
+Step 3: As mentioned in step $2,$ we are trying to maximize the volume of a box. The volume of a box is $V=L\cdot  W\cdot  H,$ where $L,W,\;\text{and}\;H$ are the length, width, and height, respectively.
 
 Step 4: From Figure 4.63, we see that the height of the box is $x$ inches, the length is $36-2x$ inches, and the width is $24-2x$ inches. Therefore, the volume of the box is
 
@@ -3005,7 +3005,7 @@ Since $10+2\sqrt{7}$ is not in the domain of consideration, the only critical po
 
 **Solution.** $V(x)=x(20-2x)(30-2x).$ The domain is $[0,10].$
 
-**Hint.** The volume of the box is $L·W·H.$
+**Hint.** The volume of the box is $L\cdot  W\cdot  H.$
 
 **Example 4.34.** *Minimizing Travel Time.* An island is $2\;\text{mi}$ due north of its closest point along a straight shoreline. A visitor is staying at a cabin on the shore that is $6\;\text{mi}$ west of that point. The visitor is planning to go from the cabin to the island. Suppose the visitor runs at a rate of $8\;\text{mph}$ and swims at a rate of $3\;\text{mph}.$ How far should the visitor run before swimming to minimize the time it takes to reach the island?
 
@@ -3035,7 +3035,7 @@ Step 5: From Figure 4.65, we see that $0\le x\le 6.$ Therefore, $[0,6]$ is the d
 
 Step 6: Since $T(x)$ is a continuous function over a closed, bounded interval, it has a maximum and a minimum. Let’s begin by looking for any critical points of $T$ over the interval $[0,6].$ The derivative is
 
-$${T}^{\prime }(x)=\frac{1}{8}-\frac{1}{2}\;\frac{{[{(6-x)}^{2}+4]}^{-1\text{/}2}}{3}·2(6-x)=\frac{1}{8}-\frac{(6-x)}{3\sqrt{{(6-x)}^{2}+4}}.$$
+$${T}^{\prime }(x)=\frac{1}{8}-\frac{1}{2}\;\frac{{[{(6-x)}^{2}+4]}^{-1\text{/}2}}{3}\cdot  2(6-x)=\frac{1}{8}-\frac{(6-x)}{3\sqrt{{(6-x)}^{2}+4}}.$$
 
 If ${T}^{\prime }(x)=0,$ then
 
@@ -3071,7 +3071,7 @@ Since $x=6+6\text{/}\sqrt{55}$ is not in the domain, it is not a possibility for
 
 In business, companies are interested in maximizing revenue. In the following example, we consider a scenario in which a company has collected data on how many cars it is able to lease, depending on the price it charges its customers to rent a car. Let’s use these data to determine the price the company should charge to maximize the amount of money it brings in.
 
-**Example 4.35.** *Maximizing Revenue.* Owners of a car rental company have determined that if they charge customers $p$ dollars per day to rent a car, where $50\le p\le 200,$ the number of cars $n$ they rent per day can be modeled by the linear function $n(p)=1000-5p.$ If they charge `$`$50$ per day or less, they will rent all their cars. If they charge `$`$200$ per day or more, they will not rent any cars. Assuming the owners plan to charge customers between $50 per day and `$`$200$ per day to rent a car, how much should they charge to maximize their revenue?
+**Example 4.35.** *Maximizing Revenue.* Owners of a car rental company have determined that if they charge customers $p$ dollars per day to rent a car, where $50\le p\le 200,$ the number of cars $n$ they rent per day can be modeled by the linear function $n(p)=1000-5p.$ If they charge `$`$50$ per day or less, they will rent all their cars. If they charge `$`$200$ per day or more, they will not rent any cars. Assuming the owners plan to charge customers between `$`50 per day and `$`$200$ per day to rent a car, how much should they charge to maximize their revenue?
 
 **Solution.** Step 1: Let $p$ be the price charged per car per day and let $n$ be the number of cars rented per day. Let $R$ be the revenue per day.
 
@@ -3117,7 +3117,7 @@ Step 5: From Figure 4.67, we see that to inscribe a rectangle in the ellipse, th
 
 Step 6: As mentioned earlier, $A(x)$ is a continuous function over the closed, bounded interval $[0,2].$ Therefore, it has an absolute maximum (and absolute minimum). At the endpoints $x=0$ and $x=2,$ $A(x)=0.$ For $0<x<2,$ $A(x)>0.$ Therefore, the maximum must occur at a critical point. Taking the derivative of $A(x),$ we obtain
 
-$$\begin{matrix}A\prime (x) & =2\sqrt{4-{x}^{2}}+2x·\frac{1}{2\sqrt{4-{x}^{2}}}(-2x)\\ & =2\sqrt{4-{x}^{2}}-\frac{2{x}^{2}}{\sqrt{4-{x}^{2}}}\\ & =\frac{8-4{x}^{2}}{\sqrt{4-{x}^{2}}}.\end{matrix}$$
+$$\begin{matrix}A\prime (x) & =2\sqrt{4-{x}^{2}}+2x\cdot  \frac{1}{2\sqrt{4-{x}^{2}}}(-2x)\\ & =2\sqrt{4-{x}^{2}}-\frac{2{x}^{2}}{\sqrt{4-{x}^{2}}}\\ & =\frac{8-4{x}^{2}}{\sqrt{4-{x}^{2}}}.\end{matrix}$$
 
 To find critical points, we need to find where $A\prime (x)=0.$ We can see that if $x$ is a solution of
 
@@ -3143,7 +3143,7 @@ Therefore, the dimensions of the rectangle are $L=2x=2\sqrt{2}$ and $W=2y=\frac{
 
 In the previous examples, we considered functions on closed, bounded domains. Consequently, by the extreme value theorem, we were guaranteed that the functions had absolute extrema. Let’s now consider functions for which the domain is neither closed nor bounded.
 
-Many functions still have at least one absolute extrema, even if the domain is not closed or the domain is unbounded. For example, the function $f(x)={x}^{2}+4$ over $(-∞,∞)$ has an absolute minimum of $4$ at $x=0.$ Therefore, we can still consider functions over unbounded domains or open intervals and determine whether they have any absolute extrema. In the next example, we try to minimize a function over an unbounded domain. We will see that, although the domain of consideration is $(0,∞),$ the function has an absolute minimum.
+Many functions still have at least one absolute extrema, even if the domain is not closed or the domain is unbounded. For example, the function $f(x)={x}^{2}+4$ over $(-\infty ,\infty )$ has an absolute minimum of $4$ at $x=0.$ Therefore, we can still consider functions over unbounded domains or open intervals and determine whether they have any absolute extrema. In the next example, we try to minimize a function over an unbounded domain. We will see that, although the domain of consideration is $(0,\infty ),$ the function has an absolute minimum.
 
 In the following example, we look at constructing a box of least surface area with a prescribed volume. It is not difficult to show that for a closed-top box, by symmetry, among all boxes with a specified volume, a cube will have the smallest surface area. Consequently, we consider the modified problem of determining which open-topped box with a specified volume has the smallest surface area.
 
@@ -3155,7 +3155,7 @@ In the following example, we look at constructing a box of least surface area wi
 
 Step 2: We need to minimize the surface area. Therefore, we need to minimize $S.$
 
-Step 3: Since the box has an open top, we need only determine the area of the four vertical sides and the base. The area of each of the four vertical sides is $x·y.$ The area of the base is ${x}^{2}.$ Therefore, the surface area of the box is
+Step 3: Since the box has an open top, we need only determine the area of the four vertical sides and the base. The area of each of the four vertical sides is $x\cdot  y.$ The area of the base is ${x}^{2}.$ Therefore, the surface area of the box is
 
 $$S=4xy+{x}^{2}.$$
 
@@ -3169,9 +3169,9 @@ $$S(x)=4x(\frac{216}{{x}^{2}})+{x}^{2}.$$
 
 Therefore, $S(x)=\frac{864}{x}+{x}^{2}.$
 
-Step 5: Since we are requiring that ${x}^{2}y=216,$ we cannot have $x=0.$ Therefore, we need $x>0.$ On the other hand, $x$ is allowed to have any positive value. Note that as $x$ becomes large, the height of the box $y$ becomes correspondingly small so that ${x}^{2}y=216.$ Similarly, as $x$ becomes small, the height of the box becomes correspondingly large. We conclude that the domain is the open, unbounded interval $(0,∞).$ Note that, unlike the previous examples, we cannot reduce our problem to looking for an absolute maximum or absolute minimum over a closed, bounded interval. However, in the next step, we discover why this function must have an absolute minimum over the interval $(0,∞).$
+Step 5: Since we are requiring that ${x}^{2}y=216,$ we cannot have $x=0.$ Therefore, we need $x>0.$ On the other hand, $x$ is allowed to have any positive value. Note that as $x$ becomes large, the height of the box $y$ becomes correspondingly small so that ${x}^{2}y=216.$ Similarly, as $x$ becomes small, the height of the box becomes correspondingly large. We conclude that the domain is the open, unbounded interval $(0,\infty ).$ Note that, unlike the previous examples, we cannot reduce our problem to looking for an absolute maximum or absolute minimum over a closed, bounded interval. However, in the next step, we discover why this function must have an absolute minimum over the interval $(0,\infty ).$
 
-Step 6: Note that as $x\to {0}^{+},$ $S(x)\to ∞.$ Also, as $x\to ∞,$ $S(x)\to ∞.$ Since $S$ is a continuous function that approaches infinity at the ends, it must have an absolute minimum at some $x\in (0,∞).$ This minimum must occur at a critical point of $S.$ The derivative is
+Step 6: Note that as $x\to {0}^{+},$ $S(x)\to \infty .$ Also, as $x\to \infty ,$ $S(x)\to \infty .$ Since $S$ is a continuous function that approaches infinity at the ends, it must have an absolute minimum at some $x\in (0,\infty ).$ This minimum must occur at a critical point of $S.$ The derivative is
 
 $${S}^{\prime }(x)=-\frac{864}{{x}^{2}}+2x.$$
 
@@ -3181,11 +3181,11 @@ $$S(6\sqrt[3]{2})=\frac{864}{6\sqrt[3]{2}}+{(6\sqrt[3]{2})}^{2}=108\sqrt[3]{4}\;
 
 ![We can use a graph to determine the dimensions of a box of given the volume and the minimum surface area.](images/CNX_Calc_Figure_04_07_009.jpg)
 
-**Checkpoint 4.36.** Consider the same open-top box, which is to have volume $216\;\text{in}{.}^{3}.$ Suppose the cost of the material for the base is $20¢\text{/}\text{in}{.}^{2}$ and the cost of the material for the sides is $30¢\text{/}\text{in}{.}^{2}$ and we are trying to minimize the cost of this box. Write the cost as a function of the side lengths of the base. (Let $x$ be the side length of the base and $y$ be the height of the box.)
+**Checkpoint 4.36.** Consider the same open-top box, which is to have volume $216\;\text{in}{.}^{3}.$ Suppose the cost of the material for the base is $20\text{¢} \text{/}\text{in}{.}^{2}$ and the cost of the material for the sides is $30\text{¢} \text{/}\text{in}{.}^{2}$ and we are trying to minimize the cost of this box. Write the cost as a function of the side lengths of the base. (Let $x$ be the side length of the base and $y$ be the height of the box.)
 
 **Solution.** $c(x)=\frac{259.2}{x}+0.2{x}^{2}$ dollars
 
-**Hint.** If the cost of one of the sides is $30¢\text{/}\text{in}{.}^{2},$ the cost of that side is $0.30xy.$
+**Hint.** If the cost of one of the sides is $30\text{¢} \text{/}\text{in}{.}^{2},$ the cost of that side is $0.30xy.$
 
 ### Key Concepts
 
@@ -3430,7 +3430,7 @@ Note that the assumption that ${f}^{\prime }$ and ${g}^{\prime }$ are continuous
 
 > **L’Hôpital’s Rule (0/0 Case).** Suppose $f$ and $g$ are differentiable functions over an open interval containing $a,$ except possibly at $a.$ If $\lim_{x\to a}f(x)=0$ and $\lim_{x\to a}g(x)=0,$ then
 > $$\lim_{x\to a}\frac{f(x)}{g(x)}=\lim_{x\to a}\frac{{f}^{\prime }(x)}{{g}^{\prime }(x)},$$
-> assuming the limit on the right exists or is $∞$ or $-∞.$ This result also holds if we are considering one-sided limits, or if $a=∞\;\text{and}\;-∞.$
+> assuming the limit on the right exists or is $\infty$ or $-\infty .$ This result also holds if we are considering one-sided limits, or if $a=\infty \;\text{and}\;-\infty .$
 
 #### Proof
 
@@ -3446,15 +3446,15 @@ Note that L’Hôpital’s rule states we can calculate the limit of a quotient 
 
 1. $\lim_{x\to 0}\frac{1-\cos  \;x}{x}$
 2. $\lim_{x\to 1}\frac{\sin  (pix)}{\ln  \;x}$
-3. $\lim_{x\to ∞}\frac{{e}^{1\text{/}x}-1}{1\text{/}x}$
+3. $\lim_{x\to \infty }\frac{{e}^{1\text{/}x}-1}{1\text{/}x}$
 4. $\lim_{x\to 0}\frac{\sin  \;x-x}{{x}^{2}}$
 
 **Solution.** 1. Since the numerator $1-\cos  \;x\to 0$ and the denominator $x\to 0,$ we can apply L’Hôpital’s rule to evaluate this limit. We have
   $$\begin{matrix}\lim_{x\to 0}\frac{1-\cos  \;x}{x} & =\lim_{x\to 0}\frac{\frac{d}{dx}(1-\cos  \;x)}{\frac{d}{dx}(x)}\\ & =\lim_{x\to 0}\frac{\sin  \;x}{1}\\ & =\frac{\lim_{x\to 0}(\sin  \;x)}{\lim_{x\to 0}(1)}\\ & =\frac{0}{1}=0.\end{matrix}$$
 2. As $x\to 1,$ the numerator $\sin  (pix)\to 0$ and the denominator $\ln  (x)\to 0.$ Therefore, we can apply L’Hôpital’s rule. We obtain
-  $$\begin{matrix}\lim_{x\to 1}\frac{\sin  (pix)}{\ln  \;x} & =\lim_{x\to 1}\frac{pi\;\cos  (pix)}{1\text{/}x}\\ & =\lim_{x\to 1}(pix)\cos  (pix)\\ & =(pi·1)(-1)=-pi.\end{matrix}$$
-3. As $x\to ∞,$ the numerator ${e}^{1\text{/}x}-1\to 0$ and the denominator $(\frac{1}{x})\to 0.$ Therefore, we can apply L’Hôpital’s rule. We obtain
-  $$\lim_{x\to ∞}\frac{{e}^{1\text{/}x}-1}{\frac{1}{x}}=\lim_{x\to ∞}\frac{{e}^{1\text{/}x}(\frac{-1}{{x}^{2}})}{(\frac{-1}{{x}^{2}})}=\lim_{x\to ∞}{e}^{1\text{/}x}={e}^{0}=1.$$
+  $$\begin{matrix}\lim_{x\to 1}\frac{\sin  (pix)}{\ln  \;x} & =\lim_{x\to 1}\frac{pi\;\cos  (pix)}{1\text{/}x}\\ & =\lim_{x\to 1}(pix)\cos  (pix)\\ & =(pi\cdot  1)(-1)=-pi.\end{matrix}$$
+3. As $x\to \infty ,$ the numerator ${e}^{1\text{/}x}-1\to 0$ and the denominator $(\frac{1}{x})\to 0.$ Therefore, we can apply L’Hôpital’s rule. We obtain
+  $$\lim_{x\to \infty }\frac{{e}^{1\text{/}x}-1}{\frac{1}{x}}=\lim_{x\to \infty }\frac{{e}^{1\text{/}x}(\frac{-1}{{x}^{2}})}{(\frac{-1}{{x}^{2}})}=\lim_{x\to \infty }{e}^{1\text{/}x}={e}^{0}=1.$$
 4. As $x\to 0,$ both the numerator and denominator approach zero. Therefore, we can apply L’Hôpital’s rule. We obtain
   $$\lim_{x\to 0}\frac{\sin  \;x-x}{{x}^{2}}=\lim_{x\to 0}\frac{\cos  \;x-1}{2x}.$$
   Since the numerator and denominator of this new quotient both approach zero as $x\to 0,$ we apply L’Hôpital’s rule again. In doing so, we see that
@@ -3468,38 +3468,38 @@ Note that L’Hôpital’s rule states we can calculate the limit of a quotient 
 
 **Hint.** $\frac{d}{dx}\;\tan  \;x={\sec  }^{2}x$
 
-We can also use L’Hôpital’s rule to evaluate limits of quotients $\frac{f(x)}{g(x)}$ in which $f(x)\to \pm ∞$ and $g(x)\to \pm ∞.$ Limits of this form are classified as *indeterminate forms of type* $∞\text{/}∞.$ Again, note that we are not actually dividing $∞$ by $∞.$ Since $∞$ is not a real number, that is impossible; rather, $∞\text{/}∞.$ is used to represent a quotient of limits, each of which is $∞$ or $-∞.$
+We can also use L’Hôpital’s rule to evaluate limits of quotients $\frac{f(x)}{g(x)}$ in which $f(x)\to \pm \infty$ and $g(x)\to \pm \infty .$ Limits of this form are classified as *indeterminate forms of type* $\infty \text{/}\infty .$ Again, note that we are not actually dividing $\infty$ by $\infty .$ Since $\infty$ is not a real number, that is impossible; rather, $\infty \text{/}\infty .$ is used to represent a quotient of limits, each of which is $\infty$ or $-\infty .$
 
-> **L’Hôpital’s Rule $(∞\text{/}∞$ Case).** Suppose $f$ and $g$ are differentiable functions over an open interval containing $a,$ except possibly at $a.$ Suppose $\lim_{x\to a}f(x)=∞$ (or $-∞)$ and $\lim_{x\to a}g(x)=∞$ (or $-∞).$ Then,
+> **L’Hôpital’s Rule $(\infty \text{/}\infty$ Case).** Suppose $f$ and $g$ are differentiable functions over an open interval containing $a,$ except possibly at $a.$ Suppose $\lim_{x\to a}f(x)=\infty$ (or $-\infty )$ and $\lim_{x\to a}g(x)=\infty$ (or $-\infty ).$ Then,
 > $$\lim_{x\to a}\frac{f(x)}{g(x)}=\lim_{x\to a}\frac{{f}^{\prime }(x)}{{g}^{\prime }(x)},$$
-> assuming the limit on the right exists or is $∞$ or $-∞.$ This result also holds if the limit is infinite, if $a=∞$ or $-∞,$ or the limit is one-sided.
+> assuming the limit on the right exists or is $\infty$ or $-\infty .$ This result also holds if the limit is infinite, if $a=\infty$ or $-\infty ,$ or the limit is one-sided.
 
-**Example 4.39.** *Applying L’Hôpital’s Rule $(∞\text{/}∞$ Case).* Evaluate each of the following limits by applying L’Hôpital’s rule.
+**Example 4.39.** *Applying L’Hôpital’s Rule $(\infty \text{/}\infty$ Case).* Evaluate each of the following limits by applying L’Hôpital’s rule.
 
-1. $\lim_{x\to ∞}\frac{3x+5}{2x+1}$
+1. $\lim_{x\to \infty }\frac{3x+5}{2x+1}$
 2. $\lim_{x\to {0}^{+}}\frac{\ln  \;x}{\cot  \;x}$
 
-**Solution.** 1. Since $3x+5$ and $2x+1$ are first-degree polynomials with positive leading coefficients, $\lim_{x\to ∞}(3x+5)=∞$ and $\lim_{x\to ∞}(2x+1)=∞.$ Therefore, we apply L’Hôpital’s rule and obtain
-  $$\lim_{x\to ∞}\frac{3x+5}{2x+1}=\lim_{x\to ∞}\frac{3}{2}=\frac{3}{2}.$$
+**Solution.** 1. Since $3x+5$ and $2x+1$ are first-degree polynomials with positive leading coefficients, $\lim_{x\to \infty }(3x+5)=\infty$ and $\lim_{x\to \infty }(2x+1)=\infty .$ Therefore, we apply L’Hôpital’s rule and obtain
+  $$\lim_{x\to \infty }\frac{3x+5}{2x+1}=\lim_{x\to \infty }\frac{3}{2}=\frac{3}{2}.$$
   Note that this limit can also be calculated without invoking L’Hôpital’s rule. Earlier in the chapter we showed how to evaluate such a limit by dividing the numerator and denominator by the highest power of $x$ in the denominator. In doing so, we saw that
-  $$\lim_{x\to ∞}\frac{3x+5}{2x+1}=\lim_{x\to ∞}\frac{3+5\text{/}x}{2+1\text{/}x}=\frac{3}{2}.$$
+  $$\lim_{x\to \infty }\frac{3x+5}{2x+1}=\lim_{x\to \infty }\frac{3+5\text{/}x}{2+1\text{/}x}=\frac{3}{2}.$$
   L’Hôpital’s rule provides us with an alternative means of evaluating this type of limit.
-2. Here, $\lim_{x\to {0}^{+}}\ln  \;x=-∞$ and $\lim_{x\to {0}^{+}}\cot  \;x=∞.$ Therefore, we can apply L’Hôpital’s rule and obtain
+2. Here, $\lim_{x\to {0}^{+}}\ln  \;x=-\infty$ and $\lim_{x\to {0}^{+}}\cot  \;x=\infty .$ Therefore, we can apply L’Hôpital’s rule and obtain
   $$\lim_{x\to {0}^{+}}\frac{\ln  \;x}{\cot  \;x}=\lim_{x\to {0}^{+}}\frac{1\text{/}x}{-{\csc  }^{2}x}=\lim_{x\to {0}^{+}}\frac{1}{-x\;{\csc  }^{2}x}.$$
-  Now as $x\to {0}^{+},$ ${\csc  }^{2}x\to ∞.$ Therefore, the first term in the denominator is approaching zero and the second term is getting really large. In such a case, anything can happen with the product. Therefore, we cannot make any conclusion yet. To evaluate the limit, we use the definition of $\csc  \;x$ to write
+  Now as $x\to {0}^{+},$ ${\csc  }^{2}x\to \infty .$ Therefore, the first term in the denominator is approaching zero and the second term is getting really large. In such a case, anything can happen with the product. Therefore, we cannot make any conclusion yet. To evaluate the limit, we use the definition of $\csc  \;x$ to write
   $$\lim_{x\to {0}^{+}}\frac{1}{-x\;{\csc  }^{2}x}=\lim_{x\to {0}^{+}}\frac{{\sin  }^{2}x}{-x}.$$
   Now $\lim_{x\to {0}^{+}}{\sin  }^{2}x=0$ and $\lim_{x\to {0}^{+}}x=0,$ so we apply L’Hôpital’s rule again. We find
   $$\lim_{x\to {0}^{+}}\frac{{\sin  }^{2}x}{-x}=\lim_{x\to {0}^{+}}\frac{2\;\sin  \;x\;\cos  \;x}{-1}=\frac{0}{-1}=0.$$
   We conclude that
   $$\lim_{x\to {0}^{+}}\frac{\ln  \;x}{\cot  \;x}=0.$$
 
-**Checkpoint 4.38.** Evaluate $\lim_{x\to ∞}\frac{\ln  \;x}{5x}.$
+**Checkpoint 4.38.** Evaluate $\lim_{x\to \infty }\frac{\ln  \;x}{5x}.$
 
 **Solution.** $0$
 
 **Hint.** $\frac{d}{dx}\;\ln  \;x=\frac{1}{x}$
 
-As mentioned, L’Hôpital’s rule is an extremely useful tool for evaluating limits. It is important to remember, however, that to apply L’Hôpital’s rule to a quotient $\frac{f(x)}{g(x)},$ it is essential that the limit of $\frac{f(x)}{g(x)}$ be of the form $\frac{0}{0}$ or $∞\text{/}∞.$ Consider the following example.
+As mentioned, L’Hôpital’s rule is an extremely useful tool for evaluating limits. It is important to remember, however, that to apply L’Hôpital’s rule to a quotient $\frac{f(x)}{g(x)},$ it is essential that the limit of $\frac{f(x)}{g(x)}$ be of the form $\frac{0}{0}$ or $\infty \text{/}\infty .$ Consider the following example.
 
 **Example 4.40.** *When L’Hôpital’s Rule Does Not Apply.* Consider $\lim_{x\to 1}\frac{{x}^{2}+5}{3x+4}.$ Show that the limit cannot be evaluated by applying L’Hôpital’s rule.
 
@@ -3525,29 +3525,29 @@ $$\lim_{x\to 1}\frac{{x}^{2}+5}{3x+4}\ne \lim_{x\to 1}\frac{\frac{d}{dx}({x}^{2}
 
 **Checkpoint 4.39.** Explain why we cannot apply L’Hôpital’s rule to evaluate $\lim_{x\to {0}^{+}}\frac{\cos  \;x}{x}.$ Evaluate $\lim_{x\to {0}^{+}}\frac{\cos  \;x}{x}$ by other means.
 
-**Solution.** $\lim_{x\to {0}^{+}}\cos  \;x=1.$ Therefore, we cannot apply L’Hôpital’s rule. The limit of the quotient is $∞$
+**Solution.** $\lim_{x\to {0}^{+}}\cos  \;x=1.$ Therefore, we cannot apply L’Hôpital’s rule. The limit of the quotient is $\infty$
 
 **Hint.** Determine the limits of the numerator and denominator separately.
 
 ### Other Indeterminate Forms
 
-L’Hôpital’s rule is very useful for evaluating limits involving the indeterminate forms $\frac{0}{0}$ and $∞\text{/}∞.$ However, we can also use L’Hôpital’s rule to help evaluate limits involving other indeterminate forms that arise when evaluating limits. The expressions $0·∞,$ $∞-∞,$ ${1}^{∞},$ ${∞}^{0},$ and ${0}^{0}$ are all considered indeterminate forms. These expressions are not real numbers. Rather, they represent forms that arise when trying to evaluate certain limits. Next we realize why these are indeterminate forms and then understand how to use L’Hôpital’s rule in these cases. The key idea is that we must rewrite the indeterminate forms in such a way that we arrive at the indeterminate form $\frac{0}{0}$ or $∞\text{/}∞.$
+L’Hôpital’s rule is very useful for evaluating limits involving the indeterminate forms $\frac{0}{0}$ and $\infty \text{/}\infty .$ However, we can also use L’Hôpital’s rule to help evaluate limits involving other indeterminate forms that arise when evaluating limits. The expressions $0\cdot  \infty ,$ $\infty -\infty ,$ ${1}^{\infty },$ ${\infty }^{0},$ and ${0}^{0}$ are all considered indeterminate forms. These expressions are not real numbers. Rather, they represent forms that arise when trying to evaluate certain limits. Next we realize why these are indeterminate forms and then understand how to use L’Hôpital’s rule in these cases. The key idea is that we must rewrite the indeterminate forms in such a way that we arrive at the indeterminate form $\frac{0}{0}$ or $\infty \text{/}\infty .$
 
-#### Indeterminate Form of Type $0·∞$
+#### Indeterminate Form of Type $0\cdot  \infty$
 
-Suppose we want to evaluate $\lim_{x\to a}(f(x)·g(x)),$ where $f(x)\to 0$ and $g(x)\to ∞$ (or $-∞)$ as $x\to a.$ Since one term in the product is approaching zero but the other term is becoming arbitrarily large (in magnitude), anything can happen to the product. We use the notation $0·∞$ to denote the form that arises in this situation. The expression $0·∞$ is considered indeterminate because we cannot determine without further analysis the exact behavior of the product $f(x)g(x)$ as $x\to a.$ For example, let $n$ be a positive integer and consider
+Suppose we want to evaluate $\lim_{x\to a}(f(x)\cdot  g(x)),$ where $f(x)\to 0$ and $g(x)\to \infty$ (or $-\infty )$ as $x\to a.$ Since one term in the product is approaching zero but the other term is becoming arbitrarily large (in magnitude), anything can happen to the product. We use the notation $0\cdot  \infty$ to denote the form that arises in this situation. The expression $0\cdot  \infty$ is considered indeterminate because we cannot determine without further analysis the exact behavior of the product $f(x)g(x)$ as $x\to a.$ For example, let $n$ be a positive integer and consider
 
 $$f(x)=\frac{1}{({x}^{n}+1)}\;\text{and}\;g(x)=3{x}^{2}.$$
 
-As $x\to ∞,$ $f(x)\to 0$ and $g(x)\to ∞.$ However, the limit as $x\to ∞$ of $f(x)g(x)=\frac{3{x}^{2}}{({x}^{n}+1)}$ varies, depending on $n.$ If $n=2,$ then $\lim_{x\to ∞}f(x)g(x)=3.$ If $n=1,$ then $\lim_{x\to ∞}f(x)g(x)=∞.$ If $n=3,$ then $\lim_{x\to ∞}f(x)g(x)=0.$ Here we consider another limit involving the indeterminate form $0·∞$ and show how to rewrite the function as a quotient to use L’Hôpital’s rule.
+As $x\to \infty ,$ $f(x)\to 0$ and $g(x)\to \infty .$ However, the limit as $x\to \infty$ of $f(x)g(x)=\frac{3{x}^{2}}{({x}^{n}+1)}$ varies, depending on $n.$ If $n=2,$ then $\lim_{x\to \infty }f(x)g(x)=3.$ If $n=1,$ then $\lim_{x\to \infty }f(x)g(x)=\infty .$ If $n=3,$ then $\lim_{x\to \infty }f(x)g(x)=0.$ Here we consider another limit involving the indeterminate form $0\cdot  \infty$ and show how to rewrite the function as a quotient to use L’Hôpital’s rule.
 
-**Example 4.41.** *Indeterminate Form of Type $0·∞$.* Evaluate $\lim_{x\to {0}^{+}}x\;\ln  \;x.$
+**Example 4.41.** *Indeterminate Form of Type $0\cdot  \infty$.* Evaluate $\lim_{x\to {0}^{+}}x\;\ln  \;x.$
 
 **Solution.** First, rewrite the function $x\;\ln  \;x$ as a quotient to apply L’Hôpital’s rule. If we write
 
 $$x\;\ln  \;x=\frac{\ln  \;x}{1\text{/}x},$$
 
-we see that $\ln  \;x\to -∞$ as $x\to {0}^{+}$ and $\frac{1}{x}\to ∞$ as $x\to {0}^{+}.$ Therefore, we can apply L’Hôpital’s rule and obtain
+we see that $\ln  \;x\to -\infty$ as $x\to {0}^{+}$ and $\frac{1}{x}\to \infty$ as $x\to {0}^{+}.$ Therefore, we can apply L’Hôpital’s rule and obtain
 
 $$\lim_{x\to {0}^{+}}\frac{\ln  \;x}{1\text{/}x}=\lim_{x\to {0}^{+}}\frac{\frac{d}{dx}(\ln  \;x)}{\frac{d}{dx}(1\text{/}x)}=\lim_{x\to {0}^{+}}\frac{1\text{/}x}{-1\text{/}{x}^{2}}=\lim_{x\to {0}^{+}}(-x)=0.$$
 
@@ -3563,23 +3563,23 @@ $$\lim_{x\to {0}^{+}}x\;\ln  \;x=0.$$
 
 **Hint.** Write $x\;\cot  \;x=\frac{x\;\cos  \;x}{\sin  \;x}$
 
-#### Indeterminate Form of Type $∞-∞$
+#### Indeterminate Form of Type $\infty -\infty$
 
-Another type of indeterminate form is $∞-∞.$ Consider the following example. Let $n$ be a positive integer and let $f(x)=3{x}^{n}$ and $g(x)=3{x}^{2}+5.$ As $x\to ∞,$ $f(x)\to ∞$ and $g(x)\to ∞.$ We are interested in $\lim_{x\to ∞}(f(x)-g(x)).$ Depending on whether $f(x)$ grows faster, $g(x)$ grows faster, or they grow at the same rate, as we see next, anything can happen in this limit. Since $f(x)\to ∞$ and $g(x)\to ∞,$ we write $∞-∞$ to denote the form of this limit. As with our other indeterminate forms, $∞-∞$ has no meaning on its own and we must do more analysis to determine the value of the limit. For example, suppose the exponent $n$ in the function $f(x)=3{x}^{n}$ is $n=3,$ then
+Another type of indeterminate form is $\infty -\infty .$ Consider the following example. Let $n$ be a positive integer and let $f(x)=3{x}^{n}$ and $g(x)=3{x}^{2}+5.$ As $x\to \infty ,$ $f(x)\to \infty$ and $g(x)\to \infty .$ We are interested in $\lim_{x\to \infty }(f(x)-g(x)).$ Depending on whether $f(x)$ grows faster, $g(x)$ grows faster, or they grow at the same rate, as we see next, anything can happen in this limit. Since $f(x)\to \infty$ and $g(x)\to \infty ,$ we write $\infty -\infty$ to denote the form of this limit. As with our other indeterminate forms, $\infty -\infty$ has no meaning on its own and we must do more analysis to determine the value of the limit. For example, suppose the exponent $n$ in the function $f(x)=3{x}^{n}$ is $n=3,$ then
 
-$$\lim_{x\to ∞}(f(x)-g(x))=\lim_{x\to ∞}(3{x}^{3}-3{x}^{2}-5)=∞.$$
+$$\lim_{x\to \infty }(f(x)-g(x))=\lim_{x\to \infty }(3{x}^{3}-3{x}^{2}-5)=\infty .$$
 
 On the other hand, if $n=2,$ then
 
-$$\lim_{x\to ∞}(f(x)-g(x))=\lim_{x\to ∞}(3{x}^{2}-3{x}^{2}-5)=-5.$$
+$$\lim_{x\to \infty }(f(x)-g(x))=\lim_{x\to \infty }(3{x}^{2}-3{x}^{2}-5)=-5.$$
 
 However, if $n=1,$ then
 
-$$\lim_{x\to ∞}(f(x)-g(x))=\lim_{x\to ∞}(3x-3{x}^{2}-5)=-∞.$$
+$$\lim_{x\to \infty }(f(x)-g(x))=\lim_{x\to \infty }(3x-3{x}^{2}-5)=-\infty .$$
 
-Therefore, the limit cannot be determined by considering only $∞-∞.$ Next we see how to rewrite an expression involving the indeterminate form $∞-∞$ as a fraction to apply L’Hôpital’s rule.
+Therefore, the limit cannot be determined by considering only $\infty -\infty .$ Next we see how to rewrite an expression involving the indeterminate form $\infty -\infty$ as a fraction to apply L’Hôpital’s rule.
 
-**Example 4.42.** *Indeterminate Form of Type $∞-∞$.* Evaluate $\lim_{x\to {0}^{+}}(\frac{1}{{x}^{2}}-\frac{1}{\tan  \;x}).$
+**Example 4.42.** *Indeterminate Form of Type $\infty -\infty$.* Evaluate $\lim_{x\to {0}^{+}}(\frac{1}{{x}^{2}}-\frac{1}{\tan  \;x}).$
 
 **Solution.** By combining the fractions, we can write the function as a quotient. Since the least common denominator is ${x}^{2}\tan  \;x,$ we have
 
@@ -3591,11 +3591,11 @@ $$\lim_{x\to {0}^{+}}\frac{(\tan  \;x)-{x}^{2}}{{x}^{2}\tan  \;x}=\lim_{x\to {0}
 
 As $x\to {0}^{+},$ $({\sec  }^{2}x)-2x\to 1$ and ${x}^{2}{\sec  }^{2}x+2x\;\tan  \;x\to 0.$ Since the denominator is positive as $x$ approaches zero from the right, we conclude that
 
-$$\lim_{x\to {0}^{+}}\frac{({\sec  }^{2}x)-2x}{{x}^{2}{\sec  }^{2}x+2x\;\tan  \;x}=∞.$$
+$$\lim_{x\to {0}^{+}}\frac{({\sec  }^{2}x)-2x}{{x}^{2}{\sec  }^{2}x+2x\;\tan  \;x}=\infty .$$
 
 Therefore,
 
-$$\lim_{x\to {0}^{+}}(\frac{1}{{x}^{2}}-\frac{1}{\tan  \;x})=∞.$$
+$$\lim_{x\to {0}^{+}}(\frac{1}{{x}^{2}}-\frac{1}{\tan  \;x})=\infty .$$
 
 **Checkpoint 4.41.** Evaluate $\lim_{x\to {0}^{+}}(\frac{1}{x}-\frac{1}{\sin  \;x}).$
 
@@ -3603,9 +3603,9 @@ $$\lim_{x\to {0}^{+}}(\frac{1}{{x}^{2}}-\frac{1}{\tan  \;x})=∞.$$
 
 **Hint.** Rewrite the difference of fractions as a single fraction.
 
-Another type of indeterminate form that arises when evaluating limits involves exponents. The expressions ${0}^{0},$ ${∞}^{0},$ and ${1}^{∞}$ are all indeterminate forms. On their own, these expressions are meaningless because we cannot actually evaluate these expressions as we would evaluate an expression involving real numbers. Rather, these expressions represent forms that arise when finding limits. Now we examine how L’Hôpital’s rule can be used to evaluate limits involving these indeterminate forms.
+Another type of indeterminate form that arises when evaluating limits involves exponents. The expressions ${0}^{0},$ ${\infty }^{0},$ and ${1}^{\infty }$ are all indeterminate forms. On their own, these expressions are meaningless because we cannot actually evaluate these expressions as we would evaluate an expression involving real numbers. Rather, these expressions represent forms that arise when finding limits. Now we examine how L’Hôpital’s rule can be used to evaluate limits involving these indeterminate forms.
 
-Since L’Hôpital’s rule applies to quotients, we use the natural logarithm function and its properties to reduce a problem evaluating a limit involving exponents to a related problem involving a limit of a quotient. For example, suppose we want to evaluate $\lim_{x\to a}f{(x)}^{g(x)}$ and we arrive at the indeterminate form ${∞}^{0}.$ (The indeterminate forms ${0}^{0}$ and ${1}^{∞}$ can be handled similarly.) We proceed as follows. Let
+Since L’Hôpital’s rule applies to quotients, we use the natural logarithm function and its properties to reduce a problem evaluating a limit involving exponents to a related problem involving a limit of a quotient. For example, suppose we want to evaluate $\lim_{x\to a}f{(x)}^{g(x)}$ and we arrive at the indeterminate form ${\infty }^{0}.$ (The indeterminate forms ${0}^{0}$ and ${1}^{\infty }$ can be handled similarly.) We proceed as follows. Let
 
 $$y=f{(x)}^{g(x)}.$$
 
@@ -3617,7 +3617,7 @@ Therefore,
 
 $$\lim_{x\to a}[\ln  (y)]=\lim_{x\to a}[g(x)\ln  (f(x))].$$
 
-Since $\lim_{x\to a}f(x)=∞,$ we know that $\lim_{x\to a}\ln  (f(x))=∞.$ Therefore, $\lim_{x\to a}g(x)\ln  (f(x))$ is of the indeterminate form $0·∞,$ and we can use the techniques discussed earlier to rewrite the expression $g(x)\ln  (f(x))$ in a form so that we can apply L’Hôpital’s rule. Suppose $\lim_{x\to a}g(x)\ln  (f(x))=L,$ where $L$ may be $∞$ or $-∞.$ Then
+Since $\lim_{x\to a}f(x)=\infty ,$ we know that $\lim_{x\to a}\ln  (f(x))=\infty .$ Therefore, $\lim_{x\to a}g(x)\ln  (f(x))$ is of the indeterminate form $0\cdot  \infty ,$ and we can use the techniques discussed earlier to rewrite the expression $g(x)\ln  (f(x))$ in a form so that we can apply L’Hôpital’s rule. Suppose $\lim_{x\to a}g(x)\ln  (f(x))=L,$ where $L$ may be $\infty$ or $-\infty .$ Then
 
 $$\lim_{x\to a}[\ln  (y)]=L.$$
 
@@ -3629,29 +3629,29 @@ which gives us
 
 $$\lim_{x\to a}y=\lim_{x\to a}f{(x)}^{g(x)}={e}^{L}.$$
 
-**Example 4.43.** *Indeterminate Form of Type ${∞}^{0}$.* Evaluate $\lim_{x\to ∞}{x}^{1\text{/}x}.$
+**Example 4.43.** *Indeterminate Form of Type ${\infty }^{0}$.* Evaluate $\lim_{x\to \infty }{x}^{1\text{/}x}.$
 
 **Solution.** Let $y={x}^{1\text{/}x}.$ Then,
 
 $$\ln  y=\ln  ({x}^{1\text{/}x})=\frac{1}{x}\;\ln  \;x=\frac{\ln  \;x}{x}.$$
 
-We need to evaluate $\lim_{x\to ∞}\frac{\ln  \;x}{x}.$ Applying L’Hôpital’s rule, we obtain
+We need to evaluate $\lim_{x\to \infty }\frac{\ln  \;x}{x}.$ Applying L’Hôpital’s rule, we obtain
 
-$$\lim_{x\to ∞}\ln  \;y=\lim_{x\to ∞}\frac{\ln  \;x}{x}=\lim_{x\to ∞}\frac{1\text{/}x}{1}=0.$$
+$$\lim_{x\to \infty }\ln  \;y=\lim_{x\to \infty }\frac{\ln  \;x}{x}=\lim_{x\to \infty }\frac{1\text{/}x}{1}=0.$$
 
-Therefore, $\lim_{x\to ∞}\ln  \;y=0.$ Since the natural logarithm function is continuous, we conclude that
+Therefore, $\lim_{x\to \infty }\ln  \;y=0.$ Since the natural logarithm function is continuous, we conclude that
 
-$$\ln  (\lim_{x\to ∞}y)=0,$$
+$$\ln  (\lim_{x\to \infty }y)=0,$$
 
 which leads to
 
-$$\lim_{x\to ∞}y={e}^{\ln (y)}=\lim   {e}^{0}=1.\text{(All limits} x \ge  \infty \text{.)}$$
+$$\lim_{x\to \infty }y={e}^{\ln (y)}=\lim   {e}^{0}=1.\text{(All limits} x \ge  \infty \text{.)}$$
 
 Hence,
 
-$$\lim_{x\to ∞}{x}^{1\text{/}x}=1.$$
+$$\lim_{x\to \infty }{x}^{1\text{/}x}=1.$$
 
-**Checkpoint 4.42.** Evaluate $\lim_{x\to ∞}{x}^{1\text{/}\ln  (x)}.$
+**Checkpoint 4.42.** Evaluate $\lim_{x\to \infty }{x}^{1\text{/}\ln  (x)}.$
 
 **Solution.** $e$
 
@@ -3667,7 +3667,7 @@ Therefore,
 
 $$\ln  \;y=\ln  ({x}^{\sin  \;x})=\sin  \;x\;\ln  \;x.$$
 
-We now evaluate $\lim_{x\to {0}^{+}}\sin  \;x\;\ln  \;x.$ Since $\lim_{x\to {0}^{+}}\sin  \;x=0$ and $\lim_{x\to {0}^{+}}\ln  \;x=-∞,$ we have the indeterminate form $0·∞.$ To apply L’Hôpital’s rule, we need to rewrite $\sin  \;x\;\ln  \;x$ as a fraction. We could write
+We now evaluate $\lim_{x\to {0}^{+}}\sin  \;x\;\ln  \;x.$ Since $\lim_{x\to {0}^{+}}\sin  \;x=0$ and $\lim_{x\to {0}^{+}}\ln  \;x=-\infty ,$ we have the indeterminate form $0\cdot  \infty .$ To apply L’Hôpital’s rule, we need to rewrite $\sin  \;x\;\ln  \;x$ as a fraction. We could write
 
 $$\sin  \;x\;\ln  \;x=\frac{\sin  \;x}{1\text{/}\ln  \;x}$$
 
@@ -3679,7 +3679,7 @@ Let’s consider the first option. In this case, applying L’Hôpital’s rule,
 
 $$\lim_{x\to {0}^{+}}\sin  \;x\;\ln  \;x=\lim_{x\to {0}^{+}}\frac{\sin  \;x}{1\text{/}\ln  \;x}=\lim_{x\to {0}^{+}}\frac{\cos  \;x}{-1\text{/}(x{(\ln  \;x)}^{2})}=\lim_{x\to {0}^{+}}(-x{(\ln  \;x)}^{2}\cos  \;x).$$
 
-Unfortunately, we not only have another expression involving the indeterminate form $0·∞,$ but the new limit is even more complicated to evaluate than the one with which we started. Instead, we try the second option. By writing
+Unfortunately, we not only have another expression involving the indeterminate form $0\cdot  \infty ,$ but the new limit is even more complicated to evaluate than the one with which we started. Instead, we try the second option. By writing
 
 $$\sin  \;x\;\ln  \;x=\frac{\ln  \;x}{1\text{/}\sin  \;x}=\frac{\ln  \;x}{\csc  \;x},$$
 
@@ -3689,7 +3689,7 @@ $$\lim_{x\to {0}^{+}}\sin  \;x\;\ln  \;x=\lim_{x\to {0}^{+}}\frac{\ln  \;x}{\csc
 
 Using the fact that $\csc  \;x=\frac{1}{\sin  \;x}$ and $\cot  \;x=\frac{\cos  \;x}{\sin  \;x},$ we can rewrite the expression on the right-hand side as
 
-$$\lim_{x\to {0}^{+}}\frac{-{\sin  }^{2}x}{x\;\cos  \;x}=\lim_{x\to {0}^{+}}[\frac{\sin  \;x}{x}·(-\tan  \;x)]=(\lim_{x\to {0}^{+}}\frac{\sin  \;x}{x})·(\lim_{x\to {0}^{+}}(-\tan  \;x))=1·0=0.$$
+$$\lim_{x\to {0}^{+}}\frac{-{\sin  }^{2}x}{x\;\cos  \;x}=\lim_{x\to {0}^{+}}[\frac{\sin  \;x}{x}\cdot  (-\tan  \;x)]=(\lim_{x\to {0}^{+}}\frac{\sin  \;x}{x})\cdot  (\lim_{x\to {0}^{+}}(-\tan  \;x))=1\cdot  0=0.$$
 
 We conclude that $\lim_{x\to {0}^{+}}\ln  \;y=0.$ Therefore, $\ln  (\lim_{x\to {0}^{+}}y)=0$ and we have
 
@@ -3707,7 +3707,7 @@ $$\lim_{x\to {0}^{+}}{x}^{\sin  \;x}=1.$$
 
 ### Growth Rates of Functions
 
-Suppose the functions $f$ and $g$ both approach infinity as $x\to ∞.$ Although the values of both functions become arbitrarily large as the values of $x$ become sufficiently large, sometimes one function is growing more quickly than the other. For example, $f(x)={x}^{2}$ and $g(x)={x}^{3}$ both approach infinity as $x\to ∞.$ However, as shown in the following table, the values of ${x}^{3}$ are growing much faster than the values of ${x}^{2}.$
+Suppose the functions $f$ and $g$ both approach infinity as $x\to \infty .$ Although the values of both functions become arbitrarily large as the values of $x$ become sufficiently large, sometimes one function is growing more quickly than the other. For example, $f(x)={x}^{2}$ and $g(x)={x}^{3}$ both approach infinity as $x\to \infty .$ However, as shown in the following table, the values of ${x}^{3}$ are growing much faster than the values of ${x}^{2}.$
 
 |  |  |  |  |  |
 |---|---|---|---|---|
@@ -3717,11 +3717,11 @@ Suppose the functions $f$ and $g$ both approach infinity as $x\to ∞.$ Although
 
 In fact,
 
-$$\lim_{x\to ∞}\frac{{x}^{3}}{{x}^{2}}=\lim_{x\to ∞}x=∞.\;\text{or, equivalently,}\;\lim_{x\to ∞}\frac{{x}^{2}}{{x}^{3}}=\lim_{x\to ∞}\frac{1}{x}=0.$$
+$$\lim_{x\to \infty }\frac{{x}^{3}}{{x}^{2}}=\lim_{x\to \infty }x=\infty .\;\text{or, equivalently,}\;\lim_{x\to \infty }\frac{{x}^{2}}{{x}^{3}}=\lim_{x\to \infty }\frac{1}{x}=0.$$
 
-As a result, we say ${x}^{3}$ is growing more rapidly than ${x}^{2}$ as $x\to ∞.$ On the other hand, for $f(x)={x}^{2}$ and $g(x)=3{x}^{2}+4x+1,$ although the values of $g(x)$ are always greater than the values of $f(x)$ for $x>0,$ each value of $g(x)$ is roughly three times the corresponding value of $f(x)$ as $x\to ∞,$ as shown in the following table. In fact,
+As a result, we say ${x}^{3}$ is growing more rapidly than ${x}^{2}$ as $x\to \infty .$ On the other hand, for $f(x)={x}^{2}$ and $g(x)=3{x}^{2}+4x+1,$ although the values of $g(x)$ are always greater than the values of $f(x)$ for $x>0,$ each value of $g(x)$ is roughly three times the corresponding value of $f(x)$ as $x\to \infty ,$ as shown in the following table. In fact,
 
-$$\lim_{x\to ∞}\frac{{x}^{2}}{3{x}^{2}+4x+1}=\frac{1}{3}.$$
+$$\lim_{x\to \infty }\frac{{x}^{2}}{3{x}^{2}+4x+1}=\frac{1}{3}.$$
 
 |  |  |  |  |  |
 |---|---|---|---|---|
@@ -3729,41 +3729,41 @@ $$\lim_{x\to ∞}\frac{{x}^{2}}{3{x}^{2}+4x+1}=\frac{1}{3}.$$
 | **$f(x)={x}^{2}$** | $100$ | $10,000$ | $1,000,000$ | $100,000,000$ |
 | **$g(x)=3{x}^{2}+4x+1$** | $341$ | $30,401$ | $3,004,001$ | $300,040,001$ |
 
-In this case, we say that ${x}^{2}$ and $3{x}^{2}+4x+1$ are growing at the same rate as $x\to ∞.$
+In this case, we say that ${x}^{2}$ and $3{x}^{2}+4x+1$ are growing at the same rate as $x\to \infty .$
 
-More generally, suppose $f$ and $g$ are two functions that approach infinity as $x\to ∞.$ We say $g$ grows more rapidly than $f$ as $x\to ∞$ if
+More generally, suppose $f$ and $g$ are two functions that approach infinity as $x\to \infty .$ We say $g$ grows more rapidly than $f$ as $x\to \infty$ if
 
-$$\lim_{x\to ∞}\frac{g(x)}{f(x)}=∞;\;\text{or, equivalently,}\;\lim_{x\to ∞}\frac{f(x)}{g(x)}=0.$$
+$$\lim_{x\to \infty }\frac{g(x)}{f(x)}=\infty ;\;\text{or, equivalently,}\;\lim_{x\to \infty }\frac{f(x)}{g(x)}=0.$$
 
 On the other hand, if there exists a constant $M\ne 0$ such that
 
-$$\lim_{x\to ∞}\frac{f(x)}{g(x)}=M,$$
+$$\lim_{x\to \infty }\frac{f(x)}{g(x)}=M,$$
 
-we say $f$ and $g$ grow at the same rate as $x\to ∞.$
+we say $f$ and $g$ grow at the same rate as $x\to \infty .$
 
 Next we see how to use L’Hôpital’s rule to compare the growth rates of power, exponential, and logarithmic functions.
 
-**Example 4.45.** *Comparing the Growth Rates of $\ln  (x),$ ${x}^{2},$ and ${e}^{x}$.* For each of the following pairs of functions, use L’Hôpital’s rule to evaluate $\lim_{x\to ∞}(\frac{f(x)}{g(x)}).$
+**Example 4.45.** *Comparing the Growth Rates of $\ln  (x),$ ${x}^{2},$ and ${e}^{x}$.* For each of the following pairs of functions, use L’Hôpital’s rule to evaluate $\lim_{x\to \infty }(\frac{f(x)}{g(x)}).$
 
 1. $f(x)={x}^{2}\;\text{and}\;g(x)={e}^{x}$
 2. $f(x)=\ln  (x)\;\text{and}\;g(x)={x}^{2}$
 
-**Solution.** 1. Since $\lim_{x\to ∞}{x}^{2}=∞$ and $\lim_{x\to ∞}{e}^{x}=∞,$ we can use L’Hôpital’s rule to evaluate $\lim_{x\to ∞}[\frac{{x}^{2}}{{e}^{x}}].$ We obtain
-  $$\lim_{x\to ∞}\frac{{x}^{2}}{{e}^{x}}=\lim_{x\to ∞}\frac{2x}{{e}^{x}}.$$
-  Since $\lim_{x\to ∞}2x=∞$ and $\lim_{x\to ∞}{e}^{x}=∞,$ we can apply L’Hôpital’s rule again. Since
-  $$\lim_{x\to ∞}\frac{2x}{{e}^{x}}=\lim_{x\to ∞}\frac{2}{{e}^{x}}=0,$$
+**Solution.** 1. Since $\lim_{x\to \infty }{x}^{2}=\infty$ and $\lim_{x\to \infty }{e}^{x}=\infty ,$ we can use L’Hôpital’s rule to evaluate $\lim_{x\to \infty }[\frac{{x}^{2}}{{e}^{x}}].$ We obtain
+  $$\lim_{x\to \infty }\frac{{x}^{2}}{{e}^{x}}=\lim_{x\to \infty }\frac{2x}{{e}^{x}}.$$
+  Since $\lim_{x\to \infty }2x=\infty$ and $\lim_{x\to \infty }{e}^{x}=\infty ,$ we can apply L’Hôpital’s rule again. Since
+  $$\lim_{x\to \infty }\frac{2x}{{e}^{x}}=\lim_{x\to \infty }\frac{2}{{e}^{x}}=0,$$
   we conclude that
-  $$\lim_{x\to ∞}\frac{{x}^{2}}{{e}^{x}}=0.$$
-  Therefore, ${e}^{x}$ grows more rapidly than ${x}^{2}$ as $x\to ∞$ (See Figure 4.72 and Section 4.8).
+  $$\lim_{x\to \infty }\frac{{x}^{2}}{{e}^{x}}=0.$$
+  Therefore, ${e}^{x}$ grows more rapidly than ${x}^{2}$ as $x\to \infty$ (See Figure 4.72 and Section 4.8).
   images/CNX_Calc_Figure_04_08_005.jpg
   |  |  |  |  |  |
   |---|---|---|---|---|
   | **$x$** | $5$ | $10$ | $15$ | $20$ |
   | **${x}^{2}$** | $25$ | $100$ | $225$ | $400$ |
   | **${e}^{x}$** | $148$ | $22,026$ | $3,269,017$ | $485,165,195$ |
-2. Since $\lim_{x\to ∞}\ln  \;x=∞$ and $\lim_{x\to ∞}{x}^{2}=∞,$ we can use L’Hôpital’s rule to evaluate $\lim_{x\to ∞}\frac{\ln  \;x}{{x}^{2}}.$ We obtain
-  $$\lim_{x\to ∞}\frac{\ln  \;x}{{x}^{2}}=\lim_{x\to ∞}\frac{1\text{/}x}{2x}=\lim_{x\to ∞}\frac{1}{2{x}^{2}}=0.$$
-  Thus, ${x}^{2}$ grows more rapidly than $\ln  \;x$ as $x\to ∞$ (see Figure 4.73 and Section 4.8).
+2. Since $\lim_{x\to \infty }\ln  \;x=\infty$ and $\lim_{x\to \infty }{x}^{2}=\infty ,$ we can use L’Hôpital’s rule to evaluate $\lim_{x\to \infty }\frac{\ln  \;x}{{x}^{2}}.$ We obtain
+  $$\lim_{x\to \infty }\frac{\ln  \;x}{{x}^{2}}=\lim_{x\to \infty }\frac{1\text{/}x}{2x}=\lim_{x\to \infty }\frac{1}{2{x}^{2}}=0.$$
+  Thus, ${x}^{2}$ grows more rapidly than $\ln  \;x$ as $x\to \infty$ (see Figure 4.73 and Section 4.8).
   images/CNX_Calc_Figure_04_08_006.jpg
   |  |  |  |  |  |
   |---|---|---|---|---|
@@ -3777,7 +3777,7 @@ Next we see how to use L’Hôpital’s rule to compare the growth rates of powe
 
 **Hint.** Apply L’Hôpital’s rule to ${x}^{100}\text{/}{2}^{x}$
 
-Using the same ideas as in Example 4.45a. it is not difficult to show that ${e}^{x}$ grows more rapidly than ${x}^{p}$ for any $p>0.$ In Figure 4.74 and Section 4.8, we compare ${e}^{x}$ with ${x}^{3}$ and ${x}^{4}$ as $x\to ∞.$
+Using the same ideas as in Example 4.45a. it is not difficult to show that ${e}^{x}$ grows more rapidly than ${x}^{p}$ for any $p>0.$ In Figure 4.74 and Section 4.8, we compare ${e}^{x}$ with ${x}^{3}$ and ${x}^{4}$ as $x\to \infty .$
 
 ![The exponential function ${e}^{x}$ grows faster than ${x}^{p}$ for any $p>0.$ (a) A comparison of ${e}^{x}$ with ${x}^{3}.$ (b) A comparison of ${e}^{x}$ with ${x}^{4}.$](images/CNX_Calc_Figure_04_08_001.jpg)
 
@@ -3790,7 +3790,7 @@ Using the same ideas as in Example 4.45a. it is not difficult to show that ${e}^
 
 Similarly, it is not difficult to show that ${x}^{p}$ grows more rapidly than $\ln  \;x$ for any $p>0.$ In Figure 4.75 and Section 4.8, we compare $\ln  \;x$ with $\sqrt[3]{x}$ and $\sqrt{x}.$
 
-![The function $y=\ln  (x)$ grows more slowly than ${x}^{p}$ for any $p>0$ as $x\to ∞.$](images/CNX_Calc_Figure_04_08_007.jpg)
+![The function $y=\ln  (x)$ grows more slowly than ${x}^{p}$ for any $p>0$ as $x\to \infty .$](images/CNX_Calc_Figure_04_08_007.jpg)
 
 |  |  |  |  |  |
 |---|---|---|---|---|
@@ -3801,8 +3801,8 @@ Similarly, it is not difficult to show that ${x}^{p}$ grows more rapidly than $\
 
 ### Key Concepts
 
-- L’Hôpital’s rule can be used to evaluate the limit of a quotient when the indeterminate form $\frac{0}{0}$ or $∞\text{/}∞$ arises.
-- L’Hôpital’s rule can also be applied to other indeterminate forms if they can be rewritten in terms of a limit involving a quotient that has the indeterminate form $\frac{0}{0}$ or $∞\text{/}∞.$
+- L’Hôpital’s rule can be used to evaluate the limit of a quotient when the indeterminate form $\frac{0}{0}$ or $\infty \text{/}\infty$ arises.
+- L’Hôpital’s rule can also be applied to other indeterminate forms if they can be rewritten in terms of a limit involving a quotient that has the indeterminate form $\frac{0}{0}$ or $\infty \text{/}\infty .$
 - The exponential function ${e}^{x}$ grows faster than any power function ${x}^{p},$ $p>0.$
 - The logarithmic function $\ln  \;x$ grows more slowly than any power function ${x}^{p},$ $p>0.$
 
@@ -3810,13 +3810,13 @@ Similarly, it is not difficult to show that ${x}^{p}$ grows more rapidly than $\
 
 For the following exercises, evaluate the limit.
 
-**1.** Evaluate the limit $\lim_{x\to ∞}\frac{{e}^{x}}{x}.$
+**1.** Evaluate the limit $\lim_{x\to \infty }\frac{{e}^{x}}{x}.$
 
-**2.** Evaluate the limit $\lim_{x\to ∞}\frac{{e}^{x}}{{x}^{k}}.$
+**2.** Evaluate the limit $\lim_{x\to \infty }\frac{{e}^{x}}{{x}^{k}}.$
 
-**Solution.** $∞$
+**Solution.** $\infty$
 
-**3.** Evaluate the limit $\lim_{x\to ∞}\frac{\ln  \;x}{{x}^{k}}.$
+**3.** Evaluate the limit $\lim_{x\to \infty }\frac{\ln  \;x}{{x}^{k}}.$
 
 **4.** Evaluate the limit $\lim_{x\to a}\frac{x-a}{{x}^{2}-{a}^{2}},\;a\ne 0$.
 
@@ -3832,7 +3832,7 @@ For the following exercises, determine whether you can apply L’Hôpital’s ru
 
 **7.** $\lim_{x\to {0}^{+}}{x}^{2}\ln  \;x$
 
-**8.** $\lim_{x\to ∞}{x}^{1\text{/}x}$
+**8.** $\lim_{x\to \infty }{x}^{1\text{/}x}$
 
 **Solution.** Cannot apply directly; use logarithms
 
@@ -3842,7 +3842,7 @@ For the following exercises, determine whether you can apply L’Hôpital’s ru
 
 **Solution.** Cannot apply directly; rewrite as $\lim_{x\to 0}{x}^{3}$
 
-**11.** $\lim_{x\to ∞}\frac{{e}^{x}}{x}$
+**11.** $\lim_{x\to \infty }\frac{{e}^{x}}{x}$
 
 For the following exercises, evaluate the limits with either L’Hôpital’s rule or previously learned methods.
 
@@ -3894,7 +3894,7 @@ For the following exercises, evaluate the limits with either L’Hôpital’s ru
 
 **27.** $\lim_{x\to {0}^{+}}{x}^{2x}$
 
-**28.** $\lim_{x\to ∞}x\;\sin  (\frac{1}{x})$
+**28.** $\lim_{x\to \infty }x\;\sin  (\frac{1}{x})$
 
 **Solution.** $1$
 
@@ -3904,9 +3904,9 @@ For the following exercises, evaluate the limits with either L’Hôpital’s ru
 
 **Solution.** $0$
 
-**31.** $\lim_{x\to ∞}(x-{e}^{x})$
+**31.** $\lim_{x\to \infty }(x-{e}^{x})$
 
-**32.** $\lim_{x\to ∞}{x}^{2}{e}^{-x}$
+**32.** $\lim_{x\to \infty }{x}^{2}{e}^{-x}$
 
 **Solution.** $0$
 
@@ -3918,9 +3918,9 @@ For the following exercises, evaluate the limits with either L’Hôpital’s ru
 
 **35.** $\lim_{x\to pi\text{/}4}(1-\tan  \;x)\cot  \;x$
 
-**36.** $\lim_{x\to ∞}x{e}^{1\text{/}x}$
+**36.** $\lim_{x\to \infty }x{e}^{1\text{/}x}$
 
-**Solution.** $∞$
+**Solution.** $\infty$
 
 **37.** $\lim_{x\to {0}^{+}}{x}^{1\text{/}\cos  \;x}$
 
@@ -3930,7 +3930,7 @@ For the following exercises, evaluate the limits with either L’Hôpital’s ru
 
 **39.** $\lim_{x\to {0}^{-}}{(1-\frac{1}{x})}^{x}$
 
-**40.** $\lim_{x\to ∞}{(1-\frac{1}{x})}^{x}$
+**40.** $\lim_{x\to \infty }{(1-\frac{1}{x})}^{x}$
 
 **Solution.** $\frac{1}{e}$
 
@@ -3968,8 +3968,8 @@ For the following exercises, use a calculator to graph the function and estimate
 
 ### Key Terms
 
-- **indeterminate forms** — when evaluating a limit, the forms $\frac{0}{0},$ $∞\text{/}∞,$ $0·∞,$ $∞-∞,$ ${0}^{0},$ ${∞}^{0},$ and ${1}^{∞}$ are considered indeterminate because further analysis is required to determine whether the limit exists and, if so, what its value is
-- **L’Hôpital’s rule** — if $f$ and $g$ are differentiable functions over an interval $a,$ except possibly at $a,$ and $\lim_{x\to a}f(x)=0=\lim_{x\to a}g(x)$ or $\lim_{x\to a}f(x)$ and $\lim_{x\to a}g(x)$ are infinite, then $\lim_{x\to a}\frac{f(x)}{g(x)}=\lim_{x\to a}\frac{{f}^{\prime }(x)}{{g}^{\prime }(x)},$ assuming the limit on the right exists or is $∞$ or $-∞$
+- **indeterminate forms** — when evaluating a limit, the forms $\frac{0}{0},$ $\infty \text{/}\infty ,$ $0\cdot  \infty ,$ $\infty -\infty ,$ ${0}^{0},$ ${\infty }^{0},$ and ${1}^{\infty }$ are considered indeterminate because further analysis is required to determine whether the limit exists and, if so, what its value is
+- **L’Hôpital’s rule** — if $f$ and $g$ are differentiable functions over an interval $a,$ except possibly at $a,$ and $\lim_{x\to a}f(x)=0=\lim_{x\to a}g(x)$ or $\lim_{x\to a}f(x)$ and $\lim_{x\to a}g(x)$ are infinite, then $\lim_{x\to a}\frac{f(x)}{g(x)}=\lim_{x\to a}\frac{{f}^{\prime }(x)}{{g}^{\prime }(x)},$ assuming the limit on the right exists or is $\infty$ or $-\infty$
 
 
 ## 4.9. Newton’s Method
@@ -3992,11 +3992,11 @@ $$f(x)={x}^{5}+8{x}^{4}+4{x}^{3}-2x-7.$$
 
 No formula exists that allows us to find the solutions of $f(x)=0.$ Similar difficulties exist for nonpolynomial functions. For example, consider the task of finding solutions of $\tan  (x)-x=0.$ No simple formula exists for the solutions of this equation. In cases such as these, we can use Newton’s method to approximate the roots.
 
-*Newton’s method* makes use of the following idea to approximate the solutions of $f(x)=0.$ By sketching a graph of $f,$ we can estimate a root of $f(x)=0.$ Let’s call this estimate ${x}_{0}.$ We then draw the tangent line to $f$ at ${x}_{0}.$ If ${f}^{\prime }({x}_{0})\ne 0,$ this tangent line intersects the $x$-axis at some point $({x}_{1},0).$ Now let ${x}_{1}$ be the next approximation to the actual root. Typically, ${x}_{1}$ is closer than ${x}_{0}$ to an actual root. Next we draw the tangent line to $f$ at ${x}_{1}.$ If ${f}^{\prime }({x}_{1})\ne 0,$ this tangent line also intersects the $x$-axis, producing another approximation, ${x}_{2}.$ We continue in this way, deriving a list of approximations: ${x}_{0},{x}_{1},{x}_{2}\text{,…}.$ Typically, the numbers ${x}_{0},{x}_{1},{x}_{2}\text{,…}$ quickly approach an actual root $x*,$ as shown in the following figure.
+*Newton’s method* makes use of the following idea to approximate the solutions of $f(x)=0.$ By sketching a graph of $f,$ we can estimate a root of $f(x)=0.$ Let’s call this estimate ${x}_{0}.$ We then draw the tangent line to $f$ at ${x}_{0}.$ If ${f}^{\prime }({x}_{0})\ne 0,$ this tangent line intersects the $x$-axis at some point $({x}_{1},0).$ Now let ${x}_{1}$ be the next approximation to the actual root. Typically, ${x}_{1}$ is closer than ${x}_{0}$ to an actual root. Next we draw the tangent line to $f$ at ${x}_{1}.$ If ${f}^{\prime }({x}_{1})\ne 0,$ this tangent line also intersects the $x$-axis, producing another approximation, ${x}_{2}.$ We continue in this way, deriving a list of approximations: ${x}_{0},{x}_{1},{x}_{2}\text{,}\dots .$ Typically, the numbers ${x}_{0},{x}_{1},{x}_{2}\text{,}\dots$ quickly approach an actual root $x*,$ as shown in the following figure.
 
-![The approximations ${x}_{0},{x}_{1},{x}_{2}\text{,…}$ approach the actual root $x*.$ The approximations are derived by looking at tangent lines to the graph of $f.$](images/CNX_Calc_Figure_04_09_001.jpg)
+![The approximations ${x}_{0},{x}_{1},{x}_{2}\text{,}\dots$ approach the actual root $x*.$ The approximations are derived by looking at tangent lines to the graph of $f.$](images/CNX_Calc_Figure_04_09_001.jpg)
 
-Now let’s look at how to calculate the approximations ${x}_{0},{x}_{1},{x}_{2}\text{,…}.$ If ${x}_{0}$ is our first approximation, the approximation ${x}_{1}$ is defined by letting $({x}_{1},0)$ be the $x$-intercept of the tangent line to $f$ at ${x}_{0}.$ The equation of this tangent line is given by
+Now let’s look at how to calculate the approximations ${x}_{0},{x}_{1},{x}_{2}\text{,}\dots .$ If ${x}_{0}$ is our first approximation, the approximation ${x}_{1}$ is defined by letting $({x}_{1},0)$ be the $x$-intercept of the tangent line to $f$ at ${x}_{0}.$ The equation of this tangent line is given by
 
 $$y=f({x}_{0})+{f}^{\prime }({x}_{0})(x-{x}_{0}).$$
 
@@ -4075,12 +4075,12 @@ When using Newton’s method, each approximation after the initial guess is defi
 Typically, Newton’s method is used to find roots fairly quickly. However, things can go wrong. Some reasons why Newton’s method might fail include the following:
 
 1. At one of the approximations ${x}_{n},$ the derivative ${f}^{\prime }$ is zero at ${x}_{n},$ but $f({x}_{n})\ne 0.$ As a result, the tangent line of $f$ at ${x}_{n}$ does not intersect the $x$-axis. Therefore, we cannot continue the iterative process.
-2. The approximations ${x}_{0},{x}_{1},{x}_{2}\text{,…}$ may approach a different root. If the function $f$ has more than one root, it is possible that our approximations do not approach the one for which we are looking, but approach a different root (see Figure 4.79). This event most often occurs when we do not choose the approximation ${x}_{0}$ close enough to the desired root.
+2. The approximations ${x}_{0},{x}_{1},{x}_{2}\text{,}\dots$ may approach a different root. If the function $f$ has more than one root, it is possible that our approximations do not approach the one for which we are looking, but approach a different root (see Figure 4.79). This event most often occurs when we do not choose the approximation ${x}_{0}$ close enough to the desired root.
 3. The approximations may fail to approach a root entirely. In Example 4.48, we provide an example of a function and an initial guess ${x}_{0}$ such that the successive approximations never approach a root because the successive approximations continue to alternate back and forth between two values.
 
 ![If the initial guess ${x}_{0}$ is too far from the root sought, it may lead to approximations that approach a different root.](images/CNX_Calc_Figure_04_09_004.jpg)
 
-**Example 4.48.** *When Newton’s Method Fails.* Consider the function $f(x)={x}^{3}-2x+2.$ Let ${x}_{0}=0.$ Show that the sequence ${x}_{1},{x}_{2}\text{,…}$ fails to approach a root of $f.$
+**Example 4.48.** *When Newton’s Method Fails.* Consider the function $f(x)={x}^{3}-2x+2.$ Let ${x}_{0}=0.$ Show that the sequence ${x}_{1},{x}_{2}\text{,}\dots$ fails to approach a root of $f.$
 
 **Solution.** For $f(x)={x}^{3}-2x+2,$ the derivative is ${f}^{\prime }(x)=3{x}^{2}-2.$ Therefore,
 
@@ -4090,7 +4090,7 @@ In the next step,
 
 $${x}_{2}={x}_{1}-\frac{f({x}_{1})}{f\prime ({x}_{1})}=1-\frac{f(1)}{{f}^{\prime }(1)}=1-\frac{1}{1}=0.$$
 
-Consequently, the numbers ${x}_{0},{x}_{1},{x}_{2}\text{,…}$ continue to bounce back and forth between $0$ and $1$ and never get closer to the root of $f$ which is over the interval $[-2,-1]$ (see Figure 4.80). Fortunately, if we choose an initial approximation ${x}_{0}$ closer to the actual root, we can avoid this situation.
+Consequently, the numbers ${x}_{0},{x}_{1},{x}_{2}\text{,}\dots$ continue to bounce back and forth between $0$ and $1$ and never get closer to the root of $f$ which is over the interval $[-2,-1]$ (see Figure 4.80). Fortunately, if we choose an initial approximation ${x}_{0}$ closer to the actual root, we can avoid this situation.
 
 ![The approximations continue to alternate between $0\;\text{and}\;1$ and never approach the root of $f.$](images/CNX_Calc_Figure_04_09_005.jpg)
 
@@ -4106,9 +4106,9 @@ From Example 4.48, we see that Newton’s method does not always work. However, 
 
 As mentioned earlier, Newton’s method is a type of iterative process. We now look at an example of a different type of iterative process.
 
-Consider a function $F$ and an initial number ${x}_{0}.$ Define the subsequent numbers ${x}_{n}$ by the formula ${x}_{n}=F({x}_{n-1}).$ This process is an iterative process that creates a list of numbers ${x}_{0},{x}_{1},{x}_{2}\text{,…},{x}_{n}\text{,…}.$ This list of numbers may approach a finite number $x*$ as $n$ gets larger, or it may not. In Example 4.49, we see an example of a function $F$ and an initial guess ${x}_{0}$ such that the resulting list of numbers approaches a finite value.
+Consider a function $F$ and an initial number ${x}_{0}.$ Define the subsequent numbers ${x}_{n}$ by the formula ${x}_{n}=F({x}_{n-1}).$ This process is an iterative process that creates a list of numbers ${x}_{0},{x}_{1},{x}_{2}\text{,}\dots ,{x}_{n}\text{,}\dots .$ This list of numbers may approach a finite number $x*$ as $n$ gets larger, or it may not. In Example 4.49, we see an example of a function $F$ and an initial guess ${x}_{0}$ such that the resulting list of numbers approaches a finite value.
 
-**Example 4.49.** *Finding a Limit for an Iterative Process.* Let $F(x)=\frac{1}{2}x+4$ and let ${x}_{0}=0.$ For all $n\ge 1,$ let ${x}_{n}=F({x}_{n-1}).$ Find the values ${x}_{1},{x}_{2},{x}_{3},{x}_{4},{x}_{5}.$ Make a conjecture about what happens to this list of numbers ${x}_{1},{x}_{2},{x}_{3}\dots ,{x}_{n}\text{,…}$ as $n\to ∞.$ If the list of numbers ${x}_{1},{x}_{2},{x}_{3}\text{,…}$ approaches a finite number $x*,$ then $x*$ satisfies $x*=F(x*),$ and $x*$ is called a fixed point of $F.$
+**Example 4.49.** *Finding a Limit for an Iterative Process.* Let $F(x)=\frac{1}{2}x+4$ and let ${x}_{0}=0.$ For all $n\ge 1,$ let ${x}_{n}=F({x}_{n-1}).$ Find the values ${x}_{1},{x}_{2},{x}_{3},{x}_{4},{x}_{5}.$ Make a conjecture about what happens to this list of numbers ${x}_{1},{x}_{2},{x}_{3}\dots ,{x}_{n}\text{,}\dots$ as $n\to \infty .$ If the list of numbers ${x}_{1},{x}_{2},{x}_{3}\text{,}\dots$ approaches a finite number $x*,$ then $x*$ satisfies $x*=F(x*),$ and $x*$ is called a fixed point of $F.$
 
 **Solution.** If ${x}_{0}=0,$ then
 
@@ -4116,11 +4116,11 @@ $$\begin{matrix}\\\\{x}_{1}=\frac{1}{2}(0)+4=4\\{x}_{2}=\frac{1}{2}(4)+4=6\\{x}_
 
 From this list, we conjecture that the values ${x}_{n}$ approach $8.$
 
-Figure 4.81 provides a graphical argument that the values approach $8$ as $n\to ∞.$ Starting at the point $({x}_{0},{x}_{0}),$ we draw a vertical line to the point $({x}_{0},F({x}_{0})).$ The next number in our list is ${x}_{1}=F({x}_{0}).$ We use ${x}_{1}$ to calculate ${x}_{2}.$ Therefore, we draw a horizontal line connecting $({x}_{0},{x}_{1})$ to the point $({x}_{1},{x}_{1})$ on the line $y=x,$ and then draw a vertical line connecting $({x}_{1},{x}_{1})$ to the point $({x}_{1},F({x}_{1})).$ The output $F({x}_{1})$ becomes ${x}_{2}.$ Continuing in this way, we could create an infinite number of line segments. These line segments are trapped between the lines $F(x)=\frac{x}{2}+4$ and $y=x.$ The line segments get closer to the intersection point of these two lines, which occurs when $x=F(x).$ Solving the equation $x=\frac{x}{2}+4,$ we conclude they intersect at $x=8.$ Therefore, our graphical evidence agrees with our numerical evidence that the list of numbers ${x}_{0},{x}_{1},{x}_{2}\text{,…}$ approaches $x*=8$ as $n\to ∞.$
+Figure 4.81 provides a graphical argument that the values approach $8$ as $n\to \infty .$ Starting at the point $({x}_{0},{x}_{0}),$ we draw a vertical line to the point $({x}_{0},F({x}_{0})).$ The next number in our list is ${x}_{1}=F({x}_{0}).$ We use ${x}_{1}$ to calculate ${x}_{2}.$ Therefore, we draw a horizontal line connecting $({x}_{0},{x}_{1})$ to the point $({x}_{1},{x}_{1})$ on the line $y=x,$ and then draw a vertical line connecting $({x}_{1},{x}_{1})$ to the point $({x}_{1},F({x}_{1})).$ The output $F({x}_{1})$ becomes ${x}_{2}.$ Continuing in this way, we could create an infinite number of line segments. These line segments are trapped between the lines $F(x)=\frac{x}{2}+4$ and $y=x.$ The line segments get closer to the intersection point of these two lines, which occurs when $x=F(x).$ Solving the equation $x=\frac{x}{2}+4,$ we conclude they intersect at $x=8.$ Therefore, our graphical evidence agrees with our numerical evidence that the list of numbers ${x}_{0},{x}_{1},{x}_{2}\text{,}\dots$ approaches $x*=8$ as $n\to \infty .$
 
 ![This iterative process approaches the value $x*=8.$](images/CNX_Calc_Figure_04_09_006.jpg)
 
-**Checkpoint 4.48.** Consider the function $F(x)=\frac{1}{3}x+6.$ Let ${x}_{0}=0$ and let ${x}_{n}=F({x}_{n-1})$ for $n\ge 2.$ Find ${x}_{1},{x}_{2},{x}_{3},{x}_{4},{x}_{5}.$ Make a conjecture about what happens to the list of numbers ${x}_{1},{x}_{2},{x}_{3}\text{,…}{x}_{n}\text{,…}$ as $n\to ∞.$
+**Checkpoint 4.48.** Consider the function $F(x)=\frac{1}{3}x+6.$ Let ${x}_{0}=0$ and let ${x}_{n}=F({x}_{n-1})$ for $n\ge 2.$ Find ${x}_{1},{x}_{2},{x}_{3},{x}_{4},{x}_{5}.$ Make a conjecture about what happens to the list of numbers ${x}_{1},{x}_{2},{x}_{3}\text{,}\dots {x}_{n}\text{,}\dots$ as $n\to \infty .$
 
 **Solution.** ${x}_{1}=6,{x}_{2}=8,{x}_{3}=\frac{26}{3},{x}_{4}=\frac{80}{9},{x}_{5}=\frac{242}{27};x*=9$
 
@@ -4143,9 +4143,9 @@ Figure 4.81 provides a graphical argument that the values approach $8$ as $n\to 
 
 ### Key Concepts
 
-- Newton’s method approximates roots of $f(x)=0$ by starting with an initial approximation ${x}_{0},$ then uses tangent lines to the graph of $f$ to create a sequence of approximations ${x}_{1},{x}_{2},{x}_{3}\text{,…}.$
-- Typically, Newton’s method is an efficient method for finding a particular root. In certain cases, Newton’s method fails to work because the list of numbers ${x}_{0},{x}_{1},{x}_{2}\text{,…}$ does not approach a finite value or it approaches a value other than the root sought.
-- Any process in which a list of numbers ${x}_{0},{x}_{1},{x}_{2}\text{,…}$ is generated by defining an initial number ${x}_{0}$ and defining the subsequent numbers by the equation ${x}_{n}=F({x}_{n-1})$ for some function $F$ is an iterative process. Newton’s method is an example of an iterative process, where the function $F(x)=x-[\frac{f(x)}{{f}^{\prime }(x)}]$ for a given function $f.$
+- Newton’s method approximates roots of $f(x)=0$ by starting with an initial approximation ${x}_{0},$ then uses tangent lines to the graph of $f$ to create a sequence of approximations ${x}_{1},{x}_{2},{x}_{3}\text{,}\dots .$
+- Typically, Newton’s method is an efficient method for finding a particular root. In certain cases, Newton’s method fails to work because the list of numbers ${x}_{0},{x}_{1},{x}_{2}\text{,}\dots$ does not approach a finite value or it approaches a value other than the root sought.
+- Any process in which a list of numbers ${x}_{0},{x}_{1},{x}_{2}\text{,}\dots$ is generated by defining an initial number ${x}_{0}$ and defining the subsequent numbers by the equation ${x}_{n}=F({x}_{n-1})$ for some function $F$ is an iterative process. Newton’s method is an example of an iterative process, where the function $F(x)=x-[\frac{f(x)}{{f}^{\prime }(x)}]$ for a given function $f.$
 
 ### Exercises
 
@@ -4813,11 +4813,11 @@ For the following exercises, find two possible functions $f$ given the second- o
 
 **42.** ${f}^{\prime\prime }(x)=1+x$
 
-**43.** $f\text{‴}(x)=\cos  \;x$
+**43.** $f\prime\prime\prime (x)=\cos  \;x$
 
 **Solution.** Answers may vary; one possible answer is $f(x)=-\sin  \;x$
 
-**44.** $f\text{‴}(x)=8{e}^{-2x}-\sin  \;x$
+**44.** $f\prime\prime\prime (x)=8{e}^{-2x}-\sin  \;x$
 
 **45.** A car is being driven at a rate of $40$ mph when the brakes are applied. The car decelerates at a constant rate of $10$ ft/sec². How long before the car stops?
 
@@ -4891,7 +4891,7 @@ For the following exercises, determine whether the statement is true or false. E
 
 ![The function increases to cross the x-axis at −2, reaches a maximum and then decreases through the origin, reaches a minimum and then increases to a maximum at 2, decreases to a minimum and then increases to pass through the x-axis at 4 and continues increasing.](images/CNX_Calc_Figure_04_10_201.jpg)
 
-**Solution.** Increasing: $(-2,0)\cup (4,∞),$ decreasing: $(-∞,-2)\cup (0,4)$
+**Solution.** Increasing: $(-2,0)\cup (4,\infty ),$ decreasing: $(-\infty ,-2)\cup (0,4)$
 
 **6.** The graph of $f$ is given below. Draw ${f}^{\prime }.$
 
@@ -4915,29 +4915,29 @@ Determine over which intervals the following functions are increasing, decreasin
 
 **11.** $x(t)=3{t}^{4}-8{t}^{3}-18{t}^{2}$
 
-**Solution.** Increasing: $(-1,0)\cup (3,∞),$ decreasing: $(-∞,-1)\cup (0,3),$ concave up: $(-∞,\frac{1}{3}(2-\sqrt{13}))\cup (\frac{1}{3}(2+\sqrt{13}),∞),$ concave down: $(\frac{1}{3}(2-\sqrt{13}),\frac{1}{3}(2+\sqrt{13}))$
+**Solution.** Increasing: $(-1,0)\cup (3,\infty ),$ decreasing: $(-\infty ,-1)\cup (0,3),$ concave up: $(-\infty ,\frac{1}{3}(2-\sqrt{13}))\cup (\frac{1}{3}(2+\sqrt{13}),\infty ),$ concave down: $(\frac{1}{3}(2-\sqrt{13}),\frac{1}{3}(2+\sqrt{13}))$
 
 **12.** $y=x+\sin  (pix)$
 
 **13.** $g(x)=x-\sqrt{x}$
 
-**Solution.** Increasing: $(\frac{1}{4},∞),$ decreasing: $(0,\frac{1}{4}),$ concave up: $(0,∞),$ concave down: nowhere
+**Solution.** Increasing: $(\frac{1}{4},\infty ),$ decreasing: $(0,\frac{1}{4}),$ concave up: $(0,\infty ),$ concave down: nowhere
 
 **14.** $f(theta)=\sin  (3theta)$
 
 Evaluate the following limits.
 
-**15.** $\lim_{x\to ∞}\frac{3x\sqrt{{x}^{2}+1}}{\sqrt{{x}^{4}-1}}$
+**15.** $\lim_{x\to \infty }\frac{3x\sqrt{{x}^{2}+1}}{\sqrt{{x}^{4}-1}}$
 
 **Solution.** $3$
 
-**16.** $\lim_{x\to ∞}\cos  (\frac{1}{x})$
+**16.** $\lim_{x\to \infty }\cos  (\frac{1}{x})$
 
 **17.** $\lim_{x\to 1}\frac{x-1}{\sin  (pix)}$
 
 **Solution.** $-\frac{1}{pi}$
 
-**18.** $\lim_{x\to ∞}{(3x)}^{1\text{/}x}$
+**18.** $\lim_{x\to \infty }{(3x)}^{1\text{/}x}$
 
 Use Newton’s method to find the first two iterations, given the starting point.
 

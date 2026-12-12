@@ -142,7 +142,7 @@ Both ${e}^{-3t}$ and $2{e}^{-3t}$ are solutions (check this). However, $x(t)={c}
 
 It turns out that to find the general solution to a second-order differential equation, we must find two linearly independent solutions. We define that terminology here.
 
-> **Definition.** A set of functions ${f}_{1}(x),{f}_{2}(x\text{),…,}{f}_{n}(x)$ is said to be *linearly dependent* if there are constants ${c}_{1},{c}_{2}\text{,…}{c}_{n},$ not all zero, such that ${c}_{1}{f}_{1}(x)+{c}_{2}{f}_{2}(x)+\cdots +{c}_{n}{f}_{n}(x)=0$ for all *x* over the interval of interest. A set of functions that is not linearly dependent is said to be *linearly independent*.
+> **Definition.** A set of functions ${f}_{1}(x),{f}_{2}(x\text{),}\dots \text{,}{f}_{n}(x)$ is said to be *linearly dependent* if there are constants ${c}_{1},{c}_{2}\text{,}\dots {c}_{n},$ not all zero, such that ${c}_{1}{f}_{1}(x)+{c}_{2}{f}_{2}(x)+\cdots +{c}_{n}{f}_{n}(x)=0$ for all *x* over the interval of interest. A set of functions that is not linearly dependent is said to be *linearly independent*.
 
 In this chapter, we usually test sets of only two functions for linear independence, which allows us to simplify this definition. From a practical perspective, we see that two functions are linearly dependent if either one of them is identically zero or if they are constant multiples of each other.
 
@@ -599,55 +599,55 @@ Find the general solution to the linear differential equation.
 
 Solve the initial-value problem.
 
-**31.** ${y}^{\prime\prime }+5{y}^{\prime }+6y=0,\;y(0)=0,\;\text{}\;{y}^{\prime }(0)=-2$
+**31.** ${y}^{\prime\prime }+5{y}^{\prime }+6y=0,\;y(0)=0,\;\;{y}^{\prime }(0)=-2$
 
 **Solution.** $y=-2{e}^{-2x}+2{e}^{-3x}$
 
-**32.** ${y}^{\prime\prime }+2{y}^{\prime }-8y=0,\;y(0)=5,\;\text{}\;{y}^{\prime }(0)=4$
+**32.** ${y}^{\prime\prime }+2{y}^{\prime }-8y=0,\;y(0)=5,\;\;{y}^{\prime }(0)=4$
 
-**33.** ${y}^{\prime\prime }+4y=0,\;y(0)=3,\;\text{}\;{y}^{\prime }(0)=10$
+**33.** ${y}^{\prime\prime }+4y=0,\;y(0)=3,\;\;{y}^{\prime }(0)=10$
 
 **Solution.** $y=3\;\cos  \;(2x)+5\;\sin  \;(2x)$
 
-**34.** ${y}^{\prime\prime }-18{y}^{\prime }+81y=0,\;y(0)=1,\;\text{}\;{y}^{\prime }(0)=5$
+**34.** ${y}^{\prime\prime }-18{y}^{\prime }+81y=0,\;y(0)=1,\;\;{y}^{\prime }(0)=5$
 
-**35.** ${y}^{\prime\prime }-{y}^{\prime }-30y=0,\;y(0)=1,\;\text{}\;{y}^{\prime }(0)=-16$
+**35.** ${y}^{\prime\prime }-{y}^{\prime }-30y=0,\;y(0)=1,\;\;{y}^{\prime }(0)=-16$
 
 **Solution.** $y=-{e}^{6x}+2{e}^{-5x}$
 
-**36.** $4{y}^{\prime\prime }+4{y}^{\prime }-8y=0,\;y(0)=2,\;\text{}\;{y}^{\prime }(0)=1$
+**36.** $4{y}^{\prime\prime }+4{y}^{\prime }-8y=0,\;y(0)=2,\;\;{y}^{\prime }(0)=1$
 
-**37.** $25{y}^{\prime\prime }+10{y}^{\prime }+y=0,\;y(0)=2,\;\text{}\;{y}^{\prime }(0)=1$
+**37.** $25{y}^{\prime\prime }+10{y}^{\prime }+y=0,\;y(0)=2,\;\;{y}^{\prime }(0)=1$
 
 **Solution.** $y=2{e}^{-x\text{/}5}+\frac{7}{5}x{e}^{-x\text{/}5}$
 
-**38.** ${y}^{\prime\prime }+y=0,\;y(pi)=1,\;\text{}\;{y}^{\prime }(pi)=-5$
+**38.** ${y}^{\prime\prime }+y=0,\;y(pi)=1,\;\;{y}^{\prime }(pi)=-5$
 
 Solve the boundary-value problem, if possible.
 
-**39.** ${y}^{\prime\prime }+{y}^{\prime }-42y=0,\;y(0)=0,\;\text{}\;y(1)=2$
+**39.** ${y}^{\prime\prime }+{y}^{\prime }-42y=0,\;y(0)=0,\;\;y(1)=2$
 
 **Solution.** $y=(\frac{2}{{e}^{6}-{e}^{-7}}){e}^{6x}-(\frac{2}{{e}^{6}-{e}^{-7}}){e}^{-7x}$
 
-**40.** $9{y}^{\prime\prime }+y=0,\;y(\frac{3pi}{2})=6,\;\text{}\;y(0)=-8$
+**40.** $9{y}^{\prime\prime }+y=0,\;y(\frac{3pi}{2})=6,\;\;y(0)=-8$
 
-**41.** ${y}^{\prime\prime }+10{y}^{\prime }+34y=0,\;y(0)=6,\;\text{}\;y(pi)=2$
+**41.** ${y}^{\prime\prime }+10{y}^{\prime }+34y=0,\;y(0)=6,\;\;y(pi)=2$
 
 **Solution.** No solutions exist.
 
-**42.** ${y}^{\prime\prime }+7{y}^{\prime }-60y=0,\;y(0)=4,\;\text{}\;y(2)=0$
+**42.** ${y}^{\prime\prime }+7{y}^{\prime }-60y=0,\;y(0)=4,\;\;y(2)=0$
 
-**43.** ${y}^{\prime\prime }-4{y}^{\prime }+4y=0,\;y(0)=2,\;\text{}\;y(1)=-1$
+**43.** ${y}^{\prime\prime }-4{y}^{\prime }+4y=0,\;y(0)=2,\;\;y(1)=-1$
 
 **Solution.** $y=2{e}^{2x}-\frac{2{e}^{2}+1}{{e}^{2}}x{e}^{2x}$
 
-**44.** ${y}^{\prime\prime }-5{y}^{\prime }=0,\;y(0)=3,\;\text{}\;y(-1)=2$
+**44.** ${y}^{\prime\prime }-5{y}^{\prime }=0,\;y(0)=3,\;\;y(-1)=2$
 
-**45.** ${y}^{\prime\prime }+9y=0,\;y(0)=4,\;\text{}\;y(\frac{pi}{3})=-4$
+**45.** ${y}^{\prime\prime }+9y=0,\;y(0)=4,\;\;y(\frac{pi}{3})=-4$
 
 **Solution.** $y=4\;\cos  \;3x+{c}_{2}\sin  \;3x,\;\text{infinitely many solutions}$
 
-**46.** $4{y}^{\prime\prime }+25y=0,\;y(0)=2,\;\text{}\;y(2pi)=-2$
+**46.** $4{y}^{\prime\prime }+25y=0,\;y(0)=2,\;\;y(2pi)=-2$
 
 **47.** Find a differential equation with a general solution that is $y={c}_{1}{e}^{x\text{/}5}+{c}_{2}{e}^{-4x}.$
 
@@ -660,7 +660,7 @@ For each of the following differential equations:
 1. Solve the initial value problem.
 2. **[T]** Use a graphing utility to graph the particular solution.
 
-**49.** ${y}^{\prime\prime }+64y=0;\;y(0)=3,\;{y}^{\prime }(0)=–24$
+**49.** ${y}^{\prime\prime }+64y=0;\;y(0)=3,\;{y}^{\prime }(0)=-24$
 
 **Solution.** a. $y=3\;\cos  (8x)$ b.
 
@@ -676,7 +676,7 @@ For each of the following differential equations:
 
 **52.** (Principle of superposition) Prove that if ${y}_{1}(x)$ and ${y}_{2}(x)$ are solutions to a linear homogeneous differential equation, ${y}^{\prime\prime }+p(x){y}^{\prime }+q(x)y=0,$ then the function $y(x)={c}_{1}{y}_{1}(x)+{c}_{2}{y}_{2}(x),$ where ${c}_{1}$ and ${c}_{2}$ are constants, is also a solution.
 
-**53.** Prove that if *a, b,* and *c* are positive constants, then all solutions to the second-order linear differential equation $a{y}^{\prime\prime }+b{y}^{\prime }+cy=0$ approach zero as $x\to ∞\text{.}$ (*Hint:* Consider three cases: two distinct roots, repeated real roots, and complex conjugate roots.)
+**53.** Prove that if *a, b,* and *c* are positive constants, then all solutions to the second-order linear differential equation $a{y}^{\prime\prime }+b{y}^{\prime }+cy=0$ approach zero as $x\to \infty \text{.}$ (*Hint:* Consider three cases: two distinct roots, repeated real roots, and complex conjugate roots.)
 
 ### Key Terms
 
@@ -685,8 +685,8 @@ For each of the following differential equations:
 - **characteristic equation** — the equation $a{lambda}^{2}+blambda+c=0$ for the differential equation $a{y}^{\prime\prime }+b{y}^{\prime }+cy=0$
 - **homogeneous linear equation** — a second-order differential equation that can be written in the form ${a}_{2}(x){y}^{\prime\prime }+{a}_{1}(x){y}^{\prime }+{a}_{0}(x)y=r(x),$ but $r(x)=0$ for every value of $x$
 - **nonhomogeneous linear equation** — a second-order differential equation that can be written in the form ${a}_{2}(x){y}^{\prime\prime }+{a}_{1}(x){y}^{\prime }+{a}_{0}(x)y=r(x),$ but $r(x)\ne 0$ for some value of $x$
-- **linearly dependent** — a set of functions ${f}_{1}(x),{f}_{2}(x)\text{,…,}{f}_{n}(x)$ for which there are constants ${c}_{1},{c}_{2}\text{,…}{c}_{n},$ not all zero, such that ${c}_{1}{f}_{1}(x)+{c}_{2}{f}_{2}(x)+\cdots +{c}_{n}{f}_{n}(x)=0$ for all *x* in the interval of interest
-- **linearly independent** — a set of functions ${f}_{1}(x),{f}_{2}(x)\text{,…,}{f}_{n}(x)$ for which there are no constants ${c}_{1},{c}_{2}\text{,…}{c}_{n},$ such that ${c}_{1}{f}_{1}(x)+{c}_{2}{f}_{2}(x)+\cdots +{c}_{n}{f}_{n}(x)=0$ for all *x* in the interval of interest
+- **linearly dependent** — a set of functions ${f}_{1}(x),{f}_{2}(x)\text{,}\dots \text{,}{f}_{n}(x)$ for which there are constants ${c}_{1},{c}_{2}\text{,}\dots {c}_{n},$ not all zero, such that ${c}_{1}{f}_{1}(x)+{c}_{2}{f}_{2}(x)+\cdots +{c}_{n}{f}_{n}(x)=0$ for all *x* in the interval of interest
+- **linearly independent** — a set of functions ${f}_{1}(x),{f}_{2}(x)\text{,}\dots \text{,}{f}_{n}(x)$ for which there are no constants ${c}_{1},{c}_{2}\text{,}\dots {c}_{n},$ such that ${c}_{1}{f}_{1}(x)+{c}_{2}{f}_{2}(x)+\cdots +{c}_{n}{f}_{n}(x)=0$ for all *x* in the interval of interest
 
 
 ## 7.2. Nonhomogeneous Linear Equations
@@ -1134,15 +1134,15 @@ Solve the differential equation using the method of variation of parameters.
 
 Find the unique solution satisfying the differential equation and the initial conditions given, where ${y}_{p}(x)$ is the particular solution.
 
-**27.** ${y}^{\prime\prime }-2{y}^{\prime }+y=12{e}^{x},$ ${\text{y}}_{p}(x)=6{x}^{2}{e}^{x},$ $y(0)=6,\;\text{}\;y\prime (0)=0$
+**27.** ${y}^{\prime\prime }-2{y}^{\prime }+y=12{e}^{x},$ ${\text{y}}_{p}(x)=6{x}^{2}{e}^{x},$ $y(0)=6,\;\;y\prime (0)=0$
 
-**28.** ${y}^{\prime\prime }-7{y}^{\prime }=4x{e}^{7x},$ ${y}_{p}(x)=\frac{2}{7}{x}^{2}{e}^{7x}-\frac{4}{49}x{e}^{7x},$ $y(0)=-1,\;\text{}\;y\prime (0)=0$
+**28.** ${y}^{\prime\prime }-7{y}^{\prime }=4x{e}^{7x},$ ${y}_{p}(x)=\frac{2}{7}{x}^{2}{e}^{7x}-\frac{4}{49}x{e}^{7x},$ $y(0)=-1,\;\;y\prime (0)=0$
 
 **Solution.** $y=-\frac{347}{343}+\frac{4}{343}{e}^{7x}+\frac{2}{7}{x}^{2}{e}^{7x}-\frac{4}{49}x{e}^{7x}$
 
-**29.** ${y}^{\prime\prime }+y=\cos  \;x-4\;\sin  \;x,$ ${y}_{p}(x)=2x\;\cos  \;x+\frac{1}{2}x\;\sin  \;x,$ $y(0)=8,\;\text{}\;y\prime (0)=-4$
+**29.** ${y}^{\prime\prime }+y=\cos  \;x-4\;\sin  \;x,$ ${y}_{p}(x)=2x\;\cos  \;x+\frac{1}{2}x\;\sin  \;x,$ $y(0)=8,\;\;y\prime (0)=-4$
 
-**30.** ${y}^{\prime\prime }-5{y}^{\prime }={e}^{5x}+8{e}^{-5x},$ ${y}_{p}(x)=\frac{1}{5}x{e}^{5x}+\frac{4}{25}{e}^{-5x},$ $y(0)=-2,\;\text{}\;y\prime (0)=0$
+**30.** ${y}^{\prime\prime }-5{y}^{\prime }={e}^{5x}+8{e}^{-5x},$ ${y}_{p}(x)=\frac{1}{5}x{e}^{5x}+\frac{4}{25}{e}^{-5x},$ $y(0)=-2,\;\;y\prime (0)=0$
 
 **Solution.** $y=-\frac{57}{25}+\frac{3}{25}{e}^{5x}+\frac{1}{5}x{e}^{5x}+\frac{4}{25}{e}^{-5x}$
 
@@ -1417,7 +1417,7 @@ where $alpha$ is less than zero. Underdamped systems do oscillate because of the
 
 ![Behavior of an underdamped spring-mass system.](images/CNX_Calc_Figure_17_03_005.jpg)
 
-Note that for all damped systems, $\lim_{t\to ∞}x(t)=0.$ The system always approaches the equilibrium position over time.
+Note that for all damped systems, $\lim_{t\to \infty }x(t)=0.$ The system always approaches the equilibrium position over time.
 
 **Example 7.21.** *Underdamped Spring-Mass System.* A 16-lb weight stretches a spring 3.2 ft. Assume the damping force on the system is equal to the instantaneous velocity of the mass. Find the equation of motion if the mass is released from rest at a point 9 in. below equilibrium.
 
@@ -1497,7 +1497,7 @@ where the external force is represented by the $f(t)$ term. As we saw in Nonhomo
 
 $$x(t)={c}_{1}{x}_{1}(t)+{c}_{2}{x}_{2}(t)+{x}_{p}(t),$$
 
-where ${c}_{1}{x}_{1}(t)+{c}_{2}{x}_{2}(t)$ is the general solution to the complementary equation and ${x}_{p}(t)$ is a particular solution to the nonhomogeneous equation. If the system is damped, $\lim_{t\to ∞}{c}_{1}{x}_{1}(t)+{c}_{2}{x}_{2}(t)=0.$ Since these terms do not affect the long-term behavior of the system, we call this part of the solution the *transient solution***.** The long-term behavior of the system is determined by ${x}_{p}(t),$ so we call this part of the solution the *steady-state solution*.
+where ${c}_{1}{x}_{1}(t)+{c}_{2}{x}_{2}(t)$ is the general solution to the complementary equation and ${x}_{p}(t)$ is a particular solution to the nonhomogeneous equation. If the system is damped, $\lim_{t\to \infty }{c}_{1}{x}_{1}(t)+{c}_{2}{x}_{2}(t)=0.$ Since these terms do not affect the long-term behavior of the system, we call this part of the solution the *transient solution***.** The long-term behavior of the system is determined by ${x}_{p}(t),$ so we call this part of the solution the *steady-state solution*.
 
 > This [website](http://www.openstax.org/l/20_Oscillations) shows a simulation of forced vibrations.
 
@@ -1548,7 +1548,7 @@ $\text{Steady-state solution:}\;-\frac{1}{2}\;\cos  \;(4t)+\frac{9}{4}\;\sin  \;
 
 Consider an electrical circuit containing a resistor, an inductor, and a capacitor, as shown in Figure 7.9. Such a circuit is called an *RLC* series circuit. *RLC* circuits are used in many electronic systems, most notably as tuners in AM/FM radios. The tuning knob varies the capacitance of the capacitor, which in turn tunes the radio. Such circuits can be modeled by second-order, constant-coefficient differential equations.
 
-Let $I(t)$ denote the current in the *RLC* circuit and $q(t)$ denote the charge on the capacitor. Furthermore, let *L* denote inductance in henrys (H), *R* denote resistance in ohms $(\text{Ω}),$ and *C* denote capacitance in farads (F). Last, let $E(t)$ denote electric potential in volts (V).
+Let $I(t)$ denote the current in the *RLC* circuit and $q(t)$ denote the charge on the capacitor. Furthermore, let *L* denote inductance in henrys (H), *R* denote resistance in ohms $(\Omega ),$ and *C* denote capacitance in farads (F). Last, let $E(t)$ denote electric potential in volts (V).
 
 Kirchhoff’s voltage rule states that the sum of the voltage drops around any closed loop must be zero. So, we need to consider the voltage drops across the inductor (denoted ${E}_{L}$), the resistor (denoted ${E}_{R}$), and the capacitor (denoted ${E}_{C}$). Because the *RLC* circuit shown in Figure 7.9 includes a voltage source, $E(t),$ which adds voltage to the circuit, we have ${E}_{L}+{E}_{R}+{E}_{C}=E(t).$
 
@@ -1576,7 +1576,7 @@ Mathematically, this system is analogous to the spring-mass systems we have been
 
 ![An *RLC* series circuit can be modeled by the same differential equation as a mass-spring system.](images/CNX_Calc_Figure_17_03_010.jpg)
 
-**Example 7.24.** *The *RLC* Series Circuit.* Find the charge on the capacitor in an *RLC* series circuit where $L=5\text{/}3$ H, $R=10\text{Ω},$ $C=1\text{/}30$ F, and $E(t)=300$ V. Assume the initial charge on the capacitor is 0 C and the initial current is 9 A. What happens to the charge on the capacitor over time?
+**Example 7.24.** *The *RLC* Series Circuit.* Find the charge on the capacitor in an *RLC* series circuit where $L=5\text{/}3$ H, $R=10\Omega ,$ $C=1\text{/}30$ F, and $E(t)=300$ V. Assume the initial charge on the capacitor is 0 C and the initial current is 9 A. What happens to the charge on the capacitor over time?
 
 **Solution.** We have
 
@@ -1596,7 +1596,7 @@ $$q(t)=-10{e}^{-3t}\cos  \;(3t)-7{e}^{-3t}\sin  \;(3t)+10.$$
 
 Looking closely at this function, we see the first two terms will decay over time (as a result of the negative exponent in the exponential function). Therefore, the capacitor eventually approaches a steady-state charge of 10 C.
 
-**Checkpoint 7.21.** Find the charge on the capacitor in an *RLC* series circuit where $L=1\text{/}5$ H, $R=2\text{/}5\text{Ω},$ $C=1\text{/}2$ F, and $E(t)=50$ V. Assume the initial charge on the capacitor is 0 C and the initial current is 4 A.
+**Checkpoint 7.21.** Find the charge on the capacitor in an *RLC* series circuit where $L=1\text{/}5$ H, $R=2\text{/}5\Omega ,$ $C=1\text{/}2$ F, and $E(t)=50$ V. Assume the initial charge on the capacitor is 0 C and the initial current is 4 A.
 
 **Solution.** $q(t)=-25{e}^{-t}\cos  \;(3t)-7{e}^{-t}\sin  \;(3t)+25$
 
@@ -1700,17 +1700,17 @@ d. $t=\frac{pi}{2}\;\sec$
 
 **Solution.** $x(t)=\frac{1}{2}\;\cos  \;(8\sqrt{2}t)-\frac{4\sqrt{2}}{21}\sin  \left( 8\sqrt{2}\mathrm{t} \right)+\frac{8}{21}\sin  \left( 8\sqrt{2}\mathrm{t} \right)$
 
-**15.** Find the charge on the capacitor in an *RLC* series circuit where $L=40$ H, $R=30\text{Ω},$ $C=1\text{/}200$ F, and $E(t)=200$ V. Assume the initial charge on the capacitor is 7 C and the initial current is 0 A.
+**15.** Find the charge on the capacitor in an *RLC* series circuit where $L=40$ H, $R=30\Omega ,$ $C=1\text{/}200$ F, and $E(t)=200$ V. Assume the initial charge on the capacitor is 7 C and the initial current is 0 A.
 
-**16.** Find the charge on the capacitor in an *RLC* series circuit where $L=2$ H, $R=24\text{Ω},$ $C=0.005$ F, and $E(t)=12\;\sin  \;10t$ V. Assume the initial charge on the capacitor is 0.001 C and the initial current is 0 A.
+**16.** Find the charge on the capacitor in an *RLC* series circuit where $L=2$ H, $R=24\Omega ,$ $C=0.005$ F, and $E(t)=12\;\sin  \;10t$ V. Assume the initial charge on the capacitor is 0.001 C and the initial current is 0 A.
 
 **Solution.** $q(t)={e}^{-6t}(0.051\;\cos  \;(8t)+0.03825\;\sin  \;(8t))-\frac{1}{20}\;\cos  \;(10t)$
 
-**17.** A series circuit consists of a device where $L=1$ H, $R=20\text{Ω},$ $C=0.002$ F, and $E(t)=12$ V. If the initial charge and current are both zero, find the charge and current at time *t*.
+**17.** A series circuit consists of a device where $L=1$ H, $R=20\Omega ,$ $C=0.002$ F, and $E(t)=12$ V. If the initial charge and current are both zero, find the charge and current at time *t*.
 
-**18.** A series circuit consists of a device where $L=\frac{1}{2}$ H, $R=10\text{Ω},$ $C=\frac{1}{50}$ F, and $E(t)=250$ V. If the initial charge on the capacitor is 0 C and the initial current is 18 A, find the charge and current at time *t*.
+**18.** A series circuit consists of a device where $L=\frac{1}{2}$ H, $R=10\Omega ,$ $C=\frac{1}{50}$ F, and $E(t)=250$ V. If the initial charge on the capacitor is 0 C and the initial current is 18 A, find the charge and current at time *t*.
 
-**Solution.** $q(t)={e}^{-10t}(-32t-5)+5,\;\text{}\;I(t)=2{e}^{-10t}(160t+9)$
+**Solution.** $q(t)={e}^{-10t}(-32t-5)+5,\;\;I(t)=2{e}^{-10t}(160t+9)$
 
 ### Key Terms
 
@@ -1726,13 +1726,13 @@ d. $t=\frac{pi}{2}\;\sec$
 
 - Use power series to solve first-order and second-order differential equations.
 
-In Introduction to Power Series, we studied how functions can be represented as power series, $y(x)=\sum_{n=0}^{∞}{a}_{n}{x}^{n}.$ We also saw that we can find series representations of the derivatives of such functions by differentiating the power series term by term. This gives ${y}^{\prime }(x)=\sum_{n=1}^{∞}n{a}_{n}{x}^{n-1}$ and ${y}^{\prime\prime }(x)=\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n-2}.$ In some cases, these power series representations can be used to find solutions to differential equations.
+In Introduction to Power Series, we studied how functions can be represented as power series, $y(x)=\sum_{n=0}^{\infty }{a}_{n}{x}^{n}.$ We also saw that we can find series representations of the derivatives of such functions by differentiating the power series term by term. This gives ${y}^{\prime }(x)=\sum_{n=1}^{\infty }n{a}_{n}{x}^{n-1}$ and ${y}^{\prime\prime }(x)=\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n-2}.$ In some cases, these power series representations can be used to find solutions to differential equations.
 
 Be aware that this subject is given only a very brief treatment in this text. Most introductory differential equations textbooks include an entire chapter on power series solutions. This text has only a single section on the topic, so several important issues are not addressed here, particularly issues related to existence of solutions. The examples and exercises in this section were chosen for which power solutions exist. However, it is not always the case that power solutions exist. Those of you interested in a more rigorous treatment of this topic should consult a differential equations text.
 
 > **Finding Power Series Solutions to Differential Equations.**
-> 1. Assume the differential equation has a solution of the form $y(x)=\sum_{n=0}^{∞}{a}_{n}{x}^{n}.$
-> 2. Differentiate the power series term by term to get ${y}^{\prime }(x)=\sum_{n=1}^{∞}n{a}_{n}{x}^{n-1}$ and ${y}^{\prime\prime }(x)=\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n-2}.$
+> 1. Assume the differential equation has a solution of the form $y(x)=\sum_{n=0}^{\infty }{a}_{n}{x}^{n}.$
+> 2. Differentiate the power series term by term to get ${y}^{\prime }(x)=\sum_{n=1}^{\infty }n{a}_{n}{x}^{n-1}$ and ${y}^{\prime\prime }(x)=\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n-2}.$
 > 3. Substitute the power series expressions into the differential equation.
 > 4. Re-index sums as necessary to combine terms and simplify the expression.
 > 5. Equate coefficients of like powers of $x$ to determine values for the coefficients ${a}_{n}$ in the power series.
@@ -1743,44 +1743,44 @@ Be aware that this subject is given only a very brief treatment in this text. Mo
 1. ${y}^{\prime\prime }-y=0$
 2. $({x}^{2}-1){y}^{\prime\prime }+6x{y}^{\prime }+4y=-4$
 
-**Solution.** 1. Assume $y(x)=\sum_{n=0}^{∞}{a}_{n}{x}^{n}$ (step 1). Then, ${y}^{\prime }(x)=\sum_{n=1}^{∞}n{a}_{n}{x}^{n-1}$ and ${y}^{\prime\prime }(x)=\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n-2}$ (step 2). We want to find values for the coefficients ${a}_{n}$ such that
-  $$\begin{matrix}{y}^{\prime\prime }-y & = & 0\\\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n-2}-\sum_{n=0}^{∞}{a}_{n}{x}^{n} & = & 0\;\text{(step 3).}\end{matrix}$$
+**Solution.** 1. Assume $y(x)=\sum_{n=0}^{\infty }{a}_{n}{x}^{n}$ (step 1). Then, ${y}^{\prime }(x)=\sum_{n=1}^{\infty }n{a}_{n}{x}^{n-1}$ and ${y}^{\prime\prime }(x)=\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n-2}$ (step 2). We want to find values for the coefficients ${a}_{n}$ such that
+  $$\begin{matrix}{y}^{\prime\prime }-y & = & 0\\\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n-2}-\sum_{n=0}^{\infty }{a}_{n}{x}^{n} & = & 0\;\text{(step 3).}\end{matrix}$$
   We want the indices on our sums to match so that we can express them using a single summation. That is, we want to rewrite the first summation so that it starts with $n=0.$ 
   To re-index the first term, replace *n* with $n+2$ inside the sum, and change the lower summation limit to $n=0.$ We get
-  $$\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n-2}=\sum_{n=0}^{∞}(n+2)(n+1){a}_{n+2}{x}^{n}.$$
+  $$\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n-2}=\sum_{n=0}^{\infty }(n+2)(n+1){a}_{n+2}{x}^{n}.$$
   This gives
-  $$\begin{matrix}\sum_{n=0}^{∞}(n+2)(n+1){a}_{n+2}{x}^{n}-\sum_{n=0}^{∞}{a}_{n}{x}^{n} & = & 0\\\sum_{n=0}^{∞}[(n+2)(n+1){a}_{n+2}-{a}_{n}]{x}^{n} & = & 0\;\text{(step 4).}\end{matrix}$$
+  $$\begin{matrix}\sum_{n=0}^{\infty }(n+2)(n+1){a}_{n+2}{x}^{n}-\sum_{n=0}^{\infty }{a}_{n}{x}^{n} & = & 0\\\sum_{n=0}^{\infty }[(n+2)(n+1){a}_{n+2}-{a}_{n}]{x}^{n} & = & 0\;\text{(step 4).}\end{matrix}$$
   Because power series expansions of functions are unique, this equation can be true only if the coefficients of each power of *x* are zero. So we have
-  $$(n+2)(n+1){a}_{n+2}-{a}_{n}=0\;\text{for}\;n=0,1,2\text{,….}$$
+  $$(n+2)(n+1){a}_{n+2}-{a}_{n}=0\;\text{for}\;n=0,1,2\text{,}\dots \text{.}$$
   This recurrence relationship allows us to express each coefficient ${a}_{n}$ in terms of the coefficient two terms earlier. This yields one expression for even values of *n* and another expression for odd values of *n*. Looking first at the equations involving even values of *n*, we see that
-  $$\begin{matrix}{a}_{2} & = & \frac{{a}_{0}}{2}\\{a}_{4} & = & \frac{{a}_{2}}{4\cdot 3}=\frac{{a}_{0}}{4!}\\{a}_{6} & = & \frac{{a}_{4}}{6\cdot 5}=\frac{{a}_{0}}{6!}\\ & \text{⋮.} & \end{matrix}$$
+  $$\begin{matrix}{a}_{2} & = & \frac{{a}_{0}}{2}\\{a}_{4} & = & \frac{{a}_{2}}{4\cdot 3}=\frac{{a}_{0}}{4!}\\{a}_{6} & = & \frac{{a}_{4}}{6\cdot 5}=\frac{{a}_{0}}{6!}\\ & \vdots \text{.} & \end{matrix}$$
   Thus, in general, when *n* is even, ${a}_{n}=\frac{{a}_{0}}{n!}$ (step 5). 
   For the equations involving odd values of *n*, we see that
-  $$\begin{matrix}{a}_{3} & = & \frac{{a}_{1}}{3\cdot 2}=\frac{{a}_{1}}{3!}\\{a}_{5} & = & \frac{{a}_{3}}{5\cdot 4}=\frac{{a}_{1}}{5!}\\{a}_{7} & = & \frac{{a}_{5}}{7\cdot 6}=\frac{{a}_{1}}{7!}\\ & \text{⋮.} & \end{matrix}$$
+  $$\begin{matrix}{a}_{3} & = & \frac{{a}_{1}}{3\cdot 2}=\frac{{a}_{1}}{3!}\\{a}_{5} & = & \frac{{a}_{3}}{5\cdot 4}=\frac{{a}_{1}}{5!}\\{a}_{7} & = & \frac{{a}_{5}}{7\cdot 6}=\frac{{a}_{1}}{7!}\\ & \vdots \text{.} & \end{matrix}$$
   Therefore, in general, when *n* is odd, ${a}_{n}=\frac{{a}_{1}}{n!}$ (step 5 continued). 
   Putting this together, we have
-  $$\begin{matrix}y(x) & =\sum_{n=0}^{∞}{a}_{n}{x}^{n}\\ & ={a}_{0}+{a}_{1}x+\frac{{a}_{0}}{2}{x}^{2}+\frac{{a}_{1}}{3!}{x}^{3}+\frac{{a}_{0}}{4!}{x}^{4}+\frac{{a}_{1}}{5!}{x}^{5}+\text{⋯.}\end{matrix}$$
+  $$\begin{matrix}y(x) & =\sum_{n=0}^{\infty }{a}_{n}{x}^{n}\\ & ={a}_{0}+{a}_{1}x+\frac{{a}_{0}}{2}{x}^{2}+\frac{{a}_{1}}{3!}{x}^{3}+\frac{{a}_{0}}{4!}{x}^{4}+\frac{{a}_{1}}{5!}{x}^{5}+\cdots \text{.}\end{matrix}$$
   Re-indexing the sums to account for the even and odd values of *n* separately, we obtain
-  $$y(x)={a}_{0}\sum_{k=0}^{∞}\frac{1}{(2k)!}{x}^{2k}+{a}_{1}\sum_{k=0}^{∞}\frac{1}{(2k+1)!}{x}^{2k+1}\;\text{(step 6).}$$
+  $$y(x)={a}_{0}\sum_{k=0}^{\infty }\frac{1}{(2k)!}{x}^{2k}+{a}_{1}\sum_{k=0}^{\infty }\frac{1}{(2k+1)!}{x}^{2k+1}\;\text{(step 6).}$$
   **Analysis for part a.** 
   As expected for a second-order differential equation, this solution depends on two arbitrary constants. However, note that our differential equation is a constant-coefficient differential equation, yet the power series solution does not appear to have the familiar form (containing exponential functions) that we are used to seeing. Furthermore, since $y(x)={c}_{1}{e}^{x}+{c}_{2}{e}^{-x}$ is the general solution to this equation, we must be able to write any solution in this form, and it is not clear whether the power series solution we just found can, in fact, be written in that form. 
   Fortunately, after writing the power series representations of ${e}^{x}$ and ${e}^{-x},$ and doing some algebra, we find that if we choose
-  $${c}_{0}=\frac{({a}_{0}+{a}_{1})}{2},\text{}{c}_{1}=\frac{({a}_{0}-{a}_{1})}{2},$$
+  $${c}_{0}=\frac{({a}_{0}+{a}_{1})}{2},{c}_{1}=\frac{({a}_{0}-{a}_{1})}{2},$$
   we then have ${a}_{0}={c}_{0}+{c}_{1}$ and${a}_{1}={c}_{0}-{c}_{1},$ and
-  $$\begin{matrix}y(x) & ={a}_{0}+{a}_{1}x+\frac{{a}_{0}}{2}{x}^{2}+\frac{{a}_{1}}{3!}{x}^{3}+\frac{{a}_{0}}{4!}{x}^{4}+\frac{{a}_{1}}{5!}{x}^{5}+\cdots \\ & =({c}_{0}+{c}_{1})+({c}_{0}-{c}_{1})x+\frac{({c}_{0}+{c}_{1})}{2}{x}^{2}+\frac{({c}_{0}-{c}_{1})}{3!}{x}^{3}+\frac{({c}_{0}+{c}_{1})}{4!}{x}^{4}+\frac{({c}_{0}-{c}_{1})}{5!}{x}^{5}+\cdots \\ & ={c}_{0}\sum_{n=0}^{∞}\frac{{x}^{n}}{n!}+{c}_{1}\sum_{n=0}^{∞}\frac{{(-x)}^{n}}{n!}\\ & ={c}_{0}{e}^{x}+{c}_{1}{e}^{-x}.\end{matrix}$$
+  $$\begin{matrix}y(x) & ={a}_{0}+{a}_{1}x+\frac{{a}_{0}}{2}{x}^{2}+\frac{{a}_{1}}{3!}{x}^{3}+\frac{{a}_{0}}{4!}{x}^{4}+\frac{{a}_{1}}{5!}{x}^{5}+\cdots \\ & =({c}_{0}+{c}_{1})+({c}_{0}-{c}_{1})x+\frac{({c}_{0}+{c}_{1})}{2}{x}^{2}+\frac{({c}_{0}-{c}_{1})}{3!}{x}^{3}+\frac{({c}_{0}+{c}_{1})}{4!}{x}^{4}+\frac{({c}_{0}-{c}_{1})}{5!}{x}^{5}+\cdots \\ & ={c}_{0}\sum_{n=0}^{\infty }\frac{{x}^{n}}{n!}+{c}_{1}\sum_{n=0}^{\infty }\frac{{(-x)}^{n}}{n!}\\ & ={c}_{0}{e}^{x}+{c}_{1}{e}^{-x}.\end{matrix}$$
   So we have, in fact, found the same general solution. Note that this choice of ${c}_{1}$ and ${c}_{2}$ is not obvious. This is a case when we know what the answer should be, and have essentially “reverse-engineered” our choice of coefficients.
-2. Assume $y(x)=\sum_{n=0}^{∞}{a}_{n}{x}^{n}$ (step 1). Then, ${y}^{\prime }(x)=\sum_{n=1}^{∞}n{a}_{n}{x}^{n-1}$ and ${y}^{\prime\prime }(x)=\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n-2}$ (step 2). We want to find values for the coefficients ${a}_{n}$ such that
-  $$\begin{matrix}\\\\({x}^{2}-1){y}^{\prime\prime }+6x{y}^{\prime }+4y & = & -4\\({x}^{2}-1)\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n-2}+6x\sum_{n=1}^{∞}n{a}_{n}{x}^{n-1}+4\sum_{n=0}^{∞}{a}_{n}{x}^{n} & = & -4\\{x}^{2}\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n-2}-\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n-2}+6x\sum_{n=1}^{∞}n{a}_{n}{x}^{n-1}+4\sum_{n=0}^{∞}{a}_{n}{x}^{n} & = & -4.\end{matrix}$$
+2. Assume $y(x)=\sum_{n=0}^{\infty }{a}_{n}{x}^{n}$ (step 1). Then, ${y}^{\prime }(x)=\sum_{n=1}^{\infty }n{a}_{n}{x}^{n-1}$ and ${y}^{\prime\prime }(x)=\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n-2}$ (step 2). We want to find values for the coefficients ${a}_{n}$ such that
+  $$\begin{matrix}\\\\({x}^{2}-1){y}^{\prime\prime }+6x{y}^{\prime }+4y & = & -4\\({x}^{2}-1)\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n-2}+6x\sum_{n=1}^{\infty }n{a}_{n}{x}^{n-1}+4\sum_{n=0}^{\infty }{a}_{n}{x}^{n} & = & -4\\{x}^{2}\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n-2}-\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n-2}+6x\sum_{n=1}^{\infty }n{a}_{n}{x}^{n-1}+4\sum_{n=0}^{\infty }{a}_{n}{x}^{n} & = & -4.\end{matrix}$$
   Taking the external factors inside the summations, we get
-  $$\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n}-\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n-2}+\sum_{n=1}^{∞}6n{a}_{n}{x}^{n}+\sum_{n=0}^{∞}4{a}_{n}{x}^{n}=-4\;\text{(step 3).}$$
+  $$\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n}-\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n-2}+\sum_{n=1}^{\infty }6n{a}_{n}{x}^{n}+\sum_{n=0}^{\infty }4{a}_{n}{x}^{n}=-4\;\text{(step 3).}$$
   Now, in the first summation, we see that when $n=0$ or $n=1,$ the term evaluates to zero, so we can add these terms back into our sum to get
-  $$\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n}=\sum_{n=0}^{∞}n(n-1){a}_{n}{x}^{n}.$$
+  $$\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n}=\sum_{n=0}^{\infty }n(n-1){a}_{n}{x}^{n}.$$
   Similarly, in the third term, we see that when $n=0,$ the expression evaluates to zero, so we can add that term back in as well. We have
-  $$\sum_{n=1}^{∞}6n{a}_{n}{x}^{n}=\sum_{n=0}^{∞}6n{a}_{n}{x}^{n}.$$
+  $$\sum_{n=1}^{\infty }6n{a}_{n}{x}^{n}=\sum_{n=0}^{\infty }6n{a}_{n}{x}^{n}.$$
   Then, we need only shift the indices in our second term. We get
-  $$\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n-2}=\sum_{n=0}^{∞}(n+2)(n+1){a}_{n+2}{x}^{n}.$$
+  $$\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n-2}=\sum_{n=0}^{\infty }(n+2)(n+1){a}_{n+2}{x}^{n}.$$
   Thus, we have
-  $$\begin{matrix}\sum_{n=0}^{∞}n(n-1){a}_{n}{x}^{n}-\sum_{n=0}^{∞}(n+2)(n+1){a}_{n+2}{x}^{n}+\sum_{n=0}^{∞}6n{a}_{n}{x}^{n}+\sum_{n=0}^{∞}4{a}_{n}{x}^{n} & = & -4\;\text{(step 4).}\\\sum_{n=0}^{∞}[n(n-1){a}_{n}-(n+2)(n+1){a}_{n+2}+6n{a}_{n}+4{a}_{n}]{x}^{n} & = & -4\\\sum_{n=0}^{∞}[({n}^{2}-n){a}_{n}+6n{a}_{n}+4{a}_{n}-(n+2)(n+1){a}_{n+2}]{x}^{n} & = & -4\\\sum_{n=0}^{∞}[{n}^{2}{a}_{n}+5n{a}_{n}+4{a}_{n}-(n+2)(n+1){a}_{n+2}]{x}^{n} & = & -4\\\sum_{n=0}^{∞}[({n}^{2}+5n+4){a}_{n}-(n+2)(n+1){a}_{n+2}]{x}^{n} & = & -4\\\sum_{n=0}^{∞}[(n+4)(n+1){a}_{n}-(n+2)(n+1){a}_{n+2}]{x}^{n} & = & -4\end{matrix}$$
+  $$\begin{matrix}\sum_{n=0}^{\infty }n(n-1){a}_{n}{x}^{n}-\sum_{n=0}^{\infty }(n+2)(n+1){a}_{n+2}{x}^{n}+\sum_{n=0}^{\infty }6n{a}_{n}{x}^{n}+\sum_{n=0}^{\infty }4{a}_{n}{x}^{n} & = & -4\;\text{(step 4).}\\\sum_{n=0}^{\infty }[n(n-1){a}_{n}-(n+2)(n+1){a}_{n+2}+6n{a}_{n}+4{a}_{n}]{x}^{n} & = & -4\\\sum_{n=0}^{\infty }[({n}^{2}-n){a}_{n}+6n{a}_{n}+4{a}_{n}-(n+2)(n+1){a}_{n+2}]{x}^{n} & = & -4\\\sum_{n=0}^{\infty }[{n}^{2}{a}_{n}+5n{a}_{n}+4{a}_{n}-(n+2)(n+1){a}_{n+2}]{x}^{n} & = & -4\\\sum_{n=0}^{\infty }[({n}^{2}+5n+4){a}_{n}-(n+2)(n+1){a}_{n+2}]{x}^{n} & = & -4\\\sum_{n=0}^{\infty }[(n+4)(n+1){a}_{n}-(n+2)(n+1){a}_{n+2}]{x}^{n} & = & -4\end{matrix}$$
   Looking at the coefficients of each power of *x*, we see that the constant term must be equal to $-4,$ and the coefficients of all other powers of *x* must be zero. Then, looking first at the constant term,
   $$\begin{matrix}4{a}_{0}-2{a}_{2} & = & -4\\{a}_{2} & = & 2{a}_{0}+2\;\text{(step 3).}\end{matrix}$$
   For $n\ge 1,$ we have
@@ -1790,20 +1790,20 @@ Be aware that this subject is given only a very brief treatment in this text. Mo
   and thus
   $${a}_{n+2}=\frac{n+4}{n+2}\;{a}_{n}.$$
   For even values of *n*, we have
-  $$\begin{matrix}{a}_{4} & = & \frac{6}{4}(2{a}_{0}+2)=3{a}_{0}+3\\{a}_{6} & = & \frac{8}{6}(3{a}_{0}+3)=4{a}_{0}+4\\ & \text{⋮.} & \end{matrix}$$
+  $$\begin{matrix}{a}_{4} & = & \frac{6}{4}(2{a}_{0}+2)=3{a}_{0}+3\\{a}_{6} & = & \frac{8}{6}(3{a}_{0}+3)=4{a}_{0}+4\\ & \vdots \text{.} & \end{matrix}$$
   In general, ${a}_{2k}=(k+1)({a}_{0}+1)$ (step 5). 
   For odd values of *n*, we have
-  $$\begin{matrix}{a}_{3} & = & \frac{5}{3}\;{a}_{1}\\{a}_{5} & = & \frac{7}{5}\;{a}_{3}=\frac{7}{3}\;{a}_{1}\\{a}_{7} & = & \frac{9}{7}\;{a}_{5}=\frac{9}{3}\;{a}_{1}=3{a}_{1}\\ & \text{⋮.} & \end{matrix}$$
+  $$\begin{matrix}{a}_{3} & = & \frac{5}{3}\;{a}_{1}\\{a}_{5} & = & \frac{7}{5}\;{a}_{3}=\frac{7}{3}\;{a}_{1}\\{a}_{7} & = & \frac{9}{7}\;{a}_{5}=\frac{9}{3}\;{a}_{1}=3{a}_{1}\\ & \vdots \text{.} & \end{matrix}$$
   In general, ${a}_{2k+1}=\frac{2k+3}{3}\;{a}_{1}$ (step 5 continued). 
   Putting this together, we have
-  $$y(x)=\sum_{k=0}^{∞}(k+1)({a}_{0}+1){x}^{2k}+\sum_{k=0}^{∞}(\frac{2k+3}{3}){a}_{1}{x}^{2k+1}\;\text{(step 6).}$$
+  $$y(x)=\sum_{k=0}^{\infty }(k+1)({a}_{0}+1){x}^{2k}+\sum_{k=0}^{\infty }(\frac{2k+3}{3}){a}_{1}{x}^{2k+1}\;\text{(step 6).}$$
 
 **Checkpoint 7.22.** Find a power series solution for the following differential equations.
 
 1. ${y}^{\prime }+2xy=0$
 2. $(x+1){y}^{\prime }=3y$
 
-**Solution.** 1. $y(x)={a}_{0}\sum_{n=0}^{∞}\frac{{(-1)}^{n}}{n!}{x}^{2n}={a}_{0}{e}^{-{x}^{2}}$
+**Solution.** 1. $y(x)={a}_{0}\sum_{n=0}^{\infty }\frac{{(-1)}^{n}}{n!}{x}^{2n}={a}_{0}{e}^{-{x}^{2}}$
 2. $y(x)={a}_{0}{(x+1)}^{3}$
 
 **Hint.** Follow the problem-solving strategy.
@@ -1820,9 +1820,9 @@ This equation arises in many physical applications, particularly those involving
 
 $${x}^{2}{y}^{\prime\prime }+x{y}^{\prime }+{x}^{2}y=0.$$
 
-We assume a solution of the form $y=\sum_{n=0}^{∞}{a}_{n}{x}^{n}.$ Then ${y}^{\prime }(x)=\sum_{n=1}^{∞}n{a}_{n}{x}^{n-1}$ and ${y}^{\prime\prime }(x)=\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n-2}.$ Substituting this into the differential equation, we get
+We assume a solution of the form $y=\sum_{n=0}^{\infty }{a}_{n}{x}^{n}.$ Then ${y}^{\prime }(x)=\sum_{n=1}^{\infty }n{a}_{n}{x}^{n-1}$ and ${y}^{\prime\prime }(x)=\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n-2}.$ Substituting this into the differential equation, we get
 
-$$\begin{matrix}\\\\{x}^{2}\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n-2}+x\sum_{n=1}^{∞}n{a}_{n}{x}^{n-1}+{x}^{2}\sum_{n=0}^{∞}{a}_{n}{x}^{n}=0 &  & \text{Substitution.}\\\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n}+\sum_{n=1}^{∞}n{a}_{n}{x}^{n}+\sum_{n=0}^{∞}{a}_{n}{x}^{n+2}=0 &  & \text{Bring external factors within sums.}\\\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n}+\sum_{n=1}^{∞}n{a}_{n}{x}^{n}+\sum_{n=2}^{∞}{a}_{n-2}{x}^{n}=0 &  & \text{Re-index third sum.}\\\sum_{n=2}^{∞}n(n-1){a}_{n}{x}^{n}+{a}_{1}x+\sum_{n=2}^{∞}n{a}_{n}{x}^{n}+\sum_{n=2}^{∞}{a}_{n-2}{x}^{n}=0 &  & \text{Separate}\;n=1\;\text{term from second sum.}\\{a}_{1}x+\sum_{n=2}^{∞}[n(n-1){a}_{n}+n{a}_{n}+{a}_{n-2}]{x}^{n}=0 &  & \text{Collect summation terms.}\\{a}_{1}x+\sum_{n=2}^{∞}[({n}^{2}-n){a}_{n}+n{a}_{n}+{a}_{n-2}]{x}^{n}=0 &  & \text{Multiply through in first term.}\\{a}_{1}x+\sum_{n=2}^{∞}[{n}^{2}{a}_{n}+{a}_{n-2}]{x}^{n}=0. &  & \text{Simplify.}\end{matrix}$$
+$$\begin{matrix}\\\\{x}^{2}\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n-2}+x\sum_{n=1}^{\infty }n{a}_{n}{x}^{n-1}+{x}^{2}\sum_{n=0}^{\infty }{a}_{n}{x}^{n}=0 &  & \text{Substitution.}\\\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n}+\sum_{n=1}^{\infty }n{a}_{n}{x}^{n}+\sum_{n=0}^{\infty }{a}_{n}{x}^{n+2}=0 &  & \text{Bring external factors within sums.}\\\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n}+\sum_{n=1}^{\infty }n{a}_{n}{x}^{n}+\sum_{n=2}^{\infty }{a}_{n-2}{x}^{n}=0 &  & \text{Re-index third sum.}\\\sum_{n=2}^{\infty }n(n-1){a}_{n}{x}^{n}+{a}_{1}x+\sum_{n=2}^{\infty }n{a}_{n}{x}^{n}+\sum_{n=2}^{\infty }{a}_{n-2}{x}^{n}=0 &  & \text{Separate}\;n=1\;\text{term from second sum.}\\{a}_{1}x+\sum_{n=2}^{\infty }[n(n-1){a}_{n}+n{a}_{n}+{a}_{n-2}]{x}^{n}=0 &  & \text{Collect summation terms.}\\{a}_{1}x+\sum_{n=2}^{\infty }[({n}^{2}-n){a}_{n}+n{a}_{n}+{a}_{n-2}]{x}^{n}=0 &  & \text{Multiply through in first term.}\\{a}_{1}x+\sum_{n=2}^{\infty }[{n}^{2}{a}_{n}+{a}_{n-2}]{x}^{n}=0. &  & \text{Simplify.}\end{matrix}$$
 
 Then, ${a}_{1}=0,$ and for $n\ge 2,$
 
@@ -1838,7 +1838,7 @@ $${a}_{2k}=\frac{{(-1)}^{k}}{{(2)}^{2k}{(k!)}^{2}}\;{a}_{0}.$$
 
 Thus, we have
 
-$$y(x)={a}_{0}\sum_{k=0}^{∞}\frac{{(-1)}^{k}}{{(2)}^{2k}{(k!)}^{2}}{x}^{2k}.$$
+$$y(x)={a}_{0}\sum_{k=0}^{\infty }\frac{{(-1)}^{k}}{{(2)}^{2k}{(k!)}^{2}}{x}^{2k}.$$
 
 The graph appears below for ${a}_{0}=1$.
 
@@ -1861,25 +1861,25 @@ Find a power series solution for the following differential equations.
 
 **2.** $5{y}^{\prime\prime }+{y}^{\prime }=0$
 
-**Solution.** $y={a}_{0}+5{a}_{1}\sum_{n=1}^{∞}\frac{{(-x\text{/}5)}^{n}}{n!}={c}_{0}+5{c}_{1}{e}^{-x\text{/}5}$
+**Solution.** $y={a}_{0}+5{a}_{1}\sum_{n=1}^{\infty }\frac{{(-x\text{/}5)}^{n}}{n!}={c}_{0}+5{c}_{1}{e}^{-x\text{/}5}$
 
 **3.** ${y}^{\prime\prime }+25y=0$
 
 **4.** ${y}^{\prime\prime }-y=0$
 
-**Solution.** $y={a}_{0}\sum_{n=0}^{∞}\frac{{(x)}^{2n}}{(2n)!}+{a}_{1}\sum_{n=0}^{∞}\frac{{(x)}^{2n+1}}{(2n+1)!}$
+**Solution.** $y={a}_{0}\sum_{n=0}^{\infty }\frac{{(x)}^{2n}}{(2n)!}+{a}_{1}\sum_{n=0}^{\infty }\frac{{(x)}^{2n+1}}{(2n+1)!}$
 
 **5.** $2{y}^{\prime }+y=0$
 
 **6.** ${y}^{\prime }-2xy=0$
 
-**Solution.** $y={a}_{0}\sum_{n=0}^{∞}\frac{{x}^{2n}}{n!}={c}_{0}{e}^{{x}^{2}}$
+**Solution.** $y={a}_{0}\sum_{n=0}^{\infty }\frac{{x}^{2n}}{n!}={c}_{0}{e}^{{x}^{2}}$
 
 **7.** $(x-7){y}^{\prime }+2y=0$
 
 **8.** ${y}^{\prime\prime }-x{y}^{\prime }-y=0$
 
-**Solution.** $y={a}_{0}\sum_{n=0}^{∞}\frac{{x}^{2n}}{{2}^{n}n!}+{a}_{1}\sum_{n=0}^{∞}\frac{{x}^{2n+1}}{1\cdot 3\cdot 5\cdot 7\cdots (2n+1)}$
+**Solution.** $y={a}_{0}\sum_{n=0}^{\infty }\frac{{x}^{2n}}{{2}^{n}n!}+{a}_{1}\sum_{n=0}^{\infty }\frac{{x}^{2n+1}}{1\cdot 3\cdot 5\cdot 7\cdots (2n+1)}$
 
 **9.** $(1+{x}^{2}){y}^{\prime\prime }-4x{y}^{\prime }+6y=0$
 
@@ -1887,13 +1887,13 @@ Find a power series solution for the following differential equations.
 
 **Solution.** $y={c}_{0}{x}^{3}+\frac{{c}_{1}}{x}$
 
-**11.** ${y}^{\prime\prime }-8{y}^{\prime }=0,\;y(0)=-2,\;\text{}\;{y}^{\prime }(0)=10$
+**11.** ${y}^{\prime\prime }-8{y}^{\prime }=0,\;y(0)=-2,\;\;{y}^{\prime }(0)=10$
 
-**12.** ${y}^{\prime\prime }-2xy=0,\;y(0)=1,\;\text{}\;{y}^{\prime }(0)=-3$
+**12.** ${y}^{\prime\prime }-2xy=0,\;y(0)=1,\;\;{y}^{\prime }(0)=-3$
 
 **Solution.** $y=1-3x+\frac{2{x}^{3}}{3!}-\frac{12{x}^{4}}{4!}+\frac{16{x}^{6}}{6!}-\frac{120{x}^{7}}{7!}+\cdots$
 
-**13.** The differential equation ${x}^{2}{y}^{\prime\prime }+x{y}^{\prime }+({x}^{2}-1)y=0$ is a Bessel equation of order 1. Use a power series of the form $y=\sum_{n=0}^{∞}{a}_{n}{x}^{n}$ to find the solution.
+**13.** The differential equation ${x}^{2}{y}^{\prime\prime }+x{y}^{\prime }+({x}^{2}-1)y=0$ is a Bessel equation of order 1. Use a power series of the form $y=\sum_{n=0}^{\infty }{a}_{n}{x}^{n}$ to find the solution.
 
 ### Chapter Review Exercises
 

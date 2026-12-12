@@ -139,19 +139,19 @@ Working with vectors in a plane is easier when we are working in a coordinate sy
 
 We have seen how to plot a vector when we are given an initial point and a terminal point. However, because a vector can be placed anywhere in a plane, it may be easier to perform calculations with a vector when its initial point coincides with the origin. We call a vector with its initial point at the origin a *standard-position vector*. Because the initial point of any vector in standard position is known to be $(0,0),$ we can describe the vector by looking at the coordinates of its terminal point. Thus, if vector **v** has its initial point at the origin and its terminal point at $(x,y),$ we write the vector in component form as
 
-$$\mathbf{\text{v}}=〈x,y〉.$$
+$$\mathbf{\text{v}}=\langle x,y\rangle .$$
 
 When a vector is written in component form like this, the scalars *x* and *y* are called the *components* of $\mathbf{\text{v}}.$
 
 > **Definition.** The vector with initial point $(0,0)$ and terminal point $(x,y)$ can be written in component form as
-> $$\mathbf{\text{v}}=〈x,y〉.$$
+> $$\mathbf{\text{v}}=\langle x,y\rangle .$$
 > The scalars $x$ and $y$ are called the components of $\mathbf{\text{v}}.$
 
-Recall that vectors are named with lowercase letters in bold type or by drawing an arrow over their name. We have also learned that we can name a vector by its component form, with the coordinates of its terminal point in angle brackets. However, when writing the component form of a vector, it is important to distinguish between $〈x,y〉$ and $(x,y).$ The first ordered pair uses angle brackets to describe a vector, whereas the second uses parentheses to describe a point in a plane. The initial point of $〈x,y〉$ is $(0,0);$ the terminal point of $〈x,y〉$ is $(x,y).$
+Recall that vectors are named with lowercase letters in bold type or by drawing an arrow over their name. We have also learned that we can name a vector by its component form, with the coordinates of its terminal point in angle brackets. However, when writing the component form of a vector, it is important to distinguish between $\langle x,y\rangle$ and $(x,y).$ The first ordered pair uses angle brackets to describe a vector, whereas the second uses parentheses to describe a point in a plane. The initial point of $\langle x,y\rangle$ is $(0,0);$ the terminal point of $\langle x,y\rangle$ is $(x,y).$
 
 When we have a vector not already in standard position, we can determine its component form in one of two ways. We can use a geometric approach, in which we sketch the vector in the coordinate plane, and then sketch an equivalent standard-position vector. Alternatively, we can find it algebraically, using the coordinates of the initial point and the terminal point. To find it algebraically, we subtract the *x*-coordinate of the initial point from the *x*-coordinate of the terminal point to get the *x* component, and we subtract the *y*-coordinate of the initial point from the *y*-coordinate of the terminal point to get the *y* component.
 
-> **Rule: Component Form of a Vector.** Let **v** be a vector with initial point $({x}_{i},{y}_{i})$ and terminal point $({x}_{t},{y}_{t}).$ Then we can express **v** in component form as $\mathbf{\text{v}}=〈{x}_{t}-{x}_{i},{y}_{t}-{y}_{i}〉.$
+> **Rule: Component Form of a Vector.** Let **v** be a vector with initial point $({x}_{i},{y}_{i})$ and terminal point $({x}_{t},{y}_{t}).$ Then we can express **v** in component form as $\mathbf{\text{v}}=\langle {x}_{t}-{x}_{i},{y}_{t}-{y}_{i}\rangle .$
 
 **Example 2.4.** *Expressing Vectors in Component Form.* Express vector $\mathbf{\text{v}}$ with initial point $(-3,4)$ and terminal point $(1,2)$ in component form.
 
@@ -160,7 +160,7 @@ When we have a vector not already in standard position, we can determine its com
   2. The terminal point is 4 units to the right and 2 units down from the initial point.
   3. Find the point that is 4 units to the right and 2 units down from the origin.
   4. In standard position, this vector has initial point $(0,0)$ and terminal point $(4,-2)\text{:}$
-    $$\mathbf{\text{v}}=〈4,-2〉.$$
+    $$\mathbf{\text{v}}=\langle 4,-2\rangle .$$
     images/CNX_Calc_Figure_12_01_014.jpg
 2. Algebraic 
 In the first solution, we used a sketch of the vector to see that the terminal point lies 4 units to the right. We can accomplish this algebraically by finding the difference of the *x*-coordinates:
@@ -168,15 +168,15 @@ In the first solution, we used a sketch of the vector to see that the terminal p
   Similarly, the difference of the *y*-coordinates shows the vertical length of the vector.
   $${y}_{t}-{y}_{i}=2-4=-2.$$
   So, in component form,
-  $$\begin{matrix}\mathbf{\text{v}} & =〈{x}_{t}-{x}_{i},{y}_{t}-{y}_{i}〉\\ & =〈1-(-3),2-4〉\\ & =〈4,-2〉.\end{matrix}$$
+  $$\begin{matrix}\mathbf{\text{v}} & =\langle {x}_{t}-{x}_{i},{y}_{t}-{y}_{i}\rangle \\ & =\langle 1-(-3),2-4\rangle \\ & =\langle 4,-2\rangle .\end{matrix}$$
 
 **Checkpoint 2.4.** Vector $\mathbf{\text{w}}$ has initial point $(-4,-5)$ and terminal point $(-1,2).$ Express $\mathbf{\text{w}}$ in component form.
 
-**Solution.** $〈3,7〉$
+**Solution.** $\langle 3,7\rangle$
 
 **Hint.** You may use either geometric or algebraic method.
 
-To find the magnitude of a vector, we calculate the distance between its initial point and its terminal point. The magnitude of vector $\mathbf{\text{v}}=〈x,y〉$ is denoted $\| \mathbf{\text{v}}\| ,$ or $|\mathbf{\text{v}}|,$ and can be computed using the formula
+To find the magnitude of a vector, we calculate the distance between its initial point and its terminal point. The magnitude of vector $\mathbf{\text{v}}=\langle x,y\rangle$ is denoted $\| \mathbf{\text{v}}\| ,$ or $|\mathbf{\text{v}}|,$ and can be computed using the formula
 
 $$\| \mathbf{\text{v}}\| =\sqrt{{x}^{2}+{y}^{2}}.$$
 
@@ -192,34 +192,34 @@ The magnitude of a vector can also be derived using the Pythagorean theorem, as 
 
 We have defined scalar multiplication and vector addition geometrically. Expressing vectors in component form allows us to perform these same operations algebraically.
 
-> **Definition.** Let $\mathbf{\text{v}}=〈{x}_{1},{y}_{1}〉$ and $\mathbf{\text{w}}=〈{x}_{2},{y}_{2}〉$ be vectors, and let $k$ be a scalar.
-> **Scalar multiplication:**$k\mathbf{\text{v}}=〈k{x}_{1},k{y}_{1}〉$
-> **Vector addition:**$\mathbf{\text{v}}+\mathbf{\text{w}}=〈{x}_{1},{y}_{1}〉+〈{x}_{2},{y}_{2}〉=〈{x}_{1}+{x}_{2},{y}_{1}+{y}_{2}〉$
+> **Definition.** Let $\mathbf{\text{v}}=\langle {x}_{1},{y}_{1}\rangle$ and $\mathbf{\text{w}}=\langle {x}_{2},{y}_{2}\rangle$ be vectors, and let $k$ be a scalar.
+> **Scalar multiplication:**$k\mathbf{\text{v}}=\langle k{x}_{1},k{y}_{1}\rangle$
+> **Vector addition:**$\mathbf{\text{v}}+\mathbf{\text{w}}=\langle {x}_{1},{y}_{1}\rangle +\langle {x}_{2},{y}_{2}\rangle =\langle {x}_{1}+{x}_{2},{y}_{1}+{y}_{2}\rangle$
 
-**Example 2.5.** *Performing Operations in Component Form.* Let $\mathbf{\text{v}}$ be the vector with initial point $(2,5)$ and terminal point $(8,13),$ and let $\mathbf{\text{w}}=〈-2,4〉.$
+**Example 2.5.** *Performing Operations in Component Form.* Let $\mathbf{\text{v}}$ be the vector with initial point $(2,5)$ and terminal point $(8,13),$ and let $\mathbf{\text{w}}=\langle -2,4\rangle .$
 
 1. Express $\mathbf{\text{v}}$ in component form and find $\| \mathbf{\text{v}}\| .$ Then, using algebra, find
 2. $\mathbf{\text{v}}+\mathbf{\text{w}},$
 3. $3\mathbf{\text{v}},$ and
 4. $\mathbf{\text{v}}-2\mathbf{\text{w}}.$
 
-**Solution.** 1. To place the initial point of $\mathbf{\text{v}}$ at the origin, we must translate the vector $2$ units to the left and $5$ units down (Figure 2.14). Using the algebraic method, we can express $\mathbf{\text{v}}$ as $\mathbf{\text{v}}=〈8-2,13-5〉=〈6,8〉\text{:}$
+**Solution.** 1. To place the initial point of $\mathbf{\text{v}}$ at the origin, we must translate the vector $2$ units to the left and $5$ units down (Figure 2.14). Using the algebraic method, we can express $\mathbf{\text{v}}$ as $\mathbf{\text{v}}=\langle 8-2,13-5\rangle =\langle 6,8\rangle \text{:}$
   $$\| \mathbf{\text{v}}\| =\sqrt{{6}^{2}+{8}^{2}}=\sqrt{36+64}=\sqrt{100}=10.$$
   images/CNX_Calc_Figure_12_01_016.jpg
 2. To find $\mathbf{\text{v}}+\mathbf{\text{w}},$ add the *x*-components and the *y*-components separately:
-  $$\mathbf{\text{v}}+\mathbf{\text{w}}=〈6,8〉+〈-2,4〉=〈4,12〉.$$
+  $$\mathbf{\text{v}}+\mathbf{\text{w}}=\langle 6,8\rangle +\langle -2,4\rangle =\langle 4,12\rangle .$$
 3. To find $3\mathbf{\text{v}},$ multiply $\mathbf{\text{v}}$ by the scalar $k=3\text{:}$
-  $$3\mathbf{\text{v}}=3·〈6,8〉=〈3·6,3·8〉=〈18,24〉.$$
+  $$3\mathbf{\text{v}}=3\cdot  \langle 6,8\rangle =\langle 3\cdot  6,3\cdot  8\rangle =\langle 18,24\rangle .$$
 4. To find $\mathbf{\text{v}}-2\mathbf{\text{w}},$ find $-2\mathbf{\text{w}}$ and add it to $\mathbf{\text{v}}\text{:}$
-  $$\mathbf{\text{v}}-2\mathbf{\text{w}}=〈6,8〉-2·〈-2,4〉=〈6,8〉+〈4,-8〉=〈10,0〉.$$
+  $$\mathbf{\text{v}}-2\mathbf{\text{w}}=\langle 6,8\rangle -2\cdot  \langle -2,4\rangle =\langle 6,8\rangle +\langle 4,-8\rangle =\langle 10,0\rangle .$$
 
-**Checkpoint 2.5.** Let $\mathbf{\text{a}}=〈7,1〉$ and let $\mathbf{\text{b}}$ be the vector with initial point $(3,2)$ and terminal point $(-1,-1).$
+**Checkpoint 2.5.** Let $\mathbf{\text{a}}=\langle 7,1\rangle$ and let $\mathbf{\text{b}}$ be the vector with initial point $(3,2)$ and terminal point $(-1,-1).$
 
 1. Find $\| \mathbf{\text{a}}\| .$
 2. Express $\mathbf{\text{b}}$ in component form.
 3. Find $3\mathbf{\text{a}}-4\mathbf{\text{b}}.$
 
-**Solution.** a. $\| \mathbf{\text{a}}\| =5\sqrt{2},$ b. $\mathbf{\text{b}}=〈-4,-3〉,$ c. $3\mathbf{\text{a}}-4\mathbf{\text{b}}=〈37,15〉$
+**Solution.** a. $\| \mathbf{\text{a}}\| =5\sqrt{2},$ b. $\mathbf{\text{b}}=\langle -4,-3\rangle ,$ c. $3\mathbf{\text{a}}-4\mathbf{\text{b}}=\langle 37,15\rangle$
 
 **Hint.** Use the Pythagorean Theorem to find $\| \mathbf{\text{a}}\| .$ To find $3\mathbf{\text{a}}-4\mathbf{\text{b}},$ start by finding the scalar multiples $3\mathbf{\text{a}}$ and $-4\mathbf{\text{b}}.$
 
@@ -230,9 +230,9 @@ Now that we have established the basic rules of vector arithmetic, we can state 
 
 #### Proof of Commutative Property
 
-Let $\mathbf{\text{u}}=〈{x}_{1},{y}_{1}〉$ and $\mathbf{\text{v}}=〈{x}_{2},{y}_{2}〉.$ Apply the commutative property for real numbers:
+Let $\mathbf{\text{u}}=\langle {x}_{1},{y}_{1}\rangle$ and $\mathbf{\text{v}}=\langle {x}_{2},{y}_{2}\rangle .$ Apply the commutative property for real numbers:
 
-$$\mathbf{\text{u}}+\mathbf{\text{v}}=〈{x}_{1}+{x}_{2},{y}_{1}+{y}_{2}〉=〈{x}_{2}+{x}_{1},{y}_{2}+{y}_{1}〉=\mathbf{\text{v}}+\mathbf{\text{u}}.$$
+$$\mathbf{\text{u}}+\mathbf{\text{v}}=\langle {x}_{1}+{x}_{2},{y}_{1}+{y}_{2}\rangle =\langle {x}_{2}+{x}_{1},{y}_{2}+{y}_{1}\rangle =\mathbf{\text{v}}+\mathbf{\text{u}}.$$
 
 □
 
@@ -240,7 +240,7 @@ $$\mathbf{\text{u}}+\mathbf{\text{v}}=〈{x}_{1}+{x}_{2},{y}_{1}+{y}_{2}〉=〈{
 
 Apply the distributive property for real numbers:
 
-$$\begin{matrix}r(\mathbf{\text{u}}+\mathbf{\text{v}}) & =r·〈{x}_{1}+{x}_{2},{y}_{1}+{y}_{2}〉\\ & =〈r({x}_{1}+{x}_{2}),r({y}_{1}+{y}_{2})〉\\ & =〈r{x}_{1}+r{x}_{2},r{y}_{1}+r{y}_{2}〉\\ & =〈r{x}_{1},r{y}_{1}〉+〈r{x}_{2},r{y}_{2}〉\\ & =r\mathbf{\text{u}}+r\mathbf{\text{v}}.\end{matrix}$$
+$$\begin{matrix}r(\mathbf{\text{u}}+\mathbf{\text{v}}) & =r\cdot  \langle {x}_{1}+{x}_{2},{y}_{1}+{y}_{2}\rangle \\ & =\langle r({x}_{1}+{x}_{2}),r({y}_{1}+{y}_{2})\rangle \\ & =\langle r{x}_{1}+r{x}_{2},r{y}_{1}+r{y}_{2}\rangle \\ & =\langle r{x}_{1},r{y}_{1}\rangle +\langle r{x}_{2},r{y}_{2}\rangle \\ & =r\mathbf{\text{u}}+r\mathbf{\text{v}}.\end{matrix}$$
 
 □
 
@@ -252,17 +252,17 @@ We have found the components of a vector given its initial and terminal points. 
 
 ![The components of a vector form the legs of a right triangle, with the vector as the hypotenuse.](images/CNX_Calc_Figure_12_01_017.jpg)
 
-Consider the angle $theta$ formed by the vector **v** and the positive *x*-axis. We can see from the triangle that the components of vector $\mathbf{\text{v}}$ are $〈\| \mathbf{\text{v}}\| \cos  \;theta,\| \mathbf{\text{v}}\| \sin  \;theta〉.$ Therefore, given an angle and the magnitude of a vector, we can use the cosine and sine of the angle to find the components of the vector.
+Consider the angle $theta$ formed by the vector **v** and the positive *x*-axis. We can see from the triangle that the components of vector $\mathbf{\text{v}}$ are $\langle \| \mathbf{\text{v}}\| \cos  \;theta,\| \mathbf{\text{v}}\| \sin  \;theta\rangle .$ Therefore, given an angle and the magnitude of a vector, we can use the cosine and sine of the angle to find the components of the vector.
 
 **Example 2.6.** *Finding the Component Form of a Vector Using Trigonometry.* Find the component form of a vector with magnitude 4 that forms an angle of $-45^\circ$ with the *x*-axis.
 
-**Solution.** Let $x$ and $y$ represent the components of the vector (Figure 2.15). Then $x=4\;\cos  (-45^\circ )=2\sqrt{2}$ and $y=4\;\sin  (-45^\circ )=-2\sqrt{2}.$ The component form of the vector is $〈2\sqrt{2},-2\sqrt{2}〉.$
+**Solution.** Let $x$ and $y$ represent the components of the vector (Figure 2.15). Then $x=4\;\cos  (-45^\circ )=2\sqrt{2}$ and $y=4\;\sin  (-45^\circ )=-2\sqrt{2}.$ The component form of the vector is $\langle 2\sqrt{2},-2\sqrt{2}\rangle .$
 
 ![Use trigonometric ratios, $x=\| \mathbf{\text{v}}\| \cos  \;theta$ and $y=\| \mathbf{\text{v}}\| \sin  \;theta,$ to identify the components of the vector.](images/CNX_Calc_Figure_12_01_018.jpg)
 
 **Checkpoint 2.7.** Find the component form of vector $\mathbf{\text{v}}$ with magnitude $10$ that forms an angle of $120^\circ$ with the positive *x*-axis.
 
-**Solution.** $\mathbf{\text{v}}=〈-5,5\sqrt{3}〉$
+**Solution.** $\mathbf{\text{v}}=\langle -5,5\sqrt{3}\rangle$
 
 **Hint.** $x=\| \mathbf{\text{v}}\| \cos  \;theta$ and $y=\| \mathbf{\text{v}}\| \sin  \;theta$
 
@@ -272,49 +272,49 @@ A *unit vector* is a vector with magnitude $1.$ For any nonzero vector $\mathbf{
 
 $$\mathbf{\text{u}}=\frac{1}{\| \mathbf{\text{v}}\| }\mathbf{\text{v}}.$$
 
-Recall that when we defined scalar multiplication, we noted that $\| k\mathbf{\text{v}}\| =|k|·\| \mathbf{\text{v}}\| .$ For $\mathbf{\text{u}}=\frac{1}{\| \mathbf{\text{v}}\| }\mathbf{\text{v}},$ it follows that $\| \mathbf{\text{u}}\| =\frac{1}{\| \mathbf{\text{v}}\| }(\| \mathbf{\text{v}}\| )=1.$ We say that $\mathbf{\text{u}}$ is the *unit vector in the direction of*$\mathbf{\text{v}}$ (Figure 2.16). The process of using scalar multiplication to find a unit vector with a given direction is called *normalization*.
+Recall that when we defined scalar multiplication, we noted that $\| k\mathbf{\text{v}}\| =|k|\cdot  \| \mathbf{\text{v}}\| .$ For $\mathbf{\text{u}}=\frac{1}{\| \mathbf{\text{v}}\| }\mathbf{\text{v}},$ it follows that $\| \mathbf{\text{u}}\| =\frac{1}{\| \mathbf{\text{v}}\| }(\| \mathbf{\text{v}}\| )=1.$ We say that $\mathbf{\text{u}}$ is the *unit vector in the direction of*$\mathbf{\text{v}}$ (Figure 2.16). The process of using scalar multiplication to find a unit vector with a given direction is called *normalization*.
 
 ![The vector $\mathbf{\text{v}}$ and associated unit vector $\mathbf{\text{u}}=\frac{1}{\| \mathbf{\text{v}}\| }\mathbf{\text{v}}.$ In this case, $\| \mathbf{\text{v}}\| >1.$](images/CNX_Calc_Figure_12_01_022.jpg)
 
-**Example 2.7.** *Finding a Unit Vector.* Let $\mathbf{\text{v}}=〈1,2〉.$
+**Example 2.7.** *Finding a Unit Vector.* Let $\mathbf{\text{v}}=\langle 1,2\rangle .$
 
 1. Find a unit vector with the same direction as $\mathbf{\text{v}}.$
 2. Find a vector $\mathbf{\text{w}}$ with the same direction as $\mathbf{\text{v}}$ such that $\| \mathbf{\text{w}}\| =7.$
 
 **Solution.** 1. First, find the magnitude of $\mathbf{\text{v}},$ then divide the components of $\mathbf{\text{v}}$ by the magnitude:
   $$\| \mathbf{\text{v}}\| =\sqrt{{1}^{2}+{2}^{2}}=\sqrt{1+4}=\sqrt{5}$$
-  $$\mathbf{\text{u}}=\frac{1}{\| \mathbf{\text{v}}\| }\mathbf{\text{v}}=\frac{1}{\sqrt{5}}〈1,2〉=〈\frac{1}{\sqrt{5}},\frac{2}{\sqrt{5}}〉.$$
+  $$\mathbf{\text{u}}=\frac{1}{\| \mathbf{\text{v}}\| }\mathbf{\text{v}}=\frac{1}{\sqrt{5}}\langle 1,2\rangle =\langle \frac{1}{\sqrt{5}},\frac{2}{\sqrt{5}}\rangle .$$
 2. The vector $\mathbf{\text{u}}$ is in the same direction as $\mathbf{\text{v}}$ and $\| \mathbf{\text{u}}\| =1.$ Use scalar multiplication to increase the length of $\mathbf{\text{u}}$ without changing direction:
-  $$\mathbf{\text{w}}=7\mathbf{\text{u}}=7〈\frac{1}{\sqrt{5}},\frac{2}{\sqrt{5}}〉=〈\frac{7}{\sqrt{5}},\frac{14}{\sqrt{5}}〉.$$
+  $$\mathbf{\text{w}}=7\mathbf{\text{u}}=7\langle \frac{1}{\sqrt{5}},\frac{2}{\sqrt{5}}\rangle =\langle \frac{7}{\sqrt{5}},\frac{14}{\sqrt{5}}\rangle .$$
 
-**Checkpoint 2.8.** Let $\mathbf{\text{v}}=〈9,2〉.$ Find a vector with magnitude $5$ in the opposite direction as $\mathbf{\text{v}}.$
+**Checkpoint 2.8.** Let $\mathbf{\text{v}}=\langle 9,2\rangle .$ Find a vector with magnitude $5$ in the opposite direction as $\mathbf{\text{v}}.$
 
-**Solution.** $〈-\frac{45}{\sqrt{85}},-\frac{10}{\sqrt{85}}〉$
+**Solution.** $\langle -\frac{45}{\sqrt{85}},-\frac{10}{\sqrt{85}}\rangle$
 
 **Hint.** First, find a unit vector in the same direction as $\mathbf{\text{v}}.$
 
-We have seen how convenient it can be to write a vector in component form. Sometimes, though, it is more convenient to write a vector as a sum of a horizontal vector and a vertical vector. To make this easier, let’s look at standard unit vectors. The *standard unit vectors* are the vectors $\mathbf{\text{i}}=〈1,0〉$ and $\mathbf{\text{j}}=〈0,1〉$ (Figure 2.17).
+We have seen how convenient it can be to write a vector in component form. Sometimes, though, it is more convenient to write a vector as a sum of a horizontal vector and a vertical vector. To make this easier, let’s look at standard unit vectors. The *standard unit vectors* are the vectors $\mathbf{\text{i}}=\langle 1,0\rangle$ and $\mathbf{\text{j}}=\langle 0,1\rangle$ (Figure 2.17).
 
 ![The standard unit vectors $\mathbf{\text{i}}$ and $\mathbf{\text{j}}.$](images/CNX_Calc_Figure_12_01_023.jpg)
 
 By applying the properties of vectors, it is possible to express any vector in terms of $\mathbf{\text{i}}$ and $\mathbf{\text{j}}$ in what we call a *linear combination*:
 
-$$\mathbf{\text{v}}=〈x,y〉=〈x,0〉+〈0,y〉=x〈1,0〉+y〈0,1〉=x\mathbf{\text{i}}+y\mathbf{\text{j}}.$$
+$$\mathbf{\text{v}}=\langle x,y\rangle =\langle x,0\rangle +\langle 0,y\rangle =x\langle 1,0\rangle +y\langle 0,1\rangle =x\mathbf{\text{i}}+y\mathbf{\text{j}}.$$
 
 Thus, $\mathbf{\text{v}}$ is the sum of a horizontal vector with magnitude $x,$ and a vertical vector with magnitude $y,$ as in the following figure.
 
 ![The vector $\mathbf{\text{v}}$ is the sum of $x\mathbf{\text{i}}$ and $y\mathbf{\text{j}}.$](images/CNX_Calc_Figure_12_01_024.jpg)
 
-**Example 2.8.** *Using Standard Unit Vectors.* 1. Express the vector $\mathbf{\text{w}}=〈3,-4〉$ in terms of standard unit vectors.
+**Example 2.8.** *Using Standard Unit Vectors.* 1. Express the vector $\mathbf{\text{w}}=\langle 3,-4\rangle$ in terms of standard unit vectors.
 2. Vector $\mathbf{\text{u}}$ is a unit vector that forms an angle of $60^\circ$ with the positive *x*-axis. Use standard unit vectors to describe $\mathbf{\text{u}}.$
 
 **Solution.** 1. Resolve vector $\mathbf{\text{w}}$ into a vector with a zero *y*-component and a vector with a zero *x*-component:
-  $$\mathbf{\text{w}}=〈3,-4〉=3\mathbf{\text{i}}-4\mathbf{\text{j}}.$$
+  $$\mathbf{\text{w}}=\langle 3,-4\rangle =3\mathbf{\text{i}}-4\mathbf{\text{j}}.$$
 2. Because $\mathbf{\text{u}}$ is a unit vector, the terminal point lies on the unit circle when the vector is placed in standard position (Figure 2.19).
-  $$\begin{matrix}u & =〈\cos  \;60^\circ ,\sin  \;60^\circ 〉\\ & =〈\frac{1}{2},\frac{\sqrt{3}}{2}〉\\ & =\frac{1}{2}\mathbf{\text{i}}+\frac{\sqrt{3}}{2}\mathbf{\text{j}}.\end{matrix}$$
+  $$\begin{matrix}u & =\langle \cos  \;60^\circ ,\sin  \;60^\circ \rangle \\ & =\langle \frac{1}{2},\frac{\sqrt{3}}{2}\rangle \\ & =\frac{1}{2}\mathbf{\text{i}}+\frac{\sqrt{3}}{2}\mathbf{\text{j}}.\end{matrix}$$
   images/CNX_Calc_Figure_12_01_019.jpg
 
-**Checkpoint 2.9.** Let $\mathbf{\text{a}}=〈16,-11〉$ and let $\mathbf{\text{b}}$ be a unit vector that forms an angle of $225^\circ$ with the positive *x*-axis. Express $\mathbf{\text{a}}$ and $\mathbf{\text{b}}$ in terms of the standard unit vectors.
+**Checkpoint 2.9.** Let $\mathbf{\text{a}}=\langle 16,-11\rangle$ and let $\mathbf{\text{b}}$ be a unit vector that forms an angle of $225^\circ$ with the positive *x*-axis. Express $\mathbf{\text{a}}$ and $\mathbf{\text{b}}$ in terms of the standard unit vectors.
 
 **Solution.** $\mathbf{\text{a}}=16\mathbf{\text{i}}-11\mathbf{\text{j}},$ $\mathbf{\text{b}}=-\frac{\sqrt{2}}{2}\mathbf{\text{i}}-\frac{\sqrt{2}}{2}\mathbf{\text{j}}$
 
@@ -328,9 +328,9 @@ Because vectors have both direction and magnitude, they are valuable tools for s
 
 ![Two forces acting on a car in different directions.](images/CNX_Calc_Figure_12_01_020.jpg)
 
-**Solution.** To find the effect of combining the two forces, add their representative vectors. First, express each vector in component form or in terms of the standard unit vectors. For this purpose, it is easiest if we align one of the vectors with the positive *x*-axis. The horizontal vector, then, has initial point $(0,0)$ and terminal point $(300,0).$ It can be expressed as $〈300,0〉$ or $300\mathbf{\text{i}}.$
+**Solution.** To find the effect of combining the two forces, add their representative vectors. First, express each vector in component form or in terms of the standard unit vectors. For this purpose, it is easiest if we align one of the vectors with the positive *x*-axis. The horizontal vector, then, has initial point $(0,0)$ and terminal point $(300,0).$ It can be expressed as $\langle 300,0\rangle$ or $300\mathbf{\text{i}}.$
 
-The second vector has magnitude $150$ and makes an angle of $15^\circ$ with the first, so we can express it as $〈150\;\cos  (15^\circ ),150\;\sin  (15^\circ )〉,$ or $150\;\cos  (15^\circ )\mathbf{\text{i}}+150\;\sin  (15^\circ )\mathbf{\text{j}}.$ Then, the sum of the vectors, or resultant vector, is $\mathbf{\text{r}}=〈300,0〉+〈150\;\cos  (15^\circ ),150\;\sin  (15^\circ )〉,$ and we have
+The second vector has magnitude $150$ and makes an angle of $15^\circ$ with the first, so we can express it as $\langle 150\;\cos  (15^\circ ),150\;\sin  (15^\circ )\rangle ,$ or $150\;\cos  (15^\circ )\mathbf{\text{i}}+150\;\sin  (15^\circ )\mathbf{\text{j}}.$ Then, the sum of the vectors, or resultant vector, is $\mathbf{\text{r}}=\langle 300,0\rangle +\langle 150\;\cos  (15^\circ ),150\;\sin  (15^\circ )\rangle ,$ and we have
 
 $$\begin{matrix}\| \mathbf{\text{r}}\|  & =\sqrt{{(300+150\;\cos  (15^\circ ))}^{2}+{(150\;\sin  (15^\circ ))}^{2}}\\ & \approx 446.6.\end{matrix}$$
 
@@ -344,7 +344,7 @@ The angle $theta$ made by $\mathbf{\text{r}}$ and the positive *x*-axis has $\ta
 
 Set up a sketch so that the initial points of the vectors lie at the origin. Then, the plane’s velocity vector is $\mathbf{\text{p}}=-425\mathbf{\text{i}}.$ The vector describing the wind makes an angle of $225^\circ$ with the positive *x*-axis:
 
-$$\mathbf{\text{w}}=〈40\;\cos  (225^\circ ),40\;\sin  (225^\circ )〉=〈-\frac{40}{\sqrt{2}},-\frac{40}{\sqrt{2}}〉=-\frac{40}{\sqrt{2}}\mathbf{\text{i}}-\frac{40}{\sqrt{2}}\mathbf{\text{j}}.$$
+$$\mathbf{\text{w}}=\langle 40\;\cos  (225^\circ ),40\;\sin  (225^\circ )\rangle =\langle -\frac{40}{\sqrt{2}},-\frac{40}{\sqrt{2}}\rangle =-\frac{40}{\sqrt{2}}\mathbf{\text{i}}-\frac{40}{\sqrt{2}}\mathbf{\text{j}}.$$
 
 When the airspeed and the wind act together on the plane, we can add their vectors to find the resultant force:
 
@@ -373,9 +373,9 @@ The overall direction of the plane is $3.57^\circ$ south of west.
 - Vectors are used to represent quantities that have both magnitude and direction.
 - We can add vectors by using the parallelogram method or the triangle method to find the sum. We can multiply a vector by a scalar to change its length or give it the opposite direction.
 - Subtraction of vectors is defined in terms of adding the negative of the vector.
-- A vector is written in component form as $\mathbf{\text{v}}=〈x,y〉.$
+- A vector is written in component form as $\mathbf{\text{v}}=\langle x,y\rangle .$
 - The magnitude of a vector is a scalar: $\| \mathbf{\text{v}}\| =\sqrt{{x}^{2}+{y}^{2}}.$
-- A unit vector $\mathbf{\text{u}}$ has magnitude $1$ and can be found by dividing a vector by its magnitude: $\mathbf{\text{u}}=\frac{1}{\| \mathbf{\text{v}}\| }\mathbf{\text{v}}.$ The standard unit vectors are $\mathbf{\text{i}}=〈1,0〉\;\text{and}\;\mathbf{\text{j}}=〈0,1〉.$ A vector $\mathbf{\text{v}}=〈x,y〉$ can be expressed in terms of the standard unit vectors as $\mathbf{\text{v}}=x\mathbf{\text{i}}+y\mathbf{\text{j}}.$
+- A unit vector $\mathbf{\text{u}}$ has magnitude $1$ and can be found by dividing a vector by its magnitude: $\mathbf{\text{u}}=\frac{1}{\| \mathbf{\text{v}}\| }\mathbf{\text{v}}.$ The standard unit vectors are $\mathbf{\text{i}}=\langle 1,0\rangle \;\text{and}\;\mathbf{\text{j}}=\langle 0,1\rangle .$ A vector $\mathbf{\text{v}}=\langle x,y\rangle$ can be expressed in terms of the standard unit vectors as $\mathbf{\text{v}}=x\mathbf{\text{i}}+y\mathbf{\text{j}}.$
 - Vectors are often used in physics and engineering to represent forces and velocities, among other quantities.
 
 ### Exercises
@@ -384,37 +384,37 @@ For the following exercises, consider points $P(-1,3),$ $Q(1,5),$ and $R(-3,7).$
 
 **1.** $\overset{\to }{PQ}$
 
-**Solution.** a. $\overset{\to }{PQ}=〈2,2〉;$ b. $\overset{\to }{PQ}=2\text{i}+2\text{j}$
+**Solution.** a. $\overset{\to }{PQ}=\langle 2,2\rangle ;$ b. $\overset{\to }{PQ}=2\text{i}+2\text{j}$
 
 **2.** $\overset{\to }{PR}$
 
 **3.** $\overset{\to }{QP}$
 
-**Solution.** a. $\overset{\to }{QP}=〈-2,-2〉;$ b. $\overset{\to }{QP}=-2\text{i}-2\text{j}$
+**Solution.** a. $\overset{\to }{QP}=\langle -2,-2\rangle ;$ b. $\overset{\to }{QP}=-2\text{i}-2\text{j}$
 
 **4.** $\overset{\to }{RP}$
 
 **5.** $\overset{\to }{PQ}+\overset{\to }{PR}$
 
-**Solution.** a. $\overset{\to }{PQ}+\overset{\to }{PR}=〈0,6〉;$ b. $\overset{\to }{PQ}+\overset{\to }{PR}=6\text{j}$
+**Solution.** a. $\overset{\to }{PQ}+\overset{\to }{PR}=\langle 0,6\rangle ;$ b. $\overset{\to }{PQ}+\overset{\to }{PR}=6\text{j}$
 
 **6.** $\overset{\to }{PQ}-\overset{\to }{PR}$
 
 **7.** $2\overset{\to }{PQ}-2\overset{\to }{PR}$
 
-**Solution.** a. $2\overset{\to }{PQ}-2\overset{\to }{PR}=〈8,-4〉;$ b. $2\overset{\to }{PQ}-2\overset{\to }{PR}=8\text{i}-4\text{j}$
+**Solution.** a. $2\overset{\to }{PQ}-2\overset{\to }{PR}=\langle 8,-4\rangle ;$ b. $2\overset{\to }{PQ}-2\overset{\to }{PR}=8\text{i}-4\text{j}$
 
 **8.** $2\overset{\to }{PQ}+\frac{1}{2}\overset{\to }{PR}$
 
 **9.** The unit vector in the direction of $\overset{\to }{PQ}$
 
-**Solution.** a. $〈\frac{1}{\sqrt{2}},\frac{1}{\sqrt{2}}〉;$ b. $\frac{1}{\sqrt{2}}\text{i}+\frac{1}{\sqrt{2}}\text{j}$
+**Solution.** a. $\langle \frac{1}{\sqrt{2}},\frac{1}{\sqrt{2}}\rangle ;$ b. $\frac{1}{\sqrt{2}}\text{i}+\frac{1}{\sqrt{2}}\text{j}$
 
 **10.** The unit vector in the direction of $\overset{\to }{PR}$
 
 **11.** A vector $\mathbf{\text{v}}$ has initial point $(-1,-3)$ and terminal point $(2,1).$ Find the unit vector in the direction of $\mathbf{\text{v}}.$ Express the answer in component form.
 
-**Solution.** $〈\frac{3}{5},\frac{4}{5}〉$
+**Solution.** $\langle \frac{3}{5},\frac{4}{5}\rangle$
 
 **12.** A vector $\mathbf{\text{v}}$ has initial point $(-2,5)$ and terminal point $(3,-1).$ Find the unit vector in the direction of $\mathbf{\text{v}}.$ Express the answer in component form.
 
@@ -433,7 +433,7 @@ For the following exercises, use the given vectors $\text{a}$ and $\text{b}.$
 
 **15.** $\text{a}=2\text{i}+\text{j},$ $\text{b}=\text{i}+3\text{j}$
 
-**Solution.** a. $\text{a}+\text{b}=3\text{i}+4\text{j},$ $\text{a}+\text{b}=〈3,4〉;$ b. $\text{a}-\text{b}=\text{i}-2\text{j},$ $\text{a}-\text{b}=〈1,-2〉;$ c. Answers will vary; d. $2\text{a}=4\text{i}+2\text{j},$ $2\text{a}=〈4,2〉,$ $-\text{b}=-\text{i}-3\text{j},$ $-\text{b}=〈-1,-3〉,$ $2\text{a}-\text{b}=3\text{i}-\text{j},$ $2\text{a}-\text{b}=〈3,-1〉$
+**Solution.** a. $\text{a}+\text{b}=3\text{i}+4\text{j},$ $\text{a}+\text{b}=\langle 3,4\rangle ;$ b. $\text{a}-\text{b}=\text{i}-2\text{j},$ $\text{a}-\text{b}=\langle 1,-2\rangle ;$ c. Answers will vary; d. $2\text{a}=4\text{i}+2\text{j},$ $2\text{a}=\langle 4,2\rangle ,$ $-\text{b}=-\text{i}-3\text{j},$ $-\text{b}=\langle -1,-3\rangle ,$ $2\text{a}-\text{b}=3\text{i}-\text{j},$ $2\text{a}-\text{b}=\langle 3,-1\rangle$
 
 **16.** $\text{a}=2\text{i},$ $\text{b}=-2\text{i}+2\text{j}$
 
@@ -449,57 +449,57 @@ For the following exercises, use the given vectors $\text{a}$ and $\text{b}.$
 
 **20.** Let $\text{u}$ and $\text{v}$ be two nonzero vectors that are nonequivalent. Consider the vectors $\text{a}=2\text{u}-4\text{v}$ and $\text{b}=3\text{u}-7\text{v}$ defined in terms of $\text{u}$ and $\text{v}.$ Find the scalars $alpha$ and $beta$ such that vectors $alpha\text{a}+beta\text{b}$ and $\text{u}-\text{v}$ are equivalent.
 
-**21.** Consider the vector $\text{a}(t)=〈\cos  \;t,\sin  \;t〉$ with components that depend on a real number $t.$ As the number $t$ varies, the components of $\text{a}(t)$ change as well, depending on the functions that define them.
+**21.** Consider the vector $\text{a}(t)=\langle \cos  \;t,\sin  \;t\rangle$ with components that depend on a real number $t.$ As the number $t$ varies, the components of $\text{a}(t)$ change as well, depending on the functions that define them.
 
 1. Write the vectors $\text{a}(0)$ and $\text{a}(pi)$ in component form.
 2. Show that the magnitude $\| \text{a}(t)\|$ of vector $\text{a}(t)$ remains constant for any real number $t.$
 3. As $t$ varies, show that the terminal point of vector $\text{a}(t)$ describes a circle centered at the origin of radius $1.$
 
-**Solution.** a. $\text{a}(0)=〈1,0〉,$ $\text{a}(pi)=〈-1,0〉;$ b. Answers may vary; c. Answers may vary
+**Solution.** a. $\text{a}(0)=\langle 1,0\rangle ,$ $\text{a}(pi)=\langle -1,0\rangle ;$ b. Answers may vary; c. Answers may vary
 
-**22.** Consider vector $\text{a}(x)=〈x,\sqrt{1-{x}^{2}}〉$ with components that depend on a real number $x\in [-1,1].$ As the number $x$ varies*,* the components of $\text{a}(x)$ change as well, depending on the functions that define them.
+**22.** Consider vector $\text{a}(x)=\langle x,\sqrt{1-{x}^{2}}\rangle$ with components that depend on a real number $x\in [-1,1].$ As the number $x$ varies*,* the components of $\text{a}(x)$ change as well, depending on the functions that define them.
 
 1. Write the vectors $\text{a}(0)$ and $\text{a}(1)$ in component form.
 2. Show that the magnitude $\| \text{a}(x)\|$ of vector $\text{a}(x)$ remains constant for any real number $x$
 3. As $x$ varies, show that if $\text{a}(x)$ is in standard position, then its terminal point describes a semicircle. Why is it only a semicircle?
 
-**23.** Show that vectors $\text{a}(t)=〈\cos  \;t,\sin  \;t〉$ and $\text{a}(x)=〈x,\sqrt{1-{x}^{2}}〉$ are equivalent for $x=1$ and $t=2kpi,$ where $k$ is an integer.
+**23.** Show that vectors $\text{a}(t)=\langle \cos  \;t,\sin  \;t\rangle$ and $\text{a}(x)=\langle x,\sqrt{1-{x}^{2}}\rangle$ are equivalent for $x=1$ and $t=2kpi,$ where $k$ is an integer.
 
 **Solution.** Answers may vary
 
-**24.** Show that vectors $\text{a}(t)=〈\cos  \;t,\sin  \;t〉$ and $\text{a}(x)=〈x,\sqrt{1-{x}^{2}}〉$ are opposite for $x=1$ and $t=pi+2kpi,$ where $k$ is an integer.
+**24.** Show that vectors $\text{a}(t)=\langle \cos  \;t,\sin  \;t\rangle$ and $\text{a}(x)=\langle x,\sqrt{1-{x}^{2}}\rangle$ are opposite for $x=1$ and $t=pi+2kpi,$ where $k$ is an integer.
 
 For the following exercises, find vector $\mathbf{\text{v}}$ with the given magnitude and in the same direction as vector $\mathbf{\text{u}}.$
 
-**25.** $\| \mathbf{\text{v}}\| =7,\mathbf{\text{u}}=〈3,4〉$
+**25.** $\| \mathbf{\text{v}}\| =7,\mathbf{\text{u}}=\langle 3,4\rangle$
 
-**Solution.** $\text{v}=〈\frac{21}{5},\frac{28}{5}〉$
+**Solution.** $\text{v}=\langle \frac{21}{5},\frac{28}{5}\rangle$
 
-**26.** $\| \mathbf{\text{v}}\| =3,\mathbf{\text{u}}=〈-2,5〉$
+**26.** $\| \mathbf{\text{v}}\| =3,\mathbf{\text{u}}=\langle -2,5\rangle$
 
-**27.** $\| \mathbf{\text{v}}\| =7,\mathbf{\text{u}}=〈3,-5〉$
+**27.** $\| \mathbf{\text{v}}\| =7,\mathbf{\text{u}}=\langle 3,-5\rangle$
 
-**Solution.** $\text{v}=〈\frac{21\sqrt{34}}{34},-\frac{35\sqrt{34}}{34}〉$
+**Solution.** $\text{v}=\langle \frac{21\sqrt{34}}{34},-\frac{35\sqrt{34}}{34}\rangle$
 
-**28.** $\| \mathbf{\text{v}}\| =10,\mathbf{\text{u}}=〈2,-1〉$
+**28.** $\| \mathbf{\text{v}}\| =10,\mathbf{\text{u}}=\langle 2,-1\rangle$
 
 For the following exercises, find the component form of vector $\mathbf{\text{u}},$ given its magnitude and the angle the vector makes with the positive *x*-axis. Give exact answers when possible.
 
 **29.** $\| \text{u}\| =2,$ $theta=30^\circ$
 
-**Solution.** $\text{u}=〈\sqrt{3},1〉$
+**Solution.** $\text{u}=\langle \sqrt{3},1\rangle$
 
 **30.** $\| \text{u}\| =6,$ $theta=60^\circ$
 
 **31.** $\| \text{u}\| =5,$ $theta=\frac{pi}{2}$
 
-**Solution.** $\text{u}=〈0,5〉$
+**Solution.** $\text{u}=\langle 0,5\rangle$
 
 **32.** $\| \text{u}\| =8,$ $theta=pi$
 
 **33.** $\| \mathbf{\text{u}}\| =10,$ $theta=\frac{5pi}{6}$
 
-**Solution.** $\text{u}=〈-5\sqrt{3},5〉$
+**Solution.** $\text{u}=\langle -5\sqrt{3},5\rangle$
 
 **34.** $\| \mathbf{\text{u}}\| =50,$ $theta=\frac{3pi}{4}$
 
@@ -511,29 +511,29 @@ For the following exercises, vector $\text{u}$ is given. Find the angle $theta\i
 
 **36.** $\text{u}=-\sqrt{3}\text{i}-\text{j}$
 
-**37.** Let $\text{a}=〈{a}_{1},{a}_{2}〉,$ $\text{b}=〈{b}_{1},{b}_{2}〉,$ and $\text{c}=〈{c}_{1},{c}_{2}〉$ be three nonzero vectors. If ${a}_{1}{b}_{2}-{a}_{2}{b}_{1}\ne 0,$ then show there are two scalars, $alpha$ and $beta,$ such that $\text{c}=alpha\text{a}+beta\text{b}.$
+**37.** Let $\text{a}=\langle {a}_{1},{a}_{2}\rangle ,$ $\text{b}=\langle {b}_{1},{b}_{2}\rangle ,$ and $\text{c}=\langle {c}_{1},{c}_{2}\rangle$ be three nonzero vectors. If ${a}_{1}{b}_{2}-{a}_{2}{b}_{1}\ne 0,$ then show there are two scalars, $alpha$ and $beta,$ such that $\text{c}=alpha\text{a}+beta\text{b}.$
 
 **Solution.** Answers may vary
 
-**38.** Consider vectors $\text{a}=〈2,-4〉,$ $\mathbf{\text{b}}=〈-1,2〉,$ and **c** = **0** Determine the scalars $alpha$ and $beta$ such that $\text{c}=alpha\text{a}+beta\text{b}.$
+**38.** Consider vectors $\text{a}=\langle 2,-4\rangle ,$ $\mathbf{\text{b}}=\langle -1,2\rangle ,$ and **c** = **0** Determine the scalars $alpha$ and $beta$ such that $\text{c}=alpha\text{a}+beta\text{b}.$
 
 **39.** Let $P({x}_{0},f({x}_{0}))$ be a fixed point on the graph of the differentiable function $f$ with a domain that is the set of real numbers.
 
 1. Determine the real number ${z}_{0}$ such that point $Q({x}_{0}+1,{z}_{0})$ is situated on the line tangent to the graph of $f$ at point $P.$
 2. Determine the unit vector $\mathbf{\text{u}}$ with initial point $P$ in the direction of vector $PQ.$
 
-**Solution.** a. ${z}_{0}=f({x}_{0})+{f}^{\prime }({x}_{0});$ b. $\text{u}=\frac{1}{\sqrt{1+{[{f}^{\prime }({x}_{0})]}^{2}}}〈1,{f}^{\prime }({x}_{0})〉$
+**Solution.** a. ${z}_{0}=f({x}_{0})+{f}^{\prime }({x}_{0});$ b. $\text{u}=\frac{1}{\sqrt{1+{[{f}^{\prime }({x}_{0})]}^{2}}}\langle 1,{f}^{\prime }({x}_{0})\rangle$
 
 **40.** Consider the function $f(x)={x}^{4},$ where $x\in ℝ.$
 
 1. Determine the real number ${z}_{0}$ such that point $Q(2,{z}_{0})$ s situated on the line tangent to the graph of $f$ at point $P(1,1).$
 2. Determine the unit vector $\mathbf{\text{u}}$ with initial point $P$ and terminal point $Q.$
 
-**41.** Consider $f$ and $g$ two functions defined on the same set of real numbers $D.$ Let $\text{a}=〈x,f(x)〉$ and $\text{b}=〈x,g(x)〉$ be two vectors that describe the graphs of the functions, where $x\in D.$ Show that if the graphs of the functions $f$ and $g$ do not intersect, then the vectors $\mathbf{\text{a}}$ and $\mathbf{\text{b}}$ are not equivalent.
+**41.** Consider $f$ and $g$ two functions defined on the same set of real numbers $D.$ Let $\text{a}=\langle x,f(x)\rangle$ and $\text{b}=\langle x,g(x)\rangle$ be two vectors that describe the graphs of the functions, where $x\in D.$ Show that if the graphs of the functions $f$ and $g$ do not intersect, then the vectors $\mathbf{\text{a}}$ and $\mathbf{\text{b}}$ are not equivalent.
 
 **Solution.** The components of $\text{a}=\langle x,f(x)\rangle$ and $\text{b}=\langle x,g(x)\rangle$ are not equal, so the vectors are not equivalent.
 
-**42.** Find $x\in ℝ$ such that vectors $\text{a}=〈x,\sin  \;x〉$ and $\text{b}=〈x,\cos  \;x〉$ are equivalent.
+**42.** Find $x\in ℝ$ such that vectors $\text{a}=\langle x,\sin  \;x\rangle$ and $\text{b}=\langle x,\cos  \;x\rangle$ are equivalent.
 
 **43.** Calculate the coordinates of point $D$ such that $ABCD$ is a parallelogram, with $A(1,1),$ $B(2,4),$ and $C(7,4).$
 
@@ -545,7 +545,7 @@ For the following exercises, vector $\text{u}$ is given. Find the angle $theta\i
 
 ![This figure shows a football being thrown. The path of the football is represented by an arcing curve. At the beginning of the curve is a vector indicating the initial velocity.](images/CNX_Calc_Figure_12_01_207.jpg)
 
-**Solution.** $〈60.62,35〉$
+**Solution.** $\langle 60.62,35\rangle$
 
 **46.** A baseball player throws a baseball at an angle of $30^\circ$ with the horizontal. If the initial speed of the ball is $100$ mph, find the horizontal and vertical components of the initial velocity vector of the baseball. (Round to two decimal places.)
 
@@ -619,7 +619,7 @@ For the following exercises, vector $\text{u}$ is given. Find the angle $theta\i
 - **scalar** — a real number
 - **scalar multiplication** — a vector operation that defines the product of a scalar and a vector
 - **standard-position vector** — a vector with initial point $(0,0)$
-- **standard unit vectors** — unit vectors along the coordinate axes: $\mathbf{\text{i}}=〈1,0〉,\mathbf{\text{j}}=〈0,1〉$
+- **standard unit vectors** — unit vectors along the coordinate axes: $\mathbf{\text{i}}=\langle 1,0\rangle ,\mathbf{\text{j}}=\langle 0,1\rangle$
 - **terminal point** — the endpoint of a vector
 - **triangle inequality** — the length of any side of a triangle is less than the sum of the lengths of the other two sides
 - **triangle method** — a method for finding the sum of two vectors; position the vectors so the terminal point of one vector is the initial point of the other; these vectors then form two sides of a triangle; the sum of the vectors is the vector that forms the third side; the initial point of the sum is the initial point of the first vector; the terminal point of the sum is the terminal point of the second vector
@@ -703,7 +703,7 @@ The proof of this theorem is left as an exercise. (*Hint:* First find the distan
 
 **Solution.** Substitute values directly into the distance formula:
 
-$$\begin{matrix}d({P}_{1},{P}_{2}) & =\sqrt{{({x}_{2}-{x}_{1})}^{2}+{({y}_{2}-{y}_{1})}^{2}+{({z}_{2}-{z}_{1})}^{2}}\\ & =\sqrt{{(2-3)}^{2}+{(1-(-1))}^{2}+{(-1-5)}^{2}}\\ & =\sqrt{(–1{)}^{2}+{2}^{2}+{(-6)}^{2}}\\ & =\sqrt{41}.\end{matrix}$$
+$$\begin{matrix}d({P}_{1},{P}_{2}) & =\sqrt{{({x}_{2}-{x}_{1})}^{2}+{({y}_{2}-{y}_{1})}^{2}+{({z}_{2}-{z}_{1})}^{2}}\\ & =\sqrt{{(2-3)}^{2}+{(1-(-1))}^{2}+{(-1-5)}^{2}}\\ & =\sqrt{(-1{)}^{2}+{2}^{2}+{(-6)}^{2}}\\ & =\sqrt{41}.\end{matrix}$$
 
 **Checkpoint 2.12.** Find the distance between points ${P}_{1}=(1,-5,4)$ and ${P}_{2}=(4,-1,-1).$
 
@@ -832,19 +832,19 @@ Then, the equation of the sphere is ${(x+1)}^{2}+{(y-3)}^{2}+{(z-1)}^{2}=21.$
 
 Just like two-dimensional vectors, three-dimensional vectors are quantities with both magnitude and direction, and they are represented by directed line segments (arrows). With a three-dimensional vector, we use a three-dimensional arrow.
 
-Three-dimensional vectors can also be represented in component form. The notation $\mathbf{\text{v}}=〈x,y,z〉$ is a natural extension of the two-dimensional case, representing a vector with the initial point at the origin, $(0,0,0),$ and terminal point $(x,y,z).$ The zero vector is $\mathbf{0}=〈0,0,0〉.$ So, for example, the three dimensional vector $\mathbf{\text{v}}=〈2,4,1〉$ is represented by a directed line segment from point $(0,0,0)$ to point $(2,4,1)$ (Figure 2.38).
+Three-dimensional vectors can also be represented in component form. The notation $\mathbf{\text{v}}=\langle x,y,z\rangle$ is a natural extension of the two-dimensional case, representing a vector with the initial point at the origin, $(0,0,0),$ and terminal point $(x,y,z).$ The zero vector is $\mathbf{0}=\langle 0,0,0\rangle .$ So, for example, the three dimensional vector $\mathbf{\text{v}}=\langle 2,4,1\rangle$ is represented by a directed line segment from point $(0,0,0)$ to point $(2,4,1)$ (Figure 2.38).
 
-![Vector $\mathbf{\text{v}}=〈2,4,1〉$ is represented by a directed line segment from point $(0,0,0)$ to point $(2,4,1).$](images/CNX_Calc_Figure_12_02_021.jpg)
+![Vector $\mathbf{\text{v}}=\langle 2,4,1\rangle$ is represented by a directed line segment from point $(0,0,0)$ to point $(2,4,1).$](images/CNX_Calc_Figure_12_02_021.jpg)
 
-Vector addition and scalar multiplication are defined analogously to the two-dimensional case. If $\mathbf{\text{v}}=〈{x}_{1},{y}_{1},{z}_{1}〉$ and $\mathbf{\text{w}}=〈{x}_{2},{y}_{2},{z}_{2}〉$ are vectors, and $k$ is a scalar, then
+Vector addition and scalar multiplication are defined analogously to the two-dimensional case. If $\mathbf{\text{v}}=\langle {x}_{1},{y}_{1},{z}_{1}\rangle$ and $\mathbf{\text{w}}=\langle {x}_{2},{y}_{2},{z}_{2}\rangle$ are vectors, and $k$ is a scalar, then
 
-$$\mathbf{\text{v}}+\mathbf{\text{w}}=〈{x}_{1}+{x}_{2},{y}_{1}+{y}_{2},{z}_{1}+{z}_{2}〉\;\text{and}\;k\mathbf{\text{v}}=〈k{x}_{1},k{y}_{1},k{z}_{1}〉.$$
+$$\mathbf{\text{v}}+\mathbf{\text{w}}=\langle {x}_{1}+{x}_{2},{y}_{1}+{y}_{2},{z}_{1}+{z}_{2}\rangle \;\text{and}\;k\mathbf{\text{v}}=\langle k{x}_{1},k{y}_{1},k{z}_{1}\rangle .$$
 
 If $k=-1,$ then $k\mathbf{\text{v}}=(-1)\mathbf{\text{v}}$ is written as $-\mathbf{\text{v}},$ and vector subtraction is defined by $\mathbf{\text{v}}-\mathbf{w=v+}(-\mathbf{\text{w}})\mathbf{=v+}(-1)\mathbf{\text{w}}.$
 
-The standard unit vectors extend easily into three dimensions as well—$\mathbf{\text{i}}=〈1,0,0〉,$ $\mathbf{\text{j}}=〈0,1,0〉,$ and $\mathbf{\text{k}}=〈0,0,1〉$—and we use them in the same way we used the standard unit vectors in two dimensions. Thus, we can represent a vector in ${ℝ}^{3}$ in the following ways:
+The standard unit vectors extend easily into three dimensions as well—$\mathbf{\text{i}}=\langle 1,0,0\rangle ,$ $\mathbf{\text{j}}=\langle 0,1,0\rangle ,$ and $\mathbf{\text{k}}=\langle 0,0,1\rangle$—and we use them in the same way we used the standard unit vectors in two dimensions. Thus, we can represent a vector in ${ℝ}^{3}$ in the following ways:
 
-$$\mathbf{\text{v}}=〈x,y,z〉=x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}}.$$
+$$\mathbf{\text{v}}=\langle x,y,z\rangle =x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}}.$$
 
 **Example 2.18.** *Vector Representations.* Let $\overset{\to }{PQ}$ be the vector with initial point $P=(3,12,6)$ and terminal point $Q=(-4,-3,2)$ as shown in Figure 2.39. Express $\overset{\to }{PQ}$ in both component form and using standard unit vectors.
 
@@ -852,7 +852,7 @@ $$\mathbf{\text{v}}=〈x,y,z〉=x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\
 
 **Solution.** In component form,
 
-$$\begin{matrix}\overset{\to }{PQ} & =〈{x}_{2}-{x}_{1},{y}_{2}-{y}_{1},{z}_{2}-{z}_{1}〉\\ & =〈-4-3,-3-12,2-6〉=〈-7,-15,-4〉.\end{matrix}$$
+$$\begin{matrix}\overset{\to }{PQ} & =\langle {x}_{2}-{x}_{1},{y}_{2}-{y}_{1},{z}_{2}-{z}_{1}\rangle \\ & =\langle -4-3,-3-12,2-6\rangle =\langle -7,-15,-4\rangle .\end{matrix}$$
 
 In standard unit form,
 
@@ -860,7 +860,7 @@ $$\overset{\to }{PQ}=-7\mathbf{\text{i}}-15\mathbf{\text{j}}-4\mathbf{\text{k}}.
 
 **Checkpoint 2.18.** Let $S=(3,8,2)$ and $T=(2,-1,3).$ Express $\overset{\to }{ST}$ in component form and in standard unit form.
 
-**Solution.** $\overset{\to }{ST}=〈-1,-9,1〉=-\mathbf{\text{i}}-9\mathbf{\text{j}}+\mathbf{\text{k}}$
+**Solution.** $\overset{\to }{ST}=\langle -1,-9,1\rangle =-\mathbf{\text{i}}-9\mathbf{\text{j}}+\mathbf{\text{k}}$
 
 **Hint.** Write $\overset{\to }{ST}$ in component form first. $T$ is the terminal point of $\overset{\to }{ST}.$
 
@@ -870,16 +870,16 @@ As described earlier, vectors in three dimensions behave in the same way as vect
 
 We have already seen how some of the algebraic properties of vectors, such as vector addition and scalar multiplication, can be extended to three dimensions. Other properties can be extended in similar fashion. They are summarized here for our reference.
 
-> **Rule: Properties of Vectors in Space.** Let $\mathbf{\text{v}}=〈{x}_{1},{y}_{1},{z}_{1}〉$ and $\mathbf{\text{w}}=〈{x}_{2},{y}_{2},{z}_{2}〉$ be vectors, and let $k$ be a scalar.
-> **Scalar multiplication:** $k\mathbf{\text{v}}=〈k{x}_{1},k{y}_{1},k{z}_{1}〉$
-> **Vector addition:** $\mathbf{\text{v}}+\mathbf{\text{w}}=〈{x}_{1},{y}_{1},{z}_{1}〉+〈{x}_{2},{y}_{2},{z}_{2}〉=〈{x}_{1}+{x}_{2},{y}_{1}+{y}_{2},{z}_{1}+{z}_{2}〉$
-> **Vector subtraction:** $\mathbf{\text{v}}-\mathbf{\text{w}}=〈{x}_{1},{y}_{1},{z}_{1}〉-〈{x}_{2},{y}_{2},{z}_{2}〉=〈{x}_{1}-{x}_{2},{y}_{1}-{y}_{2},{z}_{1}-{z}_{2}〉$
+> **Rule: Properties of Vectors in Space.** Let $\mathbf{\text{v}}=\langle {x}_{1},{y}_{1},{z}_{1}\rangle$ and $\mathbf{\text{w}}=\langle {x}_{2},{y}_{2},{z}_{2}\rangle$ be vectors, and let $k$ be a scalar.
+> **Scalar multiplication:** $k\mathbf{\text{v}}=\langle k{x}_{1},k{y}_{1},k{z}_{1}\rangle$
+> **Vector addition:** $\mathbf{\text{v}}+\mathbf{\text{w}}=\langle {x}_{1},{y}_{1},{z}_{1}\rangle +\langle {x}_{2},{y}_{2},{z}_{2}\rangle =\langle {x}_{1}+{x}_{2},{y}_{1}+{y}_{2},{z}_{1}+{z}_{2}\rangle$
+> **Vector subtraction:** $\mathbf{\text{v}}-\mathbf{\text{w}}=\langle {x}_{1},{y}_{1},{z}_{1}\rangle -\langle {x}_{2},{y}_{2},{z}_{2}\rangle =\langle {x}_{1}-{x}_{2},{y}_{1}-{y}_{2},{z}_{1}-{z}_{2}\rangle$
 > **Vector magnitude:** $\| \mathbf{\text{v}}\| =\sqrt{{x}_{1}{}^{2}+{y}_{1}{}^{2}+{z}_{1}{}^{2}}$
-> **Unit vector in the direction of v:** $\frac{1}{\| \mathbf{\text{v}}\| }\mathbf{\text{v}}=\frac{1}{\| \mathbf{\text{v}}\| }〈{x}_{1},{y}_{1},{z}_{1}〉=〈\frac{{x}_{1}}{\| \mathbf{\text{v}}\| },\frac{{y}_{1}}{\| \mathbf{\text{v}}\| },\frac{{z}_{1}}{\| \mathbf{\text{v}}\| }〉,$ if $\mathbf{\text{v}}\ne \mathbf{0}$
+> **Unit vector in the direction of v:** $\frac{1}{\| \mathbf{\text{v}}\| }\mathbf{\text{v}}=\frac{1}{\| \mathbf{\text{v}}\| }\langle {x}_{1},{y}_{1},{z}_{1}\rangle =\langle \frac{{x}_{1}}{\| \mathbf{\text{v}}\| },\frac{{y}_{1}}{\| \mathbf{\text{v}}\| },\frac{{z}_{1}}{\| \mathbf{\text{v}}\| }\rangle ,$ if $\mathbf{\text{v}}\ne \mathbf{0}$
 
 We have seen that vector addition in two dimensions satisfies the commutative, associative, and additive inverse properties. These properties of vector operations are valid for three-dimensional vectors as well. Scalar multiplication of vectors satisfies the distributive property, and the zero vector acts as an additive identity. The proofs to verify these properties in three dimensions are straightforward extensions of the proofs in two dimensions.
 
-**Example 2.19.** *Vector Operations in Three Dimensions.* Let $\mathbf{\text{v}}=〈-2,9,5〉$ and $\mathbf{\text{w}}=〈1,-1,0〉$ (Figure 2.41). Find the following vectors.
+**Example 2.19.** *Vector Operations in Three Dimensions.* Let $\mathbf{\text{v}}=\langle -2,9,5\rangle$ and $\mathbf{\text{w}}=\langle 1,-1,0\rangle$ (Figure 2.41). Find the following vectors.
 
 1. $3\mathbf{\text{v}}-2\mathbf{\text{w}}$
 2. $5\| \mathbf{\text{w}}\|$
@@ -888,17 +888,17 @@ We have seen that vector addition in two dimensions satisfies the commutative, a
   images/CNX_Calc_Figure_12_02_023.jpg
 
 **Solution.** 1. First, use scalar multiplication of each vector, then subtract:
-  $$\begin{matrix}3\mathbf{\text{v}}-2\mathbf{\text{w}} & =3〈-2,9,5〉-2〈1,-1,0〉\\ & =〈-6,27,15〉-〈2,-2,0〉\\ & =〈-6-2,27-(-2),15-0〉\\ & =〈-8,29,15〉.\end{matrix}$$
+  $$\begin{matrix}3\mathbf{\text{v}}-2\mathbf{\text{w}} & =3\langle -2,9,5\rangle -2\langle 1,-1,0\rangle \\ & =\langle -6,27,15\rangle -\langle 2,-2,0\rangle \\ & =\langle -6-2,27-(-2),15-0\rangle \\ & =\langle -8,29,15\rangle .\end{matrix}$$
 2. Write the equation for the magnitude of the vector, then use scalar multiplication:
   $$5\| \mathbf{\text{w}}\| =5\sqrt{{1}^{2}+{(-1)}^{2}+{0}^{2}}=5\sqrt{2}.$$
 3. First, use scalar multiplication, then find the magnitude of the new vector. Note that the result is the same as for part b.:
-  $$\| 5\mathbf{\text{w}}\| =\| 〈5,-5,0〉\| =\sqrt{{5}^{2}+{(-5)}^{2}+{0}^{2}}=\sqrt{50}=5\sqrt{2}.$$
+  $$\| 5\mathbf{\text{w}}\| =\| \langle 5,-5,0\rangle \| =\sqrt{{5}^{2}+{(-5)}^{2}+{0}^{2}}=\sqrt{50}=5\sqrt{2}.$$
 4. Recall that to find a unit vector in two dimensions, we divide a vector by its magnitude. The procedure is the same in three dimensions:
-  $$\begin{matrix}\frac{\mathbf{\text{v}}}{\| \mathbf{\text{v}}\| } & =\frac{1}{\| \mathbf{\text{v}}\| }〈-2,9,5〉\\ & =\frac{1}{\sqrt{{(-2)}^{2}+{9}^{2}+{5}^{2}}}〈-2,9,5〉\\ & =\frac{1}{\sqrt{110}}〈-2,9,5〉\\ & =〈\frac{-2}{\sqrt{110}},\frac{9}{\sqrt{110}},\frac{5}{\sqrt{110}}〉.\end{matrix}$$
+  $$\begin{matrix}\frac{\mathbf{\text{v}}}{\| \mathbf{\text{v}}\| } & =\frac{1}{\| \mathbf{\text{v}}\| }\langle -2,9,5\rangle \\ & =\frac{1}{\sqrt{{(-2)}^{2}+{9}^{2}+{5}^{2}}}\langle -2,9,5\rangle \\ & =\frac{1}{\sqrt{110}}\langle -2,9,5\rangle \\ & =\langle \frac{-2}{\sqrt{110}},\frac{9}{\sqrt{110}},\frac{5}{\sqrt{110}}\rangle .\end{matrix}$$
 
-**Checkpoint 2.19.** Let $\mathbf{\text{v}}=〈-1,-1,1〉$ and $\mathbf{\text{w}}=〈2,0,1〉.$ Find a unit vector in the direction of $5\mathbf{\text{v}}+3\mathbf{\text{w}}.$
+**Checkpoint 2.19.** Let $\mathbf{\text{v}}=\langle -1,-1,1\rangle$ and $\mathbf{\text{w}}=\langle 2,0,1\rangle .$ Find a unit vector in the direction of $5\mathbf{\text{v}}+3\mathbf{\text{w}}.$
 
-**Solution.** $〈\frac{1}{3\sqrt{10}},-\frac{5}{3\sqrt{10}},\frac{8}{3\sqrt{10}}〉$
+**Solution.** $\langle \frac{1}{3\sqrt{10}},-\frac{5}{3\sqrt{10}},\frac{8}{3\sqrt{10}}\rangle$
 
 **Hint.** Start by writing $5\mathbf{\text{v}}+3\mathbf{\text{w}}$ in component form.
 
@@ -916,13 +916,13 @@ $$\text{Dist from QB to receiver}=\sqrt{{15}^{2}+{20}^{2}}=\sqrt{225+400}=\sqrt{
 
 We have $\frac{25}{\| \mathbf{\text{w}}\| }=\cos  \;30^\circ .$ Then the magnitude of $\mathbf{\text{w}}$ is given by
 
-$$\| \mathbf{\text{w}}\| =\frac{25}{\cos  \;30^\circ }=\frac{25·2}{\sqrt{3}}=\frac{50}{\sqrt{3}}\;\text{yd}$$
+$$\| \mathbf{\text{w}}\| =\frac{25}{\cos  \;30^\circ }=\frac{25\cdot  2}{\sqrt{3}}=\frac{50}{\sqrt{3}}\;\text{yd}$$
 
 and the vertical distance from the receiver to the terminal point of $\mathbf{\text{w}}$ is
 
-$$\text{Vert dist from receiver to terminal point of}\;\mathbf{\text{w}}=\| \mathbf{\text{w}}\| \sin  \;30^\circ =\frac{50}{\sqrt{3}}·\frac{1}{2}=\frac{25}{\sqrt{3}}\;\text{yd}.$$
+$$\text{Vert dist from receiver to terminal point of}\;\mathbf{\text{w}}=\| \mathbf{\text{w}}\| \sin  \;30^\circ =\frac{50}{\sqrt{3}}\cdot  \frac{1}{2}=\frac{25}{\sqrt{3}}\;\text{yd}.$$
 
-Then $\mathbf{\text{w}}=〈20,15,\frac{25}{\sqrt{3}}〉,$ and has the same direction as $\mathbf{\text{v}}.$
+Then $\mathbf{\text{w}}=\langle 20,15,\frac{25}{\sqrt{3}}\rangle ,$ and has the same direction as $\mathbf{\text{v}}.$
 
 Recall, though, that we calculated the magnitude of $\mathbf{\text{w}}$ to be $\| \mathbf{\text{w}}\| =\frac{50}{\sqrt{3}},$ and $\mathbf{\text{v}}$ has magnitude $60$ mph. So, we need to multiply vector $\mathbf{\text{w}}$ by an appropriate constant, $k.$ We want to find a value of $k$ so that $\| k\mathbf{\text{w}}\| =60$ mph. We have
 
@@ -934,7 +934,7 @@ $$\begin{matrix}\\\\k\frac{50}{\sqrt{3}} & = & 60\\k & = & \frac{60\sqrt{3}}{50}
 
 Then
 
-$$\mathbf{\text{v}}=k\mathbf{\text{w}}=k〈20,15,\frac{25}{\sqrt{3}}〉=\frac{6\sqrt{3}}{5}〈20,15,\frac{25}{\sqrt{3}}〉=〈24\sqrt{3},18\sqrt{3},30〉.$$
+$$\mathbf{\text{v}}=k\mathbf{\text{w}}=k\langle 20,15,\frac{25}{\sqrt{3}}\rangle =\frac{6\sqrt{3}}{5}\langle 20,15,\frac{25}{\sqrt{3}}\rangle =\langle 24\sqrt{3},18\sqrt{3},30\rangle .$$
 
 Let’s double-check that $\| \mathbf{\text{v}}\| =60.$ We have
 
@@ -944,7 +944,7 @@ So, we have found the correct components for $\mathbf{\text{v}}.$
 
 **Checkpoint 2.20.** Assume the quarterback and the receiver are in the same place as in the previous example. This time, however, the quarterback throws the ball at velocity of $40$ mph and an angle of $45^\circ .$ Write the initial velocity vector of the ball, $\mathbf{\text{v}},$ in component form.
 
-**Solution.** $\mathbf{\text{v}}=〈16\sqrt{2},12\sqrt{2},20\sqrt{2}〉$
+**Solution.** $\mathbf{\text{v}}=\langle 16\sqrt{2},12\sqrt{2},20\sqrt{2}\rangle$
 
 **Hint.** Follow the process used in the previous example.
 
@@ -956,13 +956,13 @@ So, we have found the correct components for $\mathbf{\text{v}}.$
 - In three dimensions, the equations $x=a,y=b,\text{and}\;z=c$ describe planes that are parallel to the coordinate planes.
 - The standard equation of a sphere with center $(a,b,c)$ and radius $r$ is
   $${(x-a)}^{2}+{(y-b)}^{2}+{(z-c)}^{2}={r}^{2}.$$
-- In three dimensions, as in two, vectors are commonly expressed in component form, $\mathbf{\text{v}}=〈x,y,z〉,$ or in terms of the standard unit vectors, $x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}}.$
-- Properties of vectors in space are a natural extension of the properties for vectors in a plane. Let $\mathbf{\text{v}}=〈{x}_{1},{y}_{1},{z}_{1}〉$ and $\mathbf{\text{w}}=〈{x}_{2},{y}_{2},{z}_{2}〉$ be vectors, and let $k$ be a scalar.
-  - **Scalar multiplication:** $k\mathbf{\text{v}}=〈k{x}_{1},k{y}_{1},k{z}_{1}〉$
-  - **Vector addition:** $\mathbf{\text{v}}+\mathbf{\text{w}}=〈{x}_{1},{y}_{1},{z}_{1}〉+〈{x}_{2},{y}_{2},{z}_{2}〉=〈{x}_{1}+{x}_{2},{y}_{1}+{y}_{2},{z}_{1}+{z}_{2}〉$
-  - **Vector subtraction:** $\mathbf{\text{v}}-\mathbf{\text{w}}=〈{x}_{1},{y}_{1},{z}_{1}〉-〈{x}_{2},{y}_{2},{z}_{2}〉=〈{x}_{1}-{x}_{2},{y}_{1}-{y}_{2},{z}_{1}-{z}_{2}〉$
+- In three dimensions, as in two, vectors are commonly expressed in component form, $\mathbf{\text{v}}=\langle x,y,z\rangle ,$ or in terms of the standard unit vectors, $x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}}.$
+- Properties of vectors in space are a natural extension of the properties for vectors in a plane. Let $\mathbf{\text{v}}=\langle {x}_{1},{y}_{1},{z}_{1}\rangle$ and $\mathbf{\text{w}}=\langle {x}_{2},{y}_{2},{z}_{2}\rangle$ be vectors, and let $k$ be a scalar.
+  - **Scalar multiplication:** $k\mathbf{\text{v}}=\langle k{x}_{1},k{y}_{1},k{z}_{1}\rangle$
+  - **Vector addition:** $\mathbf{\text{v}}+\mathbf{\text{w}}=\langle {x}_{1},{y}_{1},{z}_{1}\rangle +\langle {x}_{2},{y}_{2},{z}_{2}\rangle =\langle {x}_{1}+{x}_{2},{y}_{1}+{y}_{2},{z}_{1}+{z}_{2}\rangle$
+  - **Vector subtraction:** $\mathbf{\text{v}}-\mathbf{\text{w}}=\langle {x}_{1},{y}_{1},{z}_{1}\rangle -\langle {x}_{2},{y}_{2},{z}_{2}\rangle =\langle {x}_{1}-{x}_{2},{y}_{1}-{y}_{2},{z}_{1}-{z}_{2}\rangle$
   - **Vector magnitude:** $\| \mathbf{\text{v}}\| =\sqrt{{x}_{1}{}^{2}+{y}_{1}{}^{2}+{z}_{1}{}^{2}}$
-  - **Unit vector in the direction of v:** $\frac{\mathbf{\text{v}}}{\| \mathbf{\text{v}}\| }=\frac{1}{\| \mathbf{\text{v}}\| }〈{x}_{1},{y}_{1},{z}_{1}〉=〈\frac{{x}_{1}}{\| \mathbf{\text{v}}\| },\frac{{y}_{1}}{\| \mathbf{\text{v}}\| },\frac{{z}_{1}}{\| \mathbf{\text{v}}\| }〉,$ $\mathbf{\text{v}}\ne \mathbf{0}$
+  - **Unit vector in the direction of v:** $\frac{\mathbf{\text{v}}}{\| \mathbf{\text{v}}\| }=\frac{1}{\| \mathbf{\text{v}}\| }\langle {x}_{1},{y}_{1},{z}_{1}\rangle =\langle \frac{{x}_{1}}{\| \mathbf{\text{v}}\| },\frac{{y}_{1}}{\| \mathbf{\text{v}}\| },\frac{{z}_{1}}{\| \mathbf{\text{v}}\| }\rangle ,$ $\mathbf{\text{v}}\ne \mathbf{0}$
 
 ### Key Equations
 
@@ -1045,33 +1045,33 @@ For the following exercises, express vector $\overset{\to }{PQ}$ with the initia
 
 **17.** $P(3,0,2)$ and $Q(-1,-1,4)$
 
-**Solution.** a. $\overset{\to }{PQ}=〈-4,-1,2〉;$ b. $\overset{\to }{PQ}=-4\mathbf{\text{i}}-\mathbf{\text{j}}+2\mathbf{\text{k}}$
+**Solution.** a. $\overset{\to }{PQ}=\langle -4,-1,2\rangle ;$ b. $\overset{\to }{PQ}=-4\mathbf{\text{i}}-\mathbf{\text{j}}+2\mathbf{\text{k}}$
 
 **18.** $P(0,10,5)$ and $Q(1,1,-3)$
 
 **19.** $P(-2,5,-8)$ and $M(1,-7,4),$ where $M$ is the midpoint of the line segment $PQ$
 
-**Solution.** a. $\overset{\to }{PQ}=〈6,-24,24〉;$ b. $\overset{\to }{PQ}=6\mathbf{\text{i}}-24\text{j}+24\mathbf{\text{k}}$
+**Solution.** a. $\overset{\to }{PQ}=\langle 6,-24,24\rangle ;$ b. $\overset{\to }{PQ}=6\mathbf{\text{i}}-24\text{j}+24\mathbf{\text{k}}$
 
 **20.** $Q(0,7,-6)$ and $M(-1,3,2),$ where $M$ is the midpoint of the line segment $PQ$
 
-**21.** Find terminal point $Q$ of vector $\overset{\to }{PQ}=〈7,-1,3〉$ with the initial point at $P(-2,3,5).$
+**21.** Find terminal point $Q$ of vector $\overset{\to }{PQ}=\langle 7,-1,3\rangle$ with the initial point at $P(-2,3,5).$
 
 **Solution.** $Q(5,2,8)$
 
-**22.** Find initial point $P$ of vector $\overset{\to }{PQ}=〈-9,1,2〉$ with the terminal point at $Q(10,0,-1).$
+**22.** Find initial point $P$ of vector $\overset{\to }{PQ}=\langle -9,1,2\rangle$ with the terminal point at $Q(10,0,-1).$
 
 For the following exercises, use the given vectors $\mathbf{\text{a}}$ and $\mathbf{\text{b}}$ to find and express the vectors $\mathbf{\text{a}}+\text{b},$ $4\mathbf{\text{a}},$ and $-5\mathbf{\text{a}}+3\mathbf{\text{b}}$ in component form.
 
-**23.** $\mathbf{\text{a}}=〈-1,-2,4〉,$ $\mathbf{\text{b}}=〈-5,6,-7〉$
+**23.** $\mathbf{\text{a}}=\langle -1,-2,4\rangle ,$ $\mathbf{\text{b}}=\langle -5,6,-7\rangle$
 
-**Solution.** $\mathbf{\text{a}}+\text{b}=〈-6,4,-3〉,$ $4\mathbf{\text{a}}=〈-4,-8,16〉,$ $-5\mathbf{\text{a}}+3\mathbf{\text{b}}=〈-10,28,-41〉$
+**Solution.** $\mathbf{\text{a}}+\text{b}=\langle -6,4,-3\rangle ,$ $4\mathbf{\text{a}}=\langle -4,-8,16\rangle ,$ $-5\mathbf{\text{a}}+3\mathbf{\text{b}}=\langle -10,28,-41\rangle$
 
-**24.** $\mathbf{\text{a}}=〈3,-2,4〉,$ $\mathbf{\text{b}}=〈-5,6,-9〉$
+**24.** $\mathbf{\text{a}}=\langle 3,-2,4\rangle ,$ $\mathbf{\text{b}}=\langle -5,6,-9\rangle$
 
 **25.** $\mathbf{\text{a}}=-\mathbf{\text{k}},$ $\mathbf{\text{b}}=-\text{i}$
 
-**Solution.** $\mathbf{\text{a}}+\text{b}=〈-1,0,-1〉,$ $4\mathbf{\text{a}}=〈0,0,-4〉,$ $-5\mathbf{\text{a}}+3\mathbf{\text{b}}=〈-3,0,5〉$
+**Solution.** $\mathbf{\text{a}}+\text{b}=\langle -1,0,-1\rangle ,$ $4\mathbf{\text{a}}=\langle 0,0,-4\rangle ,$ $-5\mathbf{\text{a}}+3\mathbf{\text{b}}=\langle -3,0,5\rangle$
 
 **26.** $\mathbf{\text{a}}=\mathbf{\text{i}}+\mathbf{\text{j}}+\mathbf{\text{k}},$ $\mathbf{\text{b}}=2\mathbf{\text{i}}-3\text{j}+2\mathbf{\text{k}}$
 
@@ -1083,11 +1083,11 @@ For the following exercises, vectors **u** and **v** are given. Find the magnitu
 
 **28.** $\mathbf{\text{u}}=\mathbf{\text{i}}+\mathbf{\text{j}},$ $\mathbf{\text{v}}=\mathbf{\text{j}}-\mathbf{\text{k}}$
 
-**29.** $\mathbf{\text{u}}=〈2\;\cos  \;t,-2\;\sin  \;t,3〉,$ $\mathbf{\text{v}}=〈0,0,3〉,$ where $t$ is a real number.
+**29.** $\mathbf{\text{u}}=\langle 2\;\cos  \;t,-2\;\sin  \;t,3\rangle ,$ $\mathbf{\text{v}}=\langle 0,0,3\rangle ,$ where $t$ is a real number.
 
 **Solution.** $\| \mathbf{\text{u}}-\mathbf{\text{v}}\| =2,$ $\| -2\mathbf{\text{u}}\| =2\sqrt{13}$
 
-**30.** $\mathbf{\text{u}}=〈0,1,\;\sinh  \;t〉,$ $\mathbf{\text{v}}=〈1,1,0〉,$ where $t$ is a real number.
+**30.** $\mathbf{\text{u}}=\langle 0,1,\;\sinh  \;t\rangle ,$ $\mathbf{\text{v}}=\langle 1,1,0\rangle ,$ where $t$ is a real number.
 
 For the following exercises, find the unit vector in the direction of the given vector $\mathbf{\text{a}}$ and express it using standard unit vectors.
 
@@ -1095,7 +1095,7 @@ For the following exercises, find the unit vector in the direction of the given 
 
 **Solution.** $\mathbf{\text{a}}=\frac{3}{5}\mathbf{\text{i}}-\frac{4}{5}\mathbf{\text{j}}$
 
-**32.** $\mathbf{\text{a}}=〈4,-3,6〉$
+**32.** $\mathbf{\text{a}}=\langle 4,-3,6\rangle$
 
 **33.** $\mathbf{\text{a}}=\overset{\to }{PQ},$ where $P(-2,3,1)$ and $Q(0,-4,4)$
 
@@ -1105,7 +1105,7 @@ For the following exercises, find the unit vector in the direction of the given 
 
 **35.** $\mathbf{\text{a}}=\mathbf{\text{u}}-\mathbf{\text{v}}+\text{w},$ where $\mathbf{\text{u}}=\mathbf{\text{i}}-\mathbf{\text{j}}-\mathbf{\text{k}},$ $\mathbf{\text{v}}=2\mathbf{\text{i}}-\mathbf{\text{j}}+\mathbf{\text{k}},$ and $\mathbf{\text{w}}=-\mathbf{\text{i}}+\mathbf{\text{j}}+3\mathbf{\text{k}}$
 
-**Solution.** $〈-\frac{2}{\sqrt{6}},\frac{1}{\sqrt{6}},\frac{1}{\sqrt{6}}〉$
+**Solution.** $\langle -\frac{2}{\sqrt{6}},\frac{1}{\sqrt{6}},\frac{1}{\sqrt{6}}\rangle$
 
 **36.** $\mathbf{\text{a}}=2\mathbf{\text{u}}+\mathbf{\text{v}}-\text{w},$ where $\mathbf{\text{u}}=\mathbf{\text{i}}-\mathbf{\text{k}},$ $\mathbf{\text{v}}=2\mathbf{\text{j}},$ and $\mathbf{\text{w}}=\mathbf{\text{i}}-\mathbf{\text{j}}$
 
@@ -1117,21 +1117,21 @@ For the following exercises, find the unit vector in the direction of the given 
 
 For the following exercises, find vector $\mathbf{\text{u}}$ with a magnitude that is given and satisfies the given conditions.
 
-**39.** $\mathbf{\text{v}}=〈7,-1,3〉,$ $\| \mathbf{\text{u}}\| =10,$ $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ have the same direction
+**39.** $\mathbf{\text{v}}=\langle 7,-1,3\rangle ,$ $\| \mathbf{\text{u}}\| =10,$ $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ have the same direction
 
-**Solution.** $\mathbf{\text{u}}=〈\frac{70}{\sqrt{59}},-\frac{10}{\sqrt{59}},\frac{30}{\sqrt{59}}〉$
+**Solution.** $\mathbf{\text{u}}=\langle \frac{70}{\sqrt{59}},-\frac{10}{\sqrt{59}},\frac{30}{\sqrt{59}}\rangle$
 
-**40.** $\mathbf{\text{v}}=〈2,4,1〉,$ $\| \mathbf{\text{u}}\| =15,$ $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ have the same direction
+**40.** $\mathbf{\text{v}}=\langle 2,4,1\rangle ,$ $\| \mathbf{\text{u}}\| =15,$ $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ have the same direction
 
-**41.** $\mathbf{\text{v}}=〈2\;\sin  \;t,2\;\cos  \;t,1〉,$ $\| \mathbf{\text{u}}\| =2,$ $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ have opposite directions for any $t,$ where $t$ is a real number
+**41.** $\mathbf{\text{v}}=\langle 2\;\sin  \;t,2\;\cos  \;t,1\rangle ,$ $\| \mathbf{\text{u}}\| =2,$ $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ have opposite directions for any $t,$ where $t$ is a real number
 
-**Solution.** $\mathbf{\text{u}}=〈-\frac{4}{\sqrt{5}}\sin  \;t,-\frac{4}{\sqrt{5}}\cos  \;t,-\frac{2}{\sqrt{5}}〉$
+**Solution.** $\mathbf{\text{u}}=\langle -\frac{4}{\sqrt{5}}\sin  \;t,-\frac{4}{\sqrt{5}}\cos  \;t,-\frac{2}{\sqrt{5}}\rangle$
 
-**42.** $\mathbf{\text{v}}=〈3\;\sinh  \;t,0,3〉,$ $\| \mathbf{\text{u}}\| =5,$ $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ have opposite directions for any $t,$ where $t$ is a real number
+**42.** $\mathbf{\text{v}}=\langle 3\;\sinh  \;t,0,3\rangle ,$ $\| \mathbf{\text{u}}\| =5,$ $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ have opposite directions for any $t,$ where $t$ is a real number
 
 **43.** Determine a vector of magnitude $5$ in the direction of vector $\overset{\to }{AB},$ where $A(2,1,5)$ and $B(3,4,-7).$
 
-**Solution.** $〈\frac{5}{\sqrt{154}},\frac{15}{\sqrt{154}},-\frac{60}{\sqrt{154}}〉$
+**Solution.** $\langle \frac{5}{\sqrt{154}},\frac{15}{\sqrt{154}},-\frac{60}{\sqrt{154}}\rangle$
 
 **44.** Find a vector of magnitude $2$ that points in the opposite direction than vector $\overset{\to }{AB},$ where $A(-1,-1,1)$ and $B(0,1,1).$ Express the answer in component form.
 
@@ -1154,7 +1154,7 @@ For the following exercises, find vector $\mathbf{\text{u}}$ with a magnitude th
 1. Express the force as a vector in component form.
 2. Find the angle between force $\mathbf{\text{F}}$ and the positive direction of the *x*-axis. Express the answer in degrees rounded to the nearest integer.
 
-**Solution.** a. $\mathbf{\text{F}}=〈30,40,0〉;$ b. $53^\circ$
+**Solution.** a. $\mathbf{\text{F}}=\langle 30,40,0\rangle ;$ b. $53^\circ$
 
 **52.** **[T]** A force $\mathbf{\text{F}}$ of $40\;\text{N}$ acts on a box in the direction of the vector $\overset{\to }{OP},$ where $P(1,0,2).$
 
@@ -1167,11 +1167,11 @@ For the following exercises, find vector $\mathbf{\text{u}}$ with a magnitude th
 
 **54.** A box is pulled $4$ yd horizontally in the *x*-direction by a constant force $\mathbf{\text{F}}.$ Find the displacement vector in component form.
 
-**55.** The sum of the forces acting on an object is called the *resultant* or *net force*. An object is said to be in static equilibrium if the resultant force of the forces that act on it is zero. Let ${\mathbf{\text{F}}}_{1}=〈10,6,3〉,$ ${\mathbf{\text{F}}}_{2}=〈0,4,9〉,$ and ${\mathbf{\text{F}}}_{3}=〈10,-3,-9〉$ be three forces acting on a box. Find the force ${\mathbf{\text{F}}}_{4}$ acting on the box such that the box is in static equilibrium. Express the answer in component form.
+**55.** The sum of the forces acting on an object is called the *resultant* or *net force*. An object is said to be in static equilibrium if the resultant force of the forces that act on it is zero. Let ${\mathbf{\text{F}}}_{1}=\langle 10,6,3\rangle ,$ ${\mathbf{\text{F}}}_{2}=\langle 0,4,9\rangle ,$ and ${\mathbf{\text{F}}}_{3}=\langle 10,-3,-9\rangle$ be three forces acting on a box. Find the force ${\mathbf{\text{F}}}_{4}$ acting on the box such that the box is in static equilibrium. Express the answer in component form.
 
-**Solution.** ${\mathbf{\text{F}}}_{4}=〈-20,-7,-3〉$
+**Solution.** ${\mathbf{\text{F}}}_{4}=\langle -20,-7,-3\rangle$
 
-**56.** **[T]** Let ${\mathbf{\text{F}}}_{k}=〈1,k,{k}^{2}〉,$ $k=1\text{,...},n$ be $n$ forces acting on a particle, with $n\ge 2.$
+**56.** **[T]** Let ${\mathbf{\text{F}}}_{k}=\langle 1,k,{k}^{2}\rangle ,$ $k=1\text{,...},n$ be $n$ forces acting on a particle, with $n\ge 2.$
 
 1. Find the net force $\mathbf{\text{F}}=\sum_{k=1}^{n}{F}_{k}.$ Express the answer using standard unit vectors.
 2. Use a computer algebra system (CAS) to find *n* such that $\| \text{F}\| <100.$
@@ -1200,24 +1200,24 @@ Express the answers using standard unit vectors.
 
 ![This figure is the 3-dimensional coordinate system. It has 4 points drawn. The first point is labeled “P(-2, 0, 0).” The second point is labeled “R(1, -squareroot of 3, 0).” The third point is labeled “S(0, 0, -2squareroots of 3).” The fourth point is labeled “Q(1, squareroot of 3, 0).” There are line segments from P to S, from R to S, and from Q to S. At point S there is a box labeled “30 k g.”](images/CNX_Calc_Figure_12_02_204.jpg)
 
-**Solution.** a. $\mathbf{\text{F}}=-294\mathbf{\text{k}}$ N; b. ${\mathbf{\text{F}}}_{1}=〈-\frac{49\sqrt{3}}{3},49,-98〉,$ ${\mathbf{\text{F}}}_{2}=〈-\frac{49\sqrt{3}}{3},-49,-98〉,$ and ${\mathbf{\text{F}}}_{3}=〈\frac{98\sqrt{3}}{3},0,-98〉$ (each component is expressed in newtons)
+**Solution.** a. $\mathbf{\text{F}}=-294\mathbf{\text{k}}$ N; b. ${\mathbf{\text{F}}}_{1}=\langle -\frac{49\sqrt{3}}{3},49,-98\rangle ,$ ${\mathbf{\text{F}}}_{2}=\langle -\frac{49\sqrt{3}}{3},-49,-98\rangle ,$ and ${\mathbf{\text{F}}}_{3}=\langle \frac{98\sqrt{3}}{3},0,-98\rangle$ (each component is expressed in newtons)
 
 **60.** Two soccer players are practicing for an upcoming game. One of them runs 10 m from point *A* to point *B*. She then turns left at $90^\circ$ and runs 10 m until she reaches point *C*. Then she kicks the ball with a speed of 10 m/sec at an upward angle of $45^\circ$ to her teammate, who is located at point *A*. Write the velocity of the ball in component form.
 
 ![This figure is the image of two soccer players. The first soccer player is at point A. The second player is at point C. There is a line segment from A to C. Ther is a vector from player C upwards labeled “v.” There is a vector from player A to the bottom of the image. The point at the bottom is labeled “B.” This vector is labeled “10m.” There is a vector from C to B labeled “10m.”](images/CNX_Calc_Figure_12_02_032.jpg)
 
-**61.** Let $\text{r}(t)=〈x(t),y(t),z(t)〉$ be the position vector of a particle at the time $t\in [0,T],$ where $x,y,$ and $z$ are smooth functions on $[0,T].$ The instantaneous velocity of the particle at time $t$ is defined by vector $\mathbf{\text{v}}(t)=〈x\prime (t),y\prime (t),z\prime (t)〉,$ with components that are the derivatives with respect to $t,$ of the functions *x*, *y*, and *z*, respectively. The magnitude $\| \mathbf{\text{v}}(t)\|$ of the instantaneous velocity vector is called the *speed of the particle at time* t. Vector $\mathbf{\text{a}}(t)=〈{x}^{\prime\prime }(t),{y}^{\prime\prime }(t),{z}^{\prime\prime }(t)〉,$ with components that are the second derivatives with respect to $t,$ of the functions $x,y,$ and $z,$ respectively, gives the acceleration of the particle at time $t.$ Consider $\text{r}(t)=〈\cos  \;t,\sin  \;t,2t〉$ the position vector of a particle at time $t\in [0,30],$ where the components of $\mathbf{\text{r}}$ are expressed in centimeters and time is expressed in seconds.
+**61.** Let $\text{r}(t)=\langle x(t),y(t),z(t)\rangle$ be the position vector of a particle at the time $t\in [0,T],$ where $x,y,$ and $z$ are smooth functions on $[0,T].$ The instantaneous velocity of the particle at time $t$ is defined by vector $\mathbf{\text{v}}(t)=\langle x\prime (t),y\prime (t),z\prime (t)\rangle ,$ with components that are the derivatives with respect to $t,$ of the functions *x*, *y*, and *z*, respectively. The magnitude $\| \mathbf{\text{v}}(t)\|$ of the instantaneous velocity vector is called the *speed of the particle at time* t. Vector $\mathbf{\text{a}}(t)=\langle {x}^{\prime\prime }(t),{y}^{\prime\prime }(t),{z}^{\prime\prime }(t)\rangle ,$ with components that are the second derivatives with respect to $t,$ of the functions $x,y,$ and $z,$ respectively, gives the acceleration of the particle at time $t.$ Consider $\text{r}(t)=\langle \cos  \;t,\sin  \;t,2t\rangle$ the position vector of a particle at time $t\in [0,30],$ where the components of $\mathbf{\text{r}}$ are expressed in centimeters and time is expressed in seconds.
 
 1. Find the instantaneous velocity, speed, and acceleration of the particle after the first second. Round your answer to two decimal places.
 2. Use a CAS to visualize the path of the particle—that is, the set of all points of coordinates $(\cos  \;t,\sin  \;t,2t),$ where $t\in [0,30].$
 
-**Solution.** a. $\mathbf{\text{v}}(1)=〈-0.84,0.54,2〉$ (each component is expressed in centimeters per second); $\| \mathbf{\text{v}}(1)\| =2.24$ (expressed in centimeters per second); $\mathbf{\text{a}}(1)=〈-0.54,-0.84,0〉$ (each component expressed in centimeters per second squared);
+**Solution.** a. $\mathbf{\text{v}}(1)=\langle -0.84,0.54,2\rangle$ (each component is expressed in centimeters per second); $\| \mathbf{\text{v}}(1)\| =2.24$ (expressed in centimeters per second); $\mathbf{\text{a}}(1)=\langle -0.54,-0.84,0\rangle$ (each component expressed in centimeters per second squared);
 
 b.
 
 ![This figure is of the 3-dimensional coordinate system above the xy-plane. It has a spiral drawn resembling a spring. The spiral is around the z-axis. The spiral starts on the x-axis at x = 1.](images/CNX_Calc_Figure_12_02_033.jpg)
 
-**62.** **[T]** Let $\text{r}(t)=〈t,2{t}^{2},4{t}^{2}〉$ be the position vector of a particle at time $t$ (in seconds), where $t\in [0,10]$ (here the components of $\mathbf{\text{r}}$ are expressed in centimeters).
+**62.** **[T]** Let $\text{r}(t)=\langle t,2{t}^{2},4{t}^{2}\rangle$ be the position vector of a particle at time $t$ (in seconds), where $t\in [0,10]$ (here the components of $\mathbf{\text{r}}$ are expressed in centimeters).
 
 1. Find the instantaneous velocity, speed, and acceleration of the particle after the first two seconds. Round your answer to two decimal places.
 2. Use a CAS to visualize the path of the particle defined by the points $(t,2{t}^{2},4{t}^{2}),$ where $t\in [0,60].$
@@ -1251,24 +1251,24 @@ In this section, we develop an operation called the *dot product*, which allows 
 
 We have already learned how to add and subtract vectors. In this chapter, we investigate two types of vector multiplication. The first type of vector multiplication is called the dot product, based on the notation we use for it, and it is defined as follows:
 
-> **Definition.** The *dot product* of vectors $\mathbf{\text{u}}=〈{u}_{1},{u}_{2},{u}_{3}〉$ and $\mathbf{\text{v}}=〈{v}_{1},{v}_{2},{v}_{3}〉$ is given by the sum of the products of the components
-> $$\mathbf{\text{u}}·\mathbf{\text{v}}={u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3}.$$
+> **Definition.** The *dot product* of vectors $\mathbf{\text{u}}=\langle {u}_{1},{u}_{2},{u}_{3}\rangle$ and $\mathbf{\text{v}}=\langle {v}_{1},{v}_{2},{v}_{3}\rangle$ is given by the sum of the products of the components
+> $$\mathbf{\text{u}}\cdot  \mathbf{\text{v}}={u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3}.$$
 
-Note that if $\text{u}$ and $\text{v}$ are two-dimensional vectors, we calculate the dot product in a similar fashion. Thus, if $\mathbf{\text{u}}=〈{u}_{1},{u}_{2}〉$ and $\mathbf{\text{v}}=〈{v}_{1},{v}_{2}〉,$ then
+Note that if $\text{u}$ and $\text{v}$ are two-dimensional vectors, we calculate the dot product in a similar fashion. Thus, if $\mathbf{\text{u}}=\langle {u}_{1},{u}_{2}\rangle$ and $\mathbf{\text{v}}=\langle {v}_{1},{v}_{2}\rangle ,$ then
 
-$$\mathbf{\text{u}}·\mathbf{\text{v}}={u}_{1}{v}_{1}+{u}_{2}{v}_{2}.$$
+$$\mathbf{\text{u}}\cdot  \mathbf{\text{v}}={u}_{1}{v}_{1}+{u}_{2}{v}_{2}.$$
 
 When two vectors are combined under addition or subtraction, the result is a vector. When two vectors are combined using the dot product, the result is a scalar. For this reason, the dot product is often called the *scalar product*. It may also be called the *inner product*.
 
-**Example 2.21.** *Calculating Dot Products.* 1. Find the dot product of $\mathbf{\text{u}}=〈3,5,2〉$ and $\mathbf{\text{v}}=〈-1,3,0〉.$
+**Example 2.21.** *Calculating Dot Products.* 1. Find the dot product of $\mathbf{\text{u}}=\langle 3,5,2\rangle$ and $\mathbf{\text{v}}=\langle -1,3,0\rangle .$
 2. Find the scalar product of $\mathbf{\text{p}}=10\mathbf{\text{i}}-4\mathbf{\text{j}}+7\mathbf{\text{k}}$ and $\mathbf{\text{q}}=-2\mathbf{\text{i}}+\mathbf{\text{j}}+6\mathbf{\text{k}}.$
 
 **Solution.** 1. Substitute the vector components into the formula for the dot product:
-  $$\begin{matrix}\mathbf{\text{u}}·\mathbf{\text{v}} & ={u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3}\\ & =3(-1)+5(3)+2(0)=-3+15+0=12.\end{matrix}$$
+  $$\begin{matrix}\mathbf{\text{u}}\cdot  \mathbf{\text{v}} & ={u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3}\\ & =3(-1)+5(3)+2(0)=-3+15+0=12.\end{matrix}$$
 2. The calculation is the same if the vectors are written using standard unit vectors. We still have three components for each vector to substitute into the formula for the dot product:
-  $$\begin{matrix}\mathbf{\text{p}}·\mathbf{\text{q}} & ={u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3}\\ & =10(-2)+(-4)(1)+(7)(6)=-20-4+42=18.\end{matrix}$$
+  $$\begin{matrix}\mathbf{\text{p}}\cdot  \mathbf{\text{q}} & ={u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3}\\ & =10(-2)+(-4)(1)+(7)(6)=-20-4+42=18.\end{matrix}$$
 
-**Checkpoint 2.21.** Find $\mathbf{\text{u}}·\mathbf{\text{v}},$ where $\mathbf{\text{u}}=〈2,9,-1〉$ and $\mathbf{\text{v}}=〈-3,1,-4〉.$
+**Checkpoint 2.21.** Find $\mathbf{\text{u}}\cdot  \mathbf{\text{v}},$ where $\mathbf{\text{u}}=\langle 2,9,-1\rangle$ and $\mathbf{\text{v}}=\langle -3,1,-4\rangle .$
 
 **Solution.** 7
 
@@ -1277,49 +1277,49 @@ When two vectors are combined under addition or subtraction, the result is a vec
 Like vector addition and subtraction, the dot product has several algebraic properties. We prove three of these properties and leave the rest as exercises.
 
 > **Properties of the Dot Product.** Let $\mathbf{\text{u}},$ $\mathbf{\text{v}},$ and $\mathbf{\text{w}}$ be vectors, and let *c* be a scalar.
-> $$\begin{matrix}\text{i.} &  &  & \mathbf{\text{u}}·\mathbf{\text{v}} & = & \mathbf{\text{v}}·\mathbf{\text{u}} &  &  & \text{Commutative property}\\\text{ii.} &  &  & \mathbf{\text{u}}·(\mathbf{\text{v}}+\mathbf{\text{w}}) & = & \mathbf{\text{u}}·\mathbf{\text{v}}+\mathbf{\text{u}}·\mathbf{\text{w}} &  &  & \text{Distributive property}\\\text{iii.} &  &  & c(\mathbf{\text{u}}·\mathbf{\text{v}}) & = & (c\mathbf{\text{u}})·\mathbf{\text{v}}=\mathbf{\text{u}}·(c\mathbf{\text{v}}) &  &  & \text{Associative property}\\\text{iv.} &  &  & \mathbf{\text{v}}·\mathbf{\text{v}} & = & {\| \mathbf{\text{v}}\| }^{2} &  &  & \text{Property of magnitude}\end{matrix}$$
+> $$\begin{matrix}\text{i.} &  &  & \mathbf{\text{u}}\cdot  \mathbf{\text{v}} & = & \mathbf{\text{v}}\cdot  \mathbf{\text{u}} &  &  & \text{Commutative property}\\\text{ii.} &  &  & \mathbf{\text{u}}\cdot  (\mathbf{\text{v}}+\mathbf{\text{w}}) & = & \mathbf{\text{u}}\cdot  \mathbf{\text{v}}+\mathbf{\text{u}}\cdot  \mathbf{\text{w}} &  &  & \text{Distributive property}\\\text{iii.} &  &  & c(\mathbf{\text{u}}\cdot  \mathbf{\text{v}}) & = & (c\mathbf{\text{u}})\cdot  \mathbf{\text{v}}=\mathbf{\text{u}}\cdot  (c\mathbf{\text{v}}) &  &  & \text{Associative property}\\\text{iv.} &  &  & \mathbf{\text{v}}\cdot  \mathbf{\text{v}} & = & {\| \mathbf{\text{v}}\| }^{2} &  &  & \text{Property of magnitude}\end{matrix}$$
 
 #### Proof
 
-Let $\mathbf{\text{u}}=〈{u}_{1},{u}_{2},{u}_{3}〉$ and $\mathbf{\text{v}}=〈{v}_{1},{v}_{2},{v}_{3}〉.$ Then
+Let $\mathbf{\text{u}}=\langle {u}_{1},{u}_{2},{u}_{3}\rangle$ and $\mathbf{\text{v}}=\langle {v}_{1},{v}_{2},{v}_{3}\rangle .$ Then
 
-$$\begin{matrix}\mathbf{\text{u}}·\mathbf{\text{v}} & =〈{u}_{1},{u}_{2},{u}_{3}〉·〈{v}_{1},{v}_{2},{v}_{3}〉\\ & ={u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3}\\ & ={v}_{1}{u}_{1}+{v}_{2}{u}_{2}+{v}_{3}{u}_{3}\\ & =〈{v}_{1},{v}_{2},{v}_{3}〉·〈{u}_{1},{u}_{2},{u}_{3}〉\\ & =\mathbf{\text{v}}·\mathbf{\text{u}}.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{u}}\cdot  \mathbf{\text{v}} & =\langle {u}_{1},{u}_{2},{u}_{3}\rangle \cdot  \langle {v}_{1},{v}_{2},{v}_{3}\rangle \\ & ={u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3}\\ & ={v}_{1}{u}_{1}+{v}_{2}{u}_{2}+{v}_{3}{u}_{3}\\ & =\langle {v}_{1},{v}_{2},{v}_{3}\rangle \cdot  \langle {u}_{1},{u}_{2},{u}_{3}\rangle \\ & =\mathbf{\text{v}}\cdot  \mathbf{\text{u}}.\end{matrix}$$
 
 The associative property looks like the associative property for real-number multiplication, but pay close attention to the difference between scalar and vector objects:
 
-$$\begin{matrix}c(\mathbf{\text{u}}·\mathbf{\text{v}}) & =c({u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3})\\ & =c({u}_{1}{v}_{1})+c({u}_{2}{v}_{2})+c({u}_{3}{v}_{3})\\ & =(c{u}_{1}){v}_{1}+(c{u}_{2}){v}_{2}+(c{u}_{3}){v}_{3}\\ & =〈c{u}_{1},c{u}_{2},c{u}_{3}〉·〈{v}_{1},{v}_{2},{v}_{3}〉\\ & =c〈{u}_{1},{u}_{2},{u}_{3}〉·〈{v}_{1},{v}_{2},{v}_{3}〉\\ & =(c\mathbf{\text{u}})·\mathbf{\text{v}}.\end{matrix}$$
+$$\begin{matrix}c(\mathbf{\text{u}}\cdot  \mathbf{\text{v}}) & =c({u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3})\\ & =c({u}_{1}{v}_{1})+c({u}_{2}{v}_{2})+c({u}_{3}{v}_{3})\\ & =(c{u}_{1}){v}_{1}+(c{u}_{2}){v}_{2}+(c{u}_{3}){v}_{3}\\ & =\langle c{u}_{1},c{u}_{2},c{u}_{3}\rangle \cdot  \langle {v}_{1},{v}_{2},{v}_{3}\rangle \\ & =c\langle {u}_{1},{u}_{2},{u}_{3}\rangle \cdot  \langle {v}_{1},{v}_{2},{v}_{3}\rangle \\ & =(c\mathbf{\text{u}})\cdot  \mathbf{\text{v}}.\end{matrix}$$
 
-The proof that $c(\mathbf{\text{u}}·\mathbf{\text{v}})=\mathbf{\text{u}}·(c\mathbf{\text{v}})$ is similar.
+The proof that $c(\mathbf{\text{u}}\cdot  \mathbf{\text{v}})=\mathbf{\text{u}}\cdot  (c\mathbf{\text{v}})$ is similar.
 
 The fourth property shows the relationship between the magnitude of a vector and its dot product with itself:
 
-$$\begin{matrix}\mathbf{\text{v}}·\mathbf{\text{v}} & =〈{v}_{1},{v}_{2},{v}_{3}〉·〈{v}_{1},{v}_{2},{v}_{3}〉\\ & ={({v}_{1})}^{2}+{({v}_{2})}^{2}+{({v}_{3})}^{2}\\ & ={[\sqrt{{({v}_{1})}^{2}+{({v}_{2})}^{2}+{({v}_{3})}^{2}}]}^{2}\\ & ={\| \mathbf{\text{v}}\| }^{2}.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{v}}\cdot  \mathbf{\text{v}} & =\langle {v}_{1},{v}_{2},{v}_{3}\rangle \cdot  \langle {v}_{1},{v}_{2},{v}_{3}\rangle \\ & ={({v}_{1})}^{2}+{({v}_{2})}^{2}+{({v}_{3})}^{2}\\ & ={[\sqrt{{({v}_{1})}^{2}+{({v}_{2})}^{2}+{({v}_{3})}^{2}}]}^{2}\\ & ={\| \mathbf{\text{v}}\| }^{2}.\end{matrix}$$
 
 □
 
-Note that the definition of the dot product yields $\mathbf{0}·\mathbf{\text{v}}=0.$ By property iv., if $\mathbf{\text{v}}·\mathbf{\text{v}}=0,$ then $\mathbf{\text{v}}=\mathbf{0}.$
+Note that the definition of the dot product yields $\mathbf{0}\cdot  \mathbf{\text{v}}=0.$ By property iv., if $\mathbf{\text{v}}\cdot  \mathbf{\text{v}}=0,$ then $\mathbf{\text{v}}=\mathbf{0}.$
 
-**Example 2.22.** *Using Properties of the Dot Product.* Let $\mathbf{\text{a}}=〈1,2,-3〉,$ $\mathbf{\text{b}}=〈0,2,4〉,$ and $\mathbf{\text{c}}=〈5,-1,3〉.$ Find each of the following products.
+**Example 2.22.** *Using Properties of the Dot Product.* Let $\mathbf{\text{a}}=\langle 1,2,-3\rangle ,$ $\mathbf{\text{b}}=\langle 0,2,4\rangle ,$ and $\mathbf{\text{c}}=\langle 5,-1,3\rangle .$ Find each of the following products.
 
-1. $(\mathbf{\text{a}}·\mathbf{\text{b}})\mathbf{\text{c}}$
-2. $\mathbf{\text{a}}·(2\mathbf{\text{c}})$
+1. $(\mathbf{\text{a}}\cdot  \mathbf{\text{b}})\mathbf{\text{c}}$
+2. $\mathbf{\text{a}}\cdot  (2\mathbf{\text{c}})$
 3. ${\| \mathbf{\text{b}}\| }^{2}$
 
-**Solution.** 1. Note that this expression asks for the scalar multiple of **c** by $\mathbf{\text{a}}·\mathbf{\text{b}}\text{:}$
-  $$\begin{matrix}(\mathbf{\text{a}}·\mathbf{\text{b}})\mathbf{\text{c}} & =(〈1,2,-3〉·〈0,2,4〉)〈5,-1,3〉\\ & =(1(0)+2(2)+(-3)(4))〈5,-1,3〉\\ & =-8〈5,-1,3〉\\ & =〈-40,8,-24〉.\end{matrix}$$
+**Solution.** 1. Note that this expression asks for the scalar multiple of **c** by $\mathbf{\text{a}}\cdot  \mathbf{\text{b}}\text{:}$
+  $$\begin{matrix}(\mathbf{\text{a}}\cdot  \mathbf{\text{b}})\mathbf{\text{c}} & =(\langle 1,2,-3\rangle \cdot  \langle 0,2,4\rangle )\langle 5,-1,3\rangle \\ & =(1(0)+2(2)+(-3)(4))\langle 5,-1,3\rangle \\ & =-8\langle 5,-1,3\rangle \\ & =\langle -40,8,-24\rangle .\end{matrix}$$
 2. This expression is a dot product of vector **a** and scalar multiple 2**c**:
-  $$\begin{matrix}\mathbf{\text{a}}·(2\mathbf{\text{c}}) & =2(\mathbf{\text{a}}·\mathbf{\text{c}})\\ & =2(〈1,2,-3〉·〈5,-1,3〉)\\ & =2(1(5)+2(-1)+(-3)(3))\\ & =2(-6)=-12.\end{matrix}$$
+  $$\begin{matrix}\mathbf{\text{a}}\cdot  (2\mathbf{\text{c}}) & =2(\mathbf{\text{a}}\cdot  \mathbf{\text{c}})\\ & =2(\langle 1,2,-3\rangle \cdot  \langle 5,-1,3\rangle )\\ & =2(1(5)+2(-1)+(-3)(3))\\ & =2(-6)=-12.\end{matrix}$$
 3. Simplifying this expression is a straightforward application of the dot product:
-  $${\| \mathbf{\text{b}}\| }^{2}=\mathbf{\text{b}}·\mathbf{\text{b}}=〈0,2,4〉·〈0,2,4〉={0}^{2}+{2}^{2}+{4}^{2}=0+4+16=20.$$
+  $${\| \mathbf{\text{b}}\| }^{2}=\mathbf{\text{b}}\cdot  \mathbf{\text{b}}=\langle 0,2,4\rangle \cdot  \langle 0,2,4\rangle ={0}^{2}+{2}^{2}+{4}^{2}=0+4+16=20.$$
 
-**Checkpoint 2.22.** Find the following products for $\mathbf{\text{p}}=〈7,0,2〉,$ $\mathbf{\text{q}}=〈-2,2,-2〉,$ and $\mathbf{\text{r}}=〈0,2,-3〉.$
+**Checkpoint 2.22.** Find the following products for $\mathbf{\text{p}}=\langle 7,0,2\rangle ,$ $\mathbf{\text{q}}=\langle -2,2,-2\rangle ,$ and $\mathbf{\text{r}}=\langle 0,2,-3\rangle .$
 
-1. $(\mathbf{\text{r}}·\mathbf{\text{p}})\mathbf{\text{q}}$
+1. $(\mathbf{\text{r}}\cdot  \mathbf{\text{p}})\mathbf{\text{q}}$
 2. ${\| \mathbf{\text{p}}\| }^{2}$
 
-**Solution.** a. $(\mathbf{\text{r}}·\mathbf{\text{p}})\mathbf{\text{q}}=〈12,-12,12〉;$ b. ${\| \mathbf{\text{p}}\| }^{2}=53$
+**Solution.** a. $(\mathbf{\text{r}}\cdot  \mathbf{\text{p}})\mathbf{\text{q}}=\langle 12,-12,12\rangle ;$ b. ${\| \mathbf{\text{p}}\| }^{2}=53$
 
-**Hint.** $\mathbf{\text{r}}·\mathbf{\text{p}}$ is a scalar.
+**Hint.** $\mathbf{\text{r}}\cdot  \mathbf{\text{p}}$ is a scalar.
 
 ### Using the Dot Product to Find the Angle between Two Vectors
 
@@ -1328,7 +1328,7 @@ When two nonzero vectors are placed in standard position, whether in two dimensi
 ![Let *θ* be the angle between two nonzero vectors $\text{u}$ and $\text{v}$ such that $0\le theta\le pi.$](images/CNX_Calc_Figure_12_03_001.jpg)
 
 > **Evaluating a Dot Product.** The dot product of two vectors is the product of the magnitude of each vector and the cosine of the angle between them:
-> $$\mathbf{\text{u}}·\mathbf{\text{v}}=\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;theta.$$
+> $$\mathbf{\text{u}}\cdot  \mathbf{\text{v}}=\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;theta.$$
 
 #### Proof
 
@@ -1342,47 +1342,47 @@ $${\| \mathbf{\text{v}}-\mathbf{\text{u}}\| }^{2}={\| \mathbf{\text{u}}\| }^{2}+
 
 The dot product provides a way to rewrite the left side of this equation:
 
-$$\begin{matrix}{\| \mathbf{\text{v}}-\mathbf{\text{u}}\| }^{2} & =(\mathbf{\text{v}}-\mathbf{\text{u}})·(\mathbf{\text{v}}-\mathbf{\text{u}})\\ & =(\mathbf{\text{v}}-\mathbf{\text{u}})·\mathbf{\text{v}}-(\mathbf{\text{v}}-\mathbf{\text{u}})·\mathbf{\text{u}}\\ & =\mathbf{\text{v}}·\mathbf{\text{v}}-\mathbf{\text{u}}·\mathbf{\text{v}}-\mathbf{\text{v}}·\mathbf{\text{u}}+\mathbf{\text{u}}·\mathbf{\text{u}}\\ & =\mathbf{\text{v}}·\mathbf{\text{v}}-\mathbf{\text{u}}·\mathbf{\text{v}}-\mathbf{\text{u}}·\mathbf{\text{v}}+\mathbf{\text{u}}·\mathbf{\text{u}}\\ & ={\| \mathbf{\text{v}}\| }^{2}-2\mathbf{\text{u}}·\mathbf{\text{v}}+{\| \mathbf{\text{u}}\| }^{2}.\end{matrix}$$
+$$\begin{matrix}{\| \mathbf{\text{v}}-\mathbf{\text{u}}\| }^{2} & =(\mathbf{\text{v}}-\mathbf{\text{u}})\cdot  (\mathbf{\text{v}}-\mathbf{\text{u}})\\ & =(\mathbf{\text{v}}-\mathbf{\text{u}})\cdot  \mathbf{\text{v}}-(\mathbf{\text{v}}-\mathbf{\text{u}})\cdot  \mathbf{\text{u}}\\ & =\mathbf{\text{v}}\cdot  \mathbf{\text{v}}-\mathbf{\text{u}}\cdot  \mathbf{\text{v}}-\mathbf{\text{v}}\cdot  \mathbf{\text{u}}+\mathbf{\text{u}}\cdot  \mathbf{\text{u}}\\ & =\mathbf{\text{v}}\cdot  \mathbf{\text{v}}-\mathbf{\text{u}}\cdot  \mathbf{\text{v}}-\mathbf{\text{u}}\cdot  \mathbf{\text{v}}+\mathbf{\text{u}}\cdot  \mathbf{\text{u}}\\ & ={\| \mathbf{\text{v}}\| }^{2}-2\mathbf{\text{u}}\cdot  \mathbf{\text{v}}+{\| \mathbf{\text{u}}\| }^{2}.\end{matrix}$$
 
 Substituting into the law of cosines yields
 
-$$\begin{matrix}{\| \mathbf{\text{v}}-\mathbf{\text{u}}\| }^{2} & = & {\| \mathbf{\text{u}}\| }^{2}+{\| \mathbf{\text{v}}\| }^{2}-2\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;theta\\{\| \mathbf{\text{v}}\| }^{2}-2\mathbf{\text{u}}·\mathbf{\text{v}}+{\| \mathbf{\text{u}}\| }^{2} & = & {\| \mathbf{\text{u}}\| }^{2}+{\| \mathbf{\text{v}}\| }^{2}-2\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;theta\\-2\mathbf{\text{u}}·\mathbf{\text{v}} & = & -2\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;theta\\\mathbf{\text{u}}·\mathbf{\text{v}} & = & \| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;theta.\end{matrix}$$
+$$\begin{matrix}{\| \mathbf{\text{v}}-\mathbf{\text{u}}\| }^{2} & = & {\| \mathbf{\text{u}}\| }^{2}+{\| \mathbf{\text{v}}\| }^{2}-2\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;theta\\{\| \mathbf{\text{v}}\| }^{2}-2\mathbf{\text{u}}\cdot  \mathbf{\text{v}}+{\| \mathbf{\text{u}}\| }^{2} & = & {\| \mathbf{\text{u}}\| }^{2}+{\| \mathbf{\text{v}}\| }^{2}-2\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;theta\\-2\mathbf{\text{u}}\cdot  \mathbf{\text{v}} & = & -2\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;theta\\\mathbf{\text{u}}\cdot  \mathbf{\text{v}} & = & \| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;theta.\end{matrix}$$
 
 □
 
 We can use this form of the dot product to find the measure of the angle between two nonzero vectors. The following equation rearranges Section 2.3 to solve for the cosine of the angle:
 
-$$\cos  \;theta=\frac{\mathbf{\text{u}}·\mathbf{\text{v}}}{\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| }.$$
+$$\cos  \;theta=\frac{\mathbf{\text{u}}\cdot  \mathbf{\text{v}}}{\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| }.$$
 
 Using this equation, we can find the cosine of the angle between two nonzero vectors. Since we are considering the smallest angle between the vectors, we assume $0^\circ \le theta\le 180^\circ$ (or $0\le theta\le pi$ if we are working in radians). The inverse cosine is unique over this range, so we are then able to determine the measure of the angle $theta.$
 
 **Example 2.23.** *Finding the Angle between Two Vectors.* Find the measure of the angle between each pair of vectors.
 
 1. **i** + **j** + **k** and 2**i** – **j** – 3**k**
-2. $〈2,5,6〉$ and $〈-2,-4,4〉$
+2. $\langle 2,5,6\rangle$ and $\langle -2,-4,4\rangle$
 
 **Solution.** 1. To find the cosine of the angle formed by the two vectors, substitute the components of the vectors into Section 2.3:
-  $$\begin{matrix}\cos  \;theta & =\frac{(\mathbf{\text{i}}+\mathbf{\text{j}}+\mathbf{\text{k}})·(2\mathbf{\text{i}}-\mathbf{\text{j}}-3\mathbf{\text{k}})}{\| \mathbf{\text{i}}+\mathbf{\text{j}}+\mathbf{\text{k}}\| ·\| 2\mathbf{\text{i}}-\mathbf{\text{j}}-3\mathbf{\text{k}}\| }\\ & =\frac{1(2)+(1)(-1)+(1)(-3)}{\sqrt{{1}^{2}+{1}^{2}+{1}^{2}}\;\sqrt{{2}^{2}+{(-1)}^{2}+{(-3)}^{2}}}\\ & =\frac{-2}{\sqrt{3}\;\sqrt{14}}=\frac{-2}{\sqrt{42}}.\end{matrix}$$
+  $$\begin{matrix}\cos  \;theta & =\frac{(\mathbf{\text{i}}+\mathbf{\text{j}}+\mathbf{\text{k}})\cdot  (2\mathbf{\text{i}}-\mathbf{\text{j}}-3\mathbf{\text{k}})}{\| \mathbf{\text{i}}+\mathbf{\text{j}}+\mathbf{\text{k}}\| \cdot  \| 2\mathbf{\text{i}}-\mathbf{\text{j}}-3\mathbf{\text{k}}\| }\\ & =\frac{1(2)+(1)(-1)+(1)(-3)}{\sqrt{{1}^{2}+{1}^{2}+{1}^{2}}\;\sqrt{{2}^{2}+{(-1)}^{2}+{(-3)}^{2}}}\\ & =\frac{-2}{\sqrt{3}\;\sqrt{14}}=\frac{-2}{\sqrt{42}}.\end{matrix}$$
   Therefore, $theta=\arccos  \;\frac{-2}{\sqrt{42}}$.
 2. Start by finding the value of the cosine of the angle between the vectors:
-  $$\begin{matrix}\cos  \;theta & =\frac{〈2,5,6〉·〈-2,-4,4〉}{\| 〈2,5,6〉\| ·\| 〈-2,-4,4〉\| }\\ & =\frac{2(-2)+(5)(-4)+(6)(4)}{\sqrt{{2}^{2}+{5}^{2}+{6}^{2}}\;\sqrt{{(-2)}^{2}+{(-4)}^{2}+{4}^{2}}}\\ & =\frac{0}{\sqrt{65}\;\sqrt{36}}=0.\end{matrix}$$
+  $$\begin{matrix}\cos  \;theta & =\frac{\langle 2,5,6\rangle \cdot  \langle -2,-4,4\rangle }{\| \langle 2,5,6\rangle \| \cdot  \| \langle -2,-4,4\rangle \| }\\ & =\frac{2(-2)+(5)(-4)+(6)(4)}{\sqrt{{2}^{2}+{5}^{2}+{6}^{2}}\;\sqrt{{(-2)}^{2}+{(-4)}^{2}+{4}^{2}}}\\ & =\frac{0}{\sqrt{65}\;\sqrt{36}}=0.\end{matrix}$$
   Now, $\cos  \;theta=0$ and $0\le theta\le pi,$ so $theta=pi\text{/}2.$
 
-**Checkpoint 2.23.** Find the measure of the angle, in radians, formed by vectors $\mathbf{\text{a}}=〈1,2,0〉$ and $\mathbf{\text{b}}=〈2,4,1〉.$ Round to the nearest hundredth.
+**Checkpoint 2.23.** Find the measure of the angle, in radians, formed by vectors $\mathbf{\text{a}}=\langle 1,2,0\rangle$ and $\mathbf{\text{b}}=\langle 2,4,1\rangle .$ Round to the nearest hundredth.
 
 **Solution.** $theta\approx 0.22$ rad
 
-**Hint.** Use the equation $\cos  \;theta=\frac{\mathbf{\text{u}}·\mathbf{\text{v}}}{\| \mathbf{\text{u}}\| ·\| \mathbf{\text{v}}\| }.$
+**Hint.** Use the equation $\cos  \;theta=\frac{\mathbf{\text{u}}\cdot  \mathbf{\text{v}}}{\| \mathbf{\text{u}}\| \cdot  \| \mathbf{\text{v}}\| }.$
 
 The angle between two vectors can be acute $(0<\cos  \;theta<1),$ obtuse $(-1<\cos  \;theta<0),$ or straight $(\cos  \;theta=-1).$ If $\cos  \;theta=1,$ then both vectors have the same direction. If $\cos  \;theta=0,$ then the vectors, when placed in standard position, form a right angle (Figure 2.45). We can formalize this result into a theorem regarding orthogonal (perpendicular) vectors.
 
 ![(a) An acute angle has $0<\cos  \;theta<1.$ (b) An obtuse angle has $-1<\cos  \;theta<0.$ (c) A straight line has $\cos  \;theta=-1.$ (d) If the vectors have the same direction, $\cos  \;theta=1.$ (e) If the vectors are orthogonal (perpendicular), $\cos  \;theta=0.$](images/CNX_Calc_Figure_12_03_009.jpg)
 
-> **Orthogonal Vectors.** The nonzero vectors $\text{u}$ and $\text{v}$ are *orthogonal vectors* if and only if $\mathbf{\text{u}}·\mathbf{\text{v}}=0.$
+> **Orthogonal Vectors.** The nonzero vectors $\text{u}$ and $\text{v}$ are *orthogonal vectors* if and only if $\mathbf{\text{u}}\cdot  \mathbf{\text{v}}=0.$
 
 #### Proof
 
-Let $\text{u}$ and $\text{v}$ be nonzero vectors, and let $theta$ denote the angle between them. First, assume $\mathbf{\text{u}}·\mathbf{\text{v}}=0.$ Then
+Let $\text{u}$ and $\text{v}$ be nonzero vectors, and let $theta$ denote the angle between them. First, assume $\mathbf{\text{u}}\cdot  \mathbf{\text{v}}=0.$ Then
 
 $$\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;theta=0.$$
 
@@ -1390,45 +1390,45 @@ However, $\| \mathbf{\text{u}}\| \ne 0$ and $\| \mathbf{\text{v}}\| \ne 0,$ so w
 
 Now assume $\text{u}$ and $\text{v}$ are orthogonal. Then $theta=90^\circ$ and we have
 
-$$\mathbf{\text{u}}·\mathbf{\text{v}}=\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;theta=\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;90^\circ =\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| (0)=0.$$
+$$\mathbf{\text{u}}\cdot  \mathbf{\text{v}}=\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;theta=\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;90^\circ =\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| (0)=0.$$
 
 □
 
 The terms *orthogonal*, *perpendicular*, and *normal* each indicate that mathematical objects are intersecting at right angles. The use of each term is determined mainly by its context. We say that vectors are orthogonal and lines are perpendicular. The term *normal* is used most often when measuring the angle made with a plane or other surface.
 
-**Example 2.24.** *Identifying Orthogonal Vectors.* Determine whether $\mathbf{\text{p}}=〈1,0,5〉$ and $\mathbf{\text{q}}=〈10,3,-2〉$ are orthogonal vectors.
+**Example 2.24.** *Identifying Orthogonal Vectors.* Determine whether $\mathbf{\text{p}}=\langle 1,0,5\rangle$ and $\mathbf{\text{q}}=\langle 10,3,-2\rangle$ are orthogonal vectors.
 
 **Solution.** Using the definition, we need only check the dot product of the vectors:
 
-$$\mathbf{\text{p}}·\mathbf{\text{q}}=1(10)+(0)(3)+(5)(-2)=10+0-10=0.$$
+$$\mathbf{\text{p}}\cdot  \mathbf{\text{q}}=1(10)+(0)(3)+(5)(-2)=10+0-10=0.$$
 
-Because $\mathbf{\text{p}}·\mathbf{\text{q}}=0,$ the vectors are orthogonal (Figure 2.46).
+Because $\mathbf{\text{p}}\cdot  \mathbf{\text{q}}=0,$ the vectors are orthogonal (Figure 2.46).
 
 ![Vectors **p** and $\text{q}$ form a right angle when their initial points are aligned.](images/CNX_Calc_Figure_12_03_003.jpg)
 
-**Checkpoint 2.24.** For which value of *x* is $\mathbf{\text{p}}=〈2,8,-1〉$ orthogonal to $\mathbf{\text{q}}=〈x,-1,2〉?$
+**Checkpoint 2.24.** For which value of *x* is $\mathbf{\text{p}}=\langle 2,8,-1\rangle$ orthogonal to $\mathbf{\text{q}}=\langle x,-1,2\rangle ?$
 
 **Solution.** $x=5$
 
-**Hint.** Vectors **p** and $\text{q}$ are orthogonal if and only if $\mathbf{\text{p}}·\mathbf{\text{q}}=0.$
+**Hint.** Vectors **p** and $\text{q}$ are orthogonal if and only if $\mathbf{\text{p}}\cdot  \mathbf{\text{q}}=0.$
 
-**Example 2.25.** *Measuring the Angle Formed by Two Vectors.* Let $\mathbf{\text{v}}=〈2,3,3〉.$ Find the measures of the angles formed by the following vectors.
+**Example 2.25.** *Measuring the Angle Formed by Two Vectors.* Let $\mathbf{\text{v}}=\langle 2,3,3\rangle .$ Find the measures of the angles formed by the following vectors.
 
 1. $\text{v}$ and **i**
 2. $\text{v}$ and **j**
 3. $\text{v}$ and **k**
 
 **Solution.** 1. Let *α* be the angle formed by $\text{v}$ and **i:**
-  $$\begin{matrix}\cos  \;alpha & =\frac{\mathbf{\text{v}}·\mathbf{\text{i}}}{\| \mathbf{\text{v}}\| ·\| \mathbf{\text{i}}\| }\\ & =\frac{〈2,3,3〉·〈1,0,0〉}{\sqrt{{2}^{2}+{3}^{2}+{3}^{2}}\;\sqrt{1}}\\ & =\frac{2}{\sqrt{22}}.\end{matrix}$$
+  $$\begin{matrix}\cos  \;alpha & =\frac{\mathbf{\text{v}}\cdot  \mathbf{\text{i}}}{\| \mathbf{\text{v}}\| \cdot  \| \mathbf{\text{i}}\| }\\ & =\frac{\langle 2,3,3\rangle \cdot  \langle 1,0,0\rangle }{\sqrt{{2}^{2}+{3}^{2}+{3}^{2}}\;\sqrt{1}}\\ & =\frac{2}{\sqrt{22}}.\end{matrix}$$
   $$alpha=\arccos  \;\frac{2}{\sqrt{22}}\approx 1.130\;\text{rad}.$$
 2. Let *β* represent the angle formed by $\text{v}$ and **j**:
-  $$\begin{matrix}\cos  \;beta & =\frac{\mathbf{\text{v}}·\mathbf{\text{j}}}{\| \mathbf{\text{v}}\| ·\| \mathbf{\text{j}}\| }\\ & =\frac{〈2,3,3〉·〈0,1,0〉}{\sqrt{{2}^{2}+{3}^{2}+{3}^{2}}\;\sqrt{1}}\\ & =\frac{3}{\sqrt{22}}.\end{matrix}$$
+  $$\begin{matrix}\cos  \;beta & =\frac{\mathbf{\text{v}}\cdot  \mathbf{\text{j}}}{\| \mathbf{\text{v}}\| \cdot  \| \mathbf{\text{j}}\| }\\ & =\frac{\langle 2,3,3\rangle \cdot  \langle 0,1,0\rangle }{\sqrt{{2}^{2}+{3}^{2}+{3}^{2}}\;\sqrt{1}}\\ & =\frac{3}{\sqrt{22}}.\end{matrix}$$
   $$beta=\arccos  \;\frac{3}{\sqrt{22}}\approx 0.877\;\text{rad.}$$
 3. Let *γ* represent the angle formed by $\text{v}$ and **k**:
-  $$\begin{matrix}\cos  \;gamma & =\frac{\mathbf{\text{v}}·\mathbf{\text{k}}}{\| \mathbf{\text{v}}\| ·\| \mathbf{\text{k}}\| }\\ & =\frac{〈2,3,3〉·〈0,0,1〉}{\sqrt{{2}^{2}+{3}^{2}+{3}^{2}}\;\sqrt{1}}\\ & =\frac{3}{\sqrt{22}}.\end{matrix}$$
+  $$\begin{matrix}\cos  \;gamma & =\frac{\mathbf{\text{v}}\cdot  \mathbf{\text{k}}}{\| \mathbf{\text{v}}\| \cdot  \| \mathbf{\text{k}}\| }\\ & =\frac{\langle 2,3,3\rangle \cdot  \langle 0,0,1\rangle }{\sqrt{{2}^{2}+{3}^{2}+{3}^{2}}\;\sqrt{1}}\\ & =\frac{3}{\sqrt{22}}.\end{matrix}$$
   $$gamma=\arccos  \;\frac{3}{\sqrt{22}}\approx 0.877\;\text{rad.}$$
 
-**Checkpoint 2.25.** Let $\mathbf{\text{v}}=〈3,-5,1〉.$ Find the measure of the angles formed by each pair of vectors.
+**Checkpoint 2.25.** Let $\mathbf{\text{v}}=\langle 3,-5,1\rangle .$ Find the measure of the angles formed by each pair of vectors.
 
 1. $\text{v}$ and **i**
 2. $\text{v}$ and **j**
@@ -1436,7 +1436,7 @@ Because $\mathbf{\text{p}}·\mathbf{\text{q}}=0,$ the vectors are orthogonal (Fi
 
 **Solution.** a. $alpha\approx 1.04$ rad; b. $beta\approx 2.58$ rad; c. $gamma\approx 1.40$ rad
 
-**Hint.** $\mathbf{\text{i}}=〈1,0,0〉,$ $\mathbf{\text{j}}=〈0,1,0〉,$ and $\mathbf{\text{k}}=〈0,0,1〉$
+**Hint.** $\mathbf{\text{i}}=\langle 1,0,0\rangle ,$ $\mathbf{\text{j}}=\langle 0,1,0\rangle ,$ and $\mathbf{\text{k}}=\langle 0,0,1\rangle$
 
 The angle a vector makes with each of the coordinate axes, called a direction angle, is very important in practical computations, especially in a field such as engineering. For example, in astronautical engineering, the angle at which a rocket is launched must be determined very precisely. A very small error in the angle can lead to the rocket going hundreds of miles off course. Direction angles are often calculated by using the dot product and the cosines of the angles, called the direction cosines. Therefore, we define both these angles and their cosines.
 
@@ -1444,41 +1444,41 @@ The angle a vector makes with each of the coordinate axes, called a direction an
 
 ![Angle *α* is formed by vector $\text{v}$ and unit vector **i**. Angle *β* is formed by vector $\text{v}$ and unit vector **j**. Angle *γ* is formed by vector $\text{v}$ and unit vector **k**.](images/CNX_Calc_Figure_12_03_004_new.jpg)
 
-In Example 2.25, the direction cosines of $\mathbf{\text{v}}=〈2,3,3〉$ are $\cos  \;alpha=\frac{2}{\sqrt{22}},$ $\cos  \;beta=\frac{3}{\sqrt{22}},$ and $\cos  \;gamma=\frac{3}{\sqrt{22}}.$ The direction angles of $\text{v}$ are $alpha=1.130\;\text{rad},$ $beta=0.877\;\text{rad},$ and $gamma=0.877\;\text{rad}.$
+In Example 2.25, the direction cosines of $\mathbf{\text{v}}=\langle 2,3,3\rangle$ are $\cos  \;alpha=\frac{2}{\sqrt{22}},$ $\cos  \;beta=\frac{3}{\sqrt{22}},$ and $\cos  \;gamma=\frac{3}{\sqrt{22}}.$ The direction angles of $\text{v}$ are $alpha=1.130\;\text{rad},$ $beta=0.877\;\text{rad},$ and $gamma=0.877\;\text{rad}.$
 
-So far, we have focused mainly on vectors related to force, movement, and position in three-dimensional physical space. However, vectors are often used in more abstract ways. For example, suppose a fruit vendor sells apples, bananas, and oranges. On a given day, he sells 30 apples, 12 bananas, and 18 oranges. He might use a quantity vector, $\mathbf{\text{q}}=〈30,12,18〉,$ to represent the quantity of fruit he sold that day. Similarly, he might want to use a price vector, $\mathbf{\text{p}}=〈0.50,0.25,1〉,$ to indicate that he sells his apples for 50¢ each, bananas for 25¢ each, and oranges for $1 apiece. In this example, although we could still graph these vectors, we do not interpret them as literal representations of position in the physical world. We are simply using vectors to keep track of particular pieces of information about apples, bananas, and oranges.
+So far, we have focused mainly on vectors related to force, movement, and position in three-dimensional physical space. However, vectors are often used in more abstract ways. For example, suppose a fruit vendor sells apples, bananas, and oranges. On a given day, he sells 30 apples, 12 bananas, and 18 oranges. He might use a quantity vector, $\mathbf{\text{q}}=\langle 30,12,18\rangle ,$ to represent the quantity of fruit he sold that day. Similarly, he might want to use a price vector, $\mathbf{\text{p}}=\langle 0.50,0.25,1\rangle ,$ to indicate that he sells his apples for 50¢ each, bananas for 25¢ each, and oranges for `$`1 apiece. In this example, although we could still graph these vectors, we do not interpret them as literal representations of position in the physical world. We are simply using vectors to keep track of particular pieces of information about apples, bananas, and oranges.
 
-This idea might seem a little strange, but if we simply regard vectors as a way to order and store data, we find they can be quite a powerful tool. Going back to the fruit vendor, let’s think about the dot product, $\mathbf{\text{q}}·\mathbf{\text{p}}.$ We compute it by multiplying the number of apples sold (30) by the price per apple (50¢), the number of bananas sold by the price per banana, and the number of oranges sold by the price per orange. We then add all these values together. So, in this example, the dot product tells us how much money the fruit vendor had in sales on that particular day.
+This idea might seem a little strange, but if we simply regard vectors as a way to order and store data, we find they can be quite a powerful tool. Going back to the fruit vendor, let’s think about the dot product, $\mathbf{\text{q}}\cdot  \mathbf{\text{p}}.$ We compute it by multiplying the number of apples sold (30) by the price per apple (50¢), the number of bananas sold by the price per banana, and the number of oranges sold by the price per orange. We then add all these values together. So, in this example, the dot product tells us how much money the fruit vendor had in sales on that particular day.
 
 When we use vectors in this more general way, there is no reason to limit the number of components to three. What if the fruit vendor decides to start selling grapefruit? In that case, he would want to use four-dimensional quantity and price vectors to represent the number of apples, bananas, oranges, and grapefruit sold, and their unit prices. As you might expect, to calculate the dot product of four-dimensional vectors, we simply add the products of the components as before, but the sum has four terms instead of three.
 
-**Example 2.26.** *Using Vectors in an Economic Context.* AAA Party Supply Store sells invitations, party favors, decorations, and food service items such as paper plates and napkins. When AAA buys its inventory, it pays 25¢ per package for invitations and party favors. Decorations cost AAA 50¢ each, and food service items cost 20¢ per package. AAA sells invitations for $2.50 per package and party favors for $1.50 per package. Decorations sell for $4.50 each and food service items for $1.25 per package.
+**Example 2.26.** *Using Vectors in an Economic Context.* AAA Party Supply Store sells invitations, party favors, decorations, and food service items such as paper plates and napkins. When AAA buys its inventory, it pays 25¢ per package for invitations and party favors. Decorations cost AAA 50¢ each, and food service items cost 20¢ per package. AAA sells invitations for `$`2.50 per package and party favors for `$`1.50 per package. Decorations sell for `$`4.50 each and food service items for `$`1.25 per package.
 
 During the month of May, AAA Party Supply Store sells 1258 invitations, 342 party favors, 2426 decorations, and 1354 food service items. Use vectors and dot products to calculate how much money AAA made in sales during the month of May. How much did the store make in profit?
 
 **Solution.** The cost, price, and quantity vectors are
 
-$$\begin{matrix}\mathbf{\text{c}}=〈0.25,0.25,0.50,0.20〉\\\mathbf{\text{p}}=〈2.50,1.50,4.50,1.25〉\\\mathbf{\text{q}}=〈1258,342,2426,1354〉.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{c}}=\langle 0.25,0.25,0.50,0.20\rangle \\\mathbf{\text{p}}=\langle 2.50,1.50,4.50,1.25\rangle \\\mathbf{\text{q}}=\langle 1258,342,2426,1354\rangle .\end{matrix}$$
 
-AAA sales for the month of May can be calculated using the dot product $\mathbf{\text{p}}·\mathbf{\text{q}}.$ We have
+AAA sales for the month of May can be calculated using the dot product $\mathbf{\text{p}}\cdot  \mathbf{\text{q}}.$ We have
 
-$$\begin{matrix}\mathbf{\text{p}}·\mathbf{\text{q}} & =〈2.50,1.50,4.50,1.25〉·〈1258,342,2426,1354〉\\ & =3145+513+10917+1692.5\\ & =16267.5.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{p}}\cdot  \mathbf{\text{q}} & =\langle 2.50,1.50,4.50,1.25\rangle \cdot  \langle 1258,342,2426,1354\rangle \\ & =3145+513+10917+1692.5\\ & =16267.5.\end{matrix}$$
 
-So, AAA took in $16,267.50 during the month of May.
+So, AAA took in `$`16,267.50 during the month of May.
 
-To calculate the profit, we must first calculate how much AAA paid for the items sold. We use the dot product $\mathbf{\text{c}}·\mathbf{\text{q}}$ to get
+To calculate the profit, we must first calculate how much AAA paid for the items sold. We use the dot product $\mathbf{\text{c}}\cdot  \mathbf{\text{q}}$ to get
 
-$$\begin{matrix}\mathbf{\text{c}}·\mathbf{\text{q}} & =〈0.25,0.25,0.50,0.20〉·〈1258,342,2426,1354〉\\ & =314.5+85.5+1213+270.8\\ & =1883.8.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{c}}\cdot  \mathbf{\text{q}} & =\langle 0.25,0.25,0.50,0.20\rangle \cdot  \langle 1258,342,2426,1354\rangle \\ & =314.5+85.5+1213+270.8\\ & =1883.8.\end{matrix}$$
 
-So, AAA paid $1,883.80 for the items they sold. Their profit, then, is given by
+So, AAA paid `$`1,883.80 for the items they sold. Their profit, then, is given by
 
-$$\begin{matrix}\mathbf{\text{p}}·\mathbf{\text{q}}-\mathbf{\text{c}}·\mathbf{\text{q}} & =16267.5-1883.8\\ & =14383.7.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{p}}\cdot  \mathbf{\text{q}}-\mathbf{\text{c}}\cdot  \mathbf{\text{q}} & =16267.5-1883.8\\ & =14383.7.\end{matrix}$$
 
-Therefore, AAA Party Supply Store made $14,383.70 in May.
+Therefore, AAA Party Supply Store made `$`14,383.70 in May.
 
-**Checkpoint 2.26.** On June 1, AAA Party Supply Store decided to increase the price they charge for party favors to $2 per package. They also changed suppliers for their invitations, and are now able to purchase invitations for only 10¢ per package. All their other costs and prices remain the same. If AAA sells 1408 invitations, 147 party favors, 2112 decorations, and 1894 food service items in the month of June, use vectors and dot products to calculate their total sales and profit for June.
+**Checkpoint 2.26.** On June 1, AAA Party Supply Store decided to increase the price they charge for party favors to `$`2 per package. They also changed suppliers for their invitations, and are now able to purchase invitations for only 10¢ per package. All their other costs and prices remain the same. If AAA sells 1408 invitations, 147 party favors, 2112 decorations, and 1894 food service items in the month of June, use vectors and dot products to calculate their total sales and profit for June.
 
-**Solution.** Sales = $15,685.50; profit = $14,073.15
+**Solution.** Sales = `$`15,685.50; profit = `$`14,073.15
 
 **Hint.** Use four-dimensional vectors for cost, price, and quantity sold.
 
@@ -1488,58 +1488,58 @@ As we have seen, addition combines two vectors to create a resultant vector. But
 
 ![When a child pulls a wagon, only the horizontal component of the force propels the wagon forward.](images/CNX_Calc_Figure_12_03_005.jpg)
 
-> **Definition.** The *vector projection* of $\text{v}$ onto $\text{u}$ is the vector labeled proj**ᵤv** in Figure 2.49. It has the same initial point as $\text{u}$ and $\text{v}$ and the same direction as $\text{u}$, and represents the component of $\text{v}$ that acts in the direction of $\text{u}$. If $theta$ represents the angle between $\text{u}$ and $\text{v}$, then, by properties of triangles, we know the length of ${\operatorname{proj}  }_{\mathbf{\text{u}}}\mathbf{\text{v}}$ is $\| {\operatorname{proj}  }_{\mathbf{\text{u}}}\text{v}\| =\| \text{v}\| ·\left| \cos  \;theta \right|.$ Note that when the angle $theta$ between $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ is an obtuse angle, the projection will be in the opposite direction of $\mathbf{\text{u}}$.  When expressing $\cos  \;theta$ in terms of the dot product, this becomes
-> $$\begin{matrix}\| {\operatorname{proj}  }_{\mathbf{\text{u}}}\text{v}\|  & =\| \text{v}\| ·\left| \cos  \;theta \right|\\ & =\| \text{v}\| (\frac{|\text{u}·\text{v}|}{\| \text{u}\| \| \text{v}\| })\\ & =\frac{|\text{u}·\text{v}|}{\| \text{u}\| }.\end{matrix}$$
+> **Definition.** The *vector projection* of $\text{v}$ onto $\text{u}$ is the vector labeled proj**ᵤv** in Figure 2.49. It has the same initial point as $\text{u}$ and $\text{v}$ and the same direction as $\text{u}$, and represents the component of $\text{v}$ that acts in the direction of $\text{u}$. If $theta$ represents the angle between $\text{u}$ and $\text{v}$, then, by properties of triangles, we know the length of ${\operatorname{proj}  }_{\mathbf{\text{u}}}\mathbf{\text{v}}$ is $\| {\operatorname{proj}  }_{\mathbf{\text{u}}}\text{v}\| =\| \text{v}\| \cdot  \left| \cos  \;theta \right|.$ Note that when the angle $theta$ between $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ is an obtuse angle, the projection will be in the opposite direction of $\mathbf{\text{u}}$.  When expressing $\cos  \;theta$ in terms of the dot product, this becomes
+> $$\begin{matrix}\| {\operatorname{proj}  }_{\mathbf{\text{u}}}\text{v}\|  & =\| \text{v}\| \cdot  \left| \cos  \;theta \right|\\ & =\| \text{v}\| (\frac{|\text{u}\cdot  \text{v}|}{\| \text{u}\| \| \text{v}\| })\\ & =\frac{|\text{u}\cdot  \text{v}|}{\| \text{u}\| }.\end{matrix}$$
 > We now multiply by a unit vector in the direction of $\text{u}$ to get ${\operatorname{proj}  }_{\mathbf{\text{u}}}\mathbf{\text{v}}\text{:}$
-> $${\operatorname{proj}  }_{\mathbf{\text{u}}}\mathbf{\text{v}}=\frac{\mathbf{\text{u}}·\mathbf{\text{v}}}{\| \mathbf{\text{u}}\| }(\frac{1}{\| \mathbf{\text{u}}\| }\mathbf{\text{u}})=\frac{\mathbf{\text{u}}·\mathbf{\text{v}}}{{\| \mathbf{\text{u}}\| }^{2}}\mathbf{\text{u}}.$$
+> $${\operatorname{proj}  }_{\mathbf{\text{u}}}\mathbf{\text{v}}=\frac{\mathbf{\text{u}}\cdot  \mathbf{\text{v}}}{\| \mathbf{\text{u}}\| }(\frac{1}{\| \mathbf{\text{u}}\| }\mathbf{\text{u}})=\frac{\mathbf{\text{u}}\cdot  \mathbf{\text{v}}}{{\| \mathbf{\text{u}}\| }^{2}}\mathbf{\text{u}}.$$
 > The signed length of this vector is also known as the *scalar projection* of $\text{v}$ onto $\text{u}$, with the direction of $\text{u}$ being positive, and is denoted by
-> $${\text{comp}}_{\mathbf{\text{u}}}\text{v}=\frac{\text{u}·\text{v}}{\| \text{u}\| }.$$
+> $${\text{comp}}_{\mathbf{\text{u}}}\text{v}=\frac{\text{u}\cdot  \text{v}}{\| \text{u}\| }.$$
 
 ![The projection of $\text{v}$ onto $\text{u}$ shows the component of vector $\text{v}$ in the direction of $\text{u}$.](images/CNX_Calc_Figure_12_03_006.jpg)
 
 **Example 2.27.** *Finding Projections.* Find the projection of $\text{v}$ onto **u.**
 
-1. $\mathbf{\text{v}}=〈3,5,1〉$ and $\mathbf{\text{u}}=〈-1,4,3〉$
+1. $\mathbf{\text{v}}=\langle 3,5,1\rangle$ and $\mathbf{\text{u}}=\langle -1,4,3\rangle$
 2. $\mathbf{\text{v}}=3\mathbf{\text{i}}-2\mathbf{\text{j}}$ and $\mathbf{\text{u}}=\mathbf{\text{i}}+6\mathbf{\text{j}}$
 
 **Solution.** 1. Substitute the components of $\text{v}$ and $\text{u}$ into the formula for the projection:
-  $$\begin{matrix}{\operatorname{proj}  }_{\mathbf{\text{u}}}\mathbf{\text{v}} & =\frac{\mathbf{\text{u}}·\mathbf{\text{v}}}{{\| \mathbf{\text{u}}\| }^{2}}\mathbf{\text{u}}\\ & =\frac{〈-1,4,3〉·〈3,5,1〉}{{\| 〈-1,4,3〉\| }^{2}}〈-1,4,3〉\\ & =\frac{-3+20+3}{{(-1)}^{2}+{4}^{2}+{3}^{2}}〈-1,4,3〉\\ & =\frac{20}{26}〈-1,4,3〉\\ & =〈-\frac{10}{13},\frac{40}{13},\frac{30}{13}〉.\end{matrix}$$
+  $$\begin{matrix}{\operatorname{proj}  }_{\mathbf{\text{u}}}\mathbf{\text{v}} & =\frac{\mathbf{\text{u}}\cdot  \mathbf{\text{v}}}{{\| \mathbf{\text{u}}\| }^{2}}\mathbf{\text{u}}\\ & =\frac{\langle -1,4,3\rangle \cdot  \langle 3,5,1\rangle }{{\| \langle -1,4,3\rangle \| }^{2}}\langle -1,4,3\rangle \\ & =\frac{-3+20+3}{{(-1)}^{2}+{4}^{2}+{3}^{2}}\langle -1,4,3\rangle \\ & =\frac{20}{26}\langle -1,4,3\rangle \\ & =\langle -\frac{10}{13},\frac{40}{13},\frac{30}{13}\rangle .\end{matrix}$$
 2. To find the two-dimensional projection, simply adapt the formula to the two-dimensional case:
-  $$\begin{matrix}{\operatorname{proj}  }_{\mathbf{\text{u}}}\mathbf{\text{v}} & =\frac{\mathbf{\text{u}}·\mathbf{\text{v}}}{{\| \mathbf{\text{u}}\| }^{2}}\mathbf{\text{u}}\\ & =\frac{(\mathbf{\text{i}}+6\mathbf{\text{j}})·(3\mathbf{\text{i}}-2\mathbf{\text{j}})}{{\| \mathbf{\text{i}}+6\mathbf{\text{j}}\| }^{2}}(\mathbf{\text{i}}+6\mathbf{\text{j}})\\ & =\frac{1(3)+6(-2)}{{1}^{2}+{6}^{2}}(\mathbf{\text{i}}+6\mathbf{\text{j}})\\ & =-\frac{9}{37}(\mathbf{\text{i}}+6\mathbf{\text{j}})\\ & =-\frac{9}{37}\mathbf{\text{i}}-\frac{54}{37}\mathbf{\text{j}}.\end{matrix}$$
+  $$\begin{matrix}{\operatorname{proj}  }_{\mathbf{\text{u}}}\mathbf{\text{v}} & =\frac{\mathbf{\text{u}}\cdot  \mathbf{\text{v}}}{{\| \mathbf{\text{u}}\| }^{2}}\mathbf{\text{u}}\\ & =\frac{(\mathbf{\text{i}}+6\mathbf{\text{j}})\cdot  (3\mathbf{\text{i}}-2\mathbf{\text{j}})}{{\| \mathbf{\text{i}}+6\mathbf{\text{j}}\| }^{2}}(\mathbf{\text{i}}+6\mathbf{\text{j}})\\ & =\frac{1(3)+6(-2)}{{1}^{2}+{6}^{2}}(\mathbf{\text{i}}+6\mathbf{\text{j}})\\ & =-\frac{9}{37}(\mathbf{\text{i}}+6\mathbf{\text{j}})\\ & =-\frac{9}{37}\mathbf{\text{i}}-\frac{54}{37}\mathbf{\text{j}}.\end{matrix}$$
 
-Sometimes it is useful to decompose vectors—that is, to break a vector apart into a sum. This process is called the *resolution of a vector into components*. Projections allow us to identify two orthogonal vectors having a desired sum. For example, let $\mathbf{\text{v}}=〈6,-4〉$ and let $\mathbf{\text{u}}=〈3,1〉.$ We want to decompose the vector $\text{v}$ into orthogonal components such that one of the component vectors has the same direction as $\text{u}$.
+Sometimes it is useful to decompose vectors—that is, to break a vector apart into a sum. This process is called the *resolution of a vector into components*. Projections allow us to identify two orthogonal vectors having a desired sum. For example, let $\mathbf{\text{v}}=\langle 6,-4\rangle$ and let $\mathbf{\text{u}}=\langle 3,1\rangle .$ We want to decompose the vector $\text{v}$ into orthogonal components such that one of the component vectors has the same direction as $\text{u}$.
 
 We first find the component that has the same direction as $\text{u}$ by projecting $\text{v}$ onto $\text{u}$. Let $\mathbf{\text{p}}={\operatorname{proj}  }_{\mathbf{\text{u}}}\mathbf{\text{v}}.$ Then, we have
 
-$$\begin{matrix}\mathbf{\text{p}} & =\frac{\mathbf{\text{u}}·\mathbf{\text{v}}}{{\| \mathbf{\text{u}}\| }^{2}}\mathbf{\text{u}}\\ & =\frac{18-4}{9+1}\mathbf{\text{u}}\\ & =\frac{7}{5}\mathbf{\text{u}}=\frac{7}{5}〈3,1〉=〈\frac{21}{5},\frac{7}{5}〉.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{p}} & =\frac{\mathbf{\text{u}}\cdot  \mathbf{\text{v}}}{{\| \mathbf{\text{u}}\| }^{2}}\mathbf{\text{u}}\\ & =\frac{18-4}{9+1}\mathbf{\text{u}}\\ & =\frac{7}{5}\mathbf{\text{u}}=\frac{7}{5}\langle 3,1\rangle =\langle \frac{21}{5},\frac{7}{5}\rangle .\end{matrix}$$
 
 Now consider the vector $\mathbf{\text{q}}=\mathbf{\text{v}}-\mathbf{\text{p}}.$ We have
 
-$$\begin{matrix}\mathbf{\text{q}} & =\mathbf{\text{v}}-\mathbf{\text{p}}\\ & =〈6,-4〉-〈\frac{21}{5},\frac{7}{5}〉\\ & =〈\frac{9}{5},-\frac{27}{5}〉.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{q}} & =\mathbf{\text{v}}-\mathbf{\text{p}}\\ & =\langle 6,-4\rangle -\langle \frac{21}{5},\frac{7}{5}\rangle \\ & =\langle \frac{9}{5},-\frac{27}{5}\rangle .\end{matrix}$$
 
 Clearly, by the way we defined $\text{q}$, we have $\mathbf{\text{v}}=\mathbf{\text{q}}+\mathbf{\text{p}},$ and
 
-$$\begin{matrix}\mathbf{\text{q}}·\mathbf{\text{p}} & =〈\frac{9}{5},-\frac{27}{5}〉·〈\frac{21}{5},\frac{7}{5}〉\\ & =\frac{9(21)}{25}+\frac{-27(7)}{25}\\ & =\frac{189}{25}-\frac{189}{25}=0.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{q}}\cdot  \mathbf{\text{p}} & =\langle \frac{9}{5},-\frac{27}{5}\rangle \cdot  \langle \frac{21}{5},\frac{7}{5}\rangle \\ & =\frac{9(21)}{25}+\frac{-27(7)}{25}\\ & =\frac{189}{25}-\frac{189}{25}=0.\end{matrix}$$
 
 Therefore, $\text{q}$ and **p** are orthogonal.
 
-**Example 2.28.** *Resolving Vectors into Components.* Express $\mathbf{\text{v}}=〈8,-3,-3〉$ as a sum of orthogonal vectors such that one of the vectors has the same direction as $\mathbf{\text{u}}=〈2,3,2〉.$
+**Example 2.28.** *Resolving Vectors into Components.* Express $\mathbf{\text{v}}=\langle 8,-3,-3\rangle$ as a sum of orthogonal vectors such that one of the vectors has the same direction as $\mathbf{\text{u}}=\langle 2,3,2\rangle .$
 
 **Solution.** Let **p** represent the projection of $\text{v}$ onto $\text{u}$:
 
-$$\begin{matrix}\mathbf{\text{p}} & ={\operatorname{proj}  }_{\mathbf{\text{u}}}\mathbf{\text{v}}\\ & =\frac{\mathbf{\text{u}}·\mathbf{\text{v}}}{{\| \mathbf{\text{u}}\| }^{2}}\mathbf{\text{u}}\\ & =\frac{〈2,3,2〉·〈8,-3,-3〉}{{\| 〈2,3,2〉\| }^{2}}〈2,3,2〉\\ & =\frac{16-9-6}{{2}^{2}+{3}^{2}+{2}^{2}}〈2,3,2〉\\ & =\frac{1}{17}〈2,3,2〉\\ & =〈\frac{2}{17},\frac{3}{17},\frac{2}{17}〉.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{p}} & ={\operatorname{proj}  }_{\mathbf{\text{u}}}\mathbf{\text{v}}\\ & =\frac{\mathbf{\text{u}}\cdot  \mathbf{\text{v}}}{{\| \mathbf{\text{u}}\| }^{2}}\mathbf{\text{u}}\\ & =\frac{\langle 2,3,2\rangle \cdot  \langle 8,-3,-3\rangle }{{\| \langle 2,3,2\rangle \| }^{2}}\langle 2,3,2\rangle \\ & =\frac{16-9-6}{{2}^{2}+{3}^{2}+{2}^{2}}\langle 2,3,2\rangle \\ & =\frac{1}{17}\langle 2,3,2\rangle \\ & =\langle \frac{2}{17},\frac{3}{17},\frac{2}{17}\rangle .\end{matrix}$$
 
 Then,
 
-$$\mathbf{\text{q}}=\mathbf{\text{v}}-\mathbf{\text{p}}=〈8,-3,-3〉-〈\frac{2}{17},\frac{3}{17},\frac{2}{17}〉=〈\frac{134}{17},-\frac{54}{17},-\frac{53}{17}〉.$$
+$$\mathbf{\text{q}}=\mathbf{\text{v}}-\mathbf{\text{p}}=\langle 8,-3,-3\rangle -\langle \frac{2}{17},\frac{3}{17},\frac{2}{17}\rangle =\langle \frac{134}{17},-\frac{54}{17},-\frac{53}{17}\rangle .$$
 
 To check our work, we can use the dot product to verify that **p** and $\text{q}$ are orthogonal vectors:
 
-$$\mathbf{\text{p}}·\mathbf{\text{q}}=〈\frac{2}{17},\frac{3}{17},\frac{2}{17}〉·〈\frac{134}{17},-\frac{54}{17},-\frac{53}{17}〉=\frac{268}{289}-\frac{162}{289}-\frac{106}{289}=0.$$
+$$\mathbf{\text{p}}\cdot  \mathbf{\text{q}}=\langle \frac{2}{17},\frac{3}{17},\frac{2}{17}\rangle \cdot  \langle \frac{134}{17},-\frac{54}{17},-\frac{53}{17}\rangle =\frac{268}{289}-\frac{162}{289}-\frac{106}{289}=0.$$
 
 Then,
 
-$$\mathbf{\text{v}}=\mathbf{\text{p}}+\mathbf{\text{q}}=〈\frac{2}{17},\frac{3}{17},\frac{2}{17}〉+〈\frac{134}{17},-\frac{54}{17},-\frac{53}{17}〉.$$
+$$\mathbf{\text{v}}=\mathbf{\text{p}}+\mathbf{\text{q}}=\langle \frac{2}{17},\frac{3}{17},\frac{2}{17}\rangle +\langle \frac{134}{17},-\frac{54}{17},-\frac{53}{17}\rangle .$$
 
 **Checkpoint 2.27.** Express $\mathbf{\text{v}}=5\mathbf{\text{i}}-\mathbf{\text{j}}$ as a sum of orthogonal vectors such that one of the vectors has the same direction as $\mathbf{\text{u}}=4\mathbf{\text{i}}+2\mathbf{\text{j}}.$
 
@@ -1553,7 +1553,7 @@ $$\mathbf{\text{v}}=\mathbf{\text{p}}+\mathbf{\text{q}}=〈\frac{2}{17},\frac{3}
 
 **Solution.** Let $\text{v}$ be the velocity vector generated by the engine, and let $\text{w}$ be the velocity vector of the current. We already know $\| \mathbf{\text{v}}\| =20$ along the desired route. We just need to add in the scalar projection of $\text{w}$ onto $\text{v}$. We get
 
-$$\begin{matrix}{\text{comp}}_{\mathbf{\text{v}}}\mathbf{\text{w}} & =\frac{\mathbf{\text{v}}·\mathbf{\text{w}}}{\| \mathbf{\text{v}}\| }\\ & =\frac{\| \mathbf{\text{v}}\| \| \mathbf{\text{w}}\| \cos  (30^\circ )}{\| \mathbf{\text{v}}\| }\\ & =\| \mathbf{\text{w}}\| \cos  (30^\circ )\\ & =2\frac{\sqrt{3}}{2}=\sqrt{3}\approx 1.73\;\text{knots}.\end{matrix}$$
+$$\begin{matrix}{\text{comp}}_{\mathbf{\text{v}}}\mathbf{\text{w}} & =\frac{\mathbf{\text{v}}\cdot  \mathbf{\text{w}}}{\| \mathbf{\text{v}}\| }\\ & =\frac{\| \mathbf{\text{v}}\| \| \mathbf{\text{w}}\| \cos  (30^\circ )}{\| \mathbf{\text{v}}\| }\\ & =\| \mathbf{\text{w}}\| \cos  (30^\circ )\\ & =2\frac{\sqrt{3}}{2}=\sqrt{3}\approx 1.73\;\text{knots}.\end{matrix}$$
 
 The ship is moving at 21.73 knots in the direction $15^\circ$ north of east.
 
@@ -1572,7 +1572,7 @@ Now that we understand dot products, we can see how to apply them to real-life s
 From physics, we know that work is done when an object is moved by a force. When the force is constant and applied in the same direction the object moves, then we define the work done as the product of the force and the distance the object travels: $W=Fd.$ We saw several examples of this type in earlier chapters. Now imagine the direction of the force is different from the direction of motion, as with the example of a child pulling a wagon. To find the work done, we need to multiply the component of the force that acts in the direction of the motion by the magnitude of the displacement. The dot product allows us to do just that. If we represent an applied force by a vector **F** and the displacement of an object by a vector **s**, then the *work done by the force* is the dot product of **F** and **s**.
 
 > **Definition.** When a constant force is applied to an object so the object moves in a straight line from point *P* to point *Q*, the work *W* done by the force **F**, acting at an angle *θ* from the line of motion, is given by
-> $$W=\mathbf{\text{F}}·\overset{\to }{PQ}=\| \mathbf{\text{F}}\| \| \overset{\to }{PQ}\| \cos  \;theta.$$
+> $$W=\mathbf{\text{F}}\cdot  \overset{\to }{PQ}=\| \mathbf{\text{F}}\| \| \overset{\to }{PQ}\| \cos  \;theta.$$
 
 Let’s revisit the problem of the child’s wagon introduced earlier. Suppose a child is pulling a wagon with a force having a magnitude of 8 lb on the handle at an angle of 55°. If the child pulls the wagon 50 ft, find the work done by the force (Figure 2.50).
 
@@ -1580,7 +1580,7 @@ Let’s revisit the problem of the child’s wagon introduced earlier. Suppose a
 
 We have
 
-$$W=\| \mathbf{\text{F}}\| \| \overset{\to }{PQ}\| \cos  \;theta=8(50)(\cos  (55^\circ ))\approx 229\;\text{ft}·\text{lb}.$$
+$$W=\| \mathbf{\text{F}}\| \| \overset{\to }{PQ}\| \cos  \;theta=8(50)(\cos  (55^\circ ))\approx 229\;\text{ft}\cdot  \text{lb}.$$
 
 In U.S. standard units, we measure the magnitude of force $\| \mathbf{\text{F}}\|$ in pounds. The magnitude of the displacement vector $\| \overset{\to }{PQ}\|$ tells us how far the object moved, and it is measured in feet. The customary unit of measure for work, then, is the foot-pound. One foot-pound is the amount of work required to move an object weighing 1 lb a distance of 1 ft straight up. In the metric system, the unit of measure for force is the newton (N), and the unit of measure of magnitude for work is a newton-meter (N·m), or a joule (J).
 
@@ -1588,11 +1588,11 @@ In U.S. standard units, we measure the magnitude of force $\| \mathbf{\text{F}}\
 
 **Solution.** The displacement vector $\overset{\to }{PQ}$ has initial point $(1,1,1)$ and terminal point $(9,4,7)\text{:}$
 
-$$\overset{\to }{PQ}=〈9-1,4-1,7-1〉=〈8,3,6〉=8\mathbf{\text{i}}+3\mathbf{\text{j}}+6\mathbf{\text{k}}.$$
+$$\overset{\to }{PQ}=\langle 9-1,4-1,7-1\rangle =\langle 8,3,6\rangle =8\mathbf{\text{i}}+3\mathbf{\text{j}}+6\mathbf{\text{k}}.$$
 
 Work is the dot product of force and displacement:
 
-$$\begin{matrix}W & =\mathbf{\text{F}}·\overset{\to }{PQ}\\ & =(5\mathbf{\text{i}}-3\mathbf{\text{j}}+\mathbf{\text{k}})·(8\mathbf{\text{i}}+3\mathbf{\text{j}}+6\mathbf{\text{k}})\\ & =5(8)+(-3)(3)+1(6)\\ & =37\text{N}·\text{m}\\ & =37\;\text{J}.\end{matrix}$$
+$$\begin{matrix}W & =\mathbf{\text{F}}\cdot  \overset{\to }{PQ}\\ & =(5\mathbf{\text{i}}-3\mathbf{\text{j}}+\mathbf{\text{k}})\cdot  (8\mathbf{\text{i}}+3\mathbf{\text{j}}+6\mathbf{\text{k}})\\ & =5(8)+(-3)(3)+1(6)\\ & =37\text{N}\cdot  \text{m}\\ & =37\;\text{J}.\end{matrix}$$
 
 **Checkpoint 2.29.** A constant force of 30 lb is applied at an angle of 60° to pull a handcart 10 ft across the ground (Figure 2.51). What is the work done by this force?
 
@@ -1604,55 +1604,55 @@ $$\begin{matrix}W & =\mathbf{\text{F}}·\overset{\to }{PQ}\\ & =(5\mathbf{\text{
 
 ### Key Concepts
 
-- The dot product, or scalar product, of two vectors $\mathbf{\text{u}}=〈{u}_{1},{u}_{2},{u}_{3}〉$ and $\mathbf{\text{v}}=〈{v}_{1},{v}_{2},{v}_{3}〉$ is $\mathbf{\text{u}}·\mathbf{\text{v}}={u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3}.$
+- The dot product, or scalar product, of two vectors $\mathbf{\text{u}}=\langle {u}_{1},{u}_{2},{u}_{3}\rangle$ and $\mathbf{\text{v}}=\langle {v}_{1},{v}_{2},{v}_{3}\rangle$ is $\mathbf{\text{u}}\cdot  \mathbf{\text{v}}={u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3}.$
 - The dot product satisfies the following properties:
-  - $\mathbf{\text{u}}·\mathbf{\text{v}}=\mathbf{\text{v}}·\mathbf{\text{u}}$
-  - $\mathbf{\text{u}}·(\mathbf{\text{v}}+\mathbf{\text{w}})=\mathbf{\text{u}}·\mathbf{\text{v}}+\mathbf{\text{u}}·\mathbf{\text{w}}$
-  - $c(\mathbf{\text{u}}·\mathbf{\text{v}})=(c\mathbf{\text{u}})·\mathbf{\text{v}}=\mathbf{\text{u}}·(c\mathbf{\text{v}})$
-  - $\mathbf{\text{v}}·\mathbf{\text{v}}={\| \mathbf{\text{v}}\| }^{2}$
-- The dot product of two vectors can be expressed, alternatively, as $\mathbf{\text{u}}·\mathbf{\text{v}}=\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;theta.$ This form of the dot product is useful for finding the measure of the angle formed by two vectors.
-- Vectors $\text{u}$ and $\text{v}$ are orthogonal if $\mathbf{\text{u}}·\mathbf{\text{v}}=0.$
+  - $\mathbf{\text{u}}\cdot  \mathbf{\text{v}}=\mathbf{\text{v}}\cdot  \mathbf{\text{u}}$
+  - $\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}+\mathbf{\text{w}})=\mathbf{\text{u}}\cdot  \mathbf{\text{v}}+\mathbf{\text{u}}\cdot  \mathbf{\text{w}}$
+  - $c(\mathbf{\text{u}}\cdot  \mathbf{\text{v}})=(c\mathbf{\text{u}})\cdot  \mathbf{\text{v}}=\mathbf{\text{u}}\cdot  (c\mathbf{\text{v}})$
+  - $\mathbf{\text{v}}\cdot  \mathbf{\text{v}}={\| \mathbf{\text{v}}\| }^{2}$
+- The dot product of two vectors can be expressed, alternatively, as $\mathbf{\text{u}}\cdot  \mathbf{\text{v}}=\| \mathbf{\text{u}}\| \| \mathbf{\text{v}}\| \cos  \;theta.$ This form of the dot product is useful for finding the measure of the angle formed by two vectors.
+- Vectors $\text{u}$ and $\text{v}$ are orthogonal if $\mathbf{\text{u}}\cdot  \mathbf{\text{v}}=0.$
 - The angles formed by a nonzero vector and the coordinate axes are called the *direction angles* for the vector. The cosines of these angles are known as the *direction cosines*.
-- The vector projection of $\text{v}$ onto $\text{u}$ is the vector ${\operatorname{proj}  }_{\mathbf{\text{u}}}\mathbf{\text{v}}=\frac{\mathbf{\text{u}}·\mathbf{\text{v}}}{{\| \mathbf{\text{u}}\| }^{2}}\mathbf{\text{u}}.$ The magnitude of this vector is known as the *scalar projection* of $\text{v}$ onto $\text{u}$, given by ${\text{comp}}_{\mathbf{\text{u}}}\mathbf{\text{v}}=\frac{\mathbf{\text{u}}·\mathbf{\text{v}}}{\| \mathbf{\text{u}}\| }.$
-- Work is done when a force is applied to an object, causing displacement. When the force is represented by the vector **F** and the displacement is represented by the vector **s**, then the work done *W* is given by the formula $W=\mathbf{\text{F}}·s=\| \mathbf{\text{F}}\| \| \mathbf{\text{s}}\| \cos  \;theta.$
+- The vector projection of $\text{v}$ onto $\text{u}$ is the vector ${\operatorname{proj}  }_{\mathbf{\text{u}}}\mathbf{\text{v}}=\frac{\mathbf{\text{u}}\cdot  \mathbf{\text{v}}}{{\| \mathbf{\text{u}}\| }^{2}}\mathbf{\text{u}}.$ The magnitude of this vector is known as the *scalar projection* of $\text{v}$ onto $\text{u}$, given by ${\text{comp}}_{\mathbf{\text{u}}}\mathbf{\text{v}}=\frac{\mathbf{\text{u}}\cdot  \mathbf{\text{v}}}{\| \mathbf{\text{u}}\| }.$
+- Work is done when a force is applied to an object, causing displacement. When the force is represented by the vector **F** and the displacement is represented by the vector **s**, then the work done *W* is given by the formula $W=\mathbf{\text{F}}\cdot  s=\| \mathbf{\text{F}}\| \| \mathbf{\text{s}}\| \cos  \;theta.$
 
 ### Key Equations
 
 |  |  |
 |---|---|
-| **Dot product of $$u and v** | $\begin{matrix}\mathbf{\text{u}}·\mathbf{\text{v}} & ={u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3}\\ & =\\| \mathbf{\text{u}}\\| \\| \mathbf{\text{v}}\\| \cos  \;theta\end{matrix}$ |
-| **Cosine of the angle formed by** $\mathbf{\text{u}}$ $\mathbf{\text{v}}$ | $\cos  \;theta=\frac{\mathbf{\text{u}}·\mathbf{\text{v}}}{\\| \mathbf{\text{u}}\\| \\| \mathbf{\text{v}}\\| }$ |
-| **Vector projection of** $\mathbf{\text{v}}$ $\mathbf{\text{u}}$ | ${\operatorname{proj}  }_{\mathbf{\text{u}}}\mathbf{\text{v}}=\frac{\mathbf{\text{u}}·\mathbf{\text{v}}}{{\\| \mathbf{\text{u}}\\| }^{2}}\mathbf{\text{u}}$ |
-| **Scalar projection of** $\mathbf{\text{v}}$ $\mathbf{\text{u}}$ | ${\text{comp}}_{\mathbf{\text{u}}}\mathbf{\text{v}}=\frac{\mathbf{\text{u}}·\mathbf{\text{v}}}{\\| \mathbf{\text{u}}\\| }$ |
-| **Work done by a force F to move an object through displacement vector** $\overset{\to }{PQ}$ | $W=\mathbf{\text{F}}·\overset{\to }{PQ}=\\| \mathbf{\text{F}}\\| \\| \overset{\to }{PQ}\\| \cos  \;theta$ |
+| **Dot product of $$u and v** | $\begin{matrix}\mathbf{\text{u}}\cdot  \mathbf{\text{v}} & ={u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3}\\ & =\\| \mathbf{\text{u}}\\| \\| \mathbf{\text{v}}\\| \cos  \;theta\end{matrix}$ |
+| **Cosine of the angle formed by** $\mathbf{\text{u}}$ $\mathbf{\text{v}}$ | $\cos  \;theta=\frac{\mathbf{\text{u}}\cdot  \mathbf{\text{v}}}{\\| \mathbf{\text{u}}\\| \\| \mathbf{\text{v}}\\| }$ |
+| **Vector projection of** $\mathbf{\text{v}}$ $\mathbf{\text{u}}$ | ${\operatorname{proj}  }_{\mathbf{\text{u}}}\mathbf{\text{v}}=\frac{\mathbf{\text{u}}\cdot  \mathbf{\text{v}}}{{\\| \mathbf{\text{u}}\\| }^{2}}\mathbf{\text{u}}$ |
+| **Scalar projection of** $\mathbf{\text{v}}$ $\mathbf{\text{u}}$ | ${\text{comp}}_{\mathbf{\text{u}}}\mathbf{\text{v}}=\frac{\mathbf{\text{u}}\cdot  \mathbf{\text{v}}}{\\| \mathbf{\text{u}}\\| }$ |
+| **Work done by a force F to move an object through displacement vector** $\overset{\to }{PQ}$ | $W=\mathbf{\text{F}}\cdot  \overset{\to }{PQ}=\\| \mathbf{\text{F}}\\| \\| \overset{\to }{PQ}\\| \cos  \;theta$ |
 
 ### Exercises
 
-For the following exercises, the vectors $\text{u}$ and $\text{v}$ are given. Calculate the dot product $\mathbf{\text{u}}·\mathbf{\text{v}}.$
+For the following exercises, the vectors $\text{u}$ and $\text{v}$ are given. Calculate the dot product $\mathbf{\text{u}}\cdot  \mathbf{\text{v}}.$
 
-**1.** $\mathbf{\text{u}}=〈3,0〉,$ $\mathbf{\text{v}}=〈2,2〉$
+**1.** $\mathbf{\text{u}}=\langle 3,0\rangle ,$ $\mathbf{\text{v}}=\langle 2,2\rangle$
 
 **Solution.** 6
 
-**2.** $\mathbf{\text{u}}=〈3,-4〉,$ $\mathbf{\text{v}}=〈4,3〉$
+**2.** $\mathbf{\text{u}}=\langle 3,-4\rangle ,$ $\mathbf{\text{v}}=\langle 4,3\rangle$
 
-**3.** $\mathbf{\text{u}}=〈2,2,-1〉,$ $\mathbf{\text{v}}=〈-1,2,2〉$
+**3.** $\mathbf{\text{u}}=\langle 2,2,-1\rangle ,$ $\mathbf{\text{v}}=\langle -1,2,2\rangle$
 
 **Solution.** 0
 
-**4.** $\mathbf{\text{u}}=〈4,5,-6〉,$ $\mathbf{\text{v}}=〈0,-2,-3〉$
+**4.** $\mathbf{\text{u}}=\langle 4,5,-6\rangle ,$ $\mathbf{\text{v}}=\langle 0,-2,-3\rangle$
 
-For the following exercises, the vectors **a**, **b**, and **c** are given. Determine the vectors $(\mathbf{\text{a}}·\text{b})\text{c}$ and $(\mathbf{\text{a}}·\text{c})\text{b}.$ Express the vectors in component form.
+For the following exercises, the vectors **a**, **b**, and **c** are given. Determine the vectors $(\mathbf{\text{a}}\cdot  \text{b})\text{c}$ and $(\mathbf{\text{a}}\cdot  \text{c})\text{b}.$ Express the vectors in component form.
 
-**5.** $\mathbf{\text{a}}=〈2,0,-3〉,$ $\text{b}=〈-4,-7,1〉,$ $\text{c}=〈1,1,-1〉$
+**5.** $\mathbf{\text{a}}=\langle 2,0,-3\rangle ,$ $\text{b}=\langle -4,-7,1\rangle ,$ $\text{c}=\langle 1,1,-1\rangle$
 
-**Solution.** $(\mathbf{\text{a}}·\text{b})\text{c}=〈-11,-11,11〉;$ $(\mathbf{\text{a}}·\text{c})\text{b}=〈-20,-35,5〉$
+**Solution.** $(\mathbf{\text{a}}\cdot  \text{b})\text{c}=\langle -11,-11,11\rangle ;$ $(\mathbf{\text{a}}\cdot  \text{c})\text{b}=\langle -20,-35,5\rangle$
 
-**6.** $\mathbf{\text{a}}=〈0,1,2〉,$ $\text{b}=〈-1,0,1〉,$ $\text{c}=〈1,0,-1〉$
+**6.** $\mathbf{\text{a}}=\langle 0,1,2\rangle ,$ $\text{b}=\langle -1,0,1\rangle ,$ $\text{c}=\langle 1,0,-1\rangle$
 
 **7.** $\mathbf{\text{a}}=\mathbf{\text{i}}+\mathbf{\text{j}},$ $\text{b}=\mathbf{\text{i}}-\mathbf{\text{k}},$ $\text{c}=\mathbf{\text{i}}-2\mathbf{\text{k}}$
 
-**Solution.** $(\mathbf{\text{a}}·\text{b})\text{c}=〈1,0,-2〉;$ $(\mathbf{\text{a}}·\text{c})\text{b}=〈1,0,-1〉$
+**Solution.** $(\mathbf{\text{a}}\cdot  \text{b})\text{c}=\langle 1,0,-2\rangle ;$ $(\mathbf{\text{a}}\cdot  \text{c})\text{b}=\langle 1,0,-1\rangle$
 
 **8.** $\mathbf{\text{a}}=\mathbf{\text{i}}-\mathbf{\text{j}}+\mathbf{\text{k}},$ $\text{b}=\mathbf{\text{j}}+3\mathbf{\text{k}},$ $\text{c}=-\mathbf{\text{i}}+2\text{j}-4\mathbf{\text{k}}$
 
@@ -1661,11 +1661,11 @@ For the following exercises, the two-dimensional vectors **a** and **b** are giv
 1. Find the measure of the angle $theta$ between **a** and **b**. Express the answer in radians rounded to two decimal places, if it is not possible to express it exactly.
 2. Is $theta$ an acute angle?
 
-**9.** **[T]** $\mathbf{\text{a}}=〈3,-1〉,$ $\text{b}=〈-4,0〉$
+**9.** **[T]** $\mathbf{\text{a}}=\langle 3,-1\rangle ,$ $\text{b}=\langle -4,0\rangle$
 
 **Solution.** a. $theta=2.82$ rad; b. $theta$ is not acute.
 
-**10.** **[T]** $\mathbf{\text{a}}=〈2,1〉,$ $\text{b}=〈-1,3〉$
+**10.** **[T]** $\mathbf{\text{a}}=\langle 2,1\rangle ,$ $\text{b}=\langle -1,3\rangle$
 
 **11.** $\mathbf{\text{u}}=3\mathbf{\text{i}},$ $\mathbf{\text{v}}=4\mathbf{\text{i}}+4\mathbf{\text{j}}$
 
@@ -1675,11 +1675,11 @@ For the following exercises, the two-dimensional vectors **a** and **b** are giv
 
 For the following exercises, find the measure of the angle between the three-dimensional vectors **a** and **b**. Express the answer in radians rounded to two decimal places, if it is not possible to express it exactly.
 
-**13.** $\mathbf{\text{a}}=〈3,-1,2〉,$ $\text{b}=〈1,-1,-2〉$
+**13.** $\mathbf{\text{a}}=\langle 3,-1,2\rangle ,$ $\text{b}=\langle 1,-1,-2\rangle$
 
 **Solution.** $theta=\frac{pi}{2}$
 
-**14.** $\mathbf{\text{a}}=〈0,-1,-3〉,$ $\text{b}=〈2,3,-1〉$
+**14.** $\mathbf{\text{a}}=\langle 0,-1,-3\rangle ,$ $\text{b}=\langle 2,3,-1\rangle$
 
 **15.** $\mathbf{\text{a}}=\mathbf{\text{i}}+\mathbf{\text{j}},$ $\text{b}=\mathbf{\text{j}}-\text{k}$
 
@@ -1695,11 +1695,11 @@ For the following exercises, find the measure of the angle between the three-dim
 
 For the following exercises determine whether the given vectors are orthogonal.
 
-**19.** $\mathbf{\text{a}}=〈x,y〉,$ $\text{b}=〈-y,x〉,$ where *x* and *y* are nonzero real numbers
+**19.** $\mathbf{\text{a}}=\langle x,y\rangle ,$ $\text{b}=\langle -y,x\rangle ,$ where *x* and *y* are nonzero real numbers
 
 **Solution.** Orthogonal
 
-**20.** $\mathbf{\text{a}}=〈x,x〉,$ $\text{b}=〈-y,y〉,$ where *x* and *y* are nonzero real numbers
+**20.** $\mathbf{\text{a}}=\langle x,x\rangle ,$ $\text{b}=\langle -y,y\rangle ,$ where *x* and *y* are nonzero real numbers
 
 **21.** $\mathbf{\text{a}}=3\mathbf{\text{i}}-\mathbf{\text{j}}-2\mathbf{\text{k}},$ $\text{b}=-2\mathbf{\text{i}}-3\text{j}+\text{k}$
 
@@ -1707,13 +1707,13 @@ For the following exercises determine whether the given vectors are orthogonal.
 
 **22.** $\mathbf{\text{a}}=\mathbf{\text{i}}-\mathbf{\text{j}},$ $\text{b}=7\mathbf{\text{i}}+2\text{j}-\text{k}$
 
-**23.** Find all two-dimensional vectors **a** orthogonal to vector $\text{b}=〈3,4〉.$ Express the answer in component form.
+**23.** Find all two-dimensional vectors **a** orthogonal to vector $\text{b}=\langle 3,4\rangle .$ Express the answer in component form.
 
-**Solution.** $\mathbf{\text{a}}=〈-\frac{4alpha}{3},alpha〉,$ where $alpha\ne 0$ is a real number
+**Solution.** $\mathbf{\text{a}}=\langle -\frac{4alpha}{3},alpha\rangle ,$ where $alpha\ne 0$ is a real number
 
-**24.** Find all two-dimensional vectors **a** orthogonal to vector $\text{b}=〈5,-6〉.$ Express the answer by using standard unit vectors.
+**24.** Find all two-dimensional vectors **a** orthogonal to vector $\text{b}=\langle 5,-6\rangle .$ Express the answer by using standard unit vectors.
 
-**25.** Determine all three-dimensional vectors $\text{u}$ orthogonal to vector $\mathbf{\text{v}}=〈1,1,0〉.$ Express the answer by using standard unit vectors.
+**25.** Determine all three-dimensional vectors $\text{u}$ orthogonal to vector $\mathbf{\text{v}}=\langle 1,1,0\rangle .$ Express the answer by using standard unit vectors.
 
 **Solution.** $\mathbf{\text{u}}=-alpha\mathbf{\text{i}}+alpha\text{j}+beta\mathbf{\text{k}},$ where $alpha$ and $beta$ are real numbers such that ${alpha}^{2}+{beta}^{2}\ne 0$
 
@@ -1745,7 +1745,7 @@ For the following exercises determine whether the given vectors are orthogonal.
 
 For the following exercises, determine which (if any) pairs of the following vectors are orthogonal.
 
-**33.** $\mathbf{\text{u}}=〈3,7,-2〉,$ $\mathbf{\text{v}}=〈5,-3,-3〉,$ $\mathbf{\text{w}}=〈0,1,-1〉$
+**33.** $\mathbf{\text{u}}=\langle 3,7,-2\rangle ,$ $\mathbf{\text{v}}=\langle 5,-3,-3\rangle ,$ $\mathbf{\text{w}}=\langle 0,1,-1\rangle$
 
 **Solution.** $\text{u}$ and $\text{v}$ are orthogonal; $\text{v}$ and $\text{w}$ are orthogonal.
 
@@ -1755,28 +1755,28 @@ For the following exercises, determine which (if any) pairs of the following vec
 
 **36.** Use vectors to show that the diagonals of a rhombus are perpendicular.
 
-**37.** Show that $\mathbf{\text{u}}·(\mathbf{\text{v}}+\mathbf{\text{w}})=\mathbf{\text{u}}·\mathbf{\text{v}}+\mathbf{\text{u}}·\mathbf{\text{w}}$ is true for any vectors $\text{u}$, $\text{v}$, and $\text{w}$.
+**37.** Show that $\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}+\mathbf{\text{w}})=\mathbf{\text{u}}\cdot  \mathbf{\text{v}}+\mathbf{\text{u}}\cdot  \mathbf{\text{w}}$ is true for any vectors $\text{u}$, $\text{v}$, and $\text{w}$.
 
-**38.** Verify the identity $\mathbf{\text{u}}·(\mathbf{\text{v}}+\mathbf{\text{w}})=\mathbf{\text{u}}·\mathbf{\text{v}}+\mathbf{\text{u}}·\mathbf{\text{w}}$ for vectors $\mathbf{\text{u}}=〈1,0,4〉,$ $\mathbf{\text{v}}=〈-2,3,5〉,$ and $\mathbf{\text{w}}=〈4,-2,6〉.$
+**38.** Verify the identity $\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}+\mathbf{\text{w}})=\mathbf{\text{u}}\cdot  \mathbf{\text{v}}+\mathbf{\text{u}}\cdot  \mathbf{\text{w}}$ for vectors $\mathbf{\text{u}}=\langle 1,0,4\rangle ,$ $\mathbf{\text{v}}=\langle -2,3,5\rangle ,$ and $\mathbf{\text{w}}=\langle 4,-2,6\rangle .$
 
 For the following problems, the vector $\text{u}$ is given.
 
 1. Find the direction cosines for the vector $\text{u}$.
 2. Find the direction angles for the vector $\text{u}$ expressed in degrees. (Round the answer to the nearest integer.)
 
-**39.** $\mathbf{\text{u}}=〈2,2,1〉$
+**39.** $\mathbf{\text{u}}=\langle 2,2,1\rangle$
 
 **Solution.** a. $\cos  \;alpha=\frac{2}{3},\cos  \;beta=\frac{2}{3},$ and $\cos  \;gamma=\frac{1}{3};$ b. $alpha=48^\circ ,$ $beta=48^\circ ,$ and $gamma=71^\circ$
 
 **40.** $\mathbf{\text{u}}=\mathbf{\text{i}}-2\mathbf{\text{j}}+2\mathbf{\text{k}}$
 
-**41.** $\mathbf{\text{u}}=〈-1,5,2〉$
+**41.** $\mathbf{\text{u}}=\langle -1,5,2\rangle$
 
 **Solution.** a. $\cos  \;alpha=-\frac{1}{\sqrt{30}},\cos  \;beta=\frac{5}{\sqrt{30}},$ and $\cos  \;gamma=\frac{2}{\sqrt{30}};$ b. $alpha=101^\circ ,$ $beta=24^\circ ,$ and $gamma=69^\circ$
 
-**42.** $\mathbf{\text{u}}=〈2,3,4〉$
+**42.** $\mathbf{\text{u}}=\langle 2,3,4\rangle$
 
-**43.** Consider $\mathbf{\text{u}}=〈a,b,c〉$ a nonzero three-dimensional vector. Let $\cos  \;alpha,$ $\cos  \;beta,$ and $\cos  \;gamma$ be the direction cosines of $\text{u}$. Show that ${\cos  }^{2}alpha+{\cos  }^{2}beta+{\cos  }^{2}gamma=1.$
+**43.** Consider $\mathbf{\text{u}}=\langle a,b,c\rangle$ a nonzero three-dimensional vector. Let $\cos  \;alpha,$ $\cos  \;beta,$ and $\cos  \;gamma$ be the direction cosines of $\text{u}$. Show that ${\cos  }^{2}alpha+{\cos  }^{2}beta+{\cos  }^{2}gamma=1.$
 
 **44.** Determine the direction cosines of vector $\mathbf{\text{u}}=\mathbf{\text{i}}+2\mathbf{\text{j}}+2\mathbf{\text{k}}$ and show they satisfy ${\cos  }^{2}alpha+{\cos  }^{2}beta+{\cos  }^{2}gamma=1.$
 
@@ -1787,22 +1787,22 @@ For the following exercises, the vectors $\text{u}$ and $\text{v}$ are given.
 
 **45.** $\mathbf{\text{u}}=5\mathbf{\text{i}}+2\mathbf{\text{j}},$ $\mathbf{\text{v}}=2\mathbf{\text{i}}+3\mathbf{\text{j}}$
 
-**Solution.** a. $\mathbf{\text{w}}=〈\frac{80}{29},\frac{32}{29}〉;$ b. ${\text{comp}}_{\text{u}}\text{v}=\frac{16}{\sqrt{29}}$
+**Solution.** a. $\mathbf{\text{w}}=\langle \frac{80}{29},\frac{32}{29}\rangle ;$ b. ${\text{comp}}_{\text{u}}\text{v}=\frac{16}{\sqrt{29}}$
 
-**46.** $\mathbf{\text{u}}=〈-4,7〉,$ $\mathbf{\text{v}}=〈3,5〉$
+**46.** $\mathbf{\text{u}}=\langle -4,7\rangle ,$ $\mathbf{\text{v}}=\langle 3,5\rangle$
 
 **47.** $\mathbf{\text{u}}=3\mathbf{\text{i}}+2\mathbf{\text{k}},$ $\mathbf{\text{v}}=2\text{j}+4\mathbf{\text{k}}$
 
-**Solution.** a. $\mathbf{\text{w}}=〈\frac{24}{13},0,\frac{16}{13}〉;$ b. ${\text{comp}}_{\text{u}}\text{v}=\frac{8}{\sqrt{13}}$
+**Solution.** a. $\mathbf{\text{w}}=\langle \frac{24}{13},0,\frac{16}{13}\rangle ;$ b. ${\text{comp}}_{\text{u}}\text{v}=\frac{8}{\sqrt{13}}$
 
-**48.** $\mathbf{\text{u}}=〈4,4,0〉,$ $\mathbf{\text{v}}=〈0,4,1〉$
+**48.** $\mathbf{\text{u}}=\langle 4,4,0\rangle ,$ $\mathbf{\text{v}}=\langle 0,4,1\rangle$
 
 **49.** Consider the vectors $\mathbf{\text{u}}=4\mathbf{\text{i}}-3\mathbf{\text{j}}$ and $\mathbf{\text{v}}=3\mathbf{\text{i}}+2\mathbf{\text{j}}.$
 
 1. Find the component form of vector $\mathbf{\text{w}}={\operatorname{proj}  }_{\text{u}}\text{v}$ that represents the projection of $\text{v}$ onto $\text{u}$.
 2. Write the decomposition $\mathbf{\text{v}}=\text{w}+\text{q}$ of vector $\text{v}$ into the orthogonal components $\text{w}$ and $\text{q}$, where $\text{w}$ is the projection of $\text{v}$ onto $\text{u}$ and $\text{q}$ is a vector orthogonal to the direction of $\text{u}$.
 
-**Solution.** a. $\mathbf{\text{w}}=〈\frac{24}{25},-\frac{18}{25}〉;$ b. $\text{q}=〈\frac{51}{25},\frac{68}{25}〉,$ $\mathbf{\text{v}}=\text{w}+\text{q}=〈\frac{24}{25},-\frac{18}{25}〉+〈\frac{51}{25},\frac{68}{25}〉$
+**Solution.** a. $\mathbf{\text{w}}=\langle \frac{24}{25},-\frac{18}{25}\rangle ;$ b. $\text{q}=\langle \frac{51}{25},\frac{68}{25}\rangle ,$ $\mathbf{\text{v}}=\text{w}+\text{q}=\langle \frac{24}{25},-\frac{18}{25}\rangle +\langle \frac{51}{25},\frac{68}{25}\rangle$
 
 **50.** Consider vectors $\mathbf{\text{u}}=2\mathbf{\text{i}}+4\text{j}$ and $\mathbf{\text{v}}=4\text{j}+2\mathbf{\text{k}}.$
 
@@ -1820,9 +1820,9 @@ For the following exercises, the vectors $\text{u}$ and $\text{v}$ are given.
 
 **52.** **[T]** Find the vectors that join the center of a clock to the hours 1:00, 2:00, and 3:00. Assume the clock is circular with a radius of 1 unit.
 
-**53.** Find the work done by force $\mathbf{\text{F}}=〈5,6,-2〉$ (measured in Newtons) that moves a particle from point $P(3,-1,0)$ to point $Q(2,3,1)$ along a straight line (the distance is measured in meters).
+**53.** Find the work done by force $\mathbf{\text{F}}=\langle 5,6,-2\rangle$ (measured in Newtons) that moves a particle from point $P(3,-1,0)$ to point $Q(2,3,1)$ along a straight line (the distance is measured in meters).
 
-**Solution.** $17\text{N}·\text{m}$
+**Solution.** $17\text{N}\cdot  \text{m}$
 
 **54.** **[T]** A sled is pulled by exerting a force of 100 N on a rope that makes an angle of $25^\circ$ with the horizontal. Find the work done in pulling the sled 40 m. (Round the answer to one decimal place.)
 
@@ -1830,15 +1830,15 @@ For the following exercises, the vectors $\text{u}$ and $\text{v}$ are given.
 
 ![This figure is an image of a person pulling a child on a sled. The rope for pulling the sled is represented by a vector and labeled “25 lb.” There is an angle between the rope vector and the horizontal ground of 20 degrees.](images/CNX_Calc_Figure_12_03_204.jpg)
 
-**Solution.** 1175 $\text{ft}·\text{lb}$
+**Solution.** 1175 $\text{ft}\cdot  \text{lb}$
 
-**56.** **[T]** A car is towed using a force of 1600 N. The rope used to pull the car makes an angle of 25° with the horizontal. Find the work done in towing the car 2 km. Express the answer in joules $(1\text{J}=1\text{N}·\text{m})$ rounded to the nearest integer.
+**56.** **[T]** A car is towed using a force of 1600 N. The rope used to pull the car makes an angle of 25° with the horizontal. Find the work done in towing the car 2 km. Express the answer in joules $(1\text{J}=1\text{N}\cdot  \text{m})$ rounded to the nearest integer.
 
 **57.** **[T]** A boat sails north aided by a wind blowing in a direction of $\text{N3}0^\circ \text{E}$ with a magnitude of 500 lb. How much work is performed by the wind as the boat moves 100 ft? (Round the answer to two decimal places.)
 
 **Solution.** W = 43301.27 $\text{ft-lb}$
 
-**58.** Vector $\mathbf{\text{p}}=〈150,225,375〉$ represents the price of certain models of bicycles sold by a bicycle shop. Vector $\mathbf{\text{n}}=〈10,7,9〉$ represents the number of bicycles sold of each model, respectively. Compute the dot product $\mathbf{\text{p}}·\mathbf{\text{n}}$ and state its meaning.
+**58.** Vector $\mathbf{\text{p}}=\langle 150,225,375\rangle$ represents the price of certain models of bicycles sold by a bicycle shop. Vector $\mathbf{\text{n}}=\langle 10,7,9\rangle$ represents the number of bicycles sold of each model, respectively. Compute the dot product $\mathbf{\text{p}}\cdot  \mathbf{\text{n}}$ and state its meaning.
 
 **59.** **[T]** Two forces ${\mathbf{\text{F}}}_{1}$ and ${\mathbf{\text{F}}}_{2}$ are represented by vectors with initial points that are at the origin. The first force has a magnitude of 20 lb and the terminal point of the vector is point $P(1,1,0).$ The second force has a magnitude of 40 lb and the terminal point of its vector is point $Q(0,1,1).$ Let **F** be the resultant force of forces ${\mathbf{\text{F}}}_{1}$ and ${\mathbf{\text{F}}}_{2}.$
 
@@ -1847,16 +1847,16 @@ For the following exercises, the vectors $\text{u}$ and $\text{v}$ are given.
 
 **Solution.** a. $\| {\mathbf{\text{F}}}_{1}+{\text{F}}_{2}\| =52.9$ lb; b. The direction angles are $alpha=74.5^\circ ,$ $beta=36.7^\circ ,$ and $gamma=57.7^\circ .$
 
-**60.** **[T]** Consider $\text{r}(t)=〈\cos  \;t,\sin  \;t,2t〉$ the position vector of a particle at time $t\in [0,30],$ where the components of **r** are expressed in centimeters and time in seconds. Let $\overset{\to }{OP}$ be the position vector of the particle after 1 sec.
+**60.** **[T]** Consider $\text{r}(t)=\langle \cos  \;t,\sin  \;t,2t\rangle$ the position vector of a particle at time $t\in [0,30],$ where the components of **r** are expressed in centimeters and time in seconds. Let $\overset{\to }{OP}$ be the position vector of the particle after 1 sec.
 
-1. Show that all vectors $\overset{\to }{PQ},$ where $Q(x,y,z)$ is an arbitrary point, orthogonal to the instantaneous velocity vector $\mathbf{\text{v}}(1)$ of the particle after 1 sec, can be expressed as $\overset{\to }{PQ}=〈x-\cos  \;1,y-\sin  \;1,z-2〉,$ where $x\;\sin  \;1-y\;\cos  \;1-2z+4=0.$ The set of point *Q* describes a plane called the *normal plane* to the path of the particle at point *P*.
+1. Show that all vectors $\overset{\to }{PQ},$ where $Q(x,y,z)$ is an arbitrary point, orthogonal to the instantaneous velocity vector $\mathbf{\text{v}}(1)$ of the particle after 1 sec, can be expressed as $\overset{\to }{PQ}=\langle x-\cos  \;1,y-\sin  \;1,z-2\rangle ,$ where $x\;\sin  \;1-y\;\cos  \;1-2z+4=0.$ The set of point *Q* describes a plane called the *normal plane* to the path of the particle at point *P*.
 2. Use a CAS to visualize the instantaneous velocity vector and the normal plane at point *P* along with the path of the particle.
 
 ### Key Terms
 
 - **direction angles** — the angles formed by a nonzero vector and the coordinate axes
 - **direction cosines** — the cosines of the angles formed by a nonzero vector and the coordinate axes
-- **dot product or scalar product** — $\mathbf{\text{u}}·\mathbf{\text{v}}={u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3}$ where $\mathbf{\text{u}}=〈{u}_{1},{u}_{2},{u}_{3}〉$ and $\mathbf{\text{v}}=〈{v}_{1},{v}_{2},{v}_{3}〉$
+- **dot product or scalar product** — $\mathbf{\text{u}}\cdot  \mathbf{\text{v}}={u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3}$ where $\mathbf{\text{u}}=\langle {u}_{1},{u}_{2},{u}_{3}\rangle$ and $\mathbf{\text{v}}=\langle {v}_{1},{v}_{2},{v}_{3}\rangle$
 - **scalar projection** — the magnitude of the vector projection of a vector
 - **orthogonal vectors** — vectors that form a right angle when placed in standard position
 - **vector projection** — the component of a vector that follows a given direction
@@ -1878,13 +1878,13 @@ Imagine a mechanic turning a wrench to tighten a bolt. The mechanic applies a fo
 
 In this section, we develop an operation called the *cross product,* which allows us to find a vector orthogonal to two given vectors. Calculating torque is an important application of cross products, and we examine torque in more detail later in the section. This material uses a 3 × 3 determinant of the form
   $|\begin{matrix}a & b & c\\d & e & f\\g & h & i\end{matrix}|$, which expands by minors to
-      $a|\begin{matrix}e & f\\h & i\end{matrix}|-b|\begin{matrix}d & f\\g & i\end{matrix}|+c|\begin{matrix}d & e\\g & h\end{matrix}|=a(ei-fh)–b(di-fg)+c(dh-eg).$
+      $a|\begin{matrix}e & f\\h & i\end{matrix}|-b|\begin{matrix}d & f\\g & i\end{matrix}|+c|\begin{matrix}d & e\\g & h\end{matrix}|=a(ei-fh)-b(di-fg)+c(dh-eg).$
 
 ### The Cross Product and Its Properties
 
-The dot product is a multiplication of two vectors that results in a scalar. In this section, we introduce a product of two vectors that generates a third vector orthogonal to the first two. Consider how we might find such a vector. Let $\mathbf{\text{u}}=〈{u}_{1},{u}_{2},{u}_{3}〉$
-and $\mathbf{\text{v}}=〈{v}_{1},{v}_{2},{v}_{3}〉$
-be nonzero vectors. We want to find a vector $\mathbf{\text{w}}=〈{w}_{1},{w}_{2},{w}_{3}〉$ orthogonal to both $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$—that is, we want to find $\mathbf{\text{w}}$ such that $\mathbf{\text{u}}·\mathbf{\text{w}}=0$ and $\mathbf{\text{v}}·\mathbf{\text{w}}=0.$ Therefore, ${w}_{1},$ ${w}_{2},$ and ${w}_{3}$ must satisfy
+The dot product is a multiplication of two vectors that results in a scalar. In this section, we introduce a product of two vectors that generates a third vector orthogonal to the first two. Consider how we might find such a vector. Let $\mathbf{\text{u}}=\langle {u}_{1},{u}_{2},{u}_{3}\rangle$
+and $\mathbf{\text{v}}=\langle {v}_{1},{v}_{2},{v}_{3}\rangle$
+be nonzero vectors. We want to find a vector $\mathbf{\text{w}}=\langle {w}_{1},{w}_{2},{w}_{3}\rangle$ orthogonal to both $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$—that is, we want to find $\mathbf{\text{w}}$ such that $\mathbf{\text{u}}\cdot  \mathbf{\text{w}}=0$ and $\mathbf{\text{v}}\cdot  \mathbf{\text{w}}=0.$ Therefore, ${w}_{1},$ ${w}_{2},$ and ${w}_{3}$ must satisfy
 
 $$\begin{matrix}{u}_{1}{w}_{1}+{u}_{2}{w}_{2}+{u}_{3}{w}_{3} & = & 0\\{v}_{1}{w}_{1}+{v}_{2}{w}_{2}+{v}_{3}{w}_{3} & = & 0.\end{matrix}$$
 
@@ -1902,20 +1902,20 @@ $${w}_{3}={u}_{1}{v}_{2}-{u}_{2}{v}_{1}.$$
 
 That is, vector
 
-$$\mathbf{\text{w}}=〈{u}_{2}{v}_{3}-{u}_{3}{v}_{2},-({u}_{1}{v}_{3}-{u}_{3}{v}_{1}),{u}_{1}{v}_{2}-{u}_{2}{v}_{1}〉$$
+$$\mathbf{\text{w}}=\langle {u}_{2}{v}_{3}-{u}_{3}{v}_{2},-({u}_{1}{v}_{3}-{u}_{3}{v}_{1}),{u}_{1}{v}_{2}-{u}_{2}{v}_{1}\rangle$$
 
 is orthogonal to both $\mathbf{\text{u}}$ and $\mathbf{\text{v}},$ which leads us to define the following operation, called the cross product.
 
-> **Definition.** Let $\mathbf{\text{u}}=〈{u}_{1},{u}_{2},{u}_{3}〉\;\text{and}\;\mathbf{\text{v}}=〈{v}_{1},{v}_{2},{v}_{3}〉.$ Then, the *cross product* $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}$ is vector
-> $$\begin{matrix}\mathbf{\text{u}}\;\times \;\mathbf{\text{v}} & =({u}_{2}{v}_{3}-{u}_{3}{v}_{2})\mathbf{\text{i}}-({u}_{1}{v}_{3}-{u}_{3}{v}_{1})\mathbf{\text{j}}+({u}_{1}{v}_{2}-{u}_{2}{v}_{1})\mathbf{\text{k}}\\ & =〈{u}_{2}{v}_{3}-{u}_{3}{v}_{2},-({u}_{1}{v}_{3}-{u}_{3}{v}_{1}),{u}_{1}{v}_{2}-{u}_{2}{v}_{1}〉.\end{matrix}$$
+> **Definition.** Let $\mathbf{\text{u}}=\langle {u}_{1},{u}_{2},{u}_{3}\rangle \;\text{and}\;\mathbf{\text{v}}=\langle {v}_{1},{v}_{2},{v}_{3}\rangle .$ Then, the *cross product* $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}$ is vector
+> $$\begin{matrix}\mathbf{\text{u}}\;\times \;\mathbf{\text{v}} & =({u}_{2}{v}_{3}-{u}_{3}{v}_{2})\mathbf{\text{i}}-({u}_{1}{v}_{3}-{u}_{3}{v}_{1})\mathbf{\text{j}}+({u}_{1}{v}_{2}-{u}_{2}{v}_{1})\mathbf{\text{k}}\\ & =\langle {u}_{2}{v}_{3}-{u}_{3}{v}_{2},-({u}_{1}{v}_{3}-{u}_{3}{v}_{1}),{u}_{1}{v}_{2}-{u}_{2}{v}_{1}\rangle .\end{matrix}$$
 
 From the way we have developed $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}},$ it should be clear that the cross product is orthogonal to both $\mathbf{\text{u}}$ and $\mathbf{\text{v}}.$ However, it never hurts to check. To show that $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}$ is orthogonal to $\mathbf{\text{u}},$ we calculate the dot product of $\mathbf{\text{u}}$ and $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}.$
 
-$$\begin{matrix}\mathbf{\text{u}}·(\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}) & =〈{u}_{1},{u}_{2},{u}_{3}〉·〈{u}_{2}{v}_{3}-{u}_{3}{v}_{2},-{u}_{1}{v}_{3}+{u}_{3}{v}_{1},{u}_{1}{v}_{2}-{u}_{2}{v}_{1}〉\\ & ={u}_{1}({u}_{2}{v}_{3}-{u}_{3}{v}_{2})+{u}_{2}(-{u}_{1}{v}_{3}+{u}_{3}{v}_{1})+{u}_{3}({u}_{1}{v}_{2}-{u}_{2}{v}_{1})\\ & ={u}_{1}{u}_{2}{v}_{3}-{u}_{1}{u}_{3}{v}_{2}-{u}_{1}{u}_{2}{v}_{3}+{u}_{2}{u}_{3}{v}_{1}+{u}_{1}{u}_{3}{v}_{2}-{u}_{2}{u}_{3}{v}_{1}\\ & =({u}_{1}{u}_{2}{v}_{3}-{u}_{1}{u}_{2}{v}_{3})+(-{u}_{1}{u}_{3}{v}_{2}+{u}_{1}{u}_{3}{v}_{2})+({u}_{2}{u}_{3}{v}_{1}-{u}_{2}{u}_{3}{v}_{1})\\ & =0\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{u}}\cdot  (\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}) & =\langle {u}_{1},{u}_{2},{u}_{3}\rangle \cdot  \langle {u}_{2}{v}_{3}-{u}_{3}{v}_{2},-{u}_{1}{v}_{3}+{u}_{3}{v}_{1},{u}_{1}{v}_{2}-{u}_{2}{v}_{1}\rangle \\ & ={u}_{1}({u}_{2}{v}_{3}-{u}_{3}{v}_{2})+{u}_{2}(-{u}_{1}{v}_{3}+{u}_{3}{v}_{1})+{u}_{3}({u}_{1}{v}_{2}-{u}_{2}{v}_{1})\\ & ={u}_{1}{u}_{2}{v}_{3}-{u}_{1}{u}_{3}{v}_{2}-{u}_{1}{u}_{2}{v}_{3}+{u}_{2}{u}_{3}{v}_{1}+{u}_{1}{u}_{3}{v}_{2}-{u}_{2}{u}_{3}{v}_{1}\\ & =({u}_{1}{u}_{2}{v}_{3}-{u}_{1}{u}_{2}{v}_{3})+(-{u}_{1}{u}_{3}{v}_{2}+{u}_{1}{u}_{3}{v}_{2})+({u}_{2}{u}_{3}{v}_{1}-{u}_{2}{u}_{3}{v}_{1})\\ & =0\end{matrix}$$
 
 In a similar manner, we can show that the cross product is also orthogonal to $\mathbf{\text{v}}.$
 
-**Example 2.31.** *Finding a Cross Product.* Let $\mathbf{\text{p}}=〈-1,2,5〉\;\text{and}\;\mathbf{\text{q}}=〈4,0,-3〉$ (Figure 2.52). Find $\mathbf{\text{p}}\;\times \;\mathbf{\text{q}}.$
+**Example 2.31.** *Finding a Cross Product.* Let $\mathbf{\text{p}}=\langle -1,2,5\rangle \;\text{and}\;\mathbf{\text{q}}=\langle 4,0,-3\rangle$ (Figure 2.52). Find $\mathbf{\text{p}}\;\times \;\mathbf{\text{q}}.$
 
 ![Finding a cross product to two given vectors.](images/CNX_Calc_Figure_12_04_011.jpg)
 
@@ -1923,7 +1923,7 @@ In a similar manner, we can show that the cross product is also orthogonal to $\
 
 $$\begin{matrix}\text{p}\;\times \;\text{q} & =\langle -1,2,5\rangle \;\times \;\langle 4,0,-3\rangle \\ & =\langle {p}_{2}{q}_{3}-{p}_{3}{q}_{2},-\left( {p}_{1}{q}_{3} - {p}_{3}{q}_{1} \right),{p}_{1}{q}_{2}-{p}_{2}{q}_{1}\rangle \\ & =\langle {p}_{2}{q}_{3}-{p}_{3}{q}_{2},{p}_{3}{q}_{1}-{p}_{1}{q}_{3},{p}_{1}{q}_{2}-{p}_{2}{q}_{1}\rangle \\ & =\langle 2(-3)-5(0),5\left( 4 \right)-(-1)(-3),(-1)0-2(4)\rangle \\ & =\langle -6,17,-8\rangle .\end{matrix}$$
 
-**Checkpoint 2.30.** Find $\mathbf{\text{p}}\;\times \;\mathbf{\text{q}}$ for $\mathbf{\text{p}}=〈5,1,2〉$ and $\mathbf{\text{q}}=〈-2,0,1〉.$ Express the answer using standard unit vectors.
+**Checkpoint 2.30.** Find $\mathbf{\text{p}}\;\times \;\mathbf{\text{q}}$ for $\mathbf{\text{p}}=\langle 5,1,2\rangle$ and $\mathbf{\text{q}}=\langle -2,0,1\rangle .$ Express the answer using standard unit vectors.
 
 **Solution.** $\mathbf{\text{i}}-9\mathbf{\text{j}}+2\mathbf{\text{k}}$
 
@@ -1935,13 +1935,13 @@ Although it may not be obvious from Section 2.4, the direction of $\mathbf{\text
 
 Notice what this means for the direction of $\mathbf{\text{v}}\;\times \;\mathbf{\text{u}}.$ If we apply the right-hand rule to $\mathbf{\text{v}}\;\times \;\mathbf{\text{u}},$ we start with our fingers pointed in the direction of $\mathbf{\text{v}},$ then curl our fingers toward the vector $\mathbf{\text{u}}.$ In this case, the thumb points in the opposite direction of $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}.$ (Try it!)
 
-**Example 2.32.** *Anticommutativity of the Cross Product.* Let $\mathbf{\text{u}}=〈0,2,1〉$ and $\mathbf{\text{v}}=〈3,-1,0〉.$ Calculate $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}$ and $\mathbf{\text{v}}\;\times \;\mathbf{\text{u}}$ and graph them.
+**Example 2.32.** *Anticommutativity of the Cross Product.* Let $\mathbf{\text{u}}=\langle 0,2,1\rangle$ and $\mathbf{\text{v}}=\langle 3,-1,0\rangle .$ Calculate $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}$ and $\mathbf{\text{v}}\;\times \;\mathbf{\text{u}}$ and graph them.
 
 ![Are the cross products $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}$ and $\mathbf{\text{v}}\;\times \;\mathbf{\text{u}}$ in the same direction?](images/CNX_Calc_Figure_12_04_012.jpg)
 
 **Solution.** We have
 
-$$\begin{matrix}\mathbf{\text{u}}\;\times \;\mathbf{\text{v}} & = & 〈(0+1),-(0-3),(0-6)〉=〈1,3,-6〉\\\mathbf{\text{v}}\;\times \;\mathbf{\text{u}} & = & 〈(-1-0),-(3-0),(6-0)〉=〈-1,-3,6〉.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{u}}\;\times \;\mathbf{\text{v}} & = & \langle (0+1),-(0-3),(0-6)\rangle =\langle 1,3,-6\rangle \\\mathbf{\text{v}}\;\times \;\mathbf{\text{u}} & = & \langle (-1-0),-(3-0),(6-0)\rangle =\langle -1,-3,6\rangle .\end{matrix}$$
 
 We see that, in this case, $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}=-(\mathbf{\text{v}}\;\times \;\mathbf{\text{u}})$ (Figure 2.55). We prove this in general later in this section.
 
@@ -1978,25 +1978,25 @@ These formulas come in handy later.
 As we have seen, the dot product is often called the *scalar product* because it results in a scalar. The cross product results in a vector, so it is sometimes called the *vector product*. These operations are both versions of vector multiplication, but they have very different properties and applications. Let’s explore some properties of the cross product. We prove only a few of them. Proofs of the other properties are left as exercises.
 
 > **Properties of the Cross Product.** Let $\mathbf{\text{u}},\mathbf{\text{v}},$ and $\mathbf{\text{w}}$ be vectors in space, and let $c$ be a scalar.
-> $$\begin{matrix}\text{i.} &  &  & \mathbf{\text{u}}\;\times \;\mathbf{\text{v}} & = & -(\mathbf{\text{v}}\;\times \;\mathbf{\text{u}}) &  & \text{Anticommutative property}\\\text{ii.} &  &  & \mathbf{\text{u}}\;\times \;(\mathbf{\text{v}}+\mathbf{\text{w}}) & = & \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}+\mathbf{\text{u}}\;\times \;\mathbf{\text{w}} &  & \text{Distributive property}\\\text{iii.} &  &  & c(\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}) & = & (c\mathbf{\text{u}})\;\times \;\mathbf{\text{v}}=\mathbf{\text{u}}\;\times \;(c\mathbf{\text{v}}) &  & \text{Multiplication by a constant}\\\text{iv.} &  &  & \mathbf{\text{u}}\;\times \;\mathbf{0} & = & \mathbf{0}\;\times \;\mathbf{\text{u}}=\mathbf{0} &  & \text{Cross product of the zero vector}\\\text{v.} &  &  & \mathbf{\text{v}}\;\times \;\mathbf{\text{v}} & = & \mathbf{0} &  & \text{Cross product of a vector with itself}\\\text{vi.} &  &  & \mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}) & = & (\mathbf{\text{u}}\;\times \;\mathbf{\text{v}})·\mathbf{\text{w}} &  & \text{Scalar triple product}\end{matrix}$$
+> $$\begin{matrix}\text{i.} &  &  & \mathbf{\text{u}}\;\times \;\mathbf{\text{v}} & = & -(\mathbf{\text{v}}\;\times \;\mathbf{\text{u}}) &  & \text{Anticommutative property}\\\text{ii.} &  &  & \mathbf{\text{u}}\;\times \;(\mathbf{\text{v}}+\mathbf{\text{w}}) & = & \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}+\mathbf{\text{u}}\;\times \;\mathbf{\text{w}} &  & \text{Distributive property}\\\text{iii.} &  &  & c(\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}) & = & (c\mathbf{\text{u}})\;\times \;\mathbf{\text{v}}=\mathbf{\text{u}}\;\times \;(c\mathbf{\text{v}}) &  & \text{Multiplication by a constant}\\\text{iv.} &  &  & \mathbf{\text{u}}\;\times \;\mathbf{0} & = & \mathbf{0}\;\times \;\mathbf{\text{u}}=\mathbf{0} &  & \text{Cross product of the zero vector}\\\text{v.} &  &  & \mathbf{\text{v}}\;\times \;\mathbf{\text{v}} & = & \mathbf{0} &  & \text{Cross product of a vector with itself}\\\text{vi.} &  &  & \mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}) & = & (\mathbf{\text{u}}\;\times \;\mathbf{\text{v}})\cdot  \mathbf{\text{w}} &  & \text{Scalar triple product}\end{matrix}$$
 
 #### Proof
 
 For property $\text{i}.,$ we want to show $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}=-(\mathbf{\text{v}}\;\times \;\mathbf{\text{u}}).$ We have
 
-$$\begin{matrix}\mathbf{\text{u}}\;\times \;\mathbf{\text{v}} & =〈{u}_{1},{u}_{2},{u}_{3}〉\;\times \;〈{v}_{1},{v}_{2},{v}_{3}〉\\ & =〈{u}_{2}{v}_{3}-{u}_{3}{v}_{2},-{u}_{1}{v}_{3}+{u}_{3}{v}_{1},{u}_{1}{v}_{2}-{u}_{2}{v}_{1}〉\\ & =-〈{u}_{3}{v}_{2}-{u}_{2}{v}_{3},-{u}_{3}{v}_{1}+{u}_{1}{v}_{3},{u}_{2}{v}_{1}-{u}_{1}{v}_{2}〉\\ & =-〈{v}_{1},{v}_{2},{v}_{3}〉\;\times \;〈{u}_{1},{u}_{2},{u}_{3}〉\\ & =-(\mathbf{\text{v}}\;\times \;\mathbf{\text{u}}).\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{u}}\;\times \;\mathbf{\text{v}} & =\langle {u}_{1},{u}_{2},{u}_{3}\rangle \;\times \;\langle {v}_{1},{v}_{2},{v}_{3}\rangle \\ & =\langle {u}_{2}{v}_{3}-{u}_{3}{v}_{2},-{u}_{1}{v}_{3}+{u}_{3}{v}_{1},{u}_{1}{v}_{2}-{u}_{2}{v}_{1}\rangle \\ & =-\langle {u}_{3}{v}_{2}-{u}_{2}{v}_{3},-{u}_{3}{v}_{1}+{u}_{1}{v}_{3},{u}_{2}{v}_{1}-{u}_{1}{v}_{2}\rangle \\ & =-\langle {v}_{1},{v}_{2},{v}_{3}\rangle \;\times \;\langle {u}_{1},{u}_{2},{u}_{3}\rangle \\ & =-(\mathbf{\text{v}}\;\times \;\mathbf{\text{u}}).\end{matrix}$$
 
 Unlike most operations we’ve seen, the cross product is not commutative. This makes sense if we think about the right-hand rule.
 
 For property $\text{iv}.,$ this follows directly from the definition of the cross product. We have
 
-$$\begin{matrix}\mathbf{\text{u}}\;\times \;\mathbf{0} & =〈{u}_{2}(0)-{u}_{3}(0),-({u}_{2}(0)-{u}_{3}(0)),{u}_{1}(0)-{u}_{2}(0)〉\\ & =〈0,0,0〉=\mathbf{0}.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{u}}\;\times \;\mathbf{0} & =\langle {u}_{2}(0)-{u}_{3}(0),-({u}_{2}(0)-{u}_{3}(0)),{u}_{1}(0)-{u}_{2}(0)\rangle \\ & =\langle 0,0,0\rangle =\mathbf{0}.\end{matrix}$$
 
 Then, by property i., $\mathbf{0}\;\times \;\mathbf{\text{u}}=\mathbf{0}$ as well. Remember that the dot product of a vector and the zero vector is the *scalar* $0,$ whereas the cross product of a vector with the zero vector is the *vector* $\mathbf{0}.$
 
 Property $\text{vi}.$ looks like the associative property, but note the change in operations:
 
-$$\begin{matrix}\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}) & =\mathbf{\text{u}}·〈{v}_{2}{w}_{3}-{v}_{3}{w}_{2},-{v}_{1}{w}_{3}+{v}_{3}{w}_{1},{v}_{1}{w}_{2}-{v}_{2}{w}_{1}〉\\ & ={u}_{1}({v}_{2}{w}_{3}-{v}_{3}{w}_{2})+{u}_{2}(-{v}_{1}{w}_{3}+{v}_{3}{w}_{1})+{u}_{3}({v}_{1}{w}_{2}-{v}_{2}{w}_{1})\\ & ={u}_{1}{v}_{2}{w}_{3}-{u}_{1}{v}_{3}{w}_{2}-{u}_{2}{v}_{1}{w}_{3}+{u}_{2}{v}_{3}{w}_{1}+{u}_{3}{v}_{1}{w}_{2}-{u}_{3}{v}_{2}{w}_{1}\\ & =({u}_{2}{v}_{3}-{u}_{3}{v}_{2}){w}_{1}+({u}_{3}{v}_{1}-{u}_{1}{v}_{3}){w}_{2}+({u}_{1}{v}_{2}-{u}_{2}{v}_{1}){w}_{3}\\ & =〈{u}_{2}{v}_{3}-{u}_{3}{v}_{2},{u}_{3}{v}_{1}-{u}_{1}{v}_{3},{u}_{1}{v}_{2}-{u}_{2}{v}_{1}〉·〈{w}_{1},{w}_{2},{w}_{3}〉\\ & =(\mathbf{\text{u}}\;\times \;\mathbf{\text{v}})·\mathbf{\text{w}}.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}) & =\mathbf{\text{u}}\cdot  \langle {v}_{2}{w}_{3}-{v}_{3}{w}_{2},-{v}_{1}{w}_{3}+{v}_{3}{w}_{1},{v}_{1}{w}_{2}-{v}_{2}{w}_{1}\rangle \\ & ={u}_{1}({v}_{2}{w}_{3}-{v}_{3}{w}_{2})+{u}_{2}(-{v}_{1}{w}_{3}+{v}_{3}{w}_{1})+{u}_{3}({v}_{1}{w}_{2}-{v}_{2}{w}_{1})\\ & ={u}_{1}{v}_{2}{w}_{3}-{u}_{1}{v}_{3}{w}_{2}-{u}_{2}{v}_{1}{w}_{3}+{u}_{2}{v}_{3}{w}_{1}+{u}_{3}{v}_{1}{w}_{2}-{u}_{3}{v}_{2}{w}_{1}\\ & =({u}_{2}{v}_{3}-{u}_{3}{v}_{2}){w}_{1}+({u}_{3}{v}_{1}-{u}_{1}{v}_{3}){w}_{2}+({u}_{1}{v}_{2}-{u}_{2}{v}_{1}){w}_{3}\\ & =\langle {u}_{2}{v}_{3}-{u}_{3}{v}_{2},{u}_{3}{v}_{1}-{u}_{1}{v}_{3},{u}_{1}{v}_{2}-{u}_{2}{v}_{1}\rangle \cdot  \langle {w}_{1},{w}_{2},{w}_{3}\rangle \\ & =(\mathbf{\text{u}}\;\times \;\mathbf{\text{v}})\cdot  \mathbf{\text{w}}.\end{matrix}$$
 
 □
 
@@ -2012,13 +2012,13 @@ $$\begin{matrix}\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}
 
 So far in this section, we have been concerned with the direction of the vector $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}},$ but we have not discussed its magnitude. It turns out there is a simple expression for the magnitude of $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}$ involving the magnitudes of $\mathbf{\text{u}}$ and $\mathbf{\text{v}},$ and the sine of the angle between them.
 
-> **Magnitude of the Cross Product.** Let $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ be vectors, and let $theta$ be the angle between them. Then, $\| \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\| =\| \mathbf{\text{u}}\| ·\| \mathbf{\text{v}}\| ·\sin  \;theta.$
+> **Magnitude of the Cross Product.** Let $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ be vectors, and let $theta$ be the angle between them. Then, $\| \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\| =\| \mathbf{\text{u}}\| \cdot  \| \mathbf{\text{v}}\| \cdot  \sin  \;theta.$
 
 #### Proof
 
-Let $\mathbf{\text{u}}=〈{u}_{1},{u}_{2},{u}_{3}〉$ and $\mathbf{\text{v}}=〈{v}_{1},{v}_{2},{v}_{3}〉$ be vectors, and let $theta$ denote the angle between them. Then
+Let $\mathbf{\text{u}}=\langle {u}_{1},{u}_{2},{u}_{3}\rangle$ and $\mathbf{\text{v}}=\langle {v}_{1},{v}_{2},{v}_{3}\rangle$ be vectors, and let $theta$ denote the angle between them. Then
 
-$$\begin{matrix}{\| \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\| }^{2} & ={({u}_{2}{v}_{3}-{u}_{3}{v}_{2})}^{2}+{({u}_{3}{v}_{1}-{u}_{1}{v}_{3})}^{2}+{({u}_{1}{v}_{2}-{u}_{2}{v}_{1})}^{2}\\ & ={u}_{2}^{2}{v}_{3}^{2}-2{u}_{2}{u}_{3}{v}_{2}{v}_{3}+{u}_{3}^{2}{v}_{2}^{2}+{u}_{3}^{2}{v}_{1}^{2}-2{u}_{1}{u}_{3}{v}_{1}{v}_{3}+{u}_{1}^{2}{v}_{3}^{2}+{u}_{1}^{2}{v}_{2}^{2}-2{u}_{1}{u}_{2}{v}_{1}{v}_{2}+{u}_{2}^{2}{v}_{1}^{2}\\ & ={u}_{1}^{2}{v}_{1}^{2}+{u}_{1}^{2}{v}_{2}^{2}+{u}_{1}^{2}{v}_{3}^{2}+{u}_{2}^{2}{v}_{1}^{2}+{u}_{2}^{2}{v}_{2}^{2}+{u}_{2}^{2}{v}_{3}^{2}+{u}_{3}^{2}{v}_{1}^{2}+{u}_{3}^{2}{v}_{2}^{2}+{u}_{3}^{2}{v}_{3}^{2}\\ & \;-({u}_{1}^{2}{v}_{1}^{2}+{u}_{2}^{2}{v}_{2}^{2}+{u}_{3}^{2}{v}_{3}^{2}+2{u}_{1}{u}_{2}{v}_{1}{v}_{2}+2{u}_{1}{u}_{3}{v}_{1}{v}_{3}+2{u}_{2}{u}_{3}{v}_{2}{v}_{3})\\ & =({u}_{1}^{2}+{u}_{2}^{2}+{u}_{3}^{2})({v}_{1}^{2}+{v}_{2}^{2}+{v}_{3}^{2})-{({u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3})}^{2}\\ & ={\| \mathbf{\text{u}}\| }^{2}{\| \mathbf{\text{v}}\| }^{2}-{(\mathbf{\text{u}}·\mathbf{\text{v}})}^{2}\\ & ={\| \mathbf{\text{u}}\| }^{2}{\| \mathbf{\text{v}}\| }^{2}-{\| \mathbf{\text{u}}\| }^{2}{\| \mathbf{\text{v}}\| }^{2}{\cos  }^{2}theta\\ & ={\| \mathbf{\text{u}}\| }^{2}{\| \mathbf{\text{v}}\| }^{2}(1-{\cos  }^{2}theta)\\ & ={\| \mathbf{\text{u}}\| }^{2}{\| \mathbf{\text{v}}\| }^{2}({\sin  }^{2}theta).\end{matrix}$$
+$$\begin{matrix}{\| \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\| }^{2} & ={({u}_{2}{v}_{3}-{u}_{3}{v}_{2})}^{2}+{({u}_{3}{v}_{1}-{u}_{1}{v}_{3})}^{2}+{({u}_{1}{v}_{2}-{u}_{2}{v}_{1})}^{2}\\ & ={u}_{2}^{2}{v}_{3}^{2}-2{u}_{2}{u}_{3}{v}_{2}{v}_{3}+{u}_{3}^{2}{v}_{2}^{2}+{u}_{3}^{2}{v}_{1}^{2}-2{u}_{1}{u}_{3}{v}_{1}{v}_{3}+{u}_{1}^{2}{v}_{3}^{2}+{u}_{1}^{2}{v}_{2}^{2}-2{u}_{1}{u}_{2}{v}_{1}{v}_{2}+{u}_{2}^{2}{v}_{1}^{2}\\ & ={u}_{1}^{2}{v}_{1}^{2}+{u}_{1}^{2}{v}_{2}^{2}+{u}_{1}^{2}{v}_{3}^{2}+{u}_{2}^{2}{v}_{1}^{2}+{u}_{2}^{2}{v}_{2}^{2}+{u}_{2}^{2}{v}_{3}^{2}+{u}_{3}^{2}{v}_{1}^{2}+{u}_{3}^{2}{v}_{2}^{2}+{u}_{3}^{2}{v}_{3}^{2}\\ & \;-({u}_{1}^{2}{v}_{1}^{2}+{u}_{2}^{2}{v}_{2}^{2}+{u}_{3}^{2}{v}_{3}^{2}+2{u}_{1}{u}_{2}{v}_{1}{v}_{2}+2{u}_{1}{u}_{3}{v}_{1}{v}_{3}+2{u}_{2}{u}_{3}{v}_{2}{v}_{3})\\ & =({u}_{1}^{2}+{u}_{2}^{2}+{u}_{3}^{2})({v}_{1}^{2}+{v}_{2}^{2}+{v}_{3}^{2})-{({u}_{1}{v}_{1}+{u}_{2}{v}_{2}+{u}_{3}{v}_{3})}^{2}\\ & ={\| \mathbf{\text{u}}\| }^{2}{\| \mathbf{\text{v}}\| }^{2}-{(\mathbf{\text{u}}\cdot  \mathbf{\text{v}})}^{2}\\ & ={\| \mathbf{\text{u}}\| }^{2}{\| \mathbf{\text{v}}\| }^{2}-{\| \mathbf{\text{u}}\| }^{2}{\| \mathbf{\text{v}}\| }^{2}{\cos  }^{2}theta\\ & ={\| \mathbf{\text{u}}\| }^{2}{\| \mathbf{\text{v}}\| }^{2}(1-{\cos  }^{2}theta)\\ & ={\| \mathbf{\text{u}}\| }^{2}{\| \mathbf{\text{v}}\| }^{2}({\sin  }^{2}theta).\end{matrix}$$
 
 Taking square roots and noting that $\sqrt{{\sin  }^{2}theta}=\sin  \;theta$ for $0\le theta\le 180^\circ ,$ we have the desired result:
 
@@ -2028,13 +2028,13 @@ $$\| \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\| =\| \mathbf{\text{u}}\| \| 
 
 This definition of the cross product allows us to visualize or interpret the product geometrically. It is clear, for example, that the cross product is defined only for vectors in three dimensions, not for vectors in two dimensions. In two dimensions, it is impossible to generate a vector simultaneously orthogonal to two nonparallel vectors.
 
-**Example 2.35.** *Calculating the Cross Product.* Use Section 2.4 to find the magnitude of the cross product of $\mathbf{\text{u}}=〈0,4,0〉$ and $\mathbf{\text{v}}=〈0,0,-3〉.$
+**Example 2.35.** *Calculating the Cross Product.* Use Section 2.4 to find the magnitude of the cross product of $\mathbf{\text{u}}=\langle 0,4,0\rangle$ and $\mathbf{\text{v}}=\langle 0,0,-3\rangle .$
 
 **Solution.** We have
 
-$$\begin{matrix}\| \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\|  & =\| \mathbf{\text{u}}\| ·\| \mathbf{\text{v}}\| ·\sin  \;theta\\ & =\sqrt{{0}^{2}+{4}^{2}+{0}^{2}}·\sqrt{{0}^{2}+{0}^{2}+{(-3)}^{2}}·\sin  \;\frac{pi}{2}\\ & =4(3)(1)=12.\end{matrix}$$
+$$\begin{matrix}\| \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\|  & =\| \mathbf{\text{u}}\| \cdot  \| \mathbf{\text{v}}\| \cdot  \sin  \;theta\\ & =\sqrt{{0}^{2}+{4}^{2}+{0}^{2}}\cdot  \sqrt{{0}^{2}+{0}^{2}+{(-3)}^{2}}\cdot  \sin  \;\frac{pi}{2}\\ & =4(3)(1)=12.\end{matrix}$$
 
-**Checkpoint 2.34.** Use Section 2.4 to find the magnitude of $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}},$ where $\mathbf{\text{u}}=〈-8,0,0〉$ and $\mathbf{\text{v}}=〈0,2,0〉.$
+**Checkpoint 2.34.** Use Section 2.4 to find the magnitude of $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}},$ where $\mathbf{\text{u}}=\langle -8,0,0\rangle$ and $\mathbf{\text{v}}=\langle 0,2,0\rangle .$
 
 **Solution.** $16$
 
@@ -2072,10 +2072,10 @@ $$\begin{matrix}|\begin{matrix}2 & 5 & -1\\-1 & 1 & 3\\-2 & 3 & 4\end{matrix}| &
 
 Technically, determinants are defined only in terms of arrays of real numbers. However, the determinant notation provides a useful mnemonic device for the cross product formula.
 
-> **Rule: Cross Product Calculated by a Determinant.** Let $\mathbf{\text{u}}=〈{u}_{1},{u}_{2},{u}_{3}〉$ and $\mathbf{\text{v}}=〈{v}_{1},{v}_{2},{v}_{3}〉$ be vectors. Then the cross product $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}$ is given by
+> **Rule: Cross Product Calculated by a Determinant.** Let $\mathbf{\text{u}}=\langle {u}_{1},{u}_{2},{u}_{3}\rangle$ and $\mathbf{\text{v}}=\langle {v}_{1},{v}_{2},{v}_{3}\rangle$ be vectors. Then the cross product $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}$ is given by
 > $$\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}=|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\{u}_{1} & {u}_{2} & {u}_{3}\\{v}_{1} & {v}_{2} & {v}_{3}\end{matrix}|=|\begin{matrix}{u}_{2} & {u}_{3}\\{v}_{2} & {v}_{3}\end{matrix}|\mathbf{\text{i}}-|\begin{matrix}{u}_{1} & {u}_{3}\\{v}_{1} & {v}_{3}\end{matrix}|\mathbf{\text{j}}+|\begin{matrix}{u}_{1} & {u}_{2}\\{v}_{1} & {v}_{2}\end{matrix}|\mathbf{\text{k}}.$$
 
-**Example 2.37.** *Using Determinant Notation to find $\mathbf{\text{p}}\;\times \;\mathbf{\text{q}}$.* Let $\mathbf{\text{p}}=〈-1,2,5〉$ and $\mathbf{\text{q}}=〈4,0,-3〉.$ Find $\mathbf{\text{p}}\;\times \;\mathbf{\text{q}}.$
+**Example 2.37.** *Using Determinant Notation to find $\mathbf{\text{p}}\;\times \;\mathbf{\text{q}}$.* Let $\mathbf{\text{p}}=\langle -1,2,5\rangle$ and $\mathbf{\text{q}}=\langle 4,0,-3\rangle .$ Find $\mathbf{\text{p}}\;\times \;\mathbf{\text{q}}.$
 
 **Solution.** We set up our determinant by putting the standard unit vectors across the first row, the components of $\mathbf{\text{u}}$ in the second row, and the components of $\mathbf{\text{v}}$ in the third row. Then, we have
 
@@ -2083,7 +2083,7 @@ $$\begin{matrix}\mathbf{\text{p}}\;\times \;\mathbf{\text{q}} & =|\begin{matrix}
 
 Notice that this answer confirms the calculation of the cross product in Section 2.7.
 
-**Checkpoint 2.36.** Use determinant notation to find $\mathbf{\text{a}}\;\times \;\mathbf{\text{b}},$ where $\mathbf{\text{a}}=〈8,2,3〉$ and $\mathbf{\text{b}}=〈-1,0,4〉.$
+**Checkpoint 2.36.** Use determinant notation to find $\mathbf{\text{a}}\;\times \;\mathbf{\text{b}},$ where $\mathbf{\text{a}}=\langle 8,2,3\rangle$ and $\mathbf{\text{b}}=\langle -1,0,4\rangle .$
 
 **Solution.** $8\mathbf{\text{i}}-35\mathbf{\text{j}}+2\mathbf{\text{k}}$
 
@@ -2093,7 +2093,7 @@ Notice that this answer confirms the calculation of the cross product in Section
 
 The cross product is very useful for several types of calculations, including finding a vector orthogonal to two given vectors, computing areas of triangles and parallelograms, and even determining the volume of the three-dimensional geometric shape made of parallelograms known as a *parallelepiped*. The following examples illustrate these calculations.
 
-**Example 2.38.** *Finding a Unit Vector Orthogonal to Two Given Vectors.* Let $\mathbf{\text{a}}=〈5,2,-1〉$ and $\mathbf{\text{b}}=〈0,-1,4〉.$ Find a unit vector orthogonal to both $\mathbf{\text{a}}$ and $\mathbf{\text{b}}.$
+**Example 2.38.** *Finding a Unit Vector Orthogonal to Two Given Vectors.* Let $\mathbf{\text{a}}=\langle 5,2,-1\rangle$ and $\mathbf{\text{b}}=\langle 0,-1,4\rangle .$ Find a unit vector orthogonal to both $\mathbf{\text{a}}$ and $\mathbf{\text{b}}.$
 
 **Solution.** The cross product $\mathbf{\text{a}}\;\times \;\mathbf{\text{b}}$ is orthogonal to both vectors $\mathbf{\text{a}}$ and $\mathbf{\text{b}}.$ We can calculate it with a determinant:
 
@@ -2103,11 +2103,11 @@ Normalize this vector to find a unit vector in the same direction:
 
 $$\| \mathbf{\text{a}}\;\times \;\mathbf{\text{b}}\| =\sqrt{{(7)}^{2}+{(-20)}^{2}+{(-5)}^{2}}=\sqrt{474}.$$
 
-Thus, $〈\frac{7}{\sqrt{474}},\frac{-20}{\sqrt{474}},\frac{-5}{\sqrt{474}}〉$ is a unit vector orthogonal to $\mathbf{\text{a}}$ and $\mathbf{\text{b}}.$
+Thus, $\langle \frac{7}{\sqrt{474}},\frac{-20}{\sqrt{474}},\frac{-5}{\sqrt{474}}\rangle$ is a unit vector orthogonal to $\mathbf{\text{a}}$ and $\mathbf{\text{b}}.$
 
-**Checkpoint 2.37.** Find a unit vector orthogonal to both $\mathbf{\text{a}}$ and $\mathbf{\text{b}},$ where $\mathbf{\text{a}}=〈4,0,3〉$ and $\mathbf{\text{b}}=〈1,1,4〉.$
+**Checkpoint 2.37.** Find a unit vector orthogonal to both $\mathbf{\text{a}}$ and $\mathbf{\text{b}},$ where $\mathbf{\text{a}}=\langle 4,0,3\rangle$ and $\mathbf{\text{b}}=\langle 1,1,4\rangle .$
 
-**Solution.** $〈\frac{-3}{\sqrt{194}},\frac{-13}{\sqrt{194}},\frac{4}{\sqrt{194}}〉$
+**Solution.** $\langle \frac{-3}{\sqrt{194}},\frac{-13}{\sqrt{194}},\frac{4}{\sqrt{194}}\rangle$
 
 **Hint.** Normalize the cross product.
 
@@ -2129,11 +2129,11 @@ $$\begin{matrix}\text{Area of a parallelogram} & =\text{base}\;\times \;\text{he
 
 ![Finding the area of a triangle by using the cross product.](images/CNX_Calc_Figure_12_04_014.jpg)
 
-**Solution.** We have $\overset{\to }{PQ}=〈0-1,1-0,0-0〉=〈-1,1,0〉$ and $\overset{\to }{PR}=〈0-1,0-0,1-0〉=〈-1,0,1〉.$ The area of the parallelogram with adjacent sides $\overset{\to }{PQ}$ and $\overset{\to }{PR}$ is given by $\| \overset{\to }{PQ}\;\times \;\overset{\to }{PR}\| \text{:}$
+**Solution.** We have $\overset{\to }{PQ}=\langle 0-1,1-0,0-0\rangle =\langle -1,1,0\rangle$ and $\overset{\to }{PR}=\langle 0-1,0-0,1-0\rangle =\langle -1,0,1\rangle .$ The area of the parallelogram with adjacent sides $\overset{\to }{PQ}$ and $\overset{\to }{PR}$ is given by $\| \overset{\to }{PQ}\;\times \;\overset{\to }{PR}\| \text{:}$
 
-$$\begin{matrix}\overset{\to }{PQ}\;\times \;\overset{\to }{PR} & = & |\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\-1 & 1 & 0\\-1 & 0 & 1\end{matrix}|=(1-0)\mathbf{\text{i}}-(-1-0)\mathbf{\text{j}}+(0-(-1))\mathbf{\text{k}}=\mathbf{\text{i}}+\mathbf{\text{j}}+\mathbf{\text{k}}\\\| \overset{\to }{PQ}\;\times \;\overset{\to }{PR}\|  & = & \| 〈1,1,1〉\| =\sqrt{{1}^{2}+{1}^{2}+{1}^{2}}=\sqrt{3}.\end{matrix}$$
+$$\begin{matrix}\overset{\to }{PQ}\;\times \;\overset{\to }{PR} & = & |\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\-1 & 1 & 0\\-1 & 0 & 1\end{matrix}|=(1-0)\mathbf{\text{i}}-(-1-0)\mathbf{\text{j}}+(0-(-1))\mathbf{\text{k}}=\mathbf{\text{i}}+\mathbf{\text{j}}+\mathbf{\text{k}}\\\| \overset{\to }{PQ}\;\times \;\overset{\to }{PR}\|  & = & \| \langle 1,1,1\rangle \| =\sqrt{{1}^{2}+{1}^{2}+{1}^{2}}=\sqrt{3}.\end{matrix}$$
 
-The area of $\text{Δ}PQR$ is half the area of the parallelogram, or $\sqrt{3}\text{/}2.$
+The area of $\Delta PQR$ is half the area of the parallelogram, or $\sqrt{3}\text{/}2.$
 
 **Checkpoint 2.38.** Find the area of the parallelogram $PQRS$ with vertices $P(1,1,0),Q(7,1,0),R(9,4,2),$ and $S(3,4,2).$
 
@@ -2145,26 +2145,26 @@ The area of $\text{Δ}PQR$ is half the area of the parallelogram, or $\sqrt{3}\t
 
 Because the cross product of two vectors is a vector, it is possible to combine the dot product and the cross product. The dot product of a vector with the cross product of two other vectors is called the triple scalar product because the result is a scalar.
 
-> **Definition.** The *triple scalar product* of vectors $\mathbf{\text{u}},$ $\mathbf{\text{v}},$ and $\mathbf{\text{w}}$ is $\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}).$
+> **Definition.** The *triple scalar product* of vectors $\mathbf{\text{u}},$ $\mathbf{\text{v}},$ and $\mathbf{\text{w}}$ is $\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}).$
 
 > **Calculating a Triple Scalar Product.** The triple scalar product of vectors $\mathbf{\text{u}}={u}_{1}\mathbf{\text{i}}+{u}_{2}\mathbf{\text{j}}+{u}_{3}\mathbf{\text{k}},$ $\mathbf{\text{v}}={v}_{1}\mathbf{\text{i}}+{v}_{2}\mathbf{\text{j}}+{v}_{3}\mathbf{\text{k}},$ and $\mathbf{\text{w}}={w}_{1}\mathbf{\text{i}}+{w}_{2}\mathbf{\text{j}}+{w}_{3}\mathbf{\text{k}}$ is the determinant of the $3\;\times \;3$ matrix formed by the components of the vectors:
-> $$\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})=|\begin{matrix}{u}_{1} & {u}_{2} & {u}_{3}\\{v}_{1} & {v}_{2} & {v}_{3}\\{w}_{1} & {w}_{2} & {w}_{3}\end{matrix}|.$$
+> $$\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})=|\begin{matrix}{u}_{1} & {u}_{2} & {u}_{3}\\{v}_{1} & {v}_{2} & {v}_{3}\\{w}_{1} & {w}_{2} & {w}_{3}\end{matrix}|.$$
 
 #### Proof
 
 The calculation is straightforward.
 
-$$\begin{matrix}\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}) & =〈{u}_{1},{u}_{2},{u}_{3}〉·〈{v}_{2}{w}_{3}-{v}_{3}{w}_{2},-{v}_{1}{w}_{3}+{v}_{3}{w}_{1},{v}_{1}{w}_{2}-{v}_{2}{w}_{1}〉\\ & ={u}_{1}({v}_{2}{w}_{3}-{v}_{3}{w}_{2})+{u}_{2}(-{v}_{1}{w}_{3}+{v}_{3}{w}_{1})+{u}_{3}({v}_{1}{w}_{2}-{v}_{2}{w}_{1})\\ & ={u}_{1}({v}_{2}{w}_{3}-{v}_{3}{w}_{2})-{u}_{2}({v}_{1}{w}_{3}-{v}_{3}{w}_{1})+{u}_{3}({v}_{1}{w}_{2}-{v}_{2}{w}_{1})\\ & =|\begin{matrix}{u}_{1} & {u}_{2} & {u}_{3}\\{v}_{1} & {v}_{2} & {v}_{3}\\{w}_{1} & {w}_{2} & {w}_{3}\end{matrix}|\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}) & =\langle {u}_{1},{u}_{2},{u}_{3}\rangle \cdot  \langle {v}_{2}{w}_{3}-{v}_{3}{w}_{2},-{v}_{1}{w}_{3}+{v}_{3}{w}_{1},{v}_{1}{w}_{2}-{v}_{2}{w}_{1}\rangle \\ & ={u}_{1}({v}_{2}{w}_{3}-{v}_{3}{w}_{2})+{u}_{2}(-{v}_{1}{w}_{3}+{v}_{3}{w}_{1})+{u}_{3}({v}_{1}{w}_{2}-{v}_{2}{w}_{1})\\ & ={u}_{1}({v}_{2}{w}_{3}-{v}_{3}{w}_{2})-{u}_{2}({v}_{1}{w}_{3}-{v}_{3}{w}_{1})+{u}_{3}({v}_{1}{w}_{2}-{v}_{2}{w}_{1})\\ & =|\begin{matrix}{u}_{1} & {u}_{2} & {u}_{3}\\{v}_{1} & {v}_{2} & {v}_{3}\\{w}_{1} & {w}_{2} & {w}_{3}\end{matrix}|\end{matrix}$$
 
 □
 
-**Example 2.40.** *Calculating the Triple Scalar Product.* Let $\mathbf{\text{u}}=〈1,3,5〉,\mathbf{\text{v}}=〈2,-1,0〉\;\text{and}\;\mathbf{\text{w}}=〈-3,0,-1〉.$ Calculate the triple scalar product $\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}).$
+**Example 2.40.** *Calculating the Triple Scalar Product.* Let $\mathbf{\text{u}}=\langle 1,3,5\rangle ,\mathbf{\text{v}}=\langle 2,-1,0\rangle \;\text{and}\;\mathbf{\text{w}}=\langle -3,0,-1\rangle .$ Calculate the triple scalar product $\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}).$
 
 **Solution.** Apply Section 2.4 directly:
 
-$$\begin{matrix}\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}) & =|\begin{matrix}1 & 3 & 5\\2 & -1 & 0\\-3 & 0 & -1\end{matrix}|\\ & =1|\begin{matrix}-1 & 0\\0 & -1\end{matrix}|-3|\begin{matrix}2 & 0\\-3 & -1\end{matrix}|+5|\begin{matrix}2 & -1\\-3 & 0\end{matrix}|\\ & =(1-0)-3(-2-0)+5(0-3)\\ & =1+6-15=-8.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}) & =|\begin{matrix}1 & 3 & 5\\2 & -1 & 0\\-3 & 0 & -1\end{matrix}|\\ & =1|\begin{matrix}-1 & 0\\0 & -1\end{matrix}|-3|\begin{matrix}2 & 0\\-3 & -1\end{matrix}|+5|\begin{matrix}2 & -1\\-3 & 0\end{matrix}|\\ & =(1-0)-3(-2-0)+5(0-3)\\ & =1+6-15=-8.\end{matrix}$$
 
-**Checkpoint 2.39.** Calculate the triple scalar product $\mathbf{\text{a}}·(\mathbf{\text{b}}\;\times \;\mathbf{\text{c}}),$ where $\mathbf{\text{a}}=〈2,-4,1〉,$ $\mathbf{\text{b}}=〈0,3,-1〉,$ and $\mathbf{\text{c}}=〈5,-3,3〉.$
+**Checkpoint 2.39.** Calculate the triple scalar product $\mathbf{\text{a}}\cdot  (\mathbf{\text{b}}\;\times \;\mathbf{\text{c}}),$ where $\mathbf{\text{a}}=\langle 2,-4,1\rangle ,$ $\mathbf{\text{b}}=\langle 0,3,-1\rangle ,$ and $\mathbf{\text{c}}=\langle 5,-3,3\rangle .$
 
 **Solution.** $17$
 
@@ -2184,39 +2184,39 @@ $$|\begin{matrix}-2 & 0 & 3\\1 & 2 & 1\\4 & 1 & -1\end{matrix}|=-2|\begin{matrix
 
 Rearranging vectors in the triple products is equivalent to reordering the rows in the matrix of the determinant. Let $\mathbf{\text{u}}={u}_{1}\mathbf{\text{i}}+{u}_{2}\mathbf{\text{j}}+{u}_{3}\mathbf{\text{k}},$ $\mathbf{\text{v}}={v}_{1}\mathbf{\text{i}}+{v}_{2}\mathbf{\text{j}}+{v}_{3}\mathbf{\text{k}},$ and $\mathbf{\text{w}}={w}_{1}\mathbf{\text{i}}+{w}_{2}\mathbf{\text{j}}+{w}_{3}\mathbf{\text{k}}.$ Applying Section 2.4, we have
 
-$$\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})=|\begin{matrix}{u}_{1} & {u}_{2} & {u}_{3}\\{v}_{1} & {v}_{2} & {v}_{3}\\{w}_{1} & {w}_{2} & {w}_{3}\end{matrix}|\;\text{and}\;\mathbf{\text{u}}·(\mathbf{\text{w}}\;\times \;\mathbf{\text{v}})=|\begin{matrix}{u}_{1} & {u}_{2} & {u}_{3}\\{w}_{1} & {w}_{2} & {w}_{3}\\{v}_{1} & {v}_{2} & {v}_{3}\end{matrix}|.$$
+$$\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})=|\begin{matrix}{u}_{1} & {u}_{2} & {u}_{3}\\{v}_{1} & {v}_{2} & {v}_{3}\\{w}_{1} & {w}_{2} & {w}_{3}\end{matrix}|\;\text{and}\;\mathbf{\text{u}}\cdot  (\mathbf{\text{w}}\;\times \;\mathbf{\text{v}})=|\begin{matrix}{u}_{1} & {u}_{2} & {u}_{3}\\{w}_{1} & {w}_{2} & {w}_{3}\\{v}_{1} & {v}_{2} & {v}_{3}\end{matrix}|.$$
 
-We can obtain the determinant for calculating $\mathbf{\text{u}}·(\mathbf{\text{w}}\;\times \;\mathbf{\text{v}})$ by switching the bottom two rows of $\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}).$ Therefore, $\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})=-\mathbf{\text{u}}·(\mathbf{\text{w}}\;\times \;\mathbf{\text{v}}).$
+We can obtain the determinant for calculating $\mathbf{\text{u}}\cdot  (\mathbf{\text{w}}\;\times \;\mathbf{\text{v}})$ by switching the bottom two rows of $\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}).$ Therefore, $\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})=-\mathbf{\text{u}}\cdot  (\mathbf{\text{w}}\;\times \;\mathbf{\text{v}}).$
 
 Following this reasoning and exploring the different ways we can interchange variables in the triple scalar product lead to the following identities:
 
-$$\begin{matrix}\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}) & = & -\mathbf{\text{u}}·(\mathbf{\text{w}}\;\times \;\mathbf{\text{v}})\\\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}) & = & \mathbf{\text{v}}·(\mathbf{\text{w}}\;\times \;\mathbf{\text{u}})=\mathbf{\text{w}}·(\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}).\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}) & = & -\mathbf{\text{u}}\cdot  (\mathbf{\text{w}}\;\times \;\mathbf{\text{v}})\\\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}) & = & \mathbf{\text{v}}\cdot  (\mathbf{\text{w}}\;\times \;\mathbf{\text{u}})=\mathbf{\text{w}}\cdot  (\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}).\end{matrix}$$
 
 Let $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ be two vectors in standard position. If $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ are not scalar multiples of each other, then these vectors form adjacent sides of a parallelogram. We saw in Section 2.4 that the area of this parallelogram is $\| \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\| .$ Now suppose we add a third vector $\mathbf{\text{w}}$ that does not lie in the same plane as $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ but still shares the same initial point. Then these vectors form three edges of a *parallelepiped*, a three-dimensional prism with six faces that are each parallelograms, as shown in Figure 2.58. The volume of this prism is the product of the figure’s height and the area of its base. The triple scalar product of $\mathbf{\text{u}},\mathbf{\text{v}},$ and $\mathbf{\text{w}}$ provides a simple method for calculating the volume of the parallelepiped defined by these vectors.
 
 > **Volume of a Parallelepiped.** The volume of a parallelepiped with adjacent edges given by the vectors $\mathbf{\text{u}},\mathbf{\text{v}},\;\text{and}\;\mathbf{\text{w}}$ is the absolute value of the triple scalar product:
-> $$V=|\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})|.$$
+> $$V=|\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})|.$$
 > See Figure 2.58.
 
 Note that, as the name indicates, the triple scalar product produces a scalar. The volume formula just presented uses the absolute value of a scalar quantity.
 
-![The height of the parallelepiped is given by $\| {\operatorname{proj}  }_{\text{v×w}}\mathbf{\text{u}}\| .$](images/CNX_Calc_Figure_12_04_008.jpg)
+![The height of the parallelepiped is given by $\| {\operatorname{proj}  }_{\text{v}\times \text{w}}\mathbf{\text{u}}\| .$](images/CNX_Calc_Figure_12_04_008.jpg)
 
 #### Proof
 
-The area of the base of the parallelepiped is given by $\| \mathbf{\text{v}}\;\times \;\mathbf{\text{w}}\| .$ The height of the figure is given by $\| {\operatorname{proj}  }_{\text{v×w}}\mathbf{\text{u}}\| .$ The volume of the parallelepiped is the product of the height and the area of the base, so we have
+The area of the base of the parallelepiped is given by $\| \mathbf{\text{v}}\;\times \;\mathbf{\text{w}}\| .$ The height of the figure is given by $\| {\operatorname{proj}  }_{\text{v}\times \text{w}}\mathbf{\text{u}}\| .$ The volume of the parallelepiped is the product of the height and the area of the base, so we have
 
-$$\begin{matrix}V & =\| {\operatorname{proj}  }_{\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}}\mathbf{\text{u}}\| \| \mathbf{\text{v}}\;\times \;\mathbf{\text{w}}\| \\ & =|\frac{\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})}{\| \mathbf{\text{v}}\;\times \;\mathbf{\text{w}}\| }|\| \mathbf{\text{v}}\;\times \;\mathbf{\text{w}}\| \\ & =|\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})|.\end{matrix}$$
+$$\begin{matrix}V & =\| {\operatorname{proj}  }_{\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}}\mathbf{\text{u}}\| \| \mathbf{\text{v}}\;\times \;\mathbf{\text{w}}\| \\ & =|\frac{\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})}{\| \mathbf{\text{v}}\;\times \;\mathbf{\text{w}}\| }|\| \mathbf{\text{v}}\;\times \;\mathbf{\text{w}}\| \\ & =|\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})|.\end{matrix}$$
 
 □
 
-**Example 2.41.** *Calculating the Volume of a Parallelepiped.* Let $\mathbf{\text{u}}=〈-1,-2,1〉,\mathbf{\text{v}}=〈4,3,2〉,\;\text{and}\;\mathbf{\text{w}}=〈0,-5,-2〉.$ Find the volume of the parallelepiped with adjacent edges $\mathbf{\text{u}},\mathbf{\text{v}},\;\text{and}\;\mathbf{\text{w}}$ (Figure 2.59).
+**Example 2.41.** *Calculating the Volume of a Parallelepiped.* Let $\mathbf{\text{u}}=\langle -1,-2,1\rangle ,\mathbf{\text{v}}=\langle 4,3,2\rangle ,\;\text{and}\;\mathbf{\text{w}}=\langle 0,-5,-2\rangle .$ Find the volume of the parallelepiped with adjacent edges $\mathbf{\text{u}},\mathbf{\text{v}},\;\text{and}\;\mathbf{\text{w}}$ (Figure 2.59).
 
 ![This figure is the 3-dimensional coordinate system. It has three vectors in standard position. The vectors are u = <-1, -2, 1>; v = <4, 3, 2>; and w = <0, -5, -2>.](images/CNX_Calc_Figure_12_04_015.jpg)
 
 **Solution.** We have
 
-$$\begin{matrix}\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}) & =|\begin{matrix}-1 & -2 & 1\\4 & 3 & 2\\0 & -5 & -2\end{matrix}|=(-1)|\begin{matrix}3 & 2\\-5 & -2\end{matrix}|+2|\begin{matrix}4 & 2\\0 & -2\end{matrix}|+|\begin{matrix}4 & 3\\0 & -5\end{matrix}|\\ & =(-1)(-6+10)+2(-8-0)+(-20-0)\\ & =-4-16-20\\ & =-40.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}) & =|\begin{matrix}-1 & -2 & 1\\4 & 3 & 2\\0 & -5 & -2\end{matrix}|=(-1)|\begin{matrix}3 & 2\\-5 & -2\end{matrix}|+2|\begin{matrix}4 & 2\\0 & -2\end{matrix}|+|\begin{matrix}4 & 3\\0 & -5\end{matrix}|\\ & =(-1)(-6+10)+2(-8-0)+(-20-0)\\ & =-4-16-20\\ & =-40.\end{matrix}$$
 
 Thus, the volume of the parallelepiped is $|-40|=40$ units³.
 
@@ -2230,11 +2230,11 @@ Thus, the volume of the parallelepiped is $|-40|=40$ units³.
 
 The cross product appears in many practical applications in mathematics, physics, and engineering. Let’s examine some of these applications here, including the idea of torque, with which we began this section. Other applications show up in later chapters, particularly in our study of vector fields such as gravitational and electromagnetic fields (Introduction to Vector Calculus).
 
-**Example 2.42.** *Using the Triple Scalar Product.* Use the triple scalar product to show that vectors $\mathbf{\text{u}}=〈2,0,5〉,\mathbf{\text{v}}=〈2,2,4〉,\;\text{and}\;\mathbf{\text{w}}=〈1,-1,3〉$ are coplanar—that is, show that these vectors lie in the same plane.
+**Example 2.42.** *Using the Triple Scalar Product.* Use the triple scalar product to show that vectors $\mathbf{\text{u}}=\langle 2,0,5\rangle ,\mathbf{\text{v}}=\langle 2,2,4\rangle ,\;\text{and}\;\mathbf{\text{w}}=\langle 1,-1,3\rangle$ are coplanar—that is, show that these vectors lie in the same plane.
 
 **Solution.** Start by calculating the triple scalar product to find the volume of the parallelepiped defined by $\mathbf{\text{u}},\mathbf{\text{v}},\;\text{and}\;\mathbf{\text{w}}\text{:}$
 
-$$\begin{matrix}\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}) & =|\begin{matrix}2 & 0 & 5\\2 & 2 & 4\\1 & -1 & 3\end{matrix}|\\ & =[2(2)(3)+(0)(4)(1)+5(2)(-1)]-[5(2)(1)+(2)(4)(-1)+(0)(2)(3)]\\ & =2-2\\ & =0.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}) & =|\begin{matrix}2 & 0 & 5\\2 & 2 & 4\\1 & -1 & 3\end{matrix}|\\ & =[2(2)(3)+(0)(4)(1)+5(2)(-1)]-[5(2)(1)+(2)(4)(-1)+(0)(2)(3)]\\ & =2-2\\ & =0.\end{matrix}$$
 
 The volume of the parallelepiped is $0$ units³, so one of the dimensions must be zero. Therefore, the three vectors all lie in the same plane.
 
@@ -2248,7 +2248,7 @@ The volume of the parallelepiped is $0$ units³, so one of the dimensions must b
 
 **Solution.** The plane must contain vectors $\overset{\to }{PQ}$ and $\overset{\to }{QR}\text{:}$
 
-$$\begin{matrix}\overset{\to }{PQ}=〈1-9,3-(-3),0-(-2)〉=〈-8,6,2〉\\\overset{\to }{QR}=〈-2-1,5-3,0-0〉=〈-3,2,0〉.\end{matrix}$$
+$$\begin{matrix}\overset{\to }{PQ}=\langle 1-9,3-(-3),0-(-2)\rangle =\langle -8,6,2\rangle \\\overset{\to }{QR}=\langle -2-1,5-3,0-0\rangle =\langle -3,2,0\rangle .\end{matrix}$$
 
 The cross product $\overset{\to }{PQ}\;\times \;\overset{\to }{QR}$ produces a vector orthogonal to both $\overset{\to }{PQ}$ and $\overset{\to }{QR}.$ Therefore, the cross product is orthogonal to the plane that contains these two vectors:
 
@@ -2274,29 +2274,29 @@ Think about using a wrench to tighten a bolt. The torque $tau$ applied to the bo
 
 **Solution.** Substitute the given information into the equation defining torque:
 
-$$\| tau\| =\| \mathbf{\text{r}}\;\times \;\mathbf{\text{F}}\| =\| \mathbf{\text{r}}\| \| \mathbf{\text{F}}\| \sin  \;theta=(0.15\;\text{m})(6\;\text{N})\sin  \;40^\circ \approx 0.58\;\text{N}·\text{m}.$$
+$$\| tau\| =\| \mathbf{\text{r}}\;\times \;\mathbf{\text{F}}\| =\| \mathbf{\text{r}}\| \| \mathbf{\text{F}}\| \sin  \;theta=(0.15\;\text{m})(6\;\text{N})\sin  \;40^\circ \approx 0.58\;\text{N}\cdot  \text{m}.$$
 
-**Checkpoint 2.42.** Calculate the force required to produce $15\;\text{N}·\text{m}$ torque at an angle of $30º$ from a 150-cm rod.
+**Checkpoint 2.42.** Calculate the force required to produce $15\;\text{N}\cdot  \text{m}$ torque at an angle of $30^\circ$ from a 150-cm rod.
 
 **Solution.** $20$ N
 
-**Hint.** $\| \mathbf{tau}\| =15\text{N}·\text{m}$ and $\| \mathbf{\text{r}}\| =1.5\text{m}$
+**Hint.** $\| \mathbf{tau}\| =15\text{N}\cdot  \text{m}$ and $\| \mathbf{\text{r}}\| =1.5\text{m}$
 
 ### Key Concepts
 
-- The cross product $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}$ of two vectors $\mathbf{\text{u}}=〈{u}_{1},{u}_{2},{u}_{3}〉$ and $\mathbf{\text{v}}=〈{v}_{1},{v}_{2},{v}_{3}〉$ is a vector orthogonal to both $\mathbf{\text{u}}$ and $\mathbf{\text{v}}.$ Its length is given by $\| \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\| =\| \mathbf{\text{u}}\| ·\| \mathbf{\text{v}}\| ·\sin  \;theta,$ where $theta$ is the angle between $\mathbf{\text{u}}$ and $\mathbf{\text{v}}.$ Its direction is given by the right-hand rule.
-- The algebraic formula for calculating the cross product of two vectors, $\mathbf{\text{u}}=〈{u}_{1},{u}_{2},{u}_{3}〉\;\text{and}\;\mathbf{\text{v}}=〈{v}_{1},{v}_{2},{v}_{3}〉,$ is $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}=({u}_{2}{v}_{3}-{u}_{3}{v}_{2})\mathbf{\text{i}}-({u}_{1}{v}_{3}-{u}_{3}{v}_{1})\mathbf{\text{j}}+({u}_{1}{v}_{2}-{u}_{2}{v}_{1})\mathbf{\text{k}}.$
+- The cross product $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}$ of two vectors $\mathbf{\text{u}}=\langle {u}_{1},{u}_{2},{u}_{3}\rangle$ and $\mathbf{\text{v}}=\langle {v}_{1},{v}_{2},{v}_{3}\rangle$ is a vector orthogonal to both $\mathbf{\text{u}}$ and $\mathbf{\text{v}}.$ Its length is given by $\| \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\| =\| \mathbf{\text{u}}\| \cdot  \| \mathbf{\text{v}}\| \cdot  \sin  \;theta,$ where $theta$ is the angle between $\mathbf{\text{u}}$ and $\mathbf{\text{v}}.$ Its direction is given by the right-hand rule.
+- The algebraic formula for calculating the cross product of two vectors, $\mathbf{\text{u}}=\langle {u}_{1},{u}_{2},{u}_{3}\rangle \;\text{and}\;\mathbf{\text{v}}=\langle {v}_{1},{v}_{2},{v}_{3}\rangle ,$ is $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}=({u}_{2}{v}_{3}-{u}_{3}{v}_{2})\mathbf{\text{i}}-({u}_{1}{v}_{3}-{u}_{3}{v}_{1})\mathbf{\text{j}}+({u}_{1}{v}_{2}-{u}_{2}{v}_{1})\mathbf{\text{k}}.$
 - The cross product satisfies the following properties for vectors $\mathbf{\text{u}},\mathbf{\text{v}},\;\text{and}\;\mathbf{\text{w}},$ and scalar $c\text{:}$
   - $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}=-(\mathbf{\text{v}}\;\times \;\mathbf{\text{u}})$
   - $\mathbf{\text{u}}\;\times \;(\mathbf{\text{v}}+\mathbf{\text{w}})=\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}+\mathbf{\text{u}}\;\times \;\mathbf{\text{w}}$
   - $c(\mathbf{\text{u}}\;\times \;\mathbf{\text{v}})=(c\mathbf{\text{u}})\;\times \;\mathbf{\text{v}}=\mathbf{\text{u}}\;\times \;(c\mathbf{\text{v}})$
   - $\mathbf{\text{u}}\;\times \;\mathbf{0}=\mathbf{0}\;\times \;\mathbf{\text{u}}=\mathbf{0}$
   - $\mathbf{\text{v}}\;\times \;\mathbf{\text{v}}=0$
-  - $\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})=(\mathbf{\text{u}}\;\times \;\mathbf{\text{v}})·\mathbf{\text{w}}$
-- The cross product of vectors $\mathbf{\text{u}}=〈{u}_{1},{u}_{2},{u}_{3}〉$ and $\mathbf{\text{v}}=〈{v}_{1},{v}_{2},{v}_{3}〉$ is the determinant $|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\{u}_{1} & {u}_{2} & {u}_{3}\\{v}_{1} & {v}_{2} & {v}_{3}\end{matrix}|.$
+  - $\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})=(\mathbf{\text{u}}\;\times \;\mathbf{\text{v}})\cdot  \mathbf{\text{w}}$
+- The cross product of vectors $\mathbf{\text{u}}=\langle {u}_{1},{u}_{2},{u}_{3}\rangle$ and $\mathbf{\text{v}}=\langle {v}_{1},{v}_{2},{v}_{3}\rangle$ is the determinant $|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\{u}_{1} & {u}_{2} & {u}_{3}\\{v}_{1} & {v}_{2} & {v}_{3}\end{matrix}|.$
 - If vectors $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ form adjacent sides of a parallelogram, then the area of the parallelogram is given by $\| \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\| .$
-- The triple scalar product of vectors $\mathbf{\text{u}},$ $\mathbf{\text{v}},$ and $\mathbf{\text{w}}$ is $\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}).$
-- The volume of a parallelepiped with adjacent edges given by vectors $\mathbf{\text{u}},\mathbf{\text{v}},\;\text{and}\;\mathbf{\text{w}}$ is $V=|\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})|.$
+- The triple scalar product of vectors $\mathbf{\text{u}},$ $\mathbf{\text{v}},$ and $\mathbf{\text{w}}$ is $\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}}).$
+- The volume of a parallelepiped with adjacent edges given by vectors $\mathbf{\text{u}},\mathbf{\text{v}},\;\text{and}\;\mathbf{\text{w}}$ is $V=|\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})|.$
 - If the triple scalar product of vectors $\mathbf{\text{u}},\mathbf{\text{v}},\;\text{and}\;\mathbf{\text{w}}$ is zero, then the vectors are coplanar. The converse is also true: If the vectors are coplanar, then their triple scalar product is zero.
 - The cross product can be used to identify a vector orthogonal to two given vectors or to a plane.
 - Torque $tau$ measures the tendency of a force to produce rotation about an axis of rotation. If force $\mathbf{\text{F}}$ is acting at a distance $\mathbf{\text{r}}$ from the axis, then torque is equal to the cross product of $\mathbf{\text{r}}$ and $\mathbf{\text{F}}\text{:}$ $tau=\mathbf{\text{r}}\;\times \;\mathbf{\text{F}}.$
@@ -2314,18 +2314,18 @@ For the following exercises, the vectors $\mathbf{\text{u}}$ and $\mathbf{\text{
 1. Find the cross product $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}$ of the vectors $\mathbf{\text{u}}$ and $\mathbf{\text{v}}.$ Express the answer in component form.
 2. Sketch the vectors $\mathbf{\text{u}},\mathbf{\text{v}},$ and $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}.$
 
-**1.** $\mathbf{\text{u}}=〈2,0,0〉,$ $\mathbf{\text{v}}=〈2,2,0〉$
+**1.** $\mathbf{\text{u}}=\langle 2,0,0\rangle ,$ $\mathbf{\text{v}}=\langle 2,2,0\rangle$
 
-**Solution.** a. $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}=〈0,0,4〉;$ 
+**Solution.** a. $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}=\langle 0,0,4\rangle ;$ 
 b.
 
 ![This figure is the first octant of the 3-dimensional coordinate system. On the x-axis there is a vector labeled “u.” In the x y-plane there is a vector labeled “v.” On the z-axis there is the vector labeled “u cross v.”](images/CNX_Calc_Figure_12_04_206.jpg)
 
-**2.** $\mathbf{\text{u}}=〈3,2,-1〉,$ $\mathbf{\text{v}}=〈1,1,0〉$
+**2.** $\mathbf{\text{u}}=\langle 3,2,-1\rangle ,$ $\mathbf{\text{v}}=\langle 1,1,0\rangle$
 
 **3.** $\mathbf{\text{u}}=2\mathbf{\text{i}}+3\mathbf{\text{j}},$ $\mathbf{\text{v}}=\mathbf{\text{j}}+2\mathbf{\text{k}}$
 
-**Solution.** a. $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}=〈6,-4,2〉;$ 
+**Solution.** a. $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}=\langle 6,-4,2\rangle ;$ 
 b.
 
 ![This figure is the first octant of the 3-dimensional coordinate system and shows three vectors. The first vector is labeled u and has components <2, 3, 0>. The second vector is labeled v and has components <0, 1, 2>.” The third vector is labeled u cross v and has components <6, -4, 2>.”](images/CNX_Calc_Figure_12_04_208.jpg)
@@ -2340,11 +2340,11 @@ b.
 
 In the following exercises, vectors $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ are given. Find unit vector $\mathbf{\text{w}}$ in the direction of the cross product vector $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}.$ Express your answer using standard unit vectors.
 
-**7.** $\mathbf{\text{u}}=〈3,-1,2〉,$ $\mathbf{\text{v}}=〈-2,0,1〉$
+**7.** $\mathbf{\text{u}}=\langle 3,-1,2\rangle ,$ $\mathbf{\text{v}}=\langle -2,0,1\rangle$
 
 **Solution.** $\mathbf{\text{w}}=-\frac{1}{3\sqrt{6}}\mathbf{\text{i}}-\frac{7}{3\sqrt{6}}\mathbf{\text{j}}-\frac{2}{3\sqrt{6}}\mathbf{\text{k}}$
 
-**8.** $\mathbf{\text{u}}=〈2,6,1〉,$ $\mathbf{\text{v}}=〈3,0,1〉$
+**8.** $\mathbf{\text{u}}=\langle 2,6,1\rangle ,$ $\mathbf{\text{v}}=\langle 3,0,1\rangle$
 
 **9.** $\mathbf{\text{u}}=\overset{\to }{AB},$ $\mathbf{\text{v}}=\overset{\to }{AC},$ where $A(1,0,1),$ $B(1,-1,3),$ and $C(0,0,5)$
 
@@ -2360,7 +2360,7 @@ In the following exercises, vectors $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ 
 
 **13.** Show that $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}$ is orthogonal to $\mathbf{\text{u}}+\mathbf{\text{v}}$ and $\mathbf{\text{u}}-\mathbf{\text{v}},$ where $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ are nonzero vectors.
 
-**14.** Show that $\mathbf{\text{v}}\;\times \;\mathbf{\text{u}}$ is orthogonal to $(\mathbf{\text{u}}·\mathbf{\text{v}})(\mathbf{\text{u}}+\mathbf{\text{v}})+\text{u},$ where $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ are nonzero vectors.
+**14.** Show that $\mathbf{\text{v}}\;\times \;\mathbf{\text{u}}$ is orthogonal to $(\mathbf{\text{u}}\cdot  \mathbf{\text{v}})(\mathbf{\text{u}}+\mathbf{\text{v}})+\text{u},$ where $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ are nonzero vectors.
 
 **15.** Calculate the determinant $|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\1 & -1 & 7\\2 & 0 & 3\end{matrix}|.$
 
@@ -2370,11 +2370,11 @@ In the following exercises, vectors $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ 
 
 For the following exercises, the vectors $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ are given. Use determinant notation to find vector $\mathbf{\text{w}}$ orthogonal to vectors $\mathbf{\text{u}}$ and $\mathbf{\text{v}}.$
 
-**17.** $\mathbf{\text{u}}=〈-1,0,{e}^{t}〉,$ $\mathbf{\text{v}}=〈1,{e}^{-t},0〉,$ where $t$ is a real number
+**17.** $\mathbf{\text{u}}=\langle -1,0,{e}^{t}\rangle ,$ $\mathbf{\text{v}}=\langle 1,{e}^{-t},0\rangle ,$ where $t$ is a real number
 
-**Solution.** $\mathbf{\text{w}}=〈-1,{e}^{t},-{e}^{-t}〉$
+**Solution.** $\mathbf{\text{w}}=\langle -1,{e}^{t},-{e}^{-t}\rangle$
 
-**18.** $\mathbf{\text{u}}=〈1,0,x〉,$ $\mathbf{\text{v}}=〈\frac{2}{x},1,0〉,$ where $x$ is a nonzero real number
+**18.** $\mathbf{\text{u}}=\langle 1,0,x\rangle ,$ $\mathbf{\text{v}}=\langle \frac{2}{x},1,0\rangle ,$ where $x$ is a nonzero real number
 
 **19.** Find vector $(\mathbf{\text{a}}-2\text{b})\;\times \;\text{c},$ where $\mathbf{\text{a}}=|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\2 & -1 & 5\\0 & 1 & 8\end{matrix}|,$ $\text{b}=|\begin{matrix}\text{i} & \text{j} & \text{k}\\0 & 1 & 1\\2 & -1 & -2\end{matrix}|,$ and $\text{c}=\mathbf{\text{i}}+\mathbf{\text{j}}+\text{k}.$
 
@@ -2388,15 +2388,15 @@ For the following exercises, the vectors $\mathbf{\text{u}}$ and $\mathbf{\text{
 
 **22.** **[T]** Use the cross product $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}$ to find the obtuse angle between vectors $\mathbf{\text{u}}$ and $\mathbf{\text{v}},$ where $\mathbf{\text{u}}=-\mathbf{\text{i}}+3\mathbf{\text{j}}+\mathbf{\text{k}}$ and $\mathbf{\text{v}}=\mathbf{\text{i}}-2\mathbf{\text{j}}.$ Express the answer in degrees rounded to the nearest integer.
 
-**23.** Use the sine and cosine of the angle between two nonzero vectors $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ to prove Lagrange’s identity: ${\| \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\| }^{2}={\| \mathbf{\text{u}}\| }^{2}{\| \mathbf{\text{v}}\| }^{2}-{(\mathbf{\text{u}}·\mathbf{\text{v}})}^{2}.$
+**23.** Use the sine and cosine of the angle between two nonzero vectors $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ to prove Lagrange’s identity: ${\| \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\| }^{2}={\| \mathbf{\text{u}}\| }^{2}{\| \mathbf{\text{v}}\| }^{2}-{(\mathbf{\text{u}}\cdot  \mathbf{\text{v}})}^{2}.$
 
-**24.** Verify Lagrange’s identity ${\| \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\| }^{2}={\| \mathbf{\text{u}}\| }^{2}{\| \mathbf{\text{v}}\| }^{2}-{(\mathbf{\text{u}}·\mathbf{\text{v}})}^{2}$ for vectors $\mathbf{\text{u}}=-\mathbf{\text{i}}+\mathbf{\text{j}}-2\mathbf{\text{k}}$ and $\mathbf{\text{v}}=2\mathbf{\text{i}}-\mathbf{\text{j}}.$
+**24.** Verify Lagrange’s identity ${\| \mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\| }^{2}={\| \mathbf{\text{u}}\| }^{2}{\| \mathbf{\text{v}}\| }^{2}-{(\mathbf{\text{u}}\cdot  \mathbf{\text{v}})}^{2}$ for vectors $\mathbf{\text{u}}=-\mathbf{\text{i}}+\mathbf{\text{j}}-2\mathbf{\text{k}}$ and $\mathbf{\text{v}}=2\mathbf{\text{i}}-\mathbf{\text{j}}.$
 
 **25.** Nonzero vectors $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ are called *collinear* if there exists a nonzero scalar $alpha$ such that $\mathbf{\text{v}}=alpha\mathbf{\text{u}}.$ Show that $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ are collinear if and only if $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}=\mathbf{0}.$
 
 **26.** Nonzero vectors $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ are called *collinear* if there exists a nonzero scalar $alpha$ such that $\mathbf{\text{v}}=alpha\mathbf{\text{u}}.$ Show that vectors $\overset{\to }{AB}$ and $\overset{\to }{AC}$ are collinear, where $A(4,1,0),$ $B(6,5,-2),$ and $C(5,3,-1).$
 
-**27.** Find the area of the parallelogram with adjacent sides $\mathbf{\text{u}}=〈3,2,0〉$ and $\mathbf{\text{v}}=〈0,2,1〉.$
+**27.** Find the area of the parallelogram with adjacent sides $\mathbf{\text{u}}=\langle 3,2,0\rangle$ and $\mathbf{\text{v}}=\langle 0,2,1\rangle .$
 
 **Solution.** $7$
 
@@ -2418,26 +2418,26 @@ For the following exercises, the vectors $\mathbf{\text{u}}$ and $\mathbf{\text{
 
 In the following exercises, vectors $\mathbf{\text{u}},\mathbf{\text{v}},\text{and}\;\mathbf{\text{w}}$ are given.
 
-1. Find the triple scalar product $\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\text{w}).$
+1. Find the triple scalar product $\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\text{w}).$
 2. Find the volume of the parallelepiped with the adjacent edges $\mathbf{\text{u}},\mathbf{\text{v}},\text{and}\;\mathbf{\text{w}}.$
 
 **31.** $\mathbf{\text{u}}=\mathbf{\text{i}}+\mathbf{\text{j}},$ $\mathbf{\text{v}}=\mathbf{\text{j}}+\mathbf{\text{k}},$ and $\mathbf{\text{w}}=\mathbf{\text{i}}+\mathbf{\text{k}}$
 
 **Solution.** a. $2;$ b. $2$
 
-**32.** $\mathbf{\text{u}}=〈-3,5,-1〉,$ $\mathbf{\text{v}}=〈0,2,-2〉,$ and $\mathbf{\text{w}}=〈3,1,1〉$
+**32.** $\mathbf{\text{u}}=\langle -3,5,-1\rangle ,$ $\mathbf{\text{v}}=\langle 0,2,-2\rangle ,$ and $\mathbf{\text{w}}=\langle 3,1,1\rangle$
 
-**33.** Calculate the triple scalar products $\mathbf{\text{v}}·(\mathbf{\text{u}}\;\times \;\text{w})$ and $\mathbf{\text{w}}·(\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}),$ where $\mathbf{\text{u}}=〈1,1,1〉,$ $\mathbf{\text{v}}=〈7,6,9〉,$ and $\mathbf{\text{w}}=〈4,2,7〉.$
+**33.** Calculate the triple scalar products $\mathbf{\text{v}}\cdot  (\mathbf{\text{u}}\;\times \;\text{w})$ and $\mathbf{\text{w}}\cdot  (\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}),$ where $\mathbf{\text{u}}=\langle 1,1,1\rangle ,$ $\mathbf{\text{v}}=\langle 7,6,9\rangle ,$ and $\mathbf{\text{w}}=\langle 4,2,7\rangle .$
 
-**Solution.** $\mathbf{\text{v}}·(\mathbf{\text{u}}\;\times \;\text{w})=-1,$ $\mathbf{\text{w}}·(\mathbf{\text{u}}\;\times \;\mathbf{\text{v}})=1$
+**Solution.** $\mathbf{\text{v}}\cdot  (\mathbf{\text{u}}\;\times \;\text{w})=-1,$ $\mathbf{\text{w}}\cdot  (\mathbf{\text{u}}\;\times \;\mathbf{\text{v}})=1$
 
-**34.** Calculate the triple scalar products $\mathbf{\text{w}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{u}})$ and $\mathbf{\text{u}}·(\text{w}\;\times \;\mathbf{\text{v}}),$ where $\mathbf{\text{u}}=〈4,2,-1〉,$ $\mathbf{\text{v}}=〈2,5,-3〉,$ and $\mathbf{\text{w}}=〈9,5,-10〉.$
+**34.** Calculate the triple scalar products $\mathbf{\text{w}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{u}})$ and $\mathbf{\text{u}}\cdot  (\text{w}\;\times \;\mathbf{\text{v}}),$ where $\mathbf{\text{u}}=\langle 4,2,-1\rangle ,$ $\mathbf{\text{v}}=\langle 2,5,-3\rangle ,$ and $\mathbf{\text{w}}=\langle 9,5,-10\rangle .$
 
 **35.** Find vectors $\mathbf{\text{a}},\mathbf{\text{b}},\;\text{and}\;\mathbf{\text{c}}$ with a triple scalar product given by the determinant
 
 $|\begin{matrix}1 & 2 & 3\\0 & 2 & 5\\8 & 9 & 2\end{matrix}|.$ Determine their triple scalar product.
 
-**Solution.** $\mathbf{\text{a}}=〈1,2,3〉,$ $\text{b}=〈0,2,5〉,$ $\text{c}=〈8,9,2〉;$ $\mathbf{\text{a}}·(\text{b}\;\times \;\text{c})=-9$
+**Solution.** $\mathbf{\text{a}}=\langle 1,2,3\rangle ,$ $\text{b}=\langle 0,2,5\rangle ,$ $\text{c}=\langle 8,9,2\rangle ;$ $\mathbf{\text{a}}\cdot  (\text{b}\;\times \;\text{c})=-9$
 
 **36.** The triple scalar product of vectors $\mathbf{\text{a}},\mathbf{\text{b}},\;\text{and}\;\mathbf{\text{c}}$ is given by the determinant
 
@@ -2463,18 +2463,18 @@ $|\begin{matrix}0 & -2 & 1\\0 & 1 & 4\\1 & -3 & 7\end{matrix}|.$ Find vector $\m
 1. $\mathbf{\text{u}}\;\times \;\mathbf{\text{u}}=\mathbf{0}$
 2. $\mathbf{\text{u}}\;\times \;(\mathbf{\text{v}}+\mathbf{\text{w}})=(\mathbf{\text{u}}\;\times \;\mathbf{\text{v}})+(\mathbf{\text{u}}\;\times \;\mathbf{\text{w}})$
 3. $c(\mathbf{\text{u}}\;\times \;\mathbf{\text{v}})=(c\mathbf{\text{u}})\;\times \;\mathbf{\text{v}}=\mathbf{\text{u}}\;\times \;(c\mathbf{\text{v}})$
-4. $\mathbf{\text{u}}·\mathbf{(}\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\mathbf{)=0}$
+4. $\mathbf{\text{u}}\cdot  \mathbf{(}\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\mathbf{)=0}$
 
-**40.** Show that vectors $\mathbf{\text{u}}=〈1,0,-8〉,$ $\mathbf{\text{v}}=〈0,1,6〉,$ and $\mathbf{\text{w}}=〈-1,9,3〉$ satisfy the following properties of the cross product.
+**40.** Show that vectors $\mathbf{\text{u}}=\langle 1,0,-8\rangle ,$ $\mathbf{\text{v}}=\langle 0,1,6\rangle ,$ and $\mathbf{\text{w}}=\langle -1,9,3\rangle$ satisfy the following properties of the cross product.
 
 1. $\mathbf{\text{u}}\;\times \;\mathbf{\text{u}}=\mathbf{0}$
 2. $\mathbf{\text{u}}\;\times \;(\mathbf{\text{v}}+\mathbf{\text{w}})=(\mathbf{\text{u}}\;\times \;\mathbf{\text{v}})+(\mathbf{\text{u}}\;\times \;\mathbf{\text{w}})$
 3. $c(\mathbf{\text{u}}\;\times \;\mathbf{\text{v}})=(c\mathbf{\text{u}})\;\times \;\mathbf{\text{v}}=\mathbf{\text{u}}\;\times \;(c\mathbf{\text{v}})$
-4. $\mathbf{\text{u}}·\mathbf{(}\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\mathbf{)=0}$
+4. $\mathbf{\text{u}}\cdot  \mathbf{(}\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}\mathbf{)=0}$
 
 **41.** Nonzero vectors $\mathbf{\text{u}},\mathbf{\text{v}},\;\text{and}\;\mathbf{\text{w}}$ are said to be *linearly dependent* if one of the vectors is a linear combination of the other two. For instance, there exist two nonzero real numbers $alpha$ and $beta$ such that $\mathbf{\text{w}}=alpha\mathbf{\text{u}}+beta\mathbf{\text{v}}.$ Otherwise, the vectors are called *linearly independent*. Show that $\mathbf{\text{u}},\mathbf{\text{v}},\;\text{and}\;\mathbf{\text{w}}$ are coplanar if and only if they are linear dependent.
 
-**42.** Consider vectors $\mathbf{\text{u}}=〈1,4,-7〉,$ $\mathbf{\text{v}}=〈2,-1,4〉,$ $\mathbf{\text{w}}=〈0,-9,18〉,$ and $\text{p}=〈0,-9,17〉.$
+**42.** Consider vectors $\mathbf{\text{u}}=\langle 1,4,-7\rangle ,$ $\mathbf{\text{v}}=\langle 2,-1,4\rangle ,$ $\mathbf{\text{w}}=\langle 0,-9,18\rangle ,$ and $\text{p}=\langle 0,-9,17\rangle .$
 
 1. Show that $\mathbf{\text{u}},\mathbf{\text{v}},\;\text{and}\;\mathbf{\text{w}}$ are coplanar by using their triple scalar product
 2. Show that $\mathbf{\text{u}},\mathbf{\text{v}},\;\text{and}\;\mathbf{\text{w}}$ are coplanar, using the definition that there exist two nonzero real numbers $alpha$ and $beta$ such that $\mathbf{\text{w}}=alpha\mathbf{\text{u}}+beta\mathbf{\text{v}}.$
@@ -2486,7 +2486,7 @@ $|\begin{matrix}0 & -2 & 1\\0 & 1 & 4\\1 & -3 & 7\end{matrix}|.$ Find vector $\m
 
 **44.** Show that vectors $\mathbf{\text{i}}+\mathbf{\text{j}},$ $\mathbf{\text{i}}-\mathbf{\text{j}},$ and $\mathbf{\text{i}}+\mathbf{\text{j}}+\mathbf{\text{k}}$ are linearly independent—that is, there do not exist two nonzero real numbers $alpha$ and $beta$ such that $\mathbf{\text{i}}+\mathbf{\text{j}}+\mathbf{\text{k}}=alpha(\mathbf{\text{i}}+\mathbf{\text{j}})+beta(\mathbf{\text{i}}-\mathbf{\text{j}}).$
 
-**45.** Let $\mathbf{\text{u}}=〈{u}_{1},{u}_{2}〉$ and $\mathbf{\text{v}}=〈{v}_{1},{v}_{2}〉$ be two-dimensional vectors. The cross product of vectors $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ is not defined. However, if the vectors are regarded as the three-dimensional vectors $\tilde{\mathbf{\text{u}}}=〈{u}_{1},{u}_{2},0〉$ and $\tilde{\mathbf{\text{v}}}=〈{v}_{1},{v}_{2},0〉,$ respectively, then, in this case, we can define the cross product of $\tilde{\mathbf{\text{u}}}$ and $\tilde{\mathbf{\text{v}}}.$ In particular, in determinant notation, the cross product of $\tilde{\mathbf{\text{u}}}$ and $\tilde{\mathbf{\text{v}}}$ is given by
+**45.** Let $\mathbf{\text{u}}=\langle {u}_{1},{u}_{2}\rangle$ and $\mathbf{\text{v}}=\langle {v}_{1},{v}_{2}\rangle$ be two-dimensional vectors. The cross product of vectors $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ is not defined. However, if the vectors are regarded as the three-dimensional vectors $\tilde{\mathbf{\text{u}}}=\langle {u}_{1},{u}_{2},0\rangle$ and $\tilde{\mathbf{\text{v}}}=\langle {v}_{1},{v}_{2},0\rangle ,$ respectively, then, in this case, we can define the cross product of $\tilde{\mathbf{\text{u}}}$ and $\tilde{\mathbf{\text{v}}}.$ In particular, in determinant notation, the cross product of $\tilde{\mathbf{\text{u}}}$ and $\tilde{\mathbf{\text{v}}}$ is given by
 
 $$\tilde{\mathbf{\text{u}}}\;\times \;\tilde{\mathbf{\text{v}}}=|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\{u}_{1} & {u}_{2} & 0\\{v}_{1} & {v}_{2} & 0\end{matrix}|.$$
 
@@ -2501,7 +2501,7 @@ Use this result to compute $(\mathbf{\text{i}}\cos  \;theta+\mathbf{\text{j}}\si
 
 **47.** Determine a vector of magnitude $10$ perpendicular to the plane passing through the *x*-axis and point $P(1,2,4).$
 
-**Solution.** $〈0,\pm 4\sqrt{5},\mp 2\sqrt{5}〉$
+**Solution.** $\langle 0,\pm 4\sqrt{5},\mp 2\sqrt{5}\rangle$
 
 **48.** Determine a unit vector perpendicular to the plane passing through the *z*-axis and point $A(3,1,-2).$
 
@@ -2513,11 +2513,11 @@ Use this result to compute $(\mathbf{\text{i}}\cos  \;theta+\mathbf{\text{j}}\si
 2. Find the absolute minimum and maximum of function $f.$ Interpret the results.
 3. If $\| \mathbf{\text{u}}\| =5$ and $\| \mathbf{\text{v}}\| =2,$ find the angle between $\mathbf{\text{u}}\;\text{and}\;\mathbf{\text{v}}$ if the magnitude of their cross product vector is equal to $9.$
 
-**51.** Find all vectors $\mathbf{\text{w}}=〈{w}_{1},{w}_{2},{w}_{3}〉$ that satisfy the equation $〈1,1,1〉\;\times \;\mathbf{\text{w}}=〈-1,-1,2〉.$
+**51.** Find all vectors $\mathbf{\text{w}}=\langle {w}_{1},{w}_{2},{w}_{3}\rangle$ that satisfy the equation $\langle 1,1,1\rangle \;\times \;\mathbf{\text{w}}=\langle -1,-1,2\rangle .$
 
-**Solution.** $\mathbf{\text{w}}=〈{w}_{3}-1,{w}_{3}+1,{w}_{3}〉,$ where ${w}_{3}$ is any real number
+**Solution.** $\mathbf{\text{w}}=\langle {w}_{3}-1,{w}_{3}+1,{w}_{3}\rangle ,$ where ${w}_{3}$ is any real number
 
-**52.** Solve the equation $\mathbf{\text{w}}\;\times \;〈1,0,-1〉=〈3,0,3〉,$ where $\mathbf{\text{w}}=〈{w}_{1},{w}_{2},{w}_{3}〉$ is a nonzero vector with a magnitude of $3.$
+**52.** Solve the equation $\mathbf{\text{w}}\;\times \;\langle 1,0,-1\rangle =\langle 3,0,3\rangle ,$ where $\mathbf{\text{w}}=\langle {w}_{1},{w}_{2},{w}_{3}\rangle$ is a nonzero vector with a magnitude of $3.$
 
 **53.** **[T]** A mechanic uses a 12-in. wrench to turn a bolt. The wrench makes a $30^\circ$ angle with the horizontal. If the mechanic applies a vertical force of $10$ lb on the wrench handle, what is the magnitude of the torque at point $P$ (see the following figure)? Express the answer in foot-pounds rounded to two decimal places.
 
@@ -2529,7 +2529,7 @@ Use this result to compute $(\mathbf{\text{i}}\cos  \;theta+\mathbf{\text{j}}\si
 
 ![This figure shows the pedals, cranks, and chain of a bicycle. The distance along the crank to the top pedal is 6 in. The angle of the crank is 40 degrees with the horizontal, measured toward the rear. The top pedal has a downward vector labeled “20 lb”.](images/CNX_Calc_Figure_12_04_202.jpg)
 
-**55.** **[T]** Find the magnitude of the force that needs to be applied to the end of a 20-cm wrench located on the positive direction of the *y*-axis if the force is applied in the direction $〈0,1,-2〉$ and it produces a $100$ N·m torque to the bolt located at the origin.
+**55.** **[T]** Find the magnitude of the force that needs to be applied to the end of a 20-cm wrench located on the positive direction of the *y*-axis if the force is applied in the direction $\langle 0,1,-2\rangle$ and it produces a $100$ N·m torque to the bolt located at the origin.
 
 **Solution.** 559 N
 
@@ -2541,12 +2541,12 @@ Use this result to compute $(\mathbf{\text{i}}\cos  \;theta+\mathbf{\text{j}}\si
 
 **58.** **[T]** The force vector $\mathbf{\text{F}}$ acting on a proton with an electric charge of $1.6\;\times \;{10}^{-19}\text{C}$ moving in a magnetic field $\mathbf{\text{B}}$ where the velocity vector **v** is given by $\mathbf{\text{F}}=1.6\;\times \;{10}^{-19}(\mathbf{\text{v}}\;\times \;\text{B})$ (here, $\mathbf{\text{v}}$ is expressed in meters per second, $\mathbf{\text{B}}$ in $\text{T},$ and $\mathbf{\text{F}}$ in $\text{N}).$ If the magnitude of force $\mathbf{\text{F}}$ acting on a proton is $5.9\;\times \;{10}^{-17}$ N and the proton is moving at the speed of 300 m/sec in magnetic field $\mathbf{\text{B}}$ of magnitude 2.4 T, find the angle between velocity vector $\mathbf{\text{v}}$ of the proton and magnetic field $\mathbf{\text{B}}.$ Express the answer in degrees rounded to the nearest integer.
 
-**59.** **[T]** Consider $\text{r}(t)=〈\cos  \;t,\sin  \;t,2t〉$ the position vector of a particle at time $t\in [0,30],$ where the components of $\mathbf{\text{r}}$ are expressed in centimeters and time in seconds. Let $\overset{\to }{OP}$ be the position vector of the particle after $1$ sec.
+**59.** **[T]** Consider $\text{r}(t)=\langle \cos  \;t,\sin  \;t,2t\rangle$ the position vector of a particle at time $t\in [0,30],$ where the components of $\mathbf{\text{r}}$ are expressed in centimeters and time in seconds. Let $\overset{\to }{OP}$ be the position vector of the particle after $1$ sec.
 
 1. Determine unit vector $\text{B}(t)$ (called the *binormal unit vector*) that has the direction of cross product vector $\mathbf{\text{v}}(t)\;\times \;\text{a}(t),$ where $\mathbf{\text{v}}(t)$ and $\mathbf{\text{a}}(t)$ are the instantaneous velocity vector and, respectively, the acceleration vector of the particle after $t$ seconds.
 2. Use a CAS to visualize vectors $\mathbf{\text{v}}(1),$ $\mathbf{\text{a}}(1),$ and $\text{B}(1)$ as vectors starting at point $P$ along with the path of the particle.
 
-**Solution.** a. $\text{B}(t)=〈\frac{2\;\sin  \;t}{\sqrt{5}},-\frac{2\;\cos  \;t}{\sqrt{5}},\frac{1}{\sqrt{5}}〉;$ 
+**Solution.** a. $\text{B}(t)=\langle \frac{2\;\sin  \;t}{\sqrt{5}},-\frac{2\;\cos  \;t}{\sqrt{5}},\frac{1}{\sqrt{5}}\rangle ;$ 
 b.
 
 ![This figure is the first octant of the 3-dimensional coordinate system. There is a curve sketched that is increasing. On the curve is a point labeled “P.” At P there is a tangent vector to the curve labeled “v(1).” Also from P there is a vector towards the inside of the curve labeled “a(1).” Finally, there is a vector from P labeled “B(1)” pointing towards the z-axis.](images/CNX_Calc_Figure_12_04_213.jpg)
@@ -2561,11 +2561,11 @@ b.
 
 ### Key Terms
 
-- **cross product** — $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}=({u}_{2}{v}_{3}-{u}_{3}{v}_{2})\mathbf{\text{i}}-({u}_{1}{v}_{3}-{u}_{3}{v}_{1})\mathbf{\text{j}}+({u}_{1}{v}_{2}-{u}_{2}{v}_{1})\mathbf{\text{k}},$ where $\mathbf{\text{u}}=〈{u}_{1},{u}_{2},{u}_{3}〉$ and $\mathbf{\text{v}}=〈{v}_{1},{v}_{2},{v}_{3}〉$
+- **cross product** — $\mathbf{\text{u}}\;\times \;\mathbf{\text{v}}=({u}_{2}{v}_{3}-{u}_{3}{v}_{2})\mathbf{\text{i}}-({u}_{1}{v}_{3}-{u}_{3}{v}_{1})\mathbf{\text{j}}+({u}_{1}{v}_{2}-{u}_{2}{v}_{1})\mathbf{\text{k}},$ where $\mathbf{\text{u}}=\langle {u}_{1},{u}_{2},{u}_{3}\rangle$ and $\mathbf{\text{v}}=\langle {v}_{1},{v}_{2},{v}_{3}\rangle$
 - **determinant** — a real number associated with a square matrix
 - **parallelepiped** — a three-dimensional prism with six faces that are parallelograms
 - **torque** — the effect of a force that causes an object to rotate
-- **triple scalar product** — the dot product of a vector with the cross product of two other vectors: $\mathbf{\text{u}}·(\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})$
+- **triple scalar product** — the dot product of a vector with the cross product of two other vectors: $\mathbf{\text{u}}\cdot  (\mathbf{\text{v}}\;\times \;\mathbf{\text{w}})$
 - **vector product** — the cross product of two vectors
 
 
@@ -2586,17 +2586,17 @@ By now, we are familiar with writing equations that describe a line in two dimen
 
 Let’s first explore what it means for two vectors to be parallel. Recall that parallel vectors must have the same or opposite directions. If two nonzero vectors, $\mathbf{\text{u}}$ and $\mathbf{\text{v}},$ are parallel, we claim there must be a scalar, $k,$ such that $\mathbf{\text{u}}=k\mathbf{\text{v}}.$ If $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ have the same direction, simply choose $k=\frac{\| \mathbf{\text{u}}\| }{\| \mathbf{\text{v}}\| }.$ If $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ have opposite directions, choose $k=-\frac{\| \mathbf{\text{u}}\| }{\| \mathbf{\text{v}}\| }.$ Note that the converse holds as well. If $\mathbf{\text{u}}=k\mathbf{\text{v}}$ for some scalar $\text{k},$ then either $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ have the same direction $(k>0)$ or opposite directions $(k<0),$ so $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ are parallel. Therefore, two nonzero vectors $\mathbf{\text{u}}$ and $\mathbf{\text{v}}$ are parallel if and only if $\mathbf{\text{u}}=k\mathbf{\text{v}}$ for some scalar $\text{k}.$ By convention, the zero vector $\mathbf{0}$ is considered to be parallel to all vectors.
 
-As in two dimensions, we can describe a line in space using a point on the line and the direction of the line, or a parallel vector, which we call the *direction vector* (Figure 2.62). Let $L$ be a line in space passing through point $P({x}_{0},{y}_{0},{z}_{0}).$ Let $\mathbf{\text{v}}=〈a,b,c〉$ be a vector parallel to $L.$ Then, for any point $Q(x,y,z)$ on line $L$, we know that $\overset{\to }{PQ}$ is parallel to $\mathbf{\text{v}}.$ Thus, as we just discussed, there is a scalar, $t,$ such that $\overset{\to }{PQ}=t\mathbf{\text{v}},$ which gives
+As in two dimensions, we can describe a line in space using a point on the line and the direction of the line, or a parallel vector, which we call the *direction vector* (Figure 2.62). Let $L$ be a line in space passing through point $P({x}_{0},{y}_{0},{z}_{0}).$ Let $\mathbf{\text{v}}=\langle a,b,c\rangle$ be a vector parallel to $L.$ Then, for any point $Q(x,y,z)$ on line $L$, we know that $\overset{\to }{PQ}$ is parallel to $\mathbf{\text{v}}.$ Thus, as we just discussed, there is a scalar, $t,$ such that $\overset{\to }{PQ}=t\mathbf{\text{v}},$ which gives
 
-$$\begin{matrix}\overset{\to }{PQ} & = & t\mathbf{\text{v}}\\〈x-{x}_{0},y-{y}_{0},z-{z}_{0}〉 & = & t〈a,b,c〉\\〈x-{x}_{0},y-{y}_{0},z-{z}_{0}〉 & = & 〈ta,tb,tc〉.\end{matrix}$$
+$$\begin{matrix}\overset{\to }{PQ} & = & t\mathbf{\text{v}}\\\langle x-{x}_{0},y-{y}_{0},z-{z}_{0}\rangle  & = & t\langle a,b,c\rangle \\\langle x-{x}_{0},y-{y}_{0},z-{z}_{0}\rangle  & = & \langle ta,tb,tc\rangle .\end{matrix}$$
 
 ![Vector **v** is the direction vector for $\overset{\to }{PQ}.$](images/CNX_Calc_Figure_12_05_001.jpg)
 
 Using vector operations, we can rewrite Section 2.5 as
 
-$$\begin{matrix}〈x-{x}_{0},y-{y}_{0},z-{z}_{0}〉 & = & 〈ta,tb,tc〉\\〈x,y,z〉-〈{x}_{0},{y}_{0},{z}_{0}〉 & = & t〈a,b,c〉\\〈x,y,z〉 & = & 〈{x}_{0},{y}_{0},{z}_{0}〉+t〈a,b,c〉.\end{matrix}$$
+$$\begin{matrix}\langle x-{x}_{0},y-{y}_{0},z-{z}_{0}\rangle  & = & \langle ta,tb,tc\rangle \\\langle x,y,z\rangle -\langle {x}_{0},{y}_{0},{z}_{0}\rangle  & = & t\langle a,b,c\rangle \\\langle x,y,z\rangle  & = & \langle {x}_{0},{y}_{0},{z}_{0}\rangle +t\langle a,b,c\rangle .\end{matrix}$$
 
-Setting $\mathbf{\text{r}}=〈x,y,z〉$ and ${\mathbf{\text{r}}}_{0}=〈{x}_{0},{y}_{0},{z}_{0}〉,$ we now have the *vector equation of a line*:
+Setting $\mathbf{\text{r}}=\langle x,y,z\rangle$ and ${\mathbf{\text{r}}}_{0}=\langle {x}_{0},{y}_{0},{z}_{0}\rangle ,$ we now have the *vector equation of a line*:
 
 $$\mathbf{\text{r}}={\mathbf{\text{r}}}_{0}+t\mathbf{\text{v}}.$$
 
@@ -2614,7 +2614,7 @@ $$\frac{x-{x}_{0}}{a}=\frac{y-{y}_{0}}{b}=\frac{z-{z}_{0}}{c}.$$
 
 We summarize the results in the following theorem.
 
-> **Parametric and Symmetric Equations of a Line.** A line $L$ parallel to vector $\mathbf{\text{v}}=〈a,b,c〉$ and passing through point $P({x}_{0},{y}_{0},{z}_{0})$ can be described by the following parametric equations:
+> **Parametric and Symmetric Equations of a Line.** A line $L$ parallel to vector $\mathbf{\text{v}}=\langle a,b,c\rangle$ and passing through point $P({x}_{0},{y}_{0},{z}_{0})$ can be described by the following parametric equations:
 > $$x={x}_{0}+ta,y={y}_{0}+tb,\;\text{and}\;z={z}_{0}+tc.$$
 > If the constants $a,b,\;\text{and}\;c$ are all nonzero, then $L$ can be described by the symmetric equation of the line:
 > $$\frac{x-{x}_{0}}{a}=\frac{y-{y}_{0}}{b}=\frac{z-{z}_{0}}{c}.$$
@@ -2625,7 +2625,7 @@ The parametric equations of a line are not unique. Using a different parallel ve
 
 **Solution.** First, identify a vector parallel to the line:
 
-$$\mathbf{\text{v}}=〈-3-1,5-4,0-(-2)〉=〈-4,1,2〉.$$
+$$\mathbf{\text{v}}=\langle -3-1,5-4,0-(-2)\rangle =\langle -4,1,2\rangle .$$
 
 Use either of the given points on the line to complete the parametric equations:
 
@@ -2643,13 +2643,13 @@ related set of symmetric equations: $\frac{x-1}{4}=y+3=\frac{z-2}{6}$
 
 **Hint.** Start by finding a vector parallel to the line.
 
-Sometimes we don’t want the equation of a whole line, just a line segment. In this case, we limit the values of our parameter $t.$ For example, let $P({x}_{0},{y}_{0},{z}_{0})$ and $Q({x}_{1},{y}_{1},{z}_{1})$ be points on a line, and let $\mathbf{\text{p}}=〈{x}_{0},{y}_{0},{z}_{0}〉$ and $\mathbf{\text{q}}=〈{x}_{1},{y}_{1},{z}_{1}〉$ be the associated position vectors. In addition, let $\mathbf{\text{r}}=〈x,y,z〉.$ We want to find a vector equation for the line segment between $P$ and $Q.$ Using $P$ as our known point on the line, and $\overset{\to }{PQ}=〈{x}_{1}-{x}_{0},{y}_{1}-{y}_{0},{z}_{1}-{z}_{0}〉$ as the direction vector equation, Section 2.5 gives
+Sometimes we don’t want the equation of a whole line, just a line segment. In this case, we limit the values of our parameter $t.$ For example, let $P({x}_{0},{y}_{0},{z}_{0})$ and $Q({x}_{1},{y}_{1},{z}_{1})$ be points on a line, and let $\mathbf{\text{p}}=\langle {x}_{0},{y}_{0},{z}_{0}\rangle$ and $\mathbf{\text{q}}=\langle {x}_{1},{y}_{1},{z}_{1}\rangle$ be the associated position vectors. In addition, let $\mathbf{\text{r}}=\langle x,y,z\rangle .$ We want to find a vector equation for the line segment between $P$ and $Q.$ Using $P$ as our known point on the line, and $\overset{\to }{PQ}=\langle {x}_{1}-{x}_{0},{y}_{1}-{y}_{0},{z}_{1}-{z}_{0}\rangle$ as the direction vector equation, Section 2.5 gives
 
 $$\mathbf{\text{r}}=\mathbf{\text{p}}+t(\overset{\to }{PQ}).$$
 
 Using properties of vectors, then
 
-$$\begin{matrix}\mathbf{\text{r}} & =\mathbf{\text{p}}+t(\overset{\to }{PQ})\\ & =〈{x}_{0},{y}_{0},{z}_{0}〉+t〈{x}_{1}-{x}_{0},{y}_{1}-{y}_{0},{z}_{1}-{z}_{0}〉\\ & =〈{x}_{0},{y}_{0},{z}_{0}〉+t(〈{x}_{1},{y}_{1},{z}_{1}〉-〈{x}_{0},{y}_{0},{z}_{0}〉)\\ & =〈{x}_{0},{y}_{0},{z}_{0}〉+t〈{x}_{1},{y}_{1},{z}_{1}〉-t〈{x}_{0},{y}_{0},{z}_{0}〉\\ & =(1-t)〈{x}_{0},{y}_{0},{z}_{0}〉+t〈{x}_{1},{y}_{1},{z}_{1}〉\\ & =(1-t)\mathbf{\text{p}}+t\mathbf{\text{q}}.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{r}} & =\mathbf{\text{p}}+t(\overset{\to }{PQ})\\ & =\langle {x}_{0},{y}_{0},{z}_{0}\rangle +t\langle {x}_{1}-{x}_{0},{y}_{1}-{y}_{0},{z}_{1}-{z}_{0}\rangle \\ & =\langle {x}_{0},{y}_{0},{z}_{0}\rangle +t(\langle {x}_{1},{y}_{1},{z}_{1}\rangle -\langle {x}_{0},{y}_{0},{z}_{0}\rangle )\\ & =\langle {x}_{0},{y}_{0},{z}_{0}\rangle +t\langle {x}_{1},{y}_{1},{z}_{1}\rangle -t\langle {x}_{0},{y}_{0},{z}_{0}\rangle \\ & =(1-t)\langle {x}_{0},{y}_{0},{z}_{0}\rangle +t\langle {x}_{1},{y}_{1},{z}_{1}\rangle \\ & =(1-t)\mathbf{\text{p}}+t\mathbf{\text{q}}.\end{matrix}$$
 
 Thus, the vector equation of the line passing through $P$ and $Q$ is
 
@@ -2661,7 +2661,7 @@ $$\mathbf{\text{r}}=(1-t)\mathbf{\text{p}}+t\mathbf{\text{q}},0\le t\le 1.$$
 
 Going back to Section 2.5, we can also find parametric equations for this line segment. We have
 
-$$\begin{matrix}\mathbf{\text{r}} & = & \mathbf{\text{p}}+t(\overset{\to }{PQ})\\〈x,y,z〉 & = & 〈{x}_{0},{y}_{0},{z}_{0}〉+t〈{x}_{1}-{x}_{0},{y}_{1}-{y}_{0},{z}_{1}-{z}_{0}〉\\ & = & 〈{x}_{0}+t({x}_{1}-{x}_{0}),{y}_{0}+t({y}_{1}-{y}_{0}),{z}_{0}+t({z}_{1}-{z}_{0})〉.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{r}} & = & \mathbf{\text{p}}+t(\overset{\to }{PQ})\\\langle x,y,z\rangle  & = & \langle {x}_{0},{y}_{0},{z}_{0}\rangle +t\langle {x}_{1}-{x}_{0},{y}_{1}-{y}_{0},{z}_{1}-{z}_{0}\rangle \\ & = & \langle {x}_{0}+t({x}_{1}-{x}_{0}),{y}_{0}+t({y}_{1}-{y}_{0}),{z}_{0}+t({z}_{1}-{z}_{0})\rangle .\end{matrix}$$
 
 Then, the parametric equations are
 
@@ -2716,9 +2716,9 @@ We can use this formula to find a general formula for the distance between a lin
 
 **Example 2.47.** *Calculating the Distance from a Point to a Line.* Find the distance between the point $M=(1,1,3)$ and line $\frac{x-3}{4}=\frac{y+1}{2}=z-3.$
 
-**Solution.** From the symmetric equations of the line, we know that vector $\mathbf{\text{v}}=〈4,2,1〉$ is a direction vector for the line. Setting the symmetric equations of the line equal to zero, we see that point $P(3,-1,3)$ lies on the line. Then,
+**Solution.** From the symmetric equations of the line, we know that vector $\mathbf{\text{v}}=\langle 4,2,1\rangle$ is a direction vector for the line. Setting the symmetric equations of the line equal to zero, we see that point $P(3,-1,3)$ lies on the line. Then,
 
-$$\overset{\to }{PM}=〈1-3,1-(-1),3-3〉=〈-2,2,0〉.$$
+$$\overset{\to }{PM}=\langle 1-3,1-(-1),3-3\rangle =\langle -2,2,0\rangle .$$
 
 To calculate the distance, we need to find $\overset{\to }{PM}\;\times \;\mathbf{\text{v}}\text{:}$
 
@@ -2755,7 +2755,7 @@ ${L}_{2}:\frac{x-3}{2}=y=z-2$
 3. ${L}_{1}:x=6s-1,y=-2s,z=3s+1;s\ne 0$ 
 ${L}_{2}:\frac{x-4}{6}=\frac{y+3}{-2}=\frac{z-1}{3}$
 
-**Solution.** 1. Line ${L}_{1}$ has direction vector ${\mathbf{\text{v}}}_{\mathbf{1}}=〈2,1,1〉;$ line ${L}_{2}$ has direction vector ${\mathbf{\text{v}}}_{\mathbf{2}}=〈1,3,-2〉.$ Because the direction vectors are not parallel vectors, the lines are either intersecting or skew. To determine whether the lines intersect, we see if there is a point, $(x,y,z),$ that lies on both lines. To find this point, we use the parametric equations to create a system of equalities:
+**Solution.** 1. Line ${L}_{1}$ has direction vector ${\mathbf{\text{v}}}_{\mathbf{1}}=\langle 2,1,1\rangle ;$ line ${L}_{2}$ has direction vector ${\mathbf{\text{v}}}_{\mathbf{2}}=\langle 1,3,-2\rangle .$ Because the direction vectors are not parallel vectors, the lines are either intersecting or skew. To determine whether the lines intersect, we see if there is a point, $(x,y,z),$ that lies on both lines. To find this point, we use the parametric equations to create a system of equalities:
   $$2s-1=t-3;\;s-1=3t+8;\;s-4=5-2t.$$
   By the first equation, $t=2s+2.$ Substituting into the second equation yields
   $$\begin{matrix}s-1 & = & 3(2s+2)+8\\s-1 & = & 6s+6+8\\5s & = & -15\\s & = & -3.\end{matrix}$$
@@ -2763,11 +2763,11 @@ ${L}_{2}:\frac{x-4}{6}=\frac{y+3}{-2}=\frac{z-1}{3}$
   $$\begin{matrix}s-4 & = & 5-2(2s+2)\\s-4 & = & 5-4s-4\\5s & = & 5\\s & = & 1.\end{matrix}$$
   There is no single point that satisfies the parametric equations for ${L}_{1}\;\text{and}\;{L}_{2}$ simultaneously. These lines do not intersect, so they are skew (see the following figure).
   images/CNX_Calc_Figure_12_05_011.jpg
-2. Line *L₁* has direction vector ${\mathbf{\text{v}}}_{\mathbf{1}}=〈1,-1,1〉$ and passes through the origin, $(0,0,0).$ Line ${L}_{2}$ has a different direction vector, ${\mathbf{\text{v}}}_{\mathbf{2}}=〈2,1,1〉,$ so these lines are not parallel or equal. Let $r$ represent the parameter for line ${L}_{1}$ and let $s$ represent the parameter for ${L}_{2}\text{:}$
+2. Line *L₁* has direction vector ${\mathbf{\text{v}}}_{\mathbf{1}}=\langle 1,-1,1\rangle$ and passes through the origin, $(0,0,0).$ Line ${L}_{2}$ has a different direction vector, ${\mathbf{\text{v}}}_{\mathbf{2}}=\langle 2,1,1\rangle ,$ so these lines are not parallel or equal. Let $r$ represent the parameter for line ${L}_{1}$ and let $s$ represent the parameter for ${L}_{2}\text{:}$
   $$\begin{matrix}\begin{matrix}x & =r\\y & =-r\\z & =r\end{matrix} &  &  & \begin{matrix}x & =2s+3\\y & =s\\z & =s+2.\end{matrix}\end{matrix}$$
   Solve the system of equations to find $r=1$ and $s=-1.$ If we need to find the point of intersection, we can substitute these parameters into the original equations to get $(1,-1,1)$ (see the following figure).
   images/CNX_Calc_Figure_12_05_012.jpg
-3. Lines ${L}_{1}$ and ${L}_{2}$ have equivalent direction vectors: $\mathbf{\text{v}}=〈6,-2,3〉.$ These two lines are parallel (see the following figure).
+3. Lines ${L}_{1}$ and ${L}_{2}$ have equivalent direction vectors: $\mathbf{\text{v}}=\langle 6,-2,3\rangle .$ These two lines are parallel (see the following figure).
   images/CNX_Calc_Figure_12_05_013.jpg
 
 **Checkpoint 2.46.** Describe the relationship between the lines with the following parametric equations:
@@ -2786,16 +2786,16 @@ We know that a line is determined by two points. In other words, for any two dis
 
 This may be the simplest way to characterize a plane, but we can use other descriptions as well. For example, given two distinct, intersecting lines, there is exactly one plane containing both lines. A plane is also determined by a line and any point that does not lie on the line. These characterizations arise naturally from the idea that a plane is determined by three points. Perhaps the most surprising characterization of a plane is actually the most useful.
 
-Imagine a pair of orthogonal vectors that share an initial point. Visualize grabbing one of the vectors and twisting it. As you twist, the other vector spins around and sweeps out a plane. Here, we describe that concept mathematically. Let $\mathbf{\text{n}}=〈a,b,c〉$ be a vector and $P=({x}_{0},{y}_{0},{z}_{0})$ be a point. Then the set of all points $Q=(x,y,z)$ such that $\overset{\to }{PQ}$ is orthogonal to $\mathbf{\text{n}}$ forms a plane (Figure 2.68). We say that $\mathbf{\text{n}}$ is a *normal vector*, or perpendicular to the plane. Remember, the dot product of orthogonal vectors is zero. This fact generates the *vector equation of a plane*: $\mathbf{\text{n}}·\overset{\to }{PQ}=0.$ Rewriting this equation provides additional ways to describe the plane:
+Imagine a pair of orthogonal vectors that share an initial point. Visualize grabbing one of the vectors and twisting it. As you twist, the other vector spins around and sweeps out a plane. Here, we describe that concept mathematically. Let $\mathbf{\text{n}}=\langle a,b,c\rangle$ be a vector and $P=({x}_{0},{y}_{0},{z}_{0})$ be a point. Then the set of all points $Q=(x,y,z)$ such that $\overset{\to }{PQ}$ is orthogonal to $\mathbf{\text{n}}$ forms a plane (Figure 2.68). We say that $\mathbf{\text{n}}$ is a *normal vector*, or perpendicular to the plane. Remember, the dot product of orthogonal vectors is zero. This fact generates the *vector equation of a plane*: $\mathbf{\text{n}}\cdot  \overset{\to }{PQ}=0.$ Rewriting this equation provides additional ways to describe the plane:
 
-$$\begin{matrix}\\\mathbf{\text{n}}·\overset{\to }{PQ} & = & 0\\〈a,b,c〉·〈x-{x}_{0},y-{y}_{0},z-{z}_{0}〉 & = & 0\\a(x-{x}_{0})+b(y-{y}_{0})+c(z-{z}_{0}) & = & 0.\end{matrix}$$
+$$\begin{matrix}\\\mathbf{\text{n}}\cdot  \overset{\to }{PQ} & = & 0\\\langle a,b,c\rangle \cdot  \langle x-{x}_{0},y-{y}_{0},z-{z}_{0}\rangle  & = & 0\\a(x-{x}_{0})+b(y-{y}_{0})+c(z-{z}_{0}) & = & 0.\end{matrix}$$
 
 ![Given a point $P$ and vector $\mathbf{\text{n}},$ the set of all points $Q$ with $\overset{\to }{PQ}$ orthogonal to $\mathbf{\text{n}}$ forms a plane.](images/CNX_Calc_Figure_12_05_007.jpg)
 
-> **Definition.** Given a point $P$ and vector $\mathbf{\text{n}},$ the set of all points $Q$ satisfying the equation $\mathbf{\text{n}}·\overset{\to }{PQ}=0$ forms a plane. The equation
-> $$\mathbf{\text{n}}·\overset{\to }{PQ}=0$$
+> **Definition.** Given a point $P$ and vector $\mathbf{\text{n}},$ the set of all points $Q$ satisfying the equation $\mathbf{\text{n}}\cdot  \overset{\to }{PQ}=0$ forms a plane. The equation
+> $$\mathbf{\text{n}}\cdot  \overset{\to }{PQ}=0$$
 > is known as the vector equation of a plane.
-> The *scalar equation of a plane* containing point $P=({x}_{0},{y}_{0},{z}_{0})$ with normal vector $\mathbf{\text{n}}=〈a,b,c〉$ is
+> The *scalar equation of a plane* containing point $P=({x}_{0},{y}_{0},{z}_{0})$ with normal vector $\mathbf{\text{n}}=\langle a,b,c\rangle$ is
 > $$a(x-{x}_{0})+b(y-{y}_{0})+c(z-{z}_{0})=0.$$
 > This equation can be expressed as $ax+by+cz+d=0,$ where $d=-a{x}_{0}-b{y}_{0}-c{z}_{0}.$ This form of the equation is sometimes called the *general form of the equation of a plane*.
 
@@ -2805,13 +2805,13 @@ As described earlier in this section, any three points that do not all lie on th
 
 **Solution.** To write an equation for a plane, we must find a normal vector for the plane. We start by identifying two vectors in the plane:
 
-$$\begin{matrix}\overset{\to }{PQ} & = & 〈0-1,2-1,1-(-2)〉=〈-1,1,3〉\\\overset{\to }{QR} & = & 〈-1-0,-1-2,0-1〉=〈-1,-3,-1〉.\end{matrix}$$
+$$\begin{matrix}\overset{\to }{PQ} & = & \langle 0-1,2-1,1-(-2)\rangle =\langle -1,1,3\rangle \\\overset{\to }{QR} & = & \langle -1-0,-1-2,0-1\rangle =\langle -1,-3,-1\rangle .\end{matrix}$$
 
 The cross product $\overset{\to }{PQ}\;\times \;\overset{\to }{QR}$ is orthogonal to both $\overset{\to }{PQ}$ and $\overset{\to }{QR},$ so it is normal to the plane that contains these two vectors:
 
 $$\begin{matrix}\mathbf{\text{n}} & =\overset{\to }{PQ}\;\times \;\overset{\to }{QR}\\ & =|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\-1 & 1 & 3\\-1 & -3 & -1\end{matrix}|\\ & =(-1+9)\mathbf{\text{i}}-(1+3)\mathbf{\text{j}}+(3+1)\mathbf{\text{k}}\\ & =8\mathbf{\text{i}}-4\mathbf{\text{j}}+4\mathbf{\text{k}}.\end{matrix}$$
 
-Thus, $\mathbf{\text{n}}=〈8,-4,4〉,$ and we can choose any of the three given points to write an equation of the plane:
+Thus, $\mathbf{\text{n}}=\langle 8,-4,4\rangle ,$ and we can choose any of the three given points to write an equation of the plane:
 
 $$\begin{matrix}8(x-1)-4(y-1)+4(z+2) & = & 0\\8x-4y+4z+4 & = & 0.\end{matrix}$$
 
@@ -2819,9 +2819,9 @@ The scalar equations of a plane vary depending on the normal vector and point ch
 
 **Example 2.50.** *Writing an Equation for a Plane Given a Point and a Line.* Find an equation of the plane that passes through point $(1,4,3)$ and contains the line given by $x=\frac{y-1}{2}=z+1.$
 
-**Solution.** Symmetric equations describe the line that passes through point $(0,1,-1)$ parallel to vector ${\mathbf{\text{v}}}_{1}=〈1,2,1〉$ (see the following figure). Use this point and the given point, $(1,4,3),$ to identify a second vector parallel to the plane:
+**Solution.** Symmetric equations describe the line that passes through point $(0,1,-1)$ parallel to vector ${\mathbf{\text{v}}}_{1}=\langle 1,2,1\rangle$ (see the following figure). Use this point and the given point, $(1,4,3),$ to identify a second vector parallel to the plane:
 
-$${\mathbf{\text{v}}}_{2}=〈1-0,4-1,3-(-1)〉=〈1,3,4〉.$$
+$${\mathbf{\text{v}}}_{2}=\langle 1-0,4-1,3-(-1)\rangle =\langle 1,3,4\rangle .$$
 
 Use the cross product of these vectors to identify a normal vector for the plane:
 
@@ -2846,19 +2846,19 @@ Now that we can write an equation for a plane, we can use the equation to find t
 Just as we find the two-dimensional distance between a point and a line by calculating the length of a line segment perpendicular to the line, we find the three-dimensional distance between a point and a plane by calculating the length of a line segment perpendicular to the plane. Let $R$ be the point in the plane such that $\overset{\to }{RP}$ is orthogonal to the plane, and let $Q$ be an arbitrary point in the plane. Then the projection of vector $\overset{\to }{QP}$ onto the normal vector describes vector $\overset{\to }{RP},$ as shown in Figure 2.69.
 
 > **The Distance between a Plane and a Point.** Suppose a plane with normal vector $\mathbf{\text{n}}$ passes through point $Q.$ The distance $d$ from the plane to a point $P$ not in the plane is given by
-> $$d=\| {\operatorname{proj}  }_{\mathbf{\text{n}}}\overset{\to }{QP}\| =|{\text{comp}}_{\mathbf{\text{n}}}\overset{\to }{QP}|=\frac{|\overset{\to }{QP}·\mathbf{\text{n}}|}{\| \mathbf{\text{n}}\| }.$$
+> $$d=\| {\operatorname{proj}  }_{\mathbf{\text{n}}}\overset{\to }{QP}\| =|{\text{comp}}_{\mathbf{\text{n}}}\overset{\to }{QP}|=\frac{|\overset{\to }{QP}\cdot  \mathbf{\text{n}}|}{\| \mathbf{\text{n}}\| }.$$
 
 **Example 2.51.** *Distance between a Point and a Plane.* Find the distance between point $P=(3,1,2)$ and the plane given by $x-2y+z=5$ (see the following figure).
 
 ![This figure is the 3-dimensional coordinate system. There is a point drawn at (3, 1, 2). The point is labeled “P(3, 1, 2).” There is a plane drawn. There is a perpendicular line from the plane to point P(3, 1, 2).](images/CNX_Calc_Figure_12_05_015.jpg)
 
-**Solution.** The coefficients of the plane’s equation provide a normal vector for the plane: $\mathbf{\text{n}}=〈1,-2,1〉.$ To find vector $\overset{\to }{QP},$ we need a point in the plane. Any point will work, so set $y=z=0$ to see that point $Q=(5,0,0)$ lies in the plane. Find the component form of the vector from $Q\;\text{to}\;P\text{:}$
+**Solution.** The coefficients of the plane’s equation provide a normal vector for the plane: $\mathbf{\text{n}}=\langle 1,-2,1\rangle .$ To find vector $\overset{\to }{QP},$ we need a point in the plane. Any point will work, so set $y=z=0$ to see that point $Q=(5,0,0)$ lies in the plane. Find the component form of the vector from $Q\;\text{to}\;P\text{:}$
 
-$$\overset{\to }{QP}=〈3-5,1-0,2-0〉=〈-2,1,2〉.$$
+$$\overset{\to }{QP}=\langle 3-5,1-0,2-0\rangle =\langle -2,1,2\rangle .$$
 
 Apply the distance formula from Section 2.5:
 
-$$\begin{matrix}d & =\frac{|\overset{\to }{QP}·\mathbf{\text{n}}|}{\| \mathbf{\text{n}}\| }\\ & =\frac{|〈-2,1,2〉·〈1,-2,1〉|}{\sqrt{{1}^{2}+{(-2)}^{2}+{1}^{2}}}\\ & =\frac{|-2-2+2|}{\sqrt{6}}\\ & =\frac{2}{\sqrt{6}}.\end{matrix}$$
+$$\begin{matrix}d & =\frac{|\overset{\to }{QP}\cdot  \mathbf{\text{n}}|}{\| \mathbf{\text{n}}\| }\\ & =\frac{|\langle -2,1,2\rangle \cdot  \langle 1,-2,1\rangle |}{\sqrt{{1}^{2}+{(-2)}^{2}+{1}^{2}}}\\ & =\frac{|-2-2+2|}{\sqrt{6}}\\ & =\frac{2}{\sqrt{6}}.\end{matrix}$$
 
 **Checkpoint 2.48.** Find the distance between point $P=(5,-1,0)$ and the plane given by $4x+2y-z=3.$
 
@@ -2900,7 +2900,7 @@ In addition to finding the equation of the line of intersection between two plan
 
 We can find the measure of the angle *θ* between two intersecting planes by first finding the cosine of the angle, using the following equation:
 
-$$\cos  \;theta=\frac{|{\mathbf{\text{n}}}_{1}·{\mathbf{\text{n}}}_{2}|}{\| {\mathbf{\text{n}}}_{1}\| \| {\mathbf{\text{n}}}_{2}\| }.$$
+$$\cos  \;theta=\frac{|{\mathbf{\text{n}}}_{1}\cdot  {\mathbf{\text{n}}}_{2}|}{\| {\mathbf{\text{n}}}_{1}\| \| {\mathbf{\text{n}}}_{2}\| }.$$
 
 We can then use the angle to determine whether two planes are parallel or orthogonal or if they intersect at some other angle.
 
@@ -2910,12 +2910,12 @@ We can then use the angle to determine whether two planes are parallel or orthog
 2. $2x-3y+2z=3\;\text{and}\;6x+2y-3z=1$
 3. $x+y+z=4\;\text{and}\;x-3y+5z=1$
 
-**Solution.** 1. The normal vectors for these planes are ${\mathbf{\text{n}}}_{1}=〈1,2,-1〉$ and ${\mathbf{\text{n}}}_{2}=〈2,4,-2〉.$ These two vectors are scalar multiples of each other. The normal vectors are parallel, so the planes are parallel.
-2. The normal vectors for these planes are ${\mathbf{\text{n}}}_{1}=〈2,-3,2〉$ and ${\mathbf{\text{n}}}_{2}=〈6,2,-3〉.$ Taking the dot product of these vectors, we have
-  $${\mathbf{\text{n}}}_{1}·{\mathbf{\text{n}}}_{2}=〈2,-3,2〉·〈6,2,-3〉=2(6)-3(2)+2(-3)=0.$$
+**Solution.** 1. The normal vectors for these planes are ${\mathbf{\text{n}}}_{1}=\langle 1,2,-1\rangle$ and ${\mathbf{\text{n}}}_{2}=\langle 2,4,-2\rangle .$ These two vectors are scalar multiples of each other. The normal vectors are parallel, so the planes are parallel.
+2. The normal vectors for these planes are ${\mathbf{\text{n}}}_{1}=\langle 2,-3,2\rangle$ and ${\mathbf{\text{n}}}_{2}=\langle 6,2,-3\rangle .$ Taking the dot product of these vectors, we have
+  $${\mathbf{\text{n}}}_{1}\cdot  {\mathbf{\text{n}}}_{2}=\langle 2,-3,2\rangle \cdot  \langle 6,2,-3\rangle =2(6)-3(2)+2(-3)=0.$$
   The normal vectors are orthogonal, so the corresponding planes are orthogonal as well.
-3. The normal vectors for these planes are ${\mathbf{\text{n}}}_{1}=〈1,1,1〉$ and ${\mathbf{\text{n}}}_{2}=〈1,-3,5〉\text{:}$
-  $$\begin{matrix}\cos  \;theta & =\frac{|{\mathbf{\text{n}}}_{1}·{\mathbf{\text{n}}}_{2}|}{\| {\mathbf{\text{n}}}_{1}\| \| {\mathbf{\text{n}}}_{2}\| }\\ & =\frac{|〈1,1,1〉·〈1,-3,5〉|}{\sqrt{{1}^{2}+{1}^{2}+{1}^{2}}\;\sqrt{{1}^{2}+{(-3)}^{2}+{5}^{2}}}\\ & =\frac{3}{\sqrt{105}}.\end{matrix}$$
+3. The normal vectors for these planes are ${\mathbf{\text{n}}}_{1}=\langle 1,1,1\rangle$ and ${\mathbf{\text{n}}}_{2}=\langle 1,-3,5\rangle \text{:}$
+  $$\begin{matrix}\cos  \;theta & =\frac{|{\mathbf{\text{n}}}_{1}\cdot  {\mathbf{\text{n}}}_{2}|}{\| {\mathbf{\text{n}}}_{1}\| \| {\mathbf{\text{n}}}_{2}\| }\\ & =\frac{|\langle 1,1,1\rangle \cdot  \langle 1,-3,5\rangle |}{\sqrt{{1}^{2}+{1}^{2}+{1}^{2}}\;\sqrt{{1}^{2}+{(-3)}^{2}+{5}^{2}}}\\ & =\frac{3}{\sqrt{105}}.\end{matrix}$$
   The angle between the two planes is $1.27$ rad, or approximately $73^\circ .$
 
 **Checkpoint 2.50.** Find the measure of the angle between planes $x+y-z=3$ and $3x-y+3z=5.$ Give the answer in radians and round to two decimal places.
@@ -2928,7 +2928,7 @@ When we find that two planes are parallel, we may need to find the distance betw
 
 Previously, we introduced the formula for calculating this distance in Section 2.5:
 
-$$d=\frac{\overset{\to }{QP}·\mathbf{\text{n}}}{\| \mathbf{\text{n}}\| },$$
+$$d=\frac{\overset{\to }{QP}\cdot  \mathbf{\text{n}}}{\| \mathbf{\text{n}}\| },$$
 
 where $Q$ is a point on the plane, $P$ is a point not on the plane, and $\mathbf{\text{n}}$ is the normal vector that passes through point $Q.$ Consider the distance from point $({x}_{0},{y}_{0},{z}_{0})$ to plane $ax+by+cz+k=0.$ Let $({x}_{1},{y}_{1},{z}_{1})$ be any point in the plane. Substituting into the formula yields
 
@@ -2961,7 +2961,7 @@ $$\begin{matrix}d & =\frac{|a{x}_{0}+b{y}_{0}+c{z}_{0}+k|}{\sqrt{{a}^{2}+{b}^{2}
 > 2. Find the cross product of these two vectors and call it $\mathbf{\text{N}}.$ This vector is perpendicular to ${\mathbf{\text{v}}}_{1}\;\text{and}\;{\mathbf{\text{v}}}_{2},$ and hence is perpendicular to both lines.
 > 3. From vector $\mathbf{\text{N}},$ form a unit vector $\mathbf{\text{n}}$ in the same direction.
 > 4. Use symmetric equations to find a convenient vector ${\mathbf{\text{v}}}_{12}$ that lies between any two points, one on each line. Again, this can be done directly from the symmetric equations.
-> 5. The dot product of two vectors is the magnitude of the projection of one vector onto the other times the magnitude of the other vector—that is, $\mathbf{\text{A}}·\mathbf{\text{B}}=\| \mathbf{\text{A}}\| \| \mathbf{\text{B}}\| \cos  \;theta,$ where $theta$ is the angle between the vectors. Using the dot product, find the projection of vector ${\mathbf{\text{v}}}_{12}$ found in step $4$ onto unit vector $\mathbf{\text{n}}$ found in step 3. This projection is perpendicular to both lines, and hence its length must be the perpendicular distance $d$ between them. Note that the value of $d$ may be negative, depending on your choice of vector ${\mathbf{\text{v}}}_{12}$ or the order of the cross product, so use absolute value signs around the numerator.
+> 5. The dot product of two vectors is the magnitude of the projection of one vector onto the other times the magnitude of the other vector—that is, $\mathbf{\text{A}}\cdot  \mathbf{\text{B}}=\| \mathbf{\text{A}}\| \| \mathbf{\text{B}}\| \cos  \;theta,$ where $theta$ is the angle between the vectors. Using the dot product, find the projection of vector ${\mathbf{\text{v}}}_{12}$ found in step $4$ onto unit vector $\mathbf{\text{n}}$ found in step 3. This projection is perpendicular to both lines, and hence its length must be the perpendicular distance $d$ between them. Note that the value of $d$ may be negative, depending on your choice of vector ${\mathbf{\text{v}}}_{12}$ or the order of the cross product, so use absolute value signs around the numerator.
 > 6. Check that your formula gives the correct distance of $|-25|\text{/}\sqrt{198}\approx 1.78$ between the following two lines:
 >   $$\begin{matrix}\\\\{L}_{1}:\frac{x-5}{2}=\frac{y-3}{4}=\frac{z-1}{3}\\{L}_{2}:\frac{x-6}{3}=\frac{y-1}{5}=\frac{z}{7}.\end{matrix}$$
 > 7. Is your general expression valid when the lines are parallel? If not, why not? (*Hint:* What do you know about the value of the cross product of two parallel vectors? Where would that result show up in your expression for $d?)$
@@ -2973,15 +2973,15 @@ $$\begin{matrix}d & =\frac{|a{x}_{0}+b{y}_{0}+c{z}_{0}+k|}{\sqrt{{a}^{2}+{b}^{2}
 
 ### Key Concepts
 
-- In three dimensions, the direction of a line is described by a direction vector. The vector equation of a line with direction vector $\mathbf{\text{v}}=〈a,b,c〉$ passing through point $P=({x}_{0},{y}_{0},{z}_{0})$ is $\mathbf{\text{r}}={\mathbf{\text{r}}}_{0}+t\mathbf{\text{v}},$ where ${\mathbf{\text{r}}}_{0}=〈{x}_{0},{y}_{0},{z}_{0}〉$ is the position vector of point $P.$ This equation can be rewritten to form the parametric equations of the line: $x={x}_{0}+ta,$ $y={y}_{0}+tb,$ and $z={z}_{0}+tc.$ The line can also be described with the symmetric equations $\frac{x-{x}_{0}}{a}=\frac{y-{y}_{0}}{b}=\frac{z-{z}_{0}}{c}.$
+- In three dimensions, the direction of a line is described by a direction vector. The vector equation of a line with direction vector $\mathbf{\text{v}}=\langle a,b,c\rangle$ passing through point $P=({x}_{0},{y}_{0},{z}_{0})$ is $\mathbf{\text{r}}={\mathbf{\text{r}}}_{0}+t\mathbf{\text{v}},$ where ${\mathbf{\text{r}}}_{0}=\langle {x}_{0},{y}_{0},{z}_{0}\rangle$ is the position vector of point $P.$ This equation can be rewritten to form the parametric equations of the line: $x={x}_{0}+ta,$ $y={y}_{0}+tb,$ and $z={z}_{0}+tc.$ The line can also be described with the symmetric equations $\frac{x-{x}_{0}}{a}=\frac{y-{y}_{0}}{b}=\frac{z-{z}_{0}}{c}.$
 - Let $L$ be a line in space passing through point $P$ with direction vector $\mathbf{\text{v}}.$ If $Q$ is any point not on $L,$ then the distance from $Q$ to $L$ is $d=\frac{\| \overset{\to }{PQ}\;\times \;\mathbf{\text{v}}\| }{\| \mathbf{\text{v}}\| }.$
 - In three dimensions, two lines may be parallel but not equal, equal, intersecting, or skew.
-- Given a point $P$ and vector $\mathbf{\text{n}},$ the set of all points $Q$ satisfying equation $\mathbf{\text{n}}·\overset{\to }{PQ}=0$ forms a plane. Equation $\mathbf{\text{n}}·\overset{\to }{PQ}=0$ is known as the *vector equation of a plane.*
-- The scalar equation of a plane containing point $P=({x}_{0},{y}_{0},{z}_{0})$ with normal vector $\mathbf{\text{n}}=〈a,b,c〉$ is $a(x-{x}_{0})+b(y-{y}_{0})+c(z-{z}_{0})=0.$ This equation can be expressed as $ax+by+cz+d=0,$ where $d=-a{x}_{0}-b{y}_{0}-c{z}_{0}.$ This form of the equation is sometimes called the *general form of the equation of a plane*.
+- Given a point $P$ and vector $\mathbf{\text{n}},$ the set of all points $Q$ satisfying equation $\mathbf{\text{n}}\cdot  \overset{\to }{PQ}=0$ forms a plane. Equation $\mathbf{\text{n}}\cdot  \overset{\to }{PQ}=0$ is known as the *vector equation of a plane.*
+- The scalar equation of a plane containing point $P=({x}_{0},{y}_{0},{z}_{0})$ with normal vector $\mathbf{\text{n}}=\langle a,b,c\rangle$ is $a(x-{x}_{0})+b(y-{y}_{0})+c(z-{z}_{0})=0.$ This equation can be expressed as $ax+by+cz+d=0,$ where $d=-a{x}_{0}-b{y}_{0}-c{z}_{0}.$ This form of the equation is sometimes called the *general form of the equation of a plane*.
 - Suppose a plane with normal vector **n** passes through point $Q.$ The distance $D$ from the plane to point $P$ not in the plane is given by
-  $$D=\| {\operatorname{proj}  }_{\mathbf{\text{n}}}\overset{\to }{QP}\| =|{\text{comp}}_{\mathbf{\text{n}}}\overset{\to }{QP}|=\frac{|\overset{\to }{QP}·\mathbf{\text{n}}|}{\| \mathbf{\text{n}}\| }.$$
+  $$D=\| {\operatorname{proj}  }_{\mathbf{\text{n}}}\overset{\to }{QP}\| =|{\text{comp}}_{\mathbf{\text{n}}}\overset{\to }{QP}|=\frac{|\overset{\to }{QP}\cdot  \mathbf{\text{n}}|}{\| \mathbf{\text{n}}\| }.$$
 - The normal vectors of parallel planes are parallel. When two planes intersect, they form a line.
-- The measure of the angle $theta$ between two intersecting planes can be found using the equation: $\cos  \;theta=\frac{|{\mathbf{\text{n}}}_{1}·{\mathbf{\text{n}}}_{2}|}{\| {\mathbf{\text{n}}}_{1}\| \| {\mathbf{\text{n}}}_{2}\| },$ where ${\mathbf{\text{n}}}_{1}$ and ${\mathbf{\text{n}}}_{2}$ are normal vectors to the planes.
+- The measure of the angle $theta$ between two intersecting planes can be found using the equation: $\cos  \;theta=\frac{|{\mathbf{\text{n}}}_{1}\cdot  {\mathbf{\text{n}}}_{2}|}{\| {\mathbf{\text{n}}}_{1}\| \| {\mathbf{\text{n}}}_{2}\| },$ where ${\mathbf{\text{n}}}_{1}$ and ${\mathbf{\text{n}}}_{2}$ are normal vectors to the planes.
 - The distance $D$ from point $({x}_{0},{y}_{0},{z}_{0})$ to plane $ax+by+cz+d=0$ is given by
   $$D=\frac{|a({x}_{0}-{x}_{1})+b({y}_{0}-{y}_{1})+c({z}_{0}-{z}_{1})|}{\sqrt{{a}^{2}+{b}^{2}+{c}^{2}}}=\frac{|a{x}_{0}+b{y}_{0}+c{z}_{0}+d|}{\sqrt{{a}^{2}+{b}^{2}+{c}^{2}}}.$$
 
@@ -2991,9 +2991,9 @@ $$\begin{matrix}d & =\frac{|a{x}_{0}+b{y}_{0}+c{z}_{0}+k|}{\sqrt{{a}^{2}+{b}^{2}
 |---|---|
 | **Vector Equation of a Line** | $\mathbf{\text{r}}={\mathbf{\text{r}}}_{0}+t\mathbf{\text{v}}$ |
 | **Parametric Equations of a Line** | $\frac{x-{x}_{0}}{a}=\frac{y-{y}_{0}}{b}=\frac{z-{z}_{0}}{c}$ |
-| **Vector Equation of a Plane** | $\mathbf{\text{n}}·\overset{\to }{PQ}=0$ |
+| **Vector Equation of a Plane** | $\mathbf{\text{n}}\cdot  \overset{\to }{PQ}=0$ |
 | **Scalar Equation of a Plane** | $a(x-{x}_{0})+b(y-{y}_{0})+c(z-{z}_{0})=0$ |
-| **Distance between a Plane and a Point** | $d=\\| {\operatorname{proj}  }_{\mathbf{\text{n}}}\overset{\to }{QP}\\| =\|{\text{comp}}_{\mathbf{\text{n}}}\overset{\to }{QP}\|=\frac{\|\overset{\to }{QP}·\mathbf{\text{n}}\|}{\\| \mathbf{\text{n}}\\| }$ |
+| **Distance between a Plane and a Point** | $d=\\| {\operatorname{proj}  }_{\mathbf{\text{n}}}\overset{\to }{QP}\\| =\|{\text{comp}}_{\mathbf{\text{n}}}\overset{\to }{QP}\|=\frac{\|\overset{\to }{QP}\cdot  \mathbf{\text{n}}\|}{\\| \mathbf{\text{n}}\\| }$ |
 
 ### Exercises
 
@@ -3006,13 +3006,13 @@ In the following exercises, points $P$ and $Q$ are given. Let $L$ be the line pa
 
 **1.** $P(-3,5,9),$ $Q(4,-7,2)$
 
-**Solution.** a. $\mathbf{\text{r}}=〈-3,5,9〉+t〈7,-12,-7〉,$ $t\in ℝ\text{;}$ b. $x=-3+7t,y=5-12t,z=9-7t,$ $t\in ℝ\text{;}$ c. $\frac{x+3}{7}=\frac{y-5}{-12}=\frac{z-9}{-7};$ d. $x=-3+7t,y=5-12t,z=9-7t,$ $t\in [0,1]$
+**Solution.** a. $\mathbf{\text{r}}=\langle -3,5,9\rangle +t\langle 7,-12,-7\rangle ,$ $t\in ℝ\text{;}$ b. $x=-3+7t,y=5-12t,z=9-7t,$ $t\in ℝ\text{;}$ c. $\frac{x+3}{7}=\frac{y-5}{-12}=\frac{z-9}{-7};$ d. $x=-3+7t,y=5-12t,z=9-7t,$ $t\in [0,1]$
 
 **2.** $P(4,0,5),Q(2,3,1)$
 
 **3.** $P(-1,0,5),$ $Q(4,0,3)$
 
-**Solution.** a. $\mathbf{\text{r}}=〈-1,0,5〉+t〈5,0,-2〉,$ $t\in ℝ;$ b. $x=-1+5t,y=0,z=5-2t,$ $t\in ℝ;$ c. $\frac{x+1}{5}=\frac{z-5}{-2},y=0;$ d. $x=-1+5t,y=0,z=5-2t,$ $t\in [0,1]$
+**Solution.** a. $\mathbf{\text{r}}=\langle -1,0,5\rangle +t\langle 5,0,-2\rangle ,$ $t\in ℝ;$ b. $x=-1+5t,y=0,z=5-2t,$ $t\in ℝ;$ c. $\frac{x+1}{5}=\frac{z-5}{-2},y=0;$ d. $x=-1+5t,y=0,z=5-2t,$ $t\in [0,1]$
 
 **4.** $P(7,-2,6),$ $Q(-3,0,6)$
 
@@ -3022,11 +3022,11 @@ For the following exercises, point $P$ and vector $\mathbf{\text{v}}$ are given.
 2. Find symmetric equations of line $L.$
 3. Find the intersection of the line with the *xy*-plane.
 
-**5.** $P(1,-2,3),$ $\mathbf{\text{v}}=〈1,2,3〉$
+**5.** $P(1,-2,3),$ $\mathbf{\text{v}}=\langle 1,2,3\rangle$
 
 **Solution.** a. $x=1+t,y=-2+2t,z=3+3t,$ $t\in ℝ\text{;}$ b. $\frac{x-1}{1}=\frac{y+2}{2}=\frac{z-3}{3};$ c. $(0,-4,0)$
 
-**6.** $P(3,1,5),$ $\mathbf{\text{v}}=〈1,1,1〉$
+**6.** $P(3,1,5),$ $\mathbf{\text{v}}=\langle 1,1,1\rangle$
 
 **7.** $P(3,1,5),$ $\mathbf{\text{v}}=\overset{\to }{QR},$ where $Q(2,2,3)$ and $R(3,2,3)$
 
@@ -3041,7 +3041,7 @@ For the following exercises, line $L$ is given.
 
 **9.** $x=1+t,y=3+t,z=5+4t,$ $t\in ℝ$
 
-**Solution.** a. $P(1,3,5),$ $v=〈1,1,4〉;$ b. $\sqrt{3}$
+**Solution.** a. $P(1,3,5),$ $v=\langle 1,1,4\rangle ;$ b. $\sqrt{3}$
 
 **10.** $-x=y+1,z=2$
 
@@ -3117,11 +3117,11 @@ For the following exercises, point $P$ and vector $\mathbf{\text{n}}$ are given.
 
 **26.** $P(3,2,2),$ $\mathbf{\text{n}}=2\mathbf{\text{i}}+3\mathbf{\text{j}}-\mathbf{\text{k}}$
 
-**27.** $P(1,2,3),$ $\mathbf{\text{n}}=〈1,2,3〉$
+**27.** $P(1,2,3),$ $\mathbf{\text{n}}=\langle 1,2,3\rangle$
 
 **Solution.** a. $(x-1)+2(y-2)+3(z-3)=0;$ b. $x+2y+3z-14=0$
 
-**28.** $P(0,0,0),$ $\mathbf{\text{n}}=〈-3,2,-1〉$
+**28.** $P(0,0,0),$ $\mathbf{\text{n}}=\langle -3,2,-1\rangle$
 
 For the following exercises, the equation of a plane is given.
 
@@ -3166,12 +3166,12 @@ c.
 For the following exercises, points $P,Q,\;\text{and}\;R$ are given.
 
 1. Find the general equation of the plane passing through $P,Q,\;\text{and}\;R.$
-2. Write the vector equation $\mathbf{\text{n}}·\overset{\to }{PS}=0$ of the plane at a., where $S(x,y,z)$ is an arbitrary point of the plane.
+2. Write the vector equation $\mathbf{\text{n}}\cdot  \overset{\to }{PS}=0$ of the plane at a., where $S(x,y,z)$ is an arbitrary point of the plane.
 3. Find parametric equations of the line passing through the origin that is perpendicular to the plane passing through $P,Q,\;\text{and}\;R.$
 
 **39.** $P(1,1,1),Q(2,4,3),$ and $R(-1,-2,-1)$
 
-**Solution.** a. $-2y+3z-1=0;$ b. $〈0,-2,3〉·〈x-1,y-1,z-1〉=0;$ c. $x=0,y=-2t,z=3t,$ $t\in ℝ$
+**Solution.** a. $-2y+3z-1=0;$ b. $\langle 0,-2,3\rangle \cdot  \langle x-1,y-1,z-1\rangle =0;$ c. $x=0,y=-2t,z=3t,$ $t\in ℝ$
 
 Answers may vary by a sign, depending on how the vector cross multiplication is performed.
 
@@ -3255,13 +3255,13 @@ the air, curves $3$ ft to the right, and falls $5$ ft away from the girl (see th
 1. Use a CAS to graph the budget set and budget plane.
 2. For $z=25,$ find the new budget equation and graph the budget set in the same system of coordinates.
 
-**59.** **[T]** Consider $\mathbf{\text{r}}(t)=〈\sin  \;t,\cos  \;t,2t〉$ the position vector of a particle at time $t\in [0,3],$ where the components of **r** are expressed in centimeters and time is measured in seconds. Let $\overset{\to }{OP}$ be the position vector of the particle after $1$ sec.
+**59.** **[T]** Consider $\mathbf{\text{r}}(t)=\langle \sin  \;t,\cos  \;t,2t\rangle$ the position vector of a particle at time $t\in [0,3],$ where the components of **r** are expressed in centimeters and time is measured in seconds. Let $\overset{\to }{OP}$ be the position vector of the particle after $1$ sec.
 
 1. Determine the velocity vector $\mathbf{\text{v}}(1)$ of the particle after $1$ sec.
 2. Find the scalar equation of the plane that is perpendicular to $\mathbf{\text{v}}(1)$ and passes through point $P.$ This plane is called the *normal plane* to the path of the particle at point $P.$
 3. Use a CAS to visualize the path of the particle along with the velocity vector and normal plane at point $P.$
 
-**Solution.** a. $\mathbf{\text{v}}(1)=〈\cos  \;1,-\sin  \;1,2〉;$ b. $(\cos  \;1)(x-\sin  \;1)-(\sin  \;1)(y-\cos  \;1)+2(z-2)=0;$ 
+**Solution.** a. $\mathbf{\text{v}}(1)=\langle \cos  \;1,-\sin  \;1,2\rangle ;$ b. $(\cos  \;1)(x-\sin  \;1)-(\sin  \;1)(y-\cos  \;1)+2(z-2)=0;$ 
 c.
 
 ![This figure is the first octant of the 3-dimensional coordinate system. It has a parallelogram grid drawn representing a plane. There is a curve from y = 1 increasing. The curve intersects the plane. At the point the curve intersects the plane, there is a vector labeled “v(1).” It is upward parallel to the z-axis.](images/CNX_Calc_Figure_12_05_207.jpg)
@@ -3278,14 +3278,14 @@ c.
 ### Key Terms
 
 - **direction vector** — a vector parallel to a line that is used to describe the direction, or orientation, of the line in space
-- **general form of the equation of a plane** — an equation in the form $ax+by+cz+d=0,$ where $\mathbf{\text{n}}=〈a,b,c〉$ is a normal vector of the plane, $P=({x}_{0},{y}_{0},{z}_{0})$ is a point on the plane, and $d=-a{x}_{0}-b{y}_{0}-c{z}_{0}$
+- **general form of the equation of a plane** — an equation in the form $ax+by+cz+d=0,$ where $\mathbf{\text{n}}=\langle a,b,c\rangle$ is a normal vector of the plane, $P=({x}_{0},{y}_{0},{z}_{0})$ is a point on the plane, and $d=-a{x}_{0}-b{y}_{0}-c{z}_{0}$
 - **normal vector** — a vector perpendicular to a plane
-- **parametric equations of a line** — the set of equations $x={x}_{0}+ta,$ $y={y}_{0}+tb,$ and $z={z}_{0}+tc$ describing the line with direction vector $\mathbf{\text{v}}=〈a,b,c〉$ passing through point $({x}_{0},{y}_{0},{z}_{0})$
-- **scalar equation of a plane** — the equation $a(x-{x}_{0})+b(y-{y}_{0})+c(z-{z}_{0})=0$ used to describe a plane containing point $P=({x}_{0},{y}_{0},{z}_{0})$ with normal vector $\mathbf{\text{n}}=〈a,b,c〉$ or its alternate form $ax+by+cz+d=0,$ where $d=-a{x}_{0}-b{y}_{0}-c{z}_{0}$
+- **parametric equations of a line** — the set of equations $x={x}_{0}+ta,$ $y={y}_{0}+tb,$ and $z={z}_{0}+tc$ describing the line with direction vector $\mathbf{\text{v}}=\langle a,b,c\rangle$ passing through point $({x}_{0},{y}_{0},{z}_{0})$
+- **scalar equation of a plane** — the equation $a(x-{x}_{0})+b(y-{y}_{0})+c(z-{z}_{0})=0$ used to describe a plane containing point $P=({x}_{0},{y}_{0},{z}_{0})$ with normal vector $\mathbf{\text{n}}=\langle a,b,c\rangle$ or its alternate form $ax+by+cz+d=0,$ where $d=-a{x}_{0}-b{y}_{0}-c{z}_{0}$
 - **skew lines** — two lines that are not parallel but do not intersect
-- **symmetric equations of $\mathbf{\text{a}}$ line** — the equations $\frac{x-{x}_{0}}{a}=\frac{y-{y}_{0}}{b}=\frac{z-{z}_{0}}{c}$ describing the line with direction vector $\mathbf{\text{v}}=〈a,b,c〉$ passing through point $({x}_{0},{y}_{0},{z}_{0})$
-- **vector equation of a line** — the equation $\mathbf{\text{r}}={\mathbf{\text{r}}}_{0}+t\mathbf{\text{v}}$ used to describe a line with direction vector $\mathbf{\text{v}}=〈a,b,c〉$ passing through point $P=({x}_{0},{y}_{0},{z}_{0}),$ where ${\mathbf{\text{r}}}_{0}=〈{x}_{0},{y}_{0},{z}_{0}〉,$ is the position vector of point $P$
-- **vector equation of a plane** — the equation $\mathbf{\text{n}}·\overset{\to }{PQ}=0,$ where $P$ is a given point in the plane, $Q$ is any point in the plane, and $\mathbf{\text{n}}$ is a normal vector of the plane
+- **symmetric equations of $\mathbf{\text{a}}$ line** — the equations $\frac{x-{x}_{0}}{a}=\frac{y-{y}_{0}}{b}=\frac{z-{z}_{0}}{c}$ describing the line with direction vector $\mathbf{\text{v}}=\langle a,b,c\rangle$ passing through point $({x}_{0},{y}_{0},{z}_{0})$
+- **vector equation of a line** — the equation $\mathbf{\text{r}}={\mathbf{\text{r}}}_{0}+t\mathbf{\text{v}}$ used to describe a line with direction vector $\mathbf{\text{v}}=\langle a,b,c\rangle$ passing through point $P=({x}_{0},{y}_{0},{z}_{0}),$ where ${\mathbf{\text{r}}}_{0}=\langle {x}_{0},{y}_{0},{z}_{0}\rangle ,$ is the position vector of point $P$
+- **vector equation of a plane** — the equation $\mathbf{\text{n}}\cdot  \overset{\to }{PQ}=0,$ where $P$ is a given point in the plane, $Q$ is any point in the plane, and $\mathbf{\text{n}}$ is a normal vector of the plane
 
 
 ## 2.6. Quadric Surfaces
@@ -3395,7 +3395,7 @@ Hyperboloids of one sheet have some fascinating properties. For example, they ca
 
 ![Energy reflects off of the parabolic reflector and is collected at the focal point. (credit: modification of CGP Grey, Wikimedia Commons)](images/CNX_Calc_Figure_12_06_021.jpg)
 
-**Solution.** Since *z* is the first-power variable, the axis of the reflector corresponds to the *z*-axis. The coefficients of ${x}^{2}$ and ${y}^{2}$ are equal, so the cross-section of the paraboloid perpendicular to the *z*-axis is a circle. We can consider a trace in the *xz*-plane or the *yz*-plane; the result is the same. Setting $y=0,$ the trace is a parabola opening up along the *z*-axis, with standard equation ${x}^{2}=4pz,$ where $p$ is the focal length of the parabola. In this case, this equation becomes ${x}^{2}=100·\frac{z}{4}=4pz$ or $25=4p.$ So *p* is $6.25$ m, which tells us that the focus of the paraboloid is $6.25$ m up the axis from the vertex. Because the vertex of this surface is the origin, the focal point is $(0,0,6.25).$
+**Solution.** Since *z* is the first-power variable, the axis of the reflector corresponds to the *z*-axis. The coefficients of ${x}^{2}$ and ${y}^{2}$ are equal, so the cross-section of the paraboloid perpendicular to the *z*-axis is a circle. We can consider a trace in the *xz*-plane or the *yz*-plane; the result is the same. Setting $y=0,$ the trace is a parabola opening up along the *z*-axis, with standard equation ${x}^{2}=4pz,$ where $p$ is the focal length of the parabola. In this case, this equation becomes ${x}^{2}=100\cdot  \frac{z}{4}=4pz$ or $25=4p.$ So *p* is $6.25$ m, which tells us that the focus of the paraboloid is $6.25$ m up the axis from the vertex. Because the vertex of this surface is the origin, the focal point is $(0,0,6.25).$
 
 Seventeen standard quadric surfaces can be derived from the general equation
 
@@ -4230,7 +4230,7 @@ c.
 
 For the following exercises, determine whether the statement is *true or false*. Justify the answer with a proof or a counterexample.
 
-**1.** For vectors $\mathbf{\text{a}}$ and $\mathbf{\text{b}}$ and any given scalar $c,$ $c(\mathbf{\text{a}}·\mathbf{\text{b}})=(c\mathbf{\text{a}})·\mathbf{\text{b}}.$
+**1.** For vectors $\mathbf{\text{a}}$ and $\mathbf{\text{b}}$ and any given scalar $c,$ $c(\mathbf{\text{a}}\cdot  \mathbf{\text{b}})=(c\mathbf{\text{a}})\cdot  \mathbf{\text{b}}.$
 
 **Solution.** True
 
@@ -4240,7 +4240,7 @@ For the following exercises, determine whether the statement is *true or false*.
 
 **Solution.** False
 
-**4.** If $\mathbf{\text{a}}·\mathbf{\text{b}}=0,$ then $\mathbf{\text{a}}$ is perpendicular to $\mathbf{\text{b}}.$
+**4.** If $\mathbf{\text{a}}\cdot  \mathbf{\text{b}}=0,$ then $\mathbf{\text{a}}$ is perpendicular to $\mathbf{\text{b}}.$
 
 For the following exercises, use the given vectors to find the quantities.
 
@@ -4249,9 +4249,9 @@ For the following exercises, use the given vectors to find the quantities.
 1. $3\mathbf{\text{a}}+\mathbf{\text{b}}$
 2. $\| \mathbf{\text{a}}\|$
 3. $\mathbf{\text{a}}\;\times \;\| \mathbf{\text{b}}\;\times \;\mathbf{\text{c}}\|$
-4. $\mathbf{\text{b}}\;·\;\mathbf{\text{a}}$
+4. $\mathbf{\text{b}}\;\cdot  \;\mathbf{\text{a}}$
 
-**Solution.** a. $〈24,-5〉;$ b. $\sqrt{85};$ c. Can’t cross a vector with a scalar; d. $-29$
+**Solution.** a. $\langle 24,-5\rangle ;$ b. $\sqrt{85};$ c. Can’t cross a vector with a scalar; d. $-29$
 
 **6.** $\mathbf{\text{a}}=2\mathbf{\text{i}}+\mathbf{\text{j}}-9\mathbf{\text{k}},\mathbf{\text{b}}=-\mathbf{\text{i}}+2\mathbf{\text{k}},\mathbf{\text{c}}=4\mathbf{\text{i}}-2\mathbf{\text{j}}+\mathbf{\text{k}}$
 
@@ -4261,7 +4261,7 @@ For the following exercises, use the given vectors to find the quantities.
 4. $\mathbf{\text{c}}\;\times \;\| \mathbf{\text{b}}\;\times \;\mathbf{\text{a}}\|$
 5. ${\operatorname{proj}  }_{\mathbf{\text{a}}}\mathbf{\text{b}}$
 
-**7.** Find the values of $a$ such that vectors $〈2,4,a〉$ and $〈0,-1,a〉$ are orthogonal.
+**7.** Find the values of $a$ such that vectors $\langle 2,4,a\rangle$ and $\langle 0,-1,a\rangle$ are orthogonal.
 
 **Solution.** $a=\pm 2$
 
@@ -4271,19 +4271,19 @@ For the following exercises, find the unit vectors.
 
 **9.** Find the unit vector that has the same direction as vector $\mathbf{\text{v}}$ that begins at $(1,4,10)$ and ends at $(3,0,4).$
 
-**Solution.** $〈\frac{1}{\sqrt{14}},-\frac{2}{\sqrt{14}},-\frac{3}{\sqrt{14}}〉$
+**Solution.** $\langle \frac{1}{\sqrt{14}},-\frac{2}{\sqrt{14}},-\frac{3}{\sqrt{14}}\rangle$
 
 For the following exercises, find the area or volume of the given shapes.
 
-**10.** The parallelogram spanned by vectors $\mathbf{\text{a}}=〈1,13〉\;\text{and}\;\mathbf{\text{b}}=〈3,21〉$
+**10.** The parallelogram spanned by vectors $\mathbf{\text{a}}=\langle 1,13\rangle \;\text{and}\;\mathbf{\text{b}}=\langle 3,21\rangle$
 
-**11.** The parallelepiped formed by $\mathbf{\text{a}}=〈1,4,1〉\;\text{and}\;\mathbf{\text{b}}=〈3,6,2〉,$ and $\mathbf{\text{c}}=〈-2,1,-5〉$
+**11.** The parallelepiped formed by $\mathbf{\text{a}}=\langle 1,4,1\rangle \;\text{and}\;\mathbf{\text{b}}=\langle 3,6,2\rangle ,$ and $\mathbf{\text{c}}=\langle -2,1,-5\rangle$
 
 **Solution.** $27$
 
 For the following exercises, find the vector and parametric equations of the line with the given properties.
 
-**12.** The line that passes through point $(2,-3,7)$ that is parallel to vector $〈1,3,-2〉$
+**12.** The line that passes through point $(2,-3,7)$ that is parallel to vector $\langle 1,3,-2\rangle$
 
 **13.** The line that passes through points $(1,3,5)$ and $(-2,6,-3)$
 
@@ -4291,7 +4291,7 @@ For the following exercises, find the vector and parametric equations of the lin
 
 For the following exercises, find an equation of the plane with the given properties.
 
-**14.** The plane that passes through point $(4,7,-1)$ and has normal vector $\mathbf{\text{n}}=〈3,4,2〉$
+**14.** The plane that passes through point $(4,7,-1)$ and has normal vector $\mathbf{\text{n}}=\langle 3,4,2\rangle$
 
 **15.** The plane that passes through points $(0,1,5),(2,-1,6),\;\text{and}\;(3,2,5).$
 

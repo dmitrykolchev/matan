@@ -227,7 +227,7 @@ The ratio $\frac{a}{b}$ is related to the number of *cusps* on the graph (cusps 
 > 6. Show that $y=2a\;\cos  (\frac{pi}{2}-theta)\;\sin  \;theta.$
 > 7. Show that $y=2a\;{\sin  }^{2}theta.$ You have now parameterized the *y*-coordinate of the curve with respect to $theta.$
 > 8. Conclude that a parameterization of the given witch curve is
->   $$x=2a\;\cot  \;theta,y=2a\;{\sin  }^{2}theta,-∞<theta<∞.$$
+>   $$x=2a\;\cot  \;theta,y=2a\;{\sin  }^{2}theta,-\infty <theta<\infty .$$
 > 9. Use your parameterization to show that the given witch curve is the graph of the function $f(x)=\frac{8{a}^{3}}{{x}^{2}+4{a}^{2}}.$
 
 > **Travels with My Ant: The Curtate and Prolate Cycloids.** Earlier in this section, we looked at the parametric equations for a cycloid, which is the path a point on the edge of a wheel traces as the wheel rolls along a straight path. In this project we look at two different variations of the cycloid, called the curtate and prolate cycloids.
@@ -361,7 +361,7 @@ For the following exercises, convert the parametric equations of a curve into re
 
 **21.** $\begin{matrix}x={t}^{2}-1, & y=\frac{t}{2}\end{matrix}$
 
-**Solution.** $y=\frac{\sqrt{x+1}}{2}$; domain: $x\in [–1,∞).$
+**Solution.** $y=\frac{\sqrt{x+1}}{2}$; domain: $x\in [-1,\infty ).$
 
 **22.** $\begin{matrix}x=\frac{1}{\sqrt{t+1}}, & y=\frac{t}{1+t},t>-1\end{matrix}$
 
@@ -385,7 +385,7 @@ For the following exercises, convert the parametric equations of a curve into re
 
 **29.** $\begin{matrix}x=\sec  \;t, & y=\tan  \;t,pi\le t<\frac{3pi}{2}\end{matrix}$
 
-**Solution.** $y=\sqrt{{x}^{2}-1};$ domain: $x\in (-∞,-1].$
+**Solution.** $y=\sqrt{{x}^{2}-1};$ domain: $x\in (-\infty ,-1].$
 
 **30.** $\begin{matrix}x=2\;\cosh  \;t, & y=4\;\sinh  \;t\end{matrix}$
 
@@ -397,13 +397,13 @@ For the following exercises, convert the parametric equations of a curve into re
 
 **33.** $\begin{matrix}x={t}^{2}, & y=2\;\ln  \;t,t\ge 1\end{matrix}$
 
-**Solution.** $y=\ln  \;x;$ domain: $x\in [1,∞).$
+**Solution.** $y=\ln  \;x;$ domain: $x\in [1,\infty ).$
 
 **34.** $\begin{matrix}x={t}^{3}, & y=3\;\ln  \;t,t\ge 1\end{matrix}$
 
 **35.** $\begin{matrix}x={t}^{n}, & y=n\;\ln  \;t,t\ge 1,\end{matrix}$ where *n* is a natural number
 
-**Solution.** $y=\ln  \;x;$ domain: $x\in (0,∞).$
+**Solution.** $y=\ln  \;x;$ domain: $x\in (0,\infty ).$
 
 **36.** $\begin{matrix}x=\ln  (5t)\\y=\ln  ({t}^{2})\end{matrix}$ where $1\le t\le e$
 
@@ -481,7 +481,7 @@ For the following exercises, use a graphing utility to graph the curve represent
 
 **58.** Sketch the curve known as an *epitrochoid*, which gives the path of a point on a circle of radius *b* as it rolls on the outside of a circle of radius *a*. The equations are
 
-$\begin{matrix}x=(a+b)\cos  \;t-c·\cos  [\frac{(a+b)t}{b}]\\y=(a+b)\sin  \;t-c·\sin  [\frac{(a+b)t}{b}].\end{matrix}$ 
+$\begin{matrix}x=(a+b)\cos  \;t-c\cdot  \cos  [\frac{(a+b)t}{b}]\\y=(a+b)\sin  \;t-c\cdot  \sin  [\frac{(a+b)t}{b}].\end{matrix}$ 
 Let $a=1,b=2,c=1.$
 
 **59.** **[T]** Use technology to sketch the spiral curve given by $x=t\;\cos  (t),y=t\;\sin  (t)$ from $-2pi\le t\le 2pi.$
@@ -578,7 +578,7 @@ Section 7.2 can be used to calculate derivatives of plane curves, as well as cri
   $$\begin{matrix}{x}^{\prime }(t)=2\\{y}^{\prime }(t)=3{t}^{2}-3.\end{matrix}$$
   Next substitute these into the equation:
   $$\begin{matrix}\frac{dy}{dx}=\frac{dy\text{/}dt}{dx\text{/}dt}\\\frac{dy}{dx}=\frac{3{t}^{2}-3}{2}.\end{matrix}$$
-  This derivative is zero when $t=±1.$ When $t=-1$ we have
+  This derivative is zero when $t=\pm 1.$ When $t=-1$ we have
   $$x(-1)=2(-1)+1=-1\;\text{and}\;y(-1)={(-1)}^{3}-3(-1)+4=-1+3+4=6,$$
   which corresponds to the point $(-1,6)$ on the graph. When $t=1$ we have
   $$x(1)=2(1)+1=3\;\text{and}\;y(1)={(1)}^{3}-3(1)+4=1-3+4=2,$$
@@ -606,7 +606,7 @@ $$x(t)={t}^{2}-4t,\;y(t)=2{t}^{3}-6t,\;-2\le t\le 3$$
 and locate any critical points on its graph.
 
 **Solution.** ${x}^{\prime }(t)=2t-4$ and ${y}^{\prime }(t)=6{t}^{2}-6,$ so $\frac{dy}{dx}=\frac{6{t}^{2}-6}{2t-4}=\frac{3{t}^{2}-3}{t-2}.$ 
-This expression is undefined when $t=2$ and equal to zero when $t=±1.$
+This expression is undefined when $t=2$ and equal to zero when $t=\pm 1.$
 
 ![A curve going from (12, −4) through the origin and (−4, 0) to (−3, 36) with arrows in that order. The point (12, −4) is marked t = −2 and the point (−3, 36) is marked t = 3. On the graph there are also written three equations: x(t) = t2 – 4t, y(t) = 2t3 – 6t, and −2 ≤ t ≤ 3.](images/CNX_Calc_Figure_11_02_005.jpg)
 
@@ -696,11 +696,11 @@ $${A}_{n}=\sum_{i=1}^{n}y(\overset{-}{{t}_{i}})\;(x({t}_{i})-x({t}_{i-1})).$$
 
 Multiplying and dividing each area by ${t}_{i}-{t}_{i-1}$ gives
 
-$${A}_{n}=\sum_{i=1}^{n}y(x({\overset{-}{t}}_{i}))\;(\frac{x({t}_{i})-x({t}_{i-1})}{{t}_{i}-{t}_{i-1}})({t}_{i}-{t}_{i-1})=\sum_{i=1}^{n}y(x({\overset{-}{t}}_{i}))\;(\frac{x({t}_{i})-x({t}_{i-1})}{\text{Δ}t})\text{Δ}t.$$
+$${A}_{n}=\sum_{i=1}^{n}y(x({\overset{-}{t}}_{i}))\;(\frac{x({t}_{i})-x({t}_{i-1})}{{t}_{i}-{t}_{i-1}})({t}_{i}-{t}_{i-1})=\sum_{i=1}^{n}y(x({\overset{-}{t}}_{i}))\;(\frac{x({t}_{i})-x({t}_{i-1})}{\Delta t})\Delta t.$$
 
 Taking the limit as $n$ approaches infinity gives
 
-$$A=\lim_{n\to ∞}{A}_{n}={\int }_{a}^{b}y(t){x}^{\prime }(t)\;dt.$$
+$$A=\lim_{n\to \infty }{A}_{n}={\int }_{a}^{b}y(t){x}^{\prime }(t)\;dt.$$
 
 If $x$ is a decreasing function for $a\le t\le b$, a similar derivation will show that the area is given by $\begin{matrix}-{\int }_{a}^{b}y(t)x'(t)dt & =\end{matrix}{\int }_{a}^{b}y(t)x'(t)dt$
 
@@ -733,7 +733,7 @@ In addition to finding the area under a parametric curve, we sometimes need to f
 
 ![Approximation of a curve by line segments.](images/CNX_Calc_Figure_11_02_008.jpg)
 
-Given a plane curve defined by the functions $x=x(t),y=y(t),a\le t\le b,$ we start by partitioning the interval $[a,b]$ into *n* equal subintervals: ${t}_{0}=a<{t}_{1}<{t}_{2}<\cdots <{t}_{n}=b.$ The width of each subinterval is given by $\text{Δ}t=(b-a)\text{/}n.$ We can calculate the length of each line segment:
+Given a plane curve defined by the functions $x=x(t),y=y(t),a\le t\le b,$ we start by partitioning the interval $[a,b]$ into *n* equal subintervals: ${t}_{0}=a<{t}_{1}<{t}_{2}<\cdots <{t}_{n}=b.$ The width of each subinterval is given by $\Delta t=(b-a)\text{/}n.$ We can calculate the length of each line segment:
 
 $$\begin{matrix}\\{d}_{1}=\sqrt{{(x({t}_{1})-x({t}_{0}))}^{2}+{(y({t}_{1})-y({t}_{0}))}^{2}}\\{d}_{2}=\sqrt{{(x({t}_{2})-x({t}_{1}))}^{2}+{(y({t}_{2})-y({t}_{1}))}^{2}}\;\text{etc}.\end{matrix}$$
 
@@ -741,19 +741,19 @@ Then add these up. We let *s* denote the exact arc length and ${s}_{n}$ denote t
 
 $$s\approx \sum_{k=1}^{n}{s}_{k}=\sum_{k=1}^{n}\sqrt{{(x({t}_{k})-x({t}_{k-1}))}^{2}+{(y({t}_{k})-y({t}_{k-1}))}^{2}}.$$
 
-If we assume that $x(t)$ and $y(t)$ are differentiable functions of *t,* then the Mean Value Theorem (Introduction to the Applications of Derivatives) applies, so in each subinterval $[{t}_{k-1},{t}_{k}]$ there exist ${\overset{\^{}}{t}}_{k}$ and ${\tilde{t}}_{k}$ such that
+If we assume that $x(t)$ and $y(t)$ are differentiable functions of *t,* then the Mean Value Theorem (Introduction to the Applications of Derivatives) applies, so in each subinterval $[{t}_{k-1},{t}_{k}]$ there exist ${\hat{t}}_{k}$ and ${\tilde{t}}_{k}$ such that
 
-$$\begin{matrix}\\x({t}_{k})-x({t}_{k-1})={x}^{\prime }({\overset{\^{}}{t}}_{k})({t}_{k}-{t}_{k-1})={x}^{\prime }({\overset{\^{}}{t}}_{k})\text{Δ}t\\y({t}_{k})-y({t}_{k-1})={y}^{\prime }({\tilde{t}}_{k})({t}_{k}-{t}_{k-1})={y}^{\prime }({\tilde{t}}_{k})\text{Δ}t.\end{matrix}$$
+$$\begin{matrix}\\x({t}_{k})-x({t}_{k-1})={x}^{\prime }({\hat{t}}_{k})({t}_{k}-{t}_{k-1})={x}^{\prime }({\hat{t}}_{k})\Delta t\\y({t}_{k})-y({t}_{k-1})={y}^{\prime }({\tilde{t}}_{k})({t}_{k}-{t}_{k-1})={y}^{\prime }({\tilde{t}}_{k})\Delta t.\end{matrix}$$
 
 Therefore Section 7.2 becomes
 
-$$\begin{matrix}s & \approx \sum_{k=1}^{n}{s}_{k}\\ & =\sum_{k=1}^{n}\sqrt{{({x}^{\prime }({\overset{\^{}}{t}}_{k})\text{Δ}t)}^{2}+{({y}^{\prime }({\tilde{t}}_{k})\text{Δ}t)}^{2}}\\ & =\sum_{k=1}^{n}\sqrt{{({x}^{\prime }({\overset{\^{}}{t}}_{k}))}^{2}{(\text{Δ}t)}^{2}+{({y}^{\prime }({\tilde{t}}_{k}))}^{2}{(\text{Δ}t)}^{2}}\\ & =(\sum_{k=1}^{n}\sqrt{{({x}^{\prime }({\overset{\^{}}{t}}_{k}))}^{2}+{({y}^{\prime }({\tilde{t}}_{k}))}^{2}})\text{Δ}t.\end{matrix}$$
+$$\begin{matrix}s & \approx \sum_{k=1}^{n}{s}_{k}\\ & =\sum_{k=1}^{n}\sqrt{{({x}^{\prime }({\hat{t}}_{k})\Delta t)}^{2}+{({y}^{\prime }({\tilde{t}}_{k})\Delta t)}^{2}}\\ & =\sum_{k=1}^{n}\sqrt{{({x}^{\prime }({\hat{t}}_{k}))}^{2}{(\Delta t)}^{2}+{({y}^{\prime }({\tilde{t}}_{k}))}^{2}{(\Delta t)}^{2}}\\ & =(\sum_{k=1}^{n}\sqrt{{({x}^{\prime }({\hat{t}}_{k}))}^{2}+{({y}^{\prime }({\tilde{t}}_{k}))}^{2}})\Delta t.\end{matrix}$$
 
 This is a Riemann sum that approximates the arc length over a partition of the interval $[a,b].$ If we further assume that the derivatives are continuous and let the number of points in the partition increase without bound, the approximation approaches the exact arc length. This gives
 
-$$\begin{matrix}s & =\lim_{n\to ∞}\sum_{k=1}^{n}{s}_{k}\\ & =\lim_{n\to ∞}(\sum_{k=1}^{n}\sqrt{{({x}^{\prime }({\overset{\^{}}{t}}_{k}))}^{2}+{({y}^{\prime }({\tilde{t}}_{k}))}^{2}})\text{Δ}t\\ & ={\int }_{a}^{b}\sqrt{{({x}^{\prime }(t))}^{2}+{({y}^{\prime }(t))}^{2}}dt.\end{matrix}$$
+$$\begin{matrix}s & =\lim_{n\to \infty }\sum_{k=1}^{n}{s}_{k}\\ & =\lim_{n\to \infty }(\sum_{k=1}^{n}\sqrt{{({x}^{\prime }({\hat{t}}_{k}))}^{2}+{({y}^{\prime }({\tilde{t}}_{k}))}^{2}})\Delta t\\ & ={\int }_{a}^{b}\sqrt{{({x}^{\prime }(t))}^{2}+{({y}^{\prime }(t))}^{2}}dt.\end{matrix}$$
 
-When taking the limit, the values of ${\overset{\^{}}{t}}_{k}$ and ${\tilde{t}}_{k}$ are both contained within the same ever-shrinking interval of width $\text{Δ}t,$ so they must converge to the same value.
+When taking the limit, the values of ${\hat{t}}_{k}$ and ${\tilde{t}}_{k}$ are both contained within the same ever-shrinking interval of width $\Delta t,$ so they must converge to the same value.
 
 We can summarize this method in the following theorem.
 
@@ -782,7 +782,7 @@ $$\begin{matrix}s & ={\int }_{{t}_{1}}^{{t}_{2}}\sqrt{{(\frac{dx}{dt})}^{2}+{(\f
 
 Note that the formula for the arc length of a semicircle is $pir$ and the radius of this circle is 3. This is a great example of using calculus to derive a known formula of a geometric quantity.
 
-![The arc length of the semicircle is equal to its radius times $\text{π.}$](images/CNX_Calc_Figure_11_02_009.jpg)
+![The arc length of the semicircle is equal to its radius times $\pi \text{.}$](images/CNX_Calc_Figure_11_02_009.jpg)
 
 **Checkpoint 7.8.** Find the arc length of the curve defined by the equations
 
@@ -949,7 +949,7 @@ For the following exercises, write the equation of the tangent line in Cartesian
 
 **16.** $\begin{matrix}x={e}^{t}, & y={(t-1)}^{2},\;\text{at}(1,1)\end{matrix}$
 
-**Solution.** $y=–2x+3$
+**Solution.** $y=-2x+3$
 
 **17.** For $x=\sin  (2t),y=2\;\sin  \;t$ where $0\le t<2pi.$ Find all values of *t* at which a horizontal tangent line exists.
 
@@ -1312,7 +1312,7 @@ $$\begin{matrix}d(P,O) & = & ktheta\\\sqrt{{(x-0)}^{2}+{(y-0)}^{2}} & = & k\;\ar
 
 Although this equation describes the spiral, it is not possible to solve it directly for either *x* or *y*. However, if we use polar coordinates, the equation becomes much simpler. In particular, $d(P,O)=r,$ and $theta$ is the second coordinate. Therefore the equation for the spiral becomes $r=ktheta.$ Note that when $theta=0$ we also have $r=0,$ so the spiral emanates from the origin. We can remove this restriction by adding a constant to the equation. Then the equation for the spiral becomes $r=a+ktheta$ for arbitrary constants $a$ and $k.$ This is referred to as an Archimedean spiral, after the Greek mathematician Archimedes.
 
-Another type of spiral is the logarithmic spiral, described by the function $r=a·{b}^{theta}.$ A graph of the function $r=1.2({1.25}^{theta})$ is given in Figure 7.35. This spiral describes the shell shape of the chambered nautilus.
+Another type of spiral is the logarithmic spiral, described by the function $r=a\cdot  {b}^{theta}.$ A graph of the function $r=1.2({1.25}^{theta})$ is given in Figure 7.35. This spiral describes the shell shape of the chambered nautilus.
 
 ![A logarithmic spiral is similar to the shape of the chambered nautilus shell. (credit: modification of work by Jitze Couperus, Flickr)](images/CNX_Calc_Figure_11_03_011.jpg)
 
@@ -1328,7 +1328,7 @@ This step gives a parameterization of the curve in rectangular coordinates using
 
 $$\begin{matrix}x=(a+btheta)\;\cos  \;theta\\y=(a+btheta)\;\sin  \;theta.\end{matrix}$$
 
-Letting $theta$ range from $-∞$ to $∞$ generates the entire spiral.
+Letting $theta$ range from $-\infty$ to $\infty$ generates the entire spiral.
 
 ### Symmetry in Polar Coordinates
 
@@ -1686,7 +1686,7 @@ In the rectangular coordinate system, the definite integral provides a way to ca
 
 We have studied the formulas for area under a curve defined in rectangular coordinates and parametrically defined curves. Now we turn our attention to deriving a formula for the area of a region bounded by a polar curve. Recall that the proof of the Fundamental Theorem of Calculus used the concept of a Riemann sum to approximate the area under a curve by using rectangles. For polar curves we use the Riemann sum again, but the rectangles are replaced by sectors of a circle.
 
-Consider a curve defined by the function $r=f(theta),$ where $alpha\le theta\le beta.$ Our first step is to partition the interval $[alpha,beta]$ into *n* equal-width subintervals. The width of each subinterval is given by the formula $\text{Δ}theta=(beta-alpha)\text{/}n,$ and the *i*th partition point ${theta}_{i}$ is given by the formula ${theta}_{i}=alpha+i\text{Δ}theta.$ Each partition point $theta={theta}_{i}$ defines a line with slope $\tan  {theta}_{i}$ passing through the pole as shown in the following graph.
+Consider a curve defined by the function $r=f(theta),$ where $alpha\le theta\le beta.$ Our first step is to partition the interval $[alpha,beta]$ into *n* equal-width subintervals. The width of each subinterval is given by the formula $\Delta theta=(beta-alpha)\text{/}n,$ and the *i*th partition point ${theta}_{i}$ is given by the formula ${theta}_{i}=alpha+i\Delta theta.$ Each partition point $theta={theta}_{i}$ defines a line with slope $\tan  {theta}_{i}$ passing through the pole as shown in the following graph.
 
 ![A partition of a typical curve in polar coordinates.](images/CNX_Calc_Figure_11_04_001.jpg)
 
@@ -1700,15 +1700,15 @@ $$A=(\frac{theta}{2pi})\;pi{r}^{2}=\frac{1}{2}theta{r}^{2}.$$
 
 Since the radius of a typical sector in Figure 7.38 is given by ${r}_{i}=f({theta}_{i}),$ the area of the *i*th sector is given by
 
-$${A}_{i}=\frac{1}{2}(\text{Δ}theta){(f({theta}_{i}))}^{2}.$$
+$${A}_{i}=\frac{1}{2}(\Delta theta){(f({theta}_{i}))}^{2}.$$
 
 Therefore a Riemann sum that approximates the area is given by
 
-$${A}_{n}=\sum_{i=1}^{n}{A}_{i}\approx \sum_{i=1}^{n}\frac{1}{2}(\text{Δ}theta){(f({theta}_{i}))}^{2}.$$
+$${A}_{n}=\sum_{i=1}^{n}{A}_{i}\approx \sum_{i=1}^{n}\frac{1}{2}(\Delta theta){(f({theta}_{i}))}^{2}.$$
 
-We take the limit as $n\to ∞$ to get the exact area:
+We take the limit as $n\to \infty$ to get the exact area:
 
-$$A=\lim_{n\to ∞}{A}_{n}=\frac{1}{2}{\int }_{alpha}^{beta}{(f(theta))}^{2}dtheta.$$
+$$A=\lim_{n\to \infty }{A}_{n}=\frac{1}{2}{\int }_{alpha}^{beta}{(f(theta))}^{2}dtheta.$$
 
 This gives the following theorem.
 
@@ -1794,7 +1794,7 @@ This gives us the following theorem.
 
 **Example 7.18.** *Finding the Arc Length of a Polar Curve.* Find the arc length of the cardioid $r=2+2\;\cos  \;theta.$
 
-**Solution.** When $theta=0,r=2+2\;\cos  \;0=4.$ Furthermore, as $theta$ goes from  $0$ to $2\text{π}\text{,}$ the cardioid is traced out exactly once. Therefore these are the limits of integration. Using $f(theta)=2+2\;\cos  \;theta,$ $alpha=0,$ and $beta=2\text{π}\text{,}$ Section 7.4 becomes
+**Solution.** When $theta=0,r=2+2\;\cos  \;0=4.$ Furthermore, as $theta$ goes from  $0$ to $2\pi \text{,}$ the cardioid is traced out exactly once. Therefore these are the limits of integration. Using $f(theta)=2+2\;\cos  \;theta,$ $alpha=0,$ and $beta=2\pi \text{,}$ Section 7.4 becomes
 
 $$\begin{matrix}L & ={\int }_{alpha}^{beta}\sqrt{{[f(theta)]}^{2}+{[{f}^{\prime }(theta)]}^{2}}\;dtheta\\ & ={\int }_{0}^{2pi}\sqrt{{[2+2\;\cos  \;theta]}^{2}+{[-2\;\sin  \;theta]}^{2}}\;dtheta\\ & ={\int }_{0}^{2pi}\sqrt{4+8\;\cos  \;theta+4\;{\cos  }^{2}\;theta+4\;{\sin  }^{2}\;theta}\;dtheta\\ & ={\int }_{0}^{2pi}\sqrt{4+8\;\cos  \;theta+4({\cos  }^{2}\;theta+{\sin  }^{2}\;theta)}\;dtheta\\ & ={\int }_{0}^{2pi}\sqrt{8+8\;\cos  \;theta}\;dtheta\\ & =2{\int }_{0}^{2pi}\sqrt{2+2\;\cos  \;theta}\;dtheta.\end{matrix}$$
 
@@ -2795,7 +2795,7 @@ For the following exercises, find the Cartesian equation describing the given sh
 
 **21.** An ellipse with a major axis length of 10 and foci at $(-7,2)$ and $(1,2)$
 
-**22.** A hyperbola with vertices at $(–2,3)$ and $(-2,-5)$ and foci at $(-2,-6)$ and $(-2,4)$
+**22.** A hyperbola with vertices at $(-2,3)$ and $(-2,-5)$ and foci at $(-2,-6)$ and $(-2,4)$
 
 **Solution.** $\frac{{(y+1)}^{2}}{16}-\frac{{(x+2)}^{2}}{9}=1$
 

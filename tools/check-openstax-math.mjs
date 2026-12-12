@@ -17,10 +17,12 @@ if (dirs.length === 0) {
 const failures = new Map();
 let total = 0;
 
+const strict = process.env.STRICT === '1';
+
 function check(latex, where) {
   total += 1;
   try {
-    katex.renderToString(latex, { displayMode: false, throwOnError: true, output: 'html' });
+    katex.renderToString(latex, { displayMode: false, throwOnError: true, output: 'html', ...(strict ? { strict: 'error' } : {}) });
   } catch (err) {
     const key = String(err.message).split('\n')[0];
     if (!failures.has(key)) failures.set(key, { where, latex: latex.slice(0, 160) });

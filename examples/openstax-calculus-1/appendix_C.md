@@ -42,10 +42,10 @@ $\begin{matrix}\sin  \;theta=\frac{\text{opp}}{\text{hyp}} &  &  & \csc  \;theta
 |---|---|---|---|---|
 | $theta$ | $\text{Radians}$ | $\sin  \;theta$ | $\cos  \;theta$ | $\tan  \;theta$ |
 | $0^\circ$ | $0$ | $0$ | $1$ | $0$ |
-| $30^\circ$ | $\text{π}\text{/}\text{6}$ | $1\text{/}2$ | $\sqrt{3}\text{/}2$ | $\sqrt{3}\text{/}3$ |
-| $45^\circ$ | $\text{π}\text{/}\text{4}$ | $\sqrt{2}\text{/}2$ | $\sqrt{2}\text{/}2$ | $1$ |
-| $60^\circ$ | $\text{π}\text{/}\text{3}$ | $\sqrt{3}\text{/}2$ | $1\text{/}2$ | $\sqrt{3}$ |
-| $90^\circ$ | $\text{π}\text{/}2$ | $1$ | $0$ |  |
+| $30^\circ$ | $\pi \text{/}\text{6}$ | $1\text{/}2$ | $\sqrt{3}\text{/}2$ | $\sqrt{3}\text{/}3$ |
+| $45^\circ$ | $\pi \text{/}\text{4}$ | $\sqrt{2}\text{/}2$ | $\sqrt{2}\text{/}2$ | $1$ |
+| $60^\circ$ | $\pi \text{/}\text{3}$ | $\sqrt{3}\text{/}2$ | $1\text{/}2$ | $\sqrt{3}$ |
+| $90^\circ$ | $\pi \text{/}2$ | $1$ | $0$ |  |
 
 #### Fundamental Identities
 

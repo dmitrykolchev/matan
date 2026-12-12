@@ -486,11 +486,11 @@ As we consider the limit in the next example, keep in mind that for the limit of
 
 After examining the table of functional values, we can see that the *y*-values do not seem to approach any one single value. It appears the limit does not exist. Before drawing this conclusion, let’s take a more systematic approach. Take the following sequence of *x*-values approaching 0:
 
-$$\frac{2}{pi},\frac{2}{3pi},\frac{2}{5pi},\frac{2}{7pi},\frac{2}{9pi},\frac{2}{11pi}\text{,….}$$
+$$\frac{2}{pi},\frac{2}{3pi},\frac{2}{5pi},\frac{2}{7pi},\frac{2}{9pi},\frac{2}{11pi}\text{,}\dots \text{.}$$
 
 The corresponding *y*-values are
 
-$$1,-1,1,-1,1,-1\text{,….}$$
+$$1,-1,1,-1,1,-1\text{,}\dots \text{.}$$
 
 At this point we can indeed conclude that $\lim_{x\to 0}\sin  \;(1\text{/}\text{x})$ does not exist. (Mathematicians frequently abbreviate “does not exist” as DNE. Thus, we would write $\lim_{x\to 0}\sin  \;(1\text{/}\text{x})$ DNE.) The graph of $f(x)=\sin  \;(1\text{/}x)$ is shown in Figure 2.16 and it gives a clearer picture of the behavior of $\sin  (1\text{/}x)$ as *x* approaches 0. You can see that $\sin  (1\text{/}\text{x})$ oscillates ever more wildly between −1 and 1 as *x* approaches 0.
 
@@ -561,28 +561,28 @@ Evaluating the limit of a function at a point or evaluating the limit of a funct
 
 We now turn our attention to $h(x)=1\text{/}{(x-2)}^{2},$ the third and final function introduced at the beginning of this section (see Figure 2.11(c)). From its graph we see that as the values of *x* approach 2, the values of $h(x)=1\text{/}{(x-2)}^{2}$ become larger and larger and, in fact, become infinite. Mathematically, we say that the limit of $h(x)$ as *x* approaches 2 is positive infinity. Symbolically, we express this idea as
 
-$$\lim_{x\to 2}h(x)=\text{+}∞.$$
+$$\lim_{x\to 2}h(x)=\text{+}\infty .$$
 
 More generally, we define *infinite limits* as follows:
 
 > **Definition.** We define three types of **infinite limits**.
 > *Infinite limits from the left:* Let $f(x)$ be a function defined at all values in an open interval of the form $(b,a).$
 > 1. If the values of $f(x)$ increase without bound as the values of *x* (where $x<\text{a}\text{)}$ approach the number *a*, then we say that the limit as *x* approaches *a* from the left is positive infinity and we write
->   $$\lim_{x\to {a}^{-}}f(x)=\text{+}∞.$$
+>   $$\lim_{x\to {a}^{-}}f(x)=\text{+}\infty .$$
 > 2. If the values of $f(x)$ decrease without bound as the values of *x* (where $x<\text{a}\text{)}$ approach the number *a*, then we say that the limit as *x* approaches *a* from the left is negative infinity and we write
->   $$\lim_{x\to {a}^{-}}f(x)=-∞.$$
+>   $$\lim_{x\to {a}^{-}}f(x)=-\infty .$$
 > *Infinite limits from the right*: Let $f(x)$ be a function defined at all values in an open interval of the form $(a,c).$
 > 1. If the values of $f(x)$ increase without bound as the values of *x* (where $x>\text{a}\text{)}$ approach the number *a*, then we say that the limit as *x* approaches *a* from the right is positive infinity and we write
->   $$\lim_{x\to {a}^{+}}f(x)=\text{+}∞.$$
+>   $$\lim_{x\to {a}^{+}}f(x)=\text{+}\infty .$$
 > 2. If the values of $f(x)$ decrease without bound as the values of *x* (where $x>\text{a}\text{)}$ approach the number *a*, then we say that the limit as *x* approaches *a* from the right is negative infinity and we write
->   $$\lim_{x\to {a}^{+}}f(x)=-∞.$$
+>   $$\lim_{x\to {a}^{+}}f(x)=-\infty .$$
 > *Two-sided infinite limit:* Let $f(x)$ be defined for all $x\ne a$ in an open interval containing *a*.
 > 1. If the values of $f(x)$ increase without bound as the values of *x* (where $x\ne \text{a}\text{)}$ approach the number *a*, then we say that the limit as *x* approaches *a* is positive infinity and we write
->   $$\lim_{x\to a}f(x)=\text{+}∞.$$
+>   $$\lim_{x\to a}f(x)=\text{+}\infty .$$
 > 2. If the values of $f(x)$ decrease without bound as the values of *x* (where $x\ne \text{a}\text{)}$ approach the number *a*, then we say that the limit as *x* approaches *a* is negative infinity and we write
->   $$\lim_{x\to a}f(x)=-∞.$$
+>   $$\lim_{x\to a}f(x)=-\infty .$$
 
-It is important to understand that when we write statements such as $\lim_{x\to a}f(x)=\text{+}∞$ or $\lim_{x\to a}f(x)=-∞$ we are describing the behavior of the function, as we have just defined it. We are not asserting that a limit exists. For the limit of a function $f(x)$ to exist at *a*, it must approach a real number *L* as *x* approaches *a*. That said, if, for example, $\lim_{x\to a}f(x)=\text{+}∞,$ we always write $\lim_{x\to a}f(x)=\text{+}∞$ rather than $\lim_{x\to a}f(x)$ DNE.
+It is important to understand that when we write statements such as $\lim_{x\to a}f(x)=\text{+}\infty$ or $\lim_{x\to a}f(x)=-\infty$ we are describing the behavior of the function, as we have just defined it. We are not asserting that a limit exists. For the limit of a function $f(x)$ to exist at *a*, it must approach a real number *L* as *x* approaches *a*. That said, if, for example, $\lim_{x\to a}f(x)=\text{+}\infty ,$ we always write $\lim_{x\to a}f(x)=\text{+}\infty$ rather than $\lim_{x\to a}f(x)$ DNE.
 
 **Example 2.9.** *Recognizing an Infinite Limit.* Evaluate each of the following limits, if possible. Use a table of functional values and graph $f(x)=1\text{/}x$ to confirm your conclusion.
 
@@ -602,10 +602,10 @@ It is important to understand that when we write statements such as $\lim_{x\to 
 |  |  |  |  |  |
 
 1. The values of $1\text{/}x$ decrease without bound as *x* approaches 0 from the left. We conclude that
-  $$\lim_{x\to {0}^{-}}\frac{1}{x}=-∞.$$
+  $$\lim_{x\to {0}^{-}}\frac{1}{x}=-\infty .$$
 2. The values of $1\text{/}x$ increase without bound as *x* approaches 0 from the right. We conclude that
-  $$\lim_{x\to {0}^{+}}\frac{1}{x}=\text{+}∞.$$
-3. Since $\lim_{x\to {0}^{-}}\frac{1}{x}=-∞$ and $\lim_{x\to {0}^{+}}\frac{1}{x}=\text{+}∞$ have different values, we conclude that
+  $$\lim_{x\to {0}^{+}}\frac{1}{x}=\text{+}\infty .$$
+3. Since $\lim_{x\to {0}^{-}}\frac{1}{x}=-\infty$ and $\lim_{x\to {0}^{+}}\frac{1}{x}=\text{+}\infty$ have different values, we conclude that
   $$\lim_{x\to 0}\frac{1}{x}\;\text{DNE.}$$
 
 The graph of $f(x)=1\text{/}x$ in Figure 2.18 confirms these conclusions.
@@ -618,7 +618,7 @@ The graph of $f(x)=1\text{/}x$ in Figure 2.18 confirms these conclusions.
 2. $\lim_{x\to {0}^{+}}\frac{1}{{x}^{2}}$
 3. $\lim_{x\to 0}\frac{1}{{x}^{2}}$
 
-**Solution.** a. $\lim_{x\to {0}^{-}}\frac{1}{{x}^{2}}=\text{+}∞;$ b. $\lim_{x\to {0}^{+}}\frac{1}{{x}^{2}}=\text{+}∞;$ c. $\lim_{x\to 0}\frac{1}{{x}^{2}}=\text{+}∞$
+**Solution.** a. $\lim_{x\to {0}^{-}}\frac{1}{{x}^{2}}=\text{+}\infty ;$ b. $\lim_{x\to {0}^{+}}\frac{1}{{x}^{2}}=\text{+}\infty ;$ c. $\lim_{x\to 0}\frac{1}{{x}^{2}}=\text{+}\infty$
 
 **Hint.** Follow the procedures from Example 2.9.
 
@@ -627,16 +627,16 @@ It is useful to point out that functions of the form $f(x)=1\text{/}{(x-a)}^{n},
 ![The function $f(x)=1\text{/}{(x-a)}^{n}$ has infinite limits at *a*.](images/CNX_Calc_Figure_02_02_014.jpg)
 
 > **Infinite Limits from Positive Integers.** If *n* is a positive even integer, then
-> $$\lim_{x\to a}\frac{1}{{(x-a)}^{n}}=\text{+}∞.$$
+> $$\lim_{x\to a}\frac{1}{{(x-a)}^{n}}=\text{+}\infty .$$
 > If *n* is a positive odd integer, then
-> $$\lim_{x\to {a}^{+}}\frac{1}{{(x-a)}^{n}}=\text{+}∞$$
+> $$\lim_{x\to {a}^{+}}\frac{1}{{(x-a)}^{n}}=\text{+}\infty$$
 > and
-> $$\lim_{x\to {a}^{-}}\frac{1}{{(x-a)}^{n}}=-∞.$$
+> $$\lim_{x\to {a}^{-}}\frac{1}{{(x-a)}^{n}}=-\infty .$$
 
 We should also point out that in the graphs of $f(x)=1\text{/}{(x-a)}^{n},$ points on the graph having *x*-coordinates very near to *a* are very close to the vertical line $x=a.$ That is, as *x* approaches *a*, the points on the graph of $f(x)$ are closer to the line $x=a.$ The line $x=a$ is called a *vertical asymptote* of the graph. We formally define a vertical asymptote as follows:
 
 > **Definition.** Let $f(x)$ be a function. If any of the following conditions hold, then the line $x=a$ is a **vertical asymptote** of $f(x).$
-> $$\begin{matrix}\lim_{x\to {a}^{-}}f(x) & = & \text{+}∞\;\text{or}\;\text{-∞}\\\lim_{x\to {a}^{+}}f(x) & = & \text{+}∞\;\text{or}\;\text{-∞}\\ & \;\text{or} & \\\lim_{x\to a}f(x) & = & \text{+}∞\;\text{or}\;\text{-∞}\end{matrix}$$
+> $$\begin{matrix}\lim_{x\to {a}^{-}}f(x) & = & \text{+}\infty \;\text{or}\;\text{-}\infty \\\lim_{x\to {a}^{+}}f(x) & = & \text{+}\infty \;\text{or}\;\text{-}\infty \\ & \;\text{or} & \\\lim_{x\to a}f(x) & = & \text{+}\infty \;\text{or}\;\text{-}\infty \end{matrix}$$
 
 **Example 2.10.** *Finding a Vertical Asymptote.* Evaluate each of the following limits using Section 2.2. Identify any vertical asymptotes of the function $f(x)=1\text{/}{(x+3)}^{4}.$
 
@@ -646,9 +646,9 @@ We should also point out that in the graphs of $f(x)=1\text{/}{(x-a)}^{n},$ poin
 
 **Solution.** We can use Section 2.2 directly.
 
-1. $\lim_{x\to {-3}^{-}}\frac{1}{{(x+3)}^{4}}=\text{+}∞$
-2. $\lim_{x\to {-3}^{+}}\frac{1}{{(x+3)}^{4}}=\text{+}∞$
-3. $\lim_{x\to -3}\frac{1}{{(x+3)}^{4}}=\text{+}∞$
+1. $\lim_{x\to {-3}^{-}}\frac{1}{{(x+3)}^{4}}=\text{+}\infty$
+2. $\lim_{x\to {-3}^{+}}\frac{1}{{(x+3)}^{4}}=\text{+}\infty$
+3. $\lim_{x\to -3}\frac{1}{{(x+3)}^{4}}=\text{+}\infty$
 
 The function $f(x)=1\text{/}{(x+3)}^{4}$ has a vertical asymptote of $x=-3.$
 
@@ -658,7 +658,7 @@ The function $f(x)=1\text{/}{(x+3)}^{4}$ has a vertical asymptote of $x=-3.$
 2. $\lim_{x\to {2}^{+}}\frac{1}{{(x-2)}^{3}}$
 3. $\lim_{x\to 2}\frac{1}{{(x-2)}^{3}}$
 
-**Solution.** a. $\lim_{x\to {2}^{-}}\frac{1}{{(x-2)}^{3}}=-∞;$ b. $\lim_{x\to {2}^{+}}\frac{1}{{(x-2)}^{3}}=\text{+}∞;$ c. $\lim_{x\to 2}\frac{1}{{(x-2)}^{3}}$ DNE. The line $x=2$ is the vertical asymptote of $f(x)=1\text{/}{(x-2)}^{3}.$
+**Solution.** a. $\lim_{x\to {2}^{-}}\frac{1}{{(x-2)}^{3}}=-\infty ;$ b. $\lim_{x\to {2}^{+}}\frac{1}{{(x-2)}^{3}}=\text{+}\infty ;$ c. $\lim_{x\to 2}\frac{1}{{(x-2)}^{3}}$ DNE. The line $x=2$ is the vertical asymptote of $f(x)=1\text{/}{(x-2)}^{3}.$
 
 **Hint.** Use Section 2.2.
 
@@ -678,7 +678,7 @@ In the next example we put our knowledge of various types of limits to use to an
 1. $\lim_{x\to {-4}^{-}}f(x)=0;\lim_{x\to {-4}^{+}}f(x)=0;\lim_{x\to -4}f(x)=0;f(-4)=0$
 2. $\lim_{x\to {-2}^{-}}f(x)=3.;\lim_{x\to {-2}^{+}}f(x)=3;\lim_{x\to -2}f(x)=3;f(-2)$ is undefined
 3. $\lim_{x\to {1}^{-}}f(x)=6;\lim_{x\to {1}^{+}}f(x)=3;\lim_{x\to 1}f(x)$ DNE; $f(1)=6$
-4. $\lim_{x\to {3}^{-}}f(x)=-∞;\lim_{x\to {3}^{+}}f(x)=-∞;\lim_{x\to 3}f(x)=-∞;f(3)$ is undefined
+4. $\lim_{x\to {3}^{-}}f(x)=-\infty ;\lim_{x\to {3}^{+}}f(x)=-\infty ;\lim_{x\to 3}f(x)=-\infty ;f(3)$ is undefined
 
 **Checkpoint 2.10.** Evaluate $\lim_{x\to 1}f(x)$ for $f(x)$ shown here:
 
@@ -724,9 +724,9 @@ Thus, according to Section 2.2, if an object with mass 100 kg is traveling at 0.
 | **Intuitive Definition of the Limit** | $\lim_{x\to a}f(x)=L$ |
 | **Two Important Limits** | $\lim_{x\to a}x=a\;\lim_{x\to a}c=c$ |
 | **One-Sided Limits** | $\lim_{x\to {a}^{-}}f(x)=L\;\lim_{x\to {a}^{+}}f(x)=L$ |
-| **Infinite Limits from the Left** | $\lim_{x\to {a}^{-}}f(x)=\text{+}∞\;\lim_{x\to {a}^{-}}f(x)=-∞$ |
-| **Infinite Limits from the Right** | $\lim_{x\to {a}^{+}}f(x)=\text{+}∞\;\lim_{x\to {a}^{+}}f(x)=-∞$ |
-| **Two-Sided Infinite Limits** | $\lim_{x\to a}f(x)=\text{+}∞:\lim_{x\to {a}^{-}}f(x)=\text{+}∞$ $\lim_{x\to {a}^{+}}f(x)=\text{+}∞$ $\lim_{x\to a}f(x)=-∞:\lim_{x\to {a}^{-}}f(x)=-∞$ $\lim_{x\to {a}^{+}}f(x)=-∞$ |
+| **Infinite Limits from the Left** | $\lim_{x\to {a}^{-}}f(x)=\text{+}\infty \;\lim_{x\to {a}^{-}}f(x)=-\infty$ |
+| **Infinite Limits from the Right** | $\lim_{x\to {a}^{+}}f(x)=\text{+}\infty \;\lim_{x\to {a}^{+}}f(x)=-\infty$ |
+| **Two-Sided Infinite Limits** | $\lim_{x\to a}f(x)=\text{+}\infty :\lim_{x\to {a}^{-}}f(x)=\text{+}\infty$ $\lim_{x\to {a}^{+}}f(x)=\text{+}\infty$ $\lim_{x\to a}f(x)=-\infty :\lim_{x\to {a}^{-}}f(x)=-\infty$ $\lim_{x\to {a}^{+}}f(x)=-\infty$ |
 
 ### Exercises
 
@@ -764,7 +764,7 @@ For the following exercises, consider the function $f(x)={(1+x)}^{1\text{/}x}.$
 
 In the following exercises, use the given values to set up a table to evaluate the limits. Round your solutions to eight decimal places.
 
-**6.** **[T]** $\lim_{x\to 0}\frac{\sin  \;2x}{x};\;±0.1,±0.01,±0.001,±.0001$
+**6.** **[T]** $\lim_{x\to 0}\frac{\sin  \;2x}{x};\;\pm 0.1,\pm 0.01,\pm 0.001,\pm .0001$
 
 | *x* | $\frac{\sin  \;2x}{x}$ |  | *x* | $\frac{\sin  \;2x}{x}$ |
 |---|---|---|---|---|
@@ -828,7 +828,7 @@ In the following exercises, use the given values to set up a table to evaluate t
 |  |  |  |  |  |
 |  |  |  |  |  |
 
-**Solution.** a. −37.931934; b. −3377.9264; c. −333,777.93; d. −33,337,778; e. −29.032258; f. −3289.0365; g. −332,889.04; h. −33,328,889 $\lim_{x\to 0}\frac{z-1}{{z}^{2}(z+3)}=-∞$
+**Solution.** a. −37.931934; b. −3377.9264; c. −333,777.93; d. −33,337,778; e. −29.032258; f. −3289.0365; g. −332,889.04; h. −33,328,889 $\lim_{x\to 0}\frac{z-1}{{z}^{2}(z+3)}=-\infty$
 
 **13.** $\lim_{t\to {0}^{+}}\frac{\cos  \;t}{t}$
 
@@ -870,7 +870,7 @@ In the following exercises, use the given values to set up a table to evaluate t
 |  |  |
 |  |  |
 
-**Solution.** a. 10.00000; b. 100.00000; c. 1000.0000; d. 10,000.000; Guess: $\lim_{alpha\to {0}^{+}}\frac{1}{alpha}\;\cos  \;(\frac{pi}{alpha})=∞,$ actual: DNE
+**Solution.** a. 10.00000; b. 100.00000; c. 1000.0000; d. 10,000.000; Guess: $\lim_{alpha\to {0}^{+}}\frac{1}{alpha}\;\cos  \;(\frac{pi}{alpha})=\infty ,$ actual: DNE
 
 ![A graph of the function (1/alpha) * cos (pi / alpha), which oscillates gently until the interval (-.2, .2), where it oscillates rapidly, going to infinity and negative infinity as it approaches the y axis.](images/CNX_Calc_Figure_02_02_214.jpg)
 
@@ -996,21 +996,21 @@ In the following exercises, sketch the graph of a function with the given proper
 
 **47.** $\lim_{x\to 2}f(x)=1,\lim_{x\to {4}^{-}}f(x)=3,\lim_{x\to {4}^{+}}f(x)=6,f(4)$ is not defined.
 
-**48.** $As x\to -∞ , f(x)\to 0,\lim_{x\to {-1}^{-}}f(x)=-∞,$ $\lim_{x\to {-1}^{+}}f(x)=∞,\lim_{x\to 0}f(x)=f(0),f(0)=1, As x\to ∞, f(x)\to -∞$
+**48.** $As x\to -\infty  , f(x)\to 0,\lim_{x\to {-1}^{-}}f(x)=-\infty ,$ $\lim_{x\to {-1}^{+}}f(x)=\infty ,\lim_{x\to 0}f(x)=f(0),f(0)=1, As x\to \infty , f(x)\to -\infty$
 
 **Solution.** Answers may vary.
 
 ![A graph of a piecewise function with two segments. The first segment is in quadrant three and asymptotically goes to negative infinity along the y axis and 0 along the x axis. The second segment consists of two curves. The first appears to be the left half of an upward opening parabola with vertex at (0,1). The second appears to be the right half of a downward opening parabola with vertex at (0,1) as well.](images/CNX_Calc_Figure_02_02_209.jpg)
 
-**49.** $As x\to -∞, f(x)\to 2,\lim_{x\to {3}^{-}}f(x)=-∞,$ $\lim_{x\to {3}^{+}}f(x)=∞, As x\to ∞, f(x)\to 2,f(0)=\frac{-1}{3}$
+**49.** $As x\to -\infty , f(x)\to 2,\lim_{x\to {3}^{-}}f(x)=-\infty ,$ $\lim_{x\to {3}^{+}}f(x)=\infty , As x\to \infty , f(x)\to 2,f(0)=\frac{-1}{3}$
 
-**50.** $As x\to -∞, f(x)\to 2,\lim_{x\to -2}f(x)=-∞,$ $As x\to ∞, f(x)\to 2,f(0)=0$
+**50.** $As x\to -\infty , f(x)\to 2,\lim_{x\to -2}f(x)=-\infty ,$ $As x\to \infty , f(x)\to 2,f(0)=0$
 
 **Solution.** Answers may vary.
 
 ![A graph containing two curves. The first goes to 2 asymptotically along y=2 and to negative infinity along x = -2. The second goes to negative infinity along x=-2 and to 2 along y=2.](images/CNX_Calc_Figure_02_02_211.jpg)
 
-**51.** $As x\to -∞, f(x)\to 0,\lim_{x\to {-1}^{-}}f(x)=∞,\lim_{x\to {-1}^{+}}f(x)=-∞,$ $f(0)=-1,\lim_{x\to {1}^{-}}f(x)=-∞,\lim_{x\to {1}^{+}}f(x)=∞, As x\to ∞, f(x)\to 0$
+**51.** $As x\to -\infty , f(x)\to 0,\lim_{x\to {-1}^{-}}f(x)=\infty ,\lim_{x\to {-1}^{+}}f(x)=-\infty ,$ $f(0)=-1,\lim_{x\to {1}^{-}}f(x)=-\infty ,\lim_{x\to {1}^{+}}f(x)=\infty , As x\to \infty , f(x)\to 0$
 
 **52.** Shock waves arise in many physical applications, ranging from supernovas to detonation waves. A graph of the density of a shock wave with respect to distance, *x*, is shown here. We are mainly interested in the location of the front of the shock, labeled ${x}_{\text{SF}}$ in the diagram.
 
@@ -1076,8 +1076,8 @@ We now take a look at the *limit laws*, the individual properties of limits. The
 > **Limit Laws.** Let $f(x)$ and $g(x)$ be defined for all $x\ne a$ over some open interval containing *a*. Assume that *L* and *M* are real numbers such that $\lim_{x\to a}f(x)=L$ and $\lim_{x\to a}g(x)=M.$ Let *c* be a constant. Then, each of the following statements holds:
 > *Sum law for limits*: $\lim_{x\to a}(f(x)+g(x))=\lim_{x\to a}f(x)+\lim_{x\to a}g(x)=L+M$
 > *Difference law for limits*: $\lim_{x\to a}(f(x)-g(x))=\lim_{x\to a}f(x)-\lim_{x\to a}g(x)=L-M$
-> *Constant multiple law for limits*: $\lim_{x\to a}cf(x)=c·\lim_{x\to a}f(x)=cL$
-> *Product law for limits*: $\lim_{x\to a}(f(x)·g(x))=\lim_{x\to a}f(x)·\lim_{x\to a}g(x)=L·M$
+> *Constant multiple law for limits*: $\lim_{x\to a}cf(x)=c\cdot  \lim_{x\to a}f(x)=cL$
+> *Product law for limits*: $\lim_{x\to a}(f(x)\cdot  g(x))=\lim_{x\to a}f(x)\cdot  \lim_{x\to a}g(x)=L\cdot  M$
 > *Quotient law for limits*: $\lim_{x\to a}\frac{f(x)}{g(x)}=\frac{\lim_{x\to a}f(x)}{\lim_{x\to a}g(x)}=\frac{L}{M}$ for $M\ne 0$
 > *Power law for limits*: $\lim_{x\to a}{(f(x))}^{n}={(\lim_{x\to a}f(x))}^{n}={L}^{n}$ for every positive integer *n*.
 > *Root law for limits*: $\lim_{x\to a}\sqrt[n]{f(x)}=\sqrt[n]{\lim_{x\to a}f(x)}=\sqrt[n]{L}$ for all *L* if *n* is odd and for $L\ge 0$ if *n* is even and $f(x)\ge 0$.
@@ -1088,13 +1088,13 @@ We now practice applying these limit laws to evaluate a limit.
 
 **Solution.** Let’s apply the limit laws one step at a time to be sure we understand how they work. We need to keep in mind the requirement that, at each application of a limit law, the new limits must exist for the limit law to be applied.
 
-$\begin{matrix}\lim_{x\to -3}(4x+2) & =\lim_{x\to -3}4x+\lim_{x\to -3}2 &  &  & \text{Apply the sum law.}\\ & =4·\lim_{x\to -3}x+\lim_{x\to -3}2 &  &  & \text{Apply the constant multiple law.}\\ & =4·(-3)+2=-10. &  &  & \text{Apply the basic limit results and simplify.}\end{matrix}$
+$\begin{matrix}\lim_{x\to -3}(4x+2) & =\lim_{x\to -3}4x+\lim_{x\to -3}2 &  &  & \text{Apply the sum law.}\\ & =4\cdot  \lim_{x\to -3}x+\lim_{x\to -3}2 &  &  & \text{Apply the constant multiple law.}\\ & =4\cdot  (-3)+2=-10. &  &  & \text{Apply the basic limit results and simplify.}\end{matrix}$
 
 **Example 2.15.** *Using Limit Laws Repeatedly.* Use the limit laws to evaluate $\lim_{x\to 2}\frac{2{x}^{2}-3x+1}{{x}^{3}+4}.$
 
 **Solution.** To find this limit, we need to apply the limit laws several times. Again, we need to keep in mind that as we rewrite the limit in terms of other limits, each new limit must exist for the limit law to be applied.
 
-$\begin{matrix}\\\\\lim_{x\to 2}\frac{2{x}^{2}-3x+1}{{x}^{3}+4} & =\frac{\lim_{x\to 2}(2{x}^{2}-3x+1)}{\lim_{x\to 2}({x}^{3}+4)} &  &  & \text{Apply the quotient law, making sure that.}\;{(2)}^{3}+4\ne 0\\ & =\frac{2·\lim_{x\to 2}{x}^{2}-3·\lim_{x\to 2}x+\lim_{x\to 2}1}{\lim_{x\to 2}{x}^{3}+\lim_{x\to 2}4} &  &  & \text{Apply the sum law and constant multiple law.}\\ & =\frac{2·{(\lim_{x\to 2}x)}^{2}-3·\lim_{x\to 2}x+\lim_{x\to 2}1}{{(\lim_{x\to 2}x)}^{3}+\lim_{x\to 2}4} &  &  & \text{Apply the power law.}\\ & =\frac{2(4)-3(2)+1}{{(2)}^{3}+4}=\frac{1}{4}. &  &  & \text{Apply the basic limit laws and simplify.}\end{matrix}$
+$\begin{matrix}\\\\\lim_{x\to 2}\frac{2{x}^{2}-3x+1}{{x}^{3}+4} & =\frac{\lim_{x\to 2}(2{x}^{2}-3x+1)}{\lim_{x\to 2}({x}^{3}+4)} &  &  & \text{Apply the quotient law, making sure that.}\;{(2)}^{3}+4\ne 0\\ & =\frac{2\cdot  \lim_{x\to 2}{x}^{2}-3\cdot  \lim_{x\to 2}x+\lim_{x\to 2}1}{\lim_{x\to 2}{x}^{3}+\lim_{x\to 2}4} &  &  & \text{Apply the sum law and constant multiple law.}\\ & =\frac{2\cdot  {(\lim_{x\to 2}x)}^{2}-3\cdot  \lim_{x\to 2}x+\lim_{x\to 2}1}{{(\lim_{x\to 2}x)}^{3}+\lim_{x\to 2}4} &  &  & \text{Apply the power law.}\\ & =\frac{2(4)-3(2)+1}{{(2)}^{3}+4}=\frac{1}{4}. &  &  & \text{Apply the basic limit laws and simplify.}\end{matrix}$
 
 **Checkpoint 2.11.** Use the limit laws to evaluate $\lim_{x\to 6}(2x-1)\sqrt{x+4}.$ In each step, indicate the limit law applied.
 
@@ -1188,7 +1188,7 @@ $$\lim_{x\to 3}\frac{x}{2x+1}=\frac{3}{7}.$$
 
 **Solution.** **Step 1.** $\frac{\sqrt{x+2}-1}{x+1}$ has the form $0\text{/}0$ at −1. Let’s begin by multiplying by $\sqrt{x+2}+1,$ the conjugate of $\sqrt{x+2}-1,$ on the numerator and denominator:
 
-$$\lim_{x\to -1}\frac{\sqrt{x+2}-1}{x+1}=\lim_{x\to -1}\frac{\sqrt{x+2}-1}{x+1}·\frac{\sqrt{x+2}+1}{\sqrt{x+2}+1}.$$
+$$\lim_{x\to -1}\frac{\sqrt{x+2}-1}{x+1}=\lim_{x\to -1}\frac{\sqrt{x+2}-1}{x+1}\cdot  \frac{\sqrt{x+2}+1}{\sqrt{x+2}+1}.$$
 
 **Step 2.** We then multiply out the numerator. We don’t multiply out the denominator because we are hoping that the $(x+1)$ in the denominator cancels out in the end:
 
@@ -1212,7 +1212,7 @@ $$\lim_{x\to -1}\frac{1}{\sqrt{x+2}+1}=\frac{1}{2}.$$
 
 **Solution.** **Step 1.** $\frac{\frac{1}{x+1}-\frac{1}{2}}{x-1}$ has the form $0\text{/}0$ at 1. We simplify the algebraic fraction by multiplying by $2(x+1)\text{/}2(x+1):$
 
-$$\lim_{x\to 1}\frac{\frac{1}{x+1}-\frac{1}{2}}{x-1}=\lim_{x\to 1}\frac{\frac{1}{x+1}-\frac{1}{2}}{x-1}·\frac{2(x+1)}{2(x+1)}.$$
+$$\lim_{x\to 1}\frac{\frac{1}{x+1}-\frac{1}{2}}{x-1}=\lim_{x\to 1}\frac{\frac{1}{x+1}-\frac{1}{2}}{x-1}\cdot  \frac{2(x+1)}{2(x+1)}.$$
 
 **Step 2.** Next, we multiply through the numerators. Do not multiply the denominators because we want to be able to cancel the factor $(x-1)\text{:}$
 
@@ -1269,7 +1269,7 @@ Let’s now revisit one-sided limits. Simple modifications in the limit laws all
 
 ![The graph shows the function $f(x)=\sqrt{x-3}.$](images/CNX_Calc_Figure_02_03_002.jpg)
 
-1. The function $f(x)=\sqrt{x-3}$ is defined over the interval $[3,\text{+}∞).$ Since this function is not defined to the left of 3, we cannot apply the limit laws to compute $\lim_{x\to {3}^{-}}\sqrt{x-3}.$ In fact, since $f(x)=\sqrt{x-3}$ is undefined to the left of 3, $\lim_{x\to {3}^{-}}\sqrt{x-3}$ does not exist.
+1. The function $f(x)=\sqrt{x-3}$ is defined over the interval $[3,\text{+}\infty ).$ Since this function is not defined to the left of 3, we cannot apply the limit laws to compute $\lim_{x\to {3}^{-}}\sqrt{x-3}.$ In fact, since $f(x)=\sqrt{x-3}$ is undefined to the left of 3, $\lim_{x\to {3}^{-}}\sqrt{x-3}$ does not exist.
 2. Since $f(x)=\sqrt{x-3}$ is defined to the right of 3, the limit laws do apply to $\lim_{x\to {3}^{+}}\sqrt{x-3}.$ By applying these limit laws we obtain $\lim_{x\to {3}^{+}}\sqrt{x-3}=0.$
 
 In Example 2.22 we look at one-sided limits of a piecewise-defined function and use these limits to draw a conclusion about a two-sided limit of the same function.
@@ -1284,9 +1284,9 @@ In Example 2.22 we look at one-sided limits of a piecewise-defined function and 
 
 ![This graph shows a function $f(x).$](images/CNX_Calc_Figure_02_03_003.jpg)
 
-1. Since $f(x)=4x-3$ for all *x* in $(-∞,2),$ replace $f(x)$ in the limit with $4x-3$ and apply the limit laws:
+1. Since $f(x)=4x-3$ for all *x* in $(-\infty ,2),$ replace $f(x)$ in the limit with $4x-3$ and apply the limit laws:
   $$\lim_{x\to {2}^{-}}f(x)=\lim_{x\to {2}^{-}}(4x-3)=5.$$
-2. Since $f(x)={(x-3)}^{2}$ for all *x* in $(2,\text{+}∞),$ replace $f(x)$ in the limit with ${(x-3)}^{2}$ and apply the limit laws:
+2. Since $f(x)={(x-3)}^{2}$ for all *x* in $(2,\text{+}\infty ),$ replace $f(x)$ in the limit with ${(x-3)}^{2}$ and apply the limit laws:
   $$\lim_{x\to {2}^{+}}f(x)=\lim_{x\to {2}^{+}}{(x-3)}^{2}=1.$$
 3. Since $\lim_{x\to {2}^{-}}f(x)=5$ and $\lim_{x\to {2}^{+}}f(x)=1,$ we conclude that $\lim_{x\to 2}f(x)$ does not exist.
 
@@ -1310,11 +1310,11 @@ $$\lim_{x\to {2}^{-}}\frac{x-3}{{x}^{2}-2x}=\lim_{x\to {2}^{-}}\frac{x-3}{x(x-2)
 
 **Step 2.** Since $x-2$ is the only part of the denominator that is zero when 2 is substituted, we then separate $1\text{/}(x-2)$ from the rest of the function:
 
-$$=\lim_{x\to {2}^{-}}\frac{x-3}{x}·\frac{1}{x-2}.$$
+$$=\lim_{x\to {2}^{-}}\frac{x-3}{x}\cdot  \frac{1}{x-2}.$$
 
-**Step 3.** $\lim_{x\to {2}^{-}}\frac{x-3}{x}=-\frac{1}{2}$ and $\lim_{x\to {2}^{-}}\frac{1}{x-2}=-∞.$ Therefore, the product of $(x-3)\text{/}x$ and $1\text{/}(x-2)$ has a limit of $\text{+∞:}$
+**Step 3.** $\lim_{x\to {2}^{-}}\frac{x-3}{x}=-\frac{1}{2}$ and $\lim_{x\to {2}^{-}}\frac{1}{x-2}=-\infty .$ Therefore, the product of $(x-3)\text{/}x$ and $1\text{/}(x-2)$ has a limit of $\text{+}\infty \text{:}$
 
-$$\lim_{x\to {2}^{-}}\frac{x-3}{{x}^{2}-2x}=\text{+}∞.$$
+$$\lim_{x\to {2}^{-}}\frac{x-3}{{x}^{2}-2x}=\text{+}\infty .$$
 
 **Checkpoint 2.18.** Evaluate $\lim_{x\to 1}\frac{x+2}{{(x-1)}^{2}}.$
 
@@ -1386,7 +1386,7 @@ In Example 2.25 we use this limit to establish $\lim_{theta\to 0}\frac{1-\cos  \
 
 **Solution.** In the first step, we multiply by the conjugate so that we can use a trigonometric identity to convert the cosine in the numerator to a sine:
 
-$$\begin{matrix}\lim_{theta\to 0}\frac{1-\cos  \;theta}{theta} & =\lim_{theta\to 0}\frac{1-\cos  \;theta}{theta}·\frac{1+\cos  \;theta}{1+\cos  \;theta}\\ & =\lim_{theta\to 0}\frac{1-{\cos  }^{2}theta}{theta(1+\cos  \;theta)}\\ & =\lim_{theta\to 0}\frac{{\sin  }^{2}theta}{theta(1+\cos  \;theta)}\\ & =\lim_{theta\to 0}\frac{\sin  \;theta}{theta}·\frac{\sin  \;theta}{1+\cos  \;theta}\\ & =1·\frac{0}{2}=0.\end{matrix}$$
+$$\begin{matrix}\lim_{theta\to 0}\frac{1-\cos  \;theta}{theta} & =\lim_{theta\to 0}\frac{1-\cos  \;theta}{theta}\cdot  \frac{1+\cos  \;theta}{1+\cos  \;theta}\\ & =\lim_{theta\to 0}\frac{1-{\cos  }^{2}theta}{theta(1+\cos  \;theta)}\\ & =\lim_{theta\to 0}\frac{{\sin  }^{2}theta}{theta(1+\cos  \;theta)}\\ & =\lim_{theta\to 0}\frac{\sin  \;theta}{theta}\cdot  \frac{\sin  \;theta}{1+\cos  \;theta}\\ & =1\cdot  \frac{0}{2}=0.\end{matrix}$$
 
 Therefore,
 
@@ -1522,13 +1522,13 @@ In the following exercises, assume that $\lim_{x\to 6}f(x)=4,\lim_{x\to 6}g(x)=9
 
 **Solution.** $\lim_{x\to 6}\sqrt{g(x)-f(x)}=\sqrt{\lim_{x\to 6}g(x)-\lim_{x\to 6}f(x)}=\sqrt{5}$
 
-**30.** $\lim_{x\to 6}x·h(x)$
+**30.** $\lim_{x\to 6}x\cdot  h(x)$
 
-**31.** $\lim_{x\to 6}[(x+1)·f(x)]$
+**31.** $\lim_{x\to 6}[(x+1)\cdot  f(x)]$
 
 **Solution.** $\lim_{x\to 6}[(x+1)f(x)]=(\lim_{x\to 6}(x+1))(\lim_{x\to 6}f(x))=28$
 
-**32.** $\lim_{x\to 6}(f(x)·g(x)-h(x))$
+**32.** $\lim_{x\to 6}(f(x)\cdot  g(x)-h(x))$
 
 **[T]** In the following exercises, use a calculator to draw the graph of each piecewise-defined function and study the graph to evaluate the given limits.
 
@@ -1581,9 +1581,9 @@ In the following exercises, use the following graphs and the limit laws to evalu
 
 **Solution.** $\lim_{x\to 1}\sqrt[3]{f(x)-g(x)}=\sqrt[3]{\lim_{x\to 1}f(x)-\lim_{x\to 1}g(x)}=\sqrt[3]{2+5}=\sqrt[3]{7}$
 
-**42.** $\lim_{x\to -7}(x·g(x))$
+**42.** $\lim_{x\to -7}(x\cdot  g(x))$
 
-**43.** $\lim_{x\to -9}[x·f(x)+2·g(x)]$
+**43.** $\lim_{x\to -9}[x\cdot  f(x)+2\cdot  g(x)]$
 
 **Solution.** $\lim_{x\to -9}(xf(x)+2g(x))=(\lim_{x\to -9}x)(\lim_{x\to -9}f(x))+2\lim_{x\to -9}(g(x))=(-9)(6)+2(4)=-46$
 
@@ -1599,7 +1599,7 @@ For the following problems, evaluate the limit using the squeeze theorem. Use a 
 
 **46.** $\lim_{x\to 0}f(x),$ where $f(x)=\begin{cases}0, & x\;\text{rational}\\{x}^{2}, & x\;\text{irrational}\end{cases}$
 
-**47.** **[T]** In physics, the magnitude of an electric field generated by a point charge at a distance *r* in vacuum is governed by Coulomb’s law: $E(r)=\frac{q}{4pi{epsilon}_{0}{r}^{2}},$ where *E* represents the magnitude of the electric field, *q* is the charge of the particle, *r* is the distance between the particle and where the strength of the field is measured, and $\frac{1}{4pi{epsilon}_{0}}$ is Coulomb’s constant: $8.988\;\times \;{10}^{9}\;\text{N}·{\text{m}}^{2}\text{/}{\text{C}}^{2}.$
+**47.** **[T]** In physics, the magnitude of an electric field generated by a point charge at a distance *r* in vacuum is governed by Coulomb’s law: $E(r)=\frac{q}{4pi{epsilon}_{0}{r}^{2}},$ where *E* represents the magnitude of the electric field, *q* is the charge of the particle, *r* is the distance between the particle and where the strength of the field is measured, and $\frac{1}{4pi{epsilon}_{0}}$ is Coulomb’s constant: $8.988\;\times \;{10}^{9}\;\text{N}\cdot  {\text{m}}^{2}\text{/}{\text{C}}^{2}.$
 
 1. Use a graphing calculator to graph $E(r)$ given that the charge of the particle is $q={10}^{-10}.$
 2. Evaluate $\lim_{r\to {0}^{+}}E(r).$ What is the physical meaning of this quantity? Is it physically relevant? Why are you evaluating from the right?
@@ -1617,11 +1617,11 @@ b. ∞. The magnitude of the electric field as you approach the particle *q* bec
 
 ### Key Terms
 
-- **constant multiple law for limits** — the limit law $\lim_{x\to a}cf(x)=c·\lim_{x\to a}f(x)=cL$
+- **constant multiple law for limits** — the limit law $\lim_{x\to a}cf(x)=c\cdot  \lim_{x\to a}f(x)=cL$
 - **difference law for limits** — the limit law $\lim_{x\to a}(f(x)-g(x))=\lim_{x\to a}f(x)-\lim_{x\to a}g(x)=L-M$
 - **limit laws** — the individual properties of limits; for each of the individual laws, let $f(x)$ and $g(x)$ be defined for all $x\ne a$ over some open interval containing *a*; assume that *L* and *M* are real numbers so that $\lim_{x\to a}f(x)=L$ and $\lim_{x\to a}g(x)=M;$ let *c* be a constant
 - **power law for limits** — the limit law $\lim_{x\to a}{(f(x))}^{n}={(\lim_{x\to a}f(x))}^{n}={L}^{n}$ for every positive integer *n*
-- **product law for limits** — the limit law $\lim_{x\to a}(f(x)·g(x))=\lim_{x\to a}f(x)·\lim_{x\to a}g(x)=L·M$
+- **product law for limits** — the limit law $\lim_{x\to a}(f(x)\cdot  g(x))=\lim_{x\to a}f(x)\cdot  \lim_{x\to a}g(x)=L\cdot  M$
 - **quotient law for limits** — the limit law $\lim_{x\to a}\frac{f(x)}{g(x)}=\frac{\lim_{x\to a}f(x)}{\lim_{x\to a}g(x)}=\frac{L}{M}$ for $M\ne 0$
 - **root law for limits** — the limit law $\lim_{x\to a}\sqrt[n]{f(x)}=\sqrt[n]{\lim_{x\to a}f(x)}=\sqrt[n]{L}$ for all *L* if *n* is odd and for $L\ge 0$ if *n* is even
 - **squeeze theorem** — states that if $f(x)\le g(x)\le h(x)$ for all $x\ne a$ over an open interval containing *a* and $\lim_{x\to a}f(x)=L=\lim_{x\to a}h(x)$ where *L* is a real number, then $\lim_{x\to a}g(x)=L$
@@ -1761,7 +1761,7 @@ These three discontinuities are formally defined as follows:
 > **Definition.** If $f(x)$ is discontinuous at *a*, then
 > 1. $f$ has a **removable discontinuity** at *a* if $\lim_{x\to a}f(x)$ exists. (Note: When we state that $\lim_{x\to a}f(x)$ exists, we mean that $\lim_{x\to a}f(x)=L,$ where *L* is a real number.)
 > 2. $f$ has a **jump discontinuity** at *a* if $\lim_{x\to {a}^{-}}f(x)$ and $\lim_{x\to {a}^{+}}f(x)$ both exist, but $\lim_{x\to {a}^{-}}f(x)\ne \lim_{x\to {a}^{+}}f(x).$ (Note: When we state that $\lim_{x\to {a}^{-}}f(x)$ and $\lim_{x\to {a}^{+}}f(x)$ both exist, we mean that both are real-valued and that neither take on the values ±∞.)
-> 3. $f$ has an **infinite discontinuity** at *a* if $\lim_{x\to {a}^{-}}f(x)=\pm ∞$ and/or $\lim_{x\to {a}^{+}}f(x)=\pm ∞.$
+> 3. $f$ has an **infinite discontinuity** at *a* if $\lim_{x\to {a}^{-}}f(x)=\pm \infty$ and/or $\lim_{x\to {a}^{+}}f(x)=\pm \infty .$
 
 **Example 2.30.** *Classifying a Discontinuity.* In Example 2.26, we showed that $f(x)=\frac{{x}^{2}-4}{x-2}$ is discontinuous at $x=2.$ Classify this discontinuity as removable, jump, or infinite.
 
@@ -1777,7 +1777,7 @@ Since *f* is discontinuous at 2 and $\lim_{x\to 2}f(x)$ exists, *f* has a remova
 
 **Example 2.32.** *Classifying a Discontinuity.* Determine whether $f(x)=\frac{x+2}{x+1}$ is continuous at −1. If the function is discontinuous at −1, classify the discontinuity as removable, jump, or infinite.
 
-**Solution.** The function value $f(-1)$ is undefined. Therefore, the function is not continuous at −1. To determine the type of discontinuity, we must determine the limit at −1. We see that $\lim_{x\to {-1}^{-}}\frac{x+2}{x+1}=-∞$ and $\lim_{x\to {-1}^{+}}\frac{x+2}{x+1}=\text{+}∞.$ Therefore, the function has an infinite discontinuity at −1.
+**Solution.** The function value $f(-1)$ is undefined. Therefore, the function is not continuous at −1. To determine the type of discontinuity, we must determine the limit at −1. We see that $\lim_{x\to {-1}^{-}}\frac{x+2}{x+1}=-\infty$ and $\lim_{x\to {-1}^{+}}\frac{x+2}{x+1}=\text{+}\infty .$ Therefore, the function has an infinite discontinuity at −1.
 
 **Checkpoint 2.23.** For $f(x)=\begin{cases}{x}^{2} & \text{if}\;x\ne 1\\3 & \text{if}\;x=1\end{cases},$ decide whether *f* is continuous at 1. If *f* is not continuous at 1, classify the discontinuity as removable, jump, or infinite.
 
@@ -1798,7 +1798,7 @@ Requiring that $\lim_{x\to {a}^{+}}f(x)=f(a)$ and $\lim_{x\to {b}^{-}}f(x)=f(b)$
 
 **Example 2.33.** *Continuity on an Interval.* State the interval(s) over which the function $f(x)=\frac{x-1}{{x}^{2}+2x}$ is continuous.
 
-**Solution.** Since $f(x)=\frac{x-1}{{x}^{2}+2x}$ is a rational function, it is continuous at every point in its domain. The domain of $f(x)$ is the set $(-∞,-2)\cup (-2,0)\cup (0,\text{+}∞).$ Thus, $f(x)$ is continuous over each of the intervals $(-∞,-2),(-2,0),$ and $(0,\text{+}∞).$
+**Solution.** Since $f(x)=\frac{x-1}{{x}^{2}+2x}$ is a rational function, it is continuous at every point in its domain. The domain of $f(x)$ is the set $(-\infty ,-2)\cup (-2,0)\cup (0,\text{+}\infty ).$ Thus, $f(x)$ is continuous over each of the intervals $(-\infty ,-2),(-2,0),$ and $(0,\text{+}\infty ).$
 
 **Example 2.34.** *Continuity over an Interval.* State the interval(s) over which the function $f(x)=\sqrt{4-{x}^{2}}$ is continuous.
 
@@ -1806,7 +1806,7 @@ Requiring that $\lim_{x\to {a}^{+}}f(x)=f(a)$ and $\lim_{x\to {b}^{-}}f(x)=f(b)$
 
 **Checkpoint 2.24.** State the interval(s) over which the function $f(x)=\sqrt{x+3}$ is continuous.
 
-**Solution.** $[-3,\text{+}∞)$
+**Solution.** $[-3,\text{+}\infty )$
 
 **Hint.** Use Example 2.34 as a guide for solving.
 
@@ -1837,7 +1837,7 @@ The proof of the next theorem uses the composite function theorem as well as the
 
 We begin by demonstrating that $\cos  \;x$ is continuous at every real number. To do this, we must show that $\lim_{x\to a}\cos  \;x=\cos  \;a$ for all values of *a*.
 
-$\begin{matrix}\lim_{x\to a}\cos  \;x & =\lim_{x\to a}\cos  \;((x-a)+a) &  &  & \text{rewrite}\;x=x-a+a\\ & =\lim_{x\to a}(\cos  \;(x-a)\;\cos  \;a-\sin  \;(x-a)\;\sin  \;a) &  &  & \text{apply the identity for the cosine of the sum of two angles}\\ & =\cos  \;(\lim_{x\to a}(x-a))\;\cos  \;a-\sin  \;(\lim_{x\to a}(x-a))\;\sin  \;a &  &  & \lim_{x\to a}(x-a)=0,\;\text{and}\;\sin  \;x\;\text{and}\;\cos  \;x\;\text{are continuous at 0}\\ & =\cos  \;(0)\;\cos  \;a-\sin  \;(0)\;\sin  \;a &  &  & \text{evaluate cos(0) and sin(0) and simplify}\\ & =1·\cos  \;a-0·\sin  \;a=\cos  \;a.\end{matrix}$
+$\begin{matrix}\lim_{x\to a}\cos  \;x & =\lim_{x\to a}\cos  \;((x-a)+a) &  &  & \text{rewrite}\;x=x-a+a\\ & =\lim_{x\to a}(\cos  \;(x-a)\;\cos  \;a-\sin  \;(x-a)\;\sin  \;a) &  &  & \text{apply the identity for the cosine of the sum of two angles}\\ & =\cos  \;(\lim_{x\to a}(x-a))\;\cos  \;a-\sin  \;(\lim_{x\to a}(x-a))\;\sin  \;a &  &  & \lim_{x\to a}(x-a)=0,\;\text{and}\;\sin  \;x\;\text{and}\;\cos  \;x\;\text{are continuous at 0}\\ & =\cos  \;(0)\;\cos  \;a-\sin  \;(0)\;\sin  \;a &  &  & \text{evaluate cos(0) and sin(0) and simplify}\\ & =1\cdot  \cos  \;a-0\cdot  \sin  \;a=\cos  \;a.\end{matrix}$
 
 The proof that $\sin  \;x$ is continuous at every real number is analogous. Because the remaining trigonometric functions may be expressed in terms of $\sin  \;x$ and $\cos  \;x,$ their continuity follows from the quotient limit law.
 
@@ -1854,7 +1854,7 @@ Functions that are continuous over intervals of the form $[a,b],$ where *a* and 
 
 **Example 2.36.** *Application of the Intermediate Value Theorem.* Show that $f(x)=x-\cos  \;x$ has at least one zero.
 
-**Solution.** Since $f(x)=x-\cos  \;x$ is continuous over $(-∞,\text{+}∞),$ it is continuous over any closed interval of the form $[a,b].$ If you can find an interval $[a,b]$ such that $f(a)$ and $f(b)$ have opposite signs, you can use the Intermediate Value Theorem to conclude there must be a real number *c* in $(a,b)$ that satisfies $f(c)=0.$ Note that
+**Solution.** Since $f(x)=x-\cos  \;x$ is continuous over $(-\infty ,\text{+}\infty ),$ it is continuous over any closed interval of the form $[a,b].$ If you can find an interval $[a,b]$ such that $f(a)$ and $f(b)$ have opposite signs, you can use the Intermediate Value Theorem to conclude there must be a real number *c* in $(a,b)$ that satisfies $f(c)=0.$ Note that
 
 $$f(0)=0-\cos  \;(0)=-1<0$$
 
@@ -1892,7 +1892,7 @@ For the following exercises, determine the point(s), if any, at which each funct
 
 **1.** $f(x)=\frac{1}{\sqrt{x}}$
 
-**Solution.** The function is defined for all *x* in the interval $(0,∞).$
+**Solution.** The function is defined for all *x* in the interval $(0,\infty ).$
 
 **2.** $f(x)=\frac{2}{{x}^{2}+1}$
 
@@ -1910,7 +1910,7 @@ For the following exercises, determine the point(s), if any, at which each funct
 
 **7.** $H(x)=\tan  \;2x$
 
-**Solution.** Infinite discontinuities at $x=\frac{(2k+1)pi}{4},$ for $k=0,\pm 1,\pm 2,\pm 3\text{,…}$
+**Solution.** Infinite discontinuities at $x=\frac{(2k+1)pi}{4},$ for $k=0,\pm 1,\pm 2,\pm 3\text{,}\dots$
 
 **8.** $f(t)=\frac{t+3}{{t}^{2}+5t+6}$
 
@@ -1996,7 +1996,7 @@ b. It is not possible to redefine $f(1)$ since the discontinuity is a jump disco
 
 **27.** Sketch the graph of a function $y=f(x)$ with properties i. through vi.
 
-1. The domain of *f* is $(-∞,\text{+}∞).$
+1. The domain of *f* is $(-\infty ,\text{+}\infty ).$
 2. *f* has an infinite discontinuity at $x=-6.$
 3. $f(-6)=3$
 4. $\lim_{x\to {-3}^{-}}f(x)=\lim_{x\to {-3}^{+}}f(x)=2$
@@ -2012,7 +2012,7 @@ b. It is not possible to redefine $f(1)$ since the discontinuity is a jump disco
 1. The domain of *f* is $[0,5].$
 2. $\lim_{x\to {1}^{+}}f(x)$ and $\lim_{x\to {1}^{-}}f(x)$ exist and are equal.
 3. $f(x)$ is left continuous but not continuous at $x=2,$ and right continuous but not continuous at $x=3.$
-4. $f(x)$ has a removable discontinuity at $x=1,$ a jump discontinuity at $x=2,$ and the following limits hold: $\lim_{x\to {3}^{-}}f(x)=-∞$ and $\lim_{x\to {3}^{+}}f(x)=2.$
+4. $f(x)$ has a removable discontinuity at $x=1,$ a jump discontinuity at $x=2,$ and the following limits hold: $\lim_{x\to {3}^{-}}f(x)=-\infty$ and $\lim_{x\to {3}^{+}}f(x)=2.$
 
 In the following exercises, suppose $y=f(x)$ is defined for all *x*. For each description, sketch a graph with the indicated property.
 
@@ -2028,7 +2028,7 @@ Determine whether each of the given statements is true. Justify your response wi
 
 **31.** $f(t)=\frac{2}{{e}^{t}-{e}^{-t}}$ is continuous everywhere.
 
-**Solution.** False. It is continuous over $(-∞,0)\cup (0,∞).$
+**Solution.** False. It is continuous over $(-\infty ,0)\cup (0,\infty ).$
 
 **32.** If the left- and right-hand limits of $f(x)$ as $x\to a$ exist and are equal, then *f* cannot be discontinuous at $x=a.$
 
@@ -2090,7 +2090,7 @@ Prove the following functions are continuous everywhere
 - **continuity from the right** — A function is continuous from the right at *a* if $\lim_{x\to {a}^{+}}f(x)=f(a)$
 - **continuity over an interval** — a function that can be traced with a pencil without lifting the pencil; a function is continuous over an open interval if it is continuous at every point in the interval; a function $f(x)$ is continuous over a closed interval of the form $[a,b]$ if it is continuous at every point in $(a,b),$ and it is continuous from the right at *a* and from the left at *b*
 - **discontinuity at a point** — A function is discontinuous at a point or has a discontinuity at a point if it is not continuous at the point
-- **infinite discontinuity** — An infinite discontinuity occurs at a point *a* if $\lim_{x\to {a}^{-}}f(x)=\pm ∞$ or $\lim_{x\to {a}^{+}}f(x)=\pm ∞$
+- **infinite discontinuity** — An infinite discontinuity occurs at a point *a* if $\lim_{x\to {a}^{-}}f(x)=\pm \infty$ or $\lim_{x\to {a}^{+}}f(x)=\pm \infty$
 - **Intermediate Value Theorem** — Let *f* be continuous over a closed bounded interval $[\text{a},\text{b}];$ if *z* is any real number between $f(a)$ and $f(b),$ then there is a number *c* in $[a,b]$ satisfying $f(c)=z$
 - **jump discontinuity** — A jump discontinuity occurs at a point *a* if $\lim_{x\to {a}^{-}}f(x)$ and $\lim_{x\to {a}^{+}}f(x)$ both exist, but $\lim_{x\to {a}^{-}}f(x)\ne \lim_{x\to {a}^{+}}f(x)$
 - **removable discontinuity** — A removable discontinuity occurs at a point *a* if $f(x)$ is discontinuous at *a*, but $\lim_{x\to a}f(x)$ exists
@@ -2164,7 +2164,7 @@ Assume $0<|x-1|<delta.$ When $delta$ has been chosen, our goal is to show that i
 
 Thus,
 
-$\begin{matrix}|(2x+1)-3| & =|2x-2| &  &  & \text{property of absolute value}\\ & =|2(x-1)|\\ & =|2||x-1| &  &  & |2|=2\\ & =2|x-1| &  &  & \\ & <2·delta &  &  & \text{here’s where we use the assumption that}\;0<|x-1|<delta\\ & =2·\frac{epsilon}{2}=epsilon &  &  & \text{here’s where we use our choice of}\;delta=epsilon\text{/}2\end{matrix}$
+$\begin{matrix}|(2x+1)-3| & =|2x-2| &  &  & \text{property of absolute value}\\ & =|2(x-1)|\\ & =|2||x-1| &  &  & |2|=2\\ & =2|x-1| &  &  & \\ & <2\cdot  delta &  &  & \text{here’s where we use the assumption that}\;0<|x-1|<delta\\ & =2\cdot  \frac{epsilon}{2}=epsilon &  &  & \text{here’s where we use our choice of}\;delta=epsilon\text{/}2\end{matrix}$
 
 **Analysis.** In this part of the proof, we started with $|(2x+1)-3|$ and used our assumption $0<|x-1|<delta$ in a key part of the chain of inequalities to get $|(2x+1)-3|$ to be less than *ε*. We could just as easily have manipulated the assumed inequality $0<|x-1|<delta$ to arrive at $|(2x+1)-3|<epsilon$ as follows:
 
@@ -2182,7 +2182,7 @@ Assume $0<|x-1|<delta.$
 
 Thus,
 
-$\begin{matrix}|(2x+1)-3| & =|2x-2|\\ & =|2(x-1)|\\ & =|2||x-1|\\ & =2|x-1|\\ & <2·delta\\ & =2·\frac{epsilon}{2}\\ & =epsilon.\end{matrix}$
+$\begin{matrix}|(2x+1)-3| & =|2x-2|\\ & =|2(x-1)|\\ & =|2||x-1|\\ & =2|x-1|\\ & <2\cdot  delta\\ & =2\cdot  \frac{epsilon}{2}\\ & =epsilon.\end{matrix}$
 
 Therefore, $\lim_{x\to 1}(2x+1)=3.$
 
@@ -2244,7 +2244,7 @@ Therefore, $\lim_{x\to 2}(3x-2)=4.$
 
 **Solution.** Let $epsilon>0;$ choose $delta=\frac{epsilon}{3};$ assume $0<|x-2|<delta.$
 
-Thus, $|(3x-2)-4|=|3x-6|=|3|·|x-2|<3·delta=3·(epsilon\text{/}3)=epsilon.$
+Thus, $|(3x-2)-4|=|3x-6|=|3|\cdot  |x-2|<3\cdot  delta=3\cdot  (epsilon\text{/}3)=epsilon.$
 
 Therefore, $\lim_{x\to 2}3x-2=4.$
 
@@ -2292,11 +2292,11 @@ The geometric approach to proving that the limit of a function takes on a specif
 **Solution.** Let’s use our outline from the Problem-Solving Strategy:
 
 1. Let $epsilon>0.$
-2. Choose $delta=\min  \{1,epsilon\text{/}5\}.$ This choice of $delta$ may appear odd at first glance, but it was obtained by taking a look at our ultimate desired inequality: $|({x}^{2}-2x+3)-6|<epsilon.$ This inequality is equivalent to $|x+1|·|x-3|<epsilon.$ At this point, the temptation simply to choose $delta=\frac{epsilon}{x-3}$ is very strong. Unfortunately, our choice of $delta$ must depend on *ε* only and no other variable. If we can replace $|x-3|$ by a numerical value, our problem can be resolved. This is the place where assuming $delta\le 1$ comes into play. The choice of $delta\le 1$ here is arbitrary. We could have just as easily used any other positive number. In some proofs, greater care in this choice may be necessary. Now, since $delta\le 1$ and $|x+1|<delta\le 1,$ we are able to show that $|x-3|<5.$ Consequently, $|x+1|·|x-3|<|x+1|·5.$ At this point we realize that we also need $delta\le epsilon\text{/}5.$ Thus, we choose $delta=\min  \{1,epsilon\text{/}5\}.$
+2. Choose $delta=\min  \{1,epsilon\text{/}5\}.$ This choice of $delta$ may appear odd at first glance, but it was obtained by taking a look at our ultimate desired inequality: $|({x}^{2}-2x+3)-6|<epsilon.$ This inequality is equivalent to $|x+1|\cdot  |x-3|<epsilon.$ At this point, the temptation simply to choose $delta=\frac{epsilon}{x-3}$ is very strong. Unfortunately, our choice of $delta$ must depend on *ε* only and no other variable. If we can replace $|x-3|$ by a numerical value, our problem can be resolved. This is the place where assuming $delta\le 1$ comes into play. The choice of $delta\le 1$ here is arbitrary. We could have just as easily used any other positive number. In some proofs, greater care in this choice may be necessary. Now, since $delta\le 1$ and $|x+1|<delta\le 1,$ we are able to show that $|x-3|<5.$ Consequently, $|x+1|\cdot  |x-3|<|x+1|\cdot  5.$ At this point we realize that we also need $delta\le epsilon\text{/}5.$ Thus, we choose $delta=\min  \{1,epsilon\text{/}5\}.$
 3. Assume $0<|x+1|<delta.$ Thus,
   $$|x+1|<1\;\text{and}\;|x+1|<\frac{epsilon}{5}.$$
   Since $|x+1|<1,$ we may conclude that $-1<x+1<1.$ Thus, by subtracting 4 from all parts of the inequality, we obtain $-5<x-3<-3.$ Consequently, $|x-3|<5.$ This gives us
-  $$|({x}^{2}-2x+3)-6|=|x+1|·|x-3|<\frac{epsilon}{5}·5=epsilon.$$
+  $$|({x}^{2}-2x+3)-6|=|x+1|\cdot  |x-3|<\frac{epsilon}{5}\cdot  5=epsilon.$$
   Therefore,
   $$\lim_{x\to -1}({x}^{2}-2x+3)=6.$$
 
@@ -2306,7 +2306,7 @@ Let $epsilon>0;$ choose $delta=\min  \{1,epsilon\text{/}3\};$ assume $0<|x-1|<de
 
 Since $|x-1|<1,$ we may conclude that $-1<x-1<1.$ Thus, $1<x+1<3.$ Hence, $|x+1|<3.$
 
-**Solution.** $|{x}^{2}-1|=|x-1|·|x+1|<epsilon\text{/}3·3=epsilon$
+**Solution.** $|{x}^{2}-1|=|x-1|\cdot  |x+1|<epsilon\text{/}3\cdot  3=epsilon$
 
 **Hint.** Use Example 2.42 as a guide.
 
@@ -2405,15 +2405,15 @@ Therefore, $\lim_{x\to {4}^{+}}\sqrt{x-4}=0.$
 
 **Hint.** Sketch the graph and use Example 2.44 as a solving guide.
 
-We conclude the process of converting our intuitive ideas of various types of limits to rigorous formal definitions by pursuing a formal definition of infinite limits. To have $\lim_{x\to a}f(x)=\text{+}∞,$ we want the values of the function $f(x)$ to get larger and larger as *x* approaches *a*. Instead of the requirement that $|f(x)-L|<epsilon$ for arbitrarily small *ε* when $0<|x-a|<delta$ for small enough $delta,$ we want $f(x)>M$ for arbitrarily large positive *M* when $0<|x-a|<delta$ for small enough $delta.$ Figure 2.42 illustrates this idea by showing the value of $delta$ for successively larger values of *M*.
+We conclude the process of converting our intuitive ideas of various types of limits to rigorous formal definitions by pursuing a formal definition of infinite limits. To have $\lim_{x\to a}f(x)=\text{+}\infty ,$ we want the values of the function $f(x)$ to get larger and larger as *x* approaches *a*. Instead of the requirement that $|f(x)-L|<epsilon$ for arbitrarily small *ε* when $0<|x-a|<delta$ for small enough $delta,$ we want $f(x)>M$ for arbitrarily large positive *M* when $0<|x-a|<delta$ for small enough $delta.$ Figure 2.42 illustrates this idea by showing the value of $delta$ for successively larger values of *M*.
 
-![These graphs plot values of $delta$ for *M* to show that $\lim_{x\to a}f(x)=\text{+}∞.$](images/CNX_Calc_Figure_02_05_005.jpg)
+![These graphs plot values of $delta$ for *M* to show that $\lim_{x\to a}f(x)=\text{+}\infty .$](images/CNX_Calc_Figure_02_05_005.jpg)
 
 > **Definition.** Let $f(x)$ be defined for all $x\ne a$ in an open interval containing *a*. Then, we have an infinite limit
-> $$\lim_{x\to a}f(x)=\text{+}∞$$
+> $$\lim_{x\to a}f(x)=\text{+}\infty$$
 > if for every $M>0,$ there exists $delta>0$ such that if $0<|x-a|<delta,$ then $f(x)>M.$
 > Let $f(x)$ be defined for all $x\ne a$ in an open interval containing *a*. Then, we have a negative infinite limit
-> $$\lim_{x\to a}f(x)=-∞$$
+> $$\lim_{x\to a}f(x)=-\infty$$
 > if for every $M>0,$ there exists $delta>0$ such that if $0<|x-a|<delta,$ then $f(x)<-M.$
 
 ### Key Concepts
@@ -2506,13 +2506,13 @@ In the following exercises, use the precise definition of limit to prove the giv
 
 In the following exercises, use the precise definition of limit to prove the given infinite limits.
 
-**21.** $\lim_{x\to 0}\frac{1}{{x}^{2}}=∞$
+**21.** $\lim_{x\to 0}\frac{1}{{x}^{2}}=\infty$
 
-**22.** $\lim_{x\to -1}\frac{3}{{(x+1)}^{2}}=∞$
+**22.** $\lim_{x\to -1}\frac{3}{{(x+1)}^{2}}=\infty$
 
 **Solution.** Let $delta=\sqrt{\frac{3}{M}}.$ If $0<|x+1|<\sqrt{\frac{3}{M}},$ then $f(x)=\frac{3}{{(x+1)}^{2}}>M.$
 
-**23.** $\lim_{x\to 2}-\frac{1}{{(x-2)}^{2}}=-∞$
+**23.** $\lim_{x\to 2}-\frac{1}{{(x-2)}^{2}}=-\infty$
 
 **24.** An engineer is using a machine to cut a flat square of Aerogel of area 144 cm². If there is a maximum error tolerance in the area of 8 cm², how accurately must the engineer cut on the side, assuming all sides have the same length? How do these numbers relate to $delta,$ *ε*, *a*, and *L*?
 
@@ -2611,7 +2611,7 @@ In the following exercises, use the squeeze theorem to prove the limit.
 
 **18.** Determine the domain such that the function $f(x)=\sqrt{x-2}+x{e}^{x}$ is continuous over its domain.
 
-**Solution.** $[2,∞)$
+**Solution.** $[2,\infty )$
 
 In the following exercises, determine the value of *c* such that the function remains continuous. Draw your resulting function to ensure it is continuous.
 

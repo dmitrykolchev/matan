@@ -71,17 +71,17 @@ We can use similar notation if we want to include one of the endpoints, but not 
 
 $$\{x|0\le x\}.$$
 
-The smallest number in this set is zero, but this set does not have a largest number. Using interval notation, we would use the symbol $∞,$ which refers to positive infinity, and we would write the set as
+The smallest number in this set is zero, but this set does not have a largest number. Using interval notation, we would use the symbol $\infty ,$ which refers to positive infinity, and we would write the set as
 
-$$[0,∞)=\{x|0\le x\}.$$
+$$[0,\infty )=\{x|0\le x\}.$$
 
-It is important to note that $∞$ is not a real number. It is used symbolically here to indicate that this set includes all real numbers greater than or equal to zero. Similarly, if we wanted to describe the set of all nonpositive numbers, we could write
+It is important to note that $\infty$ is not a real number. It is used symbolically here to indicate that this set includes all real numbers greater than or equal to zero. Similarly, if we wanted to describe the set of all nonpositive numbers, we could write
 
-$$(-∞,0]=\{x|x\le 0\}.$$
+$$(-\infty ,0]=\{x|x\le 0\}.$$
 
-Here, the notation $-∞$ refers to negative infinity, and it indicates that we are including all numbers less than or equal to zero, no matter how small. The set
+Here, the notation $-\infty$ refers to negative infinity, and it indicates that we are including all numbers less than or equal to zero, no matter how small. The set
 
-$$(-∞,∞)=\{x|x\;\text{is any real number}\}$$
+$$(-\infty ,\infty )=\{x|x\;\text{is any real number}\}$$
 
 refers to the set of all real numbers.
 
@@ -116,7 +116,7 @@ When evaluating this function for an input $x,$ the equation to use depends on w
 3. $f(x)=\frac{3}{x-2}$
 
 **Solution.** 1. Consider $f(x)={(x-4)}^{2}+5.$
-  1. Since $f(x)={(x-4)}^{2}+5$ is a real number for any real number $x,$ the domain of $f$ is the interval $(-∞,∞).$
+  1. Since $f(x)={(x-4)}^{2}+5$ is a real number for any real number $x,$ the domain of $f$ is the interval $(-\infty ,\infty ).$
   2. Since ${(x-4)}^{2}\ge 0,$ we know $f(x)={(x-4)}^{2}+5\ge 5.$ Therefore, the range must be a subset of $\{y|y\ge 5\}.$ To show that every element in this set is in the range, we need to show that for a given $y$ in that set, there is a real number $x$ such that $f(x)={(x-4)}^{2}+5=y.$ Solving this equation for $x,$ we see that we need $x$ such that
     $${(x-4)}^{2}=y-5.$$
     This equation is satisfied as long as there exists a real number $x$ such that
@@ -267,9 +267,9 @@ Note that for this function and the function $f(x)=-4x+2$ graphed in Figure 1.8,
 > We say that a function $f$ is strictly decreasing on the interval $I$ if for all ${x}_{1},{x}_{2}\in I,$
 > $$f({x}_{1})>f({x}_{2})\;\text{if}\;{x}_{1}<{x}_{2}.$$
 
-For example, the function $f(x)=3x$ is increasing on the interval $(-∞,∞)$ because $3{x}_{1}<3{x}_{2}$ whenever ${x}_{1}<{x}_{2}.$ On the other hand, the function $f(x)=-{x}^{3}$ is strictly decreasing on the interval $(-∞,∞)$ because $-{x}_{1}^{3}>-{x}_{2}^{3}$ whenever ${x}_{1}<{x}_{2}$ (Figure 1.10).
+For example, the function $f(x)=3x$ is increasing on the interval $(-\infty ,\infty )$ because $3{x}_{1}<3{x}_{2}$ whenever ${x}_{1}<{x}_{2}.$ On the other hand, the function $f(x)=-{x}^{3}$ is strictly decreasing on the interval $(-\infty ,\infty )$ because $-{x}_{1}^{3}>-{x}_{2}^{3}$ whenever ${x}_{1}<{x}_{2}$ (Figure 1.10).
 
-![(a) The function $f(x)=3x$ is increasing on the interval $(-∞,∞).$ (b) The function $f(x)=-{x}^{3}$ is decreasing on the interval $(-∞,∞).$](images/CNX_Calc_Figure_01_01_010.jpg)
+![(a) The function $f(x)=3x$ is increasing on the interval $(-\infty ,\infty ).$ (b) The function $f(x)=-{x}^{3}$ is decreasing on the interval $(-\infty ,\infty ).$](images/CNX_Calc_Figure_01_01_010.jpg)
 
 ### Combining Functions
 
@@ -289,18 +289,18 @@ Note that these two new functions are different from each other.
 
 To combine functions using mathematical operators, we simply write the functions with the operator and simplify. Given two functions $f$ and $g,$ we can define four new functions:
 
-$$\begin{matrix}(f+g)(x)=f(x)+g(x) &  &  & Sum\\(f-g)(x)=f(x)-g(x) &  &  & \text{Difference}\\(f·g)(x)=f(x)g(x) &  &  & Product\\(\frac{f}{g})(x)=\frac{f(x)}{g(x)}\;\text{for}\;g(x)\ne 0 &  &  & Quotient\end{matrix}$$
+$$\begin{matrix}(f+g)(x)=f(x)+g(x) &  &  & Sum\\(f-g)(x)=f(x)-g(x) &  &  & \text{Difference}\\(f\cdot  g)(x)=f(x)g(x) &  &  & Product\\(\frac{f}{g})(x)=\frac{f(x)}{g(x)}\;\text{for}\;g(x)\ne 0 &  &  & Quotient\end{matrix}$$
 
 **Example 1.6.** *Combining Functions Using Mathematical Operations.* Given the functions $f(x)=2x-3$ and $g(x)={x}^{2}-1,$ find each of the following functions and state its domain.
 
 1. $(f+g)(x)$
 2. $(f-g)(x)$
-3. $(f·g)(x)$
+3. $(f\cdot  g)(x)$
 4. $(\frac{f}{g})(x)$
 
-**Solution.** 1. $(f+g)(x)=(2x-3)+({x}^{2}-1)={x}^{2}+2x-4.$ The domain of this function is the interval $(-∞,∞).$
-2. $(f-g)(x)=(2x-3)-({x}^{2}-1)=-{x}^{2}+2x-2.$ The domain of this function is the interval $(-∞,∞).$
-3. $(f·g)(x)=(2x-3)({x}^{2}-1)=2{x}^{3}-3{x}^{2}-2x+3.$ The domain of this function is the interval $(-∞,∞).$
+**Solution.** 1. $(f+g)(x)=(2x-3)+({x}^{2}-1)={x}^{2}+2x-4.$ The domain of this function is the interval $(-\infty ,\infty ).$
+2. $(f-g)(x)=(2x-3)-({x}^{2}-1)=-{x}^{2}+2x-2.$ The domain of this function is the interval $(-\infty ,\infty ).$
+3. $(f\cdot  g)(x)=(2x-3)({x}^{2}-1)=2{x}^{3}-3{x}^{2}-2x+3.$ The domain of this function is the interval $(-\infty ,\infty ).$
 4. $(\frac{f}{g})(x)=\frac{2x-3}{{x}^{2}-1}.$ The domain of this function is $\{x|x\ne \pm 1\}.$
 
 **Checkpoint 1.4.** For $f(x)={x}^{2}+3$ and $g(x)=2x-5,$ find $(f\text{/}g)(x)$ and state its domain.
@@ -348,7 +348,7 @@ $(g\circ f)(-\frac{1}{2})=g(f(-\frac{1}{2}))=g({(-\frac{1}{2})}^{2}+1)=g(\frac{5
   $$\frac{1}{x}=\pm \sqrt{y-1}.$$
   Finally, we obtain
   $$x=\pm \frac{1}{\sqrt{y-1}}.$$
-  Since $1\text{/}\sqrt{y-1}$ is a real number if and only if $y>1,$ the range of $f◦ g$ is the set $\{y|y>1\}.$
+  Since $1\text{/}\sqrt{y-1}$ is a real number if and only if $y>1,$ the range of $f\circ  g$ is the set $\{y|y>1\}.$
 4. $(f\circ g)(4)=f(g(4))=f(\frac{1}{4})={(\frac{1}{4})}^{2}+1=\frac{17}{16}$ 
 $(f\circ g)(-\frac{1}{2})=f(g(-\frac{1}{2}))=f(-2)={(-2)}^{2}+1=5$
 
@@ -376,7 +376,7 @@ In Example 1.7, we can see that $(f\circ g)(x)\ne (g\circ f)(x).$ This tells us,
 4. State the domain and range of $(f\circ f)(x).$
 
 **Solution.** 1. $(g\circ f)(3)=g(f(3))=g(-2)=0$ 
-$\;\text{}(g\circ f)(0)=g(4)=5$
+$\;(g\circ f)(0)=g(4)=5$
 2. The domain of $g\circ f$ is the set $\{-3,-2,-1,0,1,2,3,4\}.$ Since the range of $f$ is the set $\{-2,0,2,4\},$ the range of $g\circ f$ is the set $\{0,3,5\}.$
 3. $(f\circ f)(3)=f(f(3))=f(-2)=4$ 
 $(f\circ f)(1)=f(f(1))=f(-2)=4$
@@ -437,7 +437,7 @@ Some students describe this function by stating that it “makes everything posi
 
 **Example 1.11.** *Working with the Absolute Value Function.* Find the domain and range of the function $f(x)=2|x-3|+4.$
 
-**Solution.** Since the absolute value function is defined for all real numbers, the domain of this function is $(-∞,∞).$ Since $|x-3|\ge 0$ for all $x,$ the function $f(x)=2|x-3|+4\ge 4.$ Therefore, the range is, at most, the set $\{y|y\ge 4\}.$ To see that the range is, in fact, this whole set, we need to show that for $y\ge 4$ there exists a real number $x$ such that
+**Solution.** Since the absolute value function is defined for all real numbers, the domain of this function is $(-\infty ,\infty ).$ Since $|x-3|\ge 0$ for all $x,$ the function $f(x)=2|x-3|+4\ge 4.$ Therefore, the range is, at most, the set $\{y|y\ge 4\}.$ To see that the range is, in fact, this whole set, we need to show that for $y\ge 4$ there exists a real number $x$ such that
 
 $$2|x-3|+4=y.$$
 
@@ -457,7 +457,7 @@ The range of this function is $\{y|y\ge 4\}.$
 
 **Checkpoint 1.8.** For the function $f(x)=|x+2|-4,$ find the domain and range.
 
-**Solution.** Domain = $(-∞,∞),$ range = $\{y|y\ge -4\}.$
+**Solution.** Domain = $(-\infty ,\infty ),$ range = $\{y|y\ge -4\}.$
 
 **Hint.** $|x+2|\ge 0$ for all real numbers $x\text{.}$
 
@@ -664,7 +664,7 @@ For the following exercises, use the vertical line test to determine whether eac
 
 **29.** ![An image of a graph. The x axis runs from -5 to 5 and the y axis runs from -5 to 5. The graph is of a relation that is curved. The relation decreases until it hits the point (-1, 0), then increases until it hits the point (0, 1), then decreases until it hits the point (1, 0), then increases again.](images/CNX_Calc_Figure_01_01_208.jpg)
 
-**Solution.** Function; a. Domain: all real numbers, range: $y\ge 0$ b. $x=\pm 1$ c. $y=1$ d. $-1<x<0$ and $1<x<∞$ e. $-∞<x<-1$ and $0<x<1$ f. Not constant g. *y*-axis h. Even
+**Solution.** Function; a. Domain: all real numbers, range: $y\ge 0$ b. $x=\pm 1$ c. $y=1$ d. $-1<x<0$ and $1<x<\infty$ e. $-\infty <x<-1$ and $0<x<1$ f. Not constant g. *y*-axis h. Even
 
 **30.** ![An image of a graph. The x axis runs from -5 to 5 and the y axis runs from -5 to 5. The graph is of a relation that is a parabola. The curved relation increases until it hits the point (2, 3), then begins to decrease. The approximate x intercepts are at (0.3, 0) and (3.7, 0) and the y intercept is is (-1, 0).](images/CNX_Calc_Figure_01_01_209.jpg)
 
@@ -676,7 +676,7 @@ For the following exercises, use the vertical line test to determine whether eac
 
 **33.** ![An image of a graph. The x axis runs from -5 to 5 and the y axis runs from -5 to 5. The graph is of a relation that is a horizontal line until the point (-2, -2), then it begins increasing in a straight line until the point (2, 2). After these points, the relation becomes a horizontal line again. The x intercept and y intercept are both at the origin.](images/CNX_Calc_Figure_01_01_212.jpg)
 
-**Solution.** Function; a. Domain: $-∞<x<∞,$ range: $-2\le y\le 2$ b. $x=0$ c. $y=0$ d. $-2<x<2$ e. Not decreasing f. $-∞<x<-2$ and $2<x<∞$ g. Origin h. Odd
+**Solution.** Function; a. Domain: $-\infty <x<\infty ,$ range: $-2\le y\le 2$ b. $x=0$ c. $y=0$ d. $-2<x<2$ e. Not decreasing f. $-\infty <x<-2$ and $2<x<\infty$ g. Origin h. Odd
 
 **34.** ![An image of a graph. The x axis runs from -5 to 5 and the y axis runs from -5 to 5. The graph is of a relation that is a horizontal line until the origin, then it begins increasing in a straight line. The x intercept and y intercept are both at the origin and there are no points below the x axis.](images/CNX_Calc_Figure_01_01_213.jpg)
 
@@ -684,7 +684,7 @@ For the following exercises, use the vertical line test to determine whether eac
 
 **Solution.** Function; a. Domain: $-4\le x\le 4,$ range: $-4\le y\le 4$ b. $x=1.2$ c. $y=4$ d. Not increasing e. $0<x<4$ f. $-4<x<0$ g. No Symmetry h. Neither
 
-For the following exercises, for each pair of functions, find a. $f+g$ b. $f-g$ c. $f·g$ d. $f\text{/}g.$ Determine the domain of each of these new functions.
+For the following exercises, for each pair of functions, find a. $f+g$ b. $f-g$ c. $f\cdot  g$ d. $f\text{/}g.$ Determine the domain of each of these new functions.
 
 **36.** $f(x)=3x+4,g(x)=x-2$
 
@@ -746,11 +746,11 @@ For the following exercises, for each pair of functions, find a. $(f\circ g)(x)$
 
 **Solution.** a. $V(s)={s}^{3}$ b. $V(11.8)\approx 1643;$ a cube of side length 11.8 each has a volume of approximately 1643 cubic units.
 
-**52.** **[T]** A rental car company rents cars for a flat fee of $20 and an hourly charge of $10.25. Therefore, the total cost $C$ to rent a car is a function of the hours $t$ the car is rented plus the flat fee.
+**52.** **[T]** A rental car company rents cars for a flat fee of `$`20 and an hourly charge of `$`10.25. Therefore, the total cost $C$ to rent a car is a function of the hours $t$ the car is rented plus the flat fee.
 
 1. Write the formula for the function that models this situation.
 2. Find the total cost to rent a car for 2 days and 7 hours.
-3. Determine how long the car was rented if the bill is $430.
+3. Determine how long the car was rented if the bill is `$`430.
 
 **53.** **[T]** A vehicle has a 20-gal tank and gets 15 mpg. The number of miles *N* that can be driven depends on the amount of gas *x* in the tank.
 
@@ -770,22 +770,22 @@ For the following exercises, for each pair of functions, find a. $(f\circ g)(x)$
 3. Express the circumference of the bacteria as a function of time.
 4. Find the exact and approximate circumference of the bacteria in 3 hours.
 
-**Solution.** a. $A(t)=A(r(t))=pi·{(6-\frac{5}{{t}^{2}+1})}^{2}$ b. Exact: $\frac{121pi}{4};$ approximately 95 cm² c. $C(t)=C(r(t))=2pi(6-\frac{5}{{t}^{2}+1})$ d. Exact: $11pi;$ approximately 35 cm
+**Solution.** a. $A(t)=A(r(t))=pi\cdot  {(6-\frac{5}{{t}^{2}+1})}^{2}$ b. Exact: $\frac{121pi}{4};$ approximately 95 cm² c. $C(t)=C(r(t))=2pi(6-\frac{5}{{t}^{2}+1})$ d. Exact: $11pi;$ approximately 35 cm
 
 **56.** **[T]** An American tourist visits Paris and must convert U.S. dollars to Euros, which can be done using the function $E(x)=0.79x,$ where *x* is the number of U.S. dollars and $E(x)$ is the equivalent number of Euros. Since conversion rates fluctuate, when the tourist returns to the United States 2 weeks later, the conversion from Euros to U.S. dollars is $D(x)=1.245x,$ where *x* is the number of Euros and $D(x)$ is the equivalent number of U.S. dollars.
 
 1. Find the composite function that converts directly from U.S. dollars to U.S. dollars via Euros. Did this tourist lose value in the conversion process?
-2. Use (a) to determine how many U.S. dollars the tourist would get back at the end of her trip if she converted an extra $200 when she arrived in Paris.
+2. Use (a) to determine how many U.S. dollars the tourist would get back at the end of her trip if she converted an extra `$`200 when she arrived in Paris.
 
-**57.** **[T]** The manager at a skateboard shop pays his workers a monthly salary *S* of $750 plus a commission of $8.50 for each skateboard they sell.
+**57.** **[T]** The manager at a skateboard shop pays his workers a monthly salary *S* of `$`750 plus a commission of `$`8.50 for each skateboard they sell.
 
 1. Write a function $y=S(x)$ that models a worker’s monthly salary based on the number of skateboards *x* he or she sells.
 2. Find the monthly salary when a worker sells 25, 40, or 55 skateboards.
-3. Use the INTERSECT feature on a graphing calculator to determine the number of skateboards that must be sold for a worker to earn a monthly income of $1400. (*Hint*: Find the intersection of the function and the line $y=1400\text{.)}$
+3. Use the INTERSECT feature on a graphing calculator to determine the number of skateboards that must be sold for a worker to earn a monthly income of `$`1400. (*Hint*: Find the intersection of the function and the line $y=1400\text{.)}$
 
 ![An image of a graph. The y axis runs from 0 to 1800 and the x axis runs from 0 to 100. The graph is of the function “y = s(x)”, which is a increasing straight line. The function has a y intercept at (0, 750) and the x intercept is not shown.](images/CNX_Calc_Figure_01_01_215.jpg)
 
-**Solution.** a. $S(x)=8.5x+750$ b. $962.50, $1090, $1217.50 c. 77 skateboards
+**Solution.** a. $S(x)=8.5x+750$ b. `$`962.50, `$`1090, `$`1217.50 c. 77 skateboards
 
 **58.** **[T]** Use a graphing calculator to graph the half-circle $y=\sqrt{25-{(x-4)}^{2}}.$ Then, use the INTERCEPT feature to find the value of both the $x$- and $y$-intercepts.
 
@@ -831,16 +831,16 @@ We have studied the general characteristics of functions, so now let’s examine
 
 ### Linear Functions and Slope
 
-The easiest type of function to consider is a *linear function*. Linear functions have the form $f(x)=ax+b,$ where $a$ and $b$ are constants. In Figure 1.14, we see examples of linear functions when $a$ is positive, negative, and zero. Note that if $a>0,$ the graph of the line rises as $x$ increases. In other words, $f(x)=ax+b$ is increasing on $\text{(-∞, ∞)}.$ If $a<0,$ the graph of the line falls as $x$ increases. In this case, $f(x)=ax+b$ is decreasing on $\text{(-∞, ∞)}.$ If $a=0,$ the line is horizontal.
+The easiest type of function to consider is a *linear function*. Linear functions have the form $f(x)=ax+b,$ where $a$ and $b$ are constants. In Figure 1.14, we see examples of linear functions when $a$ is positive, negative, and zero. Note that if $a>0,$ the graph of the line rises as $x$ increases. In other words, $f(x)=ax+b$ is increasing on $\text{(-}\infty \text{, }\infty \text{)}.$ If $a<0,$ the graph of the line falls as $x$ increases. In this case, $f(x)=ax+b$ is decreasing on $\text{(-}\infty \text{, }\infty \text{)}.$ If $a=0,$ the line is horizontal.
 
-![These linear functions are increasing or decreasing on $\text{(-∞, ∞)}$ and one function is a horizontal line.](images/CNX_Calc_Figure_01_02_001.jpg)
+![These linear functions are increasing or decreasing on $\text{(-}\infty \text{, }\infty \text{)}$ and one function is a horizontal line.](images/CNX_Calc_Figure_01_02_001.jpg)
 
 As suggested by Figure 1.14, the graph of any linear function is a line. One of the distinguishing features of a line is its slope. The *slope* is the change in $y$ for each unit change in $x.$ The slope measures both the steepness and the direction of a line. If the slope is positive, the line points upward when moving from left to right. If the slope is negative, the line points downward when moving from left to right. If the slope is zero, the line is horizontal. To calculate the slope of a line, we need to determine the ratio of the change in $y$ versus the change in $x.$ To do so, we choose any two points $({x}_{1},{y}_{1})$ and $({x}_{2},{y}_{2})$ on the line and calculate $\frac{{y}_{2}-{y}_{1}}{{x}_{2}-{x}_{1}}.$ In Figure 1.15, we see this ratio is independent of the points chosen.
 
 ![For any linear function, the slope $({y}_{2}-{y}_{1})\text{/}({x}_{2}-{x}_{1})$ is independent of the choice of points $({x}_{1},{y}_{1})$ and $({x}_{2},{y}_{2})$ on the line.](images/CNX_Calc_Figure_01_02_021.jpg)
 
-> **Definition.** Consider line $L$ passing through points $({x}_{1},{y}_{1})$ and $({x}_{2},{y}_{2}).$ Let $\text{Δ}y={y}_{2}-{y}_{1}$ and $\text{Δ}x={x}_{2}-{x}_{1}$ denote the changes in $y$ and $x,$ respectively. The **slope** of the line is
-> $$m=\frac{{y}_{2}-{y}_{1}}{{x}_{2}-{x}_{1}}=\frac{\text{Δ}y}{\text{Δ}x}.$$
+> **Definition.** Consider line $L$ passing through points $({x}_{1},{y}_{1})$ and $({x}_{2},{y}_{2}).$ Let $\Delta y={y}_{2}-{y}_{1}$ and $\Delta x={x}_{2}-{x}_{1}$ denote the changes in $y$ and $x,$ respectively. The **slope** of the line is
+> $$m=\frac{{y}_{2}-{y}_{1}}{{x}_{2}-{x}_{1}}=\frac{\Delta y}{\Delta x}.$$
 
 We now examine the relationship between slope and the formula for a linear function. Consider the linear function given by the formula $f(x)=ax+b.$ As discussed earlier, we know the graph of a linear function is given by a line. We can use our definition of slope to calculate the slope of this line. As shown, we can determine the slope by calculating $({y}_{2}-{y}_{1})\text{/}({x}_{2}-{x}_{1})$ for any points $({x}_{1},{y}_{1})$ and $({x}_{2},{y}_{2})$ on the line. Evaluating the function $f$ at $x=0,$ we see that $(0,b)$ is a point on this line. Evaluating this function at $x=1,$ we see that $(1,a+b)$ is also a point on this line. Therefore, the slope of this line is
 
@@ -905,7 +905,7 @@ The slope-intercept form is
 
 $y=\frac{1}{2}x+\frac{7}{2}.$
 
-**Hint.** The slope $m=\text{Δ}y\text{/}\text{Δ}x\text{.}$
+**Hint.** The slope $m=\Delta y\text{/}\Delta x\text{.}$
 
 **Example 1.13.** *A Linear Distance Function.* Jessica leaves her house at 5:50 a.m. and goes for a 9-mile run. She returns to her house at 7:08 a.m. Answer the following questions, assuming Jessica runs at a constant pace.
 
@@ -927,7 +927,7 @@ A linear function is a special type of a more general class of functions: polyno
 
 $$f(x)={a}_{n}{x}^{n}+{a}_{n-1}{x}^{n-1}+\dots +{a}_{1}x+{a}_{0}$$
 
-for some integer $n\ge 0$ and constants ${a}_{n},{a}_{n-1}\text{,…,}{a}_{0},$ where ${a}_{n}\ne 0.$ In the case when $n=0,$ we allow for ${a}_{0}=0;$ if ${a}_{0}=0,$ the function $f(x)=0$ is called the *zero function*. The value $n$ is called the *degree* of the polynomial; the constant ${a}_{n}$ is called the *leading coefficient*. A linear function of the form $f(x)=mx+b$ is a polynomial of degree 1 if $m\ne 0$ and degree 0 if $m=0.$ A polynomial of degree 0 is also called a *constant function*. A polynomial function of degree 2 is called a *quadratic function*. In particular, a quadratic function has the form $f(x)=a{x}^{2}+bx+c,$ where $a\ne 0.$ A polynomial function of degree $3$ is called a *cubic function*.
+for some integer $n\ge 0$ and constants ${a}_{n},{a}_{n-1}\text{,}\dots \text{,}{a}_{0},$ where ${a}_{n}\ne 0.$ In the case when $n=0,$ we allow for ${a}_{0}=0;$ if ${a}_{0}=0,$ the function $f(x)=0$ is called the *zero function*. The value $n$ is called the *degree* of the polynomial; the constant ${a}_{n}$ is called the *leading coefficient*. A linear function of the form $f(x)=mx+b$ is a polynomial of degree 1 if $m\ne 0$ and degree 0 if $m=0.$ A polynomial of degree 0 is also called a *constant function*. A polynomial function of degree 2 is called a *quadratic function*. In particular, a quadratic function has the form $f(x)=a{x}^{2}+bx+c,$ where $a\ne 0.$ A polynomial function of degree $3$ is called a *cubic function*.
 
 #### Power Functions
 
@@ -937,15 +937,15 @@ Some polynomial functions are power functions. A *power function* is any functio
 
 #### Behavior at Infinity
 
-To determine the behavior of a function $f$ as the inputs approach infinity, we look at the values $f(x)$ as the inputs, $x,$ become larger. For some functions, the values of $f(x)$ approach a finite number. For example, for the function $f(x)=2+1\text{/}x,$ the values $1\text{/}x$ become closer and closer to zero for all values of $x$ as they get larger and larger. For this function, we say $\text{“}f(x)$ approaches two as $x$ goes to infinity,” and we write $f(x)\to 2$ as $x\to ∞.$ The line $y=2$ is a horizontal asymptote for the function $f(x)=2+1\text{/}x$ because the graph of the function gets closer to the line as $x$ gets larger.
+To determine the behavior of a function $f$ as the inputs approach infinity, we look at the values $f(x)$ as the inputs, $x,$ become larger. For some functions, the values of $f(x)$ approach a finite number. For example, for the function $f(x)=2+1\text{/}x,$ the values $1\text{/}x$ become closer and closer to zero for all values of $x$ as they get larger and larger. For this function, we say $\text{“}f(x)$ approaches two as $x$ goes to infinity,” and we write $f(x)\to 2$ as $x\to \infty .$ The line $y=2$ is a horizontal asymptote for the function $f(x)=2+1\text{/}x$ because the graph of the function gets closer to the line as $x$ gets larger.
 
-For other functions, the values $f(x)$ may not approach a finite number but instead may become larger for all values of $x$ as they get larger. In that case, we say $\text{“}f(x)$ approaches infinity as $x$ approaches infinity,” and we write $f(x)\to ∞$ as $x\to ∞.$ For example, for the function $f(x)=3{x}^{2},$ the outputs $f(x)$ become larger as the inputs $x$ get larger. We can conclude that the function $f(x)=3{x}^{2}$ approaches infinity as $x$ approaches infinity, and we write $3{x}^{2}\to ∞$ as $x\to ∞.$ The behavior as $x\to -∞$ and the meaning of $f(x)\to -∞$ as $x\to ∞$ or $x\to -∞$ can be defined similarly. We can describe what happens to the values of $f(x)$ as $x\to ∞$ and as $x\to -∞$ as the *end behavior* of the function.
+For other functions, the values $f(x)$ may not approach a finite number but instead may become larger for all values of $x$ as they get larger. In that case, we say $\text{“}f(x)$ approaches infinity as $x$ approaches infinity,” and we write $f(x)\to \infty$ as $x\to \infty .$ For example, for the function $f(x)=3{x}^{2},$ the outputs $f(x)$ become larger as the inputs $x$ get larger. We can conclude that the function $f(x)=3{x}^{2}$ approaches infinity as $x$ approaches infinity, and we write $3{x}^{2}\to \infty$ as $x\to \infty .$ The behavior as $x\to -\infty$ and the meaning of $f(x)\to -\infty$ as $x\to \infty$ or $x\to -\infty$ can be defined similarly. We can describe what happens to the values of $f(x)$ as $x\to \infty$ and as $x\to -\infty$ as the *end behavior* of the function.
 
-To understand the end behavior for polynomial functions, we can focus on quadratic and cubic functions. The behavior for higher-degree polynomials can be analyzed similarly. Consider a quadratic function $f(x)=a{x}^{2}+bx+c.$ If $a>0,$ the values $f(x)\to ∞$ as $x\to \pm ∞.$ If $a<0,$ the values $f(x)\to \text{-∞}$ as $x\to \pm ∞.$ Since the graph of a quadratic function is a parabola, the parabola opens upward if $a>0;$ the parabola opens downward if $a<0.$ (See Figure 1.18(a).)
+To understand the end behavior for polynomial functions, we can focus on quadratic and cubic functions. The behavior for higher-degree polynomials can be analyzed similarly. Consider a quadratic function $f(x)=a{x}^{2}+bx+c.$ If $a>0,$ the values $f(x)\to \infty$ as $x\to \pm \infty .$ If $a<0,$ the values $f(x)\to \text{-}\infty$ as $x\to \pm \infty .$ Since the graph of a quadratic function is a parabola, the parabola opens upward if $a>0;$ the parabola opens downward if $a<0.$ (See Figure 1.18(a).)
 
-Now consider a cubic function $f(x)=a{x}^{3}+b{x}^{2}+cx+d.$ If $a>0,$ then $f(x)\to ∞$ as $x\to ∞$ and $f(x)\to \text{-∞}$ as $x\to \text{-∞}.$ If $a<0,$ then $f(x)\to \text{-∞}$ as $x\to ∞$ and $f(x)\to ∞$ as $x\to \text{-∞}.$ As we can see from both of these graphs, the leading term of the polynomial determines the end behavior. (See Figure 1.18(b).)
+Now consider a cubic function $f(x)=a{x}^{3}+b{x}^{2}+cx+d.$ If $a>0,$ then $f(x)\to \infty$ as $x\to \infty$ and $f(x)\to \text{-}\infty$ as $x\to \text{-}\infty .$ If $a<0,$ then $f(x)\to \text{-}\infty$ as $x\to \infty$ and $f(x)\to \infty$ as $x\to \text{-}\infty .$ As we can see from both of these graphs, the leading term of the polynomial determines the end behavior. (See Figure 1.18(b).)
 
-![(a) For a quadratic function, if the leading coefficient $a>0,$ the parabola opens upward. If $a<0,$ the parabola opens downward. (b) For a cubic function $f,$ if the leading coefficient $a>0,$ the values $f(x)\to ∞$ as $x\to ∞$ and the values $f(x)\to \text{-∞}$ as $x\to \text{-∞}.$ If the leading coefficient $a<0,$ the opposite is true.](images/CNX_Calc_Figure_01_02_005.jpg)
+![(a) For a quadratic function, if the leading coefficient $a>0,$ the parabola opens upward. If $a<0,$ the parabola opens downward. (b) For a cubic function $f,$ if the leading coefficient $a>0,$ the values $f(x)\to \infty$ as $x\to \infty$ and the values $f(x)\to \text{-}\infty$ as $x\to \text{-}\infty .$ If the leading coefficient $a<0,$ the opposite is true.](images/CNX_Calc_Figure_01_02_005.jpg)
 
 #### Zeros of Polynomial Functions
 
@@ -959,19 +959,19 @@ Another characteristic of the graph of a polynomial function is where it interse
 
 In the case of higher-degree polynomials, it may be more complicated to determine where the graph intersects the $x$-axis. In some instances, it is possible to find the $x$-intercepts by factoring the polynomial to find its zeros. In other cases, it is impossible to calculate the exact values of the $x$-intercepts. However, as we see later in the text, in cases such as this, we can use analytical tools to approximate (to a very high degree) where the $x$-intercepts are located. Here we focus on the graphs of polynomials for which we can calculate their zeros explicitly.
 
-**Example 1.14.** *Graphing Polynomial Functions.* For the following functions a. and b., i. describe the behavior of $f(x)$ as $x\to \pm ∞,$ ii. find all zeros of $f,$ and iii. sketch a graph of $f.$
+**Example 1.14.** *Graphing Polynomial Functions.* For the following functions a. and b., i. describe the behavior of $f(x)$ as $x\to \pm \infty ,$ ii. find all zeros of $f,$ and iii. sketch a graph of $f.$
 
 1. $f(x)=-2{x}^{2}+4x-1$
 2. $f(x)={x}^{3}-3{x}^{2}-4x$
 
 **Solution.** 1. The function $f(x)=-2{x}^{2}+4x-1$ is a quadratic function.
-  1. Because $a=-2<0,\text{as}\;x\to \pm ∞,f(x)\to \text{-∞.}$
+  1. Because $a=-2<0,\text{as}\;x\to \pm \infty ,f(x)\to \text{-}\infty \text{.}$
   2. To find the zeros of $f,$ use the quadratic formula. The zeros are
     $$x=\frac{-4\pm \sqrt{{4}^{2}-4(-2)(-1)}}{2(-2)}=\frac{-4\pm \sqrt{8}}{-4}=\frac{-4\pm 2\sqrt{2}}{-4}=\frac{2\pm \sqrt{2}}{2}.$$
   3. To sketch the graph of $f,$ use the information from your previous answers and combine it with the fact that the graph is a parabola opening downward.
     images/CNX_Calc_Figure_01_02_006.jpg
 2. The function $f(x)={x}^{3}-3{x}^{2}-4x$ is a cubic function.
-  1. Because $a=1>0,\text{as}\;x\to ∞,f(x)\to ∞.$ As $x\to \text{-∞},f(x)\to \text{-∞}.$
+  1. Because $a=1>0,\text{as}\;x\to \infty ,f(x)\to \infty .$ As $x\to \text{-}\infty ,f(x)\to \text{-}\infty .$
   2. To find the zeros of $f,$ we need to factor the polynomial. First, when we factor $x$ out of all the terms, we find
     $$f(x)=x({x}^{2}-3x-4).$$
     Then, when we factor the quadratic function ${x}^{2}-3x-4,$ we find
@@ -990,7 +990,7 @@ In the case of higher-degree polynomials, it may be more complicated to determin
 
 A large variety of real-world situations can be described using *mathematical models*. A mathematical model is a method of simulating real-life situations with mathematical equations. Physicists, engineers, economists, and other researchers develop models by combining observation with quantitative data to develop equations, functions, graphs, and other mathematical tools to describe the behavior of various systems accurately. Models are useful because they help predict future outcomes. Examples of mathematical models include the study of population dynamics, investigations of weather patterns, and predictions of product sales.
 
-As an example, let’s consider a mathematical model that a company could use to describe its revenue for the sale of a particular item. The amount of revenue $R$ a company receives for the sale of $n$ items sold at a price of $p$ dollars per item is described by the equation $R=p·n.$ The company is interested in how the sales change as the price of the item changes. Suppose the data in Section 1.2 show the number of units a company sells as a function of the price per item.
+As an example, let’s consider a mathematical model that a company could use to describe its revenue for the sale of a particular item. The amount of revenue $R$ a company receives for the sale of $n$ items sold at a price of $p$ dollars per item is described by the equation $R=p\cdot  n.$ The company is interested in how the sales change as the price of the item changes. Suppose the data in Section 1.2 show the number of units a company sells as a function of the price per item.
 
 |  |  |  |  |  |  |
 |---|---|---|---|---|---|
@@ -999,7 +999,7 @@ As an example, let’s consider a mathematical model that a company could use to
 
 In Figure 1.19, we see the graph of the number of units sold (in thousands) as a function of price (in dollars). We note from the shape of the graph that the number of units sold is likely a linear function of price per item, and the data can be closely approximated by the linear function $n=-1.04p+26$ for $0\le p\le 25,$ where $n$ predicts the number of units sold in thousands. Using this linear function, the revenue (in thousands of dollars) can be estimated by the quadratic function
 
-$$R(p)=p·(-1.04p+26)=-1.04{p}^{2}+26p$$
+$$R(p)=p\cdot  (-1.04p+26)=-1.04{p}^{2}+26p$$
 
 for $0\le p\le 25.$ In Example 1.15, we use this quadratic function to predict the amount of revenue the company receives depending on the price the company charges per item. Note that we cannot conclude definitively the actual number of units sold for values of $p,$ for which no data are collected. However, given the other data values and the graph shown, it seems reasonable that the number of units sold (in thousands) if the price charged is $p$ dollars may be close to the values predicted by the linear function $n=-1.04p+26.$
 
@@ -1007,7 +1007,7 @@ for $0\le p\le 25.$ In Example 1.15, we use this quadratic function to predict t
 
 **Example 1.15.** *Maximizing Revenue.* A company is interested in predicting the amount of revenue it will receive depending on the price it charges for a particular item. Using the data from Section 1.2, the company arrives at the following quadratic function to model revenue $R$ (in thousands of dollars) as a function of price per item $p\text{:}$
 
-$$R(p)=p·(-1.04p+26)=-1.04{p}^{2}+26p$$
+$$R(p)=p\cdot  (-1.04p+26)=-1.04{p}^{2}+26p$$
 
 for $0\le p\le 25.$
 
@@ -1068,9 +1068,9 @@ are rational functions. Notice that $q(x)=1$ is a polynomial function. So, all p
 
 **Hint.** The denominator cannot be zero. Solve the equation $y=(5x+2)\text{/}(2x-1)$ for $x$ to find the range.
 
-The root functions $f(x)={x}^{1\text{/}n}$ have defining characteristics depending on whether $n$ is odd or even. For all even integers $n\ge 2,$ the domain of $f(x)={x}^{1\text{/}n}$ is the interval $[0,∞).$ For all odd integers $n\ge 1,$ the domain of $f(x)={x}^{1\text{/}n}$ is the set of all real numbers. Since ${x}^{1\text{/}n}={-(-\text{x})}^{1\text{/}n}$ for odd integers $n,f(x)={x}^{1\text{/}n}$ is an odd function if $n$ is odd. See the graphs of root functions for different values of $n$ in Figure 1.20.
+The root functions $f(x)={x}^{1\text{/}n}$ have defining characteristics depending on whether $n$ is odd or even. For all even integers $n\ge 2,$ the domain of $f(x)={x}^{1\text{/}n}$ is the interval $[0,\infty ).$ For all odd integers $n\ge 1,$ the domain of $f(x)={x}^{1\text{/}n}$ is the set of all real numbers. Since ${x}^{1\text{/}n}={-(-\text{x})}^{1\text{/}n}$ for odd integers $n,f(x)={x}^{1\text{/}n}$ is an odd function if $n$ is odd. See the graphs of root functions for different values of $n$ in Figure 1.20.
 
-![(a) If $n$ is even, the domain of $f(x)=\sqrt(n){x}$ is $(0,∞).$ (b) If $n$ is odd, the domain of $f(x)=\sqrt(n){x}$ is $(\text{-∞},∞)$ and the function $f(x)=\sqrt(n){x}$ is an odd function.](images/CNX_Calc_Figure_01_02_022.jpg)
+![(a) If $n$ is even, the domain of $f(x)=\sqrt(n){x}$ is $(0,\infty ).$ (b) If $n$ is odd, the domain of $f(x)=\sqrt(n){x}$ is $(\text{-}\infty ,\infty )$ and the function $f(x)=\sqrt(n){x}$ is an odd function.](images/CNX_Calc_Figure_01_02_022.jpg)
 
 **Example 1.17.** *Finding Domains for Algebraic Functions.* For each of the following functions, determine the domain of the function.
 
@@ -1080,13 +1080,13 @@ The root functions $f(x)={x}^{1\text{/}n}$ have defining characteristics dependi
 4. $f(x)=\sqrt[3]{2x-1}$
 
 **Solution.** 1. You cannot divide by zero, so the domain is the set of values $x$ such that ${x}^{2}-1\ne 0.$ Therefore, the domain is $\{x|x\ne \pm 1\}.$
-2. You need to determine the values of $x$ for which the denominator is zero. Since $3{x}^{2}+4\ge 4$ for all real numbers $x,$ the denominator is never zero. Therefore, the domain is $(\text{-∞},∞).$
+2. You need to determine the values of $x$ for which the denominator is zero. Since $3{x}^{2}+4\ge 4$ for all real numbers $x,$ the denominator is never zero. Therefore, the domain is $(\text{-}\infty ,\infty ).$
 3. Since the square root of a negative number is not a real number, the domain is the set of values $x$ for which $4-3x\ge 0.$ Therefore, the domain is $\{x|x\le 4\text{/}3\}.$
-4. The cube root is defined for all real numbers, so the domain is the interval $\text{(-∞, ∞).}$
+4. The cube root is defined for all real numbers, so the domain is the interval $\text{(-}\infty \text{, }\infty \text{).}$
 
 **Checkpoint 1.12.** Find the domain for each of the following functions: $f(x)=(5-2x)\text{/}({x}^{2}+2)$ and $g(x)=\sqrt{5x-1}.$
 
-**Solution.** The domain of $f$ is $\text{(-∞, ∞).}$ The domain of $g$ is $\{x|x\ge 1\text{/}5\}.$
+**Solution.** The domain of $f$ is $\text{(-}\infty \text{, }\infty \text{).}$ The domain of $g$ is $\{x|x\ge 1\text{/}5\}.$
 
 **Hint.** Determine the values of $x$ when the expression in the denominator of $f$ is nonzero, and find the values of $x$ when the expression inside the radical of $g$ is nonnegative.
 
@@ -1120,7 +1120,7 @@ Other piecewise-defined functions may be represented by completely different for
 
 $$f(x)=\begin{cases}x+3,\;x<1\\{(x-2)}^{2},\;x\ge 1\end{cases}.$$
 
-**Solution.** Graph the linear function $y=x+3$ on the interval $(\text{-∞},1)$ and graph the quadratic function $y={(x-2)}^{2}$ on the interval $[1,∞).$ Since the value of the function at $x=1$ is given by the formula $f(x)={(x-2)}^{2},$ we see that $f(1)=1.$ To indicate this on the graph, we draw a closed circle at the point $(1,1).$ The value of the function is given by $f(x)=x+3$ for all $x<1,$ but not at $x=1.$ To indicate this on the graph, we draw an open circle at $(1,4).$
+**Solution.** Graph the linear function $y=x+3$ on the interval $(\text{-}\infty ,1)$ and graph the quadratic function $y={(x-2)}^{2}$ on the interval $[1,\infty ).$ Since the value of the function at $x=1$ is given by the formula $f(x)={(x-2)}^{2},$ we see that $f(1)=1.$ To indicate this on the graph, we draw a closed circle at the point $(1,1).$ The value of the function is given by $f(x)=x+3$ for all $x<1,$ but not at $x=1.$ To indicate this on the graph, we draw an open circle at $(1,4).$
 
 ![This piecewise-defined function is linear for $x<1$ and quadratic for $x\ge 1.$](images/CNX_Calc_Figure_01_02_011.jpg)
 
@@ -1134,7 +1134,7 @@ $$f(x)=\begin{cases}2-x,x\le 2\\x+2,x>2\end{cases}$$
 
 **Hint.** Graph one linear function for $x\le 2$ and then graph a different linear function for $x>2\text{.}$
 
-**Example 1.20.** *Parking Fees Described by a Piecewise-Defined Function.* In a big city, drivers are charged variable rates for parking in a parking garage. They are charged $10 for the first hour or any part of the first hour and an additional $2 for each hour or part thereof up to a maximum of $30 for the day. The parking garage is open from 6 a.m. to 12 midnight.
+**Example 1.20.** *Parking Fees Described by a Piecewise-Defined Function.* In a big city, drivers are charged variable rates for parking in a parking garage. They are charged `$`10 for the first hour or any part of the first hour and an additional `$`2 for each hour or part thereof up to a maximum of `$`30 for the day. The parking garage is open from 6 a.m. to 12 midnight.
 
 1. Write a piecewise-defined function that describes the cost $C$ to park in the parking garage as a function of hours parked $x.$
 2. Sketch a graph of this function $C(x).$
@@ -1148,7 +1148,7 @@ $$f(x)=\begin{cases}2-x,x\le 2\\x+2,x>2\end{cases}$$
 
 **Solution.** $C(x)=\begin{cases}49,0<x\le 1\\70,1<x\le 2\\91,2<x\le 3\end{cases}$
 
-**Hint.** The piecewise-defined function is constant on the intervals $(0,1],(1,2]\text{,….}$
+**Hint.** The piecewise-defined function is constant on the intervals $(0,1],(1,2]\text{,}\dots \text{.}$
 
 ### Transformations of Functions
 
@@ -1215,10 +1215,10 @@ We can summarize the different transformations and their related effects on the 
 ### Key Concepts
 
 - The power function $f(x)={x}^{n}$ is an even function if $n$ is even and $n\ne 0,$ and it is an odd function if $n$ is odd.
-- The root function $f(x)={x}^{1\text{/}n}$ has the domain $[0,∞)$ if $n$ is even and the domain $(\text{-∞},∞)$ if $n$ is odd. If $n$ is odd, then $f(x)={x}^{1\text{/}n}$ is an odd function.
+- The root function $f(x)={x}^{1\text{/}n}$ has the domain $[0,\infty )$ if $n$ is even and the domain $(\text{-}\infty ,\infty )$ if $n$ is odd. If $n$ is odd, then $f(x)={x}^{1\text{/}n}$ is an odd function.
 - The domain of the rational function $f(x)=p(x)\text{/}q(x),$ where $p(x)$ and $q(x)$ are polynomial functions, is the set of $x$ such that $q(x)\ne 0.$
 - Functions that involve the basic operations of addition, subtraction, multiplication, division, and powers are algebraic functions. All other functions are transcendental. Trigonometric, exponential, and logarithmic functions are examples of transcendental functions.
-- A polynomial function $f$ with degree $n\ge 1$ satisfies $f(x)\to \pm ∞$ as $x\to \pm ∞.$ The sign of the output as $x\to ∞$ depends on the sign of the leading coefficient only and on whether $n$ is even or odd.
+- A polynomial function $f$ with degree $n\ge 1$ satisfies $f(x)\to \pm \infty$ as $x\to \pm \infty .$ The sign of the output as $x\to \infty$ depends on the sign of the leading coefficient only and on whether $n$ is even or odd.
 - Vertical and horizontal shifts, vertical and horizontal scalings, and reflections about the $x$- and $y$-axes are examples of transformations of functions.
 
 ### Key Equations
@@ -1402,47 +1402,47 @@ For the following exercises, determine whether the statement is *true or false*.
 
 **44.** The domain of an even root function is all real numbers.
 
-**45.** **[T]** A company purchases some computer equipment for $20,500. At the end of a 3-year period, the value of the equipment has decreased linearly to $12,300.
+**45.** **[T]** A company purchases some computer equipment for `$`20,500. At the end of a 3-year period, the value of the equipment has decreased linearly to `$`12,300.
 
 1. Find a function $y=V(t)$ that determines the value *V* of the equipment at the end of *t* years.
 2. Find and interpret the meaning of the $x$- and $y$-intercepts for this situation.
 3. What is the value of the equipment at the end of 5 years?
-4. When will the value of the equipment be $3000?
+4. When will the value of the equipment be `$`3000?
 
-**Solution.** a. $V(t)=-2733t+20500$ b. $(0,20,500)$ means that the initial purchase price of the equipment is $20,500; $(7.5,0)$ means that in 7.5 years the computer equipment has no value. c. $6835 d. In approximately 6.4 years
+**Solution.** a. $V(t)=-2733t+20500$ b. $(0,20,500)$ means that the initial purchase price of the equipment is `$`20,500; $(7.5,0)$ means that in 7.5 years the computer equipment has no value. c. `$`6835 d. In approximately 6.4 years
 
-**46.** **[T]** Total online shopping during the Christmas holidays has increased dramatically during the past 5 years. In 2012 $\text{(}t=0\text{),}$ total online holiday sales were $42.3 billion, whereas in 2013 they were $48.1 billion.
+**46.** **[T]** Total online shopping during the Christmas holidays has increased dramatically during the past 5 years. In 2012 $\text{(}t=0\text{),}$ total online holiday sales were `$`42.3 billion, whereas in 2013 they were `$`48.1 billion.
 
 1. Find a linear function *S* that estimates the total online holiday sales in the year *t*.
 2. Interpret the slope of the graph of *S*.
-3. Use part a. to predict the year when online shopping during Christmas will reach $60 billion.
+3. Use part a. to predict the year when online shopping during Christmas will reach `$`60 billion.
 
-**47.** **[T]** A family bakery makes cupcakes and sells them at local outdoor festivals. For a music festival, there is a fixed cost of $125 to set up a cupcake stand. The owner estimates that it costs $0.75 to make each cupcake. The owner is interested in determining the total cost $C$ as a function of number of cupcakes made.
+**47.** **[T]** A family bakery makes cupcakes and sells them at local outdoor festivals. For a music festival, there is a fixed cost of `$`125 to set up a cupcake stand. The owner estimates that it costs `$`0.75 to make each cupcake. The owner is interested in determining the total cost $C$ as a function of number of cupcakes made.
 
 1. Find a linear function that relates cost *C* to *x*, the number of cupcakes made.
 2. Find the cost to bake 160 cupcakes.
-3. If the owner sells the cupcakes for $1.50 apiece, how many cupcakes does she need to sell to start making profit? (*Hint*: Use the INTERSECTION function on a calculator to find this number.)
+3. If the owner sells the cupcakes for `$`1.50 apiece, how many cupcakes does she need to sell to start making profit? (*Hint*: Use the INTERSECTION function on a calculator to find this number.)
 
-**Solution.** a. $C=0.75x+125$ b. $245 c. 167 cupcakes
+**Solution.** a. $C=0.75x+125$ b. `$`245 c. 167 cupcakes
 
-**48.** **[T]** A house purchased for $250,000 is expected to be worth twice its purchase price in 18 years.
+**48.** **[T]** A house purchased for `$`250,000 is expected to be worth twice its purchase price in 18 years.
 
 1. Find a linear function that models the price *P* of the house versus the number of years *t* since the original purchase.
 2. Interpret the slope of the graph of *P*.
 3. Find the price of the house 15 years from when it was originally purchased.
 
-**49.** **[T]** A car was purchased for $26,000. The value of the car depreciates by $1500 per year.
+**49.** **[T]** A car was purchased for `$`26,000. The value of the car depreciates by `$`1500 per year.
 
 1. Find a linear function that models the value *V* of the car after *t* years.
 2. Find and interpret $V(4).$
 
-**Solution.** a. $V(t)=-1500t+26,000$ b. In 4 years, the value of the car is $20,000.
+**Solution.** a. $V(t)=-1500t+26,000$ b. In 4 years, the value of the car is `$`20,000.
 
-**50.** **[T]** A condominium in an upscale part of the city was purchased for $432,000. In 35 years it is worth $60,500. Find the rate of depreciation.
+**50.** **[T]** A condominium in an upscale part of the city was purchased for `$`432,000. In 35 years it is worth `$`60,500. Find the rate of depreciation.
 
 **51.** **[T]** The total cost *C* to produce a certain item is modeled by the function $C(x)=10.50x+28,500,$ where *x* is the number of items produced. Determine the cost to produce 175 items.
 
-**Solution.** $30,337.50
+**Solution.** `$`30,337.50
 
 **52.** **[T]** A professor asks her class to report the amount of time *t* they spent writing two assignments. Most students report that it takes them about 45 minutes to type a four-page assignment and about 1.5 hours to type a nine-page assignment.
 
@@ -1514,8 +1514,8 @@ Since an angle of $360^\circ$ corresponds to the circumference of a circle, or a
 
 **Solution.** Use the fact that $180^\circ$ is equivalent to $pi$ radians as a conversion factor: $1=\frac{pi\;\text{rad}}{180^\circ }=\frac{180^\circ }{pi\;\text{rad}}.$
 
-1. $225^\circ =225^\circ ·\frac{pi}{180^\circ }=\frac{5pi}{4}$ rad
-2. $\frac{5pi}{3}$ rad = $\frac{5pi}{3}·\frac{180^\circ }{pi}=300^\circ$
+1. $225^\circ =225^\circ \cdot  \frac{pi}{180^\circ }=\frac{5pi}{4}$ rad
+2. $\frac{5pi}{3}$ rad = $\frac{5pi}{3}\cdot  \frac{180^\circ }{pi}=300^\circ$
 
 **Checkpoint 1.17.** Express $210^\circ$ using radians. Express $11pi\text{/}6$ rad using degrees.
 
@@ -1623,9 +1623,9 @@ A *trigonometric identity* is an equation involving trigonometric functions that
   To solve this equation, it is important to note that we need to factor the left-hand side and not divide both sides of the equation by $\cos  \;theta.$ The problem with dividing by $\cos  \;theta$ is that it is possible that $\cos  \;theta$ is zero. In fact, if we did divide both sides of the equation by $\cos  \;theta,$ we would miss some of the solutions of the original equation. Factoring the left-hand side of the equation, we see that $theta$ is a solution of this equation if and only if
   $$\cos  \;theta(2\;\cos  \;theta-1)=0.$$
   Since $\cos  \;theta=0$ when
-  $$theta=\frac{pi}{2},\frac{pi}{2}\pm pi,\frac{pi}{2}\pm 2pi\text{,…,}$$
+  $$theta=\frac{pi}{2},\frac{pi}{2}\pm pi,\frac{pi}{2}\pm 2pi\text{,}\dots \text{,}$$
   and $\cos  \;theta=1\text{/}2$ when
-  $$theta=\frac{pi}{3},\frac{pi}{3}\pm 2pi\text{,…}\;\text{or}\;theta=-\frac{pi}{3},-\frac{pi}{3}\pm 2pi\text{,…,}$$
+  $$theta=\frac{pi}{3},\frac{pi}{3}\pm 2pi\text{,}\dots \;\text{or}\;theta=-\frac{pi}{3},-\frac{pi}{3}\pm 2pi\text{,}\dots \text{,}$$
   we conclude that the set of solutions to this equation is
   $$theta=\frac{pi}{2}+npi,theta=\frac{pi}{3}+2npi,\text{and}\;theta=-\frac{pi}{3}+2npi,n=0,\pm 1,\pm 2,\dots .$$
 2. Using the double-angle formula for $\sin  (2theta)$ and the ratio identity for $\tan  (theta),$ the equation can be written as
@@ -1634,12 +1634,12 @@ A *trigonometric identity* is an equation involving trigonometric functions that
   $$2\;\sin  \;theta{\cos  }^{2}theta-\sin  \;theta=0.$$
   However, we need to be a little careful here. Even if $theta$ satisfies this new equation, it may not satisfy the original equation because, to satisfy the original equation, we would need to be able to divide both sides of the equation by $\cos  \;theta.$ However, if $\cos  \;theta=0,$ we cannot divide both sides of the equation by $\cos  \;theta.$ Therefore, it is possible that we may arrive at extraneous solutions. So, at the end, it is important to check for extraneous solutions. Returning to the equation, it is important that we factor $\sin  \;theta$ out of both terms on the left-hand side instead of dividing both sides of the equation by $\sin  \;theta.$ Factoring the left-hand side of the equation, we can rewrite this equation as
   $$\sin  \;theta(2{\cos  }^{2}theta-1)=0.$$
-  Therefore, the solutions are given by the angles $theta$ such that $\sin  \;theta=0$ or ${\cos  }^{2}theta=1\text{/}2.$ The solutions of the first equation are $theta=0,\pm pi,\pm 2pi\text{,….}$ The solutions of the second equation are $theta=pi\text{/}4,(pi\text{/}4)\pm (pi\text{/}2),(pi\text{/}4)\pm pi\text{,….}$ After checking for extraneous solutions, the set of solutions to the equation is
+  Therefore, the solutions are given by the angles $theta$ such that $\sin  \;theta=0$ or ${\cos  }^{2}theta=1\text{/}2.$ The solutions of the first equation are $theta=0,\pm pi,\pm 2pi\text{,}\dots \text{.}$ The solutions of the second equation are $theta=pi\text{/}4,(pi\text{/}4)\pm (pi\text{/}2),(pi\text{/}4)\pm pi\text{,}\dots \text{.}$ After checking for extraneous solutions, the set of solutions to the equation is
   $$theta=npi\;\text{and}\;theta=\frac{pi}{4}+\frac{npi}{2},n=0,\pm 1,\pm 2,\dots .$$
 
 **Checkpoint 1.20.** Find all solutions to the equation $\cos  (2theta)=\sin  \;theta.$
 
-**Solution.** $theta=\frac{3pi}{2}+2npi,\frac{pi}{6}+2npi,\frac{5pi}{6}+2npi$ for $n=0,\pm 1,\pm 2\text{,…}$
+**Solution.** $theta=\frac{3pi}{2}+2npi,\frac{pi}{6}+2npi,\frac{5pi}{6}+2npi$ for $n=0,\pm 1,\pm 2\text{,}\dots$
 
 **Hint.** Use the double-angle formula for cosine.
 
@@ -1967,7 +1967,7 @@ where *t* is the number of days after January 1.
 3. At what time does $T=60^\circ ?$
 4. Sketch the graph of $T$ over $0\le t\le 24.$
 
-**Solution.** a. Amplitude = $10;\text{period}=\;\text{}24$ b.  $47.4\;^\circ F$ c. 14 hours later, or 2 p.m. d.
+**Solution.** a. Amplitude = $10;\text{period}=\;24$ b.  $47.4\;^\circ F$ c. 14 hours later, or 2 p.m. d.
 
 ![An image of a graph. The x axis runs from 0 to 365 and is labeled “t, hours after midnight”. The y axis runs from 0 to 20 and is labeled “T, degrees in Fahrenheit”. The graph is of a curved wave function that starts at the approximate point (0, 41.3) and begins decreasing until the point (2, 40). After this point, the function increases until the point (14, 60). After this point, the function begins decreasing again.](images/CNX_Calc_Figure_01_03_207.jpg)
 
@@ -2055,7 +2055,7 @@ Step 2. Rewrite as $y=\frac{1}{3}x+\frac{4}{3}$ and let $y={f}^{-1}(x).$
 
 Therefore, ${f}^{-1}(x)=\frac{1}{3}x+\frac{4}{3}.$
 
-Since the domain of $f$ is $(-∞,∞),$ the range of ${f}^{-1}$ is $(-∞,∞).$ Since the range of $f$ is $(-∞,∞),$ the domain of ${f}^{-1}$ is $(-∞,∞).$
+Since the domain of $f$ is $(-\infty ,\infty ),$ the range of ${f}^{-1}$ is $(-\infty ,\infty ).$ Since the range of $f$ is $(-\infty ,\infty ),$ the domain of ${f}^{-1}$ is $(-\infty ,\infty ).$
 
 You can verify that ${f}^{-1}(f(x))=x$ by writing
 
@@ -2079,7 +2079,7 @@ Let’s consider the relationship between the graph of a function $f$ and the gr
 
 ![An image of a graph. The x axis runs from -2 to 2 and the y axis runs from 0 to 2. The graph is of the function “f(x) = square root of (x +2)”, an increasing curved function. The function starts at the point (-2, 0). The x intercept is at (-2, 0) and the y intercept is at the approximate point (0, 1.4).](images/CNX_Calc_Figure_01_04_009.jpg)
 
-**Solution.** Reflect the graph about the line $y=x.$ The domain of ${f}^{-1}$ is $[0,∞).$ The range of ${f}^{-1}$ is $[-2,∞).$ By using the preceding strategy for finding inverse functions, we can verify that the inverse function is ${f}^{-1}(x)={x}^{2}-2,$ as shown in the graph.
+**Solution.** Reflect the graph about the line $y=x.$ The domain of ${f}^{-1}$ is $[0,\infty ).$ The range of ${f}^{-1}$ is $[-2,\infty ).$ By using the preceding strategy for finding inverse functions, we can verify that the inverse function is ${f}^{-1}(x)={x}^{2}-2,$ as shown in the graph.
 
 ![An image of a graph. The x axis runs from -2 to 2 and the y axis runs from -2 to 2. The graph is of two functions. The first function is “f(x) = square root of (x +2)”, an increasing curved function. The function starts at the point (-2, 0). The x intercept is at (-2, 0) and the y intercept is at the approximate point (0, 1.4). The second function is “f inverse (x) = (x squared) -2”, an increasing curved function that starts at the point (0, -2). The x intercept is at the approximate point (1.4, 0) and the y intercept is at the point (0, -2). In addition to the two functions, there is a diagonal dotted line potted with the equation “y =x”, which shows that “f(x)” and “f inverse (x)” are mirror images about the line “y =x”.](images/CNX_Calc_Figure_01_04_010.jpg)
 
@@ -2093,24 +2093,24 @@ Let’s consider the relationship between the graph of a function $f$ and the gr
 
 #### Restricting Domains
 
-As we have seen, $f(x)={x}^{2}$ does not have an inverse function because it is not one-to-one. However, we can choose a subset of the domain of $f$ such that the function is one-to-one. This subset is called a *restricted domain*. By restricting the domain of $f,$ we can define a new function $g$ such that the domain of $g$ is the restricted domain of $f$ and $g(x)=f(x)$ for all $x$ in the domain of $g.$ Then we can define an inverse function for $g$ on that domain. For example, since $f(x)={x}^{2}$ is one-to-one on the interval $[0,∞),$ we can define a new function $g$ such that the domain of $g$ is $[0,∞)$ and $g(x)={x}^{2}$ for all $x$ in its domain. Since $g$ is a one-to-one function, it has an inverse function, given by the formula ${g}^{-1}(x)=\sqrt{x}.$ On the other hand, the function $f(x)={x}^{2}$ is also one-to-one on the domain $(-∞,0].$ Therefore, we could also define a new function $h$ such that the domain of $h$ is $(-∞,0]$ and $h(x)={x}^{2}$ for all $x$ in the domain of $h.$ Then $h$ is a one-to-one function and must also have an inverse. Its inverse is given by the formula ${h}^{-1}(x)=-\sqrt{x}$ (Figure 1.39).
+As we have seen, $f(x)={x}^{2}$ does not have an inverse function because it is not one-to-one. However, we can choose a subset of the domain of $f$ such that the function is one-to-one. This subset is called a *restricted domain*. By restricting the domain of $f,$ we can define a new function $g$ such that the domain of $g$ is the restricted domain of $f$ and $g(x)=f(x)$ for all $x$ in the domain of $g.$ Then we can define an inverse function for $g$ on that domain. For example, since $f(x)={x}^{2}$ is one-to-one on the interval $[0,\infty ),$ we can define a new function $g$ such that the domain of $g$ is $[0,\infty )$ and $g(x)={x}^{2}$ for all $x$ in its domain. Since $g$ is a one-to-one function, it has an inverse function, given by the formula ${g}^{-1}(x)=\sqrt{x}.$ On the other hand, the function $f(x)={x}^{2}$ is also one-to-one on the domain $(-\infty ,0].$ Therefore, we could also define a new function $h$ such that the domain of $h$ is $(-\infty ,0]$ and $h(x)={x}^{2}$ for all $x$ in the domain of $h.$ Then $h$ is a one-to-one function and must also have an inverse. Its inverse is given by the formula ${h}^{-1}(x)=-\sqrt{x}$ (Figure 1.39).
 
-![(a) For $g(x)={x}^{2}$ restricted to $(0,∞),{g}^{-1}(x)=\sqrt{x}.$ (b) For $h(x)={x}^{2}$ restricted to $(-∞,0),{h}^{-1}(x)=-\sqrt{x}.$](images/CNX_Calc_Figure_01_04_012.jpg)
+![(a) For $g(x)={x}^{2}$ restricted to $(0,\infty ),{g}^{-1}(x)=\sqrt{x}.$ (b) For $h(x)={x}^{2}$ restricted to $(-\infty ,0),{h}^{-1}(x)=-\sqrt{x}.$](images/CNX_Calc_Figure_01_04_012.jpg)
 
 **Example 1.31.** *Restricting the Domain.* Consider the function $f(x)={(x+1)}^{2}.$
 
 1. Sketch the graph of $f$ and use the horizontal line test to show that $f$ is not one-to-one.
-2. Show that $f$ is one-to-one on the restricted domain $[-1,∞).$ Determine the domain and range for the inverse of $f$ on this restricted domain and find a formula for ${f}^{-1}.$
+2. Show that $f$ is one-to-one on the restricted domain $[-1,\infty ).$ Determine the domain and range for the inverse of $f$ on this restricted domain and find a formula for ${f}^{-1}.$
 
 **Solution.** 1. The graph of $f$ is the graph of $y={x}^{2}$ shifted left 1 unit. Since there exists a horizontal line intersecting the graph more than once, $f$ is not one-to-one.
   images/CNX_Calc_Figure_01_04_013.jpg
-2. On the interval $[-1,∞),\;f$ is one-to-one.
+2. On the interval $[-1,\infty ),\;f$ is one-to-one.
   images/CNX_Calc_Figure_01_04_014.jpg
-  The domain and range of ${f}^{-1}$ are given by the range and domain of $f,$ respectively. Therefore, the domain of ${f}^{-1}$ is $[0,∞)$ and the range of ${f}^{-1}$ is $[-1,∞).$ To find a formula for ${f}^{-1},$ solve the equation $y={(x+1)}^{2}$ for $x.$ If $y={(x+1)}^{2},$ then $x=-1\pm \sqrt{y}.$ Since we are restricting the domain to the interval where $x\ge -1,$ we need $\pm \sqrt{y}\ge 0.$ Therefore, $x=-1+\sqrt{y}.$ Interchanging $x$ and $y,$ we write $y=-1+\sqrt{x}$ and conclude that ${f}^{-1}(x)=-1+\sqrt{x}.$
+  The domain and range of ${f}^{-1}$ are given by the range and domain of $f,$ respectively. Therefore, the domain of ${f}^{-1}$ is $[0,\infty )$ and the range of ${f}^{-1}$ is $[-1,\infty ).$ To find a formula for ${f}^{-1},$ solve the equation $y={(x+1)}^{2}$ for $x.$ If $y={(x+1)}^{2},$ then $x=-1\pm \sqrt{y}.$ Since we are restricting the domain to the interval where $x\ge -1,$ we need $\pm \sqrt{y}\ge 0.$ Therefore, $x=-1+\sqrt{y}.$ Interchanging $x$ and $y,$ we write $y=-1+\sqrt{x}$ and conclude that ${f}^{-1}(x)=-1+\sqrt{x}.$
 
-**Checkpoint 1.26.** Consider $f(x)=1\text{/}{x}^{2}$ restricted to the domain $(-∞,0).$ Verify that $f$ is one-to-one on this domain. Determine the domain and range of the inverse of $f$ and find a formula for ${f}^{-1}.$
+**Checkpoint 1.26.** Consider $f(x)=1\text{/}{x}^{2}$ restricted to the domain $(-\infty ,0).$ Verify that $f$ is one-to-one on this domain. Determine the domain and range of the inverse of $f$ and find a formula for ${f}^{-1}.$
 
-**Solution.** The domain of ${f}^{-1}$ is $(0,∞).$ The range of ${f}^{-1}$ is $(-∞,0).$ The inverse function is given by the formula ${f}^{-1}(x)=-1\text{/}\sqrt{x}.$
+**Solution.** The domain of ${f}^{-1}$ is $(0,\infty ).$ The range of ${f}^{-1}$ is $(-\infty ,0).$ The inverse function is given by the formula ${f}^{-1}(x)=-1\text{/}\sqrt{x}.$
 
 **Hint.** The domain and range of ${f}^{-1}$ is given by the range and domain of $f,$ respectively. To find ${f}^{-1},$ solve $y=1\text{/}{x}^{2}$ for $x\text{.}$
 
@@ -2120,7 +2120,7 @@ The six basic trigonometric functions are periodic, and therefore they are not o
 
 > **Definition.** The inverse sine function, denoted ${\sin  }^{-1}$ or arcsin, and the inverse cosine function, denoted ${\cos  }^{-1}$ or arccos, are defined on the domain $D=\text{\{}x|-1\le x\le 1\}$ as follows:
 > $$\begin{matrix}{\sin  }^{-1}(x)=y\;\text{if and only if}\;\sin  (y)=x\;\text{and}\;-\frac{pi}{2}\le y\le \frac{pi}{2};\\{\cos  }^{-1}(x)=y\;\text{if and only if}\;\cos  (y)=x\;\text{and}\;0\le y\le pi.\end{matrix}$$
-> The inverse tangent function, denoted ${\tan  }^{-1}$ or arctan, and inverse cotangent function, denoted ${\cot  }^{-1}$ or arccot, are defined on the domain $D=\{x|-∞<x<∞\}$ as follows:
+> The inverse tangent function, denoted ${\tan  }^{-1}$ or arctan, and inverse cotangent function, denoted ${\cot  }^{-1}$ or arccot, are defined on the domain $D=\{x|-\infty <x<\infty \}$ as follows:
 > $$\begin{matrix}{\tan  }^{-1}(x)=y\;\text{if and only if}\;\tan  (y)=x\;\text{and}\;-\frac{pi}{2}<y<\frac{pi}{2};\\{\cot  }^{-1}(x)=y\;\text{if and only if}\;\cot  (y)=x\;\text{and}\;0<y<pi.\end{matrix}$$
 > The inverse cosecant function, denoted ${\csc  }^{-1}$ or arccsc, and inverse secant function, denoted ${\sec  }^{-1}$ or arcsec, are defined on the domain $D=\{x||x|\ge 1\}$ as follows:
 > $$\begin{matrix}{\csc  }^{-1}(x)=y\;\text{if and only if}\;\csc  (y)=x\;\text{and}\;-\frac{pi}{2}\le y\le \frac{pi}{2},y\ne 0;\\{\sec  }^{-1}(x)=y\;\text{if and only if}\;\sec  (y)=x\;\text{and}\;0\le y\le pi,y\ne pi\text{/}2.\end{matrix}$$
@@ -2133,7 +2133,7 @@ To graph the inverse trigonometric functions, we use the graphs of the trigonome
 
 When evaluating an inverse trigonometric function, the output is an angle. For example, to evaluate ${\cos  }^{-1}(\frac{1}{2}),$ we need to find an angle $theta$ such that $\cos  \;theta=\frac{1}{2}.$ Clearly, many angles have this property. However, given the definition of ${\cos  }^{-1},$ we need the angle $theta$ that not only solves this equation, but also lies in the interval $[0,pi].$ We conclude that ${\cos  }^{-1}(\frac{1}{2})=\frac{pi}{3}.$
 
-We now consider a composition of a trigonometric function and its inverse. For example, consider the two expressions $\sin  ({\sin  }^{-1}(\frac{\sqrt{2}}{\;\text{}\;2}))$ and ${\sin  }^{-1}(\sin  (pi)).$ For the first one, we simplify as follows:
+We now consider a composition of a trigonometric function and its inverse. For example, consider the two expressions $\sin  ({\sin  }^{-1}(\frac{\sqrt{2}}{\;\;2}))$ and ${\sin  }^{-1}(\sin  (pi)).$ For the first one, we simplify as follows:
 
 $$\sin  ({\sin  }^{-1}(\frac{\sqrt{2}}{2}))=\sin  (\frac{pi}{4})=\frac{\sqrt{2}}{2}.$$
 
@@ -2349,9 +2349,9 @@ For the following exercises, evaluate the functions. Give the exact value.
 $C(p)=75p\text{/}(85-p),$ where $C$ is the cost (in thousands of dollars) and $p$ is the amount of toxin in a small lake (measured in parts per billion [ppb]). This model is valid only when the amount of toxin is less than 85 ppb.
 
 1. Find the cost to remove 25 ppb, 40 ppb, and 50 ppb of the toxin from the lake.
-2. Find the inverse function. c. Use part b. to determine how much of the toxin is removed for $50,000.
+2. Find the inverse function. c. Use part b. to determine how much of the toxin is removed for `$`50,000.
 
-**Solution.** a. $31,250, $66,667, $107,143 b. $(p=\frac{85C}{C+75})$ c. 34 ppb
+**Solution.** a. `$`31,250, `$`66,667, `$`107,143 b. $(p=\frac{85C}{C+75})$ c. 34 ppb
 
 **38.** **[T]** A race car is accelerating at a velocity given by
 
@@ -2438,7 +2438,7 @@ In this section we examine exponential and logarithmic functions. We use the pro
 
 Exponential functions arise in many applications. One common example is population growth.
 
-For example, if a population starts with ${P}_{0}$ individuals and then grows at an annual rate of $2\%,$ its population after 1 year is
+For example, if a population starts with ${P}_{0}$ individuals and then grows at an annual rate of $2\% ,$ its population after 1 year is
 
 $$P(1)={P}_{0}+0.02{P}_{0}={P}_{0}(1+0.02)={P}_{0}(1.02).$$
 
@@ -2452,7 +2452,7 @@ $$P(t)={P}_{0}{(1.02)}^{t},$$
 
 which is an exponential function. More generally, any function of the form $f(x)={b}^{x},$ where $b>0,b\ne 1,$ is an exponential function with *base* $b$ and *exponent* *x*. Exponential functions have constant bases and variable exponents. Note that a function of the form $f(x)={x}^{b}$ for some constant $b$ is not an exponential function but a power function.
 
-To see the difference between an exponential function and a power function, we compare the functions $y={x}^{2}$ and $y={2}^{x}.$ In Section 1.5, we see that both ${2}^{x}$ and ${x}^{2}$ approach infinity as $x\to ∞.$ Eventually, however, ${2}^{x}$ becomes larger than ${x}^{2}$ and grows more rapidly as $x\to ∞.$ In the opposite direction, as $x\to -∞,{x}^{2}\to ∞,$ whereas ${2}^{x}\to 0.$ The line $y=0$ is a horizontal asymptote for $y={2}^{x}.$
+To see the difference between an exponential function and a power function, we compare the functions $y={x}^{2}$ and $y={2}^{x}.$ In Section 1.5, we see that both ${2}^{x}$ and ${x}^{2}$ approach infinity as $x\to \infty .$ Eventually, however, ${2}^{x}$ becomes larger than ${x}^{2}$ and grows more rapidly as $x\to \infty .$ In the opposite direction, as $x\to -\infty ,{x}^{2}\to \infty ,$ whereas ${2}^{x}\to 0.$ The line $y=0$ is a horizontal asymptote for $y={2}^{x}.$
 
 |  |  |  |  |  |  |  |  |  |  |  |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -2462,22 +2462,22 @@ To see the difference between an exponential function and a power function, we c
 
 In Figure 1.42, we graph both $y={x}^{2}$ and $y={2}^{x}$ to show how the graphs differ.
 
-![Both ${2}^{x}$ and ${x}^{2}$ approach infinity as $x\to ∞,$ but ${2}^{x}$ grows more rapidly than ${x}^{2}.$ As $x\to -∞,{x}^{2}\to ∞,$ whereas ${2}^{x}\to 0.$](images/CNX_Calc_Figure_01_05_001.jpg)
+![Both ${2}^{x}$ and ${x}^{2}$ approach infinity as $x\to \infty ,$ but ${2}^{x}$ grows more rapidly than ${x}^{2}.$ As $x\to -\infty ,{x}^{2}\to \infty ,$ whereas ${2}^{x}\to 0.$](images/CNX_Calc_Figure_01_05_001.jpg)
 
 #### Evaluating Exponential Functions
 
-Recall the properties of exponents: If $x$ is a positive integer, then we define ${b}^{x}=b·b\cdots b$ (with $x$ factors of $b).$ If $x$ is a negative integer, then $x=-y$ for some positive integer $y,$ and we define ${b}^{x}={b}^{-y}=1\text{/}{b}^{y}.$ Also, ${b}^{0}$ is defined to be $1.$ If $x$ is a rational number, then $x=p\text{/}q,$ where $p$ and $q$ are integers and ${b}^{x}={b}^{p\text{/}q}=\sqrt[q]{{b}^{p}}.$ For example, ${9}^{3\text{/}2}=\sqrt{{9}^{3}}=27.$ However, how is ${b}^{x}$ defined if $x$ is an irrational number? For example, what do we mean by ${2}^{\sqrt{2}}?$ This is too complex a question for us to answer fully right now; however, we can make an approximation. In Section 1.5, we list some rational numbers approaching $\sqrt{2},$ and the values of ${2}^{x}$ for each rational number $x$ are presented as well. We claim that if we choose rational numbers $x$ getting closer and closer to $\sqrt{2},$ the values of ${2}^{x}$ get closer and closer to some number $L.$ We define that number $L$ to be ${2}^{\sqrt{2}}.$
+Recall the properties of exponents: If $x$ is a positive integer, then we define ${b}^{x}=b\cdot  b\cdots b$ (with $x$ factors of $b).$ If $x$ is a negative integer, then $x=-y$ for some positive integer $y,$ and we define ${b}^{x}={b}^{-y}=1\text{/}{b}^{y}.$ Also, ${b}^{0}$ is defined to be $1.$ If $x$ is a rational number, then $x=p\text{/}q,$ where $p$ and $q$ are integers and ${b}^{x}={b}^{p\text{/}q}=\sqrt[q]{{b}^{p}}.$ For example, ${9}^{3\text{/}2}=\sqrt{{9}^{3}}=27.$ However, how is ${b}^{x}$ defined if $x$ is an irrational number? For example, what do we mean by ${2}^{\sqrt{2}}?$ This is too complex a question for us to answer fully right now; however, we can make an approximation. In Section 1.5, we list some rational numbers approaching $\sqrt{2},$ and the values of ${2}^{x}$ for each rational number $x$ are presented as well. We claim that if we choose rational numbers $x$ getting closer and closer to $\sqrt{2},$ the values of ${2}^{x}$ get closer and closer to some number $L.$ We define that number $L$ to be ${2}^{\sqrt{2}}.$
 
 |  |  |  |  |  |  |  |
 |---|---|---|---|---|---|---|
 | $\text{x}$ | $1.4$ | $1.41$ | $1.414$ | $1.4142$ | $1.41421$ | $1.414213$ |
 | ${2}^{\text{x}}$ | $2.639$ | $2.65737$ | $2.66475$ | $2.665119$ | $2.665138$ | $2.665143$ |
 
-**Example 1.33.** *Bacterial Growth.* Suppose a particular population of bacteria is known to double in size every $4$ hours. If a culture starts with $1000$ bacteria, the number of bacteria after $4$ hours is $n(4)=1000·2.$ The number of bacteria after $8$ hours is $n(8)=n(4)·2=1000·{2}^{2}.$ In general, the number of bacteria after $4m$ hours is $n(4m)=1000·{2}^{m}.$ Letting $t=4m,$ we see that the number of bacteria after $t$ hours is $n(t)=1000·{2}^{t\text{/}4}.$ Find the number of bacteria after $6$ hours, $10$ hours, and $24$ hours.
+**Example 1.33.** *Bacterial Growth.* Suppose a particular population of bacteria is known to double in size every $4$ hours. If a culture starts with $1000$ bacteria, the number of bacteria after $4$ hours is $n(4)=1000\cdot  2.$ The number of bacteria after $8$ hours is $n(8)=n(4)\cdot  2=1000\cdot  {2}^{2}.$ In general, the number of bacteria after $4m$ hours is $n(4m)=1000\cdot  {2}^{m}.$ Letting $t=4m,$ we see that the number of bacteria after $t$ hours is $n(t)=1000\cdot  {2}^{t\text{/}4}.$ Find the number of bacteria after $6$ hours, $10$ hours, and $24$ hours.
 
-**Solution.** The number of bacteria after 6 hours is given by $n(6)=1000·{2}^{6\text{/}4}\approx 2828$ bacteria. The number of bacteria after $10$ hours is given by $n(10)=1000·{2}^{10\text{/}4}\approx 5657$ bacteria. The number of bacteria after $24$ hours is given by $n(24)=1000·{2}^{6}=64,000$ bacteria.
+**Solution.** The number of bacteria after 6 hours is given by $n(6)=1000\cdot  {2}^{6\text{/}4}\approx 2828$ bacteria. The number of bacteria after $10$ hours is given by $n(10)=1000\cdot  {2}^{10\text{/}4}\approx 5657$ bacteria. The number of bacteria after $24$ hours is given by $n(24)=1000\cdot  {2}^{6}=64,000$ bacteria.
 
-**Checkpoint 1.27.** Given the exponential function $f(x)=100·{3}^{x\text{/}2},$ evaluate $f(4)$ and $f(10).$
+**Checkpoint 1.27.** Given the exponential function $f(x)=100\cdot  {3}^{x\text{/}2},$ evaluate $f(4)$ and $f(10).$
 
 **Solution.** $f(4)=900;f(10)=24,300.$
 
@@ -2485,16 +2485,16 @@ Recall the properties of exponents: If $x$ is a positive integer, then we define
 
 #### Graphing Exponential Functions
 
-For any base $b>0,b\ne 1,$ the exponential function $f(x)={b}^{x}$ is defined for all real numbers $x$ and ${b}^{x}>0.$ Therefore, the domain of $f(x)={b}^{x}$ is $(-∞,∞)$ and the range is $(0,∞).$ To graph ${b}^{x},$ we note that for $b>1,{b}^{x}$ is increasing on $(-∞,∞)$ and ${b}^{x}\to ∞$ as $x\to ∞,$ whereas ${b}^{x}\to 0$ as $x\to -∞.$ On the other hand, if $0<b<1,f(x)={b}^{x}$ is decreasing on $(-∞,∞)$ and ${b}^{x}\to 0$ as $x\to ∞$ whereas ${b}^{x}\to ∞$ as $x\to -∞$ (Figure 1.43).
+For any base $b>0,b\ne 1,$ the exponential function $f(x)={b}^{x}$ is defined for all real numbers $x$ and ${b}^{x}>0.$ Therefore, the domain of $f(x)={b}^{x}$ is $(-\infty ,\infty )$ and the range is $(0,\infty ).$ To graph ${b}^{x},$ we note that for $b>1,{b}^{x}$ is increasing on $(-\infty ,\infty )$ and ${b}^{x}\to \infty$ as $x\to \infty ,$ whereas ${b}^{x}\to 0$ as $x\to -\infty .$ On the other hand, if $0<b<1,f(x)={b}^{x}$ is decreasing on $(-\infty ,\infty )$ and ${b}^{x}\to 0$ as $x\to \infty$ whereas ${b}^{x}\to \infty$ as $x\to -\infty$ (Figure 1.43).
 
-![If $b>1,$ then ${b}^{x}$ is increasing on $(-∞,∞).$ If $0<b<1,$ then ${b}^{x}$ is decreasing on $(-∞,∞).$](images/CNX_Calc_Figure_01_05_002.jpg)
+![If $b>1,$ then ${b}^{x}$ is increasing on $(-\infty ,\infty ).$ If $0<b<1,$ then ${b}^{x}$ is decreasing on $(-\infty ,\infty ).$](images/CNX_Calc_Figure_01_05_002.jpg)
 
 > Visit this [site](http://www.openstax.org/l/20_inverse) for more exploration of the graphs of exponential functions.
 
 Note that exponential functions satisfy the general laws of exponents. To remind you of these laws, we state them as rules.
 
 > **Rule: Laws of Exponents.** For any constants $a>0,b>0,$ and for all *x* and *y*,
-> 1. ${b}^{x}·{b}^{y}={b}^{x+y}$
+> 1. ${b}^{x}\cdot  {b}^{y}={b}^{x+y}$
 > 2. $\frac{{b}^{x}}{{b}^{y}}={b}^{x-y}$
 > 3. ${({b}^{x})}^{y}={b}^{xy}$
 > 4. ${(ab)}^{x}={a}^{x}{b}^{x}$
@@ -2546,18 +2546,18 @@ More generally, if the money is compounded $n$ times per year, the amount of mon
 
 $$A(t)=P{(1+\frac{r}{n})}^{nt}.$$
 
-What happens as $n\to ∞?$ To answer this question, we let $m=n\text{/}r$ and write
+What happens as $n\to \infty ?$ To answer this question, we let $m=n\text{/}r$ and write
 
 $${(1+\frac{r}{n})}^{nt}={(1+\frac{1}{m})}^{mrt},$$
 
-and examine the behavior of ${(1+1\text{/}m)}^{m}$ as $m\to ∞,$ using a table of values (Section 1.5).
+and examine the behavior of ${(1+1\text{/}m)}^{m}$ as $m\to \infty ,$ using a table of values (Section 1.5).
 
 |  |  |  |  |  |  |  |
 |---|---|---|---|---|---|---|
 | $\text{m}$ | $10$ | $100$ | $1000$ | $10,000$ | $100,000$ | $1,000,000$ |
 | ${(1+\frac{1}{\text{m}})}^{\text{m}}$ | $2.5937$ | $2.7048$ | $2.71692$ | $2.71815$ | $2.718268$ | $2.718280$ |
 
-Looking at this table, it appears that ${(1+1\text{/}m)}^{m}$ is approaching a number between $2.7$ and $2.8$ as $m\to ∞.$ In fact, ${(1+1\text{/}m)}^{m}$ does approach some number as $m\to ∞.$ We call this *number $e$*. To six decimal places of accuracy,
+Looking at this table, it appears that ${(1+1\text{/}m)}^{m}$ is approaching a number between $2.7$ and $2.8$ as $m\to \infty .$ In fact, ${(1+1\text{/}m)}^{m}$ does approach some number as $m\to \infty .$ We call this *number $e$*. To six decimal places of accuracy,
 
 $$e\approx 2.718282.$$
 
@@ -2565,24 +2565,24 @@ The letter $e$ was first used to represent this number by the Swiss mathematicia
 
 Returning to our savings account example, we can conclude that if a person puts $P$ dollars in an account at an annual interest rate $r,$ compounded continuously, then $A(t)=P{e}^{rt}.$ This function may be familiar. Since functions involving base $e$ arise often in applications, we call the function $f(x)={e}^{x}$ the *natural exponential function*. Not only is this function interesting because of the definition of the number $e,$ but also, as discussed next, its graph has an important property.
 
-Since $e>1,$ we know ${e}^{x}$ is increasing on $(-∞,∞).$ In Figure 1.44, we show a graph of $f(x)={e}^{x}$ along with a *tangent line* to the graph of at $x=0.$ We give a precise definition of tangent line in the next chapter; but, informally, we say a tangent line to a graph of $f$ at $x=a$ is a line that passes through the point $(a,f(a))$ and has the same “slope” as $f$ at that point $.$ The function $f(x)={e}^{x}$ is the only exponential function ${b}^{x}$ with tangent line at $x=0$ that has a slope of 1. As we see later in the text, having this property makes the natural exponential function the most simple exponential function to use in many instances.
+Since $e>1,$ we know ${e}^{x}$ is increasing on $(-\infty ,\infty ).$ In Figure 1.44, we show a graph of $f(x)={e}^{x}$ along with a *tangent line* to the graph of at $x=0.$ We give a precise definition of tangent line in the next chapter; but, informally, we say a tangent line to a graph of $f$ at $x=a$ is a line that passes through the point $(a,f(a))$ and has the same “slope” as $f$ at that point $.$ The function $f(x)={e}^{x}$ is the only exponential function ${b}^{x}$ with tangent line at $x=0$ that has a slope of 1. As we see later in the text, having this property makes the natural exponential function the most simple exponential function to use in many instances.
 
 ![The graph of $f(x)={e}^{x}$ has a tangent line with slope $1$ at $x=0.$](images/CNX_Calc_Figure_01_05_003.jpg)
 
-**Example 1.35.** *Compounding Interest.* Suppose `$`$500$ is invested in an account at an annual interest rate of $r=5.5\%,$ compounded continuously.
+**Example 1.35.** *Compounding Interest.* Suppose `$`$500$ is invested in an account at an annual interest rate of $r=5.5\% ,$ compounded continuously.
 
 1. Let $t$ denote the number of years after the initial investment and $A(t)$ denote the amount of money in the account at time $t.$ Find a formula for $A(t).$
 2. Find the amount of money in the account after $10$ years and after $20$ years.
 
 **Solution.** 1. If $P$ dollars are invested in an account at an annual interest rate $r,$ compounded continuously, then $A(t)=P{e}^{rt}.$ Here $P=$`$`\(500\) and $r=0.055.$ Therefore, $A(t)=500{e}^{0.055t}.$
 2. After $10$ years, the amount of money in the account is
-  \[A(10)=500{e}^{0.055·10}=500{e}^{0.55}\approx\]
+  \[A(10)=500{e}^{0.055\cdot  10}=500{e}^{0.55}\approx\]
   `$`\(866.63.\)
   After $20$ years, the amount of money in the account is
-  \[A(20)=500{e}^{0.055·20}=500{e}^{1.1}\approx\]
+  \[A(20)=500{e}^{0.055\cdot  20}=500{e}^{1.1}\approx\]
   `$`\(1,502.08.\)
 
-**Checkpoint 1.29.** If `$`$750$ is invested in an account at an annual interest rate of $4\%,$ compounded continuously, find a formula for the amount of money in the account after $t$ years. Find the amount of money after $30$ years.
+**Checkpoint 1.29.** If `$`$750$ is invested in an account at an annual interest rate of $4\% ,$ compounded continuously, find a formula for the amount of money in the account after $t$ years. Find the amount of money after $30$ years.
 
 **Solution.** $A(t)=750{e}^{0.04t}.$ After $30$ years, there will be approximately `$`$2,490.09.$
 
@@ -2592,7 +2592,7 @@ Since $e>1,$ we know ${e}^{x}$ is increasing on $(-∞,∞).$ In Figure 1.44, we
 
 Using our understanding of exponential functions, we can discuss their inverses, which are the logarithmic functions. These come in handy when we need to consider any phenomenon that varies over a wide range of values, such as pH in chemistry or decibels in sound levels.
 
-The exponential function $f(x)={b}^{x}$ is one-to-one, with domain $(-∞,∞)$ and range $(0,∞).$ Therefore, it has an inverse function, called the *logarithmic function with base* $b.$ For any $b>0,b\ne 1,$ the logarithmic function with base *b*, denoted ${\log  }_{b},$ has domain $(0,∞)$ and range $(-∞,∞),$ and satisfies
+The exponential function $f(x)={b}^{x}$ is one-to-one, with domain $(-\infty ,\infty )$ and range $(0,\infty ).$ Therefore, it has an inverse function, called the *logarithmic function with base* $b.$ For any $b>0,b\ne 1,$ the logarithmic function with base *b*, denoted ${\log  }_{b},$ has domain $(0,\infty )$ and range $(-\infty ,\infty ),$ and satisfies
 
 $${\log  }_{b}(x)=y\;\text{if and only if}\;{b}^{y}=x.$$
 
@@ -2700,13 +2700,13 @@ Combining these last two equalities, we conclude that ${a}^{x}={b}^{x{\log  }_{b
 
 To prove the second property, we show that
 
-$$({\log  }_{b}a)·({\log  }_{a}x)={\log  }_{b}x.$$
+$$({\log  }_{b}a)\cdot  ({\log  }_{a}x)={\log  }_{b}x.$$
 
-Let $u={\log  }_{b}a,v={\log  }_{a}x,$ and $w={\log  }_{b}x.$ We will show that $u·v=w.$ By the definition of logarithmic functions, we know that ${b}^{u}=a,{a}^{v}=x,$ and ${b}^{w}=x.$ From the previous equations, we see that
+Let $u={\log  }_{b}a,v={\log  }_{a}x,$ and $w={\log  }_{b}x.$ We will show that $u\cdot  v=w.$ By the definition of logarithmic functions, we know that ${b}^{u}=a,{a}^{v}=x,$ and ${b}^{w}=x.$ From the previous equations, we see that
 
 $${b}^{uv}={({b}^{u})}^{v}={a}^{v}=x={b}^{w}.$$
 
-Therefore, ${b}^{uv}={b}^{w}.$ Since exponential functions are one-to-one, we can conclude that $u·v=w.$
+Therefore, ${b}^{uv}={b}^{w}.$ Since exponential functions are one-to-one, we can conclude that $u\cdot  v=w.$
 
 □
 
@@ -2789,7 +2789,7 @@ This identity is the analog of the trigonometric identity ${\cos  }^{2}t+{\sin  
 
 #### Graphs of Hyperbolic Functions
 
-To graph $\cosh  \;x$ and $\sinh  \;x,$ we make use of the fact that both functions approach $(1\text{/}2){e}^{x}$ as $x\to ∞,$ since ${e}^{-x}\to 0$ as $x\to ∞.$ As $x\to -∞,\cosh  \;x$ approaches $1\text{/}2{e}^{-x},$ whereas $\sinh  \;x$ approaches $-1\text{/}2{e}^{-x}.$ Therefore, using the graphs of $1\text{/}2{e}^{x},1\text{/}2{e}^{-x},$ and $-1\text{/}2{e}^{-x}$ as guides, we graph $\cosh  \;x$ and $\sinh  \;x.$ To graph $\tanh  \;x,$ we use the fact that $\tanh  (0)=0,-1<\tanh  (x)<1$ for all $x,\tanh  \;x\to 1$ as $x\to ∞,$ and $\tanh  \;x\to -1$ as $x\to -∞.$ The graphs of the other three hyperbolic functions can be sketched using the graphs of $\cosh  \;x,\sinh  \;x,$ and $\tanh  \;x$ (Figure 1.50).
+To graph $\cosh  \;x$ and $\sinh  \;x,$ we make use of the fact that both functions approach $(1\text{/}2){e}^{x}$ as $x\to \infty ,$ since ${e}^{-x}\to 0$ as $x\to \infty .$ As $x\to -\infty ,\cosh  \;x$ approaches $1\text{/}2{e}^{-x},$ whereas $\sinh  \;x$ approaches $-1\text{/}2{e}^{-x}.$ Therefore, using the graphs of $1\text{/}2{e}^{x},1\text{/}2{e}^{-x},$ and $-1\text{/}2{e}^{-x}$ as guides, we graph $\cosh  \;x$ and $\sinh  \;x.$ To graph $\tanh  \;x,$ we use the fact that $\tanh  (0)=0,-1<\tanh  (x)<1$ for all $x,\tanh  \;x\to 1$ as $x\to \infty ,$ and $\tanh  \;x\to -1$ as $x\to -\infty .$ The graphs of the other three hyperbolic functions can be sketched using the graphs of $\cosh  \;x,\sinh  \;x,$ and $\tanh  \;x$ (Figure 1.50).
 
 ![The hyperbolic functions involve combinations of ${e}^{x}$ and ${e}^{-x}.$](images/CNX_Calc_Figure_01_05_011.jpg)
 
@@ -2825,7 +2825,7 @@ The identity ${\cosh  }^{2}t-{\sinh  }^{2}t,$ shown in Figure 1.49, is one of se
 
 #### Inverse Hyperbolic Functions
 
-From the graphs of the hyperbolic functions, we see that all of them are one-to-one except $\cosh  \;x$ and $\operatorname{sech}  \;x.$ If we restrict the domains of these two functions to the interval $[0,∞),$ then all the hyperbolic functions are one-to-one, and we can define the *inverse hyperbolic functions*. Since the hyperbolic functions themselves involve exponential functions, the inverse hyperbolic functions involve logarithmic functions.
+From the graphs of the hyperbolic functions, we see that all of them are one-to-one except $\cosh  \;x$ and $\operatorname{sech}  \;x.$ If we restrict the domains of these two functions to the interval $[0,\infty ),$ then all the hyperbolic functions are one-to-one, and we can define the *inverse hyperbolic functions*. Since the hyperbolic functions themselves involve exponential functions, the inverse hyperbolic functions involve logarithmic functions.
 
 > **Definition.** **Inverse Hyperbolic Functions**
 > $$\begin{matrix}{\sinh  }^{-1}x=\text{arcsinh}\;x=\ln  (x+\sqrt{{x}^{2}+1}) &  &  & {\cosh  }^{-1}x=\text{arccosh}\;x=\ln  (x+\sqrt{{x}^{2}-1})\\{\tanh  }^{-1}x=\text{arctanh}\;x=\frac{1}{2}\ln  (\frac{1+x}{1-x}) &  &  & {\coth  }^{-1}x=\text{arccoth}\;x=\frac{1}{2}\ln  (\frac{x+1}{x-1})\\{\operatorname{sech}  }^{-1}x=\text{arcsech}\;x=\ln  (\frac{1+\sqrt{1-{x}^{2}}}{x}) &  &  & {\operatorname{csch}  }^{-1}x=\text{arccsch}\;x=\ln  (\frac{1}{x}+\frac{\sqrt{1+{x}^{2}}}{|x|})\end{matrix}$$
@@ -2864,8 +2864,8 @@ ${\tanh  }^{-1}(1\text{/}4)=\frac{1}{2}\ln  (\frac{1+1\text{/}4}{1-1\text{/}4})=
 
 ### Key Concepts
 
-- The exponential function $y={b}^{x}$ is increasing if $b>1$ and decreasing if $0<b<1.$ Its domain is $(-∞,∞)$ and its range is $(0,∞).$
-- The logarithmic function $y={\log  }_{b}(x)$ is the inverse of $y={b}^{x}.$ Its domain is $(0,∞)$ and its range is $(-∞,∞).$
+- The exponential function $y={b}^{x}$ is increasing if $b>1$ and decreasing if $0<b<1.$ Its domain is $(-\infty ,\infty )$ and its range is $(0,\infty ).$
+- The logarithmic function $y={\log  }_{b}(x)$ is the inverse of $y={b}^{x}.$ Its domain is $(0,\infty )$ and its range is $(-\infty ,\infty ).$
 - The natural exponential function is $y={e}^{x}$ and the natural logarithmic function is $y=\ln  \;x={\log  }_{e}x.$
 - Given an exponential function or logarithmic function in base $a,$ we can make a change of base to convert this function to any base $b>0,b\ne 1.$ We typically convert to base $e.$
 - The hyperbolic functions involve combinations of the exponential functions ${e}^{x}$ and ${e}^{-x}.$ As a result, the inverse hyperbolic functions involve the natural logarithm.
@@ -2917,7 +2917,7 @@ For the following exercises, sketch the graph of the exponential function. Deter
 
 **11.** $f(x)={e}^{x}+2$
 
-**Solution.** Domain: all real numbers, range: $(2,∞),y=2$
+**Solution.** Domain: all real numbers, range: $(2,\infty ),y=2$
 
 ![An image of a graph. The x axis runs from -5 to 5 and the y axis runs from -5 to 5. The graph is of a curved increasing function that starts slightly above the line “y = 2” and begins increasing rapidly. There is no x intercept and the y intercept is at the point (0, 3).](images/CNX_Calc_Figure_01_05_207.jpg)
 
@@ -2925,7 +2925,7 @@ For the following exercises, sketch the graph of the exponential function. Deter
 
 **13.** $f(x)={3}^{x+1}$
 
-**Solution.** Domain: all real numbers, range: $(0,∞),y=0$
+**Solution.** Domain: all real numbers, range: $(0,\infty ),y=0$
 
 ![An image of a graph. The x axis runs from -5 to 5 and the y axis runs from -5 to 5. The graph is of a curved increasing function that starts slightly above the x axis and begins increasing rapidly. There is no x intercept and the y intercept is at the point (0, 3). Another point of the graph is at (-1, 1).](images/CNX_Calc_Figure_01_05_209.jpg)
 
@@ -2933,7 +2933,7 @@ For the following exercises, sketch the graph of the exponential function. Deter
 
 **15.** $f(x)=1-{2}^{-x}$
 
-**Solution.** Domain: all real numbers, range: $(-∞,1),y=1$
+**Solution.** Domain: all real numbers, range: $(-\infty ,1),y=1$
 
 ![An image of a graph. The x axis runs from -5 to 5 and the y axis runs from -5 to 5. The graph is of a curved increasing function that increases until it comes close the line “y = 1” without touching it. There x intercept and the y intercept are both at the origin. Another point of the graph is at (-1, -1).](images/CNX_Calc_Figure_01_05_211.jpg)
 
@@ -2941,7 +2941,7 @@ For the following exercises, sketch the graph of the exponential function. Deter
 
 **17.** $f(x)={e}^{-x}-1$
 
-**Solution.** Domain: all real numbers, range: $(-1,∞),y=-1$
+**Solution.** Domain: all real numbers, range: $(-1,\infty ),y=-1$
 
 ![An image of a graph. The x axis runs from -5 to 5 and the y axis runs from -5 to 5. The graph is of a curved decreasing function that decreases until it comes close the line “y = -1” without touching it. There x intercept and the y intercept are both at the origin. There is an approximate point on the graph at (-1, 1.7).](images/CNX_Calc_Figure_01_05_213.jpg)
 
@@ -3009,7 +3009,7 @@ For the following exercises, sketch the graph of the logarithmic function. Deter
 
 **37.** $f(x)=\ln  (x-1)$
 
-**Solution.** Domain: $(1,∞),$ range: $(-∞,∞),x=1$
+**Solution.** Domain: $(1,\infty ),$ range: $(-\infty ,\infty ),x=1$
 
 ![An image of a graph. The x axis runs from -5 to 5 and the y axis runs from -5 to 5. The graph is of an increasing curved function which starts slightly to the right of the vertical line “x = 1”. There is no y intercept and the x intercept is at the approximate point (2, 0).](images/CNX_Calc_Figure_01_05_215.jpg)
 
@@ -3017,7 +3017,7 @@ For the following exercises, sketch the graph of the logarithmic function. Deter
 
 **39.** $f(x)=1-\ln  \;x$
 
-**Solution.** Domain: $(0,∞),$ range: $(-∞,∞),x=0$
+**Solution.** Domain: $(0,\infty ),$ range: $(-\infty ,\infty ),x=0$
 
 ![An image of a graph. The x axis runs from -1 to 9 and the y axis runs from -5 to 5. The graph is of a decreasing curved function which starts slightly to the right of the y axis. There is no y intercept and the x intercept is at the point (e, 0).](images/CNX_Calc_Figure_01_05_217.jpg)
 
@@ -3025,7 +3025,7 @@ For the following exercises, sketch the graph of the logarithmic function. Deter
 
 **41.** $f(x)=\ln  (x+1)$
 
-**Solution.** Domain: $(-1,∞),$ range: $(-∞,∞),x=-1$
+**Solution.** Domain: $(-1,\infty ),$ range: $(-\infty ,\infty ),x=-1$
 
 ![An image of a graph. The x axis runs from -5 to 5 and the y axis runs from -5 to 5. The graph is of an increasing curved function which starts slightly to the right of the vertical line “x = -1”. There y intercept and the x intercept are both at the origin.](images/CNX_Calc_Figure_01_05_219.jpg)
 
@@ -3069,7 +3069,7 @@ For the following exercises, solve the exponential equation exactly.
 
 **Solution.** $\log  \;7.21$
 
-**54.** $4·{2}^{3x}-20=0$
+**54.** $4\cdot  {2}^{3x}-20=0$
 
 **55.** ${7}^{3x-2}=11$
 
@@ -3125,17 +3125,17 @@ For the following exercises, use the change-of-base formula and either base 10 o
 
 a. $2\;\cosh  (\ln  \;x)$ b. $\cosh  \;4x+\sinh  \;4x$ c. $\cosh  \;2x-\sinh  \;2x$ d. $\ln  (\cosh  \;x+\sinh  \;x)+\ln  (\cosh  \;x-\sinh  \;x)$
 
-**71.** **[T]** The number of bacteria *N* in a culture after *t* days can be modeled by the function $N(t)=1300·{(2)}^{t\text{/}4}.$ Find the number of bacteria present after 15 days.
+**71.** **[T]** The number of bacteria *N* in a culture after *t* days can be modeled by the function $N(t)=1300\cdot  {(2)}^{t\text{/}4}.$ Find the number of bacteria present after 15 days.
 
 **Solution.** $~17,491$
 
-**72.** **[T]** The demand *D* (in millions of barrels) for oil in an oil-rich country is given by the function $D(p)=150·{(2.7)}^{-0.25p},$ where *p* is the price (in dollars) of a barrel of oil. Find the amount of oil demanded (to the nearest million barrels) when the price is between $15 and $20.
+**72.** **[T]** The demand *D* (in millions of barrels) for oil in an oil-rich country is given by the function $D(p)=150\cdot  {(2.7)}^{-0.25p},$ where *p* is the price (in dollars) of a barrel of oil. Find the amount of oil demanded (to the nearest million barrels) when the price is between `$`15 and `$`20.
 
-**73.** **[T]** The amount *A* of a $100,000 investment paying continuously and compounded for *t* years is given by $A(t)=100,000·{e}^{0.055t}.$ Find the amount *A* accumulated in 5 years.
+**73.** **[T]** The amount *A* of a `$`100,000 investment paying continuously and compounded for *t* years is given by $A(t)=100,000\cdot  {e}^{0.055t}.$ Find the amount *A* accumulated in 5 years.
 
-**Solution.** Approximately $131,653 is accumulated in 5 years.
+**Solution.** Approximately `$`131,653 is accumulated in 5 years.
 
-**74.** **[T]** An investment is compounded monthly, quarterly, or yearly and is given by the function $A=P{(1+\frac{j}{n})}^{nt},$ where $A$ is the value of the investment at time $t,P$ is the initial principle that was invested, $j$ is the annual interest rate, and $n$ is the number of time the interest is compounded per year. Given a yearly interest rate of 3.5% and an initial principle of $100,000, find the amount $A$ accumulated in 5 years for interest that is compounded a. daily, b., monthly, c. quarterly, and d. yearly.
+**74.** **[T]** An investment is compounded monthly, quarterly, or yearly and is given by the function $A=P{(1+\frac{j}{n})}^{nt},$ where $A$ is the value of the investment at time $t,P$ is the initial principle that was invested, $j$ is the annual interest rate, and $n$ is the number of time the interest is compounded per year. Given a yearly interest rate of 3.5% and an initial principle of `$`100,000, find the amount $A$ accumulated in 5 years for interest that is compounded a. daily, b., monthly, c. quarterly, and d. yearly.
 
 **75.** **[T]** The concentration of hydrogen ions in a substance is denoted by $[{\text{H}}^{+}],$ measured in moles per liter. The pH of a substance is defined by the logarithmic function $\text{pH}=-\log  [{\text{H}}^{+}].$ This function is used to measure the acidity of a substance. The pH of water is 7. A substance with a pH less than 7 is an acid, whereas one that has a pH of more than 7 is a base.
 
@@ -3147,7 +3147,7 @@ a. $2\;\cosh  (\ln  \;x)$ b. $\cosh  \;4x+\sinh  \;4x$ c. $\cosh  \;2x-\sinh  \;
 
 **Solution.** i. a. pH = 8 b. Base ii. a. pH = 3 b. Acid iii. a. pH = 4 b. Acid
 
-**76.** **[T]** Iodine-131 is a radioactive substance that decays according to the function $Q(t)={Q}_{0}·{e}^{-0.08664t},$ where ${Q}_{0}$ is the initial quantity of a sample of the substance and *t* is in days. Determine how long it takes (to the nearest day) for 95% of a quantity to decay.
+**76.** **[T]** Iodine-131 is a radioactive substance that decays according to the function $Q(t)={Q}_{0}\cdot  {e}^{-0.08664t},$ where ${Q}_{0}$ is the initial quantity of a sample of the substance and *t* is in days. Determine how long it takes (to the nearest day) for 95% of a quantity to decay.
 
 **77.** **[T]** According to the World Bank, at the end of 2013 ($t=0$
 ) the U.S. population was 316 million and was increasing according to the following model:
@@ -3263,13 +3263,13 @@ For the following problems, determine the largest domain on which the function i
 
 **21.** A car is racing along a circular track with diameter of 1 mi. A trainer standing in the center of the circle marks his progress every 5 sec. After 5 sec, the trainer has to turn 55° to keep up with the car. How fast is the car traveling?
 
-For the following problems, consider a restaurant owner who wants to sell T-shirts advertising his brand. He recalls that there is a fixed cost and variable cost, although he does not remember the values. He does know that the T-shirt printing company charges $440 for 20 shirts and $1000 for 100 shirts.
+For the following problems, consider a restaurant owner who wants to sell T-shirts advertising his brand. He recalls that there is a fixed cost and variable cost, although he does not remember the values. He does know that the T-shirt printing company charges `$`440 for 20 shirts and `$`1000 for 100 shirts.
 
-**22.** a. Find the equation $C=f(x)$ that describes the total cost as a function of number of shirts and b. determine how many shirts he must sell to break even if he sells the shirts for $10 each.
+**22.** a. Find the equation $C=f(x)$ that describes the total cost as a function of number of shirts and b. determine how many shirts he must sell to break even if he sells the shirts for `$`10 each.
 
 **Solution.** a. $C(x)=300+7x$ b. 100 shirts
 
-**23.** a. Find the inverse function $x={f}^{-1}(C)$ and describe the meaning of this function. b. Determine how many shirts the owner can buy if he has $8000 to spend.
+**23.** a. Find the inverse function $x={f}^{-1}(C)$ and describe the meaning of this function. b. Determine how many shirts the owner can buy if he has `$`8000 to spend.
 
 For the following problems, consider the population of Ocean City, New Jersey, which is cyclical by season.
 
@@ -3292,7 +3292,7 @@ For the following problems, consider radioactive dating. A human skeleton is fou
 - **base** — the number $b$ in the exponential function $f(x)={b}^{x}$ and the logarithmic function $f(x)={\log  }_{b}x$
 - **exponent** — the value $x$ in the expression ${b}^{x}$
 - **hyperbolic functions** — the functions denoted $\sinh  ,\cosh  ,\tanh  ,\operatorname{csch}  ,\operatorname{sech}  ,$ and $\coth  ,$ which involve certain combinations of ${e}^{x}$ and ${e}^{-x}$
-- **inverse hyperbolic functions** — the inverses of the hyperbolic functions where $\cosh$ and $\operatorname{sech}$ are restricted to the domain $[0,∞);$ each of these functions can be expressed in terms of a composition of the natural logarithm function and an algebraic function
+- **inverse hyperbolic functions** — the inverses of the hyperbolic functions where $\cosh$ and $\operatorname{sech}$ are restricted to the domain $[0,\infty );$ each of these functions can be expressed in terms of a composition of the natural logarithm function and an algebraic function
 - **natural exponential function** — the function $f(x)={e}^{x}$
 - **natural logarithm** — the function $\ln  \;x={\log  }_{e}x$
 - **number e** — as $m$ gets larger, the quantity $(1+{(1\text{/}m))}^{m}$ gets closer to some real number; we define that real number to be $e;$ the value of $e$ is approximately $2.718282$

@@ -16,7 +16,7 @@
 
 7. $\frac{d}{dx}(\frac{f(x)}{g(x)})=\frac{g(x){f}^{\prime }(x)-f(x){g}^{\prime }(x)}{{(g(x))}^{2}}$
 
-8. $\frac{d}{dx}[f(g(x))]={f}^{\prime }(g(x))·{g}^{\prime }(x)$
+8. $\frac{d}{dx}[f(g(x))]={f}^{\prime }(g(x))\cdot  {g}^{\prime }(x)$
 
 ### Trigonometric Functions
 

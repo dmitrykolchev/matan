@@ -42,7 +42,7 @@ Each figure illustrates an example of a vector field. Intuitively, a vector fiel
 
 A vector field in ${ℝ}^{2}$ can be represented in either of two equivalent ways. The first way is to use a vector with components that are two-variable functions:
 
-$$\mathbf{\text{F}}(x,y)=〈P(x,y),Q(x,y)〉.$$
+$$\mathbf{\text{F}}(x,y)=\langle P(x,y),Q(x,y)\rangle .$$
 
 The second way is to use the standard unit vectors:
 
@@ -64,7 +64,7 @@ $$\begin{matrix}\mathbf{\text{F}}(0,-1) & =(2{(-1)}^{2}+0-4)\mathbf{\text{i}}+\c
 
 ### Drawing a Vector Field
 
-We can now represent a vector field in terms of its components of functions or unit vectors, but representing it visually by sketching it is more complex because the domain of a vector field is in ${ℝ}^{2},$ as is the range. Therefore the “graph” of a vector field in ${ℝ}^{2}$ lives in four-dimensional space. Since we cannot represent four-dimensional space visually, we instead draw vector fields in ${ℝ}^{2}$ in a plane itself. To do this, draw the vector associated with a given point at the point in a plane. For example, suppose the vector associated with point $(4,-1)$ is $〈3,1〉.$ Then, we would draw vector $〈3,1〉$ at point $(4,-1).$
+We can now represent a vector field in terms of its components of functions or unit vectors, but representing it visually by sketching it is more complex because the domain of a vector field is in ${ℝ}^{2},$ as is the range. Therefore the “graph” of a vector field in ${ℝ}^{2}$ lives in four-dimensional space. Since we cannot represent four-dimensional space visually, we instead draw vector fields in ${ℝ}^{2}$ in a plane itself. To do this, draw the vector associated with a given point at the point in a plane. For example, suppose the vector associated with point $(4,-1)$ is $\langle 3,1\rangle .$ Then, we would draw vector $\langle 3,1\rangle$ at point $(4,-1).$
 
 We should plot enough vectors to see the general shape, but not so many that the sketch becomes a jumbled mess. If we were to plot the image vector at each point in the region, it would fill the region completely and is useless. Instead, we can choose points at the intersections of grid lines and plot a sample of several vectors from each quadrant of a rectangular coordinate system in ${ℝ}^{2}.$
 
@@ -77,10 +77,10 @@ There are two types of vector fields in ${ℝ}^{2}$ on which this chapter focuse
 |  |  |  |  |  |  |
 |---|---|---|---|---|---|
 | $(x,y)$ | $\mathbf{\text{F}}(x,y)$ | $(x,y)$ | $\mathbf{\text{F}}(x,y)$ | $(x,y)$ | $\mathbf{\text{F}}(x,y)$ |
-| $(1,0)$ | $〈\frac{1}{2},0〉$ | $(2,0)$ | $〈1,0〉$ | $(1,1)$ | $〈\frac{1}{2},\frac{1}{2}〉$ |
-| $(0,1)$ | $〈0,\frac{1}{2}〉$ | $(0,2)$ | $〈0,1〉$ | $(-1,1)$ | $〈-\frac{1}{2},\frac{1}{2}〉$ |
-| $(-1,0)$ | $〈-\frac{1}{2},0〉$ | $(-2,0)$ | $〈-1,0〉$ | $(-1,-1)$ | $〈-\frac{1}{2},-\frac{1}{2}〉$ |
-| $(0,-1)$ | $〈0,-\frac{1}{2}〉$ | $(0,-2)$ | $〈0,-1〉$ | $(1,-1)$ | $〈\frac{1}{2},-\frac{1}{2}〉$ |
+| $(1,0)$ | $\langle \frac{1}{2},0\rangle$ | $(2,0)$ | $\langle 1,0\rangle$ | $(1,1)$ | $\langle \frac{1}{2},\frac{1}{2}\rangle$ |
+| $(0,1)$ | $\langle 0,\frac{1}{2}\rangle$ | $(0,2)$ | $\langle 0,1\rangle$ | $(-1,1)$ | $\langle -\frac{1}{2},\frac{1}{2}\rangle$ |
+| $(-1,0)$ | $\langle -\frac{1}{2},0\rangle$ | $(-2,0)$ | $\langle -1,0\rangle$ | $(-1,-1)$ | $\langle -\frac{1}{2},-\frac{1}{2}\rangle$ |
+| $(0,-1)$ | $\langle 0,-\frac{1}{2}\rangle$ | $(0,-2)$ | $\langle 0,-1\rangle$ | $(1,-1)$ | $\langle \frac{1}{2},-\frac{1}{2}\rangle$ |
 
 Figure 6.2(a) shows the vector field. To see that each vector is perpendicular to the corresponding circle, Figure 6.2(b) shows circles overlain on the vector field.
 
@@ -98,43 +98,43 @@ In contrast to radial fields, in a *rotational field*, the vector at point $(x,y
 
 **Example 6.3.** *Chapter Opener: Drawing a Rotational Vector Field.* ![(credit: modification of work by NASA)](images/CNX_Calc_Figure_16_01_017.jpg)
 
-Sketch the vector field $\mathbf{\text{F}}(x,y)=〈y,-x〉.$
+Sketch the vector field $\mathbf{\text{F}}(x,y)=\langle y,-x\rangle .$
 
 **Solution.** Create a table (see the one that follows) using a representative sample of points in a plane and their corresponding vectors. Figure 6.5 shows the resulting vector field.
 
 |  |  |  |  |  |  |
 |---|---|---|---|---|---|
 | $(x,y)$ | $\mathbf{\text{F}}(x,y)$ | $(x,y)$ | $\mathbf{\text{F}}(x,y)$ | $(x,y)$ | $\mathbf{\text{F}}(x,y)$ |
-| $(1,0)$ | $〈0,-1〉$ | $(2,0)$ | $〈0,-2〉$ | $(1,1)$ | $〈1,-1〉$ |
-| $(0,1)$ | $〈1,0〉$ | $(0,2)$ | $〈2,0〉$ | $(-1,1)$ | $〈1,1〉$ |
-| $(-1,0)$ | $〈0,1〉$ | $(-2,0)$ | $〈0,2〉$ | $(-1,-1)$ | $〈-1,1〉$ |
-| $(0,-1)$ | $〈-1,0〉$ | $(0,-2)$ | $〈-2,0〉$ | $(1,-1)$ | $〈-1,-1〉$ |
+| $(1,0)$ | $\langle 0,-1\rangle$ | $(2,0)$ | $\langle 0,-2\rangle$ | $(1,1)$ | $\langle 1,-1\rangle$ |
+| $(0,1)$ | $\langle 1,0\rangle$ | $(0,2)$ | $\langle 2,0\rangle$ | $(-1,1)$ | $\langle 1,1\rangle$ |
+| $(-1,0)$ | $\langle 0,1\rangle$ | $(-2,0)$ | $\langle 0,2\rangle$ | $(-1,-1)$ | $\langle -1,1\rangle$ |
+| $(0,-1)$ | $\langle -1,0\rangle$ | $(0,-2)$ | $\langle -2,0\rangle$ | $(1,-1)$ | $\langle -1,-1\rangle$ |
 
-![(a) A visual representation of vector field $\mathbf{\text{F}}(x,y)=〈y,-x〉.$ (b) Vector field $\mathbf{\text{F}}(x,y)=〈y,-x〉$ with circles centered at the origin. (c) Vector $\mathbf{\text{F}}(a,b)$ is perpendicular to radial vector $〈a,b〉$ at point $(a,b).$](images/CNX_Calc_Figure_16_01_006.jpg)
+![(a) A visual representation of vector field $\mathbf{\text{F}}(x,y)=\langle y,-x\rangle .$ (b) Vector field $\mathbf{\text{F}}(x,y)=\langle y,-x\rangle$ with circles centered at the origin. (c) Vector $\mathbf{\text{F}}(a,b)$ is perpendicular to radial vector $\langle a,b\rangle$ at point $(a,b).$](images/CNX_Calc_Figure_16_01_006.jpg)
 
-**Analysis.** Note that vector $\mathbf{\text{F}}(a,b)=〈b,-a〉$ points clockwise and is perpendicular to radial vector $〈a,b〉.$ (We can verify this assertion by computing the dot product of the two vectors: $〈a,b〉·〈-b,a〉=-ab+ab=0.)$ Furthermore, vector $〈b,-a〉$ has length $r=\sqrt{{a}^{2}+{b}^{2}}.$ Thus, we have a complete description of this rotational vector field: the vector associated with point $(a,b)$ is the vector with length *r* tangent to the circle with radius *r*, and it points in the clockwise direction.
+**Analysis.** Note that vector $\mathbf{\text{F}}(a,b)=\langle b,-a\rangle$ points clockwise and is perpendicular to radial vector $\langle a,b\rangle .$ (We can verify this assertion by computing the dot product of the two vectors: $\langle a,b\rangle \cdot  \langle -b,a\rangle =-ab+ab=0.)$ Furthermore, vector $\langle b,-a\rangle$ has length $r=\sqrt{{a}^{2}+{b}^{2}}.$ Thus, we have a complete description of this rotational vector field: the vector associated with point $(a,b)$ is the vector with length *r* tangent to the circle with radius *r*, and it points in the clockwise direction.
 
 Sketches such as that in Figure 6.5 are often used to analyze major storm systems, including hurricanes and cyclones. In the northern hemisphere, storms rotate counterclockwise; in the southern hemisphere, storms rotate clockwise. (This is an effect caused by Earth’s rotation about its axis and is called the Coriolis Effect.)
 
 **Example 6.4.** *Sketching a Vector Field.* Sketch vector field $\mathbf{\text{F}}(x,y)=\frac{y}{{x}^{2}+{y}^{2}}\;\mathbf{\text{i}}-\frac{x}{{x}^{2}+{y}^{2}}\;\mathbf{\text{j}}.$
 
-**Solution.** To visualize this vector field, first note that the dot product $\mathbf{\text{F}}(a,b)·(a\mathbf{\text{i}}+b\mathbf{\text{j}})$ is zero for any point $(a,b).$ Therefore, each vector is tangent to the circle on which it is located. Also, as $(a,b)\to (0,0),$ the magnitude of $\mathbf{\text{F}}(a,b)$ goes to infinity. To see this, note that
+**Solution.** To visualize this vector field, first note that the dot product $\mathbf{\text{F}}(a,b)\cdot  (a\mathbf{\text{i}}+b\mathbf{\text{j}})$ is zero for any point $(a,b).$ Therefore, each vector is tangent to the circle on which it is located. Also, as $(a,b)\to (0,0),$ the magnitude of $\mathbf{\text{F}}(a,b)$ goes to infinity. To see this, note that
 
 $$||\mathbf{\text{F}}(a,b)||=\sqrt{\frac{{a}^{2}+{b}^{2}}{{({a}^{2}+{b}^{2})}^{2}}}=\sqrt{\frac{1}{{a}^{2}+{b}^{2}}}.$$
 
-Since $\frac{1}{{a}^{2}+{b}^{2}}\to ∞$ as $(a,b)\to (0,0),$ then $||\mathbf{\text{F}}(a,b)||\to ∞$ as $(a,b)\to (0,0).$ This vector field looks similar to the vector field in Example 6.3, but in this case the magnitudes of the vectors close to the origin are large. The table below shows a sample of points and the corresponding vectors, and Figure 6.5 shows the vector field. Note that this vector field models the whirlpool motion of the river in Figure 6.1(b). The domain of this vector field is all of ${ℝ}^{2}$ except for point $(0,0).$
+Since $\frac{1}{{a}^{2}+{b}^{2}}\to \infty$ as $(a,b)\to (0,0),$ then $||\mathbf{\text{F}}(a,b)||\to \infty$ as $(a,b)\to (0,0).$ This vector field looks similar to the vector field in Example 6.3, but in this case the magnitudes of the vectors close to the origin are large. The table below shows a sample of points and the corresponding vectors, and Figure 6.5 shows the vector field. Note that this vector field models the whirlpool motion of the river in Figure 6.1(b). The domain of this vector field is all of ${ℝ}^{2}$ except for point $(0,0).$
 
 |  |  |  |  |  |  |
 |---|---|---|---|---|---|
 | $(x,y)$ | $\mathbf{\text{F}}(x,y)$ | $(x,y)$ | $\mathbf{\text{F}}(x,y)$ | $(x,y)$ | $\mathbf{\text{F}}(x,y)$ |
-| $(1,0)$ | $〈0,-1〉$ | $(2,0)$ | $〈0,-\frac{1}{2}〉$ | $(1,1)$ | $〈\frac{1}{2},-\frac{1}{2}〉$ |
-| $(0,1)$ | $〈1,0〉$ | $(0,2)$ | $〈\frac{1}{2},0〉$ | $(-1,1)$ | $〈\frac{1}{2},\frac{1}{2}〉$ |
-| $(-1,0)$ | $〈0,1〉$ | $(-2,0)$ | $〈0,\frac{1}{2}〉$ | $(-1,-1)$ | $〈-\frac{1}{2},\frac{1}{2}〉$ |
-| $(0,-1)$ | $〈-1,0〉$ | $(0,-2)$ | $〈-\frac{1}{2},0〉$ | $(1,-1)$ | $〈-\frac{1}{2},-\frac{1}{2}〉$ |
+| $(1,0)$ | $\langle 0,-1\rangle$ | $(2,0)$ | $\langle 0,-\frac{1}{2}\rangle$ | $(1,1)$ | $\langle \frac{1}{2},-\frac{1}{2}\rangle$ |
+| $(0,1)$ | $\langle 1,0\rangle$ | $(0,2)$ | $\langle \frac{1}{2},0\rangle$ | $(-1,1)$ | $\langle \frac{1}{2},\frac{1}{2}\rangle$ |
+| $(-1,0)$ | $\langle 0,1\rangle$ | $(-2,0)$ | $\langle 0,\frac{1}{2}\rangle$ | $(-1,-1)$ | $\langle -\frac{1}{2},\frac{1}{2}\rangle$ |
+| $(0,-1)$ | $\langle -1,0\rangle$ | $(0,-2)$ | $\langle -\frac{1}{2},0\rangle$ | $(1,-1)$ | $\langle -\frac{1}{2},-\frac{1}{2}\rangle$ |
 
 ![A visual representation of vector field $\mathbf{\text{F}}(x,y)=\frac{y}{{x}^{2}+{y}^{2}}\;\mathbf{\text{i}}-\frac{x}{{x}^{2}+{y}^{2}}\;\mathbf{\text{j}}.$ This vector field could be used to model whirlpool motion of a fluid.](images/CNX_Calc_Figure_16_01_007.jpg)
 
-**Checkpoint 6.3.** Sketch vector field $\mathbf{\text{F}}(x,y)=〈-2y,2x〉.$ Is the vector field radial, rotational, or neither?
+**Checkpoint 6.3.** Sketch vector field $\mathbf{\text{F}}(x,y)=\langle -2y,2x\rangle .$ Is the vector field radial, rotational, or neither?
 
 **Solution.** Rotational
 
@@ -150,7 +150,7 @@ $$\mathbf{\text{v}}(1,-1)=-\frac{2(-1)}{1+1}\;\mathbf{\text{i}}+\frac{2(1)}{1+1}
 
 The speed of the fluid at $(1,-1)$ is the magnitude of this vector. Therefore, the speed is $||\mathbf{\text{i}}+\mathbf{\text{j}}||=\sqrt{2}$ m/sec.
 
-**Checkpoint 6.4.** Vector field $v(x,y)=〈4|x|,1〉$ models the velocity of water on the surface of a river. What is the speed of the water at point $(2,3)?$ Use meters per second as the units.
+**Checkpoint 6.4.** Vector field $v(x,y)=\langle 4|x|,1\rangle$ models the velocity of water on the surface of a river. What is the speed of the water at point $(2,3)?$ Use meters per second as the units.
 
 **Solution.** $\sqrt{65}$ m/sec
 
@@ -158,7 +158,7 @@ The speed of the fluid at $(1,-1)$ is the magnitude of this vector. Therefore, t
 
 We have examined vector fields that contain vectors of various magnitudes, but just as we have unit vectors, we can also have a unit vector field. A vector field **F** is a *unit vector field* if the magnitude of each vector in the field is 1. In a unit vector field, the only relevant information is the direction of each vector.
 
-**Example 6.6.** *A Unit Vector Field.* Show that the vector field $\mathbf{\text{G}}(x,y)=〈\frac{y}{\sqrt{{x}^{2}+{y}^{2}}},-\frac{x}{\sqrt{{x}^{2}+{y}^{2}}}〉$ is a unit vector field.
+**Example 6.6.** *A Unit Vector Field.* Show that the vector field $\mathbf{\text{G}}(x,y)=\langle \frac{y}{\sqrt{{x}^{2}+{y}^{2}}},-\frac{x}{\sqrt{{x}^{2}+{y}^{2}}}\rangle$ is a unit vector field.
 
 **Solution.** To show that **G** is a unit field, we must show that the magnitude of each vector is 1. Note that
 
@@ -166,7 +166,7 @@ $$\begin{matrix}\sqrt{{(\frac{y}{\sqrt{{x}^{2}+{y}^{2}}})}^{2}+{(-\frac{x}{\sqrt
 
 Therefore, **G** is a unit vector field.
 
-**Checkpoint 6.5.** Is vector field $\mathbf{\text{F}}(x,y)=〈-y,x〉$ a unit vector field?
+**Checkpoint 6.5.** Is vector field $\mathbf{\text{F}}(x,y)=\langle -y,x\rangle$ a unit vector field?
 
 **Solution.** No.
 
@@ -174,7 +174,7 @@ Therefore, **G** is a unit vector field.
 
 Why are unit vector fields important? Suppose we are studying the flow of a fluid, and we care only about the direction in which the fluid is flowing at a given point. In this case, the speed of the fluid (which is the magnitude of the corresponding velocity vector) is irrelevant, because all we care about is the direction of each vector. Therefore, the unit vector field associated with velocity is the field we would study.
 
-If $\mathbf{\text{F}}=〈P,Q,R〉$ is a vector field, then the corresponding unit vector field is $〈\frac{P}{||\mathbf{\text{F}}||},\frac{Q}{||\mathbf{\text{F}}||},\frac{R}{||\mathbf{\text{F}}||}〉.$ Notice that if $\mathbf{\text{F}}(x,y)=〈y,-x〉$ is the vector field from Example 6.3, then the magnitude of **F** is $\sqrt{{x}^{2}+{y}^{2}},$ and therefore the corresponding unit vector field is the field **G** from the previous example.
+If $\mathbf{\text{F}}=\langle P,Q,R\rangle$ is a vector field, then the corresponding unit vector field is $\langle \frac{P}{||\mathbf{\text{F}}||},\frac{Q}{||\mathbf{\text{F}}||},\frac{R}{||\mathbf{\text{F}}||}\rangle .$ Notice that if $\mathbf{\text{F}}(x,y)=\langle y,-x\rangle$ is the vector field from Example 6.3, then the magnitude of **F** is $\sqrt{{x}^{2}+{y}^{2}},$ and therefore the corresponding unit vector field is the field **G** from the previous example.
 
 If **F** is a vector field, then the process of dividing **F** by its magnitude to form unit vector field $\mathbf{\text{F}}\text{/}||\mathbf{\text{F}}||$ is called *normalizing* the field **F**.
 
@@ -186,19 +186,19 @@ The extra dimension of a three-dimensional field can make vector fields in ${ℝ
 
 Just as with vector fields in ${ℝ}^{2},$ we can represent vector fields in ${ℝ}^{3}$ with component functions. We simply need an extra component function for the extra dimension. We write either
 
-$$\mathbf{\text{F}}(x,y,z)=〈P(x,y,z),Q(x,y,z),R(x,y,z)〉$$
+$$\mathbf{\text{F}}(x,y,z)=\langle P(x,y,z),Q(x,y,z),R(x,y,z)\rangle$$
 
 or
 
 $$\mathbf{\text{F}}(x,y,z)=P(x,y,z)\mathbf{\text{i}}+Q(x,y,z)\mathbf{\text{j}}+R(x,y,z)\mathbf{\text{k}}.$$
 
-**Example 6.7.** *Sketching a Vector Field in Three Dimensions.* Describe vector field $\mathbf{\text{F}}(x,y,z)=〈1,1,z〉.$
+**Example 6.7.** *Sketching a Vector Field in Three Dimensions.* Describe vector field $\mathbf{\text{F}}(x,y,z)=\langle 1,1,z\rangle .$
 
-**Solution.** For this vector field, the *x* and *y* components are constant, so every point in ${ℝ}^{3}$ has an associated vector with *x* and *y* components equal to one. To visualize **F**, we first consider what the field looks like in the *xy*-plane. In the *xy*-plane, $z=0.$ Hence, each point of the form $(a,b,0)$ has vector $〈1,1,0〉$ associated with it. For points not in the *xy*-plane but slightly above it, the associated vector has a small but positive *z* component, and therefore the associated vector points slightly upward. For points that are far above the *xy*-plane, the *z* component is large, so the vector is almost vertical. Figure 6.6 shows this vector field.
+**Solution.** For this vector field, the *x* and *y* components are constant, so every point in ${ℝ}^{3}$ has an associated vector with *x* and *y* components equal to one. To visualize **F**, we first consider what the field looks like in the *xy*-plane. In the *xy*-plane, $z=0.$ Hence, each point of the form $(a,b,0)$ has vector $\langle 1,1,0\rangle$ associated with it. For points not in the *xy*-plane but slightly above it, the associated vector has a small but positive *z* component, and therefore the associated vector points slightly upward. For points that are far above the *xy*-plane, the *z* component is large, so the vector is almost vertical. Figure 6.6 shows this vector field.
 
-![A visual representation of vector field $\mathbf{\text{F}}(x,y,z)=〈1,1,z〉.$](images/CNX_Calc_Figure_16_01_009.jpg)
+![A visual representation of vector field $\mathbf{\text{F}}(x,y,z)=\langle 1,1,z\rangle .$](images/CNX_Calc_Figure_16_01_009.jpg)
 
-**Checkpoint 6.6.** Sketch vector field $\mathbf{\text{G}}(x,y,z)=〈2,\frac{z}{2},1〉.$
+**Checkpoint 6.6.** Sketch vector field $\mathbf{\text{G}}(x,y,z)=\langle 2,\frac{z}{2},1\rangle .$
 
 **Solution.**
 
@@ -208,21 +208,21 @@ $$\mathbf{\text{F}}(x,y,z)=P(x,y,z)\mathbf{\text{i}}+Q(x,y,z)\mathbf{\text{j}}+R
 
 In the next example, we explore one of the classic cases of a three-dimensional vector field: a gravitational field.
 
-**Example 6.8.** *Describing a Gravitational Vector Field.* Newton’s law of gravitation states that $\mathbf{\text{F}}=-G\;\frac{{m}_{1}{m}_{2}}{{r}^{2}}\mathbf{\overset{\^{}}{r}},$ where *G* is the universal gravitational constant. It describes the gravitational field exerted by an object (object 1) of mass ${m}_{1}$ located at the origin on another object (object 2) of mass ${m}_{2}$ located at point $(x,y,z).$ Field **F** denotes the gravitational force that object 1 exerts on object 2, *r* is the distance between the two objects, and $\mathbf{\overset{\^{}}{r}}$ indicates the unit vector from the first object to the second. The minus sign shows that the gravitational force attracts toward the origin; that is, the force of object 1 is attractive. Sketch the vector field associated with this equation.
+**Example 6.8.** *Describing a Gravitational Vector Field.* Newton’s law of gravitation states that $\mathbf{\text{F}}=-G\;\frac{{m}_{1}{m}_{2}}{{r}^{2}}\mathbf{\hat{r}},$ where *G* is the universal gravitational constant. It describes the gravitational field exerted by an object (object 1) of mass ${m}_{1}$ located at the origin on another object (object 2) of mass ${m}_{2}$ located at point $(x,y,z).$ Field **F** denotes the gravitational force that object 1 exerts on object 2, *r* is the distance between the two objects, and $\mathbf{\hat{r}}$ indicates the unit vector from the first object to the second. The minus sign shows that the gravitational force attracts toward the origin; that is, the force of object 1 is attractive. Sketch the vector field associated with this equation.
 
-**Solution.** Since object 1 is located at the origin, the distance between the objects is given by $r=\sqrt{{x}^{2}+{y}^{2}+{z}^{2}}.$ The unit vector from object 1 to object 2 is $\mathbf{\overset{\^{}}{r}}=\frac{〈x,y,z〉}{||〈x,y,z〉||},$ and hence $\mathbf{\overset{\^{}}{r}}=〈\frac{x}{r},\frac{y}{r},\frac{z}{r}〉.$ Therefore, gravitational vector field **F** exerted by object 1 on object 2 is
+**Solution.** Since object 1 is located at the origin, the distance between the objects is given by $r=\sqrt{{x}^{2}+{y}^{2}+{z}^{2}}.$ The unit vector from object 1 to object 2 is $\mathbf{\hat{r}}=\frac{\langle x,y,z\rangle }{||\langle x,y,z\rangle ||},$ and hence $\mathbf{\hat{r}}=\langle \frac{x}{r},\frac{y}{r},\frac{z}{r}\rangle .$ Therefore, gravitational vector field **F** exerted by object 1 on object 2 is
 
-$$\mathbf{\text{F}}=-G{m}_{1}{m}_{2}〈\frac{x}{{r}^{3}},\frac{y}{{r}^{3}},\frac{z}{{r}^{3}}〉.$$
+$$\mathbf{\text{F}}=-G{m}_{1}{m}_{2}\langle \frac{x}{{r}^{3}},\frac{y}{{r}^{3}},\frac{z}{{r}^{3}}\rangle .$$
 
 This is an example of a radial vector field in ${ℝ}^{3}.$
 
 Figure 6.7 shows what this gravitational field looks like for a large mass at the origin. Note that the magnitudes of the vectors increase as the vectors get closer to the origin.
 
-![A visual representation of gravitational vector field $\mathbf{\text{F}}=-G{m}_{1}{m}_{2}〈\frac{x}{{r}^{3}},\frac{y}{{r}^{3}},\frac{z}{{r}^{3}}〉$ for a large mass at the origin.](images/CNX_Calc_Figure_16_01_011.jpg)
+![A visual representation of gravitational vector field $\mathbf{\text{F}}=-G{m}_{1}{m}_{2}\langle \frac{x}{{r}^{3}},\frac{y}{{r}^{3}},\frac{z}{{r}^{3}}\rangle$ for a large mass at the origin.](images/CNX_Calc_Figure_16_01_011.jpg)
 
 **Checkpoint 6.7.** The mass of asteroid 1 is 750,000 kg and the mass of asteroid 2 is 130,000 kg. Assume asteroid 1 is located at the origin, and asteroid 2 is located at $(15,-5,10),$ measured in units of 10 to the eighth power kilometers. Given that the universal gravitational constant is $G=6.67384\;\times \;{10}^{-11}{\;\text{m}}^{3}{\text{kg}}^{-1}{\text{s}}^{-2},$ find the gravitational force vector that asteroid 1 exerts on asteroid 2.
 
-**Solution.** $–1.49063\;\times \;{10}^{-18},4.96876\;\times \;{10}^{-19},–9.93752\;\times \;{10}^{-19}\text{N}$
+**Solution.** $-1.49063\;\times \;{10}^{-18},4.96876\;\times \;{10}^{-19},-9.93752\;\times \;{10}^{-19}\text{N}$
 
 **Hint.** Follow Example 6.8 and first compute the distance between the asteroids.
 
@@ -246,7 +246,7 @@ A gradient field is a vector field that can be written as the gradient of a func
 
 **Example 6.9.** *Sketching a Gradient Vector Field.* Use technology to plot the gradient vector field of $f(x,y)={x}^{2}{y}^{2}.$
 
-**Solution.** The gradient of $f$ is $\nabla f=〈2x{y}^{2},2{x}^{2}y〉.$ To sketch the vector field, use a computer algebra system such as Mathematica. Figure 6.8 shows $\nabla f.$
+**Solution.** The gradient of $f$ is $\nabla f=\langle 2x{y}^{2},2{x}^{2}y\rangle .$ To sketch the vector field, use a computer algebra system such as Mathematica. Figure 6.8 shows $\nabla f.$
 
 ![The gradient vector field is $\nabla f,$ where $f(x,y)={x}^{2}{y}^{2}.$](images/CNX_Calc_Figure_16_01_012.jpg)
 
@@ -268,7 +268,7 @@ You might notice that, in some applications, a potential function $f$ for **F** 
 
 **Example 6.10.** *Verifying a Potential Function.* Is $f(x,y,z)={x}^{2}yz-\sin  (xy)$ a potential function for vector field
 
-$$\mathbf{\text{F}}(x,y,z)=〈2xyz-y\;\cos  (xy),{x}^{2}z-x\;\cos  (xy),{x}^{2}y〉?$$
+$$\mathbf{\text{F}}(x,y,z)=\langle 2xyz-y\;\cos  (xy),{x}^{2}z-x\;\cos  (xy),{x}^{2}y\rangle ?$$
 
 **Solution.** We need to confirm whether $\nabla f=\mathbf{\text{F}}.$ We have
 
@@ -276,15 +276,15 @@ $${f}_{x}=2xyz-y\;\cos  (xy),{f}_{y}={x}^{2}z-x\;\cos  (xy),\;\text{and}\;{f}_{z
 
 Therefore, $\nabla f=\mathbf{\text{F}}$ and $f$ is a potential function for $\mathbf{\text{F}}.$
 
-**Checkpoint 6.9.** Is $f(x,y,z)={x}^{2}\cos  (yz)+{y}^{2}{z}^{2}$ a potential function for $\mathbf{\text{F}}(x,y,z)=〈2x\;\cos  (yz),-{x}^{2}z\;\sin  (yz)+2y{z}^{2},{y}^{2}〉?$
+**Checkpoint 6.9.** Is $f(x,y,z)={x}^{2}\cos  (yz)+{y}^{2}{z}^{2}$ a potential function for $\mathbf{\text{F}}(x,y,z)=\langle 2x\;\cos  (yz),-{x}^{2}z\;\sin  (yz)+2y{z}^{2},{y}^{2}\rangle ?$
 
 **Solution.** No
 
 **Hint.** Compute the gradient of $f.$
 
-**Example 6.11.** *Verifying a Potential Function.* The velocity of a fluid is modeled by field $\mathbf{\text{v}}(x,y)=〈xy,\frac{{x}^{2}}{2}-y〉.$ Verify that $f(x,y)=\frac{{x}^{2}y}{2}-\frac{{y}^{2}}{2}$ is a potential function for **v**.
+**Example 6.11.** *Verifying a Potential Function.* The velocity of a fluid is modeled by field $\mathbf{\text{v}}(x,y)=\langle xy,\frac{{x}^{2}}{2}-y\rangle .$ Verify that $f(x,y)=\frac{{x}^{2}y}{2}-\frac{{y}^{2}}{2}$ is a potential function for **v**.
 
-**Solution.** To show that $f$ is a potential function, we must show that $\nabla f=\mathbf{\text{v}}.$ Note that ${f}_{x}=xy$ and ${f}_{y}=\frac{{x}^{2}}{2}-y.$ Therefore, $\nabla f=〈xy,\frac{{x}^{2}}{2}-y〉$ and $f$ is a potential function for v (Figure 6.10).
+**Solution.** To show that $f$ is a potential function, we must show that $\nabla f=\mathbf{\text{v}}.$ Note that ${f}_{x}=xy$ and ${f}_{y}=\frac{{x}^{2}}{2}-y.$ Therefore, $\nabla f=\langle xy,\frac{{x}^{2}}{2}-y\rangle$ and $f$ is a potential function for v (Figure 6.10).
 
 ![Velocity field $\mathbf{\text{v}}(x,y)$ has a potential function and is a conservative field.](images/CNX_Calc_Figure_16_01_015.jpg)
 
@@ -313,7 +313,7 @@ Assume *h* is a function of *x* and *y* (the logic of this proof extends to any 
 Conservative vector fields also have a special property called the *cross-partial property*. This property helps test whether a given vector field is conservative.
 
 > **The Cross-Partial Property of Conservative Vector Fields.** Let **F** be a vector field in two or three dimensions such that the component functions of **F** have continuous first-order partial derivatives on the domain of **F**.
-> If $\mathbf{\text{F}}(x,y)=〈P(x,y),Q(x,y)〉$ is a conservative vector field in ${ℝ}^{2},$ then $\frac{\partial P}{\partial y}=\frac{\partial Q}{\partial x}.$ If $\mathbf{\text{F}}(x,y,z)=〈P(x,y,z),Q(x,y,z),R(x,y,z)〉$ is a conservative vector field in ${ℝ}^{3},$ then
+> If $\mathbf{\text{F}}(x,y)=\langle P(x,y),Q(x,y)\rangle$ is a conservative vector field in ${ℝ}^{2},$ then $\frac{\partial P}{\partial y}=\frac{\partial Q}{\partial x}.$ If $\mathbf{\text{F}}(x,y,z)=\langle P(x,y,z),Q(x,y,z),R(x,y,z)\rangle$ is a conservative vector field in ${ℝ}^{3},$ then
 > $$\frac{\partial P}{\partial y}=\frac{\partial Q}{\partial x},\frac{\partial Q}{\partial z}=\frac{\partial R}{\partial y},\;\text{and}\;\frac{\partial R}{\partial x}=\frac{\partial P}{\partial z}.$$
 
 #### Proof
@@ -326,7 +326,7 @@ Clairaut’s theorem gives a fast proof of the cross-partial property of conserv
 
 Section 6.1 shows that most vector fields are not conservative. The cross-partial property is difficult to satisfy in general, so most vector fields won’t have equal cross-partials.
 
-**Example 6.12.** *Showing a Vector Field Is Not Conservative.* Show that rotational vector field $\mathbf{\text{F}}(x,y)=〈y,-x〉$ is not conservative.
+**Example 6.12.** *Showing a Vector Field Is Not Conservative.* Show that rotational vector field $\mathbf{\text{F}}(x,y)=\langle y,-x\rangle$ is not conservative.
 
 **Solution.** Let $P(x,y)=y\;\text{and}\;Q(x,y)=-x.$ If **F** is conservative, then the cross-partials would be equal—that is, ${P}_{y}$ would equal ${Q}_{x.}$ Therefore, to show that **F** is not conservative, check that ${P}_{y}\ne {Q}_{x}.$ Since ${P}_{y}=1$ and ${Q}_{x}=-1,$ the vector field is not conservative.
 
@@ -336,17 +336,17 @@ Section 6.1 shows that most vector fields are not conservative. The cross-partia
 
 **Hint.** Check the cross-partials.
 
-**Example 6.13.** *Showing a Vector Field Is Not Conservative.* Is vector field $\mathbf{\text{F}}(x,y,z)=〈7,-2,{x}^{3}〉$ conservative?
+**Example 6.13.** *Showing a Vector Field Is Not Conservative.* Is vector field $\mathbf{\text{F}}(x,y,z)=\langle 7,-2,{x}^{3}\rangle$ conservative?
 
 **Solution.** Let $P(x,y,z)=7,$ $Q(x,y,z)=-2,$ and $R(x,y,z)={x}^{3}.$ If **F** is conservative, then all three cross-partial equations will be satisfied—that is, if **F** is conservative, then ${P}_{y}$ would equal ${Q}_{x},{Q}_{z}$ would equal ${R}_{y},$ and ${R}_{x}$ would equal ${P}_{z}.$ Note that ${P}_{y}={Q}_{x}={R}_{y}={Q}_{z}=0,$ so the first two necessary equalities hold. However, ${R}_{x}=3{x}^{2}$ and ${P}_{z}=0$ so ${R}_{x}\ne {P}_{z}.$ Therefore, $\mathbf{\text{F}}$ is not conservative.
 
-**Checkpoint 6.12.** Is vector field $G(x,y,z)=〈y,x,xyz〉$ conservative?
+**Checkpoint 6.12.** Is vector field $G(x,y,z)=\langle y,x,xyz\rangle$ conservative?
 
 **Solution.** No
 
 **Hint.** Check the cross-partials.
 
-We conclude this section with a word of warning: Section 6.1 says that if **F** is conservative, then **F** has the cross-partial property. The theorem does *not* say that, if **F** has the cross-partial property, then **F** is conservative (the converse of an implication is not logically equivalent to the original implication). In other words, Section 6.1 can only help determine that a field is not conservative; it does not let you conclude that a vector field is conservative. For example, consider vector field $\mathbf{\text{F}}(x,y)=〈{x}^{2}y,\frac{{x}^{3}}{3}〉.$ This field has the cross-partial property, so it is natural to try to use Section 6.1 to conclude this vector field is conservative. However, this is a misapplication of the theorem. We learn later how to conclude that **F** is conservative.
+We conclude this section with a word of warning: Section 6.1 says that if **F** is conservative, then **F** has the cross-partial property. The theorem does *not* say that, if **F** has the cross-partial property, then **F** is conservative (the converse of an implication is not logically equivalent to the original implication). In other words, Section 6.1 can only help determine that a field is not conservative; it does not let you conclude that a vector field is conservative. For example, consider vector field $\mathbf{\text{F}}(x,y)=\langle {x}^{2}y,\frac{{x}^{3}}{3}\rangle .$ This field has the cross-partial property, so it is natural to try to use Section 6.1 to conclude this vector field is conservative. However, this is a misapplication of the theorem. We learn later how to conclude that **F** is conservative.
 
 ### Key Concepts
 
@@ -359,8 +359,8 @@ We conclude this section with a word of warning: Section 6.1 says that if **F** 
 
 |  |  |
 |---|---|
-| **Vector field in ${ℝ}^{2}$** | $\mathbf{\text{F}}(x,y)=〈P(x,y),Q(x,y)〉$ $\mathbf{\text{F}}(x,y)=P(x,y)\mathbf{\text{i}}+Q(x,y)\mathbf{\text{j}}$ |
-| **Vector field in ${ℝ}^{3}$** | $\mathbf{\text{F}}(x,y,z)=〈P(x,y,z),Q(x,y,z),R(x,y,z)〉$ $\mathbf{\text{F}}(x,y,z)=P(x,y,z)\mathbf{\text{i}}+Q(x,y,z)\mathbf{\text{j}}+R(x,y,z)\mathbf{\text{k}}$ |
+| **Vector field in ${ℝ}^{2}$** | $\mathbf{\text{F}}(x,y)=\langle P(x,y),Q(x,y)\rangle$ $\mathbf{\text{F}}(x,y)=P(x,y)\mathbf{\text{i}}+Q(x,y)\mathbf{\text{j}}$ |
+| **Vector field in ${ℝ}^{3}$** | $\mathbf{\text{F}}(x,y,z)=\langle P(x,y,z),Q(x,y,z),R(x,y,z)\rangle$ $\mathbf{\text{F}}(x,y,z)=P(x,y,z)\mathbf{\text{i}}+Q(x,y,z)\mathbf{\text{j}}+R(x,y,z)\mathbf{\text{k}}$ |
 
 ### Exercises
 
@@ -370,13 +370,13 @@ We conclude this section with a word of warning: Section 6.1 says that if **F** 
 
 For the following exercises, determine whether the statement is *true or false*.
 
-**2.** Vector field $\mathbf{\text{F}}=〈3{x}^{2},1〉$ is a gradient field for both ${varphi}_{1}(x,y)={x}^{3}+y$ and ${varphi}_{2}(x,y)=y+{x}^{3}+100.$
+**2.** Vector field $\mathbf{\text{F}}=\langle 3{x}^{2},1\rangle$ is a gradient field for both ${varphi}_{1}(x,y)={x}^{3}+y$ and ${varphi}_{2}(x,y)=y+{x}^{3}+100.$
 
-**3.** Vector field $\mathbf{\text{F}}=\frac{〈y,x〉}{\sqrt{{x}^{2}+{y}^{2}}}$ is constant in direction and magnitude on a unit circle.
+**3.** Vector field $\mathbf{\text{F}}=\frac{\langle y,x\rangle }{\sqrt{{x}^{2}+{y}^{2}}}$ is constant in direction and magnitude on a unit circle.
 
 **Solution.** False
 
-**4.** Vector field $\mathbf{\text{F}}=\frac{〈y,x〉}{\sqrt{{x}^{2}+{y}^{2}}}$ is neither a radial field nor a rotation.
+**4.** Vector field $\mathbf{\text{F}}=\frac{\langle y,x\rangle }{\sqrt{{x}^{2}+{y}^{2}}}$ is neither a radial field nor a rotation.
 
 For the following exercises, describe each vector field by drawing some of its vectors.
 
@@ -540,18 +540,18 @@ A *line integral* gives us the ability to integrate multivariable functions and 
 
 A scalar line integral is defined just as a single-variable integral is defined, except that for a scalar line integral, the integrand is a function of more than one variable and the domain of integration is a curve in a plane or in space, as opposed to a curve on the *x*-axis.
 
-For a scalar line integral, we let *C* be a smooth curve in a plane or in space and let $f$ be a function with a domain that includes *C*. We chop the curve into small pieces. For each piece, we choose point *P* in that piece and evaluate $f$ at *P.* (We can do this because all the points in the curve are in the domain of $f.$) We multiply $f(P)$ by the arc length of the piece $\text{Δ}s,$ add the product $f(P)\text{Δ}s$ over all the pieces, and then let the arc length of the pieces shrink to zero by taking a limit. The result is the scalar line integral of the function over the curve.
+For a scalar line integral, we let *C* be a smooth curve in a plane or in space and let $f$ be a function with a domain that includes *C*. We chop the curve into small pieces. For each piece, we choose point *P* in that piece and evaluate $f$ at *P.* (We can do this because all the points in the curve are in the domain of $f.$) We multiply $f(P)$ by the arc length of the piece $\Delta s,$ add the product $f(P)\Delta s$ over all the pieces, and then let the arc length of the pieces shrink to zero by taking a limit. The result is the scalar line integral of the function over the curve.
 
-For a formal description of a scalar line integral, let $C$ be a smooth curve in space given by the parameterization $\mathbf{\text{r}}(t)=〈x(t),y(t),z(t)〉,$ $a\le t\le b.$ Let $f(x,y,z)$ be a function with a domain that includes curve $C.$ To define the line integral of the function $f$ over $C,$ we begin as most definitions of an integral begin: we chop the curve into small pieces. Partition the parameter interval $[a,b]$ into *n* subintervals $[{t}_{i-1},{t}_{i}]$ of equal width for $\text{l}\le i\le n,$ where ${t}_{0}=a$ and ${t}_{n}=b$ (Figure 6.11). Let ${t}_{i}^{*}$ be a value in the *i*th interval $[{t}_{i-\text{l}},{t}_{i}].$ Denote the endpoints of $\mathbf{\text{r}}({t}_{0}),\mathbf{\text{r}}({t}_{1})\text{,…},\mathbf{\text{r}}({t}_{n})$ by ${P}_{0}\text{,…},{P}_{n}.$ Points *Pᵢ* divide curve $C$ into $n$ pieces ${C}_{1},{C}_{2}\text{,…},{C}_{n,}$ with lengths $\text{Δ}{s}_{1},\text{Δ}{s}_{2}\text{,…},\text{Δ}{s}_{n},$ respectively. Let ${P}_{i}^{*}$ denote the endpoint of $\mathbf{\text{r}}({t}_{i}^{*})$ for $1\le i\le n.$ Now, we evaluate the function $f$ at point ${P}_{i}^{*}$ for $1\le i\le n.$ Note that ${P}_{i}^{*}$ is in piece ${C}_{i},$ and therefore ${P}_{i}^{*}$ is in the domain of $f.$ Multiply $f({P}_{i}^{*})$ by the length $\text{Δ}{s}_{i}$ of ${C}_{i},$ which gives the area of the “sheet” with base ${C}_{i},$ and height $f({P}_{i}^{*}).$ This is analogous to using rectangles to approximate area in a single-variable integral. Now, we form the sum $\sum_{i=1}^{n}f({P}_{i}^{*})\text{Δ}{s}_{i}.$ Note the similarity of this sum versus a Riemann sum; in fact, this definition is a generalization of a Riemann sum to arbitrary curves in space. Just as with Riemann sums and integrals of form ${\int }_{a}^{b}g(x)dx,$ we define an integral by letting the width of the pieces of the curve shrink to zero by taking a limit. The result is the scalar line integral of $f$ along $C.$
+For a formal description of a scalar line integral, let $C$ be a smooth curve in space given by the parameterization $\mathbf{\text{r}}(t)=\langle x(t),y(t),z(t)\rangle ,$ $a\le t\le b.$ Let $f(x,y,z)$ be a function with a domain that includes curve $C.$ To define the line integral of the function $f$ over $C,$ we begin as most definitions of an integral begin: we chop the curve into small pieces. Partition the parameter interval $[a,b]$ into *n* subintervals $[{t}_{i-1},{t}_{i}]$ of equal width for $\text{l}\le i\le n,$ where ${t}_{0}=a$ and ${t}_{n}=b$ (Figure 6.11). Let ${t}_{i}^{*}$ be a value in the *i*th interval $[{t}_{i-\text{l}},{t}_{i}].$ Denote the endpoints of $\mathbf{\text{r}}({t}_{0}),\mathbf{\text{r}}({t}_{1})\text{,}\dots ,\mathbf{\text{r}}({t}_{n})$ by ${P}_{0}\text{,}\dots ,{P}_{n}.$ Points *Pᵢ* divide curve $C$ into $n$ pieces ${C}_{1},{C}_{2}\text{,}\dots ,{C}_{n,}$ with lengths $\Delta {s}_{1},\Delta {s}_{2}\text{,}\dots ,\Delta {s}_{n},$ respectively. Let ${P}_{i}^{*}$ denote the endpoint of $\mathbf{\text{r}}({t}_{i}^{*})$ for $1\le i\le n.$ Now, we evaluate the function $f$ at point ${P}_{i}^{*}$ for $1\le i\le n.$ Note that ${P}_{i}^{*}$ is in piece ${C}_{i},$ and therefore ${P}_{i}^{*}$ is in the domain of $f.$ Multiply $f({P}_{i}^{*})$ by the length $\Delta {s}_{i}$ of ${C}_{i},$ which gives the area of the “sheet” with base ${C}_{i},$ and height $f({P}_{i}^{*}).$ This is analogous to using rectangles to approximate area in a single-variable integral. Now, we form the sum $\sum_{i=1}^{n}f({P}_{i}^{*})\Delta {s}_{i}.$ Note the similarity of this sum versus a Riemann sum; in fact, this definition is a generalization of a Riemann sum to arbitrary curves in space. Just as with Riemann sums and integrals of form ${\int }_{a}^{b}g(x)dx,$ we define an integral by letting the width of the pieces of the curve shrink to zero by taking a limit. The result is the scalar line integral of $f$ along $C.$
 
 ![Curve *C* has been divided into *n* pieces, and a point inside each piece has been chosen.](images/CNX_Calc_Figure_16_02_001.jpg)
 
-You may have noticed a difference between this definition of a scalar line integral and a single-variable integral. In this definition, the arc lengths $\text{Δ}{s}_{1},\text{Δ}{s}_{2}\text{,…},\text{Δ}{s}_{n}$ aren’t necessarily the same; in the definition of a single-variable integral, the curve in the *x*-axis is partitioned into pieces of equal length. This difference does not have any effect in the limit. As we shrink the arc lengths to zero, their values become close enough that any small difference becomes irrelevant.
+You may have noticed a difference between this definition of a scalar line integral and a single-variable integral. In this definition, the arc lengths $\Delta {s}_{1},\Delta {s}_{2}\text{,}\dots ,\Delta {s}_{n}$ aren’t necessarily the same; in the definition of a single-variable integral, the curve in the *x*-axis is partitioned into pieces of equal length. This difference does not have any effect in the limit. As we shrink the arc lengths to zero, their values become close enough that any small difference becomes irrelevant.
 
-> **Definition.** Let $f$ be a function with a domain that includes the smooth curve $C$ that is parameterized by $\mathbf{\text{r}}(t)=〈x(t),y(t),z(t)〉,$ $a\le t\le b.$ The *scalar line integral* of $f$ along $C$ is
-> $${\int }_{C}f(x,y,z)ds=\lim_{n\to ∞}\sum_{i=1}^{n}f({P}_{i}^{*})\text{Δ}{s}_{i}$$
-> if this limit exists $({t}_{i}^{*}$ and $\text{Δ}{s}_{i}$ are defined as in the previous paragraphs). If *C* is a planar curve, then *C* can be represented by the parametric equations $x=x(t),y=y(t),$ and $a\le t\le b.$ If *C* is smooth and $f(x,y)$ is a function of two variables, then the scalar line integral of $f$ along *C* is defined similarly as
-> $${\int }_{C}f(x,y)ds=\lim_{n\to ∞}\sum_{i=1}^{n}f({P}_{i}^{*})\text{Δ}{s}_{i},$$
+> **Definition.** Let $f$ be a function with a domain that includes the smooth curve $C$ that is parameterized by $\mathbf{\text{r}}(t)=\langle x(t),y(t),z(t)\rangle ,$ $a\le t\le b.$ The *scalar line integral* of $f$ along $C$ is
+> $${\int }_{C}f(x,y,z)ds=\lim_{n\to \infty }\sum_{i=1}^{n}f({P}_{i}^{*})\Delta {s}_{i}$$
+> if this limit exists $({t}_{i}^{*}$ and $\Delta {s}_{i}$ are defined as in the previous paragraphs). If *C* is a planar curve, then *C* can be represented by the parametric equations $x=x(t),y=y(t),$ and $a\le t\le b.$ If *C* is smooth and $f(x,y)$ is a function of two variables, then the scalar line integral of $f$ along *C* is defined similarly as
+> $${\int }_{C}f(x,y)ds=\lim_{n\to \infty }\sum_{i=1}^{n}f({P}_{i}^{*})\Delta {s}_{i},$$
 > if this limit exists.
 
 If $f$ is a continuous function on a smooth curve *C*, then ${\int }_{C}fds$ always exists. Since ${\int }_{C}fds$ is defined as a limit of Riemann sums, the continuity of $f$ is enough to guarantee the existence of the limit, just as the integral ${\int }_{a}^{b}g(x)dx$ exists if *g* is continuous over $[a,b].$
@@ -570,7 +570,7 @@ From this geometry, we can see that line integral ${\int }_{C}f(x,y)ds$ does not
 
 To see that ${\int }_{C}2ds=2pi$ using the definition of line integral, we let $\mathbf{\text{r}}(t)$ be a parameterization of *C*. Then, $f(\mathbf{\text{r}}({t}_{i}))=2$ for any number ${t}_{i}$ in the domain of **r**. Therefore,
 
-$$\begin{matrix}{\int }_{C}fds & =\lim_{n\to ∞}\sum_{i=1}^{n}f(\text{r}({t}_{i}^{*}))\text{Δ}{s}_{i}\\ & =\lim_{n\to ∞}\sum_{i=1}^{n}2\text{Δ}{s}_{i}\\ & =2\lim_{n\to ∞}\sum_{i=1}^{n}\text{Δ}{s}_{i}\\ & =2(\text{length of C})\\ & =2pi.\end{matrix}$$
+$$\begin{matrix}{\int }_{C}fds & =\lim_{n\to \infty }\sum_{i=1}^{n}f(\text{r}({t}_{i}^{*}))\Delta {s}_{i}\\ & =\lim_{n\to \infty }\sum_{i=1}^{n}2\Delta {s}_{i}\\ & =2\lim_{n\to \infty }\sum_{i=1}^{n}\Delta {s}_{i}\\ & =2(\text{length of C})\\ & =2pi.\end{matrix}$$
 
 **Checkpoint 6.13.** Find the value of ${\int }_{C}(x+y)ds,$ where $C$ is the curve parameterized by $x=t,$ $y=t,$ $0\le t\le 1.$
 
@@ -580,38 +580,38 @@ $$\begin{matrix}{\int }_{C}fds & =\lim_{n\to ∞}\sum_{i=1}^{n}f(\text{r}({t}_{i
 
 Note that in a scalar line integral, the integration is done with respect to arc length *s*, which can make a scalar line integral difficult to calculate. To make the calculations easier, we can translate ${\int }_{C}fds$ to an integral with a variable of integration that is *t*.
 
-Let $\mathbf{\text{r}}(t)=〈x(t),y(t),z(t)〉$ for $a\le t\le b$ be a parameterization of $C.$ Since we are assuming that $C$ is smooth, $\mathbf{{r}^{\prime }}(t)=〈{x}^{\prime }(t),{y}^{\prime }(t),{z}^{\prime }(t)〉$ is continuous for all $t$ in $[a,b].$ In particular, $x\prime (t),y\prime (t),$ and $z\prime (t)$ exist for all $t$ in $[a,b].$ According to the arc length formula, we have
+Let $\mathbf{\text{r}}(t)=\langle x(t),y(t),z(t)\rangle$ for $a\le t\le b$ be a parameterization of $C.$ Since we are assuming that $C$ is smooth, $\mathbf{{r}^{\prime }}(t)=\langle {x}^{\prime }(t),{y}^{\prime }(t),{z}^{\prime }(t)\rangle$ is continuous for all $t$ in $[a,b].$ In particular, $x\prime (t),y\prime (t),$ and $z\prime (t)$ exist for all $t$ in $[a,b].$ According to the arc length formula, we have
 
-$$\text{length}({C}_{i})=\text{Δ}{s}_{i}={\int }_{{t}_{i-1}}^{{t}_{i}}\| \mathbf{{r}^{\prime }}(t)\| dt.$$
+$$\text{length}({C}_{i})=\Delta {s}_{i}={\int }_{{t}_{i-1}}^{{t}_{i}}\| \mathbf{{r}^{\prime }}(t)\| dt.$$
 
-If width $\text{Δ}{t}_{i}={t}_{i}-{t}_{i-1}$ is small, then function ${\int }_{{t}_{i-1}}^{{t}_{i}}\| \mathbf{{r}^{\prime }}(t)\| dt\approx \| {r}^{\prime }({t}_{i}^{*})\| \text{Δ}{t}_{i},$ $\| \mathbf{{r}^{\prime }}(t)\|$ is almost constant over the interval $[{t}_{i-1},{t}_{i}].$ Therefore,
+If width $\Delta {t}_{i}={t}_{i}-{t}_{i-1}$ is small, then function ${\int }_{{t}_{i-1}}^{{t}_{i}}\| \mathbf{{r}^{\prime }}(t)\| dt\approx \| {r}^{\prime }({t}_{i}^{*})\| \Delta {t}_{i},$ $\| \mathbf{{r}^{\prime }}(t)\|$ is almost constant over the interval $[{t}_{i-1},{t}_{i}].$ Therefore,
 
-$${\int }_{{t}_{i-1}}^{{t}_{i}}\| \mathbf{{r}^{\prime }}(t)\| dt\approx \| \mathbf{{r}^{\prime }}({t}_{i}^{*})\| \text{Δ}{t}_{i},$$
+$${\int }_{{t}_{i-1}}^{{t}_{i}}\| \mathbf{{r}^{\prime }}(t)\| dt\approx \| \mathbf{{r}^{\prime }}({t}_{i}^{*})\| \Delta {t}_{i},$$
 
 and we have
 
-$$\sum_{i=1}^{n}f(\mathbf{\text{r}}({t}_{i}^{*}))\text{Δ}{s}_{i}=\sum_{i=1}^{n}f(\mathbf{\text{r}}({t}_{i}^{*}))\| \mathbf{{r}^{\prime }}({t}_{i}^{*})\| \text{Δ}{t}_{i}.$$
+$$\sum_{i=1}^{n}f(\mathbf{\text{r}}({t}_{i}^{*}))\Delta {s}_{i}=\sum_{i=1}^{n}f(\mathbf{\text{r}}({t}_{i}^{*}))\| \mathbf{{r}^{\prime }}({t}_{i}^{*})\| \Delta {t}_{i}.$$
 
 See Figure 6.14.
 
-![If we zoom in on the curve enough by making $\text{Δ}{t}_{i}$ very small, then the corresponding piece of the curve is approximately linear.](images/CNX_Calc_Figure_16_02_004.jpg)
+![If we zoom in on the curve enough by making $\Delta {t}_{i}$ very small, then the corresponding piece of the curve is approximately linear.](images/CNX_Calc_Figure_16_02_004.jpg)
 
 Note that
 
-$$\lim_{n\to ∞}\sum_{i=1}^{n}f(\mathbf{\text{r}}({t}_{i}^{*}))\| \mathbf{{r}^{\prime }}({t}_{i}^{*})\| \text{Δ}{t}_{i}={\int }_{a}^{b}f(\mathbf{\text{r}}(t))\| \mathbf{{r}^{\prime }}(t)\| dt.$$
+$$\lim_{n\to \infty }\sum_{i=1}^{n}f(\mathbf{\text{r}}({t}_{i}^{*}))\| \mathbf{{r}^{\prime }}({t}_{i}^{*})\| \Delta {t}_{i}={\int }_{a}^{b}f(\mathbf{\text{r}}(t))\| \mathbf{{r}^{\prime }}(t)\| dt.$$
 
-In other words, as the widths of intervals $[{t}_{i-1},{t}_{i}]$ shrink to zero, the sum $\sum_{i=1}^{n}f(\mathbf{\text{r}}({t}_{i}^{*}))\| \mathbf{{r}^{\prime }}({t}_{i}^{*})\| \text{Δ}{t}_{i}$ converges to the integral ${\int }_{a}^{b}f(\mathbf{\text{r}}(t))\| \mathbf{{r}^{\prime }}(t)\| dt.$ Therefore, we have the following theorem.
+In other words, as the widths of intervals $[{t}_{i-1},{t}_{i}]$ shrink to zero, the sum $\sum_{i=1}^{n}f(\mathbf{\text{r}}({t}_{i}^{*}))\| \mathbf{{r}^{\prime }}({t}_{i}^{*})\| \Delta {t}_{i}$ converges to the integral ${\int }_{a}^{b}f(\mathbf{\text{r}}(t))\| \mathbf{{r}^{\prime }}(t)\| dt.$ Therefore, we have the following theorem.
 
 > **Evaluating a Scalar Line Integral.** Let $f$ be a continuous function with a domain that includes the smooth curve $C$ with parameterization $\mathbf{\text{r}}(t),a\le t\le b.$ Then
 > $${\int }_{C}fds={\int }_{a}^{b}f(\mathbf{\text{r}}(t))\| \mathbf{{r}^{\prime }}(t)\| dt.$$
 
-Although we have labeled Section 6.2 as an equation, it is more accurately considered an approximation because we can show that the left-hand side of Section 6.2 approaches the right-hand side as $n\to ∞.$ In other words, letting the widths of the pieces shrink to zero makes the right-hand sum arbitrarily close to the left-hand sum. Since
+Although we have labeled Section 6.2 as an equation, it is more accurately considered an approximation because we can show that the left-hand side of Section 6.2 approaches the right-hand side as $n\to \infty .$ In other words, letting the widths of the pieces shrink to zero makes the right-hand sum arbitrarily close to the left-hand sum. Since
 
 $$\| \mathbf{{r}^{\prime }}(t)\| =\sqrt{{(x\prime (t))}^{2}+{(y\prime (t))}^{2}+{(z\prime (t))}^{2},}$$
 
 we obtain the following theorem, which we use to compute scalar line integrals.
 
-> **Scalar Line Integral Calculation.** Let $f$ be a continuous function with a domain that includes the smooth curve *C* with parameterization $\mathbf{\text{r}}(t)=〈x(t),y(t),z(t)〉,a\le t\le b.$ Then
+> **Scalar Line Integral Calculation.** Let $f$ be a continuous function with a domain that includes the smooth curve *C* with parameterization $\mathbf{\text{r}}(t)=\langle x(t),y(t),z(t)\rangle ,a\le t\le b.$ Then
 > $${\int }_{C}f(x,y,z)ds={\int }_{a}^{b}f(\mathbf{\text{r}}(t))\sqrt{{({x}^{\prime }(t))}^{2}+{({y}^{\prime }(t))}^{2}+{({z}^{\prime }(t))}^{2}}dt.$$
 > Similarly,
 > $${\int }_{C}f(x,y)ds={\int }_{a}^{b}f(\mathbf{\text{r}}(t))\sqrt{{({x}^{\prime }(t))}^{2}+{({y}^{\prime }(t))}^{2}}dt$$
@@ -619,7 +619,7 @@ we obtain the following theorem, which we use to compute scalar line integrals.
 
 Note that a consequence of this theorem is the equation $ds=\| \mathbf{{r}^{\prime }}(t)\| dt.$ In other words, the change in arc length can be viewed as a change in the *t* domain, scaled by the magnitude of vector $\mathbf{{r}^{\prime }}(t).$
 
-**Example 6.15.** *Evaluating a Line Integral.* Find the value of integral ${\int }_{C}({x}^{2}+{y}^{2}+z)ds,$ where $C$ is part of the helix parameterized by $\mathbf{\text{r}}(t)=〈\cos  \;t,\sin  \;t,t〉,$ $0\le t\le 2pi.$
+**Example 6.15.** *Evaluating a Line Integral.* Find the value of integral ${\int }_{C}({x}^{2}+{y}^{2}+z)ds,$ where $C$ is part of the helix parameterized by $\mathbf{\text{r}}(t)=\langle \cos  \;t,\sin  \;t,t\rangle ,$ $0\le t\le 2pi.$
 
 **Solution.** To compute a scalar line integral, we start by converting the variable of integration from arc length *s* to *t*. Then, we can use Section 6.2 to compute the integral with respect to *t*. Note that $f(\mathbf{\text{r}}(t))={\cos  }^{2}t+{\sin  }^{2}t+t=1+t$ and
 
@@ -643,7 +643,7 @@ $${\int }_{C}({x}^{2}+{y}^{2}+z)ds=2\sqrt{2}pi+2\sqrt{2}{pi}^{2}.$$
 
 **Hint.** Use the two-variable version of Section 6.2.
 
-**Example 6.16.** *Independence of Parameterization.* Find the value of integral ${\int }_{C}({x}^{2}+{y}^{2}+z)ds,$ where $C$ is part of the helix parameterized by $\mathbf{\text{r}}(t)=〈\cos  (2t),\sin  (2t),2t〉,0\le t\le pi.$ Notice that this function and curve are the same as in the previous example; the only difference is that the curve has been reparameterized so that time runs twice as fast.
+**Example 6.16.** *Independence of Parameterization.* Find the value of integral ${\int }_{C}({x}^{2}+{y}^{2}+z)ds,$ where $C$ is part of the helix parameterized by $\mathbf{\text{r}}(t)=\langle \cos  (2t),\sin  (2t),2t\rangle ,0\le t\le pi.$ Notice that this function and curve are the same as in the previous example; the only difference is that the curve has been reparameterized so that time runs twice as fast.
 
 **Solution.** As with the previous example, we use Section 6.2 to compute the integral with respect to *t*. Note that $f(\mathbf{\text{r}}(t))={\cos  }^{2}(2t)+{\sin  }^{2}(2t)+2t=2t+1$ and
 
@@ -655,7 +655,7 @@ $$\begin{matrix}{\int }_{C}({x}^{2}+{y}^{2}+z)ds & =2\sqrt{2}{\int }_{0}^{pi}(1+
 
 Notice that this agrees with the answer in the previous example. Changing the parameterization did not change the value of the line integral. Scalar line integrals are independent of parameterization, as long as the curve is traversed exactly once by the parameterization.
 
-**Checkpoint 6.15.** Evaluate line integral ${\int }_{C}({x}^{2}+yz)ds,$ where $C$ is the line with parameterization $\mathbf{\text{r}}(t)=〈2t,5t,-t〉,0\le t\le 10.$ Reparameterize *C* with parameterization $\mathbf{\text{s}}(t)=〈4t,10t,-2t〉,0\le t\le 5,$ recalculate line integral ${\int }_{C}({x}^{2}+yz)ds,$ and notice that the change of parameterization had no effect on the value of the integral.
+**Checkpoint 6.15.** Evaluate line integral ${\int }_{C}({x}^{2}+yz)ds,$ where $C$ is the line with parameterization $\mathbf{\text{r}}(t)=\langle 2t,5t,-t\rangle ,0\le t\le 10.$ Reparameterize *C* with parameterization $\mathbf{\text{s}}(t)=\langle 4t,10t,-2t\rangle ,0\le t\le 5,$ recalculate line integral ${\int }_{C}({x}^{2}+yz)ds,$ and notice that the change of parameterization had no effect on the value of the integral.
 
 **Solution.** Both line integrals equal $-\frac{1000\sqrt{30}}{3}.$
 
@@ -663,7 +663,7 @@ Notice that this agrees with the answer in the previous example. Changing the pa
 
 Now that we can evaluate line integrals, we can use them to calculate arc length. If $f(x,y,z)=1,$ then
 
-$$\begin{matrix}{\int }_{C}f(x,y,z)ds & =\lim_{n\to ∞}\sum_{i=1}^{n}f({P}_{i}^{*})\text{Δ}{s}_{i}\\ & =\lim_{n\to ∞}\sum_{i=1}^{n}\text{Δ}{s}_{i}\\ & =\lim_{n\to ∞}\text{length}(C)\\ & =\text{length}(C).\end{matrix}$$
+$$\begin{matrix}{\int }_{C}f(x,y,z)ds & =\lim_{n\to \infty }\sum_{i=1}^{n}f({P}_{i}^{*})\Delta {s}_{i}\\ & =\lim_{n\to \infty }\sum_{i=1}^{n}\Delta {s}_{i}\\ & =\lim_{n\to \infty }\text{length}(C)\\ & =\text{length}(C).\end{matrix}$$
 
 Therefore, ${\int }_{C}1ds$ is the arc length of $C.$
 
@@ -673,7 +673,7 @@ Therefore, ${\int }_{C}1ds$ is the arc length of $C.$
 
 $$\begin{matrix}\text{The length of the wire} & ={\int }_{C}1ds\\ & ={\int }_{0}^{4pi}\| \mathbf{{r}^{\prime }}(t)\| dt\\ & ={\int }_{0}^{4pi}\sqrt{{(-\sin  \;t)}^{2}+{\cos  }^{2}t+t}dt\\ & ={\int }_{0}^{4pi}\sqrt{1+t}dt\\ & ={[\frac{2{(1+t)}^{3\text{/}2}}{3}]}_{0}^{4pi}\\ & =\frac{2}{3}({(1+4pi)}^{3\text{/}2}-1).\end{matrix}$$
 
-**Checkpoint 6.16.** Find the length of a wire with parameterization $\mathbf{\text{r}}(t)=〈3t+1,4-2t,5+2t〉,0\le t\le 4.$
+**Checkpoint 6.16.** Find the length of a wire with parameterization $\mathbf{\text{r}}(t)=\langle 3t+1,4-2t,5+2t\rangle ,0\le t\le 4.$
 
 **Solution.** $4\sqrt{17}$
 
@@ -693,140 +693,140 @@ A *closed curve* is one for which there exists a parameterization $\mathbf{\text
 
 ![(a) An oriented curve between two points. (b) A closed oriented curve.](images/CNX_Calc_Figure_16_02_005.jpg)
 
-Let $\mathbf{\text{r}}(t)$ be a parameterization of *C* for $a\le t\le b$ such that the curve is traversed exactly once by the particle and the particle moves in the positive direction along *C*. Divide the parameter interval $[a,b]$ into *n* subintervals $[{t}_{i-1},{t}_{i}],0\le i\le n,$ of equal width. Denote the endpoints of $\mathbf{\text{r}}({t}_{0}),\mathbf{\text{r}}({t}_{1})\text{,…},\mathbf{\text{r}}({t}_{n})$ by ${P}_{0}\text{,…},{P}_{n}.$ Points *Pᵢ* divide *C* into *n* pieces. Denote the length of the piece from *Pᵢ−₁* to *Pᵢ* by $\text{Δ}{s}_{i}.$ For each *i*, choose a value ${t}_{i}^{*}$ in the subinterval $[{t}_{i-1},{t}_{i}].$ Then, the endpoint of $\mathbf{\text{r}}({t}_{i}^{*})$ is a point in the piece of *C* between ${P}_{i-1}$ and *Pᵢ* (Figure 6.16). If $\text{Δ}{s}_{i}$ is small, then as the particle moves from ${P}_{i-1}$ to ${P}_{i}$ along *C*, it moves approximately in the direction of $\mathbf{\text{T}}({P}_{i}),$ the unit tangent vector at the endpoint of $\mathbf{\text{r}}({t}_{i}^{*}).$ Let ${P}_{i}^{*}$ denote the endpoint of $\mathbf{\text{r}}({t}_{i}^{*}).$ Then, the work done by the force vector field in moving the particle from ${P}_{i-1}$ to *Pᵢ* is $\mathbf{\text{F}}({P}_{i}^{*})·(\text{Δ}{s}_{i}\mathbf{\text{T}}({P}_{i}^{*})),$ so the total work done along *C* is
+Let $\mathbf{\text{r}}(t)$ be a parameterization of *C* for $a\le t\le b$ such that the curve is traversed exactly once by the particle and the particle moves in the positive direction along *C*. Divide the parameter interval $[a,b]$ into *n* subintervals $[{t}_{i-1},{t}_{i}],0\le i\le n,$ of equal width. Denote the endpoints of $\mathbf{\text{r}}({t}_{0}),\mathbf{\text{r}}({t}_{1})\text{,}\dots ,\mathbf{\text{r}}({t}_{n})$ by ${P}_{0}\text{,}\dots ,{P}_{n}.$ Points *Pᵢ* divide *C* into *n* pieces. Denote the length of the piece from *Pᵢ−₁* to *Pᵢ* by $\Delta {s}_{i}.$ For each *i*, choose a value ${t}_{i}^{*}$ in the subinterval $[{t}_{i-1},{t}_{i}].$ Then, the endpoint of $\mathbf{\text{r}}({t}_{i}^{*})$ is a point in the piece of *C* between ${P}_{i-1}$ and *Pᵢ* (Figure 6.16). If $\Delta {s}_{i}$ is small, then as the particle moves from ${P}_{i-1}$ to ${P}_{i}$ along *C*, it moves approximately in the direction of $\mathbf{\text{T}}({P}_{i}),$ the unit tangent vector at the endpoint of $\mathbf{\text{r}}({t}_{i}^{*}).$ Let ${P}_{i}^{*}$ denote the endpoint of $\mathbf{\text{r}}({t}_{i}^{*}).$ Then, the work done by the force vector field in moving the particle from ${P}_{i-1}$ to *Pᵢ* is $\mathbf{\text{F}}({P}_{i}^{*})\cdot  (\Delta {s}_{i}\mathbf{\text{T}}({P}_{i}^{*})),$ so the total work done along *C* is
 
-$$\sum_{i=1}^{n}\mathbf{\text{F}}({P}_{i}^{*})·(\text{Δ}{s}_{i}\mathbf{\text{T}}({P}_{i}^{*}))=\sum_{i=1}^{n}\mathbf{\text{F}}({P}_{i}^{*})·\mathbf{\text{T}}({P}_{i}^{*})\text{Δ}{s}_{i}.$$
+$$\sum_{i=1}^{n}\mathbf{\text{F}}({P}_{i}^{*})\cdot  (\Delta {s}_{i}\mathbf{\text{T}}({P}_{i}^{*}))=\sum_{i=1}^{n}\mathbf{\text{F}}({P}_{i}^{*})\cdot  \mathbf{\text{T}}({P}_{i}^{*})\Delta {s}_{i}.$$
 
-![Curve *C* is divided into *n* pieces, and a point inside each piece is chosen. The dot product of any tangent vector in the *i*th piece with the corresponding vector **F** is approximated by $\mathbf{\text{F}}({P}_{i}^{*})·\mathbf{\text{T}}({P}_{i}^{*}).$](images/CNX_Calc_Figure_16_02_006.jpg)
+![Curve *C* is divided into *n* pieces, and a point inside each piece is chosen. The dot product of any tangent vector in the *i*th piece with the corresponding vector **F** is approximated by $\mathbf{\text{F}}({P}_{i}^{*})\cdot  \mathbf{\text{T}}({P}_{i}^{*}).$](images/CNX_Calc_Figure_16_02_006.jpg)
 
-Letting the arc length of the pieces of *C* get arbitrarily small by taking a limit as $n\to ∞$ gives us the work done by the field in moving the particle along *C*. Therefore, the work done by **F** in moving the particle in the positive direction along *C* is defined as
+Letting the arc length of the pieces of *C* get arbitrarily small by taking a limit as $n\to \infty$ gives us the work done by the field in moving the particle along *C*. Therefore, the work done by **F** in moving the particle in the positive direction along *C* is defined as
 
-$$W={\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds,$$
+$$W={\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds,$$
 
 which gives us the concept of a vector line integral.
 
 > **Definition.** The *vector line integral* of vector field **F** along oriented smooth curve *C* is
-> $${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds=\lim_{n\to ∞}\sum_{i=1}^{n}\mathbf{\text{F}}({P}_{i}^{*})·\mathbf{\text{T}}({P}_{i}^{*})\text{Δ}{s}_{i}$$
+> $${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds=\lim_{n\to \infty }\sum_{i=1}^{n}\mathbf{\text{F}}({P}_{i}^{*})\cdot  \mathbf{\text{T}}({P}_{i}^{*})\Delta {s}_{i}$$
 > if that limit exists.
 
 With scalar line integrals, neither the orientation nor the parameterization of the curve matters. As long as the curve is traversed exactly once by the parameterization, the value of the line integral is unchanged. With vector line integrals, the orientation of the curve does matter. If we think of the line integral as computing work, then this makes sense: if you hike up a mountain, then the gravitational force of Earth does negative work on you. If you walk down the mountain by the exact same path, then Earth’s gravitational force does positive work on you. In other words, reversing the path changes the work value from negative to positive in this case. Note that if *C* is an oriented curve, then we let −*C* represent the same curve but with opposite orientation.
 
-As with scalar line integrals, it is easier to compute a vector line integral if we express it in terms of the parameterization function **r** and the variable *t*. To translate the integral ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds$ in terms of *t*, note that unit tangent vector **T** along *C* is given by $\mathbf{\text{T}}=\frac{\mathbf{{r}^{\prime }}(t)}{\| \mathbf{{r}^{\prime }}(t)\| }$ (assuming $\| \mathbf{{r}^{\prime }}(t)\| \ne 0).$ Since $ds=\| \mathbf{{r}^{\prime }}(t)\| dt,$ as we saw when discussing scalar line integrals, we have
+As with scalar line integrals, it is easier to compute a vector line integral if we express it in terms of the parameterization function **r** and the variable *t*. To translate the integral ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds$ in terms of *t*, note that unit tangent vector **T** along *C* is given by $\mathbf{\text{T}}=\frac{\mathbf{{r}^{\prime }}(t)}{\| \mathbf{{r}^{\prime }}(t)\| }$ (assuming $\| \mathbf{{r}^{\prime }}(t)\| \ne 0).$ Since $ds=\| \mathbf{{r}^{\prime }}(t)\| dt,$ as we saw when discussing scalar line integrals, we have
 
-$$\mathbf{\text{F}}·\mathbf{\text{T}}ds=\mathbf{\text{F}}(\mathbf{\text{r}}(t))·\frac{\mathbf{{r}^{\prime }}(t)}{\| \mathbf{{r}^{\prime }}(t)\| }\| \mathbf{{r}^{\prime }}(t)\| dt=\mathbf{\text{F}}(\mathbf{\text{r}}(t))·\mathbf{{r}^{\prime }}(t)dt.$$
+$$\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds=\mathbf{\text{F}}(\mathbf{\text{r}}(t))\cdot  \frac{\mathbf{{r}^{\prime }}(t)}{\| \mathbf{{r}^{\prime }}(t)\| }\| \mathbf{{r}^{\prime }}(t)\| dt=\mathbf{\text{F}}(\mathbf{\text{r}}(t))\cdot  \mathbf{{r}^{\prime }}(t)dt.$$
 
 Thus, we have the following formula for computing vector line integrals:
 
-$${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds={\int }_{a}^{b}\mathbf{\text{F}}(\mathbf{\text{r}}(t))·\mathbf{{r}^{\prime }}(t)dt.$$
+$${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds={\int }_{a}^{b}\mathbf{\text{F}}(\mathbf{\text{r}}(t))\cdot  \mathbf{{r}^{\prime }}(t)dt.$$
 
-Because of Section 6.2, we often use the notation ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}$ for the line integral ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds.$
+Because of Section 6.2, we often use the notation ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ for the line integral ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds.$
 
-If $\mathbf{\text{r}}(t)=〈x(t),y(t),z(t)〉,$ then *d***r** denotes vector  differential $〈{x}^{\prime }(t),{y}^{\prime }(t),{z}^{\prime }(t)〉dt.$
+If $\mathbf{\text{r}}(t)=\langle x(t),y(t),z(t)\rangle ,$ then *d***r** denotes vector  differential $\langle {x}^{\prime }(t),{y}^{\prime }(t),{z}^{\prime }(t)\rangle dt.$
 
-**Example 6.18.** *Evaluating a Vector Line Integral.* Find the value of integral ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where $C$ is the semicircle parameterized by $\mathbf{\text{r}}(t)=〈\cos  \;t,\sin  \;t〉,$ $0\le t\le pi$ and $\mathbf{\text{F}}=〈-y,x〉.$
+**Example 6.18.** *Evaluating a Vector Line Integral.* Find the value of integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where $C$ is the semicircle parameterized by $\mathbf{\text{r}}(t)=\langle \cos  \;t,\sin  \;t\rangle ,$ $0\le t\le pi$ and $\mathbf{\text{F}}=\langle -y,x\rangle .$
 
 **Solution.** We can use Section 6.2 to convert the variable of integration from *r* to *t*. We then have
 
-$$\mathbf{\text{F}}(\mathbf{\text{r}}(t))=〈-\sin  \;t,\cos  \;t〉\;\text{and}\;\mathbf{{r}^{\prime }}(t)=〈-\sin  \;t,\cos  \;t〉.$$
+$$\mathbf{\text{F}}(\mathbf{\text{r}}(t))=\langle -\sin  \;t,\cos  \;t\rangle \;\text{and}\;\mathbf{{r}^{\prime }}(t)=\langle -\sin  \;t,\cos  \;t\rangle .$$
 
 Therefore,
 
-$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\int }_{0}^{pi}〈-\sin  \;t,\cos  \;t〉·〈-\sin  \;t,\cos  \;t〉dt\\ & ={\int }_{0}^{pi}{\sin  }^{2}t+{\cos  }^{2}tdt\\ & ={\int }_{0}^{pi}1dt=pi.\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\int }_{0}^{pi}\langle -\sin  \;t,\cos  \;t\rangle \cdot  \langle -\sin  \;t,\cos  \;t\rangle dt\\ & ={\int }_{0}^{pi}{\sin  }^{2}t+{\cos  }^{2}tdt\\ & ={\int }_{0}^{pi}1dt=pi.\end{matrix}$$
 
 See Figure 6.17.
 
-![This figure shows curve $\mathbf{\text{r}}(t)=〈\cos  \;t,\sin  \;t〉,0\le t\le pi$ in vector field $\mathbf{\text{F}}=〈-y,x〉.$](images/CNX_Calc_Figure_16_02_007.jpg)
+![This figure shows curve $\mathbf{\text{r}}(t)=\langle \cos  \;t,\sin  \;t\rangle ,0\le t\le pi$ in vector field $\mathbf{\text{F}}=\langle -y,x\rangle .$](images/CNX_Calc_Figure_16_02_007.jpg)
 
-**Example 6.19.** *Reversing Orientation.* Find the value of integral ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where $C$ is the semicircle parameterized by $\mathbf{\text{r}}(t)=〈\cos  \;(t+pi),\sin  \;t〉,0\le t\le pi$ and $\mathbf{\text{F}}=〈-y,x〉.$
+**Example 6.19.** *Reversing Orientation.* Find the value of integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where $C$ is the semicircle parameterized by $\mathbf{\text{r}}(t)=\langle \cos  \;(t+pi),\sin  \;t\rangle ,0\le t\le pi$ and $\mathbf{\text{F}}=\langle -y,x\rangle .$
 
-**Solution.** Notice that this is the same problem as Example 6.18, except the orientation of the curve has been reversed. In this example, the parameterization starts at $\mathbf{\text{r}}(0)=〈–1,0〉$ and ends at $\mathbf{\text{r}}(pi)=〈1,0〉.$ By Section 6.2,
+**Solution.** Notice that this is the same problem as Example 6.18, except the orientation of the curve has been reversed. In this example, the parameterization starts at $\mathbf{\text{r}}(0)=\langle -1,0\rangle$ and ends at $\mathbf{\text{r}}(pi)=\langle 1,0\rangle .$ By Section 6.2,
 
-$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\int }_{0}^{pi}〈-\sin  \;t,\cos  \;(t+pi)〉·〈-\sin  \;(t+pi),\cos  \;t〉dt\\ & ={\int }_{0}^{pi}〈-\sin  \;t,-\cos  \;t〉·〈\sin  \;t,\cos  \;t〉dt\\ & ={\int }_{0}^{pi}(-{\sin  }^{2}t-{\cos  }^{2}t)dt\\ & ={\int }_{0}^{pi}-1dt\\ & =-pi.\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\int }_{0}^{pi}\langle -\sin  \;t,\cos  \;(t+pi)\rangle \cdot  \langle -\sin  \;(t+pi),\cos  \;t\rangle dt\\ & ={\int }_{0}^{pi}\langle -\sin  \;t,-\cos  \;t\rangle \cdot  \langle \sin  \;t,\cos  \;t\rangle dt\\ & ={\int }_{0}^{pi}(-{\sin  }^{2}t-{\cos  }^{2}t)dt\\ & ={\int }_{0}^{pi}-1dt\\ & =-pi.\end{matrix}$$
 
 Notice that this is the negative of the answer in Example 6.18. It makes sense that this answer is negative because the orientation of the curve goes against the “flow” of the vector field.
 
 Let *C* be an oriented curve and let −*C* denote the same curve but with the orientation reversed. Then, the previous two examples illustrate the following fact:
 
-$${\int }_{–C}\mathbf{\text{F}}·d\mathbf{\text{r}}=-{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}.$$
+$${\int }_{-C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=-{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$$
 
 That is, reversing the orientation of a curve changes the sign of a line integral.
 
-**Checkpoint 6.17.** Let $\mathbf{\text{F}}=x\mathbf{\text{i}}+y\mathbf{\text{j}}$ be a vector field and let *C* be the curve with parameterization $〈t,{t}^{2}〉$ for $0\le t\le 2.$ Which is greater: ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds$ or ${\int }_{-C}\mathbf{\text{F}}·\mathbf{\text{T}}ds?$
+**Checkpoint 6.17.** Let $\mathbf{\text{F}}=x\mathbf{\text{i}}+y\mathbf{\text{j}}$ be a vector field and let *C* be the curve with parameterization $\langle t,{t}^{2}\rangle$ for $0\le t\le 2.$ Which is greater: ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds$ or ${\int }_{-C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds?$
 
-**Solution.** ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds$
+**Solution.** ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds$
 
-**Hint.** Imagine moving along the path and computing the dot product $\mathbf{\text{F}}·\mathbf{\text{T}}$ as you go.
+**Hint.** Imagine moving along the path and computing the dot product $\mathbf{\text{F}}\cdot  \mathbf{\text{T}}$ as you go.
 
-Another standard notation for integral ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}$ is ${\int }_{C}Pdx+Qdy+Rdz.$ In this notation, *P*, *Q*, and *R* are functions, and we think of *d***r** as vector $〈dx,dy,dz〉.$ To justify this convention, recall that $d\mathbf{\text{r}}=\mathbf{\text{T}}ds=\mathbf{{r}^{\prime }}(t)dt=〈\frac{dx}{dt},\frac{dy}{dt},\frac{dz}{dt}〉dt.$ Therefore,
+Another standard notation for integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ is ${\int }_{C}Pdx+Qdy+Rdz.$ In this notation, *P*, *Q*, and *R* are functions, and we think of *d***r** as vector $\langle dx,dy,dz\rangle .$ To justify this convention, recall that $d\mathbf{\text{r}}=\mathbf{\text{T}}ds=\mathbf{{r}^{\prime }}(t)dt=\langle \frac{dx}{dt},\frac{dy}{dt},\frac{dz}{dt}\rangle dt.$ Therefore,
 
-$$\mathbf{\text{F}}·d\mathbf{\text{r}}=〈P,Q,R〉·〈dx,dy,dz〉=Pdx+Qdy+Rdz.$$
+$$\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=\langle P,Q,R\rangle \cdot  \langle dx,dy,dz\rangle =Pdx+Qdy+Rdz.$$
 
-If $d\mathbf{\text{r}}=〈dx,dy,dz〉,$ then $\frac{d\mathbf{\text{r}}}{dt}=〈\frac{dx}{dt},\frac{dy}{dt},\frac{dz}{dt}〉,$ which implies that $d\mathbf{\text{r}}=〈\frac{dx}{dt},\frac{dy}{dt},\frac{dz}{dt}〉dt.$ Therefore
+If $d\mathbf{\text{r}}=\langle dx,dy,dz\rangle ,$ then $\frac{d\mathbf{\text{r}}}{dt}=\langle \frac{dx}{dt},\frac{dy}{dt},\frac{dz}{dt}\rangle ,$ which implies that $d\mathbf{\text{r}}=\langle \frac{dx}{dt},\frac{dy}{dt},\frac{dz}{dt}\rangle dt.$ Therefore
 
-$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\int }_{C}Pdx+Qdy+Rdz\\ & =\int (P(\mathbf{\text{r}}(t))\frac{dx}{dt}+Q(\mathbf{\text{r}}(t))\frac{dy}{dt}+R(\mathbf{\text{r}}(t))\frac{dz}{dt})dt.\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\int }_{C}Pdx+Qdy+Rdz\\ & =\int (P(\mathbf{\text{r}}(t))\frac{dx}{dt}+Q(\mathbf{\text{r}}(t))\frac{dy}{dt}+R(\mathbf{\text{r}}(t))\frac{dz}{dt})dt.\end{matrix}$$
 
-**Example 6.20.** *Finding the Value of an Integral of the Form ${\int }_{C}Pdx+Qdy+Rdz$.* Find the value of integral ${\int }_{C}zdx+xdy+ydz,$ where *C* is the curve parameterized by $\mathbf{\text{r}}(t)=〈{t}^{2},\sqrt{t},t〉,1\le t\le 4.$
+**Example 6.20.** *Finding the Value of an Integral of the Form ${\int }_{C}Pdx+Qdy+Rdz$.* Find the value of integral ${\int }_{C}zdx+xdy+ydz,$ where *C* is the curve parameterized by $\mathbf{\text{r}}(t)=\langle {t}^{2},\sqrt{t},t\rangle ,1\le t\le 4.$
 
 **Solution.** As with our previous examples, to compute this line integral we should perform a change of variables to write everything in terms of *t*. In this case, Section 6.2 allows us to make this change:
 
 $$\begin{matrix}{\int }_{C}zdx+xdy+ydz & ={\int }_{1}^{4}(t(2t)+{t}^{2}(\frac{1}{2\sqrt{t}})+\sqrt{t})dt\\ & ={\int }_{1}^{4}(2{t}^{2}+\frac{{t}^{3\text{/}2}}{2}+\sqrt{t})dt\\ & ={[\frac{2{t}^{3}}{3}+\frac{{t}^{5\text{/}2}}{5}+\frac{2{t}^{3\text{/}2}}{3}]}_{t=1}^{t=4}\\ & =\frac{793}{15}.\end{matrix}$$
 
-**Checkpoint 6.18.** Find the value of ${\int }_{C}4xdx+zdy+4{y}^{2}dz,$ where $C$ is the curve parameterized by $\mathbf{\text{r}}(t)=〈4\;\cos  (2t),2\;\sin  (2t),3〉,0\le t\le \frac{pi}{4}.$
+**Checkpoint 6.18.** Find the value of ${\int }_{C}4xdx+zdy+4{y}^{2}dz,$ where $C$ is the curve parameterized by $\mathbf{\text{r}}(t)=\langle 4\;\cos  (2t),2\;\sin  (2t),3\rangle ,0\le t\le \frac{pi}{4}.$
 
 **Solution.** $-26$
 
 **Hint.** Write the integral in terms of *t* using Section 6.2.
 
-We have learned how to integrate smooth oriented curves. Now, suppose that *C* is an oriented curve that is not smooth, but can be written as the union of finitely many smooth curves. In this case, we say that *C* is a *piecewise smooth curve*. To be precise, curve *C* is piecewise smooth if *C* can be written as a union of *n* smooth curves ${C}_{1},{C}_{2}\text{,…},{C}_{n}$ such that the endpoint of ${C}_{i}$ is the starting point of ${C}_{i+1}$ (Figure 6.18). When curves ${C}_{i}$ satisfy the condition that the endpoint of ${C}_{i}$ is the starting point of ${C}_{i+1},$ we write their union as ${C}_{1}+{C}_{2}+\cdots +{C}_{n}.$
+We have learned how to integrate smooth oriented curves. Now, suppose that *C* is an oriented curve that is not smooth, but can be written as the union of finitely many smooth curves. In this case, we say that *C* is a *piecewise smooth curve*. To be precise, curve *C* is piecewise smooth if *C* can be written as a union of *n* smooth curves ${C}_{1},{C}_{2}\text{,}\dots ,{C}_{n}$ such that the endpoint of ${C}_{i}$ is the starting point of ${C}_{i+1}$ (Figure 6.18). When curves ${C}_{i}$ satisfy the condition that the endpoint of ${C}_{i}$ is the starting point of ${C}_{i+1},$ we write their union as ${C}_{1}+{C}_{2}+\cdots +{C}_{n}.$
 
 ![The union of ${C}_{1},{C}_{2},{C}_{3}$ is a piecewise smooth curve.](images/CNX_Calc_Figure_16_02_008.jpg)
 
 The next theorem summarizes several key properties of vector line integrals.
 
 > **Properties of Vector Line Integrals.** Let **F** and **G** be continuous vector fields with domains that include the oriented smooth curve *C*. Then
-> 1. ${\int }_{C}(\mathbf{\text{F}}+\mathbf{\text{G}})·d\mathbf{\text{r}}={\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{C}\mathbf{\text{G}}·d\mathbf{\text{r}}$
-> 2. ${\int }_{C}k\mathbf{\text{F}}·d\mathbf{\text{r}}=k{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where *k* is a constant
-> 3. ${\int }_{-C}\mathbf{\text{F}}·d\mathbf{\text{r}}=-{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}$
-> 4. Suppose instead that *C* is a piecewise smooth curve in the domains of **F** and **G**, where $C={C}_{1}+{C}_{2}+\cdots +{C}_{n}$ and ${C}_{1},{C}_{2}\text{,…},{C}_{n}$ are smooth curves such that the endpoint of ${C}_{i}$ is the starting point of ${C}_{i+1}.$ Then
->   $${\int }_{C}\text{F}·d\text{r}={\int }_{{C}_{1}}\text{F}·d\text{r}+{\int }_{{C}_{2}}\text{F}·d\text{r}+\cdots +{\int }_{{C}_{n}}\text{F}·d\text{r}.$$
+> 1. ${\int }_{C}(\mathbf{\text{F}}+\mathbf{\text{G}})\cdot  d\mathbf{\text{r}}={\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{C}\mathbf{\text{G}}\cdot  d\mathbf{\text{r}}$
+> 2. ${\int }_{C}k\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=k{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where *k* is a constant
+> 3. ${\int }_{-C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=-{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$
+> 4. Suppose instead that *C* is a piecewise smooth curve in the domains of **F** and **G**, where $C={C}_{1}+{C}_{2}+\cdots +{C}_{n}$ and ${C}_{1},{C}_{2}\text{,}\dots ,{C}_{n}$ are smooth curves such that the endpoint of ${C}_{i}$ is the starting point of ${C}_{i+1}.$ Then
+>   $${\int }_{C}\text{F}\cdot  d\text{r}={\int }_{{C}_{1}}\text{F}\cdot  d\text{r}+{\int }_{{C}_{2}}\text{F}\cdot  d\text{r}+\cdots +{\int }_{{C}_{n}}\text{F}\cdot  d\text{r}.$$
 
-Notice the similarities between these items and the properties of single-variable integrals. Properties i. and ii. say that line integrals are linear, which is true of single-variable integrals as well. Property iii. says that reversing the orientation of a curve changes the sign of the integral. If we think of the integral as computing the work done on a particle traveling along *C*, then this makes sense. If the particle moves backward rather than forward, then the value of the work done has the opposite sign. This is analogous to the equation ${\int }_{a}^{b}f(x)dx=-{\int }_{b}^{a}f(x)dx.$ Finally, if $[{a}_{1},{a}_{2}],[{a}_{2},{a}_{3}]\text{,…},[{a}_{n-1},{a}_{n}]$ are intervals, then
+Notice the similarities between these items and the properties of single-variable integrals. Properties i. and ii. say that line integrals are linear, which is true of single-variable integrals as well. Property iii. says that reversing the orientation of a curve changes the sign of the integral. If we think of the integral as computing the work done on a particle traveling along *C*, then this makes sense. If the particle moves backward rather than forward, then the value of the work done has the opposite sign. This is analogous to the equation ${\int }_{a}^{b}f(x)dx=-{\int }_{b}^{a}f(x)dx.$ Finally, if $[{a}_{1},{a}_{2}],[{a}_{2},{a}_{3}]\text{,}\dots ,[{a}_{n-1},{a}_{n}]$ are intervals, then
 
 $${\int }_{{a}_{1}}^{{a}_{n}}f(x)dx={\int }_{{a}_{1}}^{{a}_{2}}f(x)dx+{\int }_{{a}_{2}}^{{a}_{3}}f(x)dx+\cdots +{\int }_{{a}_{n-1}}^{{a}_{n}}f(x)dx,$$
 
 which is analogous to property iv.
 
-**Example 6.21.** *Using Properties to Compute a Vector Line Integral.* Find the value of integral ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds,$ where *C* is the rectangle (oriented counterclockwise) in a plane with vertices $(0,0),(2,0),(2,1),\;\text{and}\;(0,1),$ and where $\mathbf{\text{F}}=〈x-2y,y-x〉$ (Figure 6.19).
+**Example 6.21.** *Using Properties to Compute a Vector Line Integral.* Find the value of integral ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds,$ where *C* is the rectangle (oriented counterclockwise) in a plane with vertices $(0,0),(2,0),(2,1),\;\text{and}\;(0,1),$ and where $\mathbf{\text{F}}=\langle x-2y,y-x\rangle$ (Figure 6.19).
 
 ![Rectangle and vector field for Example 6.21.](images/CNX_Calc_Figure_16_02_009.jpg)
 
 **Solution.** Note that curve *C* is the union of its four sides, and each side is smooth. Therefore *C* is piecewise smooth. Let ${C}_{1}$ represent the side from $(0,0)$ to $(2,0),$ let ${C}_{2}$ represent the side from $(2,0)$ to $(2,1),$ let ${C}_{3}$ represent the side from $(2,1)$ to $(0,1),$ and let ${C}_{4}$ represent the side from $(0,1)$ to $(0,0)$ (Figure 6.19). Then,
 
-$${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}d\mathbf{\text{r}}={\int }_{{C}_{1}}\mathbf{\text{F}}·\mathbf{\text{T}}d\mathbf{\text{r}}+{\int }_{{C}_{2}}\mathbf{\text{F}}·\mathbf{\text{T}}d\mathbf{\text{r}}+{\int }_{{C}_{3}}\mathbf{\text{F}}·\mathbf{\text{T}}d\mathbf{\text{r}}+{\int }_{{C}_{4}}\mathbf{\text{F}}·\mathbf{\text{T}}d\mathbf{\text{r}}.$$
+$${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}d\mathbf{\text{r}}={\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}d\mathbf{\text{r}}+{\int }_{{C}_{2}}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}d\mathbf{\text{r}}+{\int }_{{C}_{3}}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}d\mathbf{\text{r}}+{\int }_{{C}_{4}}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}d\mathbf{\text{r}}.$$
 
 We want to compute each of the four integrals on the right-hand side using Section 6.2. Before doing this, we need a parameterization of each side of the rectangle. Here are four parameterizations (note that they traverse *C* counterclockwise):
 
-$$\begin{matrix}{C}_{1}:〈t,0〉,0\le t\le 2\\{C}_{2}:〈2,t〉,0\le t\le 1\\{C}_{3}:〈2-t,1〉,0\le t\le 2\\{C}_{4}:〈0,1-t〉,0\le t\le 1.\end{matrix}$$
+$$\begin{matrix}{C}_{1}:\langle t,0\rangle ,0\le t\le 2\\{C}_{2}:\langle 2,t\rangle ,0\le t\le 1\\{C}_{3}:\langle 2-t,1\rangle ,0\le t\le 2\\{C}_{4}:\langle 0,1-t\rangle ,0\le t\le 1.\end{matrix}$$
 
 Therefore,
 
-$$\begin{matrix}{\int }_{{C}_{1}}\text{F}·\text{T}d\text{r} & ={\int }_{0}^{2}\text{F}(\text{r}(t))·{\mathbf{r}}^{'}(t)dt\\ & ={\int }_{0}^{2}\langle t-2(0),0-t\rangle ·\langle 1,0\rangle dt={\int }_{0}^{2}tdt\\ & ={[\frac{{t}^{2}}{2}]}_{0}^{2}=2.\end{matrix}$$
+$$\begin{matrix}{\int }_{{C}_{1}}\text{F}\cdot  \text{T}d\text{r} & ={\int }_{0}^{2}\text{F}(\text{r}(t))\cdot  {\mathbf{r}}^{'}(t)dt\\ & ={\int }_{0}^{2}\langle t-2(0),0-t\rangle \cdot  \langle 1,0\rangle dt={\int }_{0}^{2}tdt\\ & ={[\frac{{t}^{2}}{2}]}_{0}^{2}=2.\end{matrix}$$
 
 Notice that the value of this integral is positive, which should not be surprising. As we move along curve *C₁* from left to right, our movement flows in the general direction of the vector field itself. At any point along *C₁*, the tangent vector to the curve and the corresponding vector in the field form an angle that is less than 90°. Therefore, the tangent vector and the force vector have a positive dot product all along *C₁*, and the line integral will have positive value.
 
 The calculations for the three other line integrals are done similarly:
 
-$$\begin{matrix}{\int }_{{C}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\int }_{0}^{1}〈2-2t,t-2〉·〈0,1〉dt\\ & ={\int }_{0}^{1}(t-2)dt\\ & ={[\frac{{t}^{2}}{2}-2t]}_{0}^{1}=-\frac{3}{2},\end{matrix}$$
+$$\begin{matrix}{\int }_{{C}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\int }_{0}^{1}\langle 2-2t,t-2\rangle \cdot  \langle 0,1\rangle dt\\ & ={\int }_{0}^{1}(t-2)dt\\ & ={[\frac{{t}^{2}}{2}-2t]}_{0}^{1}=-\frac{3}{2},\end{matrix}$$
 
-$$\begin{matrix}{\int }_{{C}_{3}}\mathbf{\text{F}}·\mathbf{\text{T}}ds & ={\int }_{0}^{2}〈(2-t)-2,1-(2-t)〉·〈-1,0〉dt\\ & ={\int }_{0}^{2}tdt=2,\end{matrix}$$
+$$\begin{matrix}{\int }_{{C}_{3}}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds & ={\int }_{0}^{2}\langle (2-t)-2,1-(2-t)\rangle \cdot  \langle -1,0\rangle dt\\ & ={\int }_{0}^{2}tdt=2,\end{matrix}$$
 
 and
 
-$$\begin{matrix}{\int }_{{C}_{4}}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\int }_{0}^{1}〈-2(1-t),1-t〉·〈0,-1〉dt\\ & ={\int }_{0}^{1}(t-1)dt\\ & ={[\frac{{t}^{2}}{2}-t]}_{0}^{1}=-\frac{1}{2}.\end{matrix}$$
+$$\begin{matrix}{\int }_{{C}_{4}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\int }_{0}^{1}\langle -2(1-t),1-t\rangle \cdot  \langle 0,-1\rangle dt\\ & ={\int }_{0}^{1}(t-1)dt\\ & ={[\frac{{t}^{2}}{2}-t]}_{0}^{1}=-\frac{1}{2}.\end{matrix}$$
 
-Thus, we have ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=2.$
+Thus, we have ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=2.$
 
-**Checkpoint 6.19.** Calculate line integral ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where **F** is vector field $〈{y}^{2},2xy+1〉$ and *C* is a triangle with vertices $(0,0),$ $(4,0),$ and $(0,5),$ oriented counterclockwise.
+**Checkpoint 6.19.** Calculate line integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where **F** is vector field $\langle {y}^{2},2xy+1\rangle$ and *C* is a triangle with vertices $(0,0),$ $(4,0),$ and $(0,5),$ oriented counterclockwise.
 
 **Solution.** 0
 
@@ -836,9 +836,9 @@ Thus, we have ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=2.$
 
 Scalar line integrals have many applications. They can be used to calculate the length or mass of a wire, the surface area of a sheet of a given height, or the electric potential of a charged wire given a linear charge density. Vector line integrals are extremely useful in physics. They can be used to calculate the work done on a particle as it moves through a force field, or the flow rate of a fluid across a curve. Here, we calculate the mass of a wire using a scalar line integral and the work done by a force using a vector line integral.
 
-Suppose that a piece of wire is modeled by curve *C* in space. The mass per unit length (the linear density) of the wire is a continuous function $rho(x,y,z).$ We can calculate the total mass of the wire using the scalar line integral ${\int }_{C}rho(x,y,z)ds.$ The reason is that mass is density multiplied by length, and therefore the density of a small piece of the wire can be approximated by $rho(x*,y*,z*)\text{Δ}s$ for some point $(x*,y*,z*)$ in the piece. Letting the length of the pieces shrink to zero with a limit yields the line integral ${\int }_{C}rho(x,y,z)ds.$
+Suppose that a piece of wire is modeled by curve *C* in space. The mass per unit length (the linear density) of the wire is a continuous function $rho(x,y,z).$ We can calculate the total mass of the wire using the scalar line integral ${\int }_{C}rho(x,y,z)ds.$ The reason is that mass is density multiplied by length, and therefore the density of a small piece of the wire can be approximated by $rho(x*,y*,z*)\Delta s$ for some point $(x*,y*,z*)$ in the piece. Letting the length of the pieces shrink to zero with a limit yields the line integral ${\int }_{C}rho(x,y,z)ds.$
 
-**Example 6.22.** *Calculating the Mass of a Wire.* Calculate the mass of a spring in the shape of a curve parameterized by $〈t,2\;\cos  \;t,2\;\sin  \;t〉,$ $0\le t\le \frac{pi}{2},$ with a density function given by $rho(x,y,z)={e}^{x}+yz$ kg/m (Figure 6.20).
+**Example 6.22.** *Calculating the Mass of a Wire.* Calculate the mass of a spring in the shape of a curve parameterized by $\langle t,2\;\cos  \;t,2\;\sin  \;t\rangle ,$ $0\le t\le \frac{pi}{2},$ with a density function given by $rho(x,y,z)={e}^{x}+yz$ kg/m (Figure 6.20).
 
 ![The wire from Example 6.22.](images/CNX_Calc_Figure_16_02_010.jpg)
 
@@ -848,19 +848,19 @@ $$\begin{matrix}{\int }_{C}{e}^{x}+yzds & ={\int }_{0}^{pi\text{/}2}(({e}^{t}+4\
 
 Therefore, the mass is $\sqrt{5}({e}^{pi\text{/}2}+1)$ kg.
 
-**Checkpoint 6.20.** Calculate the mass of a spring in the shape of a helix parameterized by $\mathbf{\text{r}}(t)=〈\cos  \;t,\sin  \;t,t〉,0\le t\le 6pi,$ with a density function given by $rho(x,y,z)=x+y+z$ kg/m.
+**Checkpoint 6.20.** Calculate the mass of a spring in the shape of a helix parameterized by $\mathbf{\text{r}}(t)=\langle \cos  \;t,\sin  \;t,t\rangle ,0\le t\le 6pi,$ with a density function given by $rho(x,y,z)=x+y+z$ kg/m.
 
 **Solution.** $18\sqrt{2}{pi}^{2}$ kg
 
 **Hint.** Calculate the line integral of $rho$ over the curve with parameterization **r**.
 
-When we first defined vector line integrals, we used the concept of work to motivate the definition. Therefore, it is not surprising that calculating the work done by a vector field representing a force is a standard use of vector line integrals. Recall that if an object moves along curve *C* in force field **F**, then the work required to move the object is given by ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}.$
+When we first defined vector line integrals, we used the concept of work to motivate the definition. Therefore, it is not surprising that calculating the work done by a vector field representing a force is a standard use of vector line integrals. Recall that if an object moves along curve *C* in force field **F**, then the work required to move the object is given by ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$
 
-**Example 6.23.** *Calculating Work.* How much work is required to move an object in vector force field $\mathbf{\text{F}}=〈yz,xy,xz〉$ along path $\mathbf{\text{r}}(t)=〈{t}^{2},t,{t}^{4}〉,$ $0\le t\le 1?$ See Figure 6.21.
+**Example 6.23.** *Calculating Work.* How much work is required to move an object in vector force field $\mathbf{\text{F}}=\langle yz,xy,xz\rangle$ along path $\mathbf{\text{r}}(t)=\langle {t}^{2},t,{t}^{4}\rangle ,$ $0\le t\le 1?$ See Figure 6.21.
 
-**Solution.** Let *C* denote the given path. We need to find the value of ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}.$ To do this, we use Section 6.2:
+**Solution.** Let *C* denote the given path. We need to find the value of ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$ To do this, we use Section 6.2:
 
-$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\int }_{0}^{1}(〈{t}^{5},{t}^{3},{t}^{6}〉·〈2t,1,4{t}^{3}〉)dt\\ & ={\int }_{0}^{1}(2{t}^{6}+{t}^{3}+4{t}^{9})dt\\ & ={[\frac{2{t}^{7}}{7}+\frac{{t}^{4}}{4}+\frac{2{t}^{10}}{5}]}_{t=0}^{t=1}=\frac{131}{140}.\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\int }_{0}^{1}(\langle {t}^{5},{t}^{3},{t}^{6}\rangle \cdot  \langle 2t,1,4{t}^{3}\rangle )dt\\ & ={\int }_{0}^{1}(2{t}^{6}+{t}^{3}+4{t}^{9})dt\\ & ={[\frac{2{t}^{7}}{7}+\frac{{t}^{4}}{4}+\frac{2{t}^{10}}{5}]}_{t=0}^{t=1}=\frac{131}{140}.\end{matrix}$$
 
 ![The curve and vector field for Example 6.23.](images/CNX_Calc_Figure_16_02_011.jpg)
 
@@ -870,84 +870,84 @@ We close this section by discussing two key concepts related to line integrals: 
 
 Let *C* be a plane curve and let **F** be a vector field in the plane. Imagine *C* is a membrane across which fluid flows, but *C* does not impede the flow of the fluid. In other words, *C* is an idealized membrane invisible to the fluid. Suppose **F** represents the velocity field of the fluid. How could we quantify the rate at which the fluid is crossing *C*?
 
-Recall that the line integral of **F** along *C* is ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds$—in other words, the line integral is the dot product of the vector field with the unit tangential vector with respect to arc length. If we replace the unit tangential vector with unit normal vector $\mathbf{\text{N}}(t)$ and instead compute integral ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds,$ we determine the flux across *C*. To be precise, the definition of integral ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds$ is the same as integral ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds,$ except the **T** in the Riemann sum is replaced with **N**. Therefore, the flux across *C* is defined as
+Recall that the line integral of **F** along *C* is ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds$—in other words, the line integral is the dot product of the vector field with the unit tangential vector with respect to arc length. If we replace the unit tangential vector with unit normal vector $\mathbf{\text{N}}(t)$ and instead compute integral ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds,$ we determine the flux across *C*. To be precise, the definition of integral ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds$ is the same as integral ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds,$ except the **T** in the Riemann sum is replaced with **N**. Therefore, the flux across *C* is defined as
 
-$${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds=\lim_{n\to ∞}\sum_{i=1}^{n}\mathbf{\text{F}}({P}_{i}^{*})·\mathbf{\text{N}}({P}_{i}^{*})\text{Δ}{s}_{i},$$
+$${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds=\lim_{n\to \infty }\sum_{i=1}^{n}\mathbf{\text{F}}({P}_{i}^{*})\cdot  \mathbf{\text{N}}({P}_{i}^{*})\Delta {s}_{i},$$
 
-where ${P}_{i}^{*}$ and $\text{Δ}{s}_{i}$ are defined as they were for integral ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds.$ Therefore, a flux integral is an integral that is *perpendicular* to a vector line integral, because **N** and **T** are perpendicular vectors.
+where ${P}_{i}^{*}$ and $\Delta {s}_{i}$ are defined as they were for integral ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds.$ Therefore, a flux integral is an integral that is *perpendicular* to a vector line integral, because **N** and **T** are perpendicular vectors.
 
 If **F** is a velocity field of a fluid and *C* is a curve that represents a membrane, then the flux of **F** across *C* is the quantity of fluid flowing across *C* per unit time, or the rate of flow.
 
-More formally, let *C* be a plane curve parameterized by $\mathbf{\text{r}}(t)=〈x(t),y(t)〉,$ $a\le t\le b.$ Let $\mathbf{\text{n}}(t)=〈{y}^{\prime }(t),-{x}^{\prime }(t)〉$ be the vector that is normal to *C* at the endpoint of $\mathbf{\text{r}}(t)$ and points to the right as we traverse *C* in the positive direction (Figure 6.22). Then, $\mathbf{\text{N}}(t)=\frac{\mathbf{\text{n}}(t)}{\| \mathbf{\text{n}}(t)\| }$ is the unit normal vector to *C* at the endpoint of $\mathbf{\text{r}}(t)$ that points to the right as we traverse *C*.
+More formally, let *C* be a plane curve parameterized by $\mathbf{\text{r}}(t)=\langle x(t),y(t)\rangle ,$ $a\le t\le b.$ Let $\mathbf{\text{n}}(t)=\langle {y}^{\prime }(t),-{x}^{\prime }(t)\rangle$ be the vector that is normal to *C* at the endpoint of $\mathbf{\text{r}}(t)$ and points to the right as we traverse *C* in the positive direction (Figure 6.22). Then, $\mathbf{\text{N}}(t)=\frac{\mathbf{\text{n}}(t)}{\| \mathbf{\text{n}}(t)\| }$ is the unit normal vector to *C* at the endpoint of $\mathbf{\text{r}}(t)$ that points to the right as we traverse *C*.
 
-> **Definition.** The *flux* of **F** across *C* is line integral ${\int }_{C}\mathbf{\text{F}}·\frac{\mathbf{\text{n}}(t)}{\| \mathbf{\text{n}}(t)\| }ds.$
+> **Definition.** The *flux* of **F** across *C* is line integral ${\int }_{C}\mathbf{\text{F}}\cdot  \frac{\mathbf{\text{n}}(t)}{\| \mathbf{\text{n}}(t)\| }ds.$
 
 ![The flux of vector field **F** across curve *C* is computed by an integral similar to a vector line integral.](images/CNX_Calc_Figure_16_02_012.jpg)
 
 We now give a formula for calculating the flux across a curve. This formula is analogous to the formula used to calculate a vector line integral (see Section 6.2).
 
-> **Calculating Flux across a Curve.** Let **F** be a vector field and let *C* be a smooth curve with parameterization $\mathbf{\text{r}}(t)=〈x(t),y(t)〉,a\le t\le b.$ Let $\mathbf{\text{n}}(t)=〈{y}^{\prime }(t),-{x}^{\prime }(t)〉.$ The flux of **F** across *C* is
-> $${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds={\int }_{a}^{b}\mathbf{\text{F}}(\mathbf{\text{r}}(t))·\mathbf{\text{n}}(t)dt$$
+> **Calculating Flux across a Curve.** Let **F** be a vector field and let *C* be a smooth curve with parameterization $\mathbf{\text{r}}(t)=\langle x(t),y(t)\rangle ,a\le t\le b.$ Let $\mathbf{\text{n}}(t)=\langle {y}^{\prime }(t),-{x}^{\prime }(t)\rangle .$ The flux of **F** across *C* is
+> $${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds={\int }_{a}^{b}\mathbf{\text{F}}(\mathbf{\text{r}}(t))\cdot  \mathbf{\text{n}}(t)dt$$
 
 #### Proof
 
-The proof of Section 6.2 is similar to the proof of Section 6.2. Before deriving the formula, note that $\| \mathbf{\text{n}}(t)\| =\| 〈y\prime (t),-x\prime (t)〉\| =\sqrt{{(y\prime (t))}^{2}+{(x\prime (t))}^{2}}=\| \mathbf{{r}^{\prime }}(t)\| .$ Therefore,
+The proof of Section 6.2 is similar to the proof of Section 6.2. Before deriving the formula, note that $\| \mathbf{\text{n}}(t)\| =\| \langle y\prime (t),-x\prime (t)\rangle \| =\sqrt{{(y\prime (t))}^{2}+{(x\prime (t))}^{2}}=\| \mathbf{{r}^{\prime }}(t)\| .$ Therefore,
 
-$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds & ={\int }_{C}\mathbf{\text{F}}·\frac{\mathbf{\text{n}}(t)}{\| \mathbf{\text{n}}(t)\| }ds\\ & ={\int }_{a}^{b}\mathbf{\text{F}}·\frac{\mathbf{\text{n}}(t)}{\| \mathbf{\text{n}}(t)\| }\| \mathbf{{r}^{\prime }}(t)\| dt\\ & ={\int }_{a}^{b}\mathbf{\text{F}}(\mathbf{\text{r}}(t))·\mathbf{\text{n}}(t)dt.\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds & ={\int }_{C}\mathbf{\text{F}}\cdot  \frac{\mathbf{\text{n}}(t)}{\| \mathbf{\text{n}}(t)\| }ds\\ & ={\int }_{a}^{b}\mathbf{\text{F}}\cdot  \frac{\mathbf{\text{n}}(t)}{\| \mathbf{\text{n}}(t)\| }\| \mathbf{{r}^{\prime }}(t)\| dt\\ & ={\int }_{a}^{b}\mathbf{\text{F}}(\mathbf{\text{r}}(t))\cdot  \mathbf{\text{n}}(t)dt.\end{matrix}$$
 
 □
 
-**Example 6.24.** *Flux across a Curve.* Calculate the flux of $\mathbf{\text{F}}=〈2x,2y〉$ across a unit circle oriented counterclockwise (Figure 6.23).
+**Example 6.24.** *Flux across a Curve.* Calculate the flux of $\mathbf{\text{F}}=\langle 2x,2y\rangle$ across a unit circle oriented counterclockwise (Figure 6.23).
 
-![A unit circle in vector field $\mathbf{\text{F}}=〈2x,2y〉.$](images/CNX_Calc_Figure_16_02_013.jpg)
+![A unit circle in vector field $\mathbf{\text{F}}=\langle 2x,2y\rangle .$](images/CNX_Calc_Figure_16_02_013.jpg)
 
-**Solution.** To compute the flux, we first need a parameterization of the unit circle. We can use the standard parameterization $\mathbf{\text{r}}(t)=〈\cos  \;t,\sin  \;t〉,$ $0\le t\le 2pi.$ The normal vector to a unit circle is $〈\cos  \;t,\sin  \;t〉.$ Therefore, the flux is
+**Solution.** To compute the flux, we first need a parameterization of the unit circle. We can use the standard parameterization $\mathbf{\text{r}}(t)=\langle \cos  \;t,\sin  \;t\rangle ,$ $0\le t\le 2pi.$ The normal vector to a unit circle is $\langle \cos  \;t,\sin  \;t\rangle .$ Therefore, the flux is
 
-$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds & ={\int }_{0}^{2pi}〈2\;\cos  \;t,2\;\sin  \;t〉·〈\cos  \;t,\sin  \;t〉\;dt\\ & ={\int }_{0}^{2pi}(2\;{\cos  }^{2}t+2\;{\sin  }^{2}t)\;dt=2{\int }_{0}^{2pi}({\cos  }^{2}t+{\sin  }^{2}t)\;dt\\ & =2{\int }_{0}^{2pi}dt=4pi.\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds & ={\int }_{0}^{2pi}\langle 2\;\cos  \;t,2\;\sin  \;t\rangle \cdot  \langle \cos  \;t,\sin  \;t\rangle \;dt\\ & ={\int }_{0}^{2pi}(2\;{\cos  }^{2}t+2\;{\sin  }^{2}t)\;dt=2{\int }_{0}^{2pi}({\cos  }^{2}t+{\sin  }^{2}t)\;dt\\ & =2{\int }_{0}^{2pi}dt=4pi.\end{matrix}$$
 
-**Checkpoint 6.21.** Calculate the flux of $\mathbf{\text{F}}=〈x+y,2y〉$ across the line segment from $(0,0)$ to $(2,3),$ where the curve is oriented from left to right.
+**Checkpoint 6.21.** Calculate the flux of $\mathbf{\text{F}}=\langle x+y,2y\rangle$ across the line segment from $(0,0)$ to $(2,3),$ where the curve is oriented from left to right.
 
 **Solution.** 3/2
 
 **Hint.** Use Section 6.2.
 
-Let $\mathbf{\text{F}}(x,y)=〈P(x,y),Q(x,y)〉$ be a two-dimensional vector field. Recall that integral ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds$ is sometimes written as ${\int }_{C}Pdx+Qdy.$ Analogously, flux ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds$ is sometimes written in the notation ${\int }_{C}-Qdx+Pdy,$ because the unit normal vector **N** is perpendicular to the unit tangent **T**. Rotating the vector $d\mathbf{\text{r}}=〈dx,dy〉$ by 90° results in vector $〈dy,-dx〉.$ Therefore, the line integral in Example 6.21 can be written as ${\int }_{C}-2ydx+2xdy.$
+Let $\mathbf{\text{F}}(x,y)=\langle P(x,y),Q(x,y)\rangle$ be a two-dimensional vector field. Recall that integral ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds$ is sometimes written as ${\int }_{C}Pdx+Qdy.$ Analogously, flux ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds$ is sometimes written in the notation ${\int }_{C}-Qdx+Pdy,$ because the unit normal vector **N** is perpendicular to the unit tangent **T**. Rotating the vector $d\mathbf{\text{r}}=\langle dx,dy\rangle$ by 90° results in vector $\langle dy,-dx\rangle .$ Therefore, the line integral in Example 6.21 can be written as ${\int }_{C}-2ydx+2xdy.$
 
-Now that we have defined flux, we can turn our attention to circulation. The line integral of vector field **F** along an oriented closed curve is called the *circulation* of **F** along *C*. Circulation line integrals have their own notation: ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds.$ The circle on the integral symbol denotes that *C* is “circular” in that it has no endpoints. Example 6.18 shows a calculation of circulation.
+Now that we have defined flux, we can turn our attention to circulation. The line integral of vector field **F** along an oriented closed curve is called the *circulation* of **F** along *C*. Circulation line integrals have their own notation: ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds.$ The circle on the integral symbol denotes that *C* is “circular” in that it has no endpoints. Example 6.18 shows a calculation of circulation.
 
-To see where the term *circulation* comes from and what it measures, let **v** represent the velocity field of a fluid and let *C* be an oriented closed curve. At a particular point *P*, the closer the direction of **v**(*P*) is to the direction of **T**(*P*), the larger the value of the dot product $\mathbf{\text{v}}(P)·\mathbf{\text{T}}(P).$ The maximum value of $\mathbf{\text{v}}(P)·\mathbf{\text{T}}(P)$ occurs when the two vectors are pointing in the exact same direction; the minimum value of $\mathbf{\text{v}}(P)·\mathbf{\text{T}}(P)$ occurs when the two vectors are pointing in opposite directions. Thus, the value of the circulation ${\int }_{C}\mathbf{\text{v}}·\mathbf{\text{T}}ds$ measures the tendency of the fluid to move in the direction of *C*.
+To see where the term *circulation* comes from and what it measures, let **v** represent the velocity field of a fluid and let *C* be an oriented closed curve. At a particular point *P*, the closer the direction of **v**(*P*) is to the direction of **T**(*P*), the larger the value of the dot product $\mathbf{\text{v}}(P)\cdot  \mathbf{\text{T}}(P).$ The maximum value of $\mathbf{\text{v}}(P)\cdot  \mathbf{\text{T}}(P)$ occurs when the two vectors are pointing in the exact same direction; the minimum value of $\mathbf{\text{v}}(P)\cdot  \mathbf{\text{T}}(P)$ occurs when the two vectors are pointing in opposite directions. Thus, the value of the circulation ${\int }_{C}\mathbf{\text{v}}\cdot  \mathbf{\text{T}}ds$ measures the tendency of the fluid to move in the direction of *C*.
 
-**Example 6.25.** *Calculating Circulation.* Let $\mathbf{\text{F}}=〈-y,x〉$ be the vector field from Section 6.8 and let *C* represent the unit circle oriented counterclockwise. Calculate the circulation of **F** along *C*.
+**Example 6.25.** *Calculating Circulation.* Let $\mathbf{\text{F}}=\langle -y,x\rangle$ be the vector field from Section 6.8 and let *C* represent the unit circle oriented counterclockwise. Calculate the circulation of **F** along *C*.
 
-**Solution.** We use the standard parameterization of the unit circle: $\mathbf{\text{r}}(t)=〈\cos  \;t,\sin  \;t〉,0\le t\le 2pi.$ Then, $\mathbf{\text{F}}(\mathbf{\text{r}}(t))=〈-\sin  \;t,\cos  \;t〉$ and $\mathbf{{r}^{\prime }}(t)=〈-\sin  \;t,\cos  \;t〉.$ Therefore, the circulation of **F** along *C* is
+**Solution.** We use the standard parameterization of the unit circle: $\mathbf{\text{r}}(t)=\langle \cos  \;t,\sin  \;t\rangle ,0\le t\le 2pi.$ Then, $\mathbf{\text{F}}(\mathbf{\text{r}}(t))=\langle -\sin  \;t,\cos  \;t\rangle$ and $\mathbf{{r}^{\prime }}(t)=\langle -\sin  \;t,\cos  \;t\rangle .$ Therefore, the circulation of **F** along *C* is
 
-$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds & ={\int }_{0}^{2pi}〈-\sin  \;t,\cos  \;t〉·〈-\sin  \;t,\cos  \;t〉dt\\ & ={\int }_{0}^{2pi}({\sin  }^{2}t+{\cos  }^{2}t)\;dt\\ & ={\int }_{0}^{2pi}dt=2pi.\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds & ={\int }_{0}^{2pi}\langle -\sin  \;t,\cos  \;t\rangle \cdot  \langle -\sin  \;t,\cos  \;t\rangle dt\\ & ={\int }_{0}^{2pi}({\sin  }^{2}t+{\cos  }^{2}t)\;dt\\ & ={\int }_{0}^{2pi}dt=2pi.\end{matrix}$$
 
 Notice that the circulation is positive. The reason for this is that the orientation of *C* “flows” with the direction of **F**. At any point along the circle, the tangent vector and the vector from **F** form an angle of less than 90°, and therefore the corresponding dot product is positive.
 
 In Example 6.25, what if we had oriented the unit circle clockwise? We denote the unit circle oriented clockwise by $-C.$ Then
 
-$${\int }_{-C}\mathbf{\text{F}}·\mathbf{\text{T}}ds=-{\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds=-2pi.$$
+$${\int }_{-C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds=-{\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds=-2pi.$$
 
 Notice that the circulation is negative in this case. The reason for this is that the orientation of the curve flows against the direction of **F**.
 
-**Checkpoint 6.22.** Calculate the circulation of $\mathbf{\text{F}}(x,y)=〈-\frac{y}{{x}^{2}+{y}^{2}},\frac{x}{{x}^{2}+{y}^{2}}〉$ along a unit circle oriented counterclockwise.
+**Checkpoint 6.22.** Calculate the circulation of $\mathbf{\text{F}}(x,y)=\langle -\frac{y}{{x}^{2}+{y}^{2}},\frac{x}{{x}^{2}+{y}^{2}}\rangle$ along a unit circle oriented counterclockwise.
 
 **Solution.** $2pi$
 
 **Hint.** Use Section 6.2.
 
-**Example 6.26.** *Calculating Work.* Calculate the work done on a particle that traverses circle *C* of radius 2 centered at the origin, oriented counterclockwise, by field $\mathbf{\text{F}}(x,y)=〈-2,y〉.$ Assume the particle starts its movement at $(2,0).$
+**Example 6.26.** *Calculating Work.* Calculate the work done on a particle that traverses circle *C* of radius 2 centered at the origin, oriented counterclockwise, by field $\mathbf{\text{F}}(x,y)=\langle -2,y\rangle .$ Assume the particle starts its movement at $(2,0).$
 
-**Solution.** The work done by **F** on the particle is the circulation of **F** along *C*: ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds.$ We use the parameterization $\mathbf{\text{r}}(t)=〈2\;\cos  \;t,2\;\sin  \;t〉,0\le t\le 2pi$ for *C*. Then, $\mathbf{{r}^{\prime }}(t)=〈-2\;\sin  \;t,2\;\cos  \;t〉$ and $\mathbf{\text{F}}(\mathbf{\text{r}}(t))=〈-2,2\;\sin  \;t〉.$ Therefore, the circulation of **F** along *C* is
+**Solution.** The work done by **F** on the particle is the circulation of **F** along *C*: ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds.$ We use the parameterization $\mathbf{\text{r}}(t)=\langle 2\;\cos  \;t,2\;\sin  \;t\rangle ,0\le t\le 2pi$ for *C*. Then, $\mathbf{{r}^{\prime }}(t)=\langle -2\;\sin  \;t,2\;\cos  \;t\rangle$ and $\mathbf{\text{F}}(\mathbf{\text{r}}(t))=\langle -2,2\;\sin  \;t\rangle .$ Therefore, the circulation of **F** along *C* is
 
-$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds & ={\int }_{0}^{2pi}〈-2,2\;\sin  \;t〉·〈-2\;\sin  \;t,2\;\cos  \;t〉dt\\ & ={\int }_{0}^{2pi}(4\;\sin  \;t+4\;\sin  \;t\;\cos  \;t)dt\\ & ={[-4\;\cos  \;t+4\;{\sin  }^{2}t]}_{0}^{2pi}\\ & =(-4\;\cos  (2pi)+2\;{\sin  }^{2}(2pi))-(-4\;\cos  (0)+4\;{\sin  }^{2}(0))\\ & =-4+4=0.\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds & ={\int }_{0}^{2pi}\langle -2,2\;\sin  \;t\rangle \cdot  \langle -2\;\sin  \;t,2\;\cos  \;t\rangle dt\\ & ={\int }_{0}^{2pi}(4\;\sin  \;t+4\;\sin  \;t\;\cos  \;t)dt\\ & ={[-4\;\cos  \;t+4\;{\sin  }^{2}t]}_{0}^{2pi}\\ & =(-4\;\cos  (2pi)+2\;{\sin  }^{2}(2pi))-(-4\;\cos  (0)+4\;{\sin  }^{2}(0))\\ & =-4+4=0.\end{matrix}$$
 
 The force field does zero work on the particle.
 
 Notice that the circulation of **F** along *C* is zero. Furthermore, notice that since **F** is the gradient of $f(x,y)=-2x+\frac{{y}^{2}}{2},$ **F** is conservative. We prove in a later section that under certain broad conditions, the circulation of a conservative vector field along a closed curve is zero.
 
-**Checkpoint 6.23.** Calculate the work done by field $\mathbf{\text{F}}(x,y)=〈2x,3y〉$ on a particle that traverses the unit circle. Assume the particle begins its movement at $(-1,0).$
+**Checkpoint 6.23.** Calculate the work done by field $\mathbf{\text{F}}(x,y)=\langle 2x,3y\rangle$ on a particle that traverses the unit circle. Assume the particle begins its movement at $(-1,0).$
 
 **Solution.** 0
 
@@ -966,8 +966,8 @@ Notice that the circulation of **F** along *C* is zero. Furthermore, notice that
 |  |  |
 |---|---|
 | **Calculating a scalar line integral** | ${\int }_{C}f(x,y,z)ds={\int }_{a}^{b}f(\mathbf{\text{r}}(t))\sqrt{{({x}^{\prime }(t))}^{2}+{({y}^{\prime }(t))}^{2}+{({z}^{\prime }(t))}^{2}}dt$ |
-| **Calculating a vector line integral** | ${\int }_{C}\mathbf{\text{F}}·dr={\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds={\int }_{a}^{b}\mathbf{\text{F}}(\mathbf{\text{r}}(t))·\mathbf{{r}^{\prime }}(t)dt$ ${\int }_{C}Pdx+Qdy+Rdz={\int }_{a}^{b}(P(\mathbf{\text{r}}(t))\frac{dx}{dt}+Q(\mathbf{\text{r}}(t))\frac{dy}{dt}+R(\mathbf{\text{r}}(t))\frac{dz}{dt})dt$ |
-| **Calculating flux** | ${\int }_{C}\mathbf{\text{F}}·\frac{\mathbf{\text{n}}(t)}{\\| \mathbf{\text{n}}(t)\\| }\;ds={\int }_{a}^{b}\mathbf{\text{F}}(\mathbf{\text{r}}(t))·\mathbf{\text{n}}(t)dt$ |
+| **Calculating a vector line integral** | ${\int }_{C}\mathbf{\text{F}}\cdot  dr={\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds={\int }_{a}^{b}\mathbf{\text{F}}(\mathbf{\text{r}}(t))\cdot  \mathbf{{r}^{\prime }}(t)dt$ ${\int }_{C}Pdx+Qdy+Rdz={\int }_{a}^{b}(P(\mathbf{\text{r}}(t))\frac{dx}{dt}+Q(\mathbf{\text{r}}(t))\frac{dy}{dt}+R(\mathbf{\text{r}}(t))\frac{dz}{dt})dt$ |
+| **Calculating flux** | ${\int }_{C}\mathbf{\text{F}}\cdot  \frac{\mathbf{\text{n}}(t)}{\\| \mathbf{\text{n}}(t)\\| }\;ds={\int }_{a}^{b}\mathbf{\text{F}}(\mathbf{\text{r}}(t))\cdot  \mathbf{\text{n}}(t)dt$ |
 
 ### Exercises
 
@@ -1031,9 +1031,9 @@ For the following exercises, find the work done.
 
 For the following exercises, evaluate the line integrals.
 
-**17.** Evaluate ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y)=-1\mathbf{\text{j}},$ and *C* is the part of the graph of $y=\frac{1}{2}{x}^{3}-x$ from $(2,2)$ to $(-2,-2).$
+**17.** Evaluate ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y)=-1\mathbf{\text{j}},$ and *C* is the part of the graph of $y=\frac{1}{2}{x}^{3}-x$ from $(2,2)$ to $(-2,-2).$
 
-**Solution.** ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=4$
+**Solution.** ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=4$
 
 **18.** Evaluate ${\int }_{gamma}^{}{({x}^{2}+{y}^{2}+{z}^{2})}^{-1}ds,$ where $gamma$ is the helix $x=\cos  \;t,y=\sin  \;t,z=t(0\le t\le T).$
 
@@ -1079,13 +1079,13 @@ $\text{C}\text{:}\;\mathbf{\text{r}}(t)=2\;\cos  \;t\mathbf{\text{i}}+2\;\sin  \
 
 **Solution.** $W=-10{pi}^{2}$
 
-**30.** Let **F** be vector field $\mathbf{\text{F}}(x,y)=({y}^{2}+2x{e}^{y}+1)\mathbf{\text{i}}+(2xy+{x}^{2}{e}^{y}+2y)\mathbf{\text{j}}.$ Compute the work of integral ${\int }_{C}^{}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where *C* is the path $\mathbf{\text{r}}(t)=\sin  \;t\mathbf{\text{i}}+\cos  \;t\mathbf{\text{j}}\text{,}\;0\le t\le \frac{pi}{2}.$
+**30.** Let **F** be vector field $\mathbf{\text{F}}(x,y)=({y}^{2}+2x{e}^{y}+1)\mathbf{\text{i}}+(2xy+{x}^{2}{e}^{y}+2y)\mathbf{\text{j}}.$ Compute the work of integral ${\int }_{C}^{}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where *C* is the path $\mathbf{\text{r}}(t)=\sin  \;t\mathbf{\text{i}}+\cos  \;t\mathbf{\text{j}}\text{,}\;0\le t\le \frac{pi}{2}.$
 
 **31.** Compute the work done by force $\mathbf{\text{F}}(x,y,z)=2x\mathbf{\text{i}}+3y\mathbf{\text{j}}-z\mathbf{\text{k}}$ along path $\mathbf{\text{r}}(t)=t\mathbf{\text{i}}+{t}^{2}\mathbf{\text{j}}+{t}^{3}\mathbf{\text{k}},$ where $0\le t\le 1.$
 
 **Solution.** $W=2$
 
-**32.** Evaluate ${\int }_{C}^{}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y)=\frac{1}{x+y}\mathbf{\text{i}}+\frac{1}{x+y}\mathbf{\text{j}}$ and *C* is the segment of the unit circle going counterclockwise from $(1,0)$ to (0, 1).
+**32.** Evaluate ${\int }_{C}^{}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y)=\frac{1}{x+y}\mathbf{\text{i}}+\frac{1}{x+y}\mathbf{\text{j}}$ and *C* is the segment of the unit circle going counterclockwise from $(1,0)$ to (0, 1).
 
 **33.** Force $\mathbf{\text{F}}(x,y,z)=zy\mathbf{\text{i}}+x\mathbf{\text{j}}+{z}^{2}x\mathbf{\text{k}}$ acts on a particle that travels from the origin to point (1, 2, 3). Calculate the work done if the particle travels:
 
@@ -1130,19 +1130,19 @@ For the following exercises, use a CAS to evaluate the given line integrals.
 
 **44.** **[T]** Evaluate line integral ${\int }_{gamma}^{}x{y}^{4}ds,$ where $gamma$ is the right half of circle ${x}^{2}+{y}^{2}=16.$
 
-**45.** **[T]** Evaluate ${\int }_{C}^{}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y,z)={x}^{2}y\mathbf{\text{i}}+(x-z)\mathbf{\text{j}}+xyz\mathbf{\text{k}}$ and
+**45.** **[T]** Evaluate ${\int }_{C}^{}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y,z)={x}^{2}y\mathbf{\text{i}}+(x-z)\mathbf{\text{j}}+xyz\mathbf{\text{k}}$ and
 
 *C*: $\mathbf{\text{r}}(t)=t\mathbf{\text{i}}+{t}^{2}\mathbf{\text{j}}+2\mathbf{\text{k}}\text{,}\;0\le t\le 1.$
 
-**Solution.** ${\int }_{C}^{}\mathbf{\text{F}}·d\mathbf{\text{r}}\approx -1.133$
+**Solution.** ${\int }_{C}^{}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}\approx -1.133$
 
-**46.** Evaluate ${\int }_{C}^{}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y)=2x\;\sin  (y)\mathbf{\text{i}}+({x}^{2}\cos  (y)-3{y}^{2})\mathbf{\text{j}}$ and
+**46.** Evaluate ${\int }_{C}^{}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y)=2x\;\sin  (y)\mathbf{\text{i}}+({x}^{2}\cos  (y)-3{y}^{2})\mathbf{\text{j}}$ and
 
 *C* is any path from $(-1,0)$ to (5, 1).
 
 **47.** Find the line integral of $\mathbf{\text{F}}(x,y,z)=12{x}^{2}\mathbf{\text{i}}-5xy\mathbf{\text{j}}+xz\mathbf{\text{k}}$ over path *C* defined by $y={x}^{2},$ $z={x}^{3}$ from point (0, 0, 0) to point (2, 4, 8).
 
-**Solution.** ${\int }_{C}^{}\mathbf{\text{F}}·d\mathbf{\text{r}}\approx 22.857$
+**Solution.** ${\int }_{C}^{}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}\approx 22.857$
 
 **48.** Find the line integral of ${\int }_{C}^{}(1+{x}^{2}y)ds,$ where *C* is ellipse $\mathbf{\text{r}}(t)=2\;\cos  \;t\mathbf{\text{i}}+3\;\sin  \;t\mathbf{\text{j}}$ from $0\le t\le pi.$
 
@@ -1182,18 +1182,18 @@ For the following exercises, find the flux.
 
 **Solution.** $W=\frac{k}{2}$
 
-**60.** David and Sandra plan to evaluate line integral ${\int }_{C}^{}\mathbf{\text{F}}·d\mathbf{\text{r}}$ along a path in the *xy*-plane from (0, 0) to (1, 1). The force field is $\mathbf{\text{F}}(x,y)=(x+2y)\mathbf{\text{i}}+(-x+{y}^{2})\mathbf{\text{j}}.$ David chooses the path that runs along the *x*-axis from (0, 0) to (1, 0) and then runs along the vertical line $x=1$ from (1, 0) to the final point (1, 1). Sandra chooses the direct path along the diagonal line $y=x$ from (0, 0) to (1, 1). Whose line integral is larger and by how much?
+**60.** David and Sandra plan to evaluate line integral ${\int }_{C}^{}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ along a path in the *xy*-plane from (0, 0) to (1, 1). The force field is $\mathbf{\text{F}}(x,y)=(x+2y)\mathbf{\text{i}}+(-x+{y}^{2})\mathbf{\text{j}}.$ David chooses the path that runs along the *x*-axis from (0, 0) to (1, 0) and then runs along the vertical line $x=1$ from (1, 0) to the final point (1, 1). Sandra chooses the direct path along the diagonal line $y=x$ from (0, 0) to (1, 1). Whose line integral is larger and by how much?
 
 ### Key Terms
 
-- **circulation** — the tendency of a fluid to move in the direction of curve *C*. If *C* is a closed curve, then the circulation of **F** along *C* is line integral ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds,$ which we also denote ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds$
+- **circulation** — the tendency of a fluid to move in the direction of curve *C*. If *C* is a closed curve, then the circulation of **F** along *C* is line integral ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds,$ which we also denote ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds$
 - **closed curve** — a curve for which there exists a parameterization $\mathbf{\text{r}}(t),$ $a\le t\le b,$ such that $\mathbf{\text{r}}(a)=\mathbf{\text{r}}(b),$ and the curve is traversed exactly once
-- **flux** — the rate of a fluid flowing across a curve in a vector field; the flux of vector field **F** across plane curve *C* is line integral ${\int }_{C}\mathbf{\text{F}}·\frac{\mathbf{\text{n}}(t)}{\| \mathbf{\text{n}}(t)\| }\;ds$
+- **flux** — the rate of a fluid flowing across a curve in a vector field; the flux of vector field **F** across plane curve *C* is line integral ${\int }_{C}\mathbf{\text{F}}\cdot  \frac{\mathbf{\text{n}}(t)}{\| \mathbf{\text{n}}(t)\| }\;ds$
 - **line integral** — the integral of a function along a curve in a plane or in space
 - **orientation of a curve** — the orientation of a curve *C* is a specified direction of *C*
 - **piecewise smooth curve** — an oriented curve that is not smooth, but can be written as the union of finitely many smooth curves
 - **scalar line integral** — the scalar line integral of a function $f$ along a curve *C* with respect to arc length is the integral ${\int }_{C}fds,$ it is the integral of a scalar function $f$ along a curve in a plane or in space; such an integral is defined in terms of a Riemann sum, as is a single-variable integral
-- **vector line integral** — the vector line integral of vector field **F** along curve *C* is the integral of the dot product of **F** with unit tangent vector **T** of *C* with respect to arc length, ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds;$ such an integral is defined in terms of a Riemann sum, similar to a single-variable integral
+- **vector line integral** — the vector line integral of vector field **F** along curve *C* is the integral of the dot product of **F** with unit tangent vector **T** of *C* with respect to arc length, ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds;$ such an integral is defined in terms of a Riemann sum, similar to a single-variable integral
 
 
 ## 6.3. Conservative Vector Fields
@@ -1218,13 +1218,13 @@ We first define two special kinds of curves: closed curves and simple curves. As
 
 ![Types of curves that are simple or not simple and closed or not closed.](images/CNX_Calc_Figure_16_03_001.jpg)
 
-**Example 6.27.** *Determining Whether a Curve Is Simple and Closed.* Is the curve with parameterization $\mathbf{\text{r}}(t)=〈\cos  \;t,\frac{\sin  (2t)}{2}〉,0\le t\le 2pi$ a simple closed curve?
+**Example 6.27.** *Determining Whether a Curve Is Simple and Closed.* Is the curve with parameterization $\mathbf{\text{r}}(t)=\langle \cos  \;t,\frac{\sin  (2t)}{2}\rangle ,0\le t\le 2pi$ a simple closed curve?
 
-**Solution.** Note that $\mathbf{\text{r}}(0)=〈1,0〉=\mathbf{\text{r}}(2pi);$ therefore, the curve is closed. The curve is not simple, however. To see this, note that $\mathbf{\text{r}}(\frac{pi}{2})=〈0,0〉=\mathbf{\text{r}}(\frac{3pi}{2}),$ and therefore the curve crosses itself at the origin (Figure 6.25).
+**Solution.** Note that $\mathbf{\text{r}}(0)=\langle 1,0\rangle =\mathbf{\text{r}}(2pi);$ therefore, the curve is closed. The curve is not simple, however. To see this, note that $\mathbf{\text{r}}(\frac{pi}{2})=\langle 0,0\rangle =\mathbf{\text{r}}(\frac{3pi}{2}),$ and therefore the curve crosses itself at the origin (Figure 6.25).
 
 ![A curve that is closed but not simple.](images/CNX_Calc_Figure_16_03_002.jpg)
 
-**Checkpoint 6.24.** Is the curve given by parameterization $\mathbf{\text{r}}(t)=〈2\;\cos  \;t,3\;\sin  \;t〉,0\le t\le 6pi,$ a simple closed curve?
+**Checkpoint 6.24.** Is the curve given by parameterization $\mathbf{\text{r}}(t)=\langle 2\;\cos  \;t,3\;\sin  \;t\rangle ,0\le t\le 6pi,$ a simple closed curve?
 
 **Solution.** Yes
 
@@ -1254,17 +1254,17 @@ $${\int }_{a}^{b}f(x)dx=\text{F}(b)-\text{F}(a).$$
 
 If we think of the gradient as a derivative, then the same theorem holds for vector line integrals. We show how this works using a motivational example.
 
-**Example 6.28.** *Evaluating a Line Integral and the Antiderivatives of the Endpoints.* Let $\mathbf{\text{F}}(x,y)=〈2x,4y〉.$ Calculate ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where *C* is the line segment from (0,0) to (2,2)(Figure 6.27).
+**Example 6.28.** *Evaluating a Line Integral and the Antiderivatives of the Endpoints.* Let $\mathbf{\text{F}}(x,y)=\langle 2x,4y\rangle .$ Calculate ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where *C* is the line segment from (0,0) to (2,2)(Figure 6.27).
 
-**Solution.** We use [Section 6.2](chapter_06.md#62-line-integrals) to calculate ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}.$ Curve *C* can be parameterized by $\mathbf{\text{r}}(t)=〈2t,2t〉,0\le t\le 1.$ Then, $\mathbf{\text{F}}(\mathbf{\text{r}}(t))=〈4t,8t〉$ and ${\mathbf{\text{r}}}^{\prime }(t)=〈2,2〉,$ which implies that
+**Solution.** We use [Section 6.2](chapter_06.md#62-line-integrals) to calculate ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$ Curve *C* can be parameterized by $\mathbf{\text{r}}(t)=\langle 2t,2t\rangle ,0\le t\le 1.$ Then, $\mathbf{\text{F}}(\mathbf{\text{r}}(t))=\langle 4t,8t\rangle$ and ${\mathbf{\text{r}}}^{\prime }(t)=\langle 2,2\rangle ,$ which implies that
 
-$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\int }_{0}^{1}〈4t,8t〉·〈2,2〉dt\\ & ={\int }_{0}^{1}(8t+16t)dt={\int }_{0}^{1}24t\;dt\\ & ={[12{t}^{2}]}_{0}^{1}=12.\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\int }_{0}^{1}\langle 4t,8t\rangle \cdot  \langle 2,2\rangle dt\\ & ={\int }_{0}^{1}(8t+16t)dt={\int }_{0}^{1}24t\;dt\\ & ={[12{t}^{2}]}_{0}^{1}=12.\end{matrix}$$
 
-![The value of line integral ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}$ depends only on the value of the potential function of **F** at the endpoints of the curve.](images/CNX_Calc_Figure_16_03_005.jpg)
+![The value of line integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ depends only on the value of the potential function of **F** at the endpoints of the curve.](images/CNX_Calc_Figure_16_03_005.jpg)
 
 Notice that $F=\nabla f,$ where $f(x,y)={x}^{2}+2{y}^{2}.$ If we think of the gradient as a derivative, then $f$ is an “antiderivative” of **F**. In the case of single-variable integrals, the integral of derivative ${g}^{\prime }(x)$ is $g(b)-g(a),$ where *a* is the start point of the interval of integration and *b* is the endpoint. If vector line integrals work like single-variable integrals, then we would expect integral **F** to be $f({P}_{1})-f({P}_{0}),$ where ${P}_{1}$ is the endpoint of the curve of integration and ${P}_{0}$ is the start point. Notice that this is the case for this example:
 
-$${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}={\int }_{C}\nabla f·d\mathbf{\text{r}}=12$$
+$${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\int }_{C}\nabla f\cdot  d\mathbf{\text{r}}=12$$
 
 and
 
@@ -1275,47 +1275,47 @@ In other words, the integral of a “derivative” can be calculated by evaluati
 The following theorem says that, under certain conditions, what happened in the previous example holds for any gradient field. The same theorem holds for vector line integrals, which we call the *Fundamental Theorem for Line Integrals.*
 
 > **The Fundamental Theorem for Line Integrals.** Let *C* be a piecewise smooth curve with parameterization $\mathbf{\text{r}}(t),a\le t\le b.$ Let $f$ be a function of two or three variables with first-order partial derivatives that exist and are continuous on *C*. Then,
-> $${\int }_{C}\nabla f·d\mathbf{\text{r}}=f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(a)).$$
+> $${\int }_{C}\nabla f\cdot  d\mathbf{\text{r}}=f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(a)).$$
 
 #### Proof
 
 By [Section 6.2](chapter_06.md#62-line-integrals),
 
-$${\int }_{C}\nabla f·d\mathbf{\text{r}}={\int }_{a}^{b}\nabla f(\mathbf{\text{r}}(t))·{\mathbf{\text{r}}}^{\prime }(t)dt.$$
+$${\int }_{C}\nabla f\cdot  d\mathbf{\text{r}}={\int }_{a}^{b}\nabla f(\mathbf{\text{r}}(t))\cdot  {\mathbf{\text{r}}}^{\prime }(t)dt.$$
 
 By the chain rule,
 
-$$\frac{d}{dt}(f(\mathbf{\text{r}}(t)))=\nabla f(\mathbf{\text{r}}(t))·{\mathbf{\text{r}}}^{\prime }(t).$$
+$$\frac{d}{dt}(f(\mathbf{\text{r}}(t)))=\nabla f(\mathbf{\text{r}}(t))\cdot  {\mathbf{\text{r}}}^{\prime }(t).$$
 
 Therefore, by the Fundamental Theorem of Calculus,
 
-$$\begin{matrix}{\int }_{C}\nabla f·d\mathbf{\text{r}} & ={\int }_{a}^{b}\nabla f(\mathbf{\text{r}}(t))·{\mathbf{\text{r}}}^{\prime }(t)dt\\ & ={\int }_{a}^{b}\frac{d}{dt}(f(\mathbf{\text{r}}(t)))dt\\ & ={[f(\mathbf{\text{r}}(t))]}_{t=a}^{t=b}\\ & =f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(a)).\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\nabla f\cdot  d\mathbf{\text{r}} & ={\int }_{a}^{b}\nabla f(\mathbf{\text{r}}(t))\cdot  {\mathbf{\text{r}}}^{\prime }(t)dt\\ & ={\int }_{a}^{b}\frac{d}{dt}(f(\mathbf{\text{r}}(t)))dt\\ & ={[f(\mathbf{\text{r}}(t))]}_{t=a}^{t=b}\\ & =f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(a)).\end{matrix}$$
 
 □
 
-We know that if **F** is a conservative vector field, there are potential functions $f$ such that $\nabla f=\mathbf{\text{F}}.$ Therefore ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}={\int }_{C}\nabla f·d\mathbf{\text{r}}=f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(a)).$ In other words, just as with the Fundamental Theorem of Calculus, computing the line integral ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where **F** is conservative, is a two-step process: (1) find a potential function (“antiderivative”) $f$ for **F** and (2) compute the value of $f$ at the endpoints of *C* and calculate their difference $f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(a)).$ Keep in mind, however, there is one major difference between the Fundamental Theorem of Calculus and the Fundamental Theorem for Line Integrals. *A function of one variable that is continuous must have an antiderivative. However, a vector field, even if it is continuous, does not need to have a potential function.*
+We know that if **F** is a conservative vector field, there are potential functions $f$ such that $\nabla f=\mathbf{\text{F}}.$ Therefore ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\int }_{C}\nabla f\cdot  d\mathbf{\text{r}}=f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(a)).$ In other words, just as with the Fundamental Theorem of Calculus, computing the line integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where **F** is conservative, is a two-step process: (1) find a potential function (“antiderivative”) $f$ for **F** and (2) compute the value of $f$ at the endpoints of *C* and calculate their difference $f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(a)).$ Keep in mind, however, there is one major difference between the Fundamental Theorem of Calculus and the Fundamental Theorem for Line Integrals. *A function of one variable that is continuous must have an antiderivative. However, a vector field, even if it is continuous, does not need to have a potential function.*
 
-**Example 6.29.** *Applying the Fundamental Theorem.* Calculate integral ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y,z)=〈2x\;\ln  \;y,\frac{{x}^{2}}{y}+{z}^{2},2yz〉$ and *C* is a curve with parameterization $\mathbf{\text{r}}(t)=〈{t}^{2},t,t〉,1\le t\le e$
+**Example 6.29.** *Applying the Fundamental Theorem.* Calculate integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y,z)=\langle 2x\;\ln  \;y,\frac{{x}^{2}}{y}+{z}^{2},2yz\rangle$ and *C* is a curve with parameterization $\mathbf{\text{r}}(t)=\langle {t}^{2},t,t\rangle ,1\le t\le e$
 
 1. without using the Fundamental Theorem of Line Integrals and
 2. using the Fundamental Theorem of Line Integrals.
 
 **Solution.** 1. First, let’s calculate the integral without the Fundamental Theorem for Line Integrals and instead use [Section 6.2](chapter_06.md#62-line-integrals):
-  $$\begin{matrix}{\int }_{C}\text{F}·d\text{r} & ={\int }_{1}^{e}\text{F}(\text{r}(t))·{\text{r}}^{'}(t)dt\\ & ={\int }_{1}^{e}\langle 2{t}^{2}\ln  \;t,\frac{{t}^{4}}{t}+{t}^{2},2{t}^{2}\rangle ·\langle 2t,1,1\rangle dt\\ & ={\int }_{1}^{e}(4{t}^{3}\ln  \;t+{t}^{3}+3{t}^{2})dt\\ & ={\int }_{1}^{e}4{t}^{3}\ln  \;tdt+{\int }_{1}^{e}({t}^{3}+3{t}^{2})dt\\ & ={\int }_{1}^{e}4{t}^{3}\ln  \;tdt+{[\frac{{t}^{4}}{4}+{t}^{3}]}_{1}^{e}\\ & =2{\int }_{1}^{e}{t}^{3}\ln  \;tdt+\frac{{e}^{4}}{4}+{e}^{3}-\frac{5}{4}.\end{matrix}$$
+  $$\begin{matrix}{\int }_{C}\text{F}\cdot  d\text{r} & ={\int }_{1}^{e}\text{F}(\text{r}(t))\cdot  {\text{r}}^{'}(t)dt\\ & ={\int }_{1}^{e}\langle 2{t}^{2}\ln  \;t,\frac{{t}^{4}}{t}+{t}^{2},2{t}^{2}\rangle \cdot  \langle 2t,1,1\rangle dt\\ & ={\int }_{1}^{e}(4{t}^{3}\ln  \;t+{t}^{3}+3{t}^{2})dt\\ & ={\int }_{1}^{e}4{t}^{3}\ln  \;tdt+{\int }_{1}^{e}({t}^{3}+3{t}^{2})dt\\ & ={\int }_{1}^{e}4{t}^{3}\ln  \;tdt+{[\frac{{t}^{4}}{4}+{t}^{3}]}_{1}^{e}\\ & =2{\int }_{1}^{e}{t}^{3}\ln  \;tdt+\frac{{e}^{4}}{4}+{e}^{3}-\frac{5}{4}.\end{matrix}$$
   Integral ${\int }_{1}^{e}{t}^{3}\ln  \;tdt$ requires integration by parts. Let $u=\ln  \;t$ and $dv={t}^{3}.$ Then $u=\ln  \;t,dv={t}^{3}$ 
   and
   $$du=\frac{1}{t}dt,v=\frac{{t}^{4}}{4}.$$
   Therefore,
   $$\begin{matrix}{\int }_{1}^{e}{t}^{3}\ln  \;tdt & ={[\frac{{t}^{4}}{4}\ln  \;t]}_{1}^{e}-\frac{1}{4}{\int }_{1}^{e}{t}^{3}dt\\ & =\frac{{e}^{4}}{4}-\frac{1}{4}(\frac{{e}^{4}}{4}-\frac{1}{4}).\end{matrix}$$
   Thus,
-  $$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·dr & =4{\int }_{1}^{e}{t}^{3}\ln  \;tdt+\frac{{e}^{4}}{4}+{e}^{3}-\frac{5}{4}\\ & =4(\frac{{e}^{4}}{4}-\frac{1}{4}(\frac{{e}^{4}}{4}-\frac{1}{4}))+\frac{{e}^{4}}{4}+{e}^{3}-\frac{5}{4}\\ & ={e}^{4}-\frac{{e}^{4}}{4}+\frac{1}{4}+\frac{{e}^{4}}{4}+{e}^{3}-\frac{5}{4}\\ & ={e}^{4}+{e}^{3}-1.\end{matrix}$$
+  $$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  dr & =4{\int }_{1}^{e}{t}^{3}\ln  \;tdt+\frac{{e}^{4}}{4}+{e}^{3}-\frac{5}{4}\\ & =4(\frac{{e}^{4}}{4}-\frac{1}{4}(\frac{{e}^{4}}{4}-\frac{1}{4}))+\frac{{e}^{4}}{4}+{e}^{3}-\frac{5}{4}\\ & ={e}^{4}-\frac{{e}^{4}}{4}+\frac{1}{4}+\frac{{e}^{4}}{4}+{e}^{3}-\frac{5}{4}\\ & ={e}^{4}+{e}^{3}-1.\end{matrix}$$
 2. Given that $f(x,y,z)={x}^{2}\ln  \;y+y{z}^{2}$ is a potential function for **F**, let’s use the Fundamental Theorem for Line Integrals to calculate the integral. Note that
-  $$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\int }_{C}\nabla f·d\mathbf{\text{r}}\\ & =f(\mathbf{\text{r}}(e))-f(\mathbf{\text{r}}(1))\\ & =f({e}^{2},e,e)-f(1,1,1)\\ & ={e}^{4}+{e}^{3}-1.\end{matrix}$$
+  $$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\int }_{C}\nabla f\cdot  d\mathbf{\text{r}}\\ & =f(\mathbf{\text{r}}(e))-f(\mathbf{\text{r}}(1))\\ & =f({e}^{2},e,e)-f(1,1,1)\\ & ={e}^{4}+{e}^{3}-1.\end{matrix}$$
   This calculation is much more straightforward than the calculation we did in (a). As long as we have a potential function, calculating a line integral using the Fundamental Theorem for Line Integrals is much easier than calculating without the theorem.
 
 Example 6.29 illustrates a nice feature of the Fundamental Theorem of Line Integrals: it allows us to calculate more easily many vector line integrals. As long as we have a potential function, calculating the line integral is only a matter of evaluating the potential function at the endpoints and subtracting.
 
-**Checkpoint 6.26.** Given that $f(x,y)={(x-1)}^{2}y+{(y+1)}^{2}x$ is a potential function for $\mathbf{\text{F}}=〈2xy-2y+{(y+1)}^{2},{(x-1)}^{2}+2yx+2x〉,$ calculate integral ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where *C* is the lower half of the unit circle oriented counterclockwise.
+**Checkpoint 6.26.** Given that $f(x,y)={(x-1)}^{2}y+{(y+1)}^{2}x$ is a potential function for $\mathbf{\text{F}}=\langle 2xy-2y+{(y+1)}^{2},{(x-1)}^{2}+2yx+2x\rangle ,$ calculate integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where *C* is the lower half of the unit circle oriented counterclockwise.
 
 ![A vector field in two dimensions. The arrows near the origin are the shortest, and the arrows in the upper right and lower left corners of quadrants 1 and 3 are the shortest. The arrows go up and to the left in quadrants 1 and 3. In quadrant 2, the arrows stretch up and to the right for values greater than x=-1. The closer the arrows are to y=1, the more horizontal they become. For values less than x=-1, the arrows point up and form a curve to the left. The closer the arrows are to y=1, the more horizontal they become. Above y=1, it looks like the arrows are shifting from vertical, going down to horizontal. In quadrant 4, the arrows go up and to the right fairly regularly, but they tend to be curving to the right the larger the x value becomes. For y values less than -1, the arrows shift from pointing up to pointing down, following x=1. The lower half of the unit circle with center at the origin is drawn in quadrants 3 and 4.](images/CNX_Calc_Figure_16_03_006.jpg)
 
@@ -1323,15 +1323,15 @@ Example 6.29 illustrates a nice feature of the Fundamental Theorem of Line Integ
 
 **Hint.** The Fundamental Theorem for Line Intervals says this integral depends only on the value of $f$ at the endpoints of *C*.
 
-The Fundamental Theorem for Line Integrals has two important consequences. The first consequence is that if **F** is conservative and *C* is a closed curve, then the circulation of **F** along *C* is zero—that is, ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=0.$ To see why this is true, let $f$ be a potential function for **F**. Since *C* is a closed curve, the terminal point **r**(b) of *C* is the same as the initial point **r**(a) of *C*—that is, $\mathbf{\text{r}}(a)=\mathbf{\text{r}}(b).$ Therefore, by the Fundamental Theorem for Line Integrals,
+The Fundamental Theorem for Line Integrals has two important consequences. The first consequence is that if **F** is conservative and *C* is a closed curve, then the circulation of **F** along *C* is zero—that is, ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=0.$ To see why this is true, let $f$ be a potential function for **F**. Since *C* is a closed curve, the terminal point **r**(b) of *C* is the same as the initial point **r**(a) of *C*—that is, $\mathbf{\text{r}}(a)=\mathbf{\text{r}}(b).$ Therefore, by the Fundamental Theorem for Line Integrals,
 
-$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\int }_{C}\nabla f·d\mathbf{\text{r}}\\ & =f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(a))\\ & =f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(b))\\ & =0.\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\int }_{C}\nabla f\cdot  d\mathbf{\text{r}}\\ & =f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(a))\\ & =f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(b))\\ & =0.\end{matrix}$$
 
-Recall that the reason a conservative vector field **F** is called “conservative” is because such vector fields model forces in which energy is conserved. We have shown gravity to be an example of such a force. If we think of vector field **F** in integral ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}$ as a gravitational field, then the equation ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=0$ follows. If a particle travels along a path that starts and ends at the same place, then the work done by gravity on the particle is zero.
+Recall that the reason a conservative vector field **F** is called “conservative” is because such vector fields model forces in which energy is conserved. We have shown gravity to be an example of such a force. If we think of vector field **F** in integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ as a gravitational field, then the equation ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=0$ follows. If a particle travels along a path that starts and ends at the same place, then the work done by gravity on the particle is zero.
 
 The second important consequence of the Fundamental Theorem for Line Integrals is that line integrals of conservative vector fields are independent of path—meaning, they depend only on the endpoints of the given curve, and do not depend on the path between the endpoints.
 
-> **Definition.** Let **F** be a vector field with domain *D*. The vector field **F** is *independent of path* (or *path independent*) if ${\int }_{{C}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}}={\int }_{{C}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}}$ for any paths ${C}_{1}$ and ${C}_{2}$ in *D* with the same initial and terminal points.
+> **Definition.** Let **F** be a vector field with domain *D*. The vector field **F** is *independent of path* (or *path independent*) if ${\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\int }_{{C}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ for any paths ${C}_{1}$ and ${C}_{2}$ in *D* with the same initial and terminal points.
 
 The second consequence is stated formally in the following theorem.
 
@@ -1341,9 +1341,9 @@ The second consequence is stated formally in the following theorem.
 
 Let *D* denote the domain of **F** and let ${C}_{1}$ and ${C}_{2}$ be two paths in *D* with the same initial and terminal points (Figure 6.28). Call the initial point ${P}_{1}$ and the terminal point ${P}_{2}.$ Since **F** is conservative, there is a potential function $f$ for **F**. By the Fundamental Theorem for Line Integrals,
 
-$${\int }_{{C}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}}=f({P}_{2})-f({P}_{1})={\int }_{{C}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}}.$$
+$${\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=f({P}_{2})-f({P}_{1})={\int }_{{C}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$$
 
-Therefore, ${\int }_{{C}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}}={\int }_{{C}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}}$ and **F** is independent of path.
+Therefore, ${\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\int }_{{C}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ and **F** is independent of path.
 
 □
 
@@ -1357,19 +1357,19 @@ We have shown that if **F** is conservative, then **F** is independent of path. 
 
 #### Proof
 
-We prove the theorem for vector fields in ${ℝ}^{2}.$ The proof for vector fields in ${ℝ}^{3}$ is similar. To show that $\mathbf{\text{F}}=〈P,Q〉$ is conservative, we must find a potential function $f$ for **F**. To that end, let *X* be a fixed point in *D*. For any point $(x,y)$ in *D*, let *C* be a path from *X* to $(x,y).$ Define $f$$(x,y)$ by $f(x,y)={\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}.$ (Note that this definition of $f$ makes sense only because **F** is independent of path. If **F** was not independent of path, then it might be possible to find another path ${C}^{\prime }$ from *X* to $(x,y)$ such that ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}\ne {\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}},$ and in such a case $f$$(x,y)$ would not be a function.) We want to show that $f$ has the property $\nabla f=\mathbf{\text{F}}.$
+We prove the theorem for vector fields in ${ℝ}^{2}.$ The proof for vector fields in ${ℝ}^{3}$ is similar. To show that $\mathbf{\text{F}}=\langle P,Q\rangle$ is conservative, we must find a potential function $f$ for **F**. To that end, let *X* be a fixed point in *D*. For any point $(x,y)$ in *D*, let *C* be a path from *X* to $(x,y).$ Define $f$$(x,y)$ by $f(x,y)={\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$ (Note that this definition of $f$ makes sense only because **F** is independent of path. If **F** was not independent of path, then it might be possible to find another path ${C}^{\prime }$ from *X* to $(x,y)$ such that ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}\ne {\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ and in such a case $f$$(x,y)$ would not be a function.) We want to show that $f$ has the property $\nabla f=\mathbf{\text{F}}.$
 
 Since domain *D* is open, it is possible to find a disk centered at $(x,y)$ such that the disk is contained entirely inside *D*. Let $(a,y)$ with $a<x$ be a point in that disk. Let *C* be a path from *X* to $(x,y)$ that consists of two pieces: ${C}_{1}$ and ${C}_{2}.$ The first piece, ${C}_{1},$ is any path from *X* to $(a,y)$ that stays inside *D*; ${C}_{2}$ is the horizontal line segment from $(a,y)$ to $(x,y)$ (Figure 6.29). Then
 
-$$f(x,y)={\int }_{{C}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{{C}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}}.$$
+$$f(x,y)={\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{{C}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$$
 
 The first integral does not depend on *x*, so
 
-$${f}_{x}=\frac{\partial }{\partial x}{\int }_{{C}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}}.$$
+$${f}_{x}=\frac{\partial }{\partial x}{\int }_{{C}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$$
 
-If we parameterize ${C}_{2}$ by $\mathbf{\text{r}}(t)=〈t,y〉,a\le t\le x,$ then
+If we parameterize ${C}_{2}$ by $\mathbf{\text{r}}(t)=\langle t,y\rangle ,a\le t\le x,$ then
 
-$$\begin{matrix}{f}_{x} & =\frac{\partial }{\partial x}{\int }_{{C}_{2}}\text{F}·d\text{r}\\ & =\frac{\partial }{\partial x}{\int }_{a}^{x}\text{F}(\text{r}(t))·{\text{r}}^{'}(t)dt\\ & =\frac{\partial }{\partial x}{\int }_{a}^{x}\text{F}(\text{r}(t))·\frac{d}{dt}(\langle t,y\rangle )dt\\ & =\frac{\partial }{\partial x}{\int }_{a}^{x}\text{F}(\text{r}(t))·\langle 1,0\rangle dt\\ & =\frac{\partial }{\partial x}{\int }_{a}^{x}P(t,y)dt.\end{matrix}$$
+$$\begin{matrix}{f}_{x} & =\frac{\partial }{\partial x}{\int }_{{C}_{2}}\text{F}\cdot  d\text{r}\\ & =\frac{\partial }{\partial x}{\int }_{a}^{x}\text{F}(\text{r}(t))\cdot  {\text{r}}^{'}(t)dt\\ & =\frac{\partial }{\partial x}{\int }_{a}^{x}\text{F}(\text{r}(t))\cdot  \frac{d}{dt}(\langle t,y\rangle )dt\\ & =\frac{\partial }{\partial x}{\int }_{a}^{x}\text{F}(\text{r}(t))\cdot  \langle 1,0\rangle dt\\ & =\frac{\partial }{\partial x}{\int }_{a}^{x}P(t,y)dt.\end{matrix}$$
 
 By the Fundamental Theorem of Calculus (part 1),
 
@@ -1385,33 +1385,33 @@ Therefore $\nabla f=\mathbf{\text{F}}$ and **F** is conservative.
 
 We have spent a lot of time discussing and proving Section 6.3 and Section 6.3, but we can summarize them simply: a vector field **F** on an open and connected domain is conservative if and only if it is independent of path. This is important to know because conservative vector fields are extremely important in applications, and these theorems give us a different way of viewing what it means to be conservative using path independence.
 
-**Example 6.30.** *Showing That a Vector Field Is Not Conservative.* Use path independence to show that vector field $\mathbf{\text{F}}(x,y)=〈{x}^{2}y,y+5〉$ is not conservative.
+**Example 6.30.** *Showing That a Vector Field Is Not Conservative.* Use path independence to show that vector field $\mathbf{\text{F}}(x,y)=\langle {x}^{2}y,y+5\rangle$ is not conservative.
 
-**Solution.** We can indicate that **F** is not conservative by showing that **F** is not path independent. We do so by giving two different paths, ${C}_{1}$ and ${C}_{2},$ that both start at $(0,0)$ and end at $(1,1),$ and yet ${\int }_{{C}_{1}}\mathbf{\text{F}}·dr\ne {\int }_{{C}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}}.$
+**Solution.** We can indicate that **F** is not conservative by showing that **F** is not path independent. We do so by giving two different paths, ${C}_{1}$ and ${C}_{2},$ that both start at $(0,0)$ and end at $(1,1),$ and yet ${\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  dr\ne {\int }_{{C}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$
 
-Let ${C}_{1}$ be the curve with parameterization ${\text{r}}_{1}(t)=〈t,t〉,0\le t\le 1$ and let ${C}_{2}$ be the curve with parameterization ${\text{r}}_{2}(t)=〈t,{t}^{2}〉,0\le t\le 1$ (Figure 6.30). Then
+Let ${C}_{1}$ be the curve with parameterization ${\text{r}}_{1}(t)=\langle t,t\rangle ,0\le t\le 1$ and let ${C}_{2}$ be the curve with parameterization ${\text{r}}_{2}(t)=\langle t,{t}^{2}\rangle ,0\le t\le 1$ (Figure 6.30). Then
 
-$$\begin{matrix}{\int }_{{C}_{1}}\mathbf{\text{F}}·d\text{r} & ={\int }_{0}^{1}\mathbf{\text{F}}({\text{r}}_{1}(t))·{\text{r}}_{1}{}^{\prime }(t)dt\\ & ={\int }_{0}^{1}〈{t}^{3},t+5〉·〈1,1〉dt={\int }_{0}^{1}({t}^{3}+t+5)dt\\ & ={[\frac{{t}^{4}}{4}+\frac{{t}^{2}}{2}+5t]}_{0}^{1}=\frac{23}{4}\end{matrix}$$
+$$\begin{matrix}{\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  d\text{r} & ={\int }_{0}^{1}\mathbf{\text{F}}({\text{r}}_{1}(t))\cdot  {\text{r}}_{1}{}^{\prime }(t)dt\\ & ={\int }_{0}^{1}\langle {t}^{3},t+5\rangle \cdot  \langle 1,1\rangle dt={\int }_{0}^{1}({t}^{3}+t+5)dt\\ & ={[\frac{{t}^{4}}{4}+\frac{{t}^{2}}{2}+5t]}_{0}^{1}=\frac{23}{4}\end{matrix}$$
 
 and
 
-$$\begin{matrix}{\int }_{{C}_{2}}\mathbf{\text{F}}·d\text{r} & ={\int }_{0}^{1}\mathbf{\text{F}}({\text{r}}_{2}(t))·{\text{r}}_{2}\prime (t)dt\\ & ={\int }_{0}^{1}〈{t}^{4},{t}^{2}+5〉·〈1,2t〉dt={\int }_{0}^{1}({t}^{4}+2{t}^{3}+10t)dt\\ & ={[\frac{{t}^{5}}{5}+\frac{{t}^{4}}{2}+5{t}^{2}]}_{0}^{1}=\frac{57}{10}.\end{matrix}$$
+$$\begin{matrix}{\int }_{{C}_{2}}\mathbf{\text{F}}\cdot  d\text{r} & ={\int }_{0}^{1}\mathbf{\text{F}}({\text{r}}_{2}(t))\cdot  {\text{r}}_{2}\prime (t)dt\\ & ={\int }_{0}^{1}\langle {t}^{4},{t}^{2}+5\rangle \cdot  \langle 1,2t\rangle dt={\int }_{0}^{1}({t}^{4}+2{t}^{3}+10t)dt\\ & ={[\frac{{t}^{5}}{5}+\frac{{t}^{4}}{2}+5{t}^{2}]}_{0}^{1}=\frac{57}{10}.\end{matrix}$$
 
-Since ${\int }_{{C}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}}\ne {\int }_{{C}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}},$ the value of a line integral of **F** depends on the path between two given points. Therefore, **F** is not independent of path, and **F** is not conservative.
+Since ${\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}\ne {\int }_{{C}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ the value of a line integral of **F** depends on the path between two given points. Therefore, **F** is not independent of path, and **F** is not conservative.
 
 ![Curves ${C}_{1}$ and ${C}_{2}$ are both oriented from left to right.](images/CNX_Calc_Figure_16_03_009.jpg)
 
-**Checkpoint 6.27.** Show that $\mathbf{\text{F}}(x,y)=〈xy,{x}^{2}{y}^{2}〉$ is not path independent by considering the line segment from $(0,0)$ to $(2,2)$ and the piece of the graph of $y=\frac{{x}^{2}}{2}$ that goes from $(0,0)$ to $(2,2).$
+**Checkpoint 6.27.** Show that $\mathbf{\text{F}}(x,y)=\langle xy,{x}^{2}{y}^{2}\rangle$ is not path independent by considering the line segment from $(0,0)$ to $(2,2)$ and the piece of the graph of $y=\frac{{x}^{2}}{2}$ that goes from $(0,0)$ to $(2,2).$
 
-**Solution.** If ${C}_{1}$ and ${C}_{2}$ represent the two curves, then ${\int }_{{C}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}}\ne {\int }_{{C}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}}.$
+**Solution.** If ${C}_{1}$ and ${C}_{2}$ represent the two curves, then ${\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}\ne {\int }_{{C}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$
 
 **Hint.** Calculate the corresponding line integrals.
 
 ### Conservative Vector Fields and Potential Functions
 
-As we have learned, the Fundamental Theorem for Line Integrals says that if **F** is conservative, then calculating ${\int }_{C}\mathbf{\text{F}}·dr$ has two steps: first, find a potential function $f$ for **F** and, second, calculate $f({P}_{1})-f({P}_{0}),$ where ${P}_{1}$ is the endpoint of *C* and ${P}_{0}$ is the starting point. To use this theorem for a conservative field **F**, we must be able to find a potential function $f$ for **F**. Therefore, we must answer the following question: Given a conservative vector field **F**, how do we find a function $f$ such that $\nabla f=\mathbf{\text{F}}?$ Before giving a general method for finding a potential function, let’s motivate the method with an example.
+As we have learned, the Fundamental Theorem for Line Integrals says that if **F** is conservative, then calculating ${\int }_{C}\mathbf{\text{F}}\cdot  dr$ has two steps: first, find a potential function $f$ for **F** and, second, calculate $f({P}_{1})-f({P}_{0}),$ where ${P}_{1}$ is the endpoint of *C* and ${P}_{0}$ is the starting point. To use this theorem for a conservative field **F**, we must be able to find a potential function $f$ for **F**. Therefore, we must answer the following question: Given a conservative vector field **F**, how do we find a function $f$ such that $\nabla f=\mathbf{\text{F}}?$ Before giving a general method for finding a potential function, let’s motivate the method with an example.
 
-**Example 6.31.** *Finding a Potential Function.* Find a potential function for $\mathbf{\text{F}}(x,y)=〈2x{y}^{3},3{x}^{2}{y}^{2}+\cos  (y)〉,$ thereby showing that **F** is conservative.
+**Example 6.31.** *Finding a Potential Function.* Find a potential function for $\mathbf{\text{F}}(x,y)=\langle 2x{y}^{3},3{x}^{2}{y}^{2}+\cos  (y)\rangle ,$ thereby showing that **F** is conservative.
 
 **Solution.** Suppose that $f(x,y)$ is a potential function for **F**. Then, $\nabla f=\mathbf{\text{F}},$ and therefore
 
@@ -1435,9 +1435,9 @@ $$3{x}^{2}{y}^{2}+{h}^{\prime }(y)=3{x}^{2}{y}^{2}+\cos  (y).$$
 
 This implies that $h\prime (y)=\cos  \;y,$ so $h(y)=\sin  \;y+C.$ Therefore, *any* function of the form $f(x,y)={x}^{2}{y}^{3}+\sin  (y)+C$ is a potential function. Taking, in particular, $C=0$ gives the potential function $f(x,y)={x}^{2}{y}^{3}+\sin  (y).$
 
-To verify that $f$ is a potential function, note that $\nabla f=〈2x{y}^{3},3{x}^{2}{y}^{2}+\cos  \;y〉=\mathbf{\text{F}}.$
+To verify that $f$ is a potential function, note that $\nabla f=\langle 2x{y}^{3},3{x}^{2}{y}^{2}+\cos  \;y\rangle =\mathbf{\text{F}}.$
 
-**Checkpoint 6.28.** Find a potential function for $\mathbf{\text{F}}(x,y)=〈{e}^{x}{y}^{3}+y,3{e}^{x}{y}^{2}+x〉.$
+**Checkpoint 6.28.** Find a potential function for $\mathbf{\text{F}}(x,y)=\langle {e}^{x}{y}^{3}+y,3{e}^{x}{y}^{2}+x\rangle .$
 
 **Solution.** $f(x,y)={e}^{x}{y}^{3}+xy$
 
@@ -1445,7 +1445,7 @@ To verify that $f$ is a potential function, note that $\nabla f=〈2x{y}^{3},3{x
 
 The logic of the previous example extends to finding the potential function for any conservative vector field in ${ℝ}^{2}.$ Thus, we have the following problem-solving strategy for finding potential functions:
 
-> **Problem-Solving Strategy: Finding a Potential Function for a Conservative Vector Field $\mathbf{\text{F}}(x,y)=〈P(x,y),Q(x,y)〉$.**
+> **Problem-Solving Strategy: Finding a Potential Function for a Conservative Vector Field $\mathbf{\text{F}}(x,y)=\langle P(x,y),Q(x,y)\rangle$.**
 > 1. Integrate *P* with respect to *x*. This results in a function of the form $g(x,y)+h(y),$ where $h(y)$ is unknown.
 > 2. Take the partial derivative of $g(x,y)+h(y)$ with respect to *y*, which results in the function ${g}_{y}(x,y)+{h}^{\prime }(y).$
 > 3. Use the equation ${g}_{y}(x,y)+{h}^{\prime }(y)=Q(x,y)$ to find ${h}^{\prime }(y).$
@@ -1454,7 +1454,7 @@ The logic of the previous example extends to finding the potential function for 
 
 We can adapt this strategy to find potential functions for vector fields in ${ℝ}^{3},$ as shown in the next example.
 
-**Example 6.32.** *Finding a Potential Function in ${ℝ}^{3}$.* Find a potential function for $\mathbf{\text{F}}(x,y,z)=〈2xy,{x}^{2}+2y{z}^{3},3{y}^{2}{z}^{2}+2z〉,$ thereby showing that $\mathbf{\text{F}}$ is conservative.
+**Example 6.32.** *Finding a Potential Function in ${ℝ}^{3}$.* Find a potential function for $\mathbf{\text{F}}(x,y,z)=\langle 2xy,{x}^{2}+2y{z}^{3},3{y}^{2}{z}^{2}+2z\rangle ,$ thereby showing that $\mathbf{\text{F}}$ is conservative.
 
 **Solution.** Suppose that $f$ is a potential function. Then, $\nabla f=\mathbf{\text{F}}$ and therefore ${f}_{x}=2xy.$ Integrating this equation with respect to *x* yields the equation $f(x,y,z)={x}^{2}y+g(y,z)$ for some function *g*. Notice that, in this case, the constant of integration with respect to *x* is a function of *y* and *z*.
 
@@ -1482,9 +1482,9 @@ This implies that ${h}^{\prime }(z)=2z,$ so $h(z)={z}^{2}+C.$ Letting $C=0$ give
 
 $$f(x,y,z)={x}^{2}y+{y}^{2}{z}^{3}+{z}^{2}.$$
 
-To verify that $f$ is a potential function, note that $\nabla f=〈2xy,{x}^{2}+2y{z}^{3},3{y}^{2}{z}^{2}+2z〉=\mathbf{\text{F}}.$
+To verify that $f$ is a potential function, note that $\nabla f=\langle 2xy,{x}^{2}+2y{z}^{3},3{y}^{2}{z}^{2}+2z\rangle =\mathbf{\text{F}}.$
 
-**Checkpoint 6.29.** Find a potential function for $\mathbf{\text{F}}(x,y,z)=〈12{x}^{2},\cos  \;y\;\cos  \;z,1-\sin  \;y\;\sin  \;z〉.$
+**Checkpoint 6.29.** Find a potential function for $\mathbf{\text{F}}(x,y,z)=\langle 12{x}^{2},\cos  \;y\;\cos  \;z,1-\sin  \;y\;\sin  \;z\rangle .$
 
 **Solution.** $f(x,y,z)=4{x}^{3}+\sin  \;y\;\cos  \;z+z$
 
@@ -1492,11 +1492,11 @@ To verify that $f$ is a potential function, note that $\nabla f=〈2xy,{x}^{2}+2
 
 We can apply the process of finding a potential function to a gravitational force. Recall that, if an object has unit mass and is located at the origin, then the gravitational force in ${ℝ}^{2}$ that the object exerts on another object of unit mass at the point $(x,y)$ is given by vector field
 
-$$\mathbf{\text{F}}(x,y)=-G〈\frac{x}{{({x}^{2}+{y}^{2})}^{3\text{/}2}},\frac{y}{{({x}^{2}+{y}^{2})}^{3\text{/}2}}〉,$$
+$$\mathbf{\text{F}}(x,y)=-G\langle \frac{x}{{({x}^{2}+{y}^{2})}^{3\text{/}2}},\frac{y}{{({x}^{2}+{y}^{2})}^{3\text{/}2}}\rangle ,$$
 
 where *G* is the universal gravitational constant. In the next example, we build a potential function for **F**, thus confirming what we already know: that gravity is conservative.
 
-**Example 6.33.** *Finding a Potential Function.* Find a potential function $f$ for $\mathbf{\text{F}}(x,y)=-G〈\frac{x}{{({x}^{2}+{y}^{2})}^{3\text{/}2}},\frac{y}{{({x}^{2}+{y}^{2})}^{3\text{/}2}}〉.$
+**Example 6.33.** *Finding a Potential Function.* Find a potential function $f$ for $\mathbf{\text{F}}(x,y)=-G\langle \frac{x}{{({x}^{2}+{y}^{2})}^{3\text{/}2}},\frac{y}{{({x}^{2}+{y}^{2})}^{3\text{/}2}}\rangle .$
 
 **Solution.** Suppose that $f$ is a potential function. Then, $\nabla f=\mathbf{\text{F}}$ and therefore
 
@@ -1526,9 +1526,9 @@ $$f(x,y)=\frac{G}{\sqrt{{x}^{2}+{y}^{2}}}$$
 
 is a potential function for the gravitational field **F**. To confirm that $f$ is a potential function, note that
 
-$$\begin{matrix}\nabla f & =〈-\frac{1}{2}\;\frac{G}{{({x}^{2}+{y}^{2})}^{3\text{/}2}}(2x),-\frac{1}{2}\;\frac{G}{{({x}^{2}+{y}^{2})}^{3\text{/}2}}(2y)〉\\ & =〈\frac{-Gx}{{({x}^{2}+{y}^{2})}^{3\text{/}2}},\frac{-Gy}{{({x}^{2}+{y}^{2})}^{3\text{/}2}}〉\\ & =\mathbf{\text{F}}.\end{matrix}$$
+$$\begin{matrix}\nabla f & =\langle -\frac{1}{2}\;\frac{G}{{({x}^{2}+{y}^{2})}^{3\text{/}2}}(2x),-\frac{1}{2}\;\frac{G}{{({x}^{2}+{y}^{2})}^{3\text{/}2}}(2y)\rangle \\ & =\langle \frac{-Gx}{{({x}^{2}+{y}^{2})}^{3\text{/}2}},\frac{-Gy}{{({x}^{2}+{y}^{2})}^{3\text{/}2}}\rangle \\ & =\mathbf{\text{F}}.\end{matrix}$$
 
-**Checkpoint 6.30.** Find a potential function $f$ for the three-dimensional gravitational force $\mathbf{\text{F}}(x,y,z)=〈\frac{-Gx}{{({x}^{2}+{y}^{2}+{z}^{2})}^{3\text{/}2}},\frac{-Gy}{{({x}^{2}+{y}^{2}+{z}^{2})}^{3\text{/}2}},\frac{-Gz}{{({x}^{2}+{y}^{2}+{z}^{2})}^{3\text{/}2}}〉.$
+**Checkpoint 6.30.** Find a potential function $f$ for the three-dimensional gravitational force $\mathbf{\text{F}}(x,y,z)=\langle \frac{-Gx}{{({x}^{2}+{y}^{2}+{z}^{2})}^{3\text{/}2}},\frac{-Gy}{{({x}^{2}+{y}^{2}+{z}^{2})}^{3\text{/}2}},\frac{-Gz}{{({x}^{2}+{y}^{2}+{z}^{2})}^{3\text{/}2}}\rangle .$
 
 **Solution.** $f(x,y,z)=\frac{G}{\sqrt{{x}^{2}+{y}^{2}+{z}^{2}}}$
 
@@ -1536,19 +1536,19 @@ $$\begin{matrix}\nabla f & =〈-\frac{1}{2}\;\frac{G}{{({x}^{2}+{y}^{2})}^{3\tex
 
 ### Testing a Vector Field
 
-Until now, we have worked with vector fields that we know are conservative, but if we are not told that a vector field is conservative, we need to be able to test whether it is conservative. Recall that, if **F** is conservative, then **F** has the cross-partial property (see [Section 6.1](chapter_06.md#61-vector-fields)). That is, if $\mathbf{\text{F}}=〈P,Q,R〉$ is conservative, then ${P}_{y}={Q}_{x},{P}_{z}={R}_{x},$ and ${Q}_{z}={R}_{y}.$ So, if **F** has the cross-partial property, then is **F** conservative? If the domain of **F** is open and simply connected, then the answer is yes.
+Until now, we have worked with vector fields that we know are conservative, but if we are not told that a vector field is conservative, we need to be able to test whether it is conservative. Recall that, if **F** is conservative, then **F** has the cross-partial property (see [Section 6.1](chapter_06.md#61-vector-fields)). That is, if $\mathbf{\text{F}}=\langle P,Q,R\rangle$ is conservative, then ${P}_{y}={Q}_{x},{P}_{z}={R}_{x},$ and ${Q}_{z}={R}_{y}.$ So, if **F** has the cross-partial property, then is **F** conservative? If the domain of **F** is open and simply connected, then the answer is yes.
 
-> **The Cross-Partial Test for Conservative Fields.** If $\mathbf{\text{F}}=〈P,Q,R〉$ is a vector field on an open, simply connected region *D* and ${P}_{y}={Q}_{x},{P}_{z}={R}_{x},$ and ${Q}_{z}={R}_{y}$ throughout *D*, then **F** is conservative.
+> **The Cross-Partial Test for Conservative Fields.** If $\mathbf{\text{F}}=\langle P,Q,R\rangle$ is a vector field on an open, simply connected region *D* and ${P}_{y}={Q}_{x},{P}_{z}={R}_{x},$ and ${Q}_{z}={R}_{y}$ throughout *D*, then **F** is conservative.
 
 Although a proof of this theorem is beyond the scope of the text, we can discover its power with some examples. Later, we see why it is necessary for the region to be simply connected.
 
 Combining this theorem with the cross-partial property, we can determine whether a given vector field is conservative:
 
-> **Cross-Partial Property of Conservative Fields.** Let $\mathbf{\text{F}}=〈P,Q,R〉$ be a vector field on an open, simply connected region *D.* Then ${P}_{y}={Q}_{x},{P}_{z}={R}_{x},$ and ${Q}_{z}={R}_{y}$ throughout *D* if and only if **F** is conservative.
+> **Cross-Partial Property of Conservative Fields.** Let $\mathbf{\text{F}}=\langle P,Q,R\rangle$ be a vector field on an open, simply connected region *D.* Then ${P}_{y}={Q}_{x},{P}_{z}={R}_{x},$ and ${Q}_{z}={R}_{y}$ throughout *D* if and only if **F** is conservative.
 
-The version of this theorem in ${ℝ}^{2}$ is also true. If $\mathbf{\text{F}}=〈P,Q〉$ is a vector field on an open, simply connected domain in ${ℝ}^{2},$ then **F** is conservative if and only if ${P}_{y}={Q}_{x}.$
+The version of this theorem in ${ℝ}^{2}$ is also true. If $\mathbf{\text{F}}=\langle P,Q\rangle$ is a vector field on an open, simply connected domain in ${ℝ}^{2},$ then **F** is conservative if and only if ${P}_{y}={Q}_{x}.$
 
-**Example 6.34.** *Determining Whether a Vector Field Is Conservative.* Determine whether vector field $\mathbf{\text{F}}(x,y,z)=〈x{y}^{2}z,{x}^{2}yz,{z}^{2}〉$ is conservative.
+**Example 6.34.** *Determining Whether a Vector Field Is Conservative.* Determine whether vector field $\mathbf{\text{F}}(x,y,z)=\langle x{y}^{2}z,{x}^{2}yz,{z}^{2}\rangle$ is conservative.
 
 **Solution.** Note that the domain of **F** is all of ${ℝ}^{2}$ and ${ℝ}^{3}$ is simply connected. Therefore, we can use Section 6.3 to determine whether **F** is conservative. Let
 
@@ -1556,7 +1556,7 @@ $$P(x,y,z)=x{y}^{2}z,Q(x,y,z)={x}^{2}yz,\;\text{and}\;R(x,y,z)={z}^{2}.$$
 
 Since ${Q}_{z}={x}^{2}y$ and ${R}_{y}=0,$ the vector field is not conservative.
 
-**Example 6.35.** *Determining Whether a Vector Field Is Conservative.* Determine vector field $\mathbf{\text{F}}(x,y)=〈x\;\ln  (y),\frac{{x}^{2}}{2y}〉$ is conservative.
+**Example 6.35.** *Determining Whether a Vector Field Is Conservative.* Determine vector field $\mathbf{\text{F}}(x,y)=\langle x\;\ln  (y),\frac{{x}^{2}}{2y}\rangle$ is conservative.
 
 **Solution.** Note that the domain of **F** is the part of ${ℝ}^{2}$ in which $y>0.$ Thus, the domain of **F** is part of a plane above the *x*-axis, and this domain is simply connected (there are no holes in this region and this region is connected). Therefore, we can use Section 6.3 to determine whether **F** is conservative. Let
 
@@ -1564,7 +1564,7 @@ $$P(x,y)=x\;\ln  (y)\;\text{and}\;Q(x,y)=\frac{{x}^{2}}{2y}.$$
 
 Then ${P}_{y}=\frac{x}{y}={Q}_{x}$ and thus **F** is conservative.
 
-**Checkpoint 6.31.** Determine whether $\mathbf{\text{F}}(x,y)=〈\sin  \;x\;\cos  \;y,\cos  \;x\;\sin  \;y〉$ is conservative.
+**Checkpoint 6.31.** Determine whether $\mathbf{\text{F}}(x,y)=\langle \sin  \;x\;\cos  \;y,\cos  \;x\;\sin  \;y\rangle$ is conservative.
 
 **Solution.** It is conservative.
 
@@ -1586,73 +1586,73 @@ $$\frac{\partial }{\partial x}(\frac{-x}{{x}^{2}+{y}^{2}})=\frac{-({x}^{2}+{y}^{
 
 Since **F** satisfies the cross-partial property, we might be tempted to conclude that **F** is conservative. However, **F** is not conservative. To see this, let
 
-$$\mathbf{\text{r}}(t)=〈\cos  \;t,\sin  \;t〉,0\le t\le pi$$
+$$\mathbf{\text{r}}(t)=\langle \cos  \;t,\sin  \;t\rangle ,0\le t\le pi$$
 
 be a parameterization of the upper half of a unit circle oriented counterclockwise (denote this ${C}_{1})$ and let
 
-$$\text{s}(t)=〈\cos  \;t,-\sin  \;t〉,0\le t\le pi$$
+$$\text{s}(t)=\langle \cos  \;t,-\sin  \;t\rangle ,0\le t\le pi$$
 
 be a parameterization of the lower half of a unit circle oriented clockwise (denote this ${C}_{2}).$ Notice that ${C}_{1}$ and ${C}_{2}$ have the same starting point and endpoint. Since ${\sin  }^{2}t+{\cos  }^{2}t=1,$
 
-$$\mathbf{\text{F}}(\mathbf{\text{r}}(t))·{\mathbf{\text{r}}}^{\prime }(t)=〈\sin  (t),-\cos  (t)〉·〈-\sin  (t),\cos  (t)〉=-1$$
+$$\mathbf{\text{F}}(\mathbf{\text{r}}(t))\cdot  {\mathbf{\text{r}}}^{\prime }(t)=\langle \sin  (t),-\cos  (t)\rangle \cdot  \langle -\sin  (t),\cos  (t)\rangle =-1$$
 
 and
 
-$$\begin{matrix}\mathbf{\text{F}}(s(t))·\mathbf{\text{s}}\prime (t) & =〈-\sin  \;t,-\cos  \;t〉·〈-\sin  \;t,-\cos  \;t〉\\ & ={\sin  }^{2}t+{\cos  }^{2}t\\ & =1.\end{matrix}$$
+$$\begin{matrix}\mathbf{\text{F}}(s(t))\cdot  \mathbf{\text{s}}\prime (t) & =\langle -\sin  \;t,-\cos  \;t\rangle \cdot  \langle -\sin  \;t,-\cos  \;t\rangle \\ & ={\sin  }^{2}t+{\cos  }^{2}t\\ & =1.\end{matrix}$$
 
 Therefore,
 
-$${\int }_{{C}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}}={\int }_{0}^{pi}-1dt=-pi\;\text{and}\;{\int }_{{C}_{2}}\mathbf{\text{F}}·d\text{r}={\int }_{0}^{pi}1dt=pi.$$
+$${\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\int }_{0}^{pi}-1dt=-pi\;\text{and}\;{\int }_{{C}_{2}}\mathbf{\text{F}}\cdot  d\text{r}={\int }_{0}^{pi}1dt=pi.$$
 
-Thus, ${C}_{1}$ and ${C}_{2}$ have the same starting point and endpoint, but ${\int }_{{C}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}}\ne {\int }_{{C}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}}.$ Therefore, **F** is not independent of path and **F** is not conservative.
+Thus, ${C}_{1}$ and ${C}_{2}$ have the same starting point and endpoint, but ${\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}\ne {\int }_{{C}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$ Therefore, **F** is not independent of path and **F** is not conservative.
 
 To summarize: **F** satisfies the cross-partial property and yet **F** is not conservative. What went wrong? Does this contradict Section 6.3? The issue is that the domain of **F** is all of ${ℝ}^{2}$ except for the origin. In other words, the domain of **F** has a hole at the origin, and therefore the domain is not simply connected. Since the domain is not simply connected, Section 6.3 does not apply to **F**.
 
-We close this section by looking at an example of the usefulness of the Fundamental Theorem for Line Integrals. Now that we can test whether a vector field is conservative, we can always decide whether the Fundamental Theorem for Line Integrals can be used to calculate a vector line integral. If we are asked to calculate an integral of the form ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}},$ then our first question should be: Is **F** conservative? If the answer is yes, then we should find a potential function and use the Fundamental Theorem for Line Integrals to calculate the integral. If the answer is no, then the Fundamental Theorem for Line Integrals can’t help us and we have to use other methods, such as using [Section 6.2](chapter_06.md#62-line-integrals).
+We close this section by looking at an example of the usefulness of the Fundamental Theorem for Line Integrals. Now that we can test whether a vector field is conservative, we can always decide whether the Fundamental Theorem for Line Integrals can be used to calculate a vector line integral. If we are asked to calculate an integral of the form ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ then our first question should be: Is **F** conservative? If the answer is yes, then we should find a potential function and use the Fundamental Theorem for Line Integrals to calculate the integral. If the answer is no, then the Fundamental Theorem for Line Integrals can’t help us and we have to use other methods, such as using [Section 6.2](chapter_06.md#62-line-integrals).
 
-**Example 6.36.** *Using the Fundamental Theorem for Line Integrals.* Calculate line integral ${\int }_{C}\mathbf{\text{F}}·d\text{r},$ where $\mathbf{\text{F}}(x,y,z)=〈2x{e}^{y}z+{e}^{x}z,{x}^{2}{e}^{y}z,{x}^{2}{e}^{y}+{e}^{x}〉$ and *C* is any smooth curve that goes from the origin to $(1,1,1).$
+**Example 6.36.** *Using the Fundamental Theorem for Line Integrals.* Calculate line integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\text{r},$ where $\mathbf{\text{F}}(x,y,z)=\langle 2x{e}^{y}z+{e}^{x}z,{x}^{2}{e}^{y}z,{x}^{2}{e}^{y}+{e}^{x}\rangle$ and *C* is any smooth curve that goes from the origin to $(1,1,1).$
 
 **Solution.** Before trying to compute the integral, we need to determine whether **F** is conservative and whether the domain of **F** is simply connected. The domain of **F** is all of ${ℝ}^{3},$ which is connected and has no holes. Therefore, the domain of **F** is simply connected. Let
 
 $$P(x,y,z)=2x{e}^{y}z+{e}^{x}z,Q(x,y,z)={x}^{2}{e}^{y}z,\;\text{and}\;R(x,y,z)={x}^{2}{e}^{y}+{e}^{x}$$
 
-so that $\mathbf{\text{F}}=〈P,Q,R〉.$ Since the domain of **F** is simply connected, we can check the cross partials to determine whether **F** is conservative. Note that
+so that $\mathbf{\text{F}}=\langle P,Q,R\rangle .$ Since the domain of **F** is simply connected, we can check the cross partials to determine whether **F** is conservative. Note that
 
 $$\begin{matrix}{P}_{y} & = & 2x{e}^{y}z={Q}_{x}\\{P}_{z} & = & 2x{e}^{y}+{e}^{x}={R}_{x}\\{Q}_{z} & = & {x}^{2}{e}^{y}={R}_{y}.\end{matrix}$$
 
 Therefore, **F** is conservative.
 
-To evaluate ${\int }_{C}\mathbf{\text{F}}·d\text{r}$ using the Fundamental Theorem for Line Integrals, we need to find a potential function $f$ for **F**. Let $f$ be a potential function for **F**. Then, $\nabla f=\mathbf{\text{F}},$ and therefore ${f}_{x}=2x{e}^{y}z+{e}^{x}z.$ Integrating this equation with respect to *x* gives $f(x,y,z)={x}^{2}{e}^{y}z+{e}^{x}z+h(y,z)$ for some function *h*. Differentiating this equation with respect to *y* gives ${x}^{2}{e}^{y}z+{h}_{y}=Q={x}^{2}{e}^{y}z,$ which implies that ${h}_{y}=0.$ Therefore, *h* is a function of *z* only, and $f(x,y,z)={x}^{2}{e}^{y}z+{e}^{x}z+h(z).$ To find *h*, note that ${f}_{z}={x}^{2}{e}^{y}+{e}^{x}+h\prime (z)=R={x}^{2}{e}^{y}+{e}^{x}.$ Therefore, $h\prime (z)=0$ and we can take $h(z)=0.$ A potential function for **F** is $f(x,y,z)={x}^{2}{e}^{y}z+{e}^{x}z.$
+To evaluate ${\int }_{C}\mathbf{\text{F}}\cdot  d\text{r}$ using the Fundamental Theorem for Line Integrals, we need to find a potential function $f$ for **F**. Let $f$ be a potential function for **F**. Then, $\nabla f=\mathbf{\text{F}},$ and therefore ${f}_{x}=2x{e}^{y}z+{e}^{x}z.$ Integrating this equation with respect to *x* gives $f(x,y,z)={x}^{2}{e}^{y}z+{e}^{x}z+h(y,z)$ for some function *h*. Differentiating this equation with respect to *y* gives ${x}^{2}{e}^{y}z+{h}_{y}=Q={x}^{2}{e}^{y}z,$ which implies that ${h}_{y}=0.$ Therefore, *h* is a function of *z* only, and $f(x,y,z)={x}^{2}{e}^{y}z+{e}^{x}z+h(z).$ To find *h*, note that ${f}_{z}={x}^{2}{e}^{y}+{e}^{x}+h\prime (z)=R={x}^{2}{e}^{y}+{e}^{x}.$ Therefore, $h\prime (z)=0$ and we can take $h(z)=0.$ A potential function for **F** is $f(x,y,z)={x}^{2}{e}^{y}z+{e}^{x}z.$
 
 Now that we have a potential function, we can use the Fundamental Theorem for Line Integrals to evaluate the integral. By the theorem,
 
-$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\int }_{C}\nabla f·d\mathbf{\text{r}}\\ & =f(1,1,1)-f(0,0,0)\\ & =2e.\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\int }_{C}\nabla f\cdot  d\mathbf{\text{r}}\\ & =f(1,1,1)-f(0,0,0)\\ & =2e.\end{matrix}$$
 
 **Analysis.** Notice that if we hadn’t recognized that **F** is conservative, we would have had to parameterize *C* and use [Section 6.2](chapter_06.md#62-line-integrals). Since curve *C* is unknown, using the Fundamental Theorem for Line Integrals is much simpler.
 
-**Checkpoint 6.32.** Calculate integral ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y)=〈\sin  \;x\;\sin  \;y,5-\cos  \;x\;\cos  \;y〉$ and *C* is a semicircle with starting point $(0,pi)$ and endpoint $(0,-pi).$
+**Checkpoint 6.32.** Calculate integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y)=\langle \sin  \;x\;\sin  \;y,5-\cos  \;x\;\cos  \;y\rangle$ and *C* is a semicircle with starting point $(0,pi)$ and endpoint $(0,-pi).$
 
 **Solution.** $-10pi$
 
 **Hint.** Use the Fundamental Theorem for Line Integrals.
 
-**Example 6.37.** *Work Done on a Particle.* Let $\mathbf{\text{F}}(x,y)=〈2x{y}^{2},2{x}^{2}y〉$ be a force field. Suppose that a particle begins its motion at the origin and ends its movement at any point in a plane that is not on the *x*-axis or the *y*-axis. Furthermore, the particle’s motion can be modeled with a smooth parameterization. Show that **F** does positive work on the particle.
+**Example 6.37.** *Work Done on a Particle.* Let $\mathbf{\text{F}}(x,y)=\langle 2x{y}^{2},2{x}^{2}y\rangle$ be a force field. Suppose that a particle begins its motion at the origin and ends its movement at any point in a plane that is not on the *x*-axis or the *y*-axis. Furthermore, the particle’s motion can be modeled with a smooth parameterization. Show that **F** does positive work on the particle.
 
 **Solution.** We show that **F** does positive work on the particle by showing that **F** is conservative and then by using the Fundamental Theorem for Line Integrals.
 
-To show that **F** is conservative, suppose $f(x,y)$ were a potential function for **F**. Then, $\nabla f=\mathbf{\text{F}}=〈2x{y}^{2},2{x}^{2}y〉$ and therefore ${f}_{x}=2x{y}^{2}$ and ${f}_{y}=2{x}^{2}y.$ Equation ${f}_{x}=2x{y}^{2}$ implies that $f(x,y)={x}^{2}{y}^{2}+h(y).$ Deriving both sides with respect to *y* yields ${f}_{y}=2{x}^{2}y+{h}^{\prime }(y).$ Therefore, ${h}^{\prime }(y)=0$ and we can take $h(y)=0.$
+To show that **F** is conservative, suppose $f(x,y)$ were a potential function for **F**. Then, $\nabla f=\mathbf{\text{F}}=\langle 2x{y}^{2},2{x}^{2}y\rangle$ and therefore ${f}_{x}=2x{y}^{2}$ and ${f}_{y}=2{x}^{2}y.$ Equation ${f}_{x}=2x{y}^{2}$ implies that $f(x,y)={x}^{2}{y}^{2}+h(y).$ Deriving both sides with respect to *y* yields ${f}_{y}=2{x}^{2}y+{h}^{\prime }(y).$ Therefore, ${h}^{\prime }(y)=0$ and we can take $h(y)=0.$
 
-If $f(x,y)={x}^{2}{y}^{2},$ then note that $\nabla f=〈2x{y}^{2},2{x}^{2}y〉=\mathbf{\text{F}},$ and therefore $f$ is a potential function for **F**.
+If $f(x,y)={x}^{2}{y}^{2},$ then note that $\nabla f=\langle 2x{y}^{2},2{x}^{2}y\rangle =\mathbf{\text{F}},$ and therefore $f$ is a potential function for **F**.
 
-Let $(a,b)$ be the point at which the particle stops is motion, and let *C* denote the curve that models the particle’s motion. The work done by **F** on the particle is ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}.$ By the Fundamental Theorem for Line Integrals,
+Let $(a,b)$ be the point at which the particle stops is motion, and let *C* denote the curve that models the particle’s motion. The work done by **F** on the particle is ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$ By the Fundamental Theorem for Line Integrals,
 
-$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\int }_{C}\nabla f·d\mathbf{\text{r}}\\ & =f(a,b)-f(0,0)\\ & ={a}^{2}{b}^{2}.\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\int }_{C}\nabla f\cdot  d\mathbf{\text{r}}\\ & =f(a,b)-f(0,0)\\ & ={a}^{2}{b}^{2}.\end{matrix}$$
 
-Since $a\ne 0$ and $b\ne 0,$ by assumption, ${a}^{2}{b}^{2}>0.$ Therefore, ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}>0,$ and **F** does positive work on the particle.
+Since $a\ne 0$ and $b\ne 0,$ by assumption, ${a}^{2}{b}^{2}>0.$ Therefore, ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}>0,$ and **F** does positive work on the particle.
 
 **Analysis.** Notice that this problem would be much more difficult without using the Fundamental Theorem for Line Integrals. To apply the tools we have learned, we would need to give a curve parameterization and use [Section 6.2](chapter_06.md#62-line-integrals). Since the path of motion *C* can be as exotic as we wish (as long as it is smooth), it can be very difficult to parameterize the motion of the particle.
 
-**Checkpoint 6.33.** Let $\mathbf{\text{F}}(x,y)=〈4{x}^{3}{y}^{4},4{x}^{4}{y}^{3}〉,$ and suppose that a particle moves from point $(4,4)$ to $(1,1)$ along any smooth curve. Is the work done by **F** on the particle positive, negative, or zero?
+**Checkpoint 6.33.** Let $\mathbf{\text{F}}(x,y)=\langle 4{x}^{3}{y}^{4},4{x}^{4}{y}^{3}\rangle ,$ and suppose that a particle moves from point $(4,4)$ to $(1,1)$ along any smooth curve. Is the work done by **F** on the particle positive, negative, or zero?
 
 **Solution.** Negative
 
@@ -1670,8 +1670,8 @@ Since $a\ne 0$ and $b\ne 0,$ by assumption, ${a}^{2}{b}^{2}>0.$ Therefore, ${\in
 
 |  |  |
 |---|---|
-| **Fundamental Theorem for Line Integrals** | ${\int }_{C}\nabla f·d\mathbf{\text{r}}=f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(a))$ |
-| **Circulation of a conservative field over curve *C* that encloses a simply connected region** | ${\int }_{C}\nabla f·d\mathbf{\text{r}}=0$ |
+| **Fundamental Theorem for Line Integrals** | ${\int }_{C}\nabla f\cdot  d\mathbf{\text{r}}=f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(a))$ |
+| **Circulation of a conservative field over curve *C* that encloses a simply connected region** | ${\int }_{C}\nabla f\cdot  d\mathbf{\text{r}}=0$ |
 
 ### Exercises
 
@@ -1687,15 +1687,15 @@ Since $a\ne 0$ and $b\ne 0,$ by assumption, ${a}^{2}{b}^{2}>0.$ Therefore, ${\in
 
 **4.** *True* or *False?* Vector field $\mathbf{\text{F}}(x,y,z)=y\mathbf{\text{i}}+(x+z)\mathbf{\text{j}}-y\mathbf{\text{k}}$ is conservative.
 
-**5.** Verify the Fundamental Theorem of Line Integrals for ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}$ by computing the integral using a parameterization and, separately, by finding a potential function for the case when $\mathbf{\text{F}}(x,y)=(2x+2y)\mathbf{\text{i}}+(2x+2y)\mathbf{\text{j}}$ and *C* is a portion of circle ${x}^{2}+{y}^{2}=25$ oriented counterclockwise from (5, 0) to (3, 4).
+**5.** Verify the Fundamental Theorem of Line Integrals for ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ by computing the integral using a parameterization and, separately, by finding a potential function for the case when $\mathbf{\text{F}}(x,y)=(2x+2y)\mathbf{\text{i}}+(2x+2y)\mathbf{\text{j}}$ and *C* is a portion of circle ${x}^{2}+{y}^{2}=25$ oriented counterclockwise from (5, 0) to (3, 4).
 
-**Solution.** ${\int }_{C}^{}\mathbf{\text{F}}·d\mathbf{\text{r}}=24$
+**Solution.** ${\int }_{C}^{}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=24$
 
-**6.** **[T]** Find ${\int }_{C}^{}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y)=(y{e}^{xy}+\cos  \;x)\mathbf{\text{i}}+(x{e}^{xy}+\frac{1}{{y}^{2}+1})\mathbf{\text{j}}$ and *C* is a portion of curve $y=\sin  \;x$ from $x=0$ to $x=\frac{pi}{2}.$
+**6.** **[T]** Find ${\int }_{C}^{}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y)=(y{e}^{xy}+\cos  \;x)\mathbf{\text{i}}+(x{e}^{xy}+\frac{1}{{y}^{2}+1})\mathbf{\text{j}}$ and *C* is a portion of curve $y=\sin  \;x$ from $x=0$ to $x=\frac{pi}{2}.$
 
-**7.** **[T]** Evaluate line integral ${\int }_{C}^{}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y)=({e}^{x}\sin  \;y-y)\mathbf{\text{i}}+({e}^{x}\cos  \;y-x-2)\mathbf{\text{j}},$ and *C* is the path given by $\mathbf{r}(t)=[{t}^{3}\sin  \;\frac{pit}{2}]\mathbf{\text{i}}-[\frac{pi}{2}\cos  (\frac{pit}{2}+\frac{pi}{2})]\mathbf{\text{j}}$ for $0\le t\le 1.$
+**7.** **[T]** Evaluate line integral ${\int }_{C}^{}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y)=({e}^{x}\sin  \;y-y)\mathbf{\text{i}}+({e}^{x}\cos  \;y-x-2)\mathbf{\text{j}},$ and *C* is the path given by $\mathbf{r}(t)=[{t}^{3}\sin  \;\frac{pit}{2}]\mathbf{\text{i}}-[\frac{pi}{2}\cos  (\frac{pit}{2}+\frac{pi}{2})]\mathbf{\text{j}}$ for $0\le t\le 1.$
 
-**Solution.** ${\int }_{C}^{}\mathbf{\text{F}}·d\mathbf{\text{r}}=e-\frac{3pi}{2}$
+**Solution.** ${\int }_{C}^{}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=e-\frac{3pi}{2}$
 
 For the following exercises, determine whether the vector field is conservative and, if it is, find the potential function.
 
@@ -1719,7 +1719,7 @@ For the following exercises, determine whether the vector field is conservative 
 
 For the following exercises, evaluate the line integrals using the Fundamental Theorem of Line Integrals.
 
-**14.** ${\int }_{C}(y\mathbf{\text{i}}+x\mathbf{\text{j}})·d\mathbf{\text{r}},$ where *C* is any path from (0, 0) to (2, 4)
+**14.** ${\int }_{C}(y\mathbf{\text{i}}+x\mathbf{\text{j}})\cdot  d\mathbf{\text{r}},$ where *C* is any path from (0, 0) to (2, 4)
 
 **15.** ${\int }_{C}(2ydx+2xdy),$ where *C* is the line segment from (0, 0) to (4, 4)
 
@@ -1767,17 +1767,17 @@ For the following exercises, determine whether the vector field is conservative 
 
 For the following exercises, evaluate the integral using the Fundamental Theorem of Line Integrals.
 
-**28.** Evaluate ${\int }_{C}\nabla f·d\mathbf{\text{r}},$ where $f(x,y\text{,}\;z)=\cos  (pix)+\sin  (piy)-xyz$ and *C* is any path that starts at $(1,\frac{1}{2},2)$ and ends at $(2,1,-1).$
+**28.** Evaluate ${\int }_{C}\nabla f\cdot  d\mathbf{\text{r}},$ where $f(x,y\text{,}\;z)=\cos  (pix)+\sin  (piy)-xyz$ and *C* is any path that starts at $(1,\frac{1}{2},2)$ and ends at $(2,1,-1).$
 
-**29.** **[T]** Evaluate ${\int }_{C}\nabla f·d\mathbf{\text{r}},$ where $f(x,y)=xy+{e}^{x}$ and *C* is a straight line from $(0,0)$ to $(2,1).$
+**29.** **[T]** Evaluate ${\int }_{C}\nabla f\cdot  d\mathbf{\text{r}},$ where $f(x,y)=xy+{e}^{x}$ and *C* is a straight line from $(0,0)$ to $(2,1).$
 
-**Solution.** ${\int }_{C}\mathbf{\text{F}}·dr={e}^{2}+1$
+**Solution.** ${\int }_{C}\mathbf{\text{F}}\cdot  dr={e}^{2}+1$
 
-**30.** **[T]** Evaluate ${\int }_{C}\nabla f·d\mathbf{\text{r}},$ where $f(x,y)={x}^{2}y-x$ and *C* is any path in a plane from (1, 2) to (3, 2).
+**30.** **[T]** Evaluate ${\int }_{C}\nabla f\cdot  d\mathbf{\text{r}},$ where $f(x,y)={x}^{2}y-x$ and *C* is any path in a plane from (1, 2) to (3, 2).
 
-**31.** Evaluate ${\int }_{C}\nabla f·d\mathbf{\text{r}},$ where $f(x,y\text{,}\;z)=xy{z}^{2}-yz$ and *C* has initial point (1, 2, 3) and terminal point (3, 5, 1).
+**31.** Evaluate ${\int }_{C}\nabla f\cdot  d\mathbf{\text{r}},$ where $f(x,y\text{,}\;z)=xy{z}^{2}-yz$ and *C* has initial point (1, 2, 3) and terminal point (3, 5, 1).
 
-**Solution.** ${\int }_{C}\mathbf{\text{F}}·dr=-2$
+**Solution.** ${\int }_{C}\mathbf{\text{F}}\cdot  dr=-2$
 
 For the following exercises, let $\mathbf{\text{F}}(x,y)=2x{y}^{2}\mathbf{\text{i}}+(2y{x}^{2}+2y)\mathbf{\text{j}}$ and $\mathbf{G}(x,y)=(y+x)\mathbf{\text{i}}+(y-x)\mathbf{\text{j}},$ and let *C*₁ be the curve consisting of the circle of radius 2, centered at the origin and oriented counterclockwise, and *C*₂ be the curve consisting of a line segment from (0, 0) to (1, 1) followed by a line segment from (1, 1) to (3, 1).
 
@@ -1789,39 +1789,39 @@ For the following exercises, let $\mathbf{\text{F}}(x,y)=2x{y}^{2}\mathbf{\text{
 
 **33.** Calculate the line integral of **G** over *C*₁.
 
-**Solution.** ${\int }_{{C}_{1}}\mathbf{\text{G}}·d\mathbf{\text{r}}=-8pi$
+**Solution.** ${\int }_{{C}_{1}}\mathbf{\text{G}}\cdot  d\mathbf{\text{r}}=-8pi$
 
 **34.** Calculate the line integral of **F** over *C*₂.
 
 **35.** Calculate the line integral of **G** over *C*₂.
 
-**Solution.** ${\int }_{{C}_{2}}\mathbf{\text{G}}·d\mathbf{\text{r}}=7$
+**Solution.** ${\int }_{{C}_{2}}\mathbf{\text{G}}\cdot  d\mathbf{\text{r}}=7$
 
-**36.** **[T]** Let $\mathbf{\text{F}}(x,y,z)={x}^{2}\mathbf{\text{i}}+z\;\sin  (yz)\mathbf{\text{j}}+y\;\sin  (yz)\mathbf{\text{k}}.$ Calculate ${\int }_{C}\mathbf{\text{F}}·dr,$ where *C* is a path from $A=(0,0,1)$ to $B=(3,1,2).$
+**36.** **[T]** Let $\mathbf{\text{F}}(x,y,z)={x}^{2}\mathbf{\text{i}}+z\;\sin  (yz)\mathbf{\text{j}}+y\;\sin  (yz)\mathbf{\text{k}}.$ Calculate ${\int }_{C}\mathbf{\text{F}}\cdot  dr,$ where *C* is a path from $A=(0,0,1)$ to $B=(3,1,2).$
 
-**37.** **[T]** Find line integral ${\int }_{C}\mathbf{\text{F}}·dr$ of vector field $\mathbf{\text{F}}(x,y,z)=3{x}^{2}z\mathbf{\text{i}}+{z}^{2}\mathbf{\text{j}}+({x}^{3}+2yz)\mathbf{\text{k}}$ along curve *C* parameterized by $\mathbf{r}(t)=(\frac{\ln  \;t}{\ln  \;2})\mathbf{\text{i}}+{t}^{3\text{/}2}\mathbf{\text{j}}+t\;\cos  (pit)\mathbf{k}\text{,}\;1\le t\le 4.$
+**37.** **[T]** Find line integral ${\int }_{C}\mathbf{\text{F}}\cdot  dr$ of vector field $\mathbf{\text{F}}(x,y,z)=3{x}^{2}z\mathbf{\text{i}}+{z}^{2}\mathbf{\text{j}}+({x}^{3}+2yz)\mathbf{\text{k}}$ along curve *C* parameterized by $\mathbf{r}(t)=(\frac{\ln  \;t}{\ln  \;2})\mathbf{\text{i}}+{t}^{3\text{/}2}\mathbf{\text{j}}+t\;\cos  (pit)\mathbf{k}\text{,}\;1\le t\le 4.$
 
-**Solution.** ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=159$
+**Solution.** ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=159$
 
-For the following exercises, show that the following vector fields are conservative by using a computer. Calculate ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}$ for the given curve.
+For the following exercises, show that the following vector fields are conservative by using a computer. Calculate ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ for the given curve.
 
 **38.** $\mathbf{\text{F}}=(x{y}^{2}+3{x}^{2}y)\mathbf{\text{i}}+(x+y){x}^{2}\mathbf{\text{j}};$ *C* is the curve consisting of line segments from $(1,1)$ to $(0,2)$ to $(3,0).$
 
 **39.** $\mathbf{\text{F}}=\frac{2x}{{y}^{2}+1}\mathbf{\text{i}}-\frac{2y({x}^{2}+1)}{{({y}^{2}+1)}^{2}}\mathbf{\text{j}};$ *C* is parameterized by $x={t}^{3}-1,y={t}^{6}-t,0\le t\le 1.$
 
-**Solution.** ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=-1$
+**Solution.** ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=-1$
 
 **40.** **[T]** $\mathbf{\text{F}}=[\cos  (x{y}^{2})-x{y}^{2}\sin  (x{y}^{2})]\mathbf{\text{i}}-2{x}^{2}y\;\sin  (x{y}^{2})\mathbf{\text{j}};$ *C* is curve $\mathbf{r}(t)=\left\langle {e}^{t},{e}^{t+1} \right\rangle,-1\le t\le 0.$
 
-**41.** The mass of Earth is approximately $6\;\times \;{10}^{27}\text{g}$ and that of the Sun is 330,000 times as much. The gravitational constant is $6.7\;\times \;{10}^{-8}{\text{cm}}^{3}\text{/}({\text{s}}^{2}·\text{g}).$ The distance of Earth from the Sun is about $1.5\;\times \;{10}^{12}\text{cm}.$ Compute, approximately, the work necessary to increase the distance of Earth from the Sun by $1\;\text{cm}.$
+**41.** The mass of Earth is approximately $6\;\times \;{10}^{27}\text{g}$ and that of the Sun is 330,000 times as much. The gravitational constant is $6.7\;\times \;{10}^{-8}{\text{cm}}^{3}\text{/}({\text{s}}^{2}\cdot  \text{g}).$ The distance of Earth from the Sun is about $1.5\;\times \;{10}^{12}\text{cm}.$ Compute, approximately, the work necessary to increase the distance of Earth from the Sun by $1\;\text{cm}.$
 
 **Solution.** $4\;\times \;{10}^{29}\text{erg}$
 
-**42.** **[T]** Let $\mathbf{\text{F}}=({e}^{x}\sin  \;y)\mathbf{\text{i}}+({e}^{x}\cos  \;y)\mathbf{\text{j}}+{z}^{2}\mathbf{\text{k}}.$ Evaluate the integral ${\int }_{C}\mathbf{\text{F}}·d\mathbf{r},$ where $C$ is the curve $\mathbf{r}(t)=\left\langle \sqrt{t},{t}^{3},{e}^{\sqrt{t}} \right\rangle,0\le t\le 1.$
+**42.** **[T]** Let $\mathbf{\text{F}}=({e}^{x}\sin  \;y)\mathbf{\text{i}}+({e}^{x}\cos  \;y)\mathbf{\text{j}}+{z}^{2}\mathbf{\text{k}}.$ Evaluate the integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{r},$ where $C$ is the curve $\mathbf{r}(t)=\left\langle \sqrt{t},{t}^{3},{e}^{\sqrt{t}} \right\rangle,0\le t\le 1.$
 
-**43.** **[T]** Let $\mathbf{\text{r}}:[1,2]\to {ℝ}^{2}$ be given by $x={e}^{t-1},y=\sin  (\frac{pi}{t}).$ Use a computer to compute the integral ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}={\int }_{C}2x\;\cos  \;ydx-{x}^{2}\sin  \;ydy,$ where $\mathbf{\text{F}}=(2x\;\cos  \;y)\mathbf{\text{i}}-({x}^{2}\sin  \;y)\mathbf{\text{j}}.$
+**43.** **[T]** Let $\mathbf{\text{r}}:[1,2]\to {ℝ}^{2}$ be given by $x={e}^{t-1},y=\sin  (\frac{pi}{t}).$ Use a computer to compute the integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\int }_{C}2x\;\cos  \;ydx-{x}^{2}\sin  \;ydy,$ where $\mathbf{\text{F}}=(2x\;\cos  \;y)\mathbf{\text{i}}-({x}^{2}\sin  \;y)\mathbf{\text{j}}.$
 
-**Solution.** ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}\approx 2.9923$
+**Solution.** ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}\approx 2.9923$
 
 **44.** **[T]** Use a computer algebra system to find the mass of a wire that lies along curve $\mathbf{\text{r}}(t)=({t}^{2}-1)\mathbf{\text{j}}+2t\mathbf{\text{k}},0\le t\le 1,$ if the density is $\frac{3}{2}t.$
 
@@ -1839,8 +1839,8 @@ For the following exercises, show that the following vector fields are conservat
 
 - **closed curve** — a curve that begins and ends at the same point
 - **connected region** — a region in which any two points can be connected by a path with a trace contained entirely inside the region
-- **Fundamental Theorem for Line Integrals** — the value of line integral ${\int }_{C}\nabla f·d\mathbf{\text{r}}$ depends only on the value of $f$ at the endpoints of *C*: ${\int }_{C}\nabla f·d\mathbf{\text{r}}=f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(a))$
-- **independence of path** — a vector field **F** has path independence if ${\int }_{{C}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}}={\int }_{{C}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}}$ for any curves ${C}_{1}$ and ${C}_{2}$ in the domain of **F** with the same initial points and terminal points
+- **Fundamental Theorem for Line Integrals** — the value of line integral ${\int }_{C}\nabla f\cdot  d\mathbf{\text{r}}$ depends only on the value of $f$ at the endpoints of *C*: ${\int }_{C}\nabla f\cdot  d\mathbf{\text{r}}=f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(a))$
+- **independence of path** — a vector field **F** has path independence if ${\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\int }_{{C}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ for any curves ${C}_{1}$ and ${C}_{2}$ in the domain of **F** with the same initial points and terminal points
 - **simple curve** — a curve that does not cross itself
 - **simply connected region** — a region that is connected and has the property that any closed curve that lies entirely inside the region encompasses points that are entirely inside the region
 
@@ -1866,7 +1866,7 @@ $${\int }_{a}^{b}{F}^{\prime }(x)dx=F(b)-F(a).$$
 
 As a geometric statement, this equation says that the integral over the region below the graph of ${F}^{\prime }(x)$ and above the line segment $[a,b]$ depends only on the value of *F* at the endpoints *a* and *b* of that segment. Since the numbers *a* and *b* are the boundary of the line segment $[a,b],$ the theorem says we can calculate integral ${\int }_{a}^{b}F\prime (x)dx$ based on information about the boundary of line segment $[a,b]$ (Figure 6.31). The same idea is true of the Fundamental Theorem for Line Integrals:
 
-$${\int }_{C}\nabla f·d\mathbf{\text{r}}=f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(a)).$$
+$${\int }_{C}\nabla f\cdot  d\mathbf{\text{r}}=f(\mathbf{\text{r}}(b))-f(\mathbf{\text{r}}(a)).$$
 
 When we have a potential function (an “antiderivative”), we can calculate the line integral based solely on information about the boundary of curve *C*.
 
@@ -1878,18 +1878,18 @@ When we have a potential function (an “antiderivative”), we can calculate th
 
 The first form of Green’s theorem that we examine is the circulation form. This form of the theorem relates the vector line integral over a simple, closed plane curve *C* to a double integral over the region enclosed by *C*. Therefore, the circulation of a vector field along a simple closed curve can be transformed into a double integral and vice versa.
 
-> **Green’s Theorem, Circulation Form.** Let *D* be an open, simply connected region with a boundary curve *C* that is a piecewise smooth, simple closed curve oriented counterclockwise (Figure 6.32). Let $\mathbf{\text{F}}=〈P,Q〉$ be a vector field with component functions that have continuous partial derivatives on *D*. Then,
-> $${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}={\int }_{C}Pdx+Qdy={\iint }_{D}({Q}_{x}-{P}_{y})dA.$$
+> **Green’s Theorem, Circulation Form.** Let *D* be an open, simply connected region with a boundary curve *C* that is a piecewise smooth, simple closed curve oriented counterclockwise (Figure 6.32). Let $\mathbf{\text{F}}=\langle P,Q\rangle$ be a vector field with component functions that have continuous partial derivatives on *D*. Then,
+> $${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\int }_{C}Pdx+Qdy={\iint }_{D}({Q}_{x}-{P}_{y})dA.$$
 
 ![The circulation form of Green’s theorem relates a line integral over curve *C* to a double integral over region *D*.](images/CNX_Calc_Figure_16_04_002.jpg)
 
 Notice that Green’s theorem can be used only for a two-dimensional vector field **F**. If **F** is a three-dimensional field, then Green’s theorem does not apply. Since
 
-$${\int }_{C}Pdx+Qdy={\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds,$$
+$${\int }_{C}Pdx+Qdy={\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds,$$
 
 this version of Green’s theorem is sometimes referred to as the *tangential form* of Green’s theorem.
 
-The proof of Green’s theorem is rather technical, and beyond the scope of this text. Here we examine a proof of the theorem in the special case that *D* is a rectangle. For now, notice that we can quickly confirm that the theorem is true for the special case in which $\mathbf{\text{F}}=〈P,Q〉$ is conservative. In this case,
+The proof of Green’s theorem is rather technical, and beyond the scope of this text. Here we examine a proof of the theorem in the special case that *D* is a rectangle. For now, notice that we can quickly confirm that the theorem is true for the special case in which $\mathbf{\text{F}}=\langle P,Q\rangle$ is conservative. In this case,
 
 $${\int }_{C}Pdx+Qdy=0$$
 
@@ -1903,13 +1903,13 @@ which confirms Green’s theorem in the case of conservative vector fields.
 
 Let’s now prove that the circulation form of Green’s theorem is true when the region *D* is a rectangle. Let *D* be the rectangle $[a,b]\;\times \;[c,d]$ oriented counterclockwise. Then, the boundary *C* of *D* consists of four piecewise smooth pieces ${C}_{1},$ ${C}_{2},$ ${C}_{3},$ and ${C}_{4}$ (Figure 6.33). We parameterize each side of *D* as follows:
 
-$$\begin{matrix}{C}_{1}\text{:}\;{\mathbf{\text{r}}}_{1}(t) & = & 〈t,c〉,a\le t\le b\\{C}_{2}\text{:}\;{\mathbf{\text{r}}}_{2}(t) & = & 〈b,t〉,c\le t\le d\\-{C}_{3}\text{:}\;{\mathbf{\text{r}}}_{3}(t) & = & 〈t,d〉,a\le t\le b\\-{C}_{4}\text{:}\;{\mathbf{\text{r}}}_{4}(t) & = & 〈a,t〉,c\le t\le d.\end{matrix}$$
+$$\begin{matrix}{C}_{1}\text{:}\;{\mathbf{\text{r}}}_{1}(t) & = & \langle t,c\rangle ,a\le t\le b\\{C}_{2}\text{:}\;{\mathbf{\text{r}}}_{2}(t) & = & \langle b,t\rangle ,c\le t\le d\\-{C}_{3}\text{:}\;{\mathbf{\text{r}}}_{3}(t) & = & \langle t,d\rangle ,a\le t\le b\\-{C}_{4}\text{:}\;{\mathbf{\text{r}}}_{4}(t) & = & \langle a,t\rangle ,c\le t\le d.\end{matrix}$$
 
 ![Rectangle *D* is oriented counterclockwise.](images/CNX_Calc_Figure_16_04_003.jpg)
 
 Then,
 
-$$\begin{matrix}{\int }_{C}\text{F}·d\text{r} & ={\int }_{{C}_{1}}\text{F}·d\text{r}+{\int }_{{C}_{2}}\text{F}·d\text{r}+{\int }_{{C}_{3}}\text{F}·d\text{r}+{\int }_{{C}_{4}}\text{F}·d\text{r}\\ & ={\int }_{{C}_{1}}\text{F}·d\text{r}+{\int }_{{C}_{2}}\text{F}·d\text{r}-{\int }_{-{C}_{3}}\text{F}·d\text{r}-{\int }_{-{C}_{4}}\text{F}·d\text{r}\\ & ={\int }_{a}^{b}\text{F}({\text{r}}_{1}(t))·{\text{r}}_{1}^{\prime }(t)dt+{\int }_{c}^{d}\text{F}({\text{r}}_{2}(t))·{\text{r}}_{2}^{\prime }(t)dt\\ & \;-{\int }_{a}^{b}\text{F}({\text{r}}_{3}(t))·{\text{r}}_{3}^{\prime }(t)dt-{\int }_{c}^{d}\text{F}({\text{r}}_{4}(t))·{\text{r}}_{4}^{\prime }(t)dt\\ & ={\int }_{a}^{b}P(t,c)dt+{\int }_{c}^{d}Q(b,t)dt-{\int }_{a}^{b}P(t,d)dt-{\int }_{c}^{d}Q(a,t)dt\\ & ={\int }_{a}^{b}(P(t,c)-P(t,d))dt+{\int }_{c}^{d}(Q(b,t)-Q(a,t))dt\\ & =-{\int }_{a}^{b}(P(t,d)-P(t,c))dt+{\int }_{c}^{d}(Q(b,t)-Q(a,t))dt.\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\text{F}\cdot  d\text{r} & ={\int }_{{C}_{1}}\text{F}\cdot  d\text{r}+{\int }_{{C}_{2}}\text{F}\cdot  d\text{r}+{\int }_{{C}_{3}}\text{F}\cdot  d\text{r}+{\int }_{{C}_{4}}\text{F}\cdot  d\text{r}\\ & ={\int }_{{C}_{1}}\text{F}\cdot  d\text{r}+{\int }_{{C}_{2}}\text{F}\cdot  d\text{r}-{\int }_{-{C}_{3}}\text{F}\cdot  d\text{r}-{\int }_{-{C}_{4}}\text{F}\cdot  d\text{r}\\ & ={\int }_{a}^{b}\text{F}({\text{r}}_{1}(t))\cdot  {\text{r}}_{1}^{\prime }(t)dt+{\int }_{c}^{d}\text{F}({\text{r}}_{2}(t))\cdot  {\text{r}}_{2}^{\prime }(t)dt\\ & \;-{\int }_{a}^{b}\text{F}({\text{r}}_{3}(t))\cdot  {\text{r}}_{3}^{\prime }(t)dt-{\int }_{c}^{d}\text{F}({\text{r}}_{4}(t))\cdot  {\text{r}}_{4}^{\prime }(t)dt\\ & ={\int }_{a}^{b}P(t,c)dt+{\int }_{c}^{d}Q(b,t)dt-{\int }_{a}^{b}P(t,d)dt-{\int }_{c}^{d}Q(a,t)dt\\ & ={\int }_{a}^{b}(P(t,c)-P(t,d))dt+{\int }_{c}^{d}(Q(b,t)-Q(a,t))dt\\ & =-{\int }_{a}^{b}(P(t,d)-P(t,c))dt+{\int }_{c}^{d}(Q(b,t)-Q(a,t))dt.\end{matrix}$$
 
 By the Fundamental Theorem of Calculus,
 
@@ -1923,7 +1923,7 @@ But,
 
 $$\begin{matrix}-{\int }_{a}^{b}{\int }_{c}^{d}\frac{\partial }{\partial y}P(t,y)dydt+{\int }_{c}^{d}{\int }_{a}^{b}\frac{\partial }{\partial x}Q(x,t)dxdt & =-{\int }_{a}^{b}{\int }_{c}^{d}\frac{\partial }{\partial y}P(x,y)dydx+{\int }_{c}^{d}{\int }_{a}^{b}\frac{\partial }{\partial x}Q(x,y)dxdy\\ & ={\int }_{a}^{b}{\int }_{c}^{d}({Q}_{x}-{P}_{y})dydx\\ & =\int {\int }_{D}({Q}_{x}-{P}_{y})dA.\end{matrix}$$
 
-Therefore, ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=\int {\int }_{D}({Q}_{x}-{P}_{y})dA$ and we have proved Green’s theorem in the case of a rectangle.
+Therefore, ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=\int {\int }_{D}({Q}_{x}-{P}_{y})dA$ and we have proved Green’s theorem in the case of a rectangle.
 
 To prove Green’s theorem over a general region *D*, we can decompose *D* into many tiny rectangles and use the proof that the theorem works over rectangles. The details are technical, however, and beyond the scope of this text.
 
@@ -1935,7 +1935,7 @@ $${\int }_{C}{x}^{2}ydx+(y-3)dy,$$
 
 where *C* is a rectangle with vertices $(1,1),$ $(4,1),$ $(4,5),$ and $(1,5)$ oriented counterclockwise.
 
-**Solution.** Let $\mathbf{\text{F}}(x,y)=〈P(x,y),Q(x,y)〉=〈{x}^{2}y,y-3〉.$ Then, ${Q}_{x}=0$ and ${P}_{y}={x}^{2}.$ Therefore, ${Q}_{x}-{P}_{y}=-{x}^{2}.$
+**Solution.** Let $\mathbf{\text{F}}(x,y)=\langle P(x,y),Q(x,y)\rangle =\langle {x}^{2}y,y-3\rangle .$ Then, ${Q}_{x}=0$ and ${P}_{y}={x}^{2}.$ Therefore, ${Q}_{x}-{P}_{y}=-{x}^{2}.$
 
 Let *D* be the rectangular region enclosed by *C* (Figure 6.34). By Green’s theorem,
 
@@ -1947,7 +1947,7 @@ $$\begin{matrix}{\int }_{C}{x}^{2}ydx+(y-3)dy & ={\iint }_{D}({Q}_{x}-{P}_{y})dA
 
 **Example 6.39.** *Applying Green’s Theorem to Calculate Work.* Calculate the work done on a particle by force field
 
-$$\mathbf{\text{F}}(x,y)=〈y+\sin  \;x,{e}^{y}-x〉$$
+$$\mathbf{\text{F}}(x,y)=\langle y+\sin  \;x,{e}^{y}-x\rangle$$
 
 as the particle traverses circle ${x}^{2}+{y}^{2}=4$ exactly once in the counterclockwise direction, starting and ending at point $(2,0).$
 
@@ -1957,7 +1957,7 @@ $$W={\int }_{C}(y+\sin  \;x)dx+({e}^{y}-x)dy.$$
 
 As with Example 6.38, this integral can be calculated using tools we have learned, but it is easier to use the double integral given by Green’s theorem (Figure 6.35).
 
-Let $\mathbf{\text{F}}(x,y)=〈P(x,y),Q(x,y)〉=〈y+\sin  \;x,{e}^{y}-x〉.$ Then, ${Q}_{x}=-1$ and ${P}_{y}=1.$ Therefore, ${Q}_{x}-{P}_{y}=-2.$
+Let $\mathbf{\text{F}}(x,y)=\langle P(x,y),Q(x,y)\rangle =\langle y+\sin  \;x,{e}^{y}-x\rangle .$ Then, ${Q}_{x}=-1$ and ${P}_{y}=1.$ Therefore, ${Q}_{x}-{P}_{y}=-2.$
 
 We apply Green’s theorem with a positive sign because of the counterclockwise orientation.
 
@@ -1993,23 +1993,23 @@ These two integrals are not straightforward to calculate (although when we know 
 
 Consider vector field
 
-$$\mathbf{\text{F}}(x,y)=〈P,Q〉=〈-\frac{y}{2},\frac{x}{2}〉.$$
+$$\mathbf{\text{F}}(x,y)=\langle P,Q\rangle =\langle -\frac{y}{2},\frac{x}{2}\rangle .$$
 
 Then, ${Q}_{x}=\frac{1}{2}$ and ${P}_{y}=-\frac{1}{2},$ and therefore ${Q}_{x}-{P}_{y}=1.$ Notice that **F** was chosen to have the property that ${Q}_{x}-{P}_{y}=1.$ Since this is the case, Green’s theorem transforms the line integral of **F** over *C* into the double integral of 1 over *D*.
 
 By Green’s theorem,
 
-$$\begin{matrix}\\\\\\{\iint }_{D}dA & ={\iint }_{D}({Q}_{x}-{P}_{y})dA\\ & ={\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=\frac{1}{2}{\int }_{C}-ydx+xdy\\ & =\frac{1}{2}{\int }_{0}^{2pi}-b\;\sin  \;t(-a\;\sin  \;t)+a(\cos  \;t)b\;\cos  \;tdt\\ & =\frac{1}{2}{\int }_{0}^{2pi}ab\;{\cos  }^{2}t+ab\;{\sin  }^{2}tdt=\frac{1}{2}{\int }_{0}^{2pi}abdt=piab.\end{matrix}$$
+$$\begin{matrix}\\\\\\{\iint }_{D}dA & ={\iint }_{D}({Q}_{x}-{P}_{y})dA\\ & ={\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=\frac{1}{2}{\int }_{C}-ydx+xdy\\ & =\frac{1}{2}{\int }_{0}^{2pi}-b\;\sin  \;t(-a\;\sin  \;t)+a(\cos  \;t)b\;\cos  \;tdt\\ & =\frac{1}{2}{\int }_{0}^{2pi}ab\;{\cos  }^{2}t+ab\;{\sin  }^{2}tdt=\frac{1}{2}{\int }_{0}^{2pi}abdt=piab.\end{matrix}$$
 
 Therefore, the area of the ellipse is $piab.$
 
-In Example 6.40, we used vector field $\mathbf{\text{F}}(x,y)=〈P,Q〉=〈-\frac{y}{2},\frac{x}{2}〉$ to find the area of any ellipse. The logic of the previous example can be extended to derive a formula for the area of any region *D*. Let *D* be any region with a boundary that is a simple closed curve *C* oriented counterclockwise. If $\mathbf{\text{F}}(x,y)=〈P,Q〉=〈-\frac{y}{2},\frac{x}{2}〉,$ then ${Q}_{x}-{P}_{y}=1.$ Therefore, by the same logic as in Example 6.40,
+In Example 6.40, we used vector field $\mathbf{\text{F}}(x,y)=\langle P,Q\rangle =\langle -\frac{y}{2},\frac{x}{2}\rangle$ to find the area of any ellipse. The logic of the previous example can be extended to derive a formula for the area of any region *D*. Let *D* be any region with a boundary that is a simple closed curve *C* oriented counterclockwise. If $\mathbf{\text{F}}(x,y)=\langle P,Q\rangle =\langle -\frac{y}{2},\frac{x}{2}\rangle ,$ then ${Q}_{x}-{P}_{y}=1.$ Therefore, by the same logic as in Example 6.40,
 
 $$\text{area of}\;D={\iint }_{D}dA=\frac{1}{2}{\int }_{C}-ydx+xdy.$$
 
-It’s worth noting that if $\mathbf{\text{F}}=〈P,Q〉$ is any vector field with ${Q}_{x}-{P}_{y}=1,$ then the logic of the previous paragraph works. So. Section 6.4 is not the only equation that uses a vector field’s mixed partials to get the area of a region.
+It’s worth noting that if $\mathbf{\text{F}}=\langle P,Q\rangle$ is any vector field with ${Q}_{x}-{P}_{y}=1,$ then the logic of the previous paragraph works. So. Section 6.4 is not the only equation that uses a vector field’s mixed partials to get the area of a region.
 
-**Checkpoint 6.35.** Find the area of the region enclosed by the curve with parameterization $\mathbf{\text{r}}(t)=〈\sin  \;t\;\cos  \;t,\sin  \;t〉,0\le t\le pi.$
+**Checkpoint 6.35.** Find the area of the region enclosed by the curve with parameterization $\mathbf{\text{r}}(t)=\langle \sin  \;t\;\cos  \;t,\sin  \;t\rangle ,0\le t\le pi.$
 
 ![An image of a curve in quadrants 1 and 2. The curve begins at the origin, curves up and to the right until about (.5, 1), turns left to go through (0, 1), and curves down going through (-.5, 1) and then goes down and right until it hits the origin again.](images/CNX_Calc_Figure_16_04_007.jpg)
 
@@ -2019,10 +2019,10 @@ It’s worth noting that if $\mathbf{\text{F}}=〈P,Q〉$ is any vector field wi
 
 ### Flux Form of Green’s Theorem
 
-The circulation form of Green’s theorem relates a double integral over region *D* to line integral ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{T}}ds,$ where *C* is the boundary of *D*. The flux form of Green’s theorem relates a double integral over region *D* to the flux across boundary *C*. The flux of a fluid across a curve can be difficult to calculate using the flux line integral. This form of Green’s theorem allows us to translate a difficult flux integral into a double integral that is often easier to calculate.
+The circulation form of Green’s theorem relates a double integral over region *D* to line integral ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds,$ where *C* is the boundary of *D*. The flux form of Green’s theorem relates a double integral over region *D* to the flux across boundary *C*. The flux of a fluid across a curve can be difficult to calculate using the flux line integral. This form of Green’s theorem allows us to translate a difficult flux integral into a double integral that is often easier to calculate.
 
-> **Green’s Theorem, Flux Form.** Let *D* be an open, simply connected region with a boundary curve *C* that is a piecewise smooth, simple closed curve that is oriented counterclockwise (Figure 6.37). Let $\mathbf{\text{F}}=〈P,Q〉$ be a vector field with component functions that have continuous partial derivatives on an open region containing *D*. Then,
-> $${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds={\iint }_{D}{P}_{x}+{Q}_{y}dA.$$
+> **Green’s Theorem, Flux Form.** Let *D* be an open, simply connected region with a boundary curve *C* that is a piecewise smooth, simple closed curve that is oriented counterclockwise (Figure 6.37). Let $\mathbf{\text{F}}=\langle P,Q\rangle$ be a vector field with component functions that have continuous partial derivatives on an open region containing *D*. Then,
+> $${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds={\iint }_{D}{P}_{x}+{Q}_{y}dA.$$
 
 ![The flux form of Green’s theorem relates a double integral over region *D* to the flux across curve *C*.](images/CNX_Calc_Figure_16_04_008.jpg)
 
@@ -2030,43 +2030,43 @@ Because this form of Green’s theorem contains unit normal vector **N**, it is 
 
 #### Proof
 
-Recall that ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds={\int }_{C}-Qdx+Pdy.$ Let $M=-Q$ and $N=P.$ By the circulation form of Green’s theorem,
+Recall that ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds={\int }_{C}-Qdx+Pdy.$ Let $M=-Q$ and $N=P.$ By the circulation form of Green’s theorem,
 
 $$\begin{matrix}{\int }_{C}-Qdx+Pdy & ={\int }_{C}Mdx+Ndy\\ & ={\iint }_{D}{N}_{x}-{M}_{y}dA\\ & ={\iint }_{D}{P}_{x}-{(-Q)}_{y}dA\\ & ={\iint }_{D}{P}_{x}+{Q}_{y}dA.\end{matrix}$$
 
 □
 
-**Example 6.41.** *Applying Green’s Theorem for Flux across a Circle.* Let *C* be a circle of radius *r* centered at the origin (Figure 6.38) and let $\mathbf{\text{F}}(x,y)=〈x,y〉.$ Calculate the flux across *C*.
+**Example 6.41.** *Applying Green’s Theorem for Flux across a Circle.* Let *C* be a circle of radius *r* centered at the origin (Figure 6.38) and let $\mathbf{\text{F}}(x,y)=\langle x,y\rangle .$ Calculate the flux across *C*.
 
 ![Curve *C* is a circle of radius *r* centered at the origin.](images/CNX_Calc_Figure_16_04_009.jpg)
 
-**Solution.** Let *D* be the disk enclosed by *C.* The flux across *C* is ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds.$ We could evaluate this integral using tools we have learned, but Green’s theorem makes the calculation much more simple. Let $P(x,y)=x$ and $Q(x,y)=y$ so that $\mathbf{\text{F}}=〈P,Q〉.$ Note that ${P}_{x}=1={Q}_{y},$ and therefore ${P}_{x}+{Q}_{y}=2.$ By Green’s theorem,
+**Solution.** Let *D* be the disk enclosed by *C.* The flux across *C* is ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds.$ We could evaluate this integral using tools we have learned, but Green’s theorem makes the calculation much more simple. Let $P(x,y)=x$ and $Q(x,y)=y$ so that $\mathbf{\text{F}}=\langle P,Q\rangle .$ Note that ${P}_{x}=1={Q}_{y},$ and therefore ${P}_{x}+{Q}_{y}=2.$ By Green’s theorem,
 
-$${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds=\int {\int }_{D}2dA=2\int {\int }_{D}dA.$$
+$${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds=\int {\int }_{D}2dA=2\int {\int }_{D}dA.$$
 
 Since $\int {\int }_{D}dA$ is the area of the circle, $\int {\int }_{D}dA=pi{r}^{2}.$ Therefore, the flux across *C* is $2pi{r}^{2}.$
 
-**Example 6.42.** *Applying Green’s Theorem for Flux across a Triangle.* Let *S* be the triangle with vertices $(0,0),$ $(1,0),$ and $(0,3)$ oriented clockwise (Figure 6.39). Calculate the flux of $\mathbf{\text{F}}(x,y)=〈P(x,y),Q(x,y)〉=〈{x}^{2}+{e}^{y},x+y〉$ across *S*.
+**Example 6.42.** *Applying Green’s Theorem for Flux across a Triangle.* Let *S* be the triangle with vertices $(0,0),$ $(1,0),$ and $(0,3)$ oriented clockwise (Figure 6.39). Calculate the flux of $\mathbf{\text{F}}(x,y)=\langle P(x,y),Q(x,y)\rangle =\langle {x}^{2}+{e}^{y},x+y\rangle$ across *S*.
 
 ![Curve *S* is a triangle with vertices $(0,0),$ $(1,0),$ and $(0,3)$ oriented clockwise.](images/CNX_Calc_Figure_16_04_010.jpg)
 
 **Solution.** To calculate the flux without Green’s theorem, we would need to break the flux integral into three line integrals, one integral for each side of the triangle. Using Green’s theorem to translate the flux line integral into a single double integral is much more simple.
 
-Let *D* be the region enclosed by *S*. Note that ${P}_{x}=2x$ and ${Q}_{y}=1;$ therefore, ${P}_{x}+{Q}_{y}=2x+1.$ Green’s theorem applies only to simple closed curves oriented counterclockwise, but we can still apply the theorem because ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds=-{\int }_{-S}\mathbf{\text{F}}·\mathbf{\text{N}}ds$ and $-S$ is oriented counterclockwise. By Green’s theorem, the flux is
+Let *D* be the region enclosed by *S*. Note that ${P}_{x}=2x$ and ${Q}_{y}=1;$ therefore, ${P}_{x}+{Q}_{y}=2x+1.$ Green’s theorem applies only to simple closed curves oriented counterclockwise, but we can still apply the theorem because ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds=-{\int }_{-S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds$ and $-S$ is oriented counterclockwise. By Green’s theorem, the flux is
 
-$$\begin{matrix}\\\\\\{\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds & ={\int }_{-S}\mathbf{\text{F}}·\mathbf{\text{N}}ds\\ & =-{\iint }_{D}({P}_{x}+{Q}_{y})dA\\ & =-{\iint }_{D}(2x+1)dA.\end{matrix}$$
+$$\begin{matrix}\\\\\\{\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds & ={\int }_{-S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds\\ & =-{\iint }_{D}({P}_{x}+{Q}_{y})dA\\ & =-{\iint }_{D}(2x+1)dA.\end{matrix}$$
 
 Notice that the top edge of the triangle is the line $y=-3x+3.$ Therefore, in the iterated double integral, the *y*-values run from $y=0$ to $y=-3x+3,$ and we have
 
 $$\begin{matrix}-{\iint }_{D}(2x+1)dA & =-{\int }_{0}^{1}{\int }_{0}^{-3x+3}(2x+1)dydx\\ & =-{\int }_{0}^{1}(2x+1)(-3x+3)dx=-{\int }_{0}^{1}(-6{x}^{2}+3x+3)dx\\ & =-{[-2{x}^{3}+\frac{3{x}^{2}}{2}+3x]}_{0}^{1}=-\frac{5}{2}.\end{matrix}$$
 
-**Checkpoint 6.36.** Calculate the flux of $\mathbf{\text{F}}(x,y)=〈{x}^{3},{y}^{3}〉$ across a unit circle oriented counterclockwise.
+**Checkpoint 6.36.** Calculate the flux of $\mathbf{\text{F}}(x,y)=\langle {x}^{3},{y}^{3}\rangle$ across a unit circle oriented counterclockwise.
 
 **Solution.** $\frac{3pi}{2}$
 
 **Hint.** Apply Green’s theorem and use polar coordinates.
 
-**Example 6.80.** *Applying Green’s Theorem for Water Flow across a Rectangle.* Water flows from a spring located at the origin. The velocity of the water is modeled by vector field $\mathbf{\text{v}}(x,y)=〈5x+y,x+3y〉$ m/sec. Find the amount of water per second that flows across the rectangle with vertices $(-1,-2),(1,-2),(1,3),\;\text{and}\;(-1,3),$ oriented counterclockwise (Figure 6.40).
+**Example 6.80.** *Applying Green’s Theorem for Water Flow across a Rectangle.* Water flows from a spring located at the origin. The velocity of the water is modeled by vector field $\mathbf{\text{v}}(x,y)=\langle 5x+y,x+3y\rangle$ m/sec. Find the amount of water per second that flows across the rectangle with vertices $(-1,-2),(1,-2),(1,3),\;\text{and}\;(-1,3),$ oriented counterclockwise (Figure 6.40).
 
 ![Water flows across the rectangle with vertices $(-1,-2),(1,-2),(1,3),\;\text{and}\;(-1,3),$ oriented counterclockwise.](images/CNX_Calc_Figure_16_04_011.jpg)
 
@@ -2076,14 +2076,14 @@ $$\begin{matrix}{\int }_{C}\mathbf{\text{v}}\cdot \mathbf{\text{N}ds} & ={\iint 
 
 Therefore, the water flux is 80 m²/sec.
 
-Recall that if vector field **F** is conservative, then **F** does no work around closed curves—that is, the circulation of **F** around a closed curve is zero. In fact, if the domain of **F** is simply connected, then **F** is conservative if and only if the circulation of **F** around any closed curve is zero. If we replace “circulation of **F**” with “flux of **F,**” then we get a definition of a source-free vector field. The following statements are all equivalent ways of defining a source-free field $\mathbf{\text{F}}=〈P,Q〉$ on a simply connected domain (note the similarities with properties of conservative vector fields):
+Recall that if vector field **F** is conservative, then **F** does no work around closed curves—that is, the circulation of **F** around a closed curve is zero. In fact, if the domain of **F** is simply connected, then **F** is conservative if and only if the circulation of **F** around any closed curve is zero. If we replace “circulation of **F**” with “flux of **F,**” then we get a definition of a source-free vector field. The following statements are all equivalent ways of defining a source-free field $\mathbf{\text{F}}=\langle P,Q\rangle$ on a simply connected domain (note the similarities with properties of conservative vector fields):
 
-1. The flux ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds$ across any closed curve *C* is zero.
-2. If ${C}_{1}$ and ${C}_{2}$ are curves in the domain of **F** with the same starting points and endpoints, then ${\int }_{{C}_{1}}\mathbf{\text{F}}·\mathbf{\text{N}}ds={\int }_{{C}_{2}}\mathbf{\text{F}}·\mathbf{\text{N}}ds.$ In other words, flux is independent of path.
-3. There is a *stream function* $g(x,y)$ for **F**. A stream function for $\mathbf{\text{F}}=〈P,Q〉$ is a function *g* such that $P={g}_{y}$ and $Q=-{g}_{x}.$ Geometrically, $\mathbf{\text{F}}(a,b)$ is tangential to the level curve of *g* at $(a,b).$ Since the gradient of *g* is perpendicular to the level curve of *g* at $(a,b),$ stream function *g* has the property $\mathbf{\text{F}}(a,b)·\nabla g(a,b)=0$ for any point $(a,b)$ in the domain of *g*. (Stream functions play the same role for source-free fields that potential functions play for conservative fields.)
+1. The flux ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds$ across any closed curve *C* is zero.
+2. If ${C}_{1}$ and ${C}_{2}$ are curves in the domain of **F** with the same starting points and endpoints, then ${\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds={\int }_{{C}_{2}}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds.$ In other words, flux is independent of path.
+3. There is a *stream function* $g(x,y)$ for **F**. A stream function for $\mathbf{\text{F}}=\langle P,Q\rangle$ is a function *g* such that $P={g}_{y}$ and $Q=-{g}_{x}.$ Geometrically, $\mathbf{\text{F}}(a,b)$ is tangential to the level curve of *g* at $(a,b).$ Since the gradient of *g* is perpendicular to the level curve of *g* at $(a,b),$ stream function *g* has the property $\mathbf{\text{F}}(a,b)\cdot  \nabla g(a,b)=0$ for any point $(a,b)$ in the domain of *g*. (Stream functions play the same role for source-free fields that potential functions play for conservative fields.)
 4. ${P}_{x}+{Q}_{y}=0$
 
-**Example 6.44.** *Finding a Stream Function.* Verify that rotation vector field $\mathbf{\text{F}}(x,y)=〈y,-x〉$ is source free, and find a stream function for **F**.
+**Example 6.44.** *Finding a Stream Function.* Verify that rotation vector field $\mathbf{\text{F}}(x,y)=\langle y,-x\rangle$ is source free, and find a stream function for **F**.
 
 **Solution.** Note that the domain of **F** is all of ${ℝ}^{2},$ which is simply connected. Therefore, to show that **F** is source free, we can show any of items 1 through 4 from the previous list to be true. In this example, we show that item 4 is true. Let $P(x,y)=y$ and $Q(x,y)=-x.$ Then ${P}_{x}+{Q}_{y}=0+0=0.$ Thus, **F** is source free.
 
@@ -2101,11 +2101,11 @@ $$g(x,y)=\frac{{x}^{2}}{2}+\frac{{y}^{2}}{2}.$$
 
 To confirm that *g* is a stream function for **F**, note that ${g}_{y}=y=P$ and $-{g}_{x}=-x=Q.$
 
-Notice that source-free rotation vector field $\mathbf{\text{F}}(x,y)=〈y,-x〉$ is perpendicular to conservative radial vector field $\nabla g=〈x,y〉$ (Figure 6.41).
+Notice that source-free rotation vector field $\mathbf{\text{F}}(x,y)=\langle y,-x\rangle$ is perpendicular to conservative radial vector field $\nabla g=\langle x,y\rangle$ (Figure 6.41).
 
-![(a) In this image, we see the three-level curves of *g* and vector field **F**. Note that the **F** vectors on a given level curve are tangent to the level curve. (b) In this image, we see the three-level curves of *g* and vector field $\nabla g.$ The gradient vectors are perpendicular to the corresponding level curve. Therefore, $\mathbf{\text{F}}(a,b)·\nabla g(a,b)=0$ for any point in the domain of *g*.](images/CNX_Calc_Figure_16_04_012.jpg)
+![(a) In this image, we see the three-level curves of *g* and vector field **F**. Note that the **F** vectors on a given level curve are tangent to the level curve. (b) In this image, we see the three-level curves of *g* and vector field $\nabla g.$ The gradient vectors are perpendicular to the corresponding level curve. Therefore, $\mathbf{\text{F}}(a,b)\cdot  \nabla g(a,b)=0$ for any point in the domain of *g*.](images/CNX_Calc_Figure_16_04_012.jpg)
 
-**Checkpoint 6.37.** Find a stream function for vector field $\mathbf{\text{F}}(x,y)=〈x\;\sin  \;y,\cos  \;y〉.$
+**Checkpoint 6.37.** Find a stream function for vector field $\mathbf{\text{F}}(x,y)=\langle x\;\sin  \;y,\cos  \;y\rangle .$
 
 **Solution.** $g(x,y)=-x\;\cos  \;y$
 
@@ -2113,9 +2113,9 @@ Notice that source-free rotation vector field $\mathbf{\text{F}}(x,y)=〈y,-x〉
 
 Vector fields that are both conservative and source free are important vector fields. One important feature of conservative and source-free vector fields on a simply connected domain is that any potential function $f$ of such a field satisfies Laplace’s equation ${f}_{xx}+{f}_{yy}=0.$ Laplace’s equation is foundational in the field of partial differential equations because it models such phenomena as gravitational and magnetic potentials in space, and the velocity potential of an ideal fluid. A function that satisfies Laplace’s equation is called a *harmonic* function. Therefore any potential function of a conservative and source-free vector field is harmonic.
 
-To see that any potential function of a conservative and source-free vector field on a simply connected domain is harmonic, let $f$ be such a potential function of vector field $\mathbf{\text{F}}=〈P,Q〉.$ Then, ${f}_{x}=P$ and ${f}_{y}=Q$ because $\nabla f=\mathbf{\text{F}}.$ Therefore, ${f}_{xx}={P}_{x}$ and ${f}_{yy}={Q}_{y}.$ Since **F** is source free, ${f}_{xx}+{f}_{yy}={P}_{x}+{Q}_{y}=0,$ and we have that $f$ is harmonic.
+To see that any potential function of a conservative and source-free vector field on a simply connected domain is harmonic, let $f$ be such a potential function of vector field $\mathbf{\text{F}}=\langle P,Q\rangle .$ Then, ${f}_{x}=P$ and ${f}_{y}=Q$ because $\nabla f=\mathbf{\text{F}}.$ Therefore, ${f}_{xx}={P}_{x}$ and ${f}_{yy}={Q}_{y}.$ Since **F** is source free, ${f}_{xx}+{f}_{yy}={P}_{x}+{Q}_{y}=0,$ and we have that $f$ is harmonic.
 
-**Example 6.45.** *Satisfying Laplace’s Equation.* For vector field $\mathbf{\text{F}}(x,y)=〈{e}^{x}\sin  \;y,{e}^{x}\cos  \;y〉,$ verify that the field is both conservative and source free, find a potential function for **F**, and verify that the potential function is harmonic.
+**Example 6.45.** *Satisfying Laplace’s Equation.* For vector field $\mathbf{\text{F}}(x,y)=\langle {e}^{x}\sin  \;y,{e}^{x}\cos  \;y\rangle ,$ verify that the field is both conservative and source free, find a potential function for **F**, and verify that the potential function is harmonic.
 
 **Solution.** Let $P(x,y)={e}^{x}\sin  \;y$ and $Q(x,y)={e}^{x}\cos  \;y.$ Notice that the domain of **F** is all of two-space, which is simply connected. Therefore, we can check the cross-partials of **F** to determine whether **F** is conservative. Note that ${P}_{y}={e}^{x}\cos  \;y={Q}_{x},$ so **F** is conservative. Since ${P}_{x}={e}^{x}\sin  \;y$ and ${Q}_{y}=-{e}^{x}\sin  \;y,{P}_{x}+{Q}_{y}=0$ and the field is source free.
 
@@ -2145,11 +2145,11 @@ Let *D* be a region with finitely many holes (so that *D* has finitely many boun
 
 Assume the boundary of *D* is oriented as in the figure, with the inner holes given a negative orientation and the outer boundary given a positive orientation. The boundary of each simply connected region ${D}_{1}$ and ${D}_{2}$ is positively oriented. If **F** is a vector field defined on *D*, then Green’s theorem says that
 
-$$\begin{matrix}{\int }_{\partial D}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\int }_{\partial {D}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{\partial {D}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}}\\ & ={\iint }_{{D}_{1}}{Q}_{x}-{P}_{y}dA+{\iint }_{{D}_{2}}{Q}_{x}-{P}_{y}dA\\ & ={\iint }_{D}({Q}_{x}-{P}_{y})dA.\end{matrix}$$
+$$\begin{matrix}{\int }_{\partial D}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\int }_{\partial {D}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{\partial {D}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}\\ & ={\iint }_{{D}_{1}}{Q}_{x}-{P}_{y}dA+{\iint }_{{D}_{2}}{Q}_{x}-{P}_{y}dA\\ & ={\iint }_{D}({Q}_{x}-{P}_{y})dA.\end{matrix}$$
 
 Therefore, Green’s theorem still works on a region with holes.
 
-To see how this works in practice, consider annulus *D* in Figure 6.44 and suppose that $\mathbf{\text{F}}=〈P,Q〉$ is a vector field defined on this annulus. Region *D* has a hole, so it is not simply connected. Orient the outer circle of the annulus counterclockwise and the inner circle clockwise (Figure 6.44) so that, when we divide the region into ${D}_{1}$ and ${D}_{2},$ we are able to keep the region on our left as we walk along a path that traverses the boundary. Let ${D}_{1}$ be the upper half of the annulus and ${D}_{2}$ be the lower half. Neither of these regions has holes, so we have divided *D* into two simply connected regions.
+To see how this works in practice, consider annulus *D* in Figure 6.44 and suppose that $\mathbf{\text{F}}=\langle P,Q\rangle$ is a vector field defined on this annulus. Region *D* has a hole, so it is not simply connected. Orient the outer circle of the annulus counterclockwise and the inner circle clockwise (Figure 6.44) so that, when we divide the region into ${D}_{1}$ and ${D}_{2},$ we are able to keep the region on our left as we walk along a path that traverses the boundary. Let ${D}_{1}$ be the upper half of the annulus and ${D}_{2}$ be the lower half. Neither of these regions has holes, so we have divided *D* into two simply connected regions.
 
 We label each piece of these new boundaries as ${P}_{i}$ for some *i,* as in Figure 6.44. If we begin at *P* and travel along the oriented boundary, the first segment is ${P}_{1},$ then ${P}_{2},{P}_{3},$ and ${P}_{4}.$ Now we have traversed ${D}_{1}$ and returned to *P.* Next, we start at *P* again and traverse ${D}_{2}.$ Since the first piece of the boundary is the same as ${P}_{4}$ in ${D}_{1},$ but oriented in the opposite direction, the first piece of ${D}_{2}$ is $-{P}_{4}.$ Next, we have ${P}_{5},$ then $-{P}_{2},$ and finally ${P}_{6}.$
 
@@ -2159,15 +2159,15 @@ Figure 6.44 shows a path that traverses the boundary of *D*. Notice that this pa
 
 The boundary of the upper half of the annulus, therefore, is ${P}_{1}\cup {P}_{2}\cup {P}_{3}\cup {P}_{4}$ and the boundary of the lower half of the annulus is $-{P}_{4}\cup {P}_{5}\cup -{P}_{2}\cup {P}_{6}.$ Then, Green’s theorem implies
 
-$$\begin{matrix}{\int }_{\partial D}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\int }_{{P}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{{P}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{{P}_{3}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{{P}_{4}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{-{P}_{4}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{{P}_{5}}\mathbf{\text{F}}·d\mathbf{\text{r}}-{\int }_{{P}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{{P}_{6}}\mathbf{\text{F}}·d\mathbf{\text{r}}\\ & ={\int }_{{P}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{{P}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{{P}_{3}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{{P}_{4}}\mathbf{\text{F}}·d\mathbf{\text{r}}-{\int }_{{P}_{4}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{{P}_{5}}\mathbf{\text{F}}·d\mathbf{\text{r}}-{\int }_{{P}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{{P}_{6}}\mathbf{\text{F}}·d\mathbf{\text{r}}\\ & ={\int }_{{P}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{{P}_{3}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{{P}_{5}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{{P}_{6}}\mathbf{\text{F}}·d\mathbf{\text{r}}\\ & ={\int }_{\partial {D}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{\partial {D}_{2}}\mathbf{\text{F}}·d\mathbf{\text{r}}\\ & ={\iint }_{{D}_{1}}({Q}_{x}-{P}_{y})dA+{\iint }_{{D}_{2}}({Q}_{x}-{P}_{y})dA\\ & ={\iint }_{D}({Q}_{x}-{P}_{y})dA.\end{matrix}$$
+$$\begin{matrix}{\int }_{\partial D}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\int }_{{P}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{{P}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{{P}_{3}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{{P}_{4}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{-{P}_{4}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{{P}_{5}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}-{\int }_{{P}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{{P}_{6}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}\\ & ={\int }_{{P}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{{P}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{{P}_{3}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{{P}_{4}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}-{\int }_{{P}_{4}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{{P}_{5}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}-{\int }_{{P}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{{P}_{6}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}\\ & ={\int }_{{P}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{{P}_{3}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{{P}_{5}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{{P}_{6}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}\\ & ={\int }_{\partial {D}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{\partial {D}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}\\ & ={\iint }_{{D}_{1}}({Q}_{x}-{P}_{y})dA+{\iint }_{{D}_{2}}({Q}_{x}-{P}_{y})dA\\ & ={\iint }_{D}({Q}_{x}-{P}_{y})dA.\end{matrix}$$
 
 Therefore, we arrive at the equation found in Green’s theorem—namely,
 
-$${\int }_{\partial D}\mathbf{\text{F}}·d\mathbf{\text{r}}={\iint }_{D}({Q}_{x}-{P}_{y})dA.$$
+$${\int }_{\partial D}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\iint }_{D}({Q}_{x}-{P}_{y})dA.$$
 
 The same logic implies that the flux form of Green’s theorem can also be extended to a region with finitely many holes:
 
-$${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds={\iint }_{D}({P}_{x}+{Q}_{y})dA.$$
+$${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds={\iint }_{D}({P}_{x}+{Q}_{y})dA.$$
 
 **Example 6.46.** *Using Green’s Theorem on a Region with Holes.* Calculate integral
 
@@ -2179,13 +2179,13 @@ where *D* is the annulus given by the polar inequalities $1\le \mathbf{\text{r}}
 
 $$\begin{matrix}{\int }_{\partial D}(\sin  \;x-\frac{{y}^{3}}{3})dx+(\frac{{x}^{3}}{3}+\sin  \;y)dy & ={\iint }_{D}({Q}_{x}-{P}_{y})dA\\ & ={\iint }_{D}({x}^{2}+{y}^{2})dA\\ & ={\int }_{0}^{2pi}{\int }_{1}^{2}{r}^{3}drdtheta={\int }_{0}^{2pi}\frac{15}{4}dtheta\\ & =\frac{15pi}{2}.\end{matrix}$$
 
-**Example 6.47.** *Using the Extended Form of Green’s Theorem.* Let $\mathbf{\text{F}}=〈P,Q〉=〈\frac{y}{{x}^{2}+{y}^{2}},-\frac{x}{{x}^{2}+{y}^{2}}〉$ and let *C* be any simple closed curve in a plane oriented counterclockwise. What are the possible values of ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}?$
+**Example 6.47.** *Using the Extended Form of Green’s Theorem.* Let $\mathbf{\text{F}}=\langle P,Q\rangle =\langle \frac{y}{{x}^{2}+{y}^{2}},-\frac{x}{{x}^{2}+{y}^{2}}\rangle$ and let *C* be any simple closed curve in a plane oriented counterclockwise. What are the possible values of ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}?$
 
-**Solution.** We use the extended form of Green’s theorem to show that ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}$ is either 0 or $-2pi$—that is, no matter how crazy curve *C* is, the line integral of **F** along *C* can have only one of two possible values. We consider two cases: the case when *C* encompasses the origin and the case when *C* does not encompass the origin.
+**Solution.** We use the extended form of Green’s theorem to show that ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ is either 0 or $-2pi$—that is, no matter how crazy curve *C* is, the line integral of **F** along *C* can have only one of two possible values. We consider two cases: the case when *C* encompasses the origin and the case when *C* does not encompass the origin.
 
 ### Case 1: *C* Does Not Encompass the Origin
 
-In this case, the region enclosed by *C* is simply connected because the only hole in the domain of **F** is at the origin. We showed in our discussion of cross-partials that **F** satisfies the cross-partial condition. If we restrict the domain of **F** just to *C* and the region it encloses, then **F** with this restricted domain is now defined on a simply connected domain. Since **F** satisfies the cross-partial property on its restricted domain, the field **F** is conservative on this simply connected region and hence the circulation ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}$ is zero.
+In this case, the region enclosed by *C* is simply connected because the only hole in the domain of **F** is at the origin. We showed in our discussion of cross-partials that **F** satisfies the cross-partial condition. If we restrict the domain of **F** just to *C* and the region it encloses, then **F** with this restricted domain is now defined on a simply connected domain. Since **F** satisfies the cross-partial property on its restricted domain, the field **F** is conservative on this simply connected region and hence the circulation ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ is zero.
 
 ### Case 2: *C* Does Encompass the Origin
 
@@ -2195,23 +2195,23 @@ In this case, the region enclosed by *C* is not simply connected because this re
 
 Let *D* be the region between ${C}_{1}$ and *C*, and *C* is orientated counterclockwise. By the extended version of Green’s theorem,
 
-$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}+{\int }_{{C}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\iint }_{D}{Q}_{x}-{P}_{y}dA\\ & ={\iint }_{D}-\frac{{y}^{2}-{x}^{2}}{{({x}^{2}+{y}^{2})}^{2}}+\frac{{y}^{2}-{x}^{2}}{{({x}^{2}+{y}^{2})}^{2}}dA\\ & =0,\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}+{\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\iint }_{D}{Q}_{x}-{P}_{y}dA\\ & ={\iint }_{D}-\frac{{y}^{2}-{x}^{2}}{{({x}^{2}+{y}^{2})}^{2}}+\frac{{y}^{2}-{x}^{2}}{{({x}^{2}+{y}^{2})}^{2}}dA\\ & =0,\end{matrix}$$
 
 and therefore
 
-$${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=-{\int }_{{C}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}}.$$
+$${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=-{\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$$
 
-Since ${C}_{1}$ is a specific curve, we can evaluate ${\int }_{{C}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}}.$ Let
+Since ${C}_{1}$ is a specific curve, we can evaluate ${\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$ Let
 
-$$x=a\;\cos  \;t,y=–a\;\sin  \;t,0\le t\le 2pi$$
+$$x=a\;\cos  \;t,y=-a\;\sin  \;t,0\le t\le 2pi$$
 
 be a parameterization of ${C}_{1}.$ Then,
 
-$$\begin{matrix}{\int }_{{C}_{1}}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\int }_{0}^{2pi}\mathbf{\text{F}}(\mathbf{\text{r}}(t))·\mathbf{\text{r}}\prime (t)dt\\ & ={\int }_{0}^{2pi}〈-\frac{\sin  (t)}{a},-\frac{\cos  (t)}{a}〉·〈-a\;\sin  (t),-a\;\cos  (t)〉dt\\ & ={\int }_{0}^{2pi}{\sin  }^{2}(t)+{\cos  }^{2}(t)dt={\int }_{0}^{2pi}dt=2pi.\end{matrix}$$
+$$\begin{matrix}{\int }_{{C}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\int }_{0}^{2pi}\mathbf{\text{F}}(\mathbf{\text{r}}(t))\cdot  \mathbf{\text{r}}\prime (t)dt\\ & ={\int }_{0}^{2pi}\langle -\frac{\sin  (t)}{a},-\frac{\cos  (t)}{a}\rangle \cdot  \langle -a\;\sin  (t),-a\;\cos  (t)\rangle dt\\ & ={\int }_{0}^{2pi}{\sin  }^{2}(t)+{\cos  }^{2}(t)dt={\int }_{0}^{2pi}dt=2pi.\end{matrix}$$
 
-Therefore, ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=-2pi.$
+Therefore, ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=-2pi.$
 
-**Checkpoint 6.39.** Calculate integral ${\int }_{\partial D}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where *D* is the annulus given by the polar inequalities $2\le r\le 5,0\le theta\le 2pi,$ and $\mathbf{\text{F}}(x,y)=〈{x}^{3},5x+{e}^{y}\sin  \;y〉.$
+**Checkpoint 6.39.** Calculate integral ${\int }_{\partial D}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where *D* is the annulus given by the polar inequalities $2\le r\le 5,0\le theta\le 2pi,$ and $\mathbf{\text{F}}(x,y)=\langle {x}^{3},5x+{e}^{y}\sin  \;y\rangle .$
 
 **Solution.** $105pi$
 
@@ -2246,7 +2246,7 @@ Therefore, ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=-2pi.$
 ### Key Concepts
 
 - Green’s theorem relates the integral over a connected region to an integral over the boundary of the region. Green’s theorem is a version of the Fundamental Theorem of Calculus in one higher dimension.
-- Green’s Theorem comes in two forms: a circulation form and a flux form. In the circulation form, the integrand is $\mathbf{\text{F}}·\mathbf{\text{T}}.$ In the flux form, the integrand is $\mathbf{\text{F}}·\mathbf{\text{N}}.$
+- Green’s Theorem comes in two forms: a circulation form and a flux form. In the circulation form, the integrand is $\mathbf{\text{F}}\cdot  \mathbf{\text{T}}.$ In the flux form, the integrand is $\mathbf{\text{F}}\cdot  \mathbf{\text{N}}.$
 - Green’s theorem can be used to transform a difficult line integral into an easier double integral, or to transform a difficult double integral into an easier line integral.
 - A vector field is source free if it has a stream function. The flux of a source-free vector field across a closed curve is zero, just as the circulation of a conservative vector field across a closed curve is zero.
 
@@ -2255,8 +2255,8 @@ Therefore, ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=-2pi.$
 |  |  |
 |---|---|
 | **Green’s theorem, circulation form** | ${\int }_{C}Pdx+Qdy={\iint }_{D}{Q}_{x}-{P}_{y}dA,$ *C* *D* |
-| **Green’s theorem, flux form** | ${\int }_{C}\text{F}·\text{N}ds={\iint }_{D}{P}_{x}+{Q}_{y}dA$ |
-| **Green’s theorem, extended version** | ${\int }_{\partial D}\mathbf{\text{F}}·d\mathbf{\text{r}}={\iint }_{D}{Q}_{x}-{P}_{y}dA$ |
+| **Green’s theorem, flux form** | ${\int }_{C}\text{F}\cdot  \text{N}ds={\iint }_{D}{P}_{x}+{Q}_{y}dA$ |
+| **Green’s theorem, extended version** | ${\int }_{\partial D}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\iint }_{D}{Q}_{x}-{P}_{y}dA$ |
 
 ### Exercises
 
@@ -2392,7 +2392,7 @@ For the following exercises, use Green’s theorem to calculate the work done by
 
 **Solution.** ${\int }_{C}{y}^{2}dx+{x}^{2}dy=\frac{1}{3}$
 
-**37.** Use Green’s theorem to evaluate line integral ${\int }_{C}\mathbf{\text{h}}·d\mathbf{\text{r}}$ if $\mathbf{\text{h}}(x,y)={e}^{y}\mathbf{\text{i}}-\sin  \;pix\mathbf{\text{j}},$ where *C* is a triangle with vertices (1, 0), (0, 1), and (–1, 0) traversed counterclockwise.
+**37.** Use Green’s theorem to evaluate line integral ${\int }_{C}\mathbf{\text{h}}\cdot  d\mathbf{\text{r}}$ if $\mathbf{\text{h}}(x,y)={e}^{y}\mathbf{\text{i}}-\sin  \;pix\mathbf{\text{j}},$ where *C* is a triangle with vertices (1, 0), (0, 1), and (–1, 0) traversed counterclockwise.
 
 **38.** Use Green’s theorem to evaluate line integral ${\int }_{C}^{}\sqrt{1+{x}^{3}}dx+2xydy$ where *C* is a triangle with vertices (0, 0), (1, 0), and (1, 3) oriented clockwise.
 
@@ -2408,9 +2408,9 @@ For the following exercises, use Green’s theorem to calculate the work done by
 
 ![A horizontal oval oriented counterclockwise with vertices at (-2,0), (0,-1), (2,0), and (0,1). The region enclosed is shaded.](images/CNX_Calc_Figure_16_04_207.jpg)
 
-**42.** Let *C* be a triangular closed curve from (0, 0) to (1, 0) to (1, 1) and finally back to (0, 0). Let $\mathbf{\text{F}}(x,y)=4y\mathbf{\text{i}}+6{x}^{2}\mathbf{\text{j}}.$ Use Green’s theorem to evaluate ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}.$
+**42.** Let *C* be a triangular closed curve from (0, 0) to (1, 0) to (1, 1) and finally back to (0, 0). Let $\mathbf{\text{F}}(x,y)=4y\mathbf{\text{i}}+6{x}^{2}\mathbf{\text{j}}.$ Use Green’s theorem to evaluate ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$
 
-**Solution.** ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=2$
+**Solution.** ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=2$
 
 **43.** Use Green’s theorem to evaluate line integral ${\int }_{C}ydx-xdy\text{,}$ where *C* is circle ${x}^{2}+{y}^{2}={a}^{2}$ oriented in the clockwise direction.
 
@@ -2426,9 +2426,9 @@ For the following exercises, use Green’s theorem to calculate the work done by
 
 **47.** Use Green’s theorem to evaluate line integral ${\int }_{C}^{}\sin  \;ydx+x\;\cos  \;ydy,$ where *C* is ellipse ${x}^{2}+xy+{y}^{2}=1$ oriented in the counterclockwise direction.
 
-**48.** Let $\mathbf{\text{F}}(x,y)=(\cos  ({x}^{5}))-\frac{1}{3}{y}^{3}\mathbf{\text{i}}+\frac{1}{3}{x}^{3}\mathbf{\text{j}}.$ Find the counterclockwise circulation ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where *C* is a curve consisting of the line segment joining $(-2,0)\;\text{and}\;(-1,0)\text{,}$ half circle $y=\sqrt{1-{x}^{2}},$ the line segment joining (1, 0) and (2, 0), and half circle $y=\sqrt{4-{x}^{2}}.$
+**48.** Let $\mathbf{\text{F}}(x,y)=(\cos  ({x}^{5}))-\frac{1}{3}{y}^{3}\mathbf{\text{i}}+\frac{1}{3}{x}^{3}\mathbf{\text{j}}.$ Find the counterclockwise circulation ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where *C* is a curve consisting of the line segment joining $(-2,0)\;\text{and}\;(-1,0)\text{,}$ half circle $y=\sqrt{1-{x}^{2}},$ the line segment joining (1, 0) and (2, 0), and half circle $y=\sqrt{4-{x}^{2}}.$
 
-**Solution.** ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=\frac{15pi}{4}$
+**Solution.** ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=\frac{15pi}{4}$
 
 **49.** Use Green’s theorem to evaluate line integral ${\int }_{C}^{}\sin  ({x}^{3})dx+2y{e}^{{x}^{2}}dy,$ where *C* is a triangular closed curve that connects the points (0, 0), (2, 2), and (0, 2) counterclockwise.
 
@@ -2436,23 +2436,23 @@ For the following exercises, use Green’s theorem to calculate the work done by
 
 **Solution.** ${\int }_{C}^{}\sin  (x+y)dx+\cos  (x+y)dy=4$
 
-**51.** Use Green’s theorem to evaluate line integral ${\int }_{C}^{}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y)=({y}^{2}-{x}^{2})\mathbf{\text{i}}+({x}^{2}+{y}^{2})\mathbf{\text{j}},$ and *C* is a triangle bounded by $y=0\text{,}\;x=3,\;\text{and}\;y=x\text{,}$ oriented counterclockwise.
+**51.** Use Green’s theorem to evaluate line integral ${\int }_{C}^{}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y)=({y}^{2}-{x}^{2})\mathbf{\text{i}}+({x}^{2}+{y}^{2})\mathbf{\text{j}},$ and *C* is a triangle bounded by $y=0\text{,}\;x=3,\;\text{and}\;y=x\text{,}$ oriented counterclockwise.
 
-**52.** Use Green’s Theorem to evaluate integral ${\int }_{C}^{}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y)=(x{y}^{2})\mathbf{\text{i}}+x\mathbf{\text{j}},$ and *C* is a unit circle oriented in the counterclockwise direction.
+**52.** Use Green’s Theorem to evaluate integral ${\int }_{C}^{}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where $\mathbf{\text{F}}(x,y)=(x{y}^{2})\mathbf{\text{i}}+x\mathbf{\text{j}},$ and *C* is a unit circle oriented in the counterclockwise direction.
 
-**Solution.** ${\int }_{C}^{}\mathbf{\text{F}}·d\mathbf{\text{r}}=pi$
+**Solution.** ${\int }_{C}^{}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=pi$
 
 **53.** Use Green’s theorem in a plane to evaluate line integral ${\int }_{C}(xy+{y}^{2})dx+{x}^{2}dy,$ where *C* is a closed curve of a region bounded by $y=x\;\text{and}\;y={x}^{2}$ oriented in the counterclockwise direction.
 
-**54.** Calculate the outward flux of $\mathbf{\text{F}}=-x\mathbf{\text{i}}+2y\mathbf{\text{j}}$ over a square with corners $(±1,±1),$ where the unit normal is outward pointing and oriented in the counterclockwise direction.
+**54.** Calculate the outward flux of $\mathbf{\text{F}}=-x\mathbf{\text{i}}+2y\mathbf{\text{j}}$ over a square with corners $(\pm 1,\pm 1),$ where the unit normal is outward pointing and oriented in the counterclockwise direction.
 
-**Solution.** ${\int }_{C}\mathbf{\text{F}}·\mathbf{\overset{\^{}}{N}}ds=4$
+**Solution.** ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\hat{N}}ds=4$
 
 **55.** **[T]** Let *C* be circle ${x}^{2}+{y}^{2}=4$ oriented in the counterclockwise direction. Evaluate ${\int }_{C}[(3y-{e}^{\tan  -{1}_{x}})dx+(7x+\sqrt{{y}^{4}+1})dy]$ using a computer algebra system.
 
 **56.** Find the flux of field $\mathbf{\text{F}}=-x\mathbf{\text{i}}+y\mathbf{\text{j}}$ across ${x}^{2}+{y}^{2}=16$ oriented in the counterclockwise direction.
 
-**Solution.** ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds=0$
+**Solution.** ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds=0$
 
 **57.** Let $\mathbf{\text{F}}=({y}^{2}-{x}^{2})\mathbf{\text{i}}+({x}^{2}+{y}^{2})\mathbf{\text{j}},$ and let *C* be a triangle bounded by $y=0,x=3,$ and $y=x$ oriented in the counterclockwise direction. Find the outward flux of **F** through *C*.
 
@@ -2469,7 +2469,7 @@ For the following exercises, use Green’s theorem to calculate the work done by
 ### Key Terms
 
 - **Green’s theorem** — relates the integral over a connected region to an integral over the boundary of the region
-- **stream function** — if $\mathbf{\text{F}}=〈P,Q〉$ is a source-free vector field, then stream function *g* is a function such that $P={g}_{y}$ and $Q=-{g}_{x}$
+- **stream function** — if $\mathbf{\text{F}}=\langle P,Q\rangle$ is a source-free vector field, then stream function *g* is a function such that $P={g}_{y}$ and $Q=-{g}_{x}$
 
 
 ## 6.5. Divergence and Curl
@@ -2489,26 +2489,26 @@ In addition to defining curl and divergence, we look at some physical interpreta
 
 Divergence is an operation on a vector field that tells us how the field behaves toward or away from a point. Locally, the divergence of a vector field **F** in ${ℝ}^{2}$ or ${ℝ}^{3}$ at a particular point *P* is a measure of the “outflowing-ness” of the vector field at *P*. If **F** represents the velocity of a fluid, then the divergence of **F** at *P* measures the net rate of change with respect to time of the amount of fluid flowing away from *P* (the tendency of the fluid to flow “out of” *P*). In particular, if the amount of fluid flowing into *P* is the same as the amount flowing out, then the divergence at *P* is zero.
 
-> **Definition.** If $\mathbf{\text{F}}=〈P,Q,R〉$ is a vector field in ${ℝ}^{3}$ and ${P}_{x},{Q}_{y},$ and ${R}_{z}$ all exist, then the *divergence* of **F** is defined by
+> **Definition.** If $\mathbf{\text{F}}=\langle P,Q,R\rangle$ is a vector field in ${ℝ}^{3}$ and ${P}_{x},{Q}_{y},$ and ${R}_{z}$ all exist, then the *divergence* of **F** is defined by
 > $$\operatorname{div}  \;\mathbf{\text{F}}={P}_{x}\text{+}{Q}_{y}+{R}_{z}=\frac{\partial P}{\partial x}+\frac{\partial Q}{\partial y}+\frac{\partial R}{\partial z}.$$
 
-Note the divergence of a vector field is not a vector field, but a scalar function. In terms of the gradient operator $\nabla =〈\frac{\partial }{\partial x},\frac{\partial }{\partial y},\frac{\partial }{\partial z}〉,$ divergence can be written symbolically as the dot product
+Note the divergence of a vector field is not a vector field, but a scalar function. In terms of the gradient operator $\nabla =\langle \frac{\partial }{\partial x},\frac{\partial }{\partial y},\frac{\partial }{\partial z}\rangle ,$ divergence can be written symbolically as the dot product
 
-$$\operatorname{div}  \;\mathbf{\text{F}}=\nabla ·\mathbf{\text{F}}.$$
+$$\operatorname{div}  \;\mathbf{\text{F}}=\nabla \cdot  \mathbf{\text{F}}.$$
 
 Note this is merely helpful notation, because the dot product of a vector of operators and a vector of functions is not meaningfully defined given our current definition of dot product.
 
-If $\mathbf{\text{F}}=〈P,Q〉$ is a vector field in ${ℝ}^{2},$ and ${P}_{x}$ and ${Q}_{y}$ both exist, then the divergence of **F** is defined similarly as
+If $\mathbf{\text{F}}=\langle P,Q\rangle$ is a vector field in ${ℝ}^{2},$ and ${P}_{x}$ and ${Q}_{y}$ both exist, then the divergence of **F** is defined similarly as
 
-$$\operatorname{div}  \;\mathbf{\text{F}}={P}_{x}+{Q}_{y}=\frac{\partial P}{\partial x}+\frac{\partial Q}{\partial y}=\nabla ·\mathbf{\text{F}}.$$
+$$\operatorname{div}  \;\mathbf{\text{F}}={P}_{x}+{Q}_{y}=\frac{\partial P}{\partial x}+\frac{\partial Q}{\partial y}=\nabla \cdot  \mathbf{\text{F}}.$$
 
 To illustrate this point, consider the two vector fields in Figure 6.49. At any particular point, the amount flowing in is the same as the amount flowing out, so at every point the “outflowing-ness” of the field is zero. Therefore, we expect the divergence of both fields to be zero, and this is indeed the case, as
 
-$$\operatorname{div}  (〈1,2〉)=\frac{\partial }{\partial x}(1)+\frac{\partial }{\partial y}(2)=0\;\text{and}\;\operatorname{div}  (〈-y,x〉)=\frac{\partial }{\partial x}(-y)+\frac{\partial }{\partial y}(x)=0.$$
+$$\operatorname{div}  (\langle 1,2\rangle )=\frac{\partial }{\partial x}(1)+\frac{\partial }{\partial y}(2)=0\;\text{and}\;\operatorname{div}  (\langle -y,x\rangle )=\frac{\partial }{\partial x}(-y)+\frac{\partial }{\partial y}(x)=0.$$
 
-![(a) Vector field $〈1,2〉$ has zero divergence. (b) Vector field $〈-y,x〉$ also has zero divergence.](images/CNX_Calc_Figure_16_05_001.jpg)
+![(a) Vector field $\langle 1,2\rangle$ has zero divergence. (b) Vector field $\langle -y,x\rangle$ also has zero divergence.](images/CNX_Calc_Figure_16_05_001.jpg)
 
-By contrast, consider radial vector field $\mathbf{\text{R}}(x,y)=〈-x,-y〉$ in Figure 6.50. At any given point, more fluid is flowing in than is flowing out, and therefore the “outgoingness” of the field is negative. We expect the divergence of this field to be negative, and this is indeed the case, as $\operatorname{div}  (\mathbf{\text{R}})=\frac{\partial }{\partial x}(-x)+\frac{\partial }{\partial y}(-y)=-2.$
+By contrast, consider radial vector field $\mathbf{\text{R}}(x,y)=\langle -x,-y\rangle$ in Figure 6.50. At any given point, more fluid is flowing in than is flowing out, and therefore the “outgoingness” of the field is negative. We expect the divergence of this field to be negative, and this is indeed the case, as $\operatorname{div}  (\mathbf{\text{R}})=\frac{\partial }{\partial x}(-x)+\frac{\partial }{\partial y}(-y)=-2.$
 
 ![This vector field has negative divergence.](images/CNX_Calc_Figure_16_05_002.jpg)
 
@@ -2522,15 +2522,15 @@ $$\frac{\partial }{\partial x}({e}^{x})+\frac{\partial }{\partial y}(yz)-\frac{\
 
 Therefore, the divergence at $(0,2,-1)$ is ${e}^{0}-1+4=4.$ If **F** represents the velocity of a fluid, then more fluid is flowing out than flowing in at point $(0,2,-1).$
 
-**Checkpoint 6.40.** Find $\operatorname{div}  \;\mathbf{\text{F}}$ for $\mathbf{\text{F}}(x,y,z)=〈xy,5-{z}^{2}y,{x}^{2}+{y}^{2}〉.$
+**Checkpoint 6.40.** Find $\operatorname{div}  \;\mathbf{\text{F}}$ for $\mathbf{\text{F}}(x,y,z)=\langle xy,5-{z}^{2}y,{x}^{2}+{y}^{2}\rangle .$
 
 **Solution.** $y-{z}^{2}$
 
 **Hint.** Follow Example 6.48.
 
-One application for divergence occurs in physics, when working with magnetic fields. A magnetic field is a vector field that models the influence of electric currents and magnetic materials. Physicists use divergence in Gauss’s law for magnetism, which states that if **B** is a magnetic field, then $\nabla ·\mathbf{\text{B}}=0;$ in other words, the divergence of a magnetic field is zero.
+One application for divergence occurs in physics, when working with magnetic fields. A magnetic field is a vector field that models the influence of electric currents and magnetic materials. Physicists use divergence in Gauss’s law for magnetism, which states that if **B** is a magnetic field, then $\nabla \cdot  \mathbf{\text{B}}=0;$ in other words, the divergence of a magnetic field is zero.
 
-**Example 6.49.** *Determining Whether a Field Is Magnetic.* Is it possible for $\mathbf{\text{F}}(x,y)=〈{x}^{2}y,y-x{y}^{2}〉$ to be a magnetic field?
+**Example 6.49.** *Determining Whether a Field Is Magnetic.* Is it possible for $\mathbf{\text{F}}(x,y)=\langle {x}^{2}y,y-x{y}^{2}\rangle$ to be a magnetic field?
 
 **Solution.** If **F** were magnetic, then its divergence would be zero. The divergence of **F** is
 
@@ -2538,23 +2538,23 @@ $$\frac{\partial }{\partial x}({x}^{2}y)+\frac{\partial }{\partial y}(y-x{y}^{2}
 
 and therefore **F** cannot model a magnetic field (Figure 6.51).
 
-![The divergence of vector field $\mathbf{\text{F}}(x,y)=〈{x}^{2}y,y-x{y}^{2}〉$ is one, so it cannot model a magnetic field.](images/CNX_Calc_Figure_16_05_003.jpg)
+![The divergence of vector field $\mathbf{\text{F}}(x,y)=\langle {x}^{2}y,y-x{y}^{2}\rangle$ is one, so it cannot model a magnetic field.](images/CNX_Calc_Figure_16_05_003.jpg)
 
 Another application for divergence is detecting whether a field is source free. Recall that a source-free field is a vector field that has a stream function; equivalently, a source-free field is a field with a flux that is zero along any closed curve. The next two theorems say that, under certain conditions, source-free vector fields are precisely the vector fields with zero divergence.
 
-> **Divergence of a Source-Free Vector Field.** If $\mathbf{\text{F}}=〈P,Q〉$ is a source-free continuous vector field with differentiable component functions, then $\operatorname{div}  \;\mathbf{\text{F}}=0.$
+> **Divergence of a Source-Free Vector Field.** If $\mathbf{\text{F}}=\langle P,Q\rangle$ is a source-free continuous vector field with differentiable component functions, then $\operatorname{div}  \;\mathbf{\text{F}}=0.$
 
 #### Proof
 
-Since **F** is source free, there is a function $g(x,y)$ with ${g}_{y}=P$ and $-{g}_{x}=Q.$ Therefore, $\mathbf{\text{F}}=〈{g}_{y},-{g}_{x}〉$ and $\operatorname{div}  \;\mathbf{\text{F}}={g}_{yx}-{g}_{xy}=0$ by Clairaut’s theorem.
+Since **F** is source free, there is a function $g(x,y)$ with ${g}_{y}=P$ and $-{g}_{x}=Q.$ Therefore, $\mathbf{\text{F}}=\langle {g}_{y},-{g}_{x}\rangle$ and $\operatorname{div}  \;\mathbf{\text{F}}={g}_{yx}-{g}_{xy}=0$ by Clairaut’s theorem.
 
 □
 
 The converse of Section 6.5 is true on simply connected regions, but the proof is too technical to include here. Thus, we have the following theorem, which can test whether a vector field in ${ℝ}^{2}$ is source free.
 
-> **Divergence Test for Source-Free Vector Fields.** Let $\mathbf{\text{F}}=〈P,Q〉$ be a continuous vector field with differentiable component functions with a domain that is simply connected. Then, $\operatorname{div}  \;\mathbf{\text{F}}=0$ if and only if **F** is source free.
+> **Divergence Test for Source-Free Vector Fields.** Let $\mathbf{\text{F}}=\langle P,Q\rangle$ be a continuous vector field with differentiable component functions with a domain that is simply connected. Then, $\operatorname{div}  \;\mathbf{\text{F}}=0$ if and only if **F** is source free.
 
-**Example 6.50.** *Determining Whether a Field Is Source Free.* Is field $\mathbf{\text{F}}(x,y)=〈{x}^{2}y,5-x{y}^{2}〉$ source free?
+**Example 6.50.** *Determining Whether a Field Is Source Free.* Is field $\mathbf{\text{F}}(x,y)=\langle {x}^{2}y,5-x{y}^{2}\rangle$ source free?
 
 **Solution.** Note the domain of **F** is ${ℝ}^{2},$ which is simply connected. Furthermore, **F** is continuous with differentiable component functions. Therefore, we can use Section 6.5 to analyze **F**. The divergence of **F** is
 
@@ -2562,7 +2562,7 @@ $$\frac{\partial }{\partial x}({x}^{2}y)+\frac{\partial }{\partial y}(5-x{y}^{2}
 
 Therefore, **F** is source free by Section 6.5.
 
-**Checkpoint 6.41.** Let $\mathbf{\text{F}}(x,y)=〈-ay,bx〉$ be a rotational field where *a* and *b* are positive constants. Is **F** source free?
+**Checkpoint 6.41.** Let $\mathbf{\text{F}}(x,y)=\langle -ay,bx\rangle$ be a rotational field where *a* and *b* are positive constants. Is **F** source free?
 
 **Solution.** Yes
 
@@ -2570,17 +2570,17 @@ Therefore, **F** is source free by Section 6.5.
 
 Recall that the flux form of Green’s theorem says that
 
-$${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds={\iint }_{D}{P}_{x}+{Q}_{y}dA,$$
+$${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds={\iint }_{D}{P}_{x}+{Q}_{y}dA,$$
 
 where *C* is a simple closed curve and *D* is the region enclosed by *C*. Since ${P}_{x}+{Q}_{y}=\operatorname{div}  \;\mathbf{\text{F}},$ Green’s theorem is sometimes written as
 
-$${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds={\iint }_{D}\operatorname{div}  \;\mathbf{\text{F}}dA.$$
+$${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds={\iint }_{D}\operatorname{div}  \;\mathbf{\text{F}}dA.$$
 
 Therefore, Green’s theorem can be written in terms of divergence. If we think of divergence as a derivative of sorts, then Green’s theorem says the “derivative” of **F** on a region can be translated into a line integral of **F** along the boundary of the region. This is analogous to the Fundamental Theorem of Calculus, in which the derivative of a function $f$ on a line segment $[a,b]$ can be translated into a statement about $f$ on the boundary of $[a,b].$ Using divergence, we can see that Green’s theorem is a higher-dimensional analog of the Fundamental Theorem of Calculus.
 
 We can use all of what we have learned in the application of divergence. Let **v** be a vector field modeling the velocity of a fluid. Since the divergence of **v** at point *P* measures the “outflowing-ness” of the fluid at *P*, $\operatorname{div}  \;\mathbf{\text{v}}(P)>0$ implies that more fluid is flowing out of *P* than flowing in. Similarly, $\operatorname{div}  \;\mathbf{\text{v}}(P)<0$ implies the more fluid is flowing in to *P* than is flowing out, and $\operatorname{div}  \;\mathbf{\text{v}}(P)=0$ implies the same amount of fluid is flowing in as flowing out.
 
-**Example 6.51.** *Determining Flow of a Fluid.* Suppose $\mathbf{\text{v}}(x,y)=〈-xy,y〉,y>0$ models the flow of a fluid. Is more fluid flowing into point $(1,4)$ than flowing out?
+**Example 6.51.** *Determining Flow of a Fluid.* Suppose $\mathbf{\text{v}}(x,y)=\langle -xy,y\rangle ,y>0$ models the flow of a fluid. Is more fluid flowing into point $(1,4)$ than flowing out?
 
 **Solution.** To determine whether more fluid is flowing into $(1,4)$ than is flowing out, we calculate the divergence of **v** at $(1,4)\text{:}$
 
@@ -2588,9 +2588,9 @@ $$\operatorname{div}  (\mathbf{\text{v}})=\frac{\partial }{\partial x}(-xy)+\fra
 
 To find the divergence at $(1,4),$ substitute the point into the divergence: $-4+1=-3.$ Since the divergence of **v** at $(1,4)$ is negative, more fluid is flowing in than flowing out (Figure 6.52).
 
-![Vector field $\mathbf{\text{v}}(x,y)=〈-xy,y〉$ has negative divergence at $(1,4).$](images/CNX_Calc_Figure_16_05_004.jpg)
+![Vector field $\mathbf{\text{v}}(x,y)=\langle -xy,y\rangle$ has negative divergence at $(1,4).$](images/CNX_Calc_Figure_16_05_004.jpg)
 
-**Checkpoint 6.42.** For vector field $\mathbf{\text{v}}(x,y)=〈-xy,y〉,y>0,$ find all points *P* such that the amount of fluid flowing in to *P* equals the amount of fluid flowing out of *P*.
+**Checkpoint 6.42.** For vector field $\mathbf{\text{v}}(x,y)=\langle -xy,y\rangle ,y>0,$ find all points *P* such that the amount of fluid flowing in to *P* equals the amount of fluid flowing out of *P*.
 
 **Solution.** All points on line $y=1.$
 
@@ -2606,7 +2606,7 @@ Consider the vector fields in Figure 6.49. In part (a), the vector field is cons
 
 To see what curl is measuring globally, imagine dropping a leaf into the fluid. As the leaf moves along with the fluid flow, the curl measures the tendency of the leaf to rotate. If the curl is zero, then the leaf doesn’t rotate as it moves through the fluid.
 
-> **Definition.** If $\mathbf{\text{F}}=〈P,Q,R〉$ is a vector field in ${ℝ}^{3},$ and ${P}_{x}, {P}_{y}, {P}_{z}, {Q}_{y}, {Q}_{x}, {Q}_{z}, {R}_{z}, {R}_{x}, and {R}_{y}$ all exist, then the *curl* of **F** is defined by
+> **Definition.** If $\mathbf{\text{F}}=\langle P,Q,R\rangle$ is a vector field in ${ℝ}^{3},$ and ${P}_{x}, {P}_{y}, {P}_{z}, {Q}_{y}, {Q}_{x}, {Q}_{z}, {R}_{z}, {R}_{x}, and {R}_{y}$ all exist, then the *curl* of **F** is defined by
 > $$\begin{matrix}\operatorname{curl}  \;\mathbf{\text{F}} & =({R}_{y}-{Q}_{z})\mathbf{\text{i}}+({P}_{z}-{R}_{x})\mathbf{\text{j}}+({Q}_{x}-{P}_{y})\mathbf{\text{k}}\\ & =(\frac{\partial R}{\partial y}-\frac{\partial Q}{\partial z})\mathbf{\text{i}}+(\frac{\partial P}{\partial z}-\frac{\partial R}{\partial x})\mathbf{\text{j}}+(\frac{\partial Q}{\partial x}-\frac{\partial P}{\partial y})\mathbf{\text{k}}.\end{matrix}$$
 > Note that the curl of a vector field is a vector field, in contrast to divergence.
 
@@ -2620,23 +2620,23 @@ $$({R}_{y}-{Q}_{z})\mathbf{\text{i}}-({R}_{x}-{P}_{z})\mathbf{\text{j}}+({Q}_{x}
 
 Thus, this matrix is a way to help remember the formula for curl. Keep in mind, though, that the word *determinant* is used very loosely. A determinant is not really defined on a matrix with entries that are three vectors, three operators, and three functions.
 
-If $\mathbf{\text{F}}=〈P,Q〉$ is a vector field in ${ℝ}^{2},$ then the curl of **F**, by definition, is
+If $\mathbf{\text{F}}=\langle P,Q\rangle$ is a vector field in ${ℝ}^{2},$ then the curl of **F**, by definition, is
 
 $$\operatorname{curl}  \;\mathbf{\text{F}}=({Q}_{x}-{P}_{y})\mathbf{\text{k}}=(\frac{\partial Q}{\partial x}-\frac{\partial P}{\partial y})\mathbf{\text{k}}.$$
 
-**Example 6.52.** *Finding the Curl of a Three-Dimensional Vector Field.* Find the curl of $\mathbf{\text{F}}(P,Q,R)=〈{x}^{2}z,{e}^{y}+xz,xyz〉.$
+**Example 6.52.** *Finding the Curl of a Three-Dimensional Vector Field.* Find the curl of $\mathbf{\text{F}}(P,Q,R)=\langle {x}^{2}z,{e}^{y}+xz,xyz\rangle .$
 
 **Solution.** The curl is
 
 $$\begin{matrix}\operatorname{curl}  \;\mathbf{\text{F}} & =\nabla \;\times \;\mathbf{\text{F}}\\ & =|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\\partial \text{/}\partial x & \partial \text{/}\partial y & \partial \text{/}\partial z\\P & Q & R\end{matrix}|\\ & =({R}_{y}-{Q}_{z})\mathbf{\text{i}}+({P}_{z}-{R}_{x})\mathbf{\text{j}}+({Q}_{x}-{P}_{y})\mathbf{\text{k}}\\ & =(xz-x)\mathbf{\text{i}}+({x}^{2}-yz)\mathbf{\text{j}}+z\mathbf{\text{k}}.\end{matrix}$$
 
-**Checkpoint 6.43.** Find the curl of $\mathbf{\text{F}}=〈\sin  \;x\;\cos  \;z,\sin  \;y\;\sin  \;z,\cos  \;x\;\cos  \;y〉$ at point $(0,\frac{pi}{2},\frac{pi}{2}).$
+**Checkpoint 6.43.** Find the curl of $\mathbf{\text{F}}=\langle \sin  \;x\;\cos  \;z,\sin  \;y\;\sin  \;z,\cos  \;x\;\cos  \;y\rangle$ at point $(0,\frac{pi}{2},\frac{pi}{2}).$
 
 **Solution.** $-\mathbf{\text{i}}$
 
 **Hint.** Find the determinant of matrix $\nabla \;\times \;\mathbf{\text{F}}.$
 
-**Example 6.53.** *Finding the Curl of a Two-Dimensional Vector Field.* Find the curl of $\mathbf{\text{F}}=〈P,Q〉=〈y,0〉.$
+**Example 6.53.** *Finding the Curl of a Two-Dimensional Vector Field.* Find the curl of $\mathbf{\text{F}}=\langle P,Q\rangle =\langle y,0\rangle .$
 
 **Solution.** Notice that this vector field consists of vectors that are all parallel. In fact, each vector in the field is parallel to the *x*-axis. This fact might lead us to the conclusion that the field has no spin and that the curl is zero. To test this theory, note that
 
@@ -2644,17 +2644,17 @@ $$\operatorname{curl}  \;\mathbf{\text{F}}=({Q}_{x}-{P}_{y})\mathbf{\text{k}}=-\
 
 Therefore, this vector field does have spin. To see why, imagine placing a paddlewheel at any point in the first quadrant (Figure 6.54). The larger magnitudes of the vectors at the top of the wheel cause the wheel to rotate. The wheel rotates in the clockwise (negative) direction, causing the coefficient of the curl to be negative.
 
-![Vector field $\mathbf{\text{F}}(x,y)=〈y,0〉$ consists of vectors that are all parallel.](images/CNX_Calc_Figure_16_05_006.jpg)
+![Vector field $\mathbf{\text{F}}(x,y)=\langle y,0\rangle$ consists of vectors that are all parallel.](images/CNX_Calc_Figure_16_05_006.jpg)
 
-Note that if $\mathbf{\text{F}}=〈P,Q〉$ is a vector field in a plane, then $\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{k}}=({Q}_{x}-{P}_{y})\mathbf{\text{k}}·\mathbf{\text{k}}={Q}_{x}-{P}_{y}.$ Therefore, the circulation form of Green’s theorem is sometimes written as
+Note that if $\mathbf{\text{F}}=\langle P,Q\rangle$ is a vector field in a plane, then $\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{k}}=({Q}_{x}-{P}_{y})\mathbf{\text{k}}\cdot  \mathbf{\text{k}}={Q}_{x}-{P}_{y}.$ Therefore, the circulation form of Green’s theorem is sometimes written as
 
-$${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}={\iint }_{D}\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{k}}dA,$$
+$${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\iint }_{D}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{k}}dA,$$
 
 where *C* is a simple closed curve and *D* is the region enclosed by *C*. Therefore, the circulation form of Green’s theorem can be written in terms of the curl. If we think of curl as a derivative of sorts, then Green’s theorem says that the “derivative” of **F** on a region can be translated into a line integral of **F** along the boundary of the region. This is analogous to the Fundamental Theorem of Calculus, in which the derivative of a function $f$ on line segment $[a,b]$ can be translated into a statement about $f$ on the boundary of $[a,b].$ Using curl, we can see the circulation form of Green’s theorem is a higher-dimensional analog of the Fundamental Theorem of Calculus.
 
 We can now use what we have learned about curl to show that gravitational fields have no “spin.” Suppose there is an object at the origin with mass ${m}_{1}$ at the origin and an object with mass ${m}_{2}.$ Recall that the gravitational force that object 1 exerts on object 2 is given by field
 
-$$\mathbf{\text{F}}(x,y,z)=-G{m}_{1}{m}_{2}〈\frac{x}{{({x}^{2}+{y}^{2}+{z}^{2})}^{3\text{/}2}},\frac{y}{{({x}^{2}+{y}^{2}+{z}^{2})}^{3\text{/}2}},\frac{z}{{({x}^{2}+{y}^{2}+{z}^{2})}^{3\text{/}2}}〉.$$
+$$\mathbf{\text{F}}(x,y,z)=-G{m}_{1}{m}_{2}\langle \frac{x}{{({x}^{2}+{y}^{2}+{z}^{2})}^{3\text{/}2}},\frac{y}{{({x}^{2}+{y}^{2}+{z}^{2})}^{3\text{/}2}},\frac{z}{{({x}^{2}+{y}^{2}+{z}^{2})}^{3\text{/}2}}\rangle .$$
 
 **Example 6.54.** *Determining the Spin of a Gravitational Field.* Show that a gravitational field has no spin.
 
@@ -2664,7 +2664,7 @@ $$\begin{matrix}\operatorname{curl}  \;\mathbf{\text{F}} & =-G{m}_{1}{m}_{2}[({R
 
 Since the curl of the gravitational field is zero, the field has no spin.
 
-**Checkpoint 6.44.** Field $\mathbf{\text{v}}(x,y)=〈-\frac{y}{{x}^{2}+{y}^{2}},\frac{x}{{x}^{2}+{y}^{2}}〉$ models the flow of a fluid. Show that if you drop a leaf into this fluid, as the leaf moves over time, the leaf does not rotate.
+**Checkpoint 6.44.** Field $\mathbf{\text{v}}(x,y)=\langle -\frac{y}{{x}^{2}+{y}^{2}},\frac{x}{{x}^{2}+{y}^{2}}\rangle$ models the flow of a fluid. Show that if you drop a leaf into this fluid, as the leaf moves over time, the leaf does not rotate.
 
 **Solution.** $\operatorname{curl}  \;\mathbf{\text{v}}=\mathbf{0}$
 
@@ -2676,7 +2676,7 @@ Now that we understand the basic concepts of divergence and curl, we can discuss
 
 If **F** is a vector field in ${ℝ}^{3},$ then the curl of **F** is also a vector field in ${ℝ}^{3}.$ Therefore, we can take the divergence of a curl. The next theorem says that the result is always zero. This result is useful because it gives us a way to show that some vector fields are not the curl of any other field. To give this result a physical interpretation, recall that divergence of a velocity field **v** at point *P* measures the tendency of the corresponding fluid to flow out of *P*. Since $\operatorname{div}  \;\operatorname{curl}  \;(\mathbf{\text{v}})=0,$ the net rate of flow in vector field curl(**v**) at any point is zero. Taking the curl of vector field **F** eliminates whatever divergence was present in **F**.
 
-> **Divergence of the Curl.** Let $\mathbf{\text{F}}=〈P,Q,R〉$ be a vector field in ${ℝ}^{3}$ such that the component functions all have continuous second-order partial derivatives. Then, $\operatorname{div}  \;\operatorname{curl}  \;(\mathbf{\text{F}})=\nabla ·(\nabla \;\times \;\mathbf{\text{F}})=0.$
+> **Divergence of the Curl.** Let $\mathbf{\text{F}}=\langle P,Q,R\rangle$ be a vector field in ${ℝ}^{3}$ such that the component functions all have continuous second-order partial derivatives. Then, $\operatorname{div}  \;\operatorname{curl}  \;(\mathbf{\text{F}})=\nabla \cdot  (\nabla \;\times \;\mathbf{\text{F}})=0.$
 
 #### Proof
 
@@ -2692,7 +2692,7 @@ $$\begin{matrix}\text{div curl}\;\mathbf{\text{F}} & =\operatorname{div}  [({R}_
 
 The divergence of **F** is ${e}^{x}+z+2xz.$ If **F** were the curl of vector field **G**, then $\operatorname{div}  \;\mathbf{\text{F}}=\text{div curl}\;\mathbf{\text{G}}=0.$ But, the divergence of **F** is not zero, and therefore **F** is not the curl of any other vector field.
 
-**Checkpoint 6.45.** Is it possible for $\mathbf{\text{G}}(x,y,z)=〈\sin  \;x,\cos  \;y,\sin  (xyz)〉$ to be the curl of a vector field?
+**Checkpoint 6.45.** Is it possible for $\mathbf{\text{G}}(x,y,z)=\langle \sin  \;x,\cos  \;y,\sin  (xyz)\rangle$ to be the curl of a vector field?
 
 **Solution.** No
 
@@ -2700,7 +2700,7 @@ The divergence of **F** is ${e}^{x}+z+2xz.$ If **F** were the curl of vector fie
 
 With the next two theorems, we show that if **F** is a conservative vector field then its curl is zero, and if the domain of **F** is simply connected then the converse is also true. This gives us another way to test whether a vector field is conservative.
 
-> **Curl of a Conservative Vector Field.** If $\mathbf{\text{F}}=〈P,Q,R〉$ is conservative, then $\operatorname{curl}  \;\text{F}=0.$
+> **Curl of a Conservative Vector Field.** If $\mathbf{\text{F}}=\langle P,Q,R\rangle$ is conservative, then $\operatorname{curl}  \;\text{F}=0.$
 
 #### Proof
 
@@ -2714,7 +2714,7 @@ The same theorem is true for vector fields in a plane.
 
 Since a conservative vector field is the gradient of a scalar function, the previous theorem says that $\operatorname{curl}  \;(\nabla f)=0$ for any scalar function $f.$ In terms of our curl notation, $\nabla \;\times \;\nabla (f)=0.$ This equation makes sense because the cross product of a vector with itself is always the zero vector. Sometimes equation $\nabla \;\times \;\nabla (f)=0$ is simplified as $\nabla \;\times \;\nabla =0.$
 
-> **Curl Test for a Conservative Field.** Let $\mathbf{\text{F}}=〈P,Q,R〉$ be a vector field in space on a simply connected domain. If $\operatorname{curl}  \;\mathbf{\text{F}}=0,$ then **F** is conservative.
+> **Curl Test for a Conservative Field.** Let $\mathbf{\text{F}}=\langle P,Q,R\rangle$ be a vector field in space on a simply connected domain. If $\operatorname{curl}  \;\mathbf{\text{F}}=0,$ then **F** is conservative.
 
 #### Proof
 
@@ -2724,11 +2724,11 @@ Since $\operatorname{curl}  \;\mathbf{\text{F}}=0,$ we have that ${R}_{y}={Q}_{z
 
 The same theorem is also true in a plane. Therefore, if **F** is a vector field in a plane or in space and the domain is simply connected, then **F** is conservative if and only if $\operatorname{curl}  \;\mathbf{\text{F}}=0.$
 
-**Example 6.56.** *Testing Whether a Vector Field Is Conservative.* Use the curl to determine whether $\mathbf{\text{F}}(x,y,z)=〈yz,xz,xy〉$ is conservative.
+**Example 6.56.** *Testing Whether a Vector Field Is Conservative.* Use the curl to determine whether $\mathbf{\text{F}}(x,y,z)=\langle yz,xz,xy\rangle$ is conservative.
 
 **Solution.** Note that the domain of **F** is all of ${ℝ}^{3},$ which is simply connected (Figure 6.55). Therefore, we can test whether **F** is conservative by calculating its curl.
 
-![The curl of vector field $\mathbf{\text{F}}(x,y,z)=〈yz,xz,xy〉$ is zero.](images/CNX_Calc_Figure_16_05_007.jpg)
+![The curl of vector field $\mathbf{\text{F}}(x,y,z)=\langle yz,xz,xy\rangle$ is zero.](images/CNX_Calc_Figure_16_05_007.jpg)
 
 The curl of **F** is
 
@@ -2736,11 +2736,11 @@ $$(\frac{\partial }{\partial y}xy-\frac{\partial }{\partial z}xz)\mathbf{\text{i
 
 Thus, **F** is conservative.
 
-We have seen that the curl of a gradient is zero. What is the divergence of a gradient? If $f$ is a function of two variables, then $\operatorname{div}  (\nabla f)=\nabla ·(\nabla f)={f}_{xx}+{f}_{yy}.$ We abbreviate this “double dot product” as ${\nabla }^{2}.$ This operator is called the *Laplace operator**,* and in this notation Laplace’s equation becomes ${\nabla }^{2}f=0.$ Therefore, a harmonic function is a function that becomes zero after taking the divergence of a gradient.
+We have seen that the curl of a gradient is zero. What is the divergence of a gradient? If $f$ is a function of two variables, then $\operatorname{div}  (\nabla f)=\nabla \cdot  (\nabla f)={f}_{xx}+{f}_{yy}.$ We abbreviate this “double dot product” as ${\nabla }^{2}.$ This operator is called the *Laplace operator**,* and in this notation Laplace’s equation becomes ${\nabla }^{2}f=0.$ Therefore, a harmonic function is a function that becomes zero after taking the divergence of a gradient.
 
 Similarly, if $f$ is a function of three variables then
 
-$$\operatorname{div}  (\nabla f)=\nabla ·(\nabla f)={f}_{xx}+{f}_{yy}+{f}_{zz}.$$
+$$\operatorname{div}  (\nabla f)=\nabla \cdot  (\nabla f)={f}_{xx}+{f}_{yy}+{f}_{zz}.$$
 
 Using this notation we get Laplace’s equation for harmonic functions of three variables:
 
@@ -2769,8 +2769,8 @@ Harmonic functions arise in many applications. For example, the potential functi
 |  |  |
 |---|---|
 | **Curl** | $\nabla \;\times \;\mathbf{\text{F}}=({R}_{y}-{Q}_{z})\mathbf{\text{i}}+({P}_{z}-{R}_{x})\mathbf{\text{j}}+({Q}_{x}-{P}_{y})\mathbf{\text{k}}$ |
-| **Divergence** | $\nabla ·\mathbf{\text{F}}={P}_{x}+{Q}_{y}+{R}_{z}$ |
-| **Divergence of curl is zero** | $\nabla ·(\nabla \;\times \;\mathbf{\text{F}})=0$ |
+| **Divergence** | $\nabla \cdot  \mathbf{\text{F}}={P}_{x}+{Q}_{y}+{R}_{z}$ |
+| **Divergence of curl is zero** | $\nabla \cdot  (\nabla \;\times \;\mathbf{\text{F}})=0$ |
 | **Curl of a gradient is the zero vector** | $\nabla \;\times \;(\nabla f)=0$ |
 
 ### Exercises
@@ -2779,7 +2779,7 @@ For the following exercises, determine whether the statement is *true or false*.
 
 **1.** If the coordinate functions of $\mathbf{\text{F}}:{ℝ}^{3}\to {ℝ}^{3}$ have continuous second partial derivatives, then $\operatorname{curl}  \;(\operatorname{div}  (\mathbf{\text{F}}))$ equals zero.
 
-**2.** $\nabla ·(x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}})=1.$
+**2.** $\nabla \cdot  (x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}})=1.$
 
 **Solution.** False
 
@@ -2955,7 +2955,7 @@ For the following exercises, find the curl of **F** at the given point.
 
 **55.** Compute the curl of $\mathbf{\text{F}}=(\sinh  \;x)\mathbf{\text{i}}+(\cosh  \;y)\mathbf{\text{j}}-xyz\mathbf{\text{k}}.$
 
-For the following exercises, consider a rigid body that is rotating about the *x*-axis counterclockwise with constant angular velocity $omega=〈a,b,c〉.$ If *P* is a point in the body located at $\mathbf{\text{r}}=x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}}\text{,}$ the velocity at *P* is given by vector field $\mathbf{\text{F}}=omega\;\times \;\mathbf{\text{r}}.$
+For the following exercises, consider a rigid body that is rotating about the *x*-axis counterclockwise with constant angular velocity $omega=\langle a,b,c\rangle .$ If *P* is a point in the body located at $\mathbf{\text{r}}=x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}}\text{,}$ the velocity at *P* is given by vector field $\mathbf{\text{F}}=omega\;\times \;\mathbf{\text{r}}.$
 
 ![A three dimensional diagram of an object rotating about the x axis in a counterclockwise manner with constant angular velocity w = <a,b,c>. The object is roughly a sphere with pointed ends on the x axis, which cuts it in half. An arrow r is drawn from (0,0,0) to P(x,y,z) and down from P(x,y,z) to the x axis.](images/CNX_Calc_Figure_16_05_201.jpg)
 
@@ -2969,7 +2969,7 @@ For the following exercises, consider a rigid body that is rotating about the *x
 
 **Solution.** $\operatorname{curl}  \;\mathbf{\text{F}}=2omega$
 
-In the following exercises, suppose that $\nabla ·\mathbf{\text{F}}=0$ and $\nabla ·\mathbf{\text{G}}=0.$
+In the following exercises, suppose that $\nabla \cdot  \mathbf{\text{F}}=0$ and $\nabla \cdot  \mathbf{\text{G}}=0.$
 
 **59.** Does $\mathbf{\text{F}}+\mathbf{\text{G}}$ necessarily have zero divergence?
 
@@ -2977,22 +2977,22 @@ In the following exercises, suppose that $\nabla ·\mathbf{\text{F}}=0$ and $\na
 
 **Solution.** $\mathbf{\text{F}}\;\times \;\mathbf{\text{G}}$ does not have zero divergence.
 
-In the following exercises, suppose a solid object in ${ℝ}^{3}$ has a temperature distribution given by $T\left( x,y,z \right)=100{e}^{-{x}^{2}+{y}^{2}+{z}^{2}}$. The heat flow vector field in the object is $\mathbf{\text{F}}=-k\nabla T,$ where $k>0$ is a property of the material. The heat flow vector points in the direction opposite to that of the gradient, which is the direction of greatest temperature decrease. The divergence of the heat flow vector is $\nabla ·\mathbf{\text{F}}=-k\nabla ·\nabla T=-k{\nabla }^{2}T.$
+In the following exercises, suppose a solid object in ${ℝ}^{3}$ has a temperature distribution given by $T\left( x,y,z \right)=100{e}^{-{x}^{2}+{y}^{2}+{z}^{2}}$. The heat flow vector field in the object is $\mathbf{\text{F}}=-k\nabla T,$ where $k>0$ is a property of the material. The heat flow vector points in the direction opposite to that of the gradient, which is the direction of greatest temperature decrease. The divergence of the heat flow vector is $\nabla \cdot  \mathbf{\text{F}}=-k\nabla \cdot  \nabla T=-k{\nabla }^{2}T.$
 
 **61.** Compute the heat flow vector field.
 
 **62.** Compute the divergence.
 
-**Solution.** $\nabla ·\mathbf{\text{F}}=-200k[1+2({x}^{2}+{y}^{2}+{z}^{2})]{e}^{-{x}^{2}+{y}^{2}+{z}^{2}}$
+**Solution.** $\nabla \cdot  \mathbf{\text{F}}=-200k[1+2({x}^{2}+{y}^{2}+{z}^{2})]{e}^{-{x}^{2}+{y}^{2}+{z}^{2}}$
 
-**63.** **[T]** Consider rotational velocity field $\mathbf{\text{v}}=〈0,10z,-10y〉.$ If a paddlewheel is placed in plane $x+y+z=1$ with its axis normal to this plane, using a computer algebra system, calculate how fast the paddlewheel spins in revolutions per unit of time.
+**63.** **[T]** Consider rotational velocity field $\mathbf{\text{v}}=\langle 0,10z,-10y\rangle .$ If a paddlewheel is placed in plane $x+y+z=1$ with its axis normal to this plane, using a computer algebra system, calculate how fast the paddlewheel spins in revolutions per unit of time.
 
 ![A three dimensional diagram of a rotational velocity field. The arrows are showing a rotation in a clockwise manner. A paddlewheel is shown in plan x + y + z = 1 with n extended out perpendicular to the plane.](images/CNX_Calc_Figure_16_05_202.jpg)
 
 ### Key Terms
 
-- **curl** — the curl of vector field $\mathbf{\text{F}}=〈P,Q,R〉,$ denoted $\nabla \;\times \;\mathbf{\text{F}},$ is the “determinant” of the matrix $|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\\frac{\partial }{\partial x} & \frac{\partial }{\partial y} & \frac{\partial }{\partial z}\\P & Q & R\end{matrix}|$ and is given by the expression $({R}_{y}-{Q}_{z})\mathbf{\text{i}}+({P}_{z}-{R}_{x})\mathbf{\text{j}}+({Q}_{x}-{P}_{y})\mathbf{\text{k}};$ it measures the tendency of particles at a point to rotate about the axis that points in the direction of the curl at the point
-- **divergence** — the divergence of a vector field $\mathbf{\text{F}}=〈P,Q,R〉,$ denoted $\nabla \;\cdot \;\mathbf{\text{F}},$ is ${P}_{x}+{Q}_{y}+{R}_{z};$ it measures the “outflowing-ness” of a vector field
+- **curl** — the curl of vector field $\mathbf{\text{F}}=\langle P,Q,R\rangle ,$ denoted $\nabla \;\times \;\mathbf{\text{F}},$ is the “determinant” of the matrix $|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\\frac{\partial }{\partial x} & \frac{\partial }{\partial y} & \frac{\partial }{\partial z}\\P & Q & R\end{matrix}|$ and is given by the expression $({R}_{y}-{Q}_{z})\mathbf{\text{i}}+({P}_{z}-{R}_{x})\mathbf{\text{j}}+({Q}_{x}-{P}_{y})\mathbf{\text{k}};$ it measures the tendency of particles at a point to rotate about the axis that points in the direction of the curl at the point
+- **divergence** — the divergence of a vector field $\mathbf{\text{F}}=\langle P,Q,R\rangle ,$ denoted $\nabla \;\cdot \;\mathbf{\text{F}},$ is ${P}_{x}+{Q}_{y}+{R}_{z};$ it measures the “outflowing-ness” of a vector field
 
 
 ## 6.6. Surface Integrals
@@ -3019,35 +3019,35 @@ However, before we can integrate over a surface, we need to consider the surface
 
 A parameterized surface is given by a description of the form
 
-$$\mathbf{\text{r}}(u,v)=〈x(u,v),y(u,v),z(u,v)〉.$$
+$$\mathbf{\text{r}}(u,v)=\langle x(u,v),y(u,v),z(u,v)\rangle .$$
 
 Notice that this parameterization involves two parameters, *u* and *v*, because a surface is two-dimensional, and therefore two variables are needed to trace out the surface. The parameters *u* and *v* vary over a region called the parameter domain, or *parameter space*—the set of points in the *uv*-plane that can be substituted into **r**. Each choice of *u* and *v* in the parameter domain gives a point on the surface, just as each choice of a parameter *t* gives a point on a parameterized curve. The entire surface is created by making all possible choices of *u* and *v* over the parameter domain.
 
-> **Definition.** Given a parameterization of surface $\mathbf{\text{r}}(u,v)=〈x(u,v),y(u,v),z(u,v)〉,$ the *parameter domain* of the parameterization is the set of points in the *uv*-plane that can be substituted into **r**.
+> **Definition.** Given a parameterization of surface $\mathbf{\text{r}}(u,v)=\langle x(u,v),y(u,v),z(u,v)\rangle ,$ the *parameter domain* of the parameterization is the set of points in the *uv*-plane that can be substituted into **r**.
 
 **Example 6.58.** *Parameterizing a Cylinder.* Describe surface *S* parameterized by
 
-$$\mathbf{\text{r}}(u,v)=〈\cos  \;u,\sin  \;u,v〉,-∞<u<∞,-∞<v<∞.$$
+$$\mathbf{\text{r}}(u,v)=\langle \cos  \;u,\sin  \;u,v\rangle ,-\infty <u<\infty ,-\infty <v<\infty .$$
 
-**Solution.** To get an idea of the shape of the surface, we first plot some points. Since the parameter domain is all of ${ℝ}^{2},$ we can choose any value for *u* and *v* and plot the corresponding point. If $u=v=0,$ then $\mathbf{\text{r}}(0,0)=〈1,0,0〉,$ so point (1, 0, 0) is on *S*. Similarly, points $\mathbf{\text{r}}(pi,2)=(-1,0,2)$ and $\mathbf{\text{r}}(\frac{pi}{2},4)=(0,1,4)$ are on *S*.
+**Solution.** To get an idea of the shape of the surface, we first plot some points. Since the parameter domain is all of ${ℝ}^{2},$ we can choose any value for *u* and *v* and plot the corresponding point. If $u=v=0,$ then $\mathbf{\text{r}}(0,0)=\langle 1,0,0\rangle ,$ so point (1, 0, 0) is on *S*. Similarly, points $\mathbf{\text{r}}(pi,2)=(-1,0,2)$ and $\mathbf{\text{r}}(\frac{pi}{2},4)=(0,1,4)$ are on *S*.
 
 Although plotting points may give us an idea of the shape of the surface, we usually need quite a few points to see the shape. Since it is time-consuming to plot dozens or hundreds of points, we use another strategy. To visualize *S*, we visualize two families of curves that lie on *S.* In the first family of curves we hold *u* constant; in the second family of curves we hold *v* constant. This allows us to build a “skeleton” of the surface, thereby getting an idea of its shape.
 
-First, suppose that *u* is a constant *K*. Then the curve traced out by the parameterization is $〈\cos  \;K,\sin  \;K,v〉,$ which gives a vertical line that goes through point $(\cos  \;K,\sin  \;K,v)$ in the *xy*-plane.
+First, suppose that *u* is a constant *K*. Then the curve traced out by the parameterization is $\langle \cos  \;K,\sin  \;K,v\rangle ,$ which gives a vertical line that goes through point $(\cos  \;K,\sin  \;K,v)$ in the *xy*-plane.
 
-Now suppose that *v* is a constant *K.* Then the curve traced out by the parameterization is $〈\cos  \;u,\sin  \;u,K〉,$ which gives a circle in plane $z=K$ with radius 1 and center (0, 0, *K*).
+Now suppose that *v* is a constant *K.* Then the curve traced out by the parameterization is $\langle \cos  \;u,\sin  \;u,K\rangle ,$ which gives a circle in plane $z=K$ with radius 1 and center (0, 0, *K*).
 
 If *u* is held constant, then we get vertical lines; if *v* is held constant, then we get circles of radius 1 centered around the vertical line that goes through the origin. Therefore the surface traced out by the parameterization is cylinder ${x}^{2}+{y}^{2}=1$ (Figure 6.56).
 
-![(a) Lines $〈\cos  \;K,\sin  \;K,v〉$ for $K=0,\frac{pi}{2},pi,\;\text{and}\;\frac{3pi}{2}.$ (b) Circles $〈\cos  \;u,\sin  \;u,K〉$ for $K=-2,-1,1,\;\text{and}\;2.$ (c) The lines and circles together. As *u* and *v* vary, they describe a cylinder.](images/CNX_Calc_Figure_16_06_001.jpg)
+![(a) Lines $\langle \cos  \;K,\sin  \;K,v\rangle$ for $K=0,\frac{pi}{2},pi,\;\text{and}\;\frac{3pi}{2}.$ (b) Circles $\langle \cos  \;u,\sin  \;u,K\rangle$ for $K=-2,-1,1,\;\text{and}\;2.$ (c) The lines and circles together. As *u* and *v* vary, they describe a cylinder.](images/CNX_Calc_Figure_16_06_001.jpg)
 
-Notice that if $x=\cos  \;u$ and $y=\sin  \;u,$ then ${x}^{2}+{y}^{2}=1,$ so points from *S* do indeed lie on the cylinder. Conversely, each point on the cylinder is contained in some circle $〈\cos  \;u,\sin  \;u,k〉$ for some *k*, and therefore each point on the cylinder is contained in the parameterized surface (Figure 6.57).
+Notice that if $x=\cos  \;u$ and $y=\sin  \;u,$ then ${x}^{2}+{y}^{2}=1,$ so points from *S* do indeed lie on the cylinder. Conversely, each point on the cylinder is contained in some circle $\langle \cos  \;u,\sin  \;u,k\rangle$ for some *k*, and therefore each point on the cylinder is contained in the parameterized surface (Figure 6.57).
 
-![Cylinder ${x}^{2}+{y}^{2}={r}^{2}$ has parameterization $\mathbf{\text{r}}(u,v)=〈r\;\cos  \;u,r\;\sin  \;u,v〉,$ $0\le u\le 2pi,-∞<v<∞.$](images/CNX_Calc_Figure_16_06_002.jpg)
+![Cylinder ${x}^{2}+{y}^{2}={r}^{2}$ has parameterization $\mathbf{\text{r}}(u,v)=\langle r\;\cos  \;u,r\;\sin  \;u,v\rangle ,$ $0\le u\le 2pi,-\infty <v<\infty .$](images/CNX_Calc_Figure_16_06_002.jpg)
 
 **Analysis.** Notice that if we change the parameter domain, we could get a different surface. For example, if we restricted the domain to $0\le u\le pi,0<v<6,$ then the surface would be a half-cylinder of height 6.
 
-**Checkpoint 6.47.** Describe the surface with parameterization $\mathbf{\text{r}}(u,v)=〈2\;\cos  \;u,2\;\sin  \;u,v〉,0\le u<2pi,-∞<v<∞.$
+**Checkpoint 6.47.** Describe the surface with parameterization $\mathbf{\text{r}}(u,v)=\langle 2\;\cos  \;u,2\;\sin  \;u,v\rangle ,0\le u<2pi,-\infty <v<\infty .$
 
 **Solution.** Cylinder ${x}^{2}+{y}^{2}=4$
 
@@ -3055,13 +3055,13 @@ Notice that if $x=\cos  \;u$ and $y=\sin  \;u,$ then ${x}^{2}+{y}^{2}=1,$ so poi
 
 It follows from Example 6.58 that we can parameterize all cylinders of the form ${x}^{2}+{y}^{2}={R}^{2}.$ If *S* is a cylinder given by equation ${x}^{2}+{y}^{2}={R}^{2},$ then a parameterization of *S* is
 
-$$\mathbf{\text{r}}(u,v)=〈R\;\cos  \;u,R\;\sin  \;u,v〉,0\le u<2pi,-∞<v<∞.$$
+$$\mathbf{\text{r}}(u,v)=\langle R\;\cos  \;u,R\;\sin  \;u,v\rangle ,0\le u<2pi,-\infty <v<\infty .$$
 
 We can also find different types of surfaces given their parameterization, or we can find a parameterization when we are given a surface.
 
 **Example 6.59.** *Describing a Surface.* Describe surface *S* parameterized by
 
-$$\mathbf{\text{r}}(u,v)=〈u\;\cos  \;v,u\;\sin  \;v,{u}^{2}〉,0\le u<∞,0\le v<2pi.$$
+$$\mathbf{\text{r}}(u,v)=\langle u\;\cos  \;v,u\;\sin  \;v,{u}^{2}\rangle ,0\le u<\infty ,0\le v<2pi.$$
 
 **Solution.** Notice that if *u* is held constant, then the resulting curve is a circle of radius *u* in plane $z={u}^{2}.$ Therefore, as *u* increases, the radius of the resulting circle increases. If *v* is held constant, then the resulting curve is a vertical parabola. Therefore, we expect the surface to be an elliptic paraboloid. To confirm this, notice that
 
@@ -3071,7 +3071,7 @@ Therefore, the surface is elliptic paraboloid ${x}^{2}+{y}^{2}=z$ (Figure 6.58).
 
 ![(a) Circles arise from holding *u* constant; the vertical parabolas arise from holding *v* constant. (b) An elliptic paraboloid results from all choices of *u* and *v* in the parameter domain.](images/CNX_Calc_Figure_16_06_003.jpg)
 
-**Checkpoint 6.48.** Describe the surface parameterized by $\mathbf{\text{r}}(u,v)=〈u\;\cos  \;v,u\;\sin  \;v,u〉,-∞<u<∞,0\le v<2pi.$
+**Checkpoint 6.48.** Describe the surface parameterized by $\mathbf{\text{r}}(u,v)=\langle u\;\cos  \;v,u\;\sin  \;v,u\rangle ,-\infty <u<\infty ,0\le v<2pi.$
 
 **Solution.** Cone ${x}^{2}+{y}^{2}={z}^{2}$
 
@@ -3079,19 +3079,19 @@ Therefore, the surface is elliptic paraboloid ${x}^{2}+{y}^{2}=z$ (Figure 6.58).
 
 **Example 6.60.** *Finding a Parameterization.* Give a parameterization of the cone ${x}^{2}+{y}^{2}={z}^{2}$ lying on or above the plane $z=-2.$
 
-**Solution.** The horizontal cross-section of the cone at height $z=u$ is circle ${x}^{2}+{y}^{2}={u}^{2}.$ Therefore, a point on the cone at height *u* has coordinates $(u\;\cos  \;v,u\;\sin  \;v,u)$ for angle *v*. Hence, a parameterization of the cone is $\mathbf{\text{r}}(u,v)=〈u\;\cos  \;v,u\;\sin  \;v,u〉.$ Since we are not interested in the entire cone, only the portion on or above plane $z=-2,$ the parameter domain is given by $-2\le u<∞,0\le v<2pi$ (Figure 6.59).
+**Solution.** The horizontal cross-section of the cone at height $z=u$ is circle ${x}^{2}+{y}^{2}={u}^{2}.$ Therefore, a point on the cone at height *u* has coordinates $(u\;\cos  \;v,u\;\sin  \;v,u)$ for angle *v*. Hence, a parameterization of the cone is $\mathbf{\text{r}}(u,v)=\langle u\;\cos  \;v,u\;\sin  \;v,u\rangle .$ Since we are not interested in the entire cone, only the portion on or above plane $z=-2,$ the parameter domain is given by $-2\le u<\infty ,0\le v<2pi$ (Figure 6.59).
 
-![Cone ${x}^{2}+{y}^{2}={z}^{2}$ has parameterization  $r(u,v)=〈u\;\cos  \;v,u\;\sin  \;v,u〉,-∞<u<∞,0\le v\le 2pi.$](images/CNX_Calc_Figure_16_06_004.jpg)
+![Cone ${x}^{2}+{y}^{2}={z}^{2}$ has parameterization  $r(u,v)=\langle u\;\cos  \;v,u\;\sin  \;v,u\rangle ,-\infty <u<\infty ,0\le v\le 2pi.$](images/CNX_Calc_Figure_16_06_004.jpg)
 
 **Checkpoint 6.49.** Give a parameterization for the portion of cone ${x}^{2}+{y}^{2}={z}^{2}$ lying in the first octant.
 
-**Solution.** $\mathbf{\text{r}}(u,v)=〈u\;\cos  \;v,u\;\sin  \;v,u〉,$ $0<u<∞,0\le v<\frac{pi}{2}$
+**Solution.** $\mathbf{\text{r}}(u,v)=\langle u\;\cos  \;v,u\;\sin  \;v,u\rangle ,$ $0<u<\infty ,0\le v<\frac{pi}{2}$
 
 **Hint.** Consider the parameter domain for this surface.
 
 We have discussed parameterizations of various surfaces, but two important types of surfaces need a separate discussion: spheres and graphs of two-variable functions. To parameterize a sphere, it is easiest to use spherical coordinates. The sphere of radius $rho$ centered at the origin is given by the parameterization
 
-$$\mathbf{\text{r}}(varphi,theta)=〈rho\;\cos  \;theta\;\sin  \;varphi,rho\;\sin  \;theta\;\sin  \;varphi,rho\;\cos  \;varphi〉,0\le theta\le 2pi,0\le varphi\le pi.$$
+$$\mathbf{\text{r}}(varphi,theta)=\langle rho\;\cos  \;theta\;\sin  \;varphi,rho\;\sin  \;theta\;\sin  \;varphi,rho\;\cos  \;varphi\rangle ,0\le theta\le 2pi,0\le varphi\le pi.$$
 
 The idea of this parameterization is that as $varphi$ sweeps downward from the positive *z*-axis, a circle of radius $rho\;\sin  \;varphi$ is traced out by letting $theta$ run from 0 to $2pi.$ To see this, let $varphi$ be fixed. Then
 
@@ -3099,31 +3099,31 @@ $$\begin{matrix}{x}^{2}+{y}^{2} & ={(rho\;\cos  \;theta\;\sin  \;varphi)}^{2}+{(
 
 This results in the desired circle (Figure 6.60).
 
-![The sphere of radius $rho$ has parameterization $\mathbf{\text{r}}(varphi,theta)=〈rho\;\cos  \;theta\;\sin  \;varphi,rho\;\sin  \;theta\;\sin  \;varphi,rho\;\cos  \;varphi〉,$ $0\le theta\le 2pi,0\le varphi\le pi.$](images/CNX_Calc_Figure_16_06_005.jpg)
+![The sphere of radius $rho$ has parameterization $\mathbf{\text{r}}(varphi,theta)=\langle rho\;\cos  \;theta\;\sin  \;varphi,rho\;\sin  \;theta\;\sin  \;varphi,rho\;\cos  \;varphi\rangle ,$ $0\le theta\le 2pi,0\le varphi\le pi.$](images/CNX_Calc_Figure_16_06_005.jpg)
 
-Finally, to parameterize the graph of a two-variable function, we first let $z=f(x,y)$ be a function of two variables. The simplest parameterization of the graph of $f$ is $\mathbf{\text{r}}(x,y)=〈x,y,f(x,y)〉,$ where *x* and *y* vary over the domain of $f$ (Figure 6.61). For example, the graph of $f(x,y)={x}^{2}y$ can be parameterized by $\mathbf{\text{r}}(x,y)=〈x,y,{x}^{2}y〉,$ where the parameters *x* and *y* vary over the domain of $f.$ If we only care about a piece of the graph of $f$—say, the piece of the graph over rectangle $[1,3]\;\times \;[2,5]$—then we can restrict the parameter domain to give this piece of the surface:
+Finally, to parameterize the graph of a two-variable function, we first let $z=f(x,y)$ be a function of two variables. The simplest parameterization of the graph of $f$ is $\mathbf{\text{r}}(x,y)=\langle x,y,f(x,y)\rangle ,$ where *x* and *y* vary over the domain of $f$ (Figure 6.61). For example, the graph of $f(x,y)={x}^{2}y$ can be parameterized by $\mathbf{\text{r}}(x,y)=\langle x,y,{x}^{2}y\rangle ,$ where the parameters *x* and *y* vary over the domain of $f.$ If we only care about a piece of the graph of $f$—say, the piece of the graph over rectangle $[1,3]\;\times \;[2,5]$—then we can restrict the parameter domain to give this piece of the surface:
 
-$$\mathbf{\text{r}}(x,y)=〈x,y,{x}^{2}y〉,1\le x\le 3,2\le y\le 5.$$
+$$\mathbf{\text{r}}(x,y)=\langle x,y,{x}^{2}y\rangle ,1\le x\le 3,2\le y\le 5.$$
 
 Similarly, if *S* is a surface given by equation $x=g(y,z)$ or equation $y=h(x,z),$ then a parameterization of *S* is
 
-$\mathbf{\text{r}}(y,z)=〈g(y,z),y,z〉$ or $\mathbf{\text{r}}(x,z)=〈x,h(x,z),z〉,$ respectively. For example, the graph of paraboloid $2y={x}^{2}+{z}^{2}$ can be parameterized by $\mathbf{\text{r}}(x,z)=〈x,\frac{{x}^{2}+{z}^{2}}{2},z〉,0\le x<∞,0\le z<∞.$ Notice that we do not need to vary over the entire domain of *y* because *x* and *z* are squared.
+$\mathbf{\text{r}}(y,z)=\langle g(y,z),y,z\rangle$ or $\mathbf{\text{r}}(x,z)=\langle x,h(x,z),z\rangle ,$ respectively. For example, the graph of paraboloid $2y={x}^{2}+{z}^{2}$ can be parameterized by $\mathbf{\text{r}}(x,z)=\langle x,\frac{{x}^{2}+{z}^{2}}{2},z\rangle ,0\le x<\infty ,0\le z<\infty .$ Notice that we do not need to vary over the entire domain of *y* because *x* and *z* are squared.
 
-![The simplest parameterization of the graph of a function is $\mathbf{\text{r}}(x,y)=〈x,y,f(x,y)〉.$](images/CNX_Calc_Figure_16_06_006.jpg)
+![The simplest parameterization of the graph of a function is $\mathbf{\text{r}}(x,y)=\langle x,y,f(x,y)\rangle .$](images/CNX_Calc_Figure_16_06_006.jpg)
 
-Let’s now generalize the notions of smoothness and regularity to a parametric surface. Recall that curve parameterization $\mathbf{\text{r}}(t),a\le t\le b$ is regular if $\mathbf{\text{r}}\prime (t)\ne 0$ for all *t* in $[a,b].$ For a curve, this condition ensures that the image of **r** really is a curve, and not just a point. For example, consider curve parameterization $\mathbf{\text{r}}(t)=〈1,2〉,0\le t\le 5.$ The image of this parameterization is simply point $(1,2),$ which is not a curve. Notice also that $\mathbf{\text{r}}\prime (t)=0.$ The fact that the derivative is the zero vector indicates we are not actually looking at a curve.
+Let’s now generalize the notions of smoothness and regularity to a parametric surface. Recall that curve parameterization $\mathbf{\text{r}}(t),a\le t\le b$ is regular if $\mathbf{\text{r}}\prime (t)\ne 0$ for all *t* in $[a,b].$ For a curve, this condition ensures that the image of **r** really is a curve, and not just a point. For example, consider curve parameterization $\mathbf{\text{r}}(t)=\langle 1,2\rangle ,0\le t\le 5.$ The image of this parameterization is simply point $(1,2),$ which is not a curve. Notice also that $\mathbf{\text{r}}\prime (t)=0.$ The fact that the derivative is the zero vector indicates we are not actually looking at a curve.
 
 Analogously, we would like a notion of regularity for surfaces so that a surface parameterization really does trace out a surface. To motivate the definition of regularity of a surface parameterization, consider parameterization
 
-$$\mathbf{\text{r}}(u,v)=〈0,\cos  \;v,1〉,0\le u\le 1,0\le v\le pi.$$
+$$\mathbf{\text{r}}(u,v)=\langle 0,\cos  \;v,1\rangle ,0\le u\le 1,0\le v\le pi.$$
 
-Although this parameterization appears to be the parameterization of a surface, notice that the image is actually a line (Figure 6.62). How could we avoid parameterizations such as this? Parameterizations that do not give an actual surface? Notice that ${\mathbf{\text{r}}}_{u}=〈0,0,0〉$ and ${\mathbf{\text{r}}}_{v}=〈0,-\sin  \;v,0〉,$ and the corresponding cross product is zero. The analog of the condition $\mathbf{\text{r}}\prime (t)=0$ is that ${\mathbf{\text{r}}}_{u}\;\times \;{\mathbf{\text{r}}}_{v}$ is not zero for any point $(u,v)$ in the parameter domain, which is a regular parameterization.
+Although this parameterization appears to be the parameterization of a surface, notice that the image is actually a line (Figure 6.62). How could we avoid parameterizations such as this? Parameterizations that do not give an actual surface? Notice that ${\mathbf{\text{r}}}_{u}=\langle 0,0,0\rangle$ and ${\mathbf{\text{r}}}_{v}=\langle 0,-\sin  \;v,0\rangle ,$ and the corresponding cross product is zero. The analog of the condition $\mathbf{\text{r}}\prime (t)=0$ is that ${\mathbf{\text{r}}}_{u}\;\times \;{\mathbf{\text{r}}}_{v}$ is not zero for any point $(u,v)$ in the parameter domain, which is a regular parameterization.
 
-![The image of parameterization $\mathbf{\text{r}}(u,v)=〈0,\cos  \;v,1〉,0\le u\le 1,0\le v\le pi$ is a line.](images/CNX_Calc_Figure_16_06_007.jpg)
+![The image of parameterization $\mathbf{\text{r}}(u,v)=\langle 0,\cos  \;v,1\rangle ,0\le u\le 1,0\le v\le pi$ is a line.](images/CNX_Calc_Figure_16_06_007.jpg)
 
 > **Definition.** A surface parameterization $\mathbf{\text{r}}(u,v)$ is a *regular parameterization* if the partial derivatives ${\mathbf{\text{r}}}_{u}$ and ${\mathbf{\text{r}}}_{v}$ exist and satisfy ${\mathbf{\text{r}}}_{u}(u,v)\;\times \;{\mathbf{\text{r}}}_{v}(u,v)\ne 0$ at every point $(u,v)$ in the parameter domain.
 
-If parameterization **r** is regular, then the image of **r** is a two-dimensional object, as a surface should be. Throughout this chapter, parameterizations $\mathbf{\text{r}}(u,v)=〈x(u,v),y(u,v),z(u,v)〉$ are assumed to be regular.
+If parameterization **r** is regular, then the image of **r** is a two-dimensional object, as a surface should be. Throughout this chapter, parameterizations $\mathbf{\text{r}}(u,v)=\langle x(u,v),y(u,v),z(u,v)\rangle$ are assumed to be regular.
 
 Recall that curve parameterization $\mathbf{\text{r}}(t),a\le t\le b$ is smooth if $\mathbf{\text{r}}\prime (t)$ is continuous and $\mathbf{\text{r}}\prime (t)\ne 0$ for all *t* in $[a,b].$ Informally, a curve parameterization is smooth if the resulting curve has no sharp corners. The definition of a smooth surface parameterization is similar. Informally, a surface parameterization is *smooth* if the resulting surface has no sharp corners.
 
@@ -3137,11 +3137,11 @@ A surface may also be *piecewise smooth* if it has smooth faces but also has loc
 
 **Solution.** The surface in Figure 6.63(a) can be parameterized by
 
-$$\mathbf{\text{r}}(u,v)=〈(2+\cos  \;v)\cos  \;u,(2+\cos  \;v)\sin  \;u,\sin  \;v〉,0\le u<2pi,0\le v<2pi$$
+$$\mathbf{\text{r}}(u,v)=\langle (2+\cos  \;v)\cos  \;u,(2+\cos  \;v)\sin  \;u,\sin  \;v\rangle ,0\le u<2pi,0\le v<2pi$$
 
 (we can use technology to verify). Notice that vectors
 
-$${\mathbf{\text{r}}}_{u}=〈-(2+\cos  \;v)\sin  \;u,(2+\cos  \;v)\cos  \;u,0〉\;\text{and}\;{\mathbf{\text{r}}}_{v}=〈-\sin  \;v\;\cos  \;u,-\sin  \;v\;\sin  \;u,\cos  \;v〉$$
+$${\mathbf{\text{r}}}_{u}=\langle -(2+\cos  \;v)\sin  \;u,(2+\cos  \;v)\cos  \;u,0\rangle \;\text{and}\;{\mathbf{\text{r}}}_{v}=\langle -\sin  \;v\;\cos  \;u,-\sin  \;v\;\sin  \;u,\cos  \;v\rangle$$
 
 exist for any choice of *u* and *v* in the parameter domain, and
 
@@ -3151,7 +3151,7 @@ The **k** component of this vector is zero only if $v=0$ or $v=pi.$ If $v=0$ or 
 
 In the pyramid in Figure 6.63(b), the sharpness of the corners ensures that directional derivatives do not exist at those locations. Therefore, the pyramid has no smooth parameterization. However, the pyramid consists of five smooth faces, and thus this surface is piecewise smooth.
 
-**Checkpoint 6.50.** Is the surface parameterization $\mathbf{\text{r}}(u,v)=〈{u}^{2v},v+1,\sin  \;u〉,0\le u\le 2,0\le v\le 3$ smooth?
+**Checkpoint 6.50.** Is the surface parameterization $\mathbf{\text{r}}(u,v)=\langle {u}^{2v},v+1,\sin  \;u\rangle ,0\le u\le 2,0\le v\le 3$ smooth?
 
 **Solution.** Yes
 
@@ -3161,7 +3161,7 @@ In the pyramid in Figure 6.63(b), the sharpness of the corners ensures that dire
 
 Our goal is to define a surface integral, and as a first step we have examined how to parameterize a surface. The second step is to define the surface area of a parametric surface. The notation needed to develop this definition is used throughout the rest of this chapter.
 
-Let *S* be a surface with parameterization $\mathbf{\text{r}}(u,v)=〈x(u,v),y(u,v),z(u,v)〉$ over some parameter domain *D*. We assume here and throughout that the surface parameterization $\mathbf{\text{r}}(u,v)=〈x(u,v),y(u,v),z(u,v)〉$ is continuously differentiable—meaning, each component function has continuous partial derivatives. Assume for the sake of simplicity that *D* is a rectangle (although the following material can be extended to handle nonrectangular parameter domains). Divide rectangle *D* into subrectangles ${D}_{ij}$ with horizontal width $\text{Δ}u$ and vertical length $\text{Δ}v.$ Suppose that *i* ranges from 1 to *m* and *j* ranges from 1 to *n* so that *D* is subdivided into *mn* rectangles. This division of *D* into subrectangles gives a corresponding division of surface *S* into pieces ${S}_{ij}.$ Choose point ${P}_{ij}$ in each piece ${S}_{ij}.$ Point ${P}_{ij}$ corresponds to point $({u}_{i},{v}_{j})$ in the parameter domain.
+Let *S* be a surface with parameterization $\mathbf{\text{r}}(u,v)=\langle x(u,v),y(u,v),z(u,v)\rangle$ over some parameter domain *D*. We assume here and throughout that the surface parameterization $\mathbf{\text{r}}(u,v)=\langle x(u,v),y(u,v),z(u,v)\rangle$ is continuously differentiable—meaning, each component function has continuous partial derivatives. Assume for the sake of simplicity that *D* is a rectangle (although the following material can be extended to handle nonrectangular parameter domains). Divide rectangle *D* into subrectangles ${D}_{ij}$ with horizontal width $\Delta u$ and vertical length $\Delta v.$ Suppose that *i* ranges from 1 to *m* and *j* ranges from 1 to *n* so that *D* is subdivided into *mn* rectangles. This division of *D* into subrectangles gives a corresponding division of surface *S* into pieces ${S}_{ij}.$ Choose point ${P}_{ij}$ in each piece ${S}_{ij}.$ Point ${P}_{ij}$ corresponds to point $({u}_{i},{v}_{j})$ in the parameter domain.
 
 Note that we can form a grid with lines that are parallel to the *u*-axis and the *v*-axis in the *uv*-plane. These grid lines correspond to a set of *grid curves* on surface *S* that is parameterized by $\mathbf{\text{r}}(u,v).$ Without loss of generality, we assume that ${P}_{ij}$ is located at the corner of two grid curves, as in Figure 6.64. If we think of **r** as a mapping from the *uv*-plane to ${ℝ}^{3},$ the grid curves are the image of the grid lines under **r**. To be precise, consider the grid lines that go through point $({u}_{i},{v}_{j}).$ One line is given by $x={u}_{i},y=v;$ the other is given by $x=u,y={v}_{j}.$ In the first grid line, the horizontal component is held constant, yielding a vertical line through $({u}_{i},{v}_{j}).$ In the second grid line, the vertical component is held constant, yielding a horizontal line through $({u}_{i},{v}_{j}).$ The corresponding grid curves are $\mathbf{\text{r}}({u}_{i},v)$ and $\mathbf{\text{r}}(u,{v}_{j}),$ and these curves intersect at point ${P}_{ij}.$
 
@@ -3169,45 +3169,45 @@ Note that we can form a grid with lines that are parallel to the *u*-axis and th
 
 Now consider the vectors that are tangent to these grid curves. For grid curve $\mathbf{\text{r}}({u}_{i},v),$ the tangent vector at ${P}_{ij}$ is
 
-$${\mathbf{\text{t}}}_{v}({P}_{ij})={\mathbf{\text{r}}}_{v}({u}_{i},{v}_{j})=〈{x}_{v}({u}_{i},{v}_{j}),{y}_{v}({u}_{i},{v}_{j}),{z}_{v}({u}_{i},{v}_{j})〉.$$
+$${\mathbf{\text{t}}}_{v}({P}_{ij})={\mathbf{\text{r}}}_{v}({u}_{i},{v}_{j})=\langle {x}_{v}({u}_{i},{v}_{j}),{y}_{v}({u}_{i},{v}_{j}),{z}_{v}({u}_{i},{v}_{j})\rangle .$$
 
 For grid curve $\mathbf{\text{r}}(u,{v}_{j}),$ the tangent vector at ${P}_{ij}$ is
 
-$${\mathbf{\text{t}}}_{u}({P}_{ij})={\mathbf{\text{r}}}_{u}({u}_{i},{v}_{j})=〈{x}_{u}({u}_{i},{v}_{j}),{y}_{u}({u}_{i},{v}_{j}),{z}_{u}({u}_{i},{v}_{j})〉.$$
+$${\mathbf{\text{t}}}_{u}({P}_{ij})={\mathbf{\text{r}}}_{u}({u}_{i},{v}_{j})=\langle {x}_{u}({u}_{i},{v}_{j}),{y}_{u}({u}_{i},{v}_{j}),{z}_{u}({u}_{i},{v}_{j})\rangle .$$
 
 If vector $\mathbf{\text{N}}={\mathbf{\text{t}}}_{u}({P}_{ij})\;\times \;{\mathbf{\text{t}}}_{v}({P}_{ij})$ exists and is not zero, then the tangent plane at ${P}_{ij}$ exists (Figure 6.65). If piece ${S}_{ij}$ is small enough, then the tangent plane at point ${P}_{ij}$ is a good approximation of piece ${S}_{ij}.$
 
 ![If the cross product of vectors ${\mathbf{\text{t}}}_{u}$ and ${\mathbf{\text{t}}}_{v}$ exists, then there is a tangent plane.](images/CNX_Calc_Figure_16_06_010.jpg)
 
-The tangent plane at ${P}_{ij}$ contains vectors ${\mathbf{\text{t}}}_{u}({P}_{ij})$ and ${\mathbf{\text{t}}}_{v}({P}_{ij}),$ and therefore the parallelogram spanned by ${\mathbf{\text{t}}}_{u}({P}_{ij})$ and ${\mathbf{\text{t}}}_{v}({P}_{ij})$ is in the tangent plane. Since the original rectangle in the *uv*-plane corresponding to ${S}_{ij}$ has width $\text{Δ}u$ and length $\text{Δ}v,$ the parallelogram that we use to approximate ${S}_{ij}$ is the parallelogram spanned by $\text{Δ}u{\mathbf{\text{t}}}_{u}({P}_{ij})$ and $\text{Δ}v{\mathbf{\text{t}}}_{v}({P}_{ij}).$ In other words, we scale the tangent vectors by the constants $\text{Δ}u$ and $\text{Δ}v$ to match the scale of the original division of rectangles in the parameter domain. Therefore, the area of the parallelogram used to approximate the area of ${S}_{ij}$ is
+The tangent plane at ${P}_{ij}$ contains vectors ${\mathbf{\text{t}}}_{u}({P}_{ij})$ and ${\mathbf{\text{t}}}_{v}({P}_{ij}),$ and therefore the parallelogram spanned by ${\mathbf{\text{t}}}_{u}({P}_{ij})$ and ${\mathbf{\text{t}}}_{v}({P}_{ij})$ is in the tangent plane. Since the original rectangle in the *uv*-plane corresponding to ${S}_{ij}$ has width $\Delta u$ and length $\Delta v,$ the parallelogram that we use to approximate ${S}_{ij}$ is the parallelogram spanned by $\Delta u{\mathbf{\text{t}}}_{u}({P}_{ij})$ and $\Delta v{\mathbf{\text{t}}}_{v}({P}_{ij}).$ In other words, we scale the tangent vectors by the constants $\Delta u$ and $\Delta v$ to match the scale of the original division of rectangles in the parameter domain. Therefore, the area of the parallelogram used to approximate the area of ${S}_{ij}$ is
 
-$$\text{Δ}{S}_{ij}\approx \| (\text{Δ}u{\mathbf{\text{t}}}_{u}({P}_{ij}))\;\times \;(\text{Δ}v{\mathbf{\text{t}}}_{v}({P}_{ij}))\| =\| {\mathbf{\text{t}}}_{u}({P}_{ij})\;\times \;{\mathbf{\text{t}}}_{v}({P}_{ij})\| \text{Δ}u\text{Δ}v.$$
+$$\Delta {S}_{ij}\approx \| (\Delta u{\mathbf{\text{t}}}_{u}({P}_{ij}))\;\times \;(\Delta v{\mathbf{\text{t}}}_{v}({P}_{ij}))\| =\| {\mathbf{\text{t}}}_{u}({P}_{ij})\;\times \;{\mathbf{\text{t}}}_{v}({P}_{ij})\| \Delta u\Delta v.$$
 
 Varying point ${P}_{ij}$ over all pieces ${S}_{ij}$ and the previous approximation leads to the following definition of surface area of a parametric surface (Figure 6.66).
 
 ![The parallelogram spanned by ${\mathbf{\text{t}}}_{u}$ and ${\mathbf{\text{t}}}_{v}$ approximates the piece of surface ${S}_{ij}.$](images/CNX_Calc_Figure_16_06_011.jpg)
 
-> **Definition.** Let $\mathbf{\text{r}}(u,v)=〈x(u,v),y(u,v),z(u,v)〉$ with parameter domain *D* be a smooth parameterization of surface *S*. Furthermore, assume that *S* is traced out only once as $(u,v)$ varies over *D*. The *surface area* of *S* is
+> **Definition.** Let $\mathbf{\text{r}}(u,v)=\langle x(u,v),y(u,v),z(u,v)\rangle$ with parameter domain *D* be a smooth parameterization of surface *S*. Furthermore, assume that *S* is traced out only once as $(u,v)$ varies over *D*. The *surface area* of *S* is
 > $${\iint }_{D}\| {\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}\| dA,$$
-> where ${\mathbf{\text{t}}}_{u}=〈\frac{\partial x}{\partial u},\frac{\partial y}{\partial u},\frac{\partial z}{\partial u}〉$ and ${\mathbf{\text{t}}}_{v}=〈\frac{\partial x}{\partial v},\frac{\partial y}{\partial v},\frac{\partial z}{\partial v}〉$ and all partial derivatives are continuous.
+> where ${\mathbf{\text{t}}}_{u}=\langle \frac{\partial x}{\partial u},\frac{\partial y}{\partial u},\frac{\partial z}{\partial u}\rangle$ and ${\mathbf{\text{t}}}_{v}=\langle \frac{\partial x}{\partial v},\frac{\partial y}{\partial v},\frac{\partial z}{\partial v}\rangle$ and all partial derivatives are continuous.
 
 **Example 6.62.** *Calculating Surface Area.* Calculate the lateral surface area (the area of the “side,” not including the base) of the right circular cone with height *h* and radius *r*.
 
 **Solution.** Before calculating the surface area of this cone using Section 6.6, we need a parameterization. We assume this cone is in ${ℝ}^{3}$ with its vertex at the origin (Figure 6.67). To obtain a parameterization, let $alpha$ be the angle that is swept out by starting at the positive *z*-axis and ending at the cone, and let $k=\tan  \;alpha.$ For a height value *v* with $0\le v\le h,$ the radius of the circle formed by intersecting the cone with plane $z=v$ is $kv.$ Therefore, a parameterization of this cone is
 
-$$\mathbf{\text{s}}(u,v)=〈kv\;\cos  \;u,kv\;\sin  \;u,v〉,0\le u<2pi,0\le v\le h.$$
+$$\mathbf{\text{s}}(u,v)=\langle kv\;\cos  \;u,kv\;\sin  \;u,v\rangle ,0\le u<2pi,0\le v\le h.$$
 
 The idea behind this parameterization is that for a fixed *v* value, the circle swept out by letting *u* vary is the circle at height *v* and radius *kv*. As *v* increases, the parameterization sweeps out a “stack” of circles, resulting in the desired cone.
 
-![The right circular cone with radius *r = kh* and height *h* has parameterization $\mathbf{\text{s}}(u,v)=〈kv\;\cos  \;u,kv\;\sin  \;u,v〉,0\le u<2pi,0\le v\le h.$](images/CNX_Calc_Figure_16_06_012.jpg)
+![The right circular cone with radius *r = kh* and height *h* has parameterization $\mathbf{\text{s}}(u,v)=\langle kv\;\cos  \;u,kv\;\sin  \;u,v\rangle ,0\le u<2pi,0\le v\le h.$](images/CNX_Calc_Figure_16_06_012.jpg)
 
-With a parameterization in hand, we can calculate the surface area of the cone using Section 6.6. The tangent vectors are ${\mathbf{\text{t}}}_{u}=〈-kv\;\sin  \;u,kv\;\cos  \;u,0〉$ and ${\mathbf{\text{t}}}_{v}=〈k\;\cos  \;u,k\;\sin  \;u,1〉.$ Therefore,
+With a parameterization in hand, we can calculate the surface area of the cone using Section 6.6. The tangent vectors are ${\mathbf{\text{t}}}_{u}=\langle -kv\;\sin  \;u,kv\;\cos  \;u,0\rangle$ and ${\mathbf{\text{t}}}_{v}=\langle k\;\cos  \;u,k\;\sin  \;u,1\rangle .$ Therefore,
 
-$$\begin{matrix}{\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v} & =|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\-kv\;\sin  \;u & kv\;\cos  \;u & 0\\k\;\cos  \;u & k\;\sin  \;u & 1\end{matrix}|\\ & =〈kv\;\cos  \;u,kv\;\sin  \;u,-{k}^{2}v\;{\sin  }^{2}u-{k}^{2}v\;{\cos  }^{2}u〉\\ & =〈kv\;\cos  \;u,kv\;\sin  \;u,-{k}^{2}v〉.\end{matrix}$$
+$$\begin{matrix}{\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v} & =|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\-kv\;\sin  \;u & kv\;\cos  \;u & 0\\k\;\cos  \;u & k\;\sin  \;u & 1\end{matrix}|\\ & =\langle kv\;\cos  \;u,kv\;\sin  \;u,-{k}^{2}v\;{\sin  }^{2}u-{k}^{2}v\;{\cos  }^{2}u\rangle \\ & =\langle kv\;\cos  \;u,kv\;\sin  \;u,-{k}^{2}v\rangle .\end{matrix}$$
 
 The magnitude of this vector is
 
-$$\begin{matrix}\| 〈kv\;\cos  \;u,kv\;\sin  \;u,-{k}^{2}v〉\|  & =\sqrt{{k}^{2}{v}^{2}{\cos  }^{2}u+{k}^{2}{v}^{2}{\sin  }^{2}u+{k}^{4}{v}^{2}}\\ & =\sqrt{{k}^{2}{v}^{2}+{k}^{4}{v}^{2}}\\ & =kv\sqrt{1+{k}^{2}}.\end{matrix}$$
+$$\begin{matrix}\| \langle kv\;\cos  \;u,kv\;\sin  \;u,-{k}^{2}v\rangle \|  & =\sqrt{{k}^{2}{v}^{2}{\cos  }^{2}u+{k}^{2}{v}^{2}{\sin  }^{2}u+{k}^{4}{v}^{2}}\\ & =\sqrt{{k}^{2}{v}^{2}+{k}^{4}{v}^{2}}\\ & =kv\sqrt{1+{k}^{2}}.\end{matrix}$$
 
 By Section 6.6, the surface area of the cone is
 
@@ -3221,7 +3221,7 @@ Therefore, the lateral surface area of the cone is $pir\sqrt{{h}^{2}+{r}^{2}}.$
 
 **Analysis.** The surface area of a right circular cone with radius *r* and height *h* is usually given as $pi{r}^{2}+pir\sqrt{{h}^{2}+{r}^{2}}.$ The reason for this is that the circular base is included as part of the cone, and therefore the area of the base $pi{r}^{2}$ is added to the lateral surface area $pir\sqrt{{h}^{2}+{r}^{2}}$ that we found.
 
-**Checkpoint 6.51.** Find the surface area of the surface with parameterization $\mathbf{\text{r}}(u,v)=〈u+v,{u}^{2},2v〉,0\le u\le 3,0\le v\le 2.$
+**Checkpoint 6.51.** Find the surface area of the surface with parameterization $\mathbf{\text{r}}(u,v)=\langle u+v,{u}^{2},2v\rangle ,0\le u\le 3,0\le v\le 2.$
 
 **Solution.** $\approx 43.02$
 
@@ -3231,15 +3231,15 @@ Therefore, the lateral surface area of the cone is $pir\sqrt{{h}^{2}+{r}^{2}}.$
 
 **Solution.** The sphere has parameterization
 
-$$〈r\;\cos  \;theta\;\sin  \;varphi,r\;\sin  \;theta\;\sin  \;varphi,r\;\cos  \;varphi〉,0\le theta<2pi,0\le varphi\le pi.$$
+$$\langle r\;\cos  \;theta\;\sin  \;varphi,r\;\sin  \;theta\;\sin  \;varphi,r\;\cos  \;varphi\rangle ,0\le theta<2pi,0\le varphi\le pi.$$
 
 The tangent vectors are
 
-$${\mathbf{\text{t}}}_{theta}=〈-r\;\sin  \;theta\;\sin  \;varphi,r\;\cos  \;theta\;\sin  \;varphi,0〉\;\text{and}\;{\mathbf{\text{t}}}_{varphi}=〈r\;\cos  \;theta\;\cos  \;varphi,r\;\sin  \;theta\;\cos  \;varphi,-r\;\sin  \;varphi〉.$$
+$${\mathbf{\text{t}}}_{theta}=\langle -r\;\sin  \;theta\;\sin  \;varphi,r\;\cos  \;theta\;\sin  \;varphi,0\rangle \;\text{and}\;{\mathbf{\text{t}}}_{varphi}=\langle r\;\cos  \;theta\;\cos  \;varphi,r\;\sin  \;theta\;\cos  \;varphi,-r\;\sin  \;varphi\rangle .$$
 
 Therefore,
 
-$$\begin{matrix}{\mathbf{\text{t}}}_{varphi}\;\times \;{\mathbf{\text{t}}}_{theta} & =〈{r}^{2}\cos  \;theta\;{\sin  }^{2}varphi,{r}^{2}\sin  \;theta\;{\sin  }^{2}varphi,{r}^{2}{\sin  }^{2}theta\;\sin  \;varphi\;\cos  \;varphi+{r}^{2}{\cos  }^{2}theta\;\sin  \;varphi\;\cos  \;varphi〉\\ & =〈{r}^{2}\cos  \;theta\;{\sin  }^{2}varphi,{r}^{2}\sin  \;theta\;{\sin  }^{2}varphi,{r}^{2}\sin  \;varphi\;\cos  \;varphi〉.\end{matrix}$$
+$$\begin{matrix}{\mathbf{\text{t}}}_{varphi}\;\times \;{\mathbf{\text{t}}}_{theta} & =\langle {r}^{2}\cos  \;theta\;{\sin  }^{2}varphi,{r}^{2}\sin  \;theta\;{\sin  }^{2}varphi,{r}^{2}{\sin  }^{2}theta\;\sin  \;varphi\;\cos  \;varphi+{r}^{2}{\cos  }^{2}theta\;\sin  \;varphi\;\cos  \;varphi\rangle \\ & =\langle {r}^{2}\cos  \;theta\;{\sin  }^{2}varphi,{r}^{2}\sin  \;theta\;{\sin  }^{2}varphi,{r}^{2}\sin  \;varphi\;\cos  \;varphi\rangle .\end{matrix}$$
 
 Now,
 
@@ -3259,9 +3259,9 @@ We have derived the familiar formula for the surface area of a sphere using surf
 
 In addition to parameterizing surfaces given by equations or standard geometric shapes such as cones and spheres, we can also parameterize surfaces of revolution. Therefore, we can calculate the surface area of a surface of revolution by using the same techniques. Let $y=f(x)\ge 0$ be a positive single-variable function on the domain $a\le x\le b$ and let *S* be the surface obtained by rotating $f$ about the *x*-axis (Figure 6.68). Let $theta$ be the angle of rotation. Then, *S* can be parameterized with parameters *x* and $theta$ by
 
-$$\mathbf{\text{r}}(x,theta)=〈x,f(x)\cos  \;theta,f(x)\sin  \;theta〉,a\le x\le b,0\le theta<2pi.$$
+$$\mathbf{\text{r}}(x,theta)=\langle x,f(x)\cos  \;theta,f(x)\sin  \;theta\rangle ,a\le x\le b,0\le theta<2pi.$$
 
-![We can parameterize a surface of revolution by $\mathbf{\text{r}}(x,theta)=〈x,f(x)\cos  \;theta,f(x)\sin  \;theta〉,$ $a\le x\le b,0\le theta<2pi.$](images/CNX_Calc_Figure_16_06_013.jpg)
+![We can parameterize a surface of revolution by $\mathbf{\text{r}}(x,theta)=\langle x,f(x)\cos  \;theta,f(x)\sin  \;theta\rangle ,$ $a\le x\le b,0\le theta<2pi.$](images/CNX_Calc_Figure_16_06_013.jpg)
 
 **Example 6.64.** *Calculating Surface Area.* Find the area of the surface of revolution obtained by rotating $y={x}^{2},0\le x\le b$ about the *x*-axis (Figure 6.69).
 
@@ -3269,11 +3269,11 @@ $$\mathbf{\text{r}}(x,theta)=〈x,f(x)\cos  \;theta,f(x)\sin  \;theta〉,a\le x\
 
 **Solution.** This surface has parameterization
 
-$$\mathbf{\text{r}}(x,theta)=〈x,{x}^{2}\cos  \;theta,{x}^{2}\sin  \;theta〉,0\le x\le b,0\le theta<2pi.$$
+$$\mathbf{\text{r}}(x,theta)=\langle x,{x}^{2}\cos  \;theta,{x}^{2}\sin  \;theta\rangle ,0\le x\le b,0\le theta<2pi.$$
 
-The tangent vectors are ${\mathbf{\text{t}}}_{x}=〈1,2x\;\cos  \;theta,2x\;\sin  \;theta〉\;\text{and}\;{\mathbf{\text{t}}}_{theta}=〈0,-{x}^{2}\sin  \;theta,{x}^{2}\cos  \;theta〉.$ Therefore,
+The tangent vectors are ${\mathbf{\text{t}}}_{x}=\langle 1,2x\;\cos  \;theta,2x\;\sin  \;theta\rangle \;\text{and}\;{\mathbf{\text{t}}}_{theta}=\langle 0,-{x}^{2}\sin  \;theta,{x}^{2}\cos  \;theta\rangle .$ Therefore,
 
-$$\begin{matrix}{\mathbf{\text{t}}}_{x}\;\times \;{\mathbf{\text{t}}}_{theta} & =〈2{x}^{3}{\cos  }^{2}theta+2{x}^{3}{\sin  }^{2}theta,-{x}^{2}\cos  \;theta,-{x}^{2}\sin  \;theta〉\\ & =〈2{x}^{3},-{x}^{2}\cos  \;theta,-{x}^{2}\sin  \;theta〉\end{matrix}$$
+$$\begin{matrix}{\mathbf{\text{t}}}_{x}\;\times \;{\mathbf{\text{t}}}_{theta} & =\langle 2{x}^{3}{\cos  }^{2}theta+2{x}^{3}{\sin  }^{2}theta,-{x}^{2}\cos  \;theta,-{x}^{2}\sin  \;theta\rangle \\ & =\langle 2{x}^{3},-{x}^{2}\cos  \;theta,-{x}^{2}\sin  \;theta\rangle \end{matrix}$$
 
 and
 
@@ -3293,32 +3293,32 @@ $$\begin{matrix}{\int }_{0}^{b}{\int }_{0}^{pi}{x}^{2}\sqrt{4{x}^{2}+1}dthetadx 
 
 Now that we can parameterize surfaces and we can calculate their surface areas, we are able to define surface integrals. First, let’s look at the surface integral of a scalar-valued function. Informally, the surface integral of a scalar-valued function is an analog of a scalar line integral in one higher dimension. The domain of integration of a scalar line integral is a parameterized curve (a one-dimensional object); the domain of integration of a scalar surface integral is a parameterized surface (a two-dimensional object). Therefore, the definition of a surface integral follows the definition of a line integral quite closely. For scalar line integrals, we chopped the domain curve into tiny pieces, chose a point in each piece, computed the function at that point, and took a limit of the corresponding Riemann sum. For scalar surface integrals, we chop the domain *region* (no longer a curve) into tiny pieces and proceed in the same fashion.
 
-Let *S* be a piecewise smooth surface with parameterization $\mathbf{\text{r}}(u,v)=〈x(u,v),y(u,v),z(u,v)〉$ with parameter domain *D* and let $f(x,y,z)$ be a function with a domain that contains *S.* For now, assume the parameter domain *D* is a rectangle, but we can extend the basic logic of how we proceed to any parameter domain (the choice of a rectangle is simply to make the notation more manageable). Divide rectangle *D* into subrectangles ${D}_{ij}$ with horizontal width $\text{Δ}u$ and vertical length $\text{Δ}v.$ Suppose that *i* ranges from 1 to *m* and *j* ranges from 1 to *n* so that *D* is subdivided into *mn* rectangles. This division of *D* into subrectangles gives a corresponding division of *S* into pieces ${S}_{ij}.$ Choose point ${P}_{ij}$ in each piece ${S}_{ij},$ evaluate ${P}_{ij}$ at $f$, and multiply by area $\text{Δ}{S}_{ij}$ to form the Riemann sum
+Let *S* be a piecewise smooth surface with parameterization $\mathbf{\text{r}}(u,v)=\langle x(u,v),y(u,v),z(u,v)\rangle$ with parameter domain *D* and let $f(x,y,z)$ be a function with a domain that contains *S.* For now, assume the parameter domain *D* is a rectangle, but we can extend the basic logic of how we proceed to any parameter domain (the choice of a rectangle is simply to make the notation more manageable). Divide rectangle *D* into subrectangles ${D}_{ij}$ with horizontal width $\Delta u$ and vertical length $\Delta v.$ Suppose that *i* ranges from 1 to *m* and *j* ranges from 1 to *n* so that *D* is subdivided into *mn* rectangles. This division of *D* into subrectangles gives a corresponding division of *S* into pieces ${S}_{ij}.$ Choose point ${P}_{ij}$ in each piece ${S}_{ij},$ evaluate ${P}_{ij}$ at $f$, and multiply by area $\Delta {S}_{ij}$ to form the Riemann sum
 
-$$\sum_{i=1}^{m}\sum_{j=1}^{n}f({P}_{ij})\text{Δ}{S}_{ij}.$$
+$$\sum_{i=1}^{m}\sum_{j=1}^{n}f({P}_{ij})\Delta {S}_{ij}.$$
 
 To define a surface integral of a scalar-valued function, we let the areas of the pieces of *S* shrink to zero by taking a limit.
 
 > **Definition.** The *surface integral of a scalar-valued function* of $f$ over a piecewise smooth surface *S* is
-> $$\iint_{S}f(x,y,z)dS=\lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}f({P}_{ij})\text{Δ}{S}_{ij}.$$
+> $$\iint_{S}f(x,y,z)dS=\lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}f({P}_{ij})\Delta {S}_{ij}.$$
 
 Again, notice the similarities between this definition and the definition of a scalar line integral. In the definition of a line integral we chop a curve into pieces, evaluate a function at a point in each piece, and let the length of the pieces shrink to zero by taking the limit of the corresponding Riemann sum. In the definition of a surface integral, we chop a surface into pieces, evaluate a function at a point in each piece, and let the area of the pieces shrink to zero by taking the limit of the corresponding Riemann sum. Thus, a surface integral is similar to a line integral but in one higher dimension.
 
 The definition of a scalar line integral can be extended to parameter domains that are not rectangles by using the same logic used earlier. The basic idea is to chop the parameter domain into small pieces, choose a sample point in each piece, and so on. The exact shape of each piece in the sample domain becomes irrelevant as the areas of the pieces shrink to zero.
 
-Scalar surface integrals are difficult to compute from the definition, just as scalar line integrals are. To develop a method that makes surface integrals easier to compute, we approximate surface areas $\text{Δ}{S}_{ij}$ with small pieces of a tangent plane, just as we did in the previous subsection. Recall the definition of vectors ${\mathbf{\text{t}}}_{u}$ and ${\mathbf{\text{t}}}_{v}\text{:}$
+Scalar surface integrals are difficult to compute from the definition, just as scalar line integrals are. To develop a method that makes surface integrals easier to compute, we approximate surface areas $\Delta {S}_{ij}$ with small pieces of a tangent plane, just as we did in the previous subsection. Recall the definition of vectors ${\mathbf{\text{t}}}_{u}$ and ${\mathbf{\text{t}}}_{v}\text{:}$
 
-$${\mathbf{\text{t}}}_{u}=〈\frac{\partial x}{\partial u},\frac{\partial y}{\partial u},\frac{\partial z}{\partial u}〉\;\text{and}\;{\mathbf{\text{t}}}_{v}=〈\frac{\partial x}{\partial v},\frac{\partial y}{\partial v},\frac{\partial z}{\partial v}〉.$$
+$${\mathbf{\text{t}}}_{u}=\langle \frac{\partial x}{\partial u},\frac{\partial y}{\partial u},\frac{\partial z}{\partial u}\rangle \;\text{and}\;{\mathbf{\text{t}}}_{v}=\langle \frac{\partial x}{\partial v},\frac{\partial y}{\partial v},\frac{\partial z}{\partial v}\rangle .$$
 
 From the material we have already studied, we know that
 
-$$\text{Δ}{S}_{ij}\approx \| {\mathbf{\text{t}}}_{u}({P}_{ij})\;\times \;{\mathbf{\text{t}}}_{v}({P}_{ij})\| \text{Δ}u\text{Δ}v.$$
+$$\Delta {S}_{ij}\approx \| {\mathbf{\text{t}}}_{u}({P}_{ij})\;\times \;{\mathbf{\text{t}}}_{v}({P}_{ij})\| \Delta u\Delta v.$$
 
 Therefore,
 
-$${\iint }_{S}f(x,y,z)dS\approx \lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}f({P}_{ij})\| {\mathbf{\text{t}}}_{u}({P}_{ij})\;\times \;{\mathbf{\text{t}}}_{v}({P}_{ij})\| \text{Δ}u\text{Δ}v.$$
+$${\iint }_{S}f(x,y,z)dS\approx \lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}f({P}_{ij})\| {\mathbf{\text{t}}}_{u}({P}_{ij})\;\times \;{\mathbf{\text{t}}}_{v}({P}_{ij})\| \Delta u\Delta v.$$
 
-This approximation becomes arbitrarily close to $\lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}f({P}_{ij})\text{Δ}{S}_{ij}$ as we increase the number of pieces ${S}_{ij}$ by letting *m* and *n* go to infinity. Therefore, we have the following equation to calculate scalar surface integrals:
+This approximation becomes arbitrarily close to $\lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}f({P}_{ij})\Delta {S}_{ij}$ as we increase the number of pieces ${S}_{ij}$ by letting *m* and *n* go to infinity. Therefore, we have the following equation to calculate scalar surface integrals:
 
 $${\iint }_{S}f(x,y,z)dS=\iint_{D}f(\mathbf{\text{r}}(u,v))\| {\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}\| dA.$$
 
@@ -3328,13 +3328,13 @@ $${\int }_{C}f(x,y,z)ds={\int }_{a}^{b}f(\mathbf{\text{r}}(t))\| \mathbf{{r}^{\p
 
 In this case, vector ${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}$ is perpendicular to the surface, whereas vector $\mathbf{{r}^{\prime }}(t)$ is tangent to the curve.
 
-**Example 6.65.** *Calculating a Surface Integral.* Calculate surface integral ${\iint }_{S}5dS,$ where $S$ is the surface with parameterization $\mathbf{\text{r}}(u,v)=〈u,{u}^{2},v〉$ for $0\le u\le 2$ and $0\le v\le u.$
+**Example 6.65.** *Calculating a Surface Integral.* Calculate surface integral ${\iint }_{S}5dS,$ where $S$ is the surface with parameterization $\mathbf{\text{r}}(u,v)=\langle u,{u}^{2},v\rangle$ for $0\le u\le 2$ and $0\le v\le u.$
 
 **Solution.** Notice that this parameter domain *D* is a triangle, and therefore the parameter domain is not rectangular. This is not an issue though, because Section 6.6 does not place any restrictions on the shape of the parameter domain.
 
-To use Section 6.6 to calculate the surface integral, we first find vector ${\mathbf{\text{t}}}_{u}$ and ${\mathbf{\text{t}}}_{v}.$ Note that ${\mathbf{\text{t}}}_{u}=〈1,2u,0〉$ and ${\mathbf{\text{t}}}_{v}=〈0,0,1〉.$ Therefore,
+To use Section 6.6 to calculate the surface integral, we first find vector ${\mathbf{\text{t}}}_{u}$ and ${\mathbf{\text{t}}}_{v}.$ Note that ${\mathbf{\text{t}}}_{u}=\langle 1,2u,0\rangle$ and ${\mathbf{\text{t}}}_{v}=\langle 0,0,1\rangle .$ Therefore,
 
-$${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}=|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\1 & 2u & 0\\0 & 0 & 1\end{matrix}|=〈2u,-1,0〉$$
+$${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}=|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\1 & 2u & 0\\0 & 0 & 1\end{matrix}|=\langle 2u,-1,0\rangle$$
 
 and
 
@@ -3350,9 +3350,9 @@ $$\begin{matrix}{\iint }_{S}5dS & =5{\iint }_{D}\sqrt{1+4{u}^{2}}dA\\ & =5{\int 
 
 **Solution.** To calculate the surface integral, we first need a parameterization of the cylinder. Following Example 6.58, a parameterization is
 
-$$\mathbf{\text{r}}(u,v)=〈2\cos  \;u,2\sin  \;u,v〉,0\le u\le 2pi,0\le v\le 3.$$
+$$\mathbf{\text{r}}(u,v)=\langle 2\cos  \;u,2\sin  \;u,v\rangle ,0\le u\le 2pi,0\le v\le 3.$$
 
-The tangent vectors are ${\mathbf{\text{t}}}_{u}=〈-2\sin  \;u,2\cos  \;u,0〉$ and ${\mathbf{\text{t}}}_{v}=〈0,0,1〉.$ Then,
+The tangent vectors are ${\mathbf{\text{t}}}_{u}=\langle -2\sin  \;u,2\cos  \;u,0\rangle$ and ${\mathbf{\text{t}}}_{v}=\langle 0,0,1\rangle .$ Then,
 
 $${\text{t}}_{u}\;\times \;{\text{t}}_{v}=|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\-2\sin  \;u & 2\cos  \;u & 0\\0 & 0 & 1\end{matrix}|=\langle 2\cos  \;u,2\sin  \;u,0\rangle$$
 
@@ -3360,7 +3360,7 @@ and $\| {\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}\| =\sqrt{{4\co
 
 $$\begin{matrix}\;\\\;\\\;\\\;{\iint }_{S}f(x,y,z)dS={\iint }_{D}f(\text{r}(u,v))\| {\text{t}}_{u}\;\times \;{\text{t}}_{v}\| \;dA\\={\int }_{0}^{3}{\int }_{0}^{2pi}(2\cos  \;u+4{\sin  }^{2}u)2dudv\\=2{\int }_{0}^{3}{[2\sin  \;u+2u-\sin (2u)]}_{0}^{2pi}dv=2{\int }_{0}^{3}4pidv=24pi.\end{matrix}$$
 
-**Checkpoint 6.54.** Calculate ${\iint }_{S}({x}^{2}-z)dS,$ where *S* is the surface with parameterization $\mathbf{\text{r}}(u,v)=〈v,{u}^{2}+{v}^{2},1〉,0\le u\le 2,0\le v\le 3.$
+**Checkpoint 6.54.** Calculate ${\iint }_{S}({x}^{2}-z)dS,$ where *S* is the surface with parameterization $\mathbf{\text{r}}(u,v)=\langle v,{u}^{2}+{v}^{2},1\rangle ,0\le u\le 2,0\le v\le 3.$
 
 **Solution.** 24
 
@@ -3376,9 +3376,9 @@ First, we calculate ${\iint }_{{S}_{1}}{z}^{2}dS.$ To calculate this integral we
 
 $${x}^{2}+{y}^{2}+1=4\Rightarrow {x}^{2}+{y}^{2}=3.$$
 
-Therefore, the radius of the disk is $\sqrt{3}$ and a parameterization of ${S}_{1}$ is $\mathbf{\text{r}}(u,v)=〈u\;\cos  \;v,u\;\sin  \;v,1〉,0\le u\le \sqrt{3},0\le v\le 2pi.$ The tangent vectors are ${\mathbf{\text{t}}}_{u}=〈\cos  \;v,\sin  \;v,0〉$ and ${\mathbf{\text{t}}}_{v}=〈-u\;\sin  \;v,u\mathrm{co}\mathrm{s}v,0〉,$ and thus
+Therefore, the radius of the disk is $\sqrt{3}$ and a parameterization of ${S}_{1}$ is $\mathbf{\text{r}}(u,v)=\langle u\;\cos  \;v,u\;\sin  \;v,1\rangle ,0\le u\le \sqrt{3},0\le v\le 2pi.$ The tangent vectors are ${\mathbf{\text{t}}}_{u}=\langle \cos  \;v,\sin  \;v,0\rangle$ and ${\mathbf{\text{t}}}_{v}=\langle -u\;\sin  \;v,u\mathrm{co}\mathrm{s}v,0\rangle ,$ and thus
 
-$${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}=|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\\cos  \;v & \sin  \;v & 0\\-u\;\sin  \;v & u\;\cos  \;v & 0\end{matrix}|=〈0,0,u\;{\cos  }^{2}v+u\;{\sin  }^{2}v〉=〈0,0,u〉.$$
+$${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}=|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\\cos  \;v & \sin  \;v & 0\\-u\;\sin  \;v & u\;\cos  \;v & 0\end{matrix}|=\langle 0,0,u\;{\cos  }^{2}v+u\;{\sin  }^{2}v\rangle =\langle 0,0,u\rangle .$$
 
 The magnitude of this vector is *u*. Therefore,
 
@@ -3386,21 +3386,21 @@ $$\begin{matrix}{\iint }_{{S}_{1}}{z}^{2}dS & ={\int }_{0}^{\sqrt{3}}{\int }_{0}
 
 Now we calculate ${\iint }_{{S}_{2}}dS.$ To calculate this integral, we need a parameterization of ${S}_{2}.$ The parameterization of full sphere ${x}^{2}+{y}^{2}+{z}^{2}=4$ is
 
-$$\mathbf{\text{r}}(varphi,theta)=〈2\;\cos  \;theta\;\sin  \;varphi,2\;\sin  \;theta\;\sin  \;varphi,2\;\cos  \;varphi〉,0\le theta\le 2pi,0\le varphi\le pi.$$
+$$\mathbf{\text{r}}(varphi,theta)=\langle 2\;\cos  \;theta\;\sin  \;varphi,2\;\sin  \;theta\;\sin  \;varphi,2\;\cos  \;varphi\rangle ,0\le theta\le 2pi,0\le varphi\le pi.$$
 
 Since we are only taking the piece of the sphere on or above plane $z=1,$ we have to restrict the domain of $varphi.$ To see how far this angle sweeps, notice that the angle can be located in a right triangle, as shown in Figure 6.72 (the $\sqrt{3}$ comes from the fact that the base of *S* is a disk with radius $\sqrt{3}).$ Therefore, the tangent of $varphi$ is $\sqrt{3},$ which implies that $varphi$ is $pi\text{/}3.$ We now have a parameterization of ${S}_{2}\text{:}$
 
-$$\mathbf{\text{r}}(varphi,theta)=〈2\;\cos  \;theta\;\sin  \;varphi,2\;\sin  \;theta\;\sin  \;varphi,2\;\cos  \;varphi〉,0\le theta\le 2pi,0\le varphi\le pi\text{/}3.$$
+$$\mathbf{\text{r}}(varphi,theta)=\langle 2\;\cos  \;theta\;\sin  \;varphi,2\;\sin  \;theta\;\sin  \;varphi,2\;\cos  \;varphi\rangle ,0\le theta\le 2pi,0\le varphi\le pi\text{/}3.$$
 
 ![The maximum value of $varphi$ has a tangent value of $\sqrt{3}.$](images/CNX_Calc_Figure_16_06_017.jpg)
 
 The tangent vectors are
 
-$${\mathbf{\text{t}}}_{varphi}=〈2\;\cos  \;theta\;\cos  \;varphi,2\;\sin  \;theta\;\cos  \;varphi,-2\;\sin  \;varphi〉\;\text{and}\;{\mathbf{\text{t}}}_{theta}=〈-2\;\sin  \;theta\;\sin  \;varphi,u\;\cos  \;theta\;\sin  \;varphi,0〉,$$
+$${\mathbf{\text{t}}}_{varphi}=\langle 2\;\cos  \;theta\;\cos  \;varphi,2\;\sin  \;theta\;\cos  \;varphi,-2\;\sin  \;varphi\rangle \;\text{and}\;{\mathbf{\text{t}}}_{theta}=\langle -2\;\sin  \;theta\;\sin  \;varphi,u\;\cos  \;theta\;\sin  \;varphi,0\rangle ,$$
 
 and thus
 
-$$\begin{matrix}{\mathbf{\text{t}}}_{varphi}\;\times \;{\mathbf{\text{t}}}_{theta} & =|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\2\;\cos  \;theta\;\cos  \;varphi & 2\;\sin  \;theta\;\cos  \;varphi & -2\;\sin  \;varphi\\-2\;\sin  \;theta\;\sin  \;varphi & 2\;\cos  \;theta\;\sin  \;varphi & 0\end{matrix}|\\ & =〈4\;\cos  \;theta\;{\sin  }^{2}varphi,4\;\sin  \;theta\;{\sin  }^{2}varphi,4\;{\cos  }^{2}theta\;\cos  \;varphi\;\sin  \;varphi+4\;{\sin  }^{2}theta\;\cos  \;varphi\;\sin  \;varphi〉\\ & =〈4\;\cos  \;theta\;{\sin  }^{2}varphi,4\;\sin  \;theta\;{\sin  }^{2}varphi,4\;\cos  \;varphi\;\sin  \;varphi〉.\end{matrix}$$
+$$\begin{matrix}{\mathbf{\text{t}}}_{varphi}\;\times \;{\mathbf{\text{t}}}_{theta} & =|\begin{matrix}\mathbf{\text{i}} & \mathbf{\text{j}} & \mathbf{\text{k}}\\2\;\cos  \;theta\;\cos  \;varphi & 2\;\sin  \;theta\;\cos  \;varphi & -2\;\sin  \;varphi\\-2\;\sin  \;theta\;\sin  \;varphi & 2\;\cos  \;theta\;\sin  \;varphi & 0\end{matrix}|\\ & =\langle 4\;\cos  \;theta\;{\sin  }^{2}varphi,4\;\sin  \;theta\;{\sin  }^{2}varphi,4\;{\cos  }^{2}theta\;\cos  \;varphi\;\sin  \;varphi+4\;{\sin  }^{2}theta\;\cos  \;varphi\;\sin  \;varphi\rangle \\ & =\langle 4\;\cos  \;theta\;{\sin  }^{2}varphi,4\;\sin  \;theta\;{\sin  }^{2}varphi,4\;\cos  \;varphi\;\sin  \;varphi\rangle .\end{matrix}$$
 
 The magnitude of this vector is
 
@@ -3424,9 +3424,9 @@ Scalar surface integrals have several real-world applications. Recall that scala
 
 **Example 6.68.** *Calculating the Mass of a Sheet.* A flat sheet of metal has the shape of surface $z=1+x+2y$ that lies above rectangle $0\le x\le 4$ and $0\le y\le 2.$ If the density of the sheet is given by $rho(x,y,z)={x}^{2}yz,$ what is the mass of the sheet?
 
-**Solution.** Let *S* be the surface that describes the sheet. Then, the mass of the sheet is given by $m={\iint }_{S}{x}^{2}yzdS.$ To compute this surface integral, we first need a parameterization of *S*. Since *S* is given by the function $f(x,y)=1+x+2y,$ a parameterization of *S* is $\mathbf{\text{r}}(x,y)=〈x,y,1+x+2y〉,0\le x\le 4,0\le y\le 2.$
+**Solution.** Let *S* be the surface that describes the sheet. Then, the mass of the sheet is given by $m={\iint }_{S}{x}^{2}yzdS.$ To compute this surface integral, we first need a parameterization of *S*. Since *S* is given by the function $f(x,y)=1+x+2y,$ a parameterization of *S* is $\mathbf{\text{r}}(x,y)=\langle x,y,1+x+2y\rangle ,0\le x\le 4,0\le y\le 2.$
 
-The tangent vectors are ${\mathbf{\text{t}}}_{x}=〈1,0,1〉$ and ${\mathbf{\text{t}}}_{y}=〈1,0,2〉.$ Therefore, ${\mathbf{\text{t}}}_{x}\;\times \;{\mathbf{\text{t}}}_{y}=〈-1,-2,1〉$ and $\| {\mathbf{\text{t}}}_{x}\;\times \;{\mathbf{\text{t}}}_{y}\| =\sqrt{6}.$ By [Section 6.2](chapter_06.md#62-line-integrals),
+The tangent vectors are ${\mathbf{\text{t}}}_{x}=\langle 1,0,1\rangle$ and ${\mathbf{\text{t}}}_{y}=\langle 1,0,2\rangle .$ Therefore, ${\mathbf{\text{t}}}_{x}\;\times \;{\mathbf{\text{t}}}_{y}=\langle -1,-2,1\rangle$ and $\| {\mathbf{\text{t}}}_{x}\;\times \;{\mathbf{\text{t}}}_{y}\| =\sqrt{6}.$ By [Section 6.2](chapter_06.md#62-line-integrals),
 
 $$\begin{matrix}m & ={\iint }_{S}{x}^{2}y{z}^{}dS\\ & =\sqrt{6}{\int }_{0}^{4}{\int }_{0}^{2}{x}^{2}y(1+x+2y)dydx\\ & =\sqrt{6}{\int }_{0}^{4}\frac{22{x}^{2}}{3}+2{x}^{3}dx\\ & =\frac{2560\sqrt{6}}{9}\\ & \approx 696.74.\end{matrix}$$
 
@@ -3448,7 +3448,7 @@ Closed surfaces such as spheres are orientable: if we choose the outward normal 
 
 ![An oriented sphere with positive orientation.](images/CNX_Calc_Figure_16_06_018.jpg)
 
-A portion of the graph of any smooth function $z=f(x,y)$ is also orientable. If we choose the unit normal vector that points “above” the surface at each point, then the unit normal vectors vary continuously over the surface. We could also choose the unit normal vector that points “below” the surface at each point. To get such an orientation, we parameterize the graph of $f$ in the standard way: $\mathbf{\text{r}}(x,y)=〈x,y,f(x,y)〉,$ where *x* and *y* vary over the domain of $f.$ Then, ${\mathbf{\text{t}}}_{x}=〈1,0,{f}_{x}〉$ and ${\mathbf{\text{t}}}_{y}=〈0,1,{f}_{y}〉,$ and therefore the cross product ${\mathbf{\text{t}}}_{x}\;\times \;{\mathbf{\text{t}}}_{y}$ (which is normal to the surface at any point on the surface) is $〈-{f}_{x},-{f}_{y},1〉.$ Since the *z* component of this vector is one, the corresponding unit normal vector points “upward,” and the upward side of the surface is chosen to be the “positive” side.
+A portion of the graph of any smooth function $z=f(x,y)$ is also orientable. If we choose the unit normal vector that points “above” the surface at each point, then the unit normal vectors vary continuously over the surface. We could also choose the unit normal vector that points “below” the surface at each point. To get such an orientation, we parameterize the graph of $f$ in the standard way: $\mathbf{\text{r}}(x,y)=\langle x,y,f(x,y)\rangle ,$ where *x* and *y* vary over the domain of $f.$ Then, ${\mathbf{\text{t}}}_{x}=\langle 1,0,{f}_{x}\rangle$ and ${\mathbf{\text{t}}}_{y}=\langle 0,1,{f}_{y}\rangle ,$ and therefore the cross product ${\mathbf{\text{t}}}_{x}\;\times \;{\mathbf{\text{t}}}_{y}$ (which is normal to the surface at any point on the surface) is $\langle -{f}_{x},-{f}_{y},1\rangle .$ Since the *z* component of this vector is one, the corresponding unit normal vector points “upward,” and the upward side of the surface is chosen to be the “positive” side.
 
 Let *S* be a smooth orientable surface with parameterization $\mathbf{\text{r}}(u,v).$ For each point $\mathbf{\text{r}}(a,b)$ on the surface, vectors ${\mathbf{\text{t}}}_{u}$ and ${\mathbf{\text{t}}}_{v}$ lie in the tangent plane at that point. Vector ${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}$ is normal to the tangent plane at $\mathbf{\text{r}}(a,b)$ and is therefore normal to *S* at that point. Therefore, the choice of unit normal vector
 
@@ -3460,19 +3460,19 @@ gives an orientation of surface *S*.
 
 **Solution.** This surface has parameterization
 
-$$\mathbf{\text{r}}(u,v)=〈r\;\cos  \;u,r\;\sin  \;u,v〉,0\le u<2pi,0\le v\le h.$$
+$$\mathbf{\text{r}}(u,v)=\langle r\;\cos  \;u,r\;\sin  \;u,v\rangle ,0\le u<2pi,0\le v\le h.$$
 
-The tangent vectors are ${\mathbf{\text{t}}}_{u}=〈-r\;\sin  \;u,r\;\cos  \;u,0〉$ and ${\mathbf{\text{t}}}_{v}=〈0,0,1〉.$ To get an orientation of the surface, we compute the unit normal vector
+The tangent vectors are ${\mathbf{\text{t}}}_{u}=\langle -r\;\sin  \;u,r\;\cos  \;u,0\rangle$ and ${\mathbf{\text{t}}}_{v}=\langle 0,0,1\rangle .$ To get an orientation of the surface, we compute the unit normal vector
 
 $$\mathbf{\text{N}}=\frac{{\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}}{\| {\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}\| }.$$
 
-In this case, ${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}=〈r\;\cos  \;u,r\;\sin  \;u,0〉$ and therefore
+In this case, ${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}=\langle r\;\cos  \;u,r\;\sin  \;u,0\rangle$ and therefore
 
 $$\| {\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}\| =\sqrt{{r}^{2}{\cos  }^{2}u+{r}^{2}{\sin  }^{2}u}=r.$$
 
 An orientation of the cylinder is
 
-$$\mathbf{\text{N}}(u,v)=\frac{〈r\;\cos  \;u,r\;\sin  \;u,0〉}{r}=〈\cos  \;u,\sin  \;u,0〉.$$
+$$\mathbf{\text{N}}(u,v)=\frac{\langle r\;\cos  \;u,r\;\sin  \;u,0\rangle }{r}=\langle \cos  \;u,\sin  \;u,0\rangle .$$
 
 Notice that all vectors are parallel to the *xy*-plane, which should be the case with vectors that are normal to the cylinder. Furthermore, all the vectors point outward, and therefore this is an outward orientation of the cylinder (Figure 6.74).
 
@@ -3480,7 +3480,7 @@ Notice that all vectors are parallel to the *xy*-plane, which should be the case
 
 **Checkpoint 6.57.** Give the “upward” orientation of the graph of $f(x,y)=xy.$
 
-**Solution.** $\mathbf{\text{N}}(x,y)=〈\frac{-y}{\sqrt{1+{x}^{2}+{y}^{2}}},\frac{-x}{\sqrt{1+{x}^{2}+{y}^{2}}},\frac{1}{\sqrt{1+{x}^{2}+{y}^{2}}}〉$
+**Solution.** $\mathbf{\text{N}}(x,y)=\langle \frac{-y}{\sqrt{1+{x}^{2}+{y}^{2}}},\frac{-x}{\sqrt{1+{x}^{2}+{y}^{2}}},\frac{1}{\sqrt{1+{x}^{2}+{y}^{2}}}\rangle$
 
 **Hint.** Parameterize the surface and use the fact that the surface is the graph of a function.
 
@@ -3494,82 +3494,82 @@ Since some surfaces are nonorientable, it is not possible to define a vector sur
 
 ### Surface Integral of a Vector Field
 
-With the idea of orientable surfaces in place, we are now ready to define a *surface integral of a vector field*. The definition is analogous to the definition of the flux of a vector field along a plane curve. Recall that if **F** is a two-dimensional vector field and *C* is a plane curve, then the definition of the flux of **F** along *C* involved chopping *C* into small pieces, choosing a point inside each piece, and calculating $\mathbf{\text{F}}·\mathbf{\text{N}}$ at the point (where **N** is the unit normal vector at the point). The definition of a surface integral of a vector field proceeds in the same fashion, except now we chop surface *S* into small pieces, choose a point in the small (two-dimensional) piece, and calculate $\mathbf{\text{F}}·\mathbf{\text{N}}$ at the point.
+With the idea of orientable surfaces in place, we are now ready to define a *surface integral of a vector field*. The definition is analogous to the definition of the flux of a vector field along a plane curve. Recall that if **F** is a two-dimensional vector field and *C* is a plane curve, then the definition of the flux of **F** along *C* involved chopping *C* into small pieces, choosing a point inside each piece, and calculating $\mathbf{\text{F}}\cdot  \mathbf{\text{N}}$ at the point (where **N** is the unit normal vector at the point). The definition of a surface integral of a vector field proceeds in the same fashion, except now we chop surface *S* into small pieces, choose a point in the small (two-dimensional) piece, and calculate $\mathbf{\text{F}}\cdot  \mathbf{\text{N}}$ at the point.
 
 To place this definition in a real-world setting, let *S* be an oriented surface with unit normal vector **N**. Let **v** be a velocity field of a fluid flowing through *S*, and suppose the fluid has density $rho(x,y,z).$ Imagine the fluid flows through *S*, but *S* is completely permeable so that it does not impede the fluid flow (Figure 6.76). The *mass flux* of the fluid is the rate of mass flow per unit area. The mass flux is measured in mass per unit time per unit area. How could we calculate the mass flux of the fluid across *S*?
 
 ![Fluid flows across a completely permeable surface *S*.](images/CNX_Calc_Figure_16_06_021.jpg)
 
-The rate of flow, measured in mass per unit time per unit area, is $rho\mathbf{\text{v}}.$ To calculate the mass flux across *S*, chop *S* into small pieces ${S}_{ij}.$ If ${S}_{ij}$ is small enough, then it can be approximated by a tangent plane at some point *P* in ${S}_{ij}.$ Therefore, the unit normal vector at *P* can be used to approximate $\mathbf{\text{N}}(x,y,z)$ across the entire piece ${S}_{ij},$ because the normal vector to a plane does not change as we move across the plane. The component of the vector $rho\mathbf{\text{v}}$ at *P* in the direction of **N** is $rho\mathbf{\text{v}}·\mathbf{\text{N}}$ at *P*. Since ${S}_{ij}$ is small, the dot product $rho\mathbf{\text{v}}·\mathbf{\text{N}}$ changes very little as we vary across ${S}_{ij},$ and therefore $rho\mathbf{\text{v}}·\mathbf{\text{N}}$ can be taken as approximately constant across ${S}_{ij}.$ To approximate the mass of fluid per unit time flowing across ${S}_{ij}$ (and not just locally at point *P*), we need to multiply $(rho\mathbf{\text{v}}·\mathbf{\text{N}})(P)$ by the area of ${S}_{ij}.$ Therefore, the mass of fluid per unit time flowing across ${S}_{ij}$ in the direction of **N** can be approximated by $(rho\mathbf{\text{v}}·\mathbf{\text{N}})\text{Δ}{S}_{ij},$ where **N**, $rho,$ and **v** are all evaluated at *P* (Figure 6.77). This is analogous to the flux of two-dimensional vector field **F** across plane curve *C*, in which we approximated flux across a small piece of *C* with the expression $(\mathbf{\text{F}}·\mathbf{\text{N}})\text{Δ}s.$ To approximate the mass flux across *S*, form the sum $\sum_{i=1}^{m}\sum_{j=1}^{n}(rho\mathbf{\text{v}}·\mathbf{\text{N}})\text{Δ}{\mathbf{\text{S}}}_{ij}.$ As pieces ${S}_{ij}$ get smaller, the sum $\sum_{i=1}^{m}\sum_{j=1}^{n}(rho\mathbf{\text{v}}·\mathbf{\text{N}})\text{Δ}{\mathbf{\text{S}}}_{ij}$ gets arbitrarily close to the mass flux. Therefore, the mass flux is
+The rate of flow, measured in mass per unit time per unit area, is $rho\mathbf{\text{v}}.$ To calculate the mass flux across *S*, chop *S* into small pieces ${S}_{ij}.$ If ${S}_{ij}$ is small enough, then it can be approximated by a tangent plane at some point *P* in ${S}_{ij}.$ Therefore, the unit normal vector at *P* can be used to approximate $\mathbf{\text{N}}(x,y,z)$ across the entire piece ${S}_{ij},$ because the normal vector to a plane does not change as we move across the plane. The component of the vector $rho\mathbf{\text{v}}$ at *P* in the direction of **N** is $rho\mathbf{\text{v}}\cdot  \mathbf{\text{N}}$ at *P*. Since ${S}_{ij}$ is small, the dot product $rho\mathbf{\text{v}}\cdot  \mathbf{\text{N}}$ changes very little as we vary across ${S}_{ij},$ and therefore $rho\mathbf{\text{v}}\cdot  \mathbf{\text{N}}$ can be taken as approximately constant across ${S}_{ij}.$ To approximate the mass of fluid per unit time flowing across ${S}_{ij}$ (and not just locally at point *P*), we need to multiply $(rho\mathbf{\text{v}}\cdot  \mathbf{\text{N}})(P)$ by the area of ${S}_{ij}.$ Therefore, the mass of fluid per unit time flowing across ${S}_{ij}$ in the direction of **N** can be approximated by $(rho\mathbf{\text{v}}\cdot  \mathbf{\text{N}})\Delta {S}_{ij},$ where **N**, $rho,$ and **v** are all evaluated at *P* (Figure 6.77). This is analogous to the flux of two-dimensional vector field **F** across plane curve *C*, in which we approximated flux across a small piece of *C* with the expression $(\mathbf{\text{F}}\cdot  \mathbf{\text{N}})\Delta s.$ To approximate the mass flux across *S*, form the sum $\sum_{i=1}^{m}\sum_{j=1}^{n}(rho\mathbf{\text{v}}\cdot  \mathbf{\text{N}})\Delta {\mathbf{\text{S}}}_{ij}.$ As pieces ${S}_{ij}$ get smaller, the sum $\sum_{i=1}^{m}\sum_{j=1}^{n}(rho\mathbf{\text{v}}\cdot  \mathbf{\text{N}})\Delta {\mathbf{\text{S}}}_{ij}$ gets arbitrarily close to the mass flux. Therefore, the mass flux is
 
-$${\iint }_{s}rho\mathbf{\text{v}}·\mathbf{\text{N}}dS=\lim_{m,n\to ∞}\sum_{i=1}^{m}\sum_{j=1}^{n}(rho\mathbf{\text{v}}·\mathbf{\text{N}})\text{Δ}{\mathbf{\text{S}}}_{ij}.$$
+$${\iint }_{s}rho\mathbf{\text{v}}\cdot  \mathbf{\text{N}}dS=\lim_{m,n\to \infty }\sum_{i=1}^{m}\sum_{j=1}^{n}(rho\mathbf{\text{v}}\cdot  \mathbf{\text{N}})\Delta {\mathbf{\text{S}}}_{ij}.$$
 
 This is a surface integral of a vector field. Letting the vector field $rho\mathbf{\text{v}}$ be an arbitrary vector field **F** leads to the following definition.
 
-![The mass of fluid per unit time flowing across ${S}_{ij}$ in the direction of **N** can be approximated by $(rho\mathbf{\text{v}}·\mathbf{\text{N}})\text{Δ}{S}_{ij}.$](images/CNX_Calc_Figure_16_06_022.jpg)
+![The mass of fluid per unit time flowing across ${S}_{ij}$ in the direction of **N** can be approximated by $(rho\mathbf{\text{v}}\cdot  \mathbf{\text{N}})\Delta {S}_{ij}.$](images/CNX_Calc_Figure_16_06_022.jpg)
 
 > **Definition.** Let **F** be a continuous vector field with a domain that contains oriented surface *S* with unit normal vector **N**. The *surface integral* of **F** over *S* is
-> $${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}={\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS.$$
+> $${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}={\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS.$$
 
-Notice the parallel between this definition and the definition of vector line integral ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds.$ A surface integral of a vector field is defined in a similar way to a flux line integral across a curve, except the domain of integration is a surface (a two-dimensional object) rather than a curve (a one-dimensional object). Integral ${\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS$ is called the *flux of **F** across S*, just as integral ${\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds$ is the flux of **F** across curve *C*. A surface integral over a vector field is also called a *flux integral*.
+Notice the parallel between this definition and the definition of vector line integral ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds.$ A surface integral of a vector field is defined in a similar way to a flux line integral across a curve, except the domain of integration is a surface (a two-dimensional object) rather than a curve (a one-dimensional object). Integral ${\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS$ is called the *flux of **F** across S*, just as integral ${\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds$ is the flux of **F** across curve *C*. A surface integral over a vector field is also called a *flux integral*.
 
-Just as with vector line integrals, surface integral ${\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS$ is easier to compute after surface *S* has been parameterized. Let $\mathbf{\text{r}}(u,v)$ be a parameterization of *S* with parameter domain *D*. Then, the unit normal vector is given by $\mathbf{\text{N}}=\frac{{\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}}{\| {\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}\| }$ and, from Section 6.6, we have
+Just as with vector line integrals, surface integral ${\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS$ is easier to compute after surface *S* has been parameterized. Let $\mathbf{\text{r}}(u,v)$ be a parameterization of *S* with parameter domain *D*. Then, the unit normal vector is given by $\mathbf{\text{N}}=\frac{{\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}}{\| {\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}\| }$ and, from Section 6.6, we have
 
-$$\begin{matrix}{\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}} & ={\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS\\ & ={\iint }_{S}\mathbf{\text{F}}·\frac{{\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}}{\| {\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}\| }dS\\ & ={\iint }_{D}(\mathbf{\text{F}}(\mathbf{\text{r}}(u,v))·\frac{{\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}}{\| {\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}\| })\| {\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}\| dA\\ & ={\iint }_{D}(\mathbf{\text{F}}(\mathbf{\text{r}}(u,v))·({\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}))dA.\end{matrix}$$
+$$\begin{matrix}{\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}} & ={\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS\\ & ={\iint }_{S}\mathbf{\text{F}}\cdot  \frac{{\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}}{\| {\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}\| }dS\\ & ={\iint }_{D}(\mathbf{\text{F}}(\mathbf{\text{r}}(u,v))\cdot  \frac{{\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}}{\| {\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}\| })\| {\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}\| dA\\ & ={\iint }_{D}(\mathbf{\text{F}}(\mathbf{\text{r}}(u,v))\cdot  ({\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}))dA.\end{matrix}$$
 
 Therefore, to compute a surface integral over a vector field we can use the equation
 
-$${\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS={\iint }_{D}(\mathbf{\text{F}}(\mathbf{\text{r}}(u,v))·({\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}))dA.$$
+$${\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS={\iint }_{D}(\mathbf{\text{F}}(\mathbf{\text{r}}(u,v))\cdot  ({\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}))dA.$$
 
-**Example 6.70.** *Calculating a Surface Integral.* Calculate the surface integral ${\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS,$ where $\mathbf{\text{F}}=〈-y,x,0〉$ and $S$ is the surface with parameterization $\mathbf{\text{r}}(u,v)=〈u,{v}^{2}-u,u+v〉,0\le u<3,0\le v\le 4.$
+**Example 6.70.** *Calculating a Surface Integral.* Calculate the surface integral ${\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS,$ where $\mathbf{\text{F}}=\langle -y,x,0\rangle$ and $S$ is the surface with parameterization $\mathbf{\text{r}}(u,v)=\langle u,{v}^{2}-u,u+v\rangle ,0\le u<3,0\le v\le 4.$
 
-**Solution.** The tangent vectors are ${\mathbf{\text{t}}}_{u}=〈1,-1,1〉$ and ${\mathbf{\text{t}}}_{v}=〈0,2v,1〉.$ Therefore,
+**Solution.** The tangent vectors are ${\mathbf{\text{t}}}_{u}=\langle 1,-1,1\rangle$ and ${\mathbf{\text{t}}}_{v}=\langle 0,2v,1\rangle .$ Therefore,
 
-$${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}=〈-1-2v,-1,2v〉.$$
+$${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}=\langle -1-2v,-1,2v\rangle .$$
 
 By Section 6.6,
 
-$$\begin{matrix}{\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}} & ={\int }_{0}^{4}{\int }_{0}^{3}\mathbf{\text{F}}(\mathbf{\text{r}}(u,v))·({\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v})dudv\\ & ={\int }_{0}^{4}{\int }_{0}^{3}〈u-{v}^{2},u,0〉·〈-1-2v,-1,2v〉\;dudv\\ & ={\int }_{0}^{4}{\int }_{0}^{3}[(u-{v}^{2})(-1-2v)-u]dudv\\ & ={\int }_{0}^{4}{\int }_{0}^{3}(2{v}^{3}+{v}^{2}-2uv-2u)dudv\\ & ={{\int }_{0}^{4}[2{v}^{3}u+{v}^{2}u-v{u}^{2}-{u}^{2}]}_{0}^{3}dv\\ & ={\int }_{0}^{4}(6{v}^{3}+3{v}^{2}-9v-9)dv\\ & ={[\frac{3{v}^{4}}{2}+{v}^{3}-\frac{9{v}^{2}}{2}-9v]}_{0}^{4}\\ & =340.\end{matrix}$$
+$$\begin{matrix}{\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}} & ={\int }_{0}^{4}{\int }_{0}^{3}\mathbf{\text{F}}(\mathbf{\text{r}}(u,v))\cdot  ({\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v})dudv\\ & ={\int }_{0}^{4}{\int }_{0}^{3}\langle u-{v}^{2},u,0\rangle \cdot  \langle -1-2v,-1,2v\rangle \;dudv\\ & ={\int }_{0}^{4}{\int }_{0}^{3}[(u-{v}^{2})(-1-2v)-u]dudv\\ & ={\int }_{0}^{4}{\int }_{0}^{3}(2{v}^{3}+{v}^{2}-2uv-2u)dudv\\ & ={{\int }_{0}^{4}[2{v}^{3}u+{v}^{2}u-v{u}^{2}-{u}^{2}]}_{0}^{3}dv\\ & ={\int }_{0}^{4}(6{v}^{3}+3{v}^{2}-9v-9)dv\\ & ={[\frac{3{v}^{4}}{2}+{v}^{3}-\frac{9{v}^{2}}{2}-9v]}_{0}^{4}\\ & =340.\end{matrix}$$
 
 Therefore, the flux of **F** across *S* is 340.
 
-**Checkpoint 6.58.** Calculate surface integral ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}=〈0,-z,y〉$ and *S* is the portion of the unit sphere in the first octant with outward orientation.
+**Checkpoint 6.58.** Calculate surface integral ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}=\langle 0,-z,y\rangle$ and *S* is the portion of the unit sphere in the first octant with outward orientation.
 
 **Solution.** 0
 
 **Hint.** Use Section 6.6.
 
-**Example 6.71.** *Calculating Mass Flow Rate.* Let $\mathbf{\text{v}}(x,y,z)=〈2x,2y,z〉$ represent a velocity field (with units of meters per second) of a fluid with constant density 80 kg/m³. Let *S* be hemisphere ${x}^{2}+{y}^{2}+{z}^{2}=9$ with $z\ge 0$ such that *S* is oriented outward. Find the mass flow rate of the fluid across *S*.
+**Example 6.71.** *Calculating Mass Flow Rate.* Let $\mathbf{\text{v}}(x,y,z)=\langle 2x,2y,z\rangle$ represent a velocity field (with units of meters per second) of a fluid with constant density 80 kg/m³. Let *S* be hemisphere ${x}^{2}+{y}^{2}+{z}^{2}=9$ with $z\ge 0$ such that *S* is oriented outward. Find the mass flow rate of the fluid across *S*.
 
 **Solution.** A parameterization of the surface is
 
-$$\mathbf{\text{r}}(varphi,theta)=〈3\;\cos  \;theta\;\sin  \;varphi,3\;\sin  \;theta\;\sin  \;varphi,3\;\cos  \;varphi〉,0\le theta\le 2pi,0\le varphi\le pi\text{/}2.$$
+$$\mathbf{\text{r}}(varphi,theta)=\langle 3\;\cos  \;theta\;\sin  \;varphi,3\;\sin  \;theta\;\sin  \;varphi,3\;\cos  \;varphi\rangle ,0\le theta\le 2pi,0\le varphi\le pi\text{/}2.$$
 
 As in Example 6.64, the tangent vectors are
 
-$${\mathbf{\text{t}}}_{theta}=〈-3\;\sin  \;theta\;\sin  \;varphi,3\;\cos  \;theta\;\sin  \;varphi,0〉\;\text{and}\;{\mathbf{\text{t}}}_{varphi}=〈3\;\cos  \;theta\;\cos  \;varphi,3\;\sin  \;theta\;\cos  \;varphi,-3\;\sin  \;varphi〉,$$
+$${\mathbf{\text{t}}}_{theta}=\langle -3\;\sin  \;theta\;\sin  \;varphi,3\;\cos  \;theta\;\sin  \;varphi,0\rangle \;\text{and}\;{\mathbf{\text{t}}}_{varphi}=\langle 3\;\cos  \;theta\;\cos  \;varphi,3\;\sin  \;theta\;\cos  \;varphi,-3\;\sin  \;varphi\rangle ,$$
 
 and their cross product is
 
-$${\mathbf{\text{t}}}_{varphi}\;\times \;{\mathbf{\text{t}}}_{theta}=〈9\;\cos  \;theta\;{\sin  }^{2}varphi,9\;\sin  \;theta\;{\sin  }^{2}varphi,9\;\sin  \;varphi\;\cos  \;varphi〉.$$
+$${\mathbf{\text{t}}}_{varphi}\;\times \;{\mathbf{\text{t}}}_{theta}=\langle 9\;\cos  \;theta\;{\sin  }^{2}varphi,9\;\sin  \;theta\;{\sin  }^{2}varphi,9\;\sin  \;varphi\;\cos  \;varphi\rangle .$$
 
 Notice that ${\mathbf{\text{t}}}_{varphi}\;\times \;{\mathbf{\text{t}}}_{theta}=3\;\sin  \;varphi\;\mathbf{\text{r}}(varphi,theta).$ For $0<varphi\le pi\text{/}2,$ this vector is a positive multiple of the position vector and so it has an outward orientation. At $varphi=0,$ the cross product vanishes, which does not affect the integral.
 
 By Section 6.6,
 
-$$\begin{matrix}{\iint }_{S}rho\mathbf{\text{v}}·d\mathbf{\text{S}} & =80{\int }_{0}^{2pi}{\int }_{0}^{pi\text{/}2}\mathbf{\text{v}}(\mathbf{\text{r}}(varphi,theta))·({\mathbf{\text{t}}}_{varphi}\;\times \;{\mathbf{\text{t}}}_{theta})dvarphidtheta\\ & =80{\int }_{0}^{2pi}{\int }_{0}^{pi\text{/}2}\begin{matrix}〈6\;\cos  \;theta\;\sin  \;varphi,6\;\sin  \;theta\;\sin  \;varphi,3\;\cos  \;varphi〉\\·〈9\;\cos  \;theta\;{\sin  }^{2}varphi,9\;\sin  \;theta\;{\sin  }^{2}varphi,9\;\sin  \;varphi\;\cos  \;varphi〉dvarphidtheta\end{matrix}\\ & =80{\int }_{0}^{2pi}{\int }_{0}^{pi\text{/}2}54\;{\sin  }^{3}varphi+27\;{\cos  }^{2}varphi\;\sin  \;varphidvarphidtheta\\ & =80{\int }_{0}^{2pi}{\int }_{0}^{pi\text{/}2}54(1-{\cos  }^{2}varphi)\sin  \;varphi+27\;{\cos  }^{2}varphi\;\sin  \;varphidvarphidtheta\\ & =80{\int }_{0}^{2pi}{\int }_{0}^{pi\text{/}2}54\;\sin  \;varphi-27\;{\cos  }^{2}varphi\;\sin  \;varphidvarphidtheta\\ & =80{\int }_{0}^{2pi}{[-54\;\cos  \;varphi+9\;{\cos  }^{3}varphi]}_{varphi=0}^{varphi=pi\text{/}2}dtheta\\ & =80{\int }_{0}^{2pi}45dtheta=7200pi.\end{matrix}$$
+$$\begin{matrix}{\iint }_{S}rho\mathbf{\text{v}}\cdot  d\mathbf{\text{S}} & =80{\int }_{0}^{2pi}{\int }_{0}^{pi\text{/}2}\mathbf{\text{v}}(\mathbf{\text{r}}(varphi,theta))\cdot  ({\mathbf{\text{t}}}_{varphi}\;\times \;{\mathbf{\text{t}}}_{theta})dvarphidtheta\\ & =80{\int }_{0}^{2pi}{\int }_{0}^{pi\text{/}2}\begin{matrix}\langle 6\;\cos  \;theta\;\sin  \;varphi,6\;\sin  \;theta\;\sin  \;varphi,3\;\cos  \;varphi\rangle \\\cdot  \langle 9\;\cos  \;theta\;{\sin  }^{2}varphi,9\;\sin  \;theta\;{\sin  }^{2}varphi,9\;\sin  \;varphi\;\cos  \;varphi\rangle dvarphidtheta\end{matrix}\\ & =80{\int }_{0}^{2pi}{\int }_{0}^{pi\text{/}2}54\;{\sin  }^{3}varphi+27\;{\cos  }^{2}varphi\;\sin  \;varphidvarphidtheta\\ & =80{\int }_{0}^{2pi}{\int }_{0}^{pi\text{/}2}54(1-{\cos  }^{2}varphi)\sin  \;varphi+27\;{\cos  }^{2}varphi\;\sin  \;varphidvarphidtheta\\ & =80{\int }_{0}^{2pi}{\int }_{0}^{pi\text{/}2}54\;\sin  \;varphi-27\;{\cos  }^{2}varphi\;\sin  \;varphidvarphidtheta\\ & =80{\int }_{0}^{2pi}{[-54\;\cos  \;varphi+9\;{\cos  }^{3}varphi]}_{varphi=0}^{varphi=pi\text{/}2}dtheta\\ & =80{\int }_{0}^{2pi}45dtheta=7200pi.\end{matrix}$$
 
 Therefore, the mass flow rate is $7200pi\;\text{kg}\text{/}\sec  .$
 
-**Checkpoint 6.59.** Let $\mathbf{\text{v}}(x,y,z)=〈{x}^{2}+{y}^{2},z,4y〉$ m/sec represent a velocity field of a fluid with constant density 100 kg/m³. Let *S* be the half-cylinder $\mathbf{\text{r}}(u,v)=〈\cos  \;u,\sin  \;u,v〉,0\le u\le pi,0\le v\le 2$ oriented outward. Calculate the mass flux of the fluid across *S*.
+**Checkpoint 6.59.** Let $\mathbf{\text{v}}(x,y,z)=\langle {x}^{2}+{y}^{2},z,4y\rangle$ m/sec represent a velocity field of a fluid with constant density 100 kg/m³. Let *S* be the half-cylinder $\mathbf{\text{r}}(u,v)=\langle \cos  \;u,\sin  \;u,v\rangle ,0\le u\le pi,0\le v\le 2$ oriented outward. Calculate the mass flux of the fluid across *S*.
 
 **Solution.** 400 kg/sec
 
 **Hint.** Use Section 6.6.
 
-In Example 6.71, we computed the mass flux, which is the rate of mass flow per unit area. If we want to find the flow rate (measured in volume per time) instead, we can use flux integral ${\iint }_{S}\text{v}·\text{N}dS,$ which leaves out the density. Since the flow rate of a fluid is measured in volume per unit time, flow rate does not take mass into account. Therefore, we have the following characterization of the flow rate of a fluid with velocity **v** across a surface *S*:
+In Example 6.71, we computed the mass flux, which is the rate of mass flow per unit area. If we want to find the flow rate (measured in volume per time) instead, we can use flux integral ${\iint }_{S}\text{v}\cdot  \text{N}dS,$ which leaves out the density. Since the flow rate of a fluid is measured in volume per unit time, flow rate does not take mass into account. Therefore, we have the following characterization of the flow rate of a fluid with velocity **v** across a surface *S*:
 
-$$\text{Flow rate of fluid across}\;S={\iint }_{S}v·d\text{S}.$$
+$$\text{Flow rate of fluid across}\;S={\iint }_{S}v\cdot  d\text{S}.$$
 
 To compute the flow rate of the fluid in Example 6.71, we simply remove the density constant, which gives a flow rate of $90pi{\;\text{m}}^{3}\text{/}\sec  .$
 
@@ -3577,39 +3577,39 @@ Both mass flux and flow rate are important in physics and engineering. Mass flux
 
 In addition to modeling fluid flow, surface integrals can be used to model heat flow. Suppose that the temperature at point $(x,y,z)$ in an object is $T(x,y,z).$ Then the *heat flow* is a vector field proportional to the negative temperature gradient in the object. To be precise, the heat flow is defined as vector field $\mathbf{\text{F}}=-k\nabla T,$ where the constant *k* is the *thermal conductivity* of the substance from which the object is made (this constant is determined experimentally). The rate of heat flow across surface *S* in the object is given by the flux integral
 
-$${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}={\iint }_{S}-k\nabla T·d\mathbf{\text{S}}.$$
+$${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}={\iint }_{S}-k\nabla T\cdot  d\mathbf{\text{S}}.$$
 
 **Example 6.72.** *Calculating Heat Flow.* A cast-iron solid cylinder is given by inequalities ${x}^{2}+{y}^{2}\le 1,$ $1\le z\le 4.$ The temperature at point $(x,y,z)$ in a region containing the cylinder is $T(x,y,z)=({x}^{2}+{y}^{2})z.$ Given that the thermal conductivity of cast iron is 55, find the heat flow across the boundary of the solid if this boundary is oriented outward.
 
-**Solution.** Let *S* denote the boundary of the object. To find the heat flow, we need to calculate flux integral ${\iint }_{S}-k\nabla T·d\mathbf{\text{S}}.$ Notice that *S* is not a smooth surface but is piecewise smooth, since *S* is the union of three smooth surfaces (the circular top and bottom, and the cylindrical side). Therefore, we calculate three separate integrals, one for each smooth piece of *S*. Before calculating any integrals, note that the gradient of the temperature is $\nabla T=〈2xz,2yz,{x}^{2}+{y}^{2}〉.$
+**Solution.** Let *S* denote the boundary of the object. To find the heat flow, we need to calculate flux integral ${\iint }_{S}-k\nabla T\cdot  d\mathbf{\text{S}}.$ Notice that *S* is not a smooth surface but is piecewise smooth, since *S* is the union of three smooth surfaces (the circular top and bottom, and the cylindrical side). Therefore, we calculate three separate integrals, one for each smooth piece of *S*. Before calculating any integrals, note that the gradient of the temperature is $\nabla T=\langle 2xz,2yz,{x}^{2}+{y}^{2}\rangle .$
 
-First we consider the circular bottom of the object, which we denote ${S}_{1}.$ We can see that ${S}_{1}$ is a circle of radius 1 centered at point $(0,0,1),$ sitting in plane $z=1.$ This surface has parameterization $\mathbf{\text{r}}(u,v)=〈v\;\cos  \;u,v\;\sin  \;u,1〉,0\le u<2pi,0\le v\le 1.$ Therefore,
+First we consider the circular bottom of the object, which we denote ${S}_{1}.$ We can see that ${S}_{1}$ is a circle of radius 1 centered at point $(0,0,1),$ sitting in plane $z=1.$ This surface has parameterization $\mathbf{\text{r}}(u,v)=\langle v\;\cos  \;u,v\;\sin  \;u,1\rangle ,0\le u<2pi,0\le v\le 1.$ Therefore,
 
-$${\mathbf{\text{t}}}_{u}=〈-v\;\sin  \;u,v\;\cos  \;u,0〉\;\text{and}\;{\mathbf{\text{t}}}_{v}=〈\cos  \;u,v\;\sin  \;u,0〉,$$
+$${\mathbf{\text{t}}}_{u}=\langle -v\;\sin  \;u,v\;\cos  \;u,0\rangle \;\text{and}\;{\mathbf{\text{t}}}_{v}=\langle \cos  \;u,v\;\sin  \;u,0\rangle ,$$
 
 and
 
-$${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}=〈0,0,-v\;{\sin  }^{2}u-v\;{\cos  }^{2}u〉=〈0,0,-v〉.$$
+$${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}=\langle 0,0,-v\;{\sin  }^{2}u-v\;{\cos  }^{2}u\rangle =\langle 0,0,-v\rangle .$$
 
 Since the surface is oriented outward and ${S}_{1}$ is the bottom of the object, it makes sense that this vector points downward. By Section 6.6, the heat flow across ${S}_{1}$ is
 
-$$\begin{matrix}{\iint }_{{S}_{1}}-k\nabla T·d\mathbf{\text{S}} & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}\nabla T(u,v)·({\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v})dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}〈2v\;\cos  \;u,2v\;\sin  \;u,{v}^{2}{\cos  }^{2}u+{v}^{2}{\sin  }^{2}u〉·〈0,0,-v〉dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}〈2v\;\cos  \;u,2v\;\sin  \;u,{v}^{2}〉·〈0,0,-v〉dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}-{v}^{3}dvdu=-55{\int }_{0}^{2pi}-\frac{1}{4}du=\frac{55pi}{2}.\end{matrix}$$
+$$\begin{matrix}{\iint }_{{S}_{1}}-k\nabla T\cdot  d\mathbf{\text{S}} & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}\nabla T(u,v)\cdot  ({\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v})dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}\langle 2v\;\cos  \;u,2v\;\sin  \;u,{v}^{2}{\cos  }^{2}u+{v}^{2}{\sin  }^{2}u\rangle \cdot  \langle 0,0,-v\rangle dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}\langle 2v\;\cos  \;u,2v\;\sin  \;u,{v}^{2}\rangle \cdot  \langle 0,0,-v\rangle dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}-{v}^{3}dvdu=-55{\int }_{0}^{2pi}-\frac{1}{4}du=\frac{55pi}{2}.\end{matrix}$$
 
-Now let’s consider the circular top of the object, which we denote ${S}_{2}.$ We see that ${S}_{2}$ is a circle of radius 1 centered at point $(0,0,4),$ sitting in plane $z=4.$ This surface has parameterization $\mathbf{\text{r}}(u,v)=〈v\;\cos  \;u,v\;\sin  \;u,4〉,0\le u<2pi,0\le v\le 1.$ Therefore,
+Now let’s consider the circular top of the object, which we denote ${S}_{2}.$ We see that ${S}_{2}$ is a circle of radius 1 centered at point $(0,0,4),$ sitting in plane $z=4.$ This surface has parameterization $\mathbf{\text{r}}(u,v)=\langle v\;\cos  \;u,v\;\sin  \;u,4\rangle ,0\le u<2pi,0\le v\le 1.$ Therefore,
 
-$${\mathbf{\text{t}}}_{u}=〈-v\;\sin  \;u,v\;\cos  \;u,0〉\;\text{and}\;{\mathbf{\text{t}}}_{v}=〈\cos  \;u,v\;\sin  \;u,0〉,$$
+$${\mathbf{\text{t}}}_{u}=\langle -v\;\sin  \;u,v\;\cos  \;u,0\rangle \;\text{and}\;{\mathbf{\text{t}}}_{v}=\langle \cos  \;u,v\;\sin  \;u,0\rangle ,$$
 
 and
 
-$${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}=〈0,0,-v\;{\sin  }^{2}u-v\;{\cos  }^{2}u〉=〈0,0,-v〉.$$
+$${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}=\langle 0,0,-v\;{\sin  }^{2}u-v\;{\cos  }^{2}u\rangle =\langle 0,0,-v\rangle .$$
 
-Since the surface is oriented outward and ${S}_{1}$ is the top of the object, we instead take vector ${\mathbf{\text{t}}}_{v}\;\times \;{\mathbf{\text{t}}}_{u}=〈0,0,v〉.$ By Section 6.6, the heat flow across ${S}_{1}$ is
+Since the surface is oriented outward and ${S}_{1}$ is the top of the object, we instead take vector ${\mathbf{\text{t}}}_{v}\;\times \;{\mathbf{\text{t}}}_{u}=\langle 0,0,v\rangle .$ By Section 6.6, the heat flow across ${S}_{1}$ is
 
-$$\begin{matrix}\int {\int }_{{S}_{2}}-k\nabla T·d\mathbf{\text{S}} & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}\nabla T(u,v)·({\mathbf{\text{t}}}_{v}\;\times \;{\mathbf{\text{t}}}_{u})dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}〈8v\;\cos  \;u,8v\;\sin  \;u,{v}^{2}{\cos  }^{2}u+{v}^{2}{\sin  }^{2}u〉·〈0,0,v〉dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}〈8v\;\cos  \;u,8v\;\sin  \;u,{v}^{2}〉·〈0,0,v〉dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}{v}^{3}dvdu=-\frac{55pi}{2}.\end{matrix}$$
+$$\begin{matrix}\int {\int }_{{S}_{2}}-k\nabla T\cdot  d\mathbf{\text{S}} & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}\nabla T(u,v)\cdot  ({\mathbf{\text{t}}}_{v}\;\times \;{\mathbf{\text{t}}}_{u})dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}\langle 8v\;\cos  \;u,8v\;\sin  \;u,{v}^{2}{\cos  }^{2}u+{v}^{2}{\sin  }^{2}u\rangle \cdot  \langle 0,0,v\rangle dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}\langle 8v\;\cos  \;u,8v\;\sin  \;u,{v}^{2}\rangle \cdot  \langle 0,0,v\rangle dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}{v}^{3}dvdu=-\frac{55pi}{2}.\end{matrix}$$
 
-Last, let’s consider the cylindrical side of the object. This surface has parameterization $\mathbf{\text{r}}(u,v)=〈\cos  \;u,\sin  \;u,v〉,0\le u<2pi,1\le v\le 4.$ By Example 6.66, we know that ${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}=〈\cos  \;u,\sin  \;u,0〉.$ By Section 6.6,
+Last, let’s consider the cylindrical side of the object. This surface has parameterization $\mathbf{\text{r}}(u,v)=\langle \cos  \;u,\sin  \;u,v\rangle ,0\le u<2pi,1\le v\le 4.$ By Example 6.66, we know that ${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}=\langle \cos  \;u,\sin  \;u,0\rangle .$ By Section 6.6,
 
-$$\begin{matrix}{\iint }_{{S}_{3}}-k\nabla T·d\mathbf{\text{S}} & =-55{\int }_{0}^{2pi}{\int }_{1}^{4}\nabla T(u,v)·({\mathbf{\text{t}}}_{v}\;\times \;{\mathbf{\text{t}}}_{u})dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{1}^{4}〈2v\;\cos  \;u,2v\;\sin  \;u,{\cos  }^{2}u+{\sin  }^{2}u〉·〈\cos  \;u,\sin  \;u,0〉dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}〈2v\;\cos  \;u,2v\;\sin  \;u,1〉·〈\cos  \;u,\sin  \;u,0〉dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}(2v\;{\cos  }^{2}u+2v\;{\sin  }^{2}u)dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}2vdvdu=-55{\int }_{0}^{2pi}du=-110pi.\end{matrix}$$
+$$\begin{matrix}{\iint }_{{S}_{3}}-k\nabla T\cdot  d\mathbf{\text{S}} & =-55{\int }_{0}^{2pi}{\int }_{1}^{4}\nabla T(u,v)\cdot  ({\mathbf{\text{t}}}_{v}\;\times \;{\mathbf{\text{t}}}_{u})dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{1}^{4}\langle 2v\;\cos  \;u,2v\;\sin  \;u,{\cos  }^{2}u+{\sin  }^{2}u\rangle \cdot  \langle \cos  \;u,\sin  \;u,0\rangle dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}\langle 2v\;\cos  \;u,2v\;\sin  \;u,1\rangle \cdot  \langle \cos  \;u,\sin  \;u,0\rangle dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}(2v\;{\cos  }^{2}u+2v\;{\sin  }^{2}u)dvdu\\ & =-55{\int }_{0}^{2pi}{\int }_{0}^{1}2vdvdu=-55{\int }_{0}^{2pi}du=-110pi.\end{matrix}$$
 
 Therefore, the rate of heat flow across *S* is $\frac{55pi}{2}-\frac{55pi}{2}-110pi=-110pi.$
 
@@ -3632,7 +3632,7 @@ Therefore, the rate of heat flow across *S* is $\frac{55pi}{2}-\frac{55pi}{2}-11
 |  |  |
 |---|---|
 | **Scalar surface integral** | $\int {\int }_{S}f(x,y,z)dS=\int {\int }_{D}f(\mathbf{\text{r}}(u,v))\|\|{\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}\|\|dA$ |
-| **Flux integral** | ${\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS={\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}={\iint }_{D}\mathbf{\text{F}}(\mathbf{\text{r}}(u,v))·({\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v})dA$ |
+| **Flux integral** | ${\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS={\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}={\iint }_{D}\mathbf{\text{F}}(\mathbf{\text{r}}(u,v))\cdot  ({\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v})dA$ |
 
 ### Exercises
 
@@ -3644,7 +3644,7 @@ For the following exercises, determine whether the statements are *true or false
 
 **2.** If surface *S* is given by $\{(x,y,z):0\le x\le 1,0\le y\le 1,z=x\},$ then ${\iint }_{S}f(x,y,z)dS={\int }_{0}^{1}{\int }_{0}^{1}f(x,y,x)dxdy.$
 
-**3.** Surface $\mathbf{\text{r}}=〈v\;\cos  \;u,v\;\sin  \;u,{v}^{2}〉,\;\text{for}\;0\le u\le pi,0\le v\le 2,$ is the same as surface $\mathbf{\text{r}}=〈\sqrt{v}\;\cos  \;2u,\sqrt{v}\;\sin  \;2u,v〉,$ for $0\le u\le \frac{pi}{2},0\le v\le 4.$
+**3.** Surface $\mathbf{\text{r}}=\langle v\;\cos  \;u,v\;\sin  \;u,{v}^{2}\rangle ,\;\text{for}\;0\le u\le pi,0\le v\le 2,$ is the same as surface $\mathbf{\text{r}}=\langle \sqrt{v}\;\cos  \;2u,\sqrt{v}\;\sin  \;2u,v\rangle ,$ for $0\le u\le \frac{pi}{2},0\le v\le 4.$
 
 **Solution.** True
 
@@ -3654,13 +3654,13 @@ For the following exercises, find parametric descriptions for the following surf
 
 **5.** Plane $3x-2y+z=2$
 
-**Solution.** $\mathbf{\text{r}}(u,v)=〈u,v,2-3u+2v〉$ for $-∞\le u<∞$ and $-∞\le v<∞.$
+**Solution.** $\mathbf{\text{r}}(u,v)=\langle u,v,2-3u+2v\rangle$ for $-\infty \le u<\infty$ and $-\infty \le v<\infty .$
 
 **6.** Paraboloid $z={x}^{2}+{y}^{2},$ for $0\le z\le 9.$
 
 **7.** Plane $2x-4y+3z=16$
 
-**Solution.** $\mathbf{\text{r}}(u,v)=〈u,v,\frac{1}{3}(16-2u+4v)〉$ for $|u|<∞$ and $|v|<∞.$
+**Solution.** $\mathbf{\text{r}}(u,v)=\langle u,v,\frac{1}{3}(16-2u+4v)\rangle$ for $|u|<\infty$ and $|v|<\infty .$
 
 **8.** The frustum of cone ${z}^{2}={x}^{2}+{y}^{2},\;\text{for}\;2\le z\le 8$
 
@@ -3668,7 +3668,7 @@ For the following exercises, find parametric descriptions for the following surf
 
 ![A diagram in three dimensions of a section of a cylinder with radius 3. The center of its circular top is (0,0,3). The section exists for x, y, and z between 0 and 3.](images/CNX_Calc_Figure_16_06_201.jpg)
 
-**Solution.** $\mathbf{\text{r}}(u,v)=〈3\;\cos  \;u,3\;\sin  \;u,v〉$ for $0\le u\le \frac{pi}{2},0\le v\le 3$
+**Solution.** $\mathbf{\text{r}}(u,v)=\langle 3\;\cos  \;u,3\;\sin  \;u,v\rangle$ for $0\le u\le \frac{pi}{2},0\le v\le 3$
 
 **10.** A cone with base radius *r* and height *h*, where *r* and *h* are positive constants
 
@@ -3692,13 +3692,13 @@ For the following exercises, let *S* be the hemisphere ${x}^{2}+{y}^{2}+{z}^{2}=
 
 **Solution.** ${\iint }_{S}({x}^{2}+{y}^{2})zdS=16pi$
 
-For the following exercises, evaluate $\int {\int }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS$ for vector field **F**, where **N** is an upward pointing normal vector to surface *S.*
+For the following exercises, evaluate $\int {\int }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS$ for vector field **F**, where **N** is an upward pointing normal vector to surface *S.*
 
 **16.** $\mathbf{\text{F}}(x,y,z)=x\mathbf{\text{i}}+2y\mathbf{\text{j}}-3z\mathbf{\text{k}},$ and *S* is that part of plane $15x-12y+3z=6$ that lies above unit square $0\le x\le 1,0\le y\le 1.$
 
 **17.** $\mathbf{\text{F}}(x,y,z)=x\mathbf{\text{i}}+y\mathbf{\text{j}},$ and *S* is hemisphere $z=\sqrt{1-{x}^{2}-{y}^{2}}.$
 
-**Solution.** ${\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS=\frac{4pi}{3}$
+**Solution.** ${\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS=\frac{4pi}{3}$
 
 **18.** $\mathbf{\text{F}}(x,y,z)={x}^{2}\mathbf{\text{i}}+{y}^{2}\mathbf{\text{j}}+{z}^{2}\mathbf{\text{k}},$ and *S* is the portion of plane $z=y+1$ that lies inside cylinder ${x}^{2}+{y}^{2}=1.$
 
@@ -3716,7 +3716,7 @@ For the following exercises, approximate the mass of the lamina that has the sha
 
 **Solution.** $m\approx 228.5313$
 
-**22.** Evaluate ${\iint }_{S}({y}^{2}z\mathbf{\text{i}}+{y}^{3}\mathbf{\text{j}}+xz\mathbf{\text{k}})·dS\text{,}$ where *S* is the surface of cube $-1\le x\le 1,-1\le y\le 1,\text{and}\;0\le z\le 2.$ Assume an outward pointing normal.
+**22.** Evaluate ${\iint }_{S}({y}^{2}z\mathbf{\text{i}}+{y}^{3}\mathbf{\text{j}}+xz\mathbf{\text{k}})\cdot  dS\text{,}$ where *S* is the surface of cube $-1\le x\le 1,-1\le y\le 1,\text{and}\;0\le z\le 2.$ Assume an outward pointing normal.
 
 **23.** Evaluate surface integral ${\iint }_{S}gdS,$ where $g(x,y,z)=xz+2{x}^{2}-3xy$ and *S* is the portion of plane $2x-3y+z=6$ that lies over unit square *R*: $0\le x\le 1\text{,}\;0\le y\le 1.$
 
@@ -3762,19 +3762,19 @@ For the following exercises, approximate the mass of the lamina that has the sha
 
 **Solution.** $m=pi{a}^{3}$
 
-**34.** Compute ${\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS,$ where $\mathbf{\text{F}}(x,y,z)=x\mathbf{\text{i}}-5y\mathbf{\text{j}}+4z\mathbf{\text{k}}$ and **N** is an outward normal vector of *S*, where *S* is the union of two squares ${S}_{1}:x=0\text{,}\;0\le y\le 1\text{,}\;0\le z\le 1$ and ${S}_{2}:z=1\text{,}\;0\le x\le 1\text{,}\;0\le y\le 1.$
+**34.** Compute ${\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS,$ where $\mathbf{\text{F}}(x,y,z)=x\mathbf{\text{i}}-5y\mathbf{\text{j}}+4z\mathbf{\text{k}}$ and **N** is an outward normal vector of *S*, where *S* is the union of two squares ${S}_{1}:x=0\text{,}\;0\le y\le 1\text{,}\;0\le z\le 1$ and ${S}_{2}:z=1\text{,}\;0\le x\le 1\text{,}\;0\le y\le 1.$
 
 ![A diagram in three dimensions. It shows the square formed by the components x=0, 0 <= y <= 1, and 0 <= z <= 1. It also shows the square formed by the components z=1, 0 <= x <= 1, and 0 <= y <= 1.](images/CNX_Calc_Figure_16_06_208.jpg)
 
-**35.** Compute ${\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS,$ where $\mathbf{\text{F}}(x,y,z)=xy\mathbf{\text{i}}+z\mathbf{\text{j}}+(x+y)\mathbf{\text{k}}$ and **N** is an upward pointing normal vector $S$, where *S* is the triangular region of the plane $x+y+z=1$ in the first octant.
+**35.** Compute ${\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS,$ where $\mathbf{\text{F}}(x,y,z)=xy\mathbf{\text{i}}+z\mathbf{\text{j}}+(x+y)\mathbf{\text{k}}$ and **N** is an upward pointing normal vector $S$, where *S* is the triangular region of the plane $x+y+z=1$ in the first octant.
 
-**Solution.** ${\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS=\frac{13}{24}$
+**Solution.** ${\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS=\frac{13}{24}$
 
-**36.** Compute ${\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS,$ where $\mathbf{\text{F}}(x,y,z)=2yz\mathbf{\text{i}}+({\tan  }^{-1}(xz))\mathbf{\text{j}}+{e}^{xy}\mathbf{\text{k}}$ and **N** is an outward normal vector of *S*, where *S* is the surface of sphere ${x}^{2}+{y}^{2}+{z}^{2}=1.$
+**36.** Compute ${\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS,$ where $\mathbf{\text{F}}(x,y,z)=2yz\mathbf{\text{i}}+({\tan  }^{-1}(xz))\mathbf{\text{j}}+{e}^{xy}\mathbf{\text{k}}$ and **N** is an outward normal vector of *S*, where *S* is the surface of sphere ${x}^{2}+{y}^{2}+{z}^{2}=1.$
 
-**37.** Compute ${\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS,$ where $\mathbf{\text{F}}(x,y,z)=xyz\mathbf{\text{i}}+xyz\mathbf{\text{j}}+xyz\mathbf{\text{k}}$ and **N** is an outward normal vector *S*, where *S* is the surface of the five faces of the unit cube $0\le x\le 1\text{,}\;0\le y\le 1\text{,}\;0\le z\le 1$ missing $z=0.$
+**37.** Compute ${\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS,$ where $\mathbf{\text{F}}(x,y,z)=xyz\mathbf{\text{i}}+xyz\mathbf{\text{j}}+xyz\mathbf{\text{k}}$ and **N** is an outward normal vector *S*, where *S* is the surface of the five faces of the unit cube $0\le x\le 1\text{,}\;0\le y\le 1\text{,}\;0\le z\le 1$ missing $z=0.$
 
-**Solution.** ${\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS=\frac{3}{4}$
+**Solution.** ${\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS=\frac{3}{4}$
 
 For the following exercises, express the surface integral as an iterated double integral by using a projection on *S* on the *yz*-plane.
 
@@ -3814,11 +3814,11 @@ For the following exercises, use geometric reasoning to evaluate the given surfa
 
 **48.** ${\iint }_{S}\sqrt{{x}^{2}+{y}^{2}+{z}^{2}}dS,$ where *S* is surface ${x}^{2}+{y}^{2}+{z}^{2}=4,z\ge 0$
 
-**49.** ${\iint }_{S}(x\mathbf{\text{i}}+y\mathbf{\text{j}})·dS,$ where *S* is surface ${x}^{2}+{y}^{2}=4,1\le z\le 3,$ oriented with unit normal vectors pointing outward
+**49.** ${\iint }_{S}(x\mathbf{\text{i}}+y\mathbf{\text{j}})\cdot  dS,$ where *S* is surface ${x}^{2}+{y}^{2}=4,1\le z\le 3,$ oriented with unit normal vectors pointing outward
 
-**Solution.** ${\iint }_{S}(x\mathbf{\text{i}}+y\mathbf{\text{j}})·dS=16pi$
+**Solution.** ${\iint }_{S}(x\mathbf{\text{i}}+y\mathbf{\text{j}})\cdot  dS=16pi$
 
-**50.** ${\iint }_{S}(z\mathbf{\text{k}})·dS,$ where *S* is disc ${x}^{2}+{y}^{2}\le 9$ on plane $z=4,$ oriented with unit normal vectors pointing upward
+**50.** ${\iint }_{S}(z\mathbf{\text{k}})\cdot  dS,$ where *S* is disc ${x}^{2}+{y}^{2}\le 9$ on plane $z=4,$ oriented with unit normal vectors pointing upward
 
 **51.** A lamina has the shape of a portion of sphere ${x}^{2}+{y}^{2}+{z}^{2}={a}^{2}$ that lies within cone $z=\sqrt{{x}^{2}+{y}^{2}}.$ Let *S* be the spherical shell centered at the origin with radius *a*, and let *C* be the right circular cone with a vertex at the origin and an axis of symmetry that coincides with the *z*-axis. Determine the mass of the lamina if $rho(x,y,z)={x}^{2}{y}^{2}z.$
 
@@ -3859,9 +3859,9 @@ For the following exercises, consider the radial fields $\text{F}=\frac{\langle 
 - **heat flow** — a vector field proportional to the negative temperature gradient in an object
 - **mass flux** — the rate of mass flow of a fluid per unit area, measured in mass per unit time per unit area
 - **orientation of a surface** — if a surface has an “inner” side and an “outer” side, then an orientation is a choice of the inner or the outer side; the surface could also have “upward” and “downward” orientations
-- **parameter domain (parameter space)** — the region of the *uv* plane over which the parameters *u* and *v* vary for parameterization $\mathbf{\text{r}}(u,v)=〈x(u,v),y(u,v),z(u,v)〉$
-- **parameterized surface (parametric surface)** — a surface given by a description of the form $\mathbf{\text{r}}(u,v)=〈x(u,v),y(u,v),z(u,v)〉,$ where the parameters *u* and *v* vary over a parameter domain in the *uv*-plane
-- **regular parameterization** — parameterization $\mathbf{\text{r}}(u,v)=〈x(u,v),y(u,v),z(u,v)〉$ such that ${\mathbf{\text{r}}}_{u}\;\times \;{\mathbf{\text{r}}}_{v}$ is not zero for any point $(u,v)$ in the parameter domain
+- **parameter domain (parameter space)** — the region of the *uv* plane over which the parameters *u* and *v* vary for parameterization $\mathbf{\text{r}}(u,v)=\langle x(u,v),y(u,v),z(u,v)\rangle$
+- **parameterized surface (parametric surface)** — a surface given by a description of the form $\mathbf{\text{r}}(u,v)=\langle x(u,v),y(u,v),z(u,v)\rangle ,$ where the parameters *u* and *v* vary over a parameter domain in the *uv*-plane
+- **regular parameterization** — parameterization $\mathbf{\text{r}}(u,v)=\langle x(u,v),y(u,v),z(u,v)\rangle$ such that ${\mathbf{\text{r}}}_{u}\;\times \;{\mathbf{\text{r}}}_{v}$ is not zero for any point $(u,v)$ in the parameter domain
 - **surface area** — the area of surface *S* given by the surface integral $\int {\int }_{S}dS$
 - **surface integral** — an integral of a function over a surface
 - **surface integral of a scalar-valued function** — a surface integral in which the integrand is a scalar function
@@ -3889,11 +3889,11 @@ In addition to allowing us to translate between line integrals and surface integ
 Let *S* be an oriented smooth surface with unit normal vector **N**. Furthermore, suppose the boundary of *S* is a simple closed curve *C*. The orientation of *S* induces the positive orientation of *C* if, as you walk in the positive direction around *C* with your head pointing in the direction of **N**, the surface is always on your left. With this definition in place, we can state Stokes’ theorem.
 
 > **Stokes’ Theorem.** Let *S* be a piecewise smooth oriented surface with a boundary that is a simple closed curve *C* with positive orientation (Figure 6.78). If **F** is a vector field with component functions that have continuous partial derivatives on an open region containing *S*, then
-> $${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}={\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}.$$
+> $${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}.$$
 
 ![Stokes’ theorem relates the flux integral over the surface to a line integral around the boundary of the surface. Note that the orientation of the curve is positive.](images/CNX_Calc_Figure_16_07_001.jpg)
 
-Suppose surface *S* is a flat region in the *xy*-plane with upward orientation. Then the unit normal vector is **k** and surface integral $\iint_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}$ is actually the double integral $\iint_{S}\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{k}}dA.$ In this special case, Stokes’ theorem gives ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}={\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{k}}dA.$ However, this is the circulation form of Green’s theorem, which shows us that Green’s theorem is a special case of Stokes’ theorem. Green’s theorem can only handle surfaces in a plane, but Stokes’ theorem can handle surfaces in a plane or in space.
+Suppose surface *S* is a flat region in the *xy*-plane with upward orientation. Then the unit normal vector is **k** and surface integral $\iint_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ is actually the double integral $\iint_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{k}}dA.$ In this special case, Stokes’ theorem gives ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{k}}dA.$ However, this is the circulation form of Green’s theorem, which shows us that Green’s theorem is a special case of Stokes’ theorem. Green’s theorem can only handle surfaces in a plane, but Stokes’ theorem can handle surfaces in a plane or in space.
 
 The complete proof of Stokes’ theorem is beyond the scope of this text. We look at an intuitive explanation for the truth of the theorem and then see proof of the theorem in the special case that surface *S* is a portion of a graph of a function, and *S*, the boundary of *S,* and **F** are all fairly tame.
 
@@ -3901,41 +3901,41 @@ The complete proof of Stokes’ theorem is beyond the scope of this text. We loo
 
 First, we look at an informal proof of the theorem. This proof is not rigorous, but it is meant to give a general feeling for why the theorem is true. Let *S* be a surface and let *D* be a small piece of the surface so that *D* does not share any points with the boundary of *S*. We choose *D* to be small enough so that it can be approximated by an oriented square *E*. Let *D* inherit its orientation from *S*, and give *E* the same orientation. This square has four sides; denote them ${E}_{l},$ ${E}_{r},$ ${E}_{u},$ and ${E}_{d}$ for the left, right, up, and down sides, respectively. On the square, we can use the flux form of Green’s theorem:
 
-$${\int }_{{E}_{l}+{E}_{d}+{E}_{r}+{E}_{u}}\mathbf{\text{F}}·d\mathbf{\text{r}}={\iint }_{E}\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}}dS={\iint }_{E}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}.$$
+$${\int }_{{E}_{l}+{E}_{d}+{E}_{r}+{E}_{u}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\iint }_{E}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS={\iint }_{E}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}.$$
 
 To approximate the flux over the entire surface, we add the values of the flux on the small squares approximating small pieces of the surface (Figure 6.79). By Green’s theorem, the flux across each approximating square is a line integral over its boundary. Let *F* be an approximating square with an orientation inherited from *S* and with a right side ${E}_{l}$ (so *F* is to the left of *E*). Let ${F}_{r}$ denote the right side of $F$; then, ${E}_{l}=-{F}_{r}.$ In other words, the right side of $F$ is the same curve as the left side of *E*, just oriented in the opposite direction. Therefore,
 
-$${\int }_{{E}_{l}}\mathbf{\text{F}}·d\mathbf{\text{r}}=-{\int }_{{F}_{r}}\mathbf{\text{F}}·d\mathbf{\text{r}}.$$
+$${\int }_{{E}_{l}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=-{\int }_{{F}_{r}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$$
 
-As we add up all the fluxes over all the squares approximating surface *S*, line integrals ${\int }_{{E}_{l}}\mathbf{\text{F}}·d\mathbf{\text{r}}$ and ${\int }_{{F}_{r}}\mathbf{\text{F}}·d\mathbf{\text{r}}$ cancel each other out. The same goes for the line integrals over the other three sides of *E*. These three line integrals cancel out with the line integral of the lower side of the square above *E*, the line integral over the left side of the square to the right of *E*, and the line integral over the upper side of the square below *E* (Figure 6.80). After all this cancelation occurs over all the approximating squares, the only line integrals that survive are the line integrals over sides approximating the boundary of *S*. Therefore, the sum of all the fluxes (which, by Green’s theorem, is the sum of all the line integrals around the boundaries of approximating squares) can be approximated by a line integral over the boundary of *S*. In the limit, as the areas of the approximating squares go to zero, this approximation gets arbitrarily close to the flux.
+As we add up all the fluxes over all the squares approximating surface *S*, line integrals ${\int }_{{E}_{l}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ and ${\int }_{{F}_{r}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ cancel each other out. The same goes for the line integrals over the other three sides of *E*. These three line integrals cancel out with the line integral of the lower side of the square above *E*, the line integral over the left side of the square to the right of *E*, and the line integral over the upper side of the square below *E* (Figure 6.80). After all this cancelation occurs over all the approximating squares, the only line integrals that survive are the line integrals over sides approximating the boundary of *S*. Therefore, the sum of all the fluxes (which, by Green’s theorem, is the sum of all the line integrals around the boundaries of approximating squares) can be approximated by a line integral over the boundary of *S*. In the limit, as the areas of the approximating squares go to zero, this approximation gets arbitrarily close to the flux.
 
 ![Chop the surface into small pieces. The pieces should be small enough that they can be approximated by a square.](images/CNX_Calc_Figure_16_07_002.jpg)
 
 ![(a) The line integral along ${E}_{l}$ cancels out the line integral along ${F}_{r}$ because ${E}_{l}=-{F}_{r}.$ (b) The line integral along any of the sides of *E* cancels out with the line integral along a side of an adjacent approximating square.](images/CNX_Calc_Figure_16_07_003.jpg)
 
-Let’s now look at a rigorous proof of the theorem in the special case that *S* is the graph of function $z=g(x,y),$ where *x* and *y* vary over a bounded, simply connected region *D* of finite area (Figure 6.81). Furthermore, assume that $g$ has continuous second-order partial derivatives. Let *C* denote the boundary of *S* and let *C*′ denote the boundary of *D*. Then, *D* is the “shadow” of *S* in the plane and *C*′ is the “shadow” of *C*. Suppose that *S* is oriented upward. The counterclockwise orientation of *C* is positive, as is the counterclockwise orientation of ${C}^{\prime }.$ Let $\mathbf{\text{F}}(x,y,z)=〈P,Q,R〉$ be a vector field with component functions that have continuous partial derivatives.
+Let’s now look at a rigorous proof of the theorem in the special case that *S* is the graph of function $z=g(x,y),$ where *x* and *y* vary over a bounded, simply connected region *D* of finite area (Figure 6.81). Furthermore, assume that $g$ has continuous second-order partial derivatives. Let *C* denote the boundary of *S* and let *C*′ denote the boundary of *D*. Then, *D* is the “shadow” of *S* in the plane and *C*′ is the “shadow” of *C*. Suppose that *S* is oriented upward. The counterclockwise orientation of *C* is positive, as is the counterclockwise orientation of ${C}^{\prime }.$ Let $\mathbf{\text{F}}(x,y,z)=\langle P,Q,R\rangle$ be a vector field with component functions that have continuous partial derivatives.
 
 ![*D* is the “shadow,” or projection, of *S* in the plane and ${C}^{\prime }$ is the projection of *C*.](images/CNX_Calc_Figure_16_07_004.jpg)
 
-We take the standard parameterization of $S:x=x,y=y,z=g(x,y).$ The tangent vectors are ${\mathbf{\text{t}}}_{x}=〈1,0,{g}_{x}〉$ and ${\mathbf{\text{t}}}_{y}=〈0,1,{g}_{y}〉,$ and therefore, ${\mathbf{\text{t}}}_{x}\times {\mathbf{\text{t}}}_{y}=〈-{g}_{x},-{g}_{y},1〉.$ By [Section 6.6](chapter_06.md#66-surface-integrals),
+We take the standard parameterization of $S:x=x,y=y,z=g(x,y).$ The tangent vectors are ${\mathbf{\text{t}}}_{x}=\langle 1,0,{g}_{x}\rangle$ and ${\mathbf{\text{t}}}_{y}=\langle 0,1,{g}_{y}\rangle ,$ and therefore, ${\mathbf{\text{t}}}_{x}\times {\mathbf{\text{t}}}_{y}=\langle -{g}_{x},-{g}_{y},1\rangle .$ By [Section 6.6](chapter_06.md#66-surface-integrals),
 
-$$\iint_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}=\iint_{D}[-({R}_{y}-{Q}_{z}){z}_{x}-({P}_{z}-{R}_{x}){z}_{y}+({Q}_{x}-{P}_{y})]dA,$$
+$$\iint_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=\iint_{D}[-({R}_{y}-{Q}_{z}){z}_{x}-({P}_{z}-{R}_{x}){z}_{y}+({Q}_{x}-{P}_{y})]dA,$$
 
-where the partial derivatives are all evaluated at $(x,y,g(x,y)),$ making the integrand depend on *x* and *y* only. Suppose $〈x(t),y(t)〉,a\le t\le b$ is a parameterization of ${C}^{\prime }.$ Then, a parameterization of *C* is $〈x(t),y(t),g(x(t),y(t))〉,a\le t\le b.$ Armed with these parameterizations, the Chain rule, and Green’s theorem, and keeping in mind that *P*, *Q*, and *R* are all functions of *x* and *y*, we can evaluate line integral ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}\text{:}$
+where the partial derivatives are all evaluated at $(x,y,g(x,y)),$ making the integrand depend on *x* and *y* only. Suppose $\langle x(t),y(t)\rangle ,a\le t\le b$ is a parameterization of ${C}^{\prime }.$ Then, a parameterization of *C* is $\langle x(t),y(t),g(x(t),y(t))\rangle ,a\le t\le b.$ Armed with these parameterizations, the Chain rule, and Green’s theorem, and keeping in mind that *P*, *Q*, and *R* are all functions of *x* and *y*, we can evaluate line integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}\text{:}$
 
-$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\int }_{a}^{b}(P{x}^{\prime }(t)+Q{y}^{\prime }(t)+R{z}^{\prime }(t))dt\\ & ={\int }_{a}^{b}[P{x}^{\prime }(t)+Q{y}^{\prime }(t)+R(\frac{\partial z}{\partial x}\;\frac{dx}{dt}+\frac{\partial z}{\partial y}\;\frac{dy}{dt})]dt\\ & ={\int }_{a}^{b}[(P+R\frac{\partial z}{\partial x}){x}^{\prime }(t)+(Q+R\frac{\partial z}{\partial y}){y}^{\prime }(t)]dt\\ & =\int_{{C}^{\prime }}(P+R\frac{\partial z}{\partial x})dx+(Q+R\frac{\partial z}{\partial y})dy\\ & =\iint_{D}[\frac{\partial }{\partial x}(Q+R\frac{\partial z}{\partial y})-\frac{\partial }{\partial y}(P+R\frac{\partial z}{\partial x})]dA\\ & =\begin{matrix}\iint_{D}\begin{matrix}(\frac{\partial Q}{\partial x}+\frac{\partial Q}{\partial z}\;\frac{\partial z}{\partial x}+\frac{\partial R}{\partial x}\;\frac{\partial z}{\partial y}+\frac{\partial R}{\partial z}\;\frac{\partial z}{\partial x}\;\frac{\partial z}{\partial y}+R\frac{{\partial }^{2}z}{\partial x\partial y})\\-(\frac{\partial P}{\partial y}+\frac{\partial P}{\partial z}\frac{\partial z}{\partial y}+\frac{\partial R}{\partial y}\frac{\partial z}{\partial x}+\frac{\partial R}{\partial z}\frac{\partial z}{\partial y}\frac{\partial z}{\partial x}+R\frac{{\partial }^{2}z}{\partial y\partial x})\end{matrix}\end{matrix}dA.\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\int }_{a}^{b}(P{x}^{\prime }(t)+Q{y}^{\prime }(t)+R{z}^{\prime }(t))dt\\ & ={\int }_{a}^{b}[P{x}^{\prime }(t)+Q{y}^{\prime }(t)+R(\frac{\partial z}{\partial x}\;\frac{dx}{dt}+\frac{\partial z}{\partial y}\;\frac{dy}{dt})]dt\\ & ={\int }_{a}^{b}[(P+R\frac{\partial z}{\partial x}){x}^{\prime }(t)+(Q+R\frac{\partial z}{\partial y}){y}^{\prime }(t)]dt\\ & =\int_{{C}^{\prime }}(P+R\frac{\partial z}{\partial x})dx+(Q+R\frac{\partial z}{\partial y})dy\\ & =\iint_{D}[\frac{\partial }{\partial x}(Q+R\frac{\partial z}{\partial y})-\frac{\partial }{\partial y}(P+R\frac{\partial z}{\partial x})]dA\\ & =\begin{matrix}\iint_{D}\begin{matrix}(\frac{\partial Q}{\partial x}+\frac{\partial Q}{\partial z}\;\frac{\partial z}{\partial x}+\frac{\partial R}{\partial x}\;\frac{\partial z}{\partial y}+\frac{\partial R}{\partial z}\;\frac{\partial z}{\partial x}\;\frac{\partial z}{\partial y}+R\frac{{\partial }^{2}z}{\partial x\partial y})\\-(\frac{\partial P}{\partial y}+\frac{\partial P}{\partial z}\frac{\partial z}{\partial y}+\frac{\partial R}{\partial y}\frac{\partial z}{\partial x}+\frac{\partial R}{\partial z}\frac{\partial z}{\partial y}\frac{\partial z}{\partial x}+R\frac{{\partial }^{2}z}{\partial y\partial x})\end{matrix}\end{matrix}dA.\end{matrix}$$
 
 By Clairaut’s theorem, $\frac{{\partial }^{2}z}{\partial x\partial y}=\frac{{\partial }^{2}z}{\partial y\partial x}.$ Therefore, four of the terms disappear from this double integral, and we are left with
 
 $$\iint_{D}[-({R}_{y}-{Q}_{z}){z}_{x}-({P}_{z}-{R}_{x}){z}_{y}+({Q}_{x}-{P}_{y})]dA,$$
 
-which equals $\iint_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}.$
+which equals $\iint_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}.$
 
 □
 
-We have shown that Stokes’ theorem is true in the case of a function with a domain that is a simply connected region of finite area. We can quickly confirm this theorem for another important case: when vector field **F** is conservative. If **F** is conservative, the curl of **F** is zero, so $\iint_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}=0.$ Since the boundary of *S* is a closed curve, ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}$ is also zero.
+We have shown that Stokes’ theorem is true in the case of a function with a domain that is a simply connected region of finite area. We can quickly confirm this theorem for another important case: when vector field **F** is conservative. If **F** is conservative, the curl of **F** is zero, so $\iint_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=0.$ Since the boundary of *S* is a closed curve, ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ is also zero.
 
-**Example 6.73.** *Verifying Stokes’ Theorem for a Specific Case.* Verify that Stokes’ theorem is true for vector field $\mathbf{\text{F}}(x,y,z)=〈y,2z,{x}^{2}〉$ and surface *S*, where *S* is the paraboloid $z=4-{x}^{2}-{y}^{2}$. Assume the surface is outward oriented and $z\ge 0$.
+**Example 6.73.** *Verifying Stokes’ Theorem for a Specific Case.* Verify that Stokes’ theorem is true for vector field $\mathbf{\text{F}}(x,y,z)=\langle y,2z,{x}^{2}\rangle$ and surface *S*, where *S* is the paraboloid $z=4-{x}^{2}-{y}^{2}$. Assume the surface is outward oriented and $z\ge 0$.
 
 ![Verifying Stokes’ theorem for a hemisphere in a vector field.](images/CNX_Calc_Figure_16_07_005_new.jpg)
 
@@ -3945,15 +3945,15 @@ $$\begin{matrix}\operatorname{curl}  \mathbf{F}\; & =|\begin{matrix}\mathbf{\tex
 
 By [Section 6.6](chapter_06.md#66-surface-integrals),
 
-$$\begin{matrix}{\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}} & ={\iint }_{D}\operatorname{curl}  \;\mathbf{\text{F}}(\mathbf{\text{r}}(varphi,theta))·({\mathbf{\text{t}}}_{varphi}\;\times \;{\mathbf{\text{t}}}_{theta})dA\\ & ={\iint }_{D}〈-2,-2x,-1〉·〈2x,2y,1〉dA\\ & ={\int }_{-2}^{2}{\int }_{\sqrt{4-{x}^{2}}}^{\sqrt{4-{x}^{2}}}(-4x-4xy-1)dydx\\ & ={\int }_{-2}^{2}(-8x\sqrt{4-{x}^{2}}-2\sqrt{4-{x}^{2}})dx\\ & =-4pi\end{matrix}$$
+$$\begin{matrix}{\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}} & ={\iint }_{D}\operatorname{curl}  \;\mathbf{\text{F}}(\mathbf{\text{r}}(varphi,theta))\cdot  ({\mathbf{\text{t}}}_{varphi}\;\times \;{\mathbf{\text{t}}}_{theta})dA\\ & ={\iint }_{D}\langle -2,-2x,-1\rangle \cdot  \langle 2x,2y,1\rangle dA\\ & ={\int }_{-2}^{2}{\int }_{\sqrt{4-{x}^{2}}}^{\sqrt{4-{x}^{2}}}(-4x-4xy-1)dydx\\ & ={\int }_{-2}^{2}(-8x\sqrt{4-{x}^{2}}-2\sqrt{4-{x}^{2}})dx\\ & =-4pi\end{matrix}$$
 
-As a line integral, you can parameterize *C* by $\mathbf{\text{r}}(t)=〈2\;\cos  \;t,2\;\sin  \;t,0〉\;0\le t\le 2pi$. By [Section 6.6](chapter_06.md#66-surface-integrals),
+As a line integral, you can parameterize *C* by $\mathbf{\text{r}}(t)=\langle 2\;\cos  \;t,2\;\sin  \;t,0\rangle \;0\le t\le 2pi$. By [Section 6.6](chapter_06.md#66-surface-integrals),
 
-$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\int }_{0}^{2pi}〈2\sin  \;t,0,4{\cos  }^{2}t〉·〈-2\sin  \;t,2\cos  \;t,0〉dt\\ & ={\int }_{0}^{2pi}-4{\sin  }^{2}tdt=-4pi\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\int }_{0}^{2pi}\langle 2\sin  \;t,0,4{\cos  }^{2}t\rangle \cdot  \langle -2\sin  \;t,2\cos  \;t,0\rangle dt\\ & ={\int }_{0}^{2pi}-4{\sin  }^{2}tdt=-4pi\end{matrix}$$
 
 Therefore, we have verified Stokes' theorem for this example.
 
-**Checkpoint 6.61.** Verify that Stokes’ theorem is true for vector field $\mathbf{\text{F}}(x,y,z)=〈y,x,-z〉$ and surface *S*, where *S* is the upwardly oriented portion of the graph of $f(x,y)={x}^{2}y$ over a triangle in the *xy*-plane with vertices $(0,0),$ $(2,0),$ and $(0,2).$
+**Checkpoint 6.61.** Verify that Stokes’ theorem is true for vector field $\mathbf{\text{F}}(x,y,z)=\langle y,x,-z\rangle$ and surface *S*, where *S* is the upwardly oriented portion of the graph of $f(x,y)={x}^{2}y$ over a triangle in the *xy*-plane with vertices $(0,0),$ $(2,0),$ and $(0,2).$
 
 **Solution.** Both integrals give $0$
 
@@ -3963,37 +3963,37 @@ Therefore, we have verified Stokes' theorem for this example.
 
 Stokes’ theorem translates between the flux integral of surface *S* to a line integral around the boundary of *S*. Therefore, the theorem allows us to compute surface integrals or line integrals that would ordinarily be quite difficult by translating the line integral into a surface integral or vice versa. We now study some examples of each kind of translation.
 
-**Example 6.74.** *Calculating a Surface Integral.* Calculate surface integral ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}},$ where *S* is the surface, oriented outward, in Figure 6.83 and $\mathbf{\text{F}}=〈z,2xy,x+y〉.$
+**Example 6.74.** *Calculating a Surface Integral.* Calculate surface integral ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where *S* is the surface, oriented outward, in Figure 6.83 and $\mathbf{\text{F}}=\langle z,2xy,x+y\rangle .$
 
 ![A complicated surface in a vector field.](images/CNX_Calc_Figure_16_07_006.jpg)
 
-**Solution.** Note that to calculate ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}$ without using Stokes’ theorem, we would need to use [Section 6.6](chapter_06.md#66-surface-integrals). Use of this equation requires a parameterization of *S*. Surface *S* is complicated enough that it would be extremely difficult to find a parameterization. Therefore, the methods we have learned in previous sections are not useful for this problem. Instead, we use Stokes’ theorem, noting that the boundary *C* of the surface is merely a single circle with radius 1.
+**Solution.** Note that to calculate ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ without using Stokes’ theorem, we would need to use [Section 6.6](chapter_06.md#66-surface-integrals). Use of this equation requires a parameterization of *S*. Surface *S* is complicated enough that it would be extremely difficult to find a parameterization. Therefore, the methods we have learned in previous sections are not useful for this problem. Instead, we use Stokes’ theorem, noting that the boundary *C* of the surface is merely a single circle with radius 1.
 
 By Stokes’ theorem,
 
-$${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}={\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}},$$
+$${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}={\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$$
 
-where *C* has parameterization $\mathbf{r}(t)=〈\sin  \;t,0,1-\cos  \;t〉,0\le t<2pi.$ By [Section 6.2](chapter_06.md#62-line-integrals),
+where *C* has parameterization $\mathbf{r}(t)=\langle \sin  \;t,0,1-\cos  \;t\rangle ,0\le t<2pi.$ By [Section 6.2](chapter_06.md#62-line-integrals),
 
-$$\begin{matrix}{\iint }_{S}\operatorname{curl}  \;\text{F}·d\text{S} & ={\int }_{C}\text{F}·d\text{r}\\ & ={\int }_{0}^{2pi}\langle 1-\cos  \;t,0,\sin  \;t\rangle ·\langle \cos  \;t,0,\sin  \;t\rangle \;dt\\ & ={\int }_{0}^{2pi}(\cos  \;t-{\cos  }^{2}\;t+{\sin  }^{2}\;t)\;dt\\ & ={\int }_{0}^{2pi}(\cos  \;t-\cos  \;2t)\;dt\\ & ={\left[ \sin  \;t-\frac{1}{2}\sin  \;2t \right]}_{0}^{2pi}\\ & =\left[ \sin  \;2pi-\frac{1}{2}\sin  \;4pi \right]-\left[ \sin  \;0-\frac{1}{2}\sin  \;0 \right]\\ & =0\end{matrix}$$
+$$\begin{matrix}{\iint }_{S}\operatorname{curl}  \;\text{F}\cdot  d\text{S} & ={\int }_{C}\text{F}\cdot  d\text{r}\\ & ={\int }_{0}^{2pi}\langle 1-\cos  \;t,0,\sin  \;t\rangle \cdot  \langle \cos  \;t,0,\sin  \;t\rangle \;dt\\ & ={\int }_{0}^{2pi}(\cos  \;t-{\cos  }^{2}\;t+{\sin  }^{2}\;t)\;dt\\ & ={\int }_{0}^{2pi}(\cos  \;t-\cos  \;2t)\;dt\\ & ={\left[ \sin  \;t-\frac{1}{2}\sin  \;2t \right]}_{0}^{2pi}\\ & =\left[ \sin  \;2pi-\frac{1}{2}\sin  \;4pi \right]-\left[ \sin  \;0-\frac{1}{2}\sin  \;0 \right]\\ & =0\end{matrix}$$
 
-An amazing consequence of Stokes’ theorem is that if *S*′ is any other smooth surface with boundary *C* and the same orientation as *S*, then ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}={\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=0$ because Stokes’ theorem says the surface integral depends on the line integral around the boundary only.
+An amazing consequence of Stokes’ theorem is that if *S*′ is any other smooth surface with boundary *C* and the same orientation as *S*, then ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}={\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=0$ because Stokes’ theorem says the surface integral depends on the line integral around the boundary only.
 
 In Example 6.74, we calculated a surface integral simply by using information about the boundary of the surface. In general, let ${S}_{1}$ and ${S}_{2}$ be smooth surfaces with the same boundary *C* and the same orientation. By Stokes’ theorem,
 
-$${\iint }_{{S}_{1}}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}={\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}={\iint }_{{S}_{2}}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}.$$
+$${\iint }_{{S}_{1}}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}={\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\iint }_{{S}_{2}}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}.$$
 
-Therefore, if ${\iint }_{{S}_{1}}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}$ is difficult to calculate but ${\iint }_{{S}_{2}}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}$ is easy to calculate, Stokes’ theorem allows us to calculate the easier surface integral. In Example 6.74, we could have calculated ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}$ by calculating ${\iint }_{{S}^{\prime }}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}},$ where ${S}^{\prime }$ is the disk enclosed by boundary curve *C* (a much more simple surface with which to work).
+Therefore, if ${\iint }_{{S}_{1}}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ is difficult to calculate but ${\iint }_{{S}_{2}}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ is easy to calculate, Stokes’ theorem allows us to calculate the easier surface integral. In Example 6.74, we could have calculated ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ by calculating ${\iint }_{{S}^{\prime }}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where ${S}^{\prime }$ is the disk enclosed by boundary curve *C* (a much more simple surface with which to work).
 
-Section 6.7 shows that flux integrals of curl vector fields are *surface independent* in the same way that line integrals of gradient fields are path independent. Recall that if **F** is a two-dimensional conservative vector field defined on a simply connected domain, $f$ is a potential function for **F**, and *C* is a curve in the domain of **F**, then ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}$ depends only on the endpoints of *C*. Therefore if *C*′ is any other curve with the same starting point and endpoint as *C* (that is, *C*′ has the same orientation as *C*), then ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}={\int }_{C\prime }\mathbf{\text{F}}·d\mathbf{\text{r}}.$ In other words, the value of the integral depends on the boundary of the path only; it does not really depend on the path itself.
+Section 6.7 shows that flux integrals of curl vector fields are *surface independent* in the same way that line integrals of gradient fields are path independent. Recall that if **F** is a two-dimensional conservative vector field defined on a simply connected domain, $f$ is a potential function for **F**, and *C* is a curve in the domain of **F**, then ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ depends only on the endpoints of *C*. Therefore if *C*′ is any other curve with the same starting point and endpoint as *C* (that is, *C*′ has the same orientation as *C*), then ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\int }_{C\prime }\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$ In other words, the value of the integral depends on the boundary of the path only; it does not really depend on the path itself.
 
 Analogously, suppose that *S* and *S*′ are surfaces with the same boundary and same orientation, and suppose that **G** is a three-dimensional vector field that can be written as the curl of another vector field **F** (so that **F** is like a “potential field” of **G**). By Section 6.7,
 
-$${\iint }_{S}\mathbf{\text{G}}·d\mathbf{\text{S}}={\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}={\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}={\iint }_{S\prime }\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}={\iint }_{S\prime }\mathbf{\text{G}}·d\mathbf{\text{S}}.$$
+$${\iint }_{S}\mathbf{\text{G}}\cdot  d\mathbf{\text{S}}={\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}={\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\iint }_{S\prime }\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}={\iint }_{S\prime }\mathbf{\text{G}}\cdot  d\mathbf{\text{S}}.$$
 
 Therefore, the flux integral of **G** does not depend on the surface, only on the boundary of the surface. Flux integrals of vector fields that can be written as the curl of a vector field are surface independent in the same way that line integrals of vector fields that can be written as the gradient of a scalar function are path independent.
 
-**Checkpoint 6.62.** Use Stokes’ theorem to calculate surface integral ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}=〈z,x,y〉$ and *S* is the surface as shown in the following figure. The boundary curve, *C*, is oriented clockwise when looking along the positive y-axis.
+**Checkpoint 6.62.** Use Stokes’ theorem to calculate surface integral ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}=\langle z,x,y\rangle$ and *S* is the surface as shown in the following figure. The boundary curve, *C*, is oriented clockwise when looking along the positive y-axis.
 
 ![A three-dimensional diagram of a surface. One end is an open circle with radius 1 and centered at the origin. It is on the (x, z) plane. The rest of the surface stretches back symmetrically over the y axis. The surface narrows slightly, opens up into a sphere, narrows again, and then ends in another sphere. It looks like a vase lying on its side with an open circular end, a large, spherical body, and a medium sized spherical base.](images/CNX_Calc_Figure_16_07_007.jpg)
 
@@ -4001,15 +4001,15 @@ Therefore, the flux integral of **G** does not depend on the surface, only on th
 
 **Hint.** Parameterize the boundary of *S* and translate to a line integral.
 
-**Example 6.75.** *Calculating a Line Integral.* Calculate the line integral ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where $\mathbf{\text{F}}=〈xy,{x}^{2}+{y}^{2}+{z}^{2},yz〉$ and *C* is the boundary of the parallelogram with vertices $(0,0,1),(0,1,0),(2,1,-2),$ and $(2,0,-1).$
+**Example 6.75.** *Calculating a Line Integral.* Calculate the line integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where $\mathbf{\text{F}}=\langle xy,{x}^{2}+{y}^{2}+{z}^{2},yz\rangle$ and *C* is the boundary of the parallelogram with vertices $(0,0,1),(0,1,0),(2,1,-2),$ and $(2,0,-1).$
 
 **Solution.** To calculate the line integral directly, we need to parameterize each side of the parallelogram separately, calculate four separate line integrals, and add the result. This is not overly complicated, but it is time-consuming.
 
-By contrast, let’s calculate the line integral using Stokes’ theorem. Let *S* denote the surface of the parallelogram. Note that *S* is the portion of the graph of $z=1-x-y$ for $(x,y)$ varying over the rectangular region with vertices $(0,0),$ $(0,1),$ $(2,0),$ and $(2,1)$ in the *xy*-plane. Therefore, a parameterization of *S* is $〈x,y,1-x-y〉,0\le x\le 2,0\le y\le 1.$ The curl of **F** is $〈−z,0,x〉,$ and Stokes’ theorem and [Section 6.6](chapter_06.md#66-surface-integrals) give
+By contrast, let’s calculate the line integral using Stokes’ theorem. Let *S* denote the surface of the parallelogram. Note that *S* is the portion of the graph of $z=1-x-y$ for $(x,y)$ varying over the rectangular region with vertices $(0,0),$ $(0,1),$ $(2,0),$ and $(2,1)$ in the *xy*-plane. Therefore, a parameterization of *S* is $\langle x,y,1-x-y\rangle ,0\le x\le 2,0\le y\le 1.$ The curl of **F** is $\langle -z,0,x\rangle ,$ and Stokes’ theorem and [Section 6.6](chapter_06.md#66-surface-integrals) give
 
-$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}\\ & ={\int }_{0}^{2}{\int }_{0}^{1}\operatorname{curl}  \;\mathbf{\text{F}}(x,y)·({\mathbf{\text{t}}}_{x}\times {\mathbf{\text{t}}}_{y})dydx\\ & ={\int }_{0}^{2}{\int }_{0}^{1}〈-(1-x-y)\text{,0,x}〉·(〈1,0,-1〉\times 〈0,1,-1〉)dydx\\ & ={\int }_{0}^{2}{\int }_{0}^{1}〈x+y-1,0,x〉·〈1,1,1〉dydx\\ & \;{\int }_{0}^{2}{\int }_{0}^{1}2x+y-1dydx\\ & =3.\end{matrix}$$
+$$\begin{matrix}{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}} & ={\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}\\ & ={\int }_{0}^{2}{\int }_{0}^{1}\operatorname{curl}  \;\mathbf{\text{F}}(x,y)\cdot  ({\mathbf{\text{t}}}_{x}\times {\mathbf{\text{t}}}_{y})dydx\\ & ={\int }_{0}^{2}{\int }_{0}^{1}\langle -(1-x-y)\text{,0,x}\rangle \cdot  (\langle 1,0,-1\rangle \times \langle 0,1,-1\rangle )dydx\\ & ={\int }_{0}^{2}{\int }_{0}^{1}\langle x+y-1,0,x\rangle \cdot  \langle 1,1,1\rangle dydx\\ & \;{\int }_{0}^{2}{\int }_{0}^{1}2x+y-1dydx\\ & =3.\end{matrix}$$
 
-**Checkpoint 6.63.** Use Stokes’ theorem to calculate line integral ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}},$ where $\mathbf{\text{F}}=〈z,x,y〉$ and *C* is oriented clockwise and is the boundary of a triangle with vertices $(0,0,1),(3,0,-2),$ and $(0,1,2).$
+**Checkpoint 6.63.** Use Stokes’ theorem to calculate line integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}},$ where $\mathbf{\text{F}}=\langle z,x,y\rangle$ and *C* is oriented clockwise and is the boundary of a triangle with vertices $(0,0,1),(3,0,-2),$ and $(0,1,2).$
 
 **Solution.** $\frac{3}{2}$
 
@@ -4019,27 +4019,27 @@ $$\begin{matrix}{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}} & ={\iint }_{S}
 
 In addition to translating between line integrals and flux integrals, Stokes’ theorem can be used to justify the physical interpretation of curl that we have learned. Here we investigate the relationship between curl and circulation, and we use Stokes’ theorem to state Faraday’s law—an important law in electricity and magnetism that relates the curl of an electric field to the rate of change of a magnetic field.
 
-Recall that if *C* is a closed curve and **F** is a vector field defined on *C*, then the circulation of **F** around *C* is line integral ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}.$ If **F** represents the velocity field of a fluid in space, then the circulation measures the tendency of the fluid to move in the direction of *C*.
+Recall that if *C* is a closed curve and **F** is a vector field defined on *C*, then the circulation of **F** around *C* is line integral ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$ If **F** represents the velocity field of a fluid in space, then the circulation measures the tendency of the fluid to move in the direction of *C*.
 
 Let **F** be a continuous vector field and let ${D}_{r}$ be a small disk of radius *r* with center ${P}_{0}$ (Figure 6.84). If ${D}_{r}$ is small enough, then $(\operatorname{curl}  \;\mathbf{\text{F}})(P)\approx (\operatorname{curl}  \;\mathbf{\text{F}})({P}_{0})$ for all points *P* in ${D}_{r}$ because the curl is continuous. Let ${C}_{r}$ be the boundary circle of ${D}_{r}.$ By Stokes’ theorem,
 
-$${\int }_{{C}_{r}}\mathbf{\text{F}}·d\mathbf{\text{r}}={\iint }_{{D}_{r}}\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}}dS\approx {\iint }_{{D}_{r}}(\operatorname{curl}  \;\mathbf{\text{F}})({P}_{0})·\mathbf{\text{N}}({P}_{0})dS.$$
+$${\int }_{{C}_{r}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\iint }_{{D}_{r}}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS\approx {\iint }_{{D}_{r}}(\operatorname{curl}  \;\mathbf{\text{F}})({P}_{0})\cdot  \mathbf{\text{N}}({P}_{0})dS.$$
 
 ![Disk ${D}_{r}$ is a small disk in a continuous vector field.](images/CNX_Calc_Figure_16_07_009.jpg)
 
-The quantity $(\operatorname{curl}  \;\mathbf{\text{F}})({P}_{0})·\mathbf{\text{N}}({P}_{0})$ is constant, and therefore
+The quantity $(\operatorname{curl}  \;\mathbf{\text{F}})({P}_{0})\cdot  \mathbf{\text{N}}({P}_{0})$ is constant, and therefore
 
-$${\iint }_{{D}_{r}}(\operatorname{curl}  \;\mathbf{\text{F}})({P}_{0})·\mathbf{\text{N}}({P}_{0})dS=pi{r}^{2}[(\operatorname{curl}  \;\mathbf{\text{F}})({P}_{0})·\mathbf{\text{N}}({P}_{0})].$$
+$${\iint }_{{D}_{r}}(\operatorname{curl}  \;\mathbf{\text{F}})({P}_{0})\cdot  \mathbf{\text{N}}({P}_{0})dS=pi{r}^{2}[(\operatorname{curl}  \;\mathbf{\text{F}})({P}_{0})\cdot  \mathbf{\text{N}}({P}_{0})].$$
 
 Thus
 
-$${\int }_{{C}_{r}}\mathbf{\text{F}}·d\mathbf{\text{r}}\approx pi{r}^{2}[(\operatorname{curl}  \;\mathbf{\text{F}})({P}_{0})·\mathbf{\text{N}}({P}_{0})],$$
+$${\int }_{{C}_{r}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}\approx pi{r}^{2}[(\operatorname{curl}  \;\mathbf{\text{F}})({P}_{0})\cdot  \mathbf{\text{N}}({P}_{0})],$$
 
 and the approximation gets arbitrarily close as the radius shrinks to zero. Therefore Stokes’ theorem implies that
 
-$$(\operatorname{curl}  \;\mathbf{\text{F}})({P}_{0})·\mathbf{\text{N}}({P}_{0})=\lim_{r\to {0}^{+}}\frac{1}{pi{r}^{2}}{\int }_{{C}_{r}}\mathbf{\text{F}}·d\mathbf{\text{r}}.$$
+$$(\operatorname{curl}  \;\mathbf{\text{F}})({P}_{0})\cdot  \mathbf{\text{N}}({P}_{0})=\lim_{r\to {0}^{+}}\frac{1}{pi{r}^{2}}{\int }_{{C}_{r}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$$
 
-This equation relates the curl of a vector field to the circulation. Since the area of the disk is $pi{r}^{2},$ this equation says we can view the curl (in the limit) as the circulation per unit area. Recall that if **F** is the velocity field of a fluid, then circulation ${\int }_{{C}_{r}}\mathbf{\text{F}}·d\mathbf{\text{r}}={\int }_{{C}_{r}}\mathbf{\text{F}}·\mathbf{\text{T}}ds$ is a measure of the tendency of the fluid to move around ${C}_{r}.$ The reason for this is that $\mathbf{\text{F}}·\mathbf{\text{T}}$ is a component of **F** in the direction of **T**, and the closer the direction of **F** is to **T**, the larger the value of $\mathbf{\text{F}}·\mathbf{\text{T}}$ (remember that if **a** and **b** are vectors and **b** is fixed, then the dot product $\mathbf{\text{a}}·\mathbf{\text{b}}$ is maximal when **a** points in the same direction as **b**). Therefore, if **F** is the velocity field of a fluid, then $\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}}$ is a measure of how the fluid rotates about axis **N**. The effect of the curl is largest about the axis that points in the direction of **N**, because in this case $\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}}$ is as large as possible.
+This equation relates the curl of a vector field to the circulation. Since the area of the disk is $pi{r}^{2},$ this equation says we can view the curl (in the limit) as the circulation per unit area. Recall that if **F** is the velocity field of a fluid, then circulation ${\int }_{{C}_{r}}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\int }_{{C}_{r}}\mathbf{\text{F}}\cdot  \mathbf{\text{T}}ds$ is a measure of the tendency of the fluid to move around ${C}_{r}.$ The reason for this is that $\mathbf{\text{F}}\cdot  \mathbf{\text{T}}$ is a component of **F** in the direction of **T**, and the closer the direction of **F** is to **T**, the larger the value of $\mathbf{\text{F}}\cdot  \mathbf{\text{T}}$ (remember that if **a** and **b** are vectors and **b** is fixed, then the dot product $\mathbf{\text{a}}\cdot  \mathbf{\text{b}}$ is maximal when **a** points in the same direction as **b**). Therefore, if **F** is the velocity field of a fluid, then $\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}}$ is a measure of how the fluid rotates about axis **N**. The effect of the curl is largest about the axis that points in the direction of **N**, because in this case $\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}}$ is as large as possible.
 
 To see this effect in a more concrete fashion, imagine placing a tiny paddlewheel at point ${P}_{0}$ (Figure 6.85). The paddlewheel achieves its maximum speed when the axis of the wheel points in the direction of curl**F**. This justifies the interpretation of the curl we have learned: curl is a measure of the rotation in the vector field about the axis that points in the direction of the normal vector **N**, and Stokes’ theorem justifies this interpretation.
 
@@ -4049,11 +4049,11 @@ Now that we have learned about Stokes’ theorem, we can discuss applications in
 
 Let *C* be a closed curve that models a thin wire. In the context of electric fields, the wire may be moving over time, so we write $C(t)$ to represent the wire. At a given time *t*, curve $C(t)$ may be different from original curve *C* because of the movement of the wire, but we assume that $C(t)$ is a closed curve for all times *t*. Let $D(t)$ be a surface with $C(t)$ as its boundary, and orient $C(t)$ so that $D(t)$ has positive orientation. Suppose that $C(t)$ is in a magnetic field $\mathbf{\text{B}}(t)$ that can also change over time. In other words, **B** has the form
 
-$$\mathbf{\text{B}}(x,y,z)=〈P(x,y,z),Q(x,y,z),R(x,y,z)〉,$$
+$$\mathbf{\text{B}}(x,y,z)=\langle P(x,y,z),Q(x,y,z),R(x,y,z)\rangle ,$$
 
-where *P, Q,* and *R* can all vary continuously over time. We can produce current along the wire by changing field $\mathbf{\text{B}}(t)$ (this is a consequence of Ampere’s law). Flux $varphi(t)={\iint }_{D(t)}\mathbf{\text{B}}(t)·d\mathbf{\text{S}}$ creates electric field $\mathbf{\text{E}}(t)$ that does work. The integral form of Faraday’s law states that
+where *P, Q,* and *R* can all vary continuously over time. We can produce current along the wire by changing field $\mathbf{\text{B}}(t)$ (this is a consequence of Ampere’s law). Flux $varphi(t)={\iint }_{D(t)}\mathbf{\text{B}}(t)\cdot  d\mathbf{\text{S}}$ creates electric field $\mathbf{\text{E}}(t)$ that does work. The integral form of Faraday’s law states that
 
-$$\text{Work}={\int }_{C(t)}\mathbf{\text{E}}(t)·d\mathbf{\text{r}}=-\frac{\partial varphi}{\partial t}.$$
+$$\text{Work}={\int }_{C(t)}\mathbf{\text{E}}(t)\cdot  d\mathbf{\text{r}}=-\frac{\partial varphi}{\partial t}.$$
 
 In other words, the work done by **E** is the line integral around the boundary, which is also equal to the rate of change of the flux with respect to time. The differential form of Faraday’s law states that
 
@@ -4061,39 +4061,39 @@ $$\operatorname{curl}  \;\mathbf{\text{E}}=-\frac{\partial \mathbf{\text{B}}}{\p
 
 Using Stokes’ theorem, we can show that the differential form of Faraday’s law is a consequence of the integral form. By Stokes’ theorem, we can convert the line integral in the integral form into surface integral
 
-$$-\frac{\partial varphi}{\partial t}={\int }_{C(t)}\mathbf{\text{E}}(t)·d\mathbf{\text{r}}={\iint }_{D(t)}\operatorname{curl}  \;\mathbf{\text{E}}(t)·d\mathbf{\text{S}}.$$
+$$-\frac{\partial varphi}{\partial t}={\int }_{C(t)}\mathbf{\text{E}}(t)\cdot  d\mathbf{\text{r}}={\iint }_{D(t)}\operatorname{curl}  \;\mathbf{\text{E}}(t)\cdot  d\mathbf{\text{S}}.$$
 
-Since $varphi(t)={\iint }_{D(t)}\mathbf{\text{B}}(t)·d\mathbf{\text{S}},$ then as long as the integration of the surface does not vary with time we also have
+Since $varphi(t)={\iint }_{D(t)}\mathbf{\text{B}}(t)\cdot  d\mathbf{\text{S}},$ then as long as the integration of the surface does not vary with time we also have
 
-$$-\frac{\partial varphi}{\partial t}={\iint }_{D(t)}-\frac{\partial \mathbf{\text{B}}}{\partial t}·d\mathbf{\text{S}}.$$
+$$-\frac{\partial varphi}{\partial t}={\iint }_{D(t)}-\frac{\partial \mathbf{\text{B}}}{\partial t}\cdot  d\mathbf{\text{S}}.$$
 
 Therefore,
 
-$${\iint }_{D(t)}-\frac{\partial \mathbf{\text{B}}}{\partial t}·d\mathbf{\text{S}}={\iint }_{D(t)}\operatorname{curl}  \;\mathbf{\text{E}}·d\mathbf{\text{S}}.$$
+$${\iint }_{D(t)}-\frac{\partial \mathbf{\text{B}}}{\partial t}\cdot  d\mathbf{\text{S}}={\iint }_{D(t)}\operatorname{curl}  \;\mathbf{\text{E}}\cdot  d\mathbf{\text{S}}.$$
 
 To derive the differential form of Faraday’s law, we would like to conclude that $\operatorname{curl}  \;\mathbf{\text{E}}=-\frac{\partial \mathbf{\text{B}}}{\partial t}.$ In general, the equation
 
-$${\iint }_{D(t)}-\frac{\partial \mathbf{\text{B}}}{\partial t}·d\mathbf{\text{S}}={\iint }_{D(t)}\operatorname{curl}  \;\mathbf{\text{E}}·d\mathbf{\text{S}}$$
+$${\iint }_{D(t)}-\frac{\partial \mathbf{\text{B}}}{\partial t}\cdot  d\mathbf{\text{S}}={\iint }_{D(t)}\operatorname{curl}  \;\mathbf{\text{E}}\cdot  d\mathbf{\text{S}}$$
 
 is not enough to conclude that $\operatorname{curl}  \;\mathbf{\text{E}}=-\frac{\partial \mathbf{\text{B}}}{\partial t}.$ The integral symbols do not simply “cancel out,” leaving equality of the integrands. To see why the integral symbol does not just cancel out in general, consider the two single-variable integrals ${\int }_{0}^{1}xdx$ and ${\int }_{0}^{1}f(x)dx,$ where
 
 $$f(x)=\{{}_{0,\;1\text{/}2\le x\le 1.}^{1,\;0\le x\le 1\text{/}2}$$
 
-Both of these integrals equal $\frac{1}{2},$ so ${\int }_{0}^{1}xdx={\int }_{0}^{1}f(x)dx.$ However, $x\ne f(x).$ Analogously, with our equation ${\iint }_{D(t)}-\frac{\partial \mathbf{\text{B}}}{\partial t}·d\mathbf{\text{S}}={\iint }_{D(t)}\operatorname{curl}  \;\mathbf{\text{E}}·d\mathbf{\text{S}},$ we cannot simply conclude that $\operatorname{curl}  \;\mathbf{\text{E}}=-\frac{\partial \mathbf{\text{B}}}{\partial t}$ just because their integrals are equal. However, in our context, equation ${\iint }_{D(t)}-\frac{\partial \mathbf{\text{B}}}{\partial t}·d\mathbf{\text{S}}={\iint }_{D(t)}\operatorname{curl}  \;\mathbf{\text{E}}·d\mathbf{\text{S}}$ is true for *any* region, however small (this is in contrast to the single-variable integrals just discussed). If **F** and **G** are three-dimensional vector fields such that ${\iint }_{s}\mathbf{\text{F}}·d\mathbf{\text{S}}={\iint }_{s}\mathbf{\text{G}}·d\mathbf{\text{S}}$ for any surface *S*, then it is possible to show that $\mathbf{\text{F}}=\mathbf{\text{G}}$ by shrinking the area of *S* to zero by taking a limit (the smaller the area of *S*, the closer the value of ${\iint }_{s}\mathbf{\text{F}}·d\mathbf{\text{S}}$ to the value of **F** at a point inside *S*). Therefore, we can let area $D(t)$ shrink to zero by taking a limit and obtain the differential form of Faraday’s law:
+Both of these integrals equal $\frac{1}{2},$ so ${\int }_{0}^{1}xdx={\int }_{0}^{1}f(x)dx.$ However, $x\ne f(x).$ Analogously, with our equation ${\iint }_{D(t)}-\frac{\partial \mathbf{\text{B}}}{\partial t}\cdot  d\mathbf{\text{S}}={\iint }_{D(t)}\operatorname{curl}  \;\mathbf{\text{E}}\cdot  d\mathbf{\text{S}},$ we cannot simply conclude that $\operatorname{curl}  \;\mathbf{\text{E}}=-\frac{\partial \mathbf{\text{B}}}{\partial t}$ just because their integrals are equal. However, in our context, equation ${\iint }_{D(t)}-\frac{\partial \mathbf{\text{B}}}{\partial t}\cdot  d\mathbf{\text{S}}={\iint }_{D(t)}\operatorname{curl}  \;\mathbf{\text{E}}\cdot  d\mathbf{\text{S}}$ is true for *any* region, however small (this is in contrast to the single-variable integrals just discussed). If **F** and **G** are three-dimensional vector fields such that ${\iint }_{s}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}={\iint }_{s}\mathbf{\text{G}}\cdot  d\mathbf{\text{S}}$ for any surface *S*, then it is possible to show that $\mathbf{\text{F}}=\mathbf{\text{G}}$ by shrinking the area of *S* to zero by taking a limit (the smaller the area of *S*, the closer the value of ${\iint }_{s}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ to the value of **F** at a point inside *S*). Therefore, we can let area $D(t)$ shrink to zero by taking a limit and obtain the differential form of Faraday’s law:
 
 $$\operatorname{curl}  \;\mathbf{\text{E}}=-\frac{\partial \mathbf{\text{B}}}{\partial t}.$$
 
 In the context of electric fields, the curl of the electric field can be interpreted as the negative of the rate of change of the corresponding magnetic field with respect to time.
 
-**Example 6.76.** *Using Faraday’s Law.* Calculate the curl of electric field **E** if the corresponding magnetic field is constant field $\mathbf{\text{B}}(t)=〈1,-4,2〉.$
+**Example 6.76.** *Using Faraday’s Law.* Calculate the curl of electric field **E** if the corresponding magnetic field is constant field $\mathbf{\text{B}}(t)=\langle 1,-4,2\rangle .$
 
 **Solution.** Since the magnetic field does not change with respect to time, $-\frac{\partial \mathbf{\text{B}}}{\partial t}=\mathbf{0}.$ By Faraday’s law, the curl of the electric field is therefore also zero.
 
 **Analysis.** A consequence of Faraday’s law is that the curl of the electric field corresponding to a constant magnetic field is always zero.
 
-**Checkpoint 6.64.** Calculate the curl of electric field **E** if the corresponding magnetic field is $\mathbf{\text{B}}(t)=〈tx,ty,-2tz〉,0\le t<∞.$
+**Checkpoint 6.64.** Calculate the curl of electric field **E** if the corresponding magnetic field is $\mathbf{\text{B}}(t)=\langle tx,ty,-2tz\rangle ,0\le t<\infty .$
 
-**Solution.** $\operatorname{curl}  \;\mathbf{\text{E}}=〈x,y,-2z〉$
+**Solution.** $\operatorname{curl}  \;\mathbf{\text{E}}=\langle x,y,-2z\rangle$
 
 **Hint.** Use the differential form of Faraday’s law.
 
@@ -4108,37 +4108,37 @@ In the context of electric fields, the curl of the electric field can be interpr
 
 |  |  |
 |---|---|
-| **Stokes’ theorem** | ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}={\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}$ |
+| **Stokes’ theorem** | ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}={\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ |
 
 ### Exercises
 
-For the following exercises, without using Stokes’ theorem, calculate directly both the flux of $\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}}$ over the given surface and the circulation integral around its boundary, assuming all boundaries have positive orientation.
+For the following exercises, without using Stokes’ theorem, calculate directly both the flux of $\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}}$ over the given surface and the circulation integral around its boundary, assuming all boundaries have positive orientation.
 
 **1.** $\mathbf{\text{F}}(x,y,z)={y}^{2}\mathbf{\text{i}}+{z}^{2}\mathbf{\text{j}}+{x}^{2}\mathbf{\text{k}}\text{;}$ *S* is the first-octant portion of plane $x+y+z=1.$
 
 **2.** $\mathbf{\text{F}}(x,y,z)=z\mathbf{\text{i}}+x\mathbf{\text{j}}+y\mathbf{\text{k}}\text{;}$ *S* is hemisphere $z={({a}^{2}-{x}^{2}-{y}^{2})}^{1\text{/}2}.$
 
-**Solution.** ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}})dS=pi{a}^{2}$
+**Solution.** ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}})dS=pi{a}^{2}$
 
 **3.** $\mathbf{\text{F}}(x,y,z)={y}^{2}\mathbf{\text{i}}+2x\mathbf{\text{j}}+5\mathbf{\text{k}}\text{;}$ *S* is hemisphere $z={(4-{x}^{2}-{y}^{2})}^{1\text{/}2}.$
 
 **4.** $\mathbf{\text{F}}(x,y,z)=z\mathbf{\text{i}}+2x\mathbf{\text{j}}+3y\mathbf{\text{k}}\text{;}$ *S* is upper hemisphere $z=\sqrt{9-{x}^{2}-{y}^{2}}.$
 
-**Solution.** ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}})dS=18pi$
+**Solution.** ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}})dS=18pi$
 
 **5.** $\mathbf{\text{F}}(x,y,z)=(x+2z)\mathbf{\text{i}}+(y-x)\mathbf{\text{j}}+(z-y)\mathbf{\text{k}}\text{;}$ *S* is a triangular region with vertices (3, 0, 0), (0, 3/2, 0), and (0, 0, 3).
 
 **6.** $\mathbf{\text{F}}(x,y,z)=2y\mathbf{\text{i}}-6z\mathbf{\text{j}}+3x\mathbf{\text{k}}\text{;}$ *S* is a portion of paraboloid $z=4-{x}^{2}-{y}^{2}$ and is above the *xy*-plane.
 
-**Solution.** ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}})dS=-8pi$
+**Solution.** ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}})dS=-8pi$
 
-For the following exercises, use Stokes’ theorem to evaluate ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}})dS$ for the vector fields and surface.
+For the following exercises, use Stokes’ theorem to evaluate ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}})dS$ for the vector fields and surface.
 
 **7.** $\mathbf{\text{F}}(x,y,z)=xy\mathbf{\text{i}}-z\mathbf{\text{j}}$ and *S* is the surface of the cube $0\le x\le 1,0\le y\le 1,0\le z\le 1,$ except for the face where $z=0,$ and using the outward unit normal vector.
 
 **8.** $\mathbf{\text{F}}(x,y,z)=xy\mathbf{\text{i}}+{x}^{2}\mathbf{\text{j}}+{z}^{2}\mathbf{\text{k}}\text{;}$ and *S* is the part of paraboloid $z={x}^{2}+{y}^{2}$ below plane $z=y,$ and using the outward normal vector.
 
-**Solution.** ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}})dS=0$
+**Solution.** ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}})dS=0$
 
 **9.** $\mathbf{\text{F}}(x,y,z)=4y\mathbf{\text{i}}+z\mathbf{\text{j}}+2y\mathbf{\text{k}}$ and *S* is the part of sphere ${x}^{2}+{y}^{2}+{z}^{2}=4$ above plane $z=0,$ and using the outward normal vector
 
@@ -4146,31 +4146,31 @@ For the following exercises, use Stokes’ theorem to evaluate ${\iint }_{S}(\op
 
 ![A vector field in three dimensional space. The arrows are larger the further they are from the x, y plane. The arrows curve up from below the x, y plane and slightly above it. The rest tend to curve down and horizontally. An oval-shaped curve is drawn through the middle of the space.](images/CNX_Calc_Figure_16_07_201.jpg)
 
-**Solution.** ${\int }_{C}\text{F}·d\mathbf{r}=0$
+**Solution.** ${\int }_{C}\text{F}\cdot  d\mathbf{r}=0$
 
 **11.** **[T]** Use a computer algebraic system (CAS) and Stokes’ theorem to approximate line integral $\int_{C}(ydx+zdy+xdz),$ where *C* is the intersection of plane $x+y=2$ and surface ${x}^{2}+{y}^{2}+{z}^{2}=2(x+y),$ traversed counterclockwise viewed from the origin.
 
 **12.** **[T]** Use a CAS and Stokes’ theorem to approximate line integral $\int_{C}(3ydx+2zdy-5xdz),$ where *C* is the intersection of the *xy*-plane and hemisphere $z=\sqrt{1-{x}^{2}-{y}^{2}},$ traversed counterclockwise viewed from the top—that is, from the positive *z*-axis toward the *xy*-plane.
 
-**Solution.** ${\int }_{s}\text{F}·d\mathbf{r}=-3\mathrm{π}\approx -9.4248$
+**Solution.** ${\int }_{s}\text{F}\cdot  d\mathbf{r}=-3\mathrm{π}\approx -9.4248$
 
 **13.** **[T]** Use a CAS and Stokes’ theorem to approximate line integral $\int_{C}[(1+y)zdx+(1+z)xdy+(1+x)ydz],$ where *C* is a triangle with vertices $(1,0,0),$ $(0,1,0),$ and $(0,0,1)$ oriented counterclockwise.
 
-**14.** Use Stokes’ theorem to evaluate ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)={e}^{xy}\cos  \;z\mathbf{\text{i}}+{x}^{2}z\mathbf{\text{j}}+xy\mathbf{\text{k}},$ and *S* is half of sphere $x=\sqrt{1-{y}^{2}-{z}^{2}},$ oriented out toward the positive *x*-axis.
+**14.** Use Stokes’ theorem to evaluate ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)={e}^{xy}\cos  \;z\mathbf{\text{i}}+{x}^{2}z\mathbf{\text{j}}+xy\mathbf{\text{k}},$ and *S* is half of sphere $x=\sqrt{1-{y}^{2}-{z}^{2}},$ oriented out toward the positive *x*-axis.
 
-**Solution.** $\iint_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}=0$
+**Solution.** $\iint_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=0$
 
-**15.** **[T]** Use a CAS and Stokes’ theorem to evaluate ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}})dS,$ where $\mathbf{\text{F}}(x,y,z)={x}^{2}y\mathbf{\text{i}}+x{y}^{2}\mathbf{\text{j}}+{z}^{3}\mathbf{\text{k}}$ and *S* is the curve of the part of plane $3x+2y+z=6$ above cylinder ${x}^{2}+{y}^{2}=4,$ oriented clockwise when viewed from above.
+**15.** **[T]** Use a CAS and Stokes’ theorem to evaluate ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}})dS,$ where $\mathbf{\text{F}}(x,y,z)={x}^{2}y\mathbf{\text{i}}+x{y}^{2}\mathbf{\text{j}}+{z}^{3}\mathbf{\text{k}}$ and *S* is the curve of the part of plane $3x+2y+z=6$ above cylinder ${x}^{2}+{y}^{2}=4,$ oriented clockwise when viewed from above.
 
-**16.** **[T]** Use a CAS and Stokes’ theorem to evaluate $\iint_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=(\sin  (y+z)-y{x}^{2}-\frac{{y}^{3}}{3})\mathbf{\text{i}}+x\;\cos  (y+z)\mathbf{\text{j}}+\cos  (2y)\mathbf{\text{k}}$ and *S* consists of the top and the four sides but not the bottom of the cube with vertices $(±1,±1,±1),$ oriented outward.
+**16.** **[T]** Use a CAS and Stokes’ theorem to evaluate $\iint_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=(\sin  (y+z)-y{x}^{2}-\frac{{y}^{3}}{3})\mathbf{\text{i}}+x\;\cos  (y+z)\mathbf{\text{j}}+\cos  (2y)\mathbf{\text{k}}$ and *S* consists of the top and the four sides but not the bottom of the cube with vertices $(\pm 1,\pm 1,\pm 1),$ oriented outward.
 
-**Solution.** ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}=2.6667$
+**Solution.** ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=2.6667$
 
-**17.** **[T]** Use a CAS and Stokes’ theorem to evaluate $\iint_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)={z}^{2}\mathbf{\text{i}}-3xy\mathbf{\text{j}}+{x}^{3}{y}^{3}\mathbf{\text{k}}$ and *S* is the top part of $z=5-{x}^{2}-{y}^{2}$ above plane $z=1,$ and *S* is oriented upward.
+**17.** **[T]** Use a CAS and Stokes’ theorem to evaluate $\iint_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)={z}^{2}\mathbf{\text{i}}-3xy\mathbf{\text{j}}+{x}^{3}{y}^{3}\mathbf{\text{k}}$ and *S* is the top part of $z=5-{x}^{2}-{y}^{2}$ above plane $z=1,$ and *S* is oriented upward.
 
-**18.** Use Stokes’ theorem to evaluate ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}})dS,$ where $\mathbf{\text{F}}(x,y,z)={z}^{2}\mathbf{\text{i}}+{y}^{2}\mathbf{\text{j}}+x\mathbf{\text{k}}$ and *S* is a triangle with vertices (1, 0, 0), (0, 1, 0) and (0, 0, 1) with upward orientation.
+**18.** Use Stokes’ theorem to evaluate ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}})dS,$ where $\mathbf{\text{F}}(x,y,z)={z}^{2}\mathbf{\text{i}}+{y}^{2}\mathbf{\text{j}}+x\mathbf{\text{k}}$ and *S* is a triangle with vertices (1, 0, 0), (0, 1, 0) and (0, 0, 1) with upward orientation.
 
-**Solution.** ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}})dS=-\frac{1}{6}$
+**Solution.** ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}})dS=-\frac{1}{6}$
 
 **19.** Use Stokes’ theorem to evaluate line integral $\int_{C}(zdx+xdy+ydz),$ where *C* is a triangle with vertices (3, 0, 0), (0, 0, 2), and (0, 6, 0) traversed in the given order.
 
@@ -4180,109 +4180,109 @@ For the following exercises, use Stokes’ theorem to evaluate ${\iint }_{S}(\op
 
 **Solution.** $\int_{C}(\frac{1}{2}{y}^{2}dx+zdy+xdz)=-\frac{pi}{4}$
 
-**21.** Use Stokes’ theorem to evaluate ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}})dS,$ where $\mathbf{\text{F}}(x,y,z)=x\mathbf{\text{i}}+{y}^{2}\mathbf{\text{j}}+z{e}^{xy}\mathbf{\text{k}}$ and *S* is the part of surface $z=1-{x}^{2}-2{y}^{2}$ with $z\ge 0\text{,}\;$ oriented upward.
+**21.** Use Stokes’ theorem to evaluate ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}})dS,$ where $\mathbf{\text{F}}(x,y,z)=x\mathbf{\text{i}}+{y}^{2}\mathbf{\text{j}}+z{e}^{xy}\mathbf{\text{k}}$ and *S* is the part of surface $z=1-{x}^{2}-2{y}^{2}$ with $z\ge 0\text{,}\;$ oriented upward.
 
-**22.** Use Stokes’ theorem to evaluate ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}})dS,$ for vector field $\mathbf{\text{F}}(x,y,z)=z\mathbf{\text{i}}+3x\mathbf{\text{j}}+2z\mathbf{\text{k}}$ where *S* is surface $z=1-{x}^{2}-{y}^{2},z\ge 0,$ *C* is boundary circle ${x}^{2}+{y}^{2}=1,$ and *S* is oriented in the positive *z*-direction.
+**22.** Use Stokes’ theorem to evaluate ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}})dS,$ for vector field $\mathbf{\text{F}}(x,y,z)=z\mathbf{\text{i}}+3x\mathbf{\text{j}}+2z\mathbf{\text{k}}$ where *S* is surface $z=1-{x}^{2}-{y}^{2},z\ge 0,$ *C* is boundary circle ${x}^{2}+{y}^{2}=1,$ and *S* is oriented in the positive *z*-direction.
 
-**Solution.** ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}})dS=3pi$
+**Solution.** ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}})dS=3pi$
 
-**23.** Use Stokes’ theorem to evaluate ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{N}})dS,$ for vector field $\mathbf{\text{F}}(x,y,z)=-\frac{3}{2}{y}^{2}\mathbf{\text{i}}-2xy\mathbf{\text{j}}+yz\mathbf{\text{k}}\text{,}$ where *S* is that part of the surface of plane $x+y+z=1$ contained within triangle *C* with vertices (1, 0, 0), (0, 1, 0), and (0, 0, 1), traversed counterclockwise as viewed from above.
+**23.** Use Stokes’ theorem to evaluate ${\iint }_{S}(\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{N}})dS,$ for vector field $\mathbf{\text{F}}(x,y,z)=-\frac{3}{2}{y}^{2}\mathbf{\text{i}}-2xy\mathbf{\text{j}}+yz\mathbf{\text{k}}\text{,}$ where *S* is that part of the surface of plane $x+y+z=1$ contained within triangle *C* with vertices (1, 0, 0), (0, 1, 0), and (0, 0, 1), traversed counterclockwise as viewed from above.
 
-**24.** A certain closed path *C* in plane $2x+2y+z=1$ is known to project onto unit circle ${x}^{2}+{y}^{2}=1$ in the *xy*-plane. Let *c* be a constant and let $\mathbf{\text{R}}(x,y,z)=x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}}.$ Use Stokes’ theorem to evaluate ${\int }_{C}^{}(c\mathbf{\text{k}}\;\times \;\mathbf{\text{R}})·d\mathbf{\text{r}}.$
+**24.** A certain closed path *C* in plane $2x+2y+z=1$ is known to project onto unit circle ${x}^{2}+{y}^{2}=1$ in the *xy*-plane. Let *c* be a constant and let $\mathbf{\text{R}}(x,y,z)=x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}}.$ Use Stokes’ theorem to evaluate ${\int }_{C}^{}(c\mathbf{\text{k}}\;\times \;\mathbf{\text{R}})\cdot  d\mathbf{\text{r}}.$
 
-**Solution.** ${\int }_{C}^{}(c\mathbf{\text{k}}\;\times \;\mathbf{\text{R}})·d\text{r}=2pic$
+**Solution.** ${\int }_{C}^{}(c\mathbf{\text{k}}\;\times \;\mathbf{\text{R}})\cdot  d\text{r}=2pic$
 
 **25.** Use Stokes’ theorem and let *C* be the boundary of surface $z={x}^{2}+{y}^{2}$ with $0\le x\le 2$ and $0\le y\le 1,$ oriented with upward facing normal. Define
 
-$$\mathbf{\text{F}}(x,y,z)=[\sin  ({x}^{3})+xz]\mathbf{\text{i}}+(x-yz)\mathbf{\text{j}}+\cos  ({z}^{4})\mathbf{\text{k}}\;\text{and evaluate}\;{\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}.$$
+$$\mathbf{\text{F}}(x,y,z)=[\sin  ({x}^{3})+xz]\mathbf{\text{i}}+(x-yz)\mathbf{\text{j}}+\cos  ({z}^{4})\mathbf{\text{k}}\;\text{and evaluate}\;{\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$$
 
-**26.** Let *S* be hemisphere ${x}^{2}+{y}^{2}+{z}^{2}=4$ with $z\ge 0,$ oriented upward. Let $\mathbf{\text{F}}(x,y,z)={x}^{2}{e}^{yz}\mathbf{\text{i}}+{y}^{2}{e}^{xz}\mathbf{\text{j}}+{z}^{2}{e}^{xy}\mathbf{\text{k}}$ be a vector field. Use Stokes’ theorem to evaluate ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}.$
+**26.** Let *S* be hemisphere ${x}^{2}+{y}^{2}+{z}^{2}=4$ with $z\ge 0,$ oriented upward. Let $\mathbf{\text{F}}(x,y,z)={x}^{2}{e}^{yz}\mathbf{\text{i}}+{y}^{2}{e}^{xz}\mathbf{\text{j}}+{z}^{2}{e}^{xy}\mathbf{\text{k}}$ be a vector field. Use Stokes’ theorem to evaluate ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}.$
 
-**Solution.** ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}=0$
+**Solution.** ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=0$
 
-**27.** Let $\mathbf{\text{F}}(x,y,z)=xy\mathbf{\text{i}}+({e}^{{z}^{2}}+y)\mathbf{\text{j}}+(x+y)\mathbf{\text{k}}$ and let *S* be the graph of function $y=\frac{{x}^{2}}{9}+\frac{{z}^{2}}{9}-1$ with $y\le 0$ oriented so that the normal vector of *S* has a positive *j* component. Use Stokes’ theorem to compute integral ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}.$
+**27.** Let $\mathbf{\text{F}}(x,y,z)=xy\mathbf{\text{i}}+({e}^{{z}^{2}}+y)\mathbf{\text{j}}+(x+y)\mathbf{\text{k}}$ and let *S* be the graph of function $y=\frac{{x}^{2}}{9}+\frac{{z}^{2}}{9}-1$ with $y\le 0$ oriented so that the normal vector of *S* has a positive *j* component. Use Stokes’ theorem to compute integral ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}.$
 
-**28.** Use Stokes’ theorem to evaluate ${\int }_{C}\mathbf{F}·d\mathbf{r}$ where $\mathbf{\text{F}}(x,y,z)=y\mathbf{\text{i}}+z\mathbf{\text{j}}+x\mathbf{\text{k}}$ and *C* is a triangle with vertices (0, 0, 0), (2, 0, 0) and $(0,-2,2)$ oriented counterclockwise when viewed from above.
+**28.** Use Stokes’ theorem to evaluate ${\int }_{C}\mathbf{F}\cdot  d\mathbf{r}$ where $\mathbf{\text{F}}(x,y,z)=y\mathbf{\text{i}}+z\mathbf{\text{j}}+x\mathbf{\text{k}}$ and *C* is a triangle with vertices (0, 0, 0), (2, 0, 0) and $(0,-2,2)$ oriented counterclockwise when viewed from above.
 
-**Solution.** ${\int }_{C}\mathbf{F}·d\mathbf{r}=-4$
+**Solution.** ${\int }_{C}\mathbf{F}\cdot  d\mathbf{r}=-4$
 
 **29.** Use the surface integral in Stokes’ theorem to calculate the circulation of field **F**, $\mathbf{\text{F}}(x,y,z)={x}^{2}{y}^{3}\mathbf{\text{i}}+\mathbf{\text{j}}+z\mathbf{\text{k}}$ around *C*, which is the intersection of cylinder ${x}^{2}+{y}^{2}=4$ and hemisphere ${x}^{2}+{y}^{2}+{z}^{2}=16,z\ge 0,$ oriented counterclockwise when viewed from above.
 
 ![A diagram in three dimensions of a vector field and the intersection of a sylinder and hemisphere. The arrows are horizontal and have negative x components for negative y components and have positive x components for positive y components. The curve of intersection between the hemisphere and cylinder is drawn in blue.](images/CNX_Calc_Figure_16_07_203.jpg)
 
-**30.** Use Stokes’ theorem to compute ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=\mathbf{\text{i}}+x{y}^{2}\mathbf{\text{j}}+x{y}^{2}\mathbf{\text{k}}$ and *S* is a part of plane $y+z=2$ inside cylinder ${x}^{2}+{y}^{2}=1$ and oriented upward.
+**30.** Use Stokes’ theorem to compute ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=\mathbf{\text{i}}+x{y}^{2}\mathbf{\text{j}}+x{y}^{2}\mathbf{\text{k}}$ and *S* is a part of plane $y+z=2$ inside cylinder ${x}^{2}+{y}^{2}=1$ and oriented upward.
 
 ![A diagram of a vector field in three dimensional space showing the intersection of a plane and a cylinder. The curve where the plane and cylinder intersect is drawn in blue.](images/CNX_Calc_Figure_16_07_204.jpg)
 
-**Solution.** ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}=0$
+**Solution.** ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=0$
 
-**31.** Use Stokes’ theorem to evaluate ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=-{y}^{2}\mathbf{\text{i}}+x\mathbf{\text{j}}+{z}^{2}\mathbf{\text{k}}$ and *S* is the part of plane $x+y+z=1$ in the first octant and oriented upward $x\ge 0\text{,}\;y\ge 0\text{,}\;z\ge 0.$
+**31.** Use Stokes’ theorem to evaluate ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=-{y}^{2}\mathbf{\text{i}}+x\mathbf{\text{j}}+{z}^{2}\mathbf{\text{k}}$ and *S* is the part of plane $x+y+z=1$ in the first octant and oriented upward $x\ge 0\text{,}\;y\ge 0\text{,}\;z\ge 0.$
 
 **32.** Let $\mathbf{\text{F}}(x,y,z)=xy\mathbf{\text{i}}+2z\mathbf{\text{j}}-2y\mathbf{\text{k}}$ and let *C* be the intersection of plane $x+z=5$ and cylinder ${x}^{2}+{y}^{2}=9,$ which is oriented counterclockwise when viewed from the top. Compute the line integral of **F** over *C* using Stokes’ theorem.
 
-**Solution.** ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}=-36pi$
+**Solution.** ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=-36pi$
 
 **33.** **[T]** Use a CAS and let $\mathbf{\text{F}}(x,y,z)=x{y}^{2}\mathbf{\text{i}}+(yz-x)\mathbf{\text{j}}+{e}^{yxz}\mathbf{\text{k}}.$ Use Stokes’ theorem to compute the surface integral of curl **F** over surface *S* with inward orientation consisting of cube $[0,1]\;\times \;[0,1]\;\times \;[0,1]$ with the right side missing.
 
-**34.** Let *S* be ellipsoid $\frac{{x}^{2}}{4}+\frac{{y}^{2}}{9}+{z}^{2}=1$ oriented outward and let **F** be a vector field with component functions that have continuous partial derivatives. Compute ${\iint }_{s}\operatorname{curl}  \mathbf{F}·d\mathbf{S}$
+**34.** Let *S* be ellipsoid $\frac{{x}^{2}}{4}+\frac{{y}^{2}}{9}+{z}^{2}=1$ oriented outward and let **F** be a vector field with component functions that have continuous partial derivatives. Compute ${\iint }_{s}\operatorname{curl}  \mathbf{F}\cdot  d\mathbf{S}$
 
-**Solution.** ${\iint }_{S}\operatorname{curl}  \;\text{F}·d\text{S}=0$
+**Solution.** ${\iint }_{S}\operatorname{curl}  \;\text{F}\cdot  d\text{S}=0$
 
 **35.** Let *S* be the part of paraboloid $z=9-{x}^{2}-{y}^{2}$ with $z\ge 0$ oriented upward. Verify Stokes’ theorem for vector field $\mathbf{\text{F}}(x,y,z)=3z\mathbf{\text{i}}+4x\mathbf{\text{j}}+2y\mathbf{\text{k}}.$
 
-**36.** **[T]** Use a CAS and Stokes’ theorem to evaluate ${\int }_{C}\mathbf{F}·d\mathbf{r}$ if $\mathbf{\text{F}}(x,y,z)=(3z-\sin  \;x)\mathbf{\text{i}}+({x}^{2}+{e}^{y})\mathbf{\text{j}}+({y}^{3}-\cos  \;z)\mathbf{\text{k}}\text{,}$ where *C* is the curve given by $x=\cos  \;t,y=\sin  \;t,z=1;0\le t\le 2pi.$
+**36.** **[T]** Use a CAS and Stokes’ theorem to evaluate ${\int }_{C}\mathbf{F}\cdot  d\mathbf{r}$ if $\mathbf{\text{F}}(x,y,z)=(3z-\sin  \;x)\mathbf{\text{i}}+({x}^{2}+{e}^{y})\mathbf{\text{j}}+({y}^{3}-\cos  \;z)\mathbf{\text{k}}\text{,}$ where *C* is the curve given by $x=\cos  \;t,y=\sin  \;t,z=1;0\le t\le 2pi.$
 
-**Solution.** ${\int }_{C}\mathbf{F}·d\mathbf{r}=0$
+**Solution.** ${\int }_{C}\mathbf{F}\cdot  d\mathbf{r}=0$
 
-**37.** **[T]** Use a CAS and Stokes’ theorem to evaluate ${\iint }_{S}\operatorname{curl}  \text{F}·d\text{S}\text{,}$ where $\mathbf{\text{F}}(x,y,z)=2y\mathbf{\text{i}}+{e}^{z}\mathbf{\text{j}}-\arctan  \;x\mathbf{\text{k}}$ with *S* as a portion of paraboloid $z=4-{x}^{2}-{y}^{2}$ cut off by the *xy*-plane oriented upward.
+**37.** **[T]** Use a CAS and Stokes’ theorem to evaluate ${\iint }_{S}\operatorname{curl}  \text{F}\cdot  d\text{S}\text{,}$ where $\mathbf{\text{F}}(x,y,z)=2y\mathbf{\text{i}}+{e}^{z}\mathbf{\text{j}}-\arctan  \;x\mathbf{\text{k}}$ with *S* as a portion of paraboloid $z=4-{x}^{2}-{y}^{2}$ cut off by the *xy*-plane oriented upward.
 
-**38.** **[T]** Use a CAS to evaluate ${\iint }_{S}\operatorname{curl}  \mathbf{\text{F}}·d\mathbf{\text{S}}\text{,}$ where $\mathbf{\text{F}}(x,y,z)=2z\mathbf{\text{i}}+3x\mathbf{\text{j}}+5y\mathbf{\text{k}}$ and ***S*** is the surface parametrically by $\mathbf{\text{r}}(r,theta)=r\;\cos  \;theta\mathbf{\text{i}}+r\;\sin  \;theta\mathbf{\text{j}}+(4-{r}^{2})\mathbf{\text{k}}$ $(0\le theta\le 2pi\text{,}\;0\le r\le 3).$
+**38.** **[T]** Use a CAS to evaluate ${\iint }_{S}\operatorname{curl}  \mathbf{\text{F}}\cdot  d\mathbf{\text{S}}\text{,}$ where $\mathbf{\text{F}}(x,y,z)=2z\mathbf{\text{i}}+3x\mathbf{\text{j}}+5y\mathbf{\text{k}}$ and ***S*** is the surface parametrically by $\mathbf{\text{r}}(r,theta)=r\;\cos  \;theta\mathbf{\text{i}}+r\;\sin  \;theta\mathbf{\text{j}}+(4-{r}^{2})\mathbf{\text{k}}$ $(0\le theta\le 2pi\text{,}\;0\le r\le 3).$
 
-**Solution.** ${\iint }_{S}\operatorname{curl}  (\mathbf{\text{F}})·d\mathbf{\text{S}}=84.8230$
+**Solution.** ${\iint }_{S}\operatorname{curl}  (\mathbf{\text{F}})\cdot  d\mathbf{\text{S}}=84.8230$
 
-**39.** Let *S* be paraboloid $z=a(1-{x}^{2}-{y}^{2}),$ for $z\ge 0,$ where $a>0$ is a real number. Let $\mathbf{\text{F}}=〈x-y,y+z,z-x〉.$ For what value(s) of *a* (if any) does ${\iint }_{S}\operatorname{curl}   \text{F}·d\mathbf{S}$ have its maximum value?
+**39.** Let *S* be paraboloid $z=a(1-{x}^{2}-{y}^{2}),$ for $z\ge 0,$ where $a>0$ is a real number. Let $\mathbf{\text{F}}=\langle x-y,y+z,z-x\rangle .$ For what value(s) of *a* (if any) does ${\iint }_{S}\operatorname{curl}   \text{F}\cdot  d\mathbf{S}$ have its maximum value?
 
-For the following application exercises, the goal is to evaluate $A={\iint }_{S}\operatorname{curl}   \text{F}·d\mathbf{S}$ where $\mathbf{\text{F}}=〈xz,-xz,xy〉$ and *S* is the upper half of ellipsoid ${x}^{2}+{y}^{2}+8{z}^{2}=1,\;\text{where}\;z\ge 0.$
+For the following application exercises, the goal is to evaluate $A={\iint }_{S}\operatorname{curl}   \text{F}\cdot  d\mathbf{S}$ where $\mathbf{\text{F}}=\langle xz,-xz,xy\rangle$ and *S* is the upper half of ellipsoid ${x}^{2}+{y}^{2}+8{z}^{2}=1,\;\text{where}\;z\ge 0.$
 
 **40.** Evaluate a surface integral over a more convenient surface to find the value of *A*.
 
-**Solution.** $A={\iint }_{S}\operatorname{curl}   \text{F}·d\mathbf{S}=0$
+**Solution.** $A={\iint }_{S}\operatorname{curl}   \text{F}\cdot  d\mathbf{S}=0$
 
 **41.** Evaluate *A* using a line integral.
 
-**42.** Take paraboloid $z={x}^{2}+{y}^{2},$ for $0\le z\le 4,$ and slice it with plane $y=0.$ Let *S* be the surface that remains for $y\ge 0,$ including the planar surface in the *xz*-plane. Let *C* be the semicircle and line segment that bounded the cap of *S* in plane $z=4$ with counterclockwise orientation. Let $\mathbf{\text{F}}=〈2z+y,2x+z,2y+x〉.$ Evaluate ${\iint }_{S}\operatorname{curl}   \text{F}·d\mathbf{S}$
+**42.** Take paraboloid $z={x}^{2}+{y}^{2},$ for $0\le z\le 4,$ and slice it with plane $y=0.$ Let *S* be the surface that remains for $y\ge 0,$ including the planar surface in the *xz*-plane. Let *C* be the semicircle and line segment that bounded the cap of *S* in plane $z=4$ with counterclockwise orientation. Let $\mathbf{\text{F}}=\langle 2z+y,2x+z,2y+x\rangle .$ Evaluate ${\iint }_{S}\operatorname{curl}   \text{F}\cdot  d\mathbf{S}$
 
 ![A diagram of a vector field in three dimensional space where a paraboloid with vertex at the origin, plane at y=0, and plane at z=4 intersect. The remaining surface is the half of a paraboloid under z=4 and above y=0.](images/CNX_Calc_Figure_16_07_206.jpg)
 
-**Solution.** ${\iint }_{S}\operatorname{curl}   \text{F}·d\mathbf{S}=2pi$
+**Solution.** ${\iint }_{S}\operatorname{curl}   \text{F}\cdot  d\mathbf{S}=2pi$
 
 For the following exercises, let *S* be the disk enclosed by curve
 
-$C:\mathbf{\text{r}}(t)=〈\cos  \;phi\;\cos  \;t,\sin  \;t,\sin  \;phi\;\cos  \;t〉,$ for $0\le t\le 2pi,$ where $0\le phi\le \frac{pi}{2}$ is a fixed angle.
+$C:\mathbf{\text{r}}(t)=\langle \cos  \;phi\;\cos  \;t,\sin  \;t,\sin  \;phi\;\cos  \;t\rangle ,$ for $0\le t\le 2pi,$ where $0\le phi\le \frac{pi}{2}$ is a fixed angle.
 
 **43.** What is the length of *C* in terms of $phi?$
 
-**44.** What is the circulation of *C* of vector field $\mathbf{\text{F}}=〈-y,-z,x〉$ as a function of $phi?$
+**44.** What is the circulation of *C* of vector field $\mathbf{\text{F}}=\langle -y,-z,x\rangle$ as a function of $phi?$
 
 **Solution.** $C=pi(\cos  \;phi-\sin  \;phi)$
 
 **45.** For what value of $phi$ is the circulation a maximum?
 
-**46.** Circle *C* in plane $x+y+z=8$ has radius 4 and center (2, 3, 3). Evaluate ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}$ for $\mathbf{F}=〈0,-z,2y〉,$ where *C* has a counterclockwise orientation when viewed from above.
+**46.** Circle *C* in plane $x+y+z=8$ has radius 4 and center (2, 3, 3). Evaluate ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}$ for $\mathbf{F}=\langle 0,-z,2y\rangle ,$ where *C* has a counterclockwise orientation when viewed from above.
 
-**Solution.** ${\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}=48pi$
+**Solution.** ${\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}=48pi$
 
-**47.** Velocity field $\mathbf{\text{v}}=〈0,1-{x}^{2},0〉,$ for $|x|\le 1\;\text{and}\;|z|\le 1,$ represents a horizontal flow in the *y*-direction. Compute the curl of **v** in a clockwise rotation.
+**47.** Velocity field $\mathbf{\text{v}}=\langle 0,1-{x}^{2},0\rangle ,$ for $|x|\le 1\;\text{and}\;|z|\le 1,$ represents a horizontal flow in the *y*-direction. Compute the curl of **v** in a clockwise rotation.
 
-**48.** Evaluate integral ${\iint }_{S}\operatorname{curl}   \text{F}·d\mathbf{S}$ where $\mathbf{\text{F}}=-xz\mathbf{\text{i}}+yz\mathbf{\text{j}}+xy{e}^{z}\mathbf{\text{k}}$ and *S* is the cap of paraboloid $z=5-{x}^{2}-{y}^{2}$ above plane $z=3,$ and **n** points in the positive *z*-direction on *S*.
+**48.** Evaluate integral ${\iint }_{S}\operatorname{curl}   \text{F}\cdot  d\mathbf{S}$ where $\mathbf{\text{F}}=-xz\mathbf{\text{i}}+yz\mathbf{\text{j}}+xy{e}^{z}\mathbf{\text{k}}$ and *S* is the cap of paraboloid $z=5-{x}^{2}-{y}^{2}$ above plane $z=3,$ and **n** points in the positive *z*-direction on *S*.
 
-**Solution.** ${\iint }_{S}\operatorname{curl}   \text{F}·d\mathbf{S}=0$
+**Solution.** ${\iint }_{S}\operatorname{curl}   \text{F}\cdot  d\mathbf{S}=0$
 
 For the following exercises, use Stokes’ theorem to find the circulation of the following vector fields around any smooth, simple closed curve C.
 
 **49.** $\mathbf{\text{F}}=\nabla (x\;\sin  \;y{e}^{z})$
 
-**50.** $\mathbf{\text{F}}=〈{y}^{2}{z}^{3},2xy{z}^{3},3x{y}^{2}{z}^{2}〉$
+**50.** $\mathbf{\text{F}}=\langle {y}^{2}{z}^{3},2xy{z}^{3},3x{y}^{2}{z}^{2}\rangle$
 
 **Solution.** 0
 
@@ -4311,16 +4311,16 @@ Before examining the divergence theorem, it is helpful to begin with an overview
   $${\int }_{a}^{b}{f}^{\prime }(x)dx=f(b)-f(a).$$
   This theorem relates the integral of derivative ${f}^{\prime }$ over line segment $[a,b]$ along the *x*-axis to a difference of $f$ evaluated on the boundary.
 2. **The Fundamental Theorem for Line Integrals**:
-  $${\int }_{C}\nabla f·d\mathbf{\text{r}}=f({P}_{1})-f({P}_{0}),$$
+  $${\int }_{C}\nabla f\cdot  d\mathbf{\text{r}}=f({P}_{1})-f({P}_{0}),$$
   where ${P}_{0}$ is the initial point of *C* and ${P}_{1}$ is the terminal point of *C*. The Fundamental Theorem for Line Integrals allows path *C* to be a path in a plane or in space, not just a line segment on the *x*-axis. If we think of the gradient as a derivative, then this theorem relates an integral of derivative $\nabla f$ over path *C* to a difference of $f$ evaluated on the boundary of *C*.
 3. **Green’s theorem, circulation form**:
-  $${\iint }_{D}({Q}_{x}-{P}_{y})dA={\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}.$$
-  Since ${Q}_{x}-{P}_{y}=\operatorname{curl}  \;\mathbf{\text{F}}·\mathbf{\text{k}}$ and curl is a derivative of sorts, Green’s theorem relates the integral of derivative curl**F** over planar region *D* to an integral of **F** over the boundary of *D*.
+  $${\iint }_{D}({Q}_{x}-{P}_{y})dA={\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$$
+  Since ${Q}_{x}-{P}_{y}=\operatorname{curl}  \;\mathbf{\text{F}}\cdot  \mathbf{\text{k}}$ and curl is a derivative of sorts, Green’s theorem relates the integral of derivative curl**F** over planar region *D* to an integral of **F** over the boundary of *D*.
 4. **Green’s theorem, flux form**:
-  $${\iint }_{D}({P}_{x}+{Q}_{y})dA={\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds.$$
+  $${\iint }_{D}({P}_{x}+{Q}_{y})dA={\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds.$$
   Since ${P}_{x}+{Q}_{y}=\operatorname{div}  \;\mathbf{\text{F}}$ and divergence is a derivative of sorts, the flux form of Green’s theorem relates the integral of derivative div**F** over planar region *D* to an integral of **F** over the boundary of *D*.
 5. **Stokes’ theorem**:
-  $${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{\text{S}}={\int }_{C}\mathbf{\text{F}}·d\mathbf{\text{r}}.$$
+  $${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}={\int }_{C}\mathbf{\text{F}}\cdot  d\mathbf{\text{r}}.$$
   If we think of the curl as a derivative of sorts, then Stokes’ theorem relates the integral of derivative curl**F** over surface *S* (not necessarily planar) to an integral of **F** over the boundary of *S*.
 
 ### Stating the Divergence Theorem
@@ -4328,39 +4328,39 @@ Before examining the divergence theorem, it is helpful to begin with an overview
 The divergence theorem follows the general pattern of these other theorems. If we think of divergence as a derivative of sorts, then the *divergence theorem* relates a triple integral of derivative div**F** over a solid to a flux integral of **F** over the boundary of the solid. More specifically, the divergence theorem relates a flux integral of vector field **F** over a closed surface *S* to a triple integral of the divergence of **F** over the solid enclosed by *S*.
 
 > **The Divergence Theorem.** Let *S* be a piecewise, smooth closed surface that encloses solid *E* in space. Assume that *S* is oriented outward, and let **F** be a vector field with continuous partial derivatives on an open region containing *E* (Figure 6.86). Then
-> $${\iiint }_{E}\operatorname{div}  \;\mathbf{\text{F}}dV=\iint_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}.$$
+> $${\iiint }_{E}\operatorname{div}  \;\mathbf{\text{F}}dV=\iint_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}.$$
 
 ![The divergence theorem relates a flux integral across a closed surface *S* to a triple integral over solid *E* enclosed by the surface.](images/CNX_Calc_Figure_16_08_001.jpg)
 
-Recall that the flux form of Green’s theorem states that ${\iint }_{D}\operatorname{div}  \;\mathbf{\text{F}}dA={\int }_{C}\mathbf{\text{F}}·\mathbf{\text{N}}ds.$ Therefore, the divergence theorem is a version of Green’s theorem in one higher dimension.
+Recall that the flux form of Green’s theorem states that ${\iint }_{D}\operatorname{div}  \;\mathbf{\text{F}}dA={\int }_{C}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds.$ Therefore, the divergence theorem is a version of Green’s theorem in one higher dimension.
 
 The proof of the divergence theorem is beyond the scope of this text. However, we look at an informal proof that gives a general feel for why the theorem is true, but does not prove the theorem with full rigor. This explanation follows the informal explanation given for why Stokes’ theorem is true.
 
 #### Proof
 
-Let *B* be a small box with sides parallel to the coordinate planes inside *E* (Figure 6.87). Let the center of *B* have coordinates $(x,y,z)$ and suppose the edge lengths are $\text{Δ}x,\text{Δ}y,$ and $\text{Δ}z$ (Figure 6.87(b)). The normal vector out of the top of the box is **k** and the normal vector out of the bottom of the box is $-\mathbf{\text{k}}.$ The dot product of $\mathbf{\text{F}}=〈P,Q,R〉$ with **k** is *R* and the dot product with $-\mathbf{\text{k}}$ is $-R.$ The area of the top of the box (and the bottom of the box) $\text{Δ}S$ is $\text{Δ}x\text{Δ}y.$
+Let *B* be a small box with sides parallel to the coordinate planes inside *E* (Figure 6.87). Let the center of *B* have coordinates $(x,y,z)$ and suppose the edge lengths are $\Delta x,\Delta y,$ and $\Delta z$ (Figure 6.87(b)). The normal vector out of the top of the box is **k** and the normal vector out of the bottom of the box is $-\mathbf{\text{k}}.$ The dot product of $\mathbf{\text{F}}=\langle P,Q,R\rangle$ with **k** is *R* and the dot product with $-\mathbf{\text{k}}$ is $-R.$ The area of the top of the box (and the bottom of the box) $\Delta S$ is $\Delta x\Delta y.$
 
-![(a) A small box *B* inside surface *E* has sides parallel to the coordinate planes. (b) Box *B* has side lengths $\text{Δ}x,\text{Δ}y,$ and $\text{Δ}z$ (c) If we look at the side view of *B*, we see that, since $(x,y,z)$ is the center of the box, to get to the top of the box we must travel a vertical distance of $\text{Δ}z\text{/}2$ up from $(x,y,z).$ Similarly, to get to the bottom of the box we must travel a distance $\text{Δ}z\text{/}2$ down from $(x,y,z).$](images/CNX_Calc_Figure_16_08_002.jpg)
+![(a) A small box *B* inside surface *E* has sides parallel to the coordinate planes. (b) Box *B* has side lengths $\Delta x,\Delta y,$ and $\Delta z$ (c) If we look at the side view of *B*, we see that, since $(x,y,z)$ is the center of the box, to get to the top of the box we must travel a vertical distance of $\Delta z\text{/}2$ up from $(x,y,z).$ Similarly, to get to the bottom of the box we must travel a distance $\Delta z\text{/}2$ down from $(x,y,z).$](images/CNX_Calc_Figure_16_08_002.jpg)
 
-The flux out of the top of the box can be approximated by $R(x,y,z+\frac{\text{Δ}z}{2})\text{Δ}x\text{Δ}y$ (Figure 6.87(c)) and the flux out of the bottom of the box is $-R(x,y,z-\frac{\text{Δ}z}{2})\text{Δ}x\text{Δ}y.$ If we denote the difference between these values as $\text{Δ}R,$ then the net flux in the vertical direction can be approximated by $\text{Δ}R\text{Δ}x\text{Δ}y.$ However,
+The flux out of the top of the box can be approximated by $R(x,y,z+\frac{\Delta z}{2})\Delta x\Delta y$ (Figure 6.87(c)) and the flux out of the bottom of the box is $-R(x,y,z-\frac{\Delta z}{2})\Delta x\Delta y.$ If we denote the difference between these values as $\Delta R,$ then the net flux in the vertical direction can be approximated by $\Delta R\Delta x\Delta y.$ However,
 
-$$\text{Δ}R\text{Δ}x\text{Δ}y=(\frac{\text{Δ}R}{\text{Δ}z})\text{Δ}x\text{Δ}y\text{Δ}z\approx (\frac{\partial R}{\partial z})\text{Δ}V.$$
+$$\Delta R\Delta x\Delta y=(\frac{\Delta R}{\Delta z})\Delta x\Delta y\Delta z\approx (\frac{\partial R}{\partial z})\Delta V.$$
 
-Therefore, the net flux in the vertical direction can be approximated by $(\frac{\partial R}{\partial z})\text{Δ}V.$ Similarly, the net flux in the *x*-direction can be approximated by $(\frac{\partial P}{\partial x})\text{Δ}V$ and the net flux in the *y*-direction can be approximated by $(\frac{\partial Q}{\partial y})\text{Δ}V.$ Adding the fluxes in all three directions gives an approximation of the total flux out of the box:
+Therefore, the net flux in the vertical direction can be approximated by $(\frac{\partial R}{\partial z})\Delta V.$ Similarly, the net flux in the *x*-direction can be approximated by $(\frac{\partial P}{\partial x})\Delta V$ and the net flux in the *y*-direction can be approximated by $(\frac{\partial Q}{\partial y})\Delta V.$ Adding the fluxes in all three directions gives an approximation of the total flux out of the box:
 
-$$\text{Total flux}\approx (\frac{\partial P}{\partial x}+\frac{\partial Q}{\partial y}+\frac{\partial R}{\partial z})\text{Δ}V=\operatorname{div}  \;\mathbf{\text{F}}\text{Δ}V.$$
+$$\text{Total flux}\approx (\frac{\partial P}{\partial x}+\frac{\partial Q}{\partial y}+\frac{\partial R}{\partial z})\Delta V=\operatorname{div}  \;\mathbf{\text{F}}\Delta V.$$
 
 This approximation becomes arbitrarily close to the value of the total flux as the volume of the box shrinks to zero.
 
-The sum of $\operatorname{div}  \;\mathbf{\text{F}}\text{Δ}V$ over all the small boxes approximating *E* is approximately ${\iiint }_{E}\operatorname{div}  \;\mathbf{\text{F}}dV.$ On the other hand, the sum of $\operatorname{div}  \;\mathbf{\text{F}}\text{Δ}V$ over all the small boxes approximating *E* is the sum of the fluxes over all these boxes. Just as in the informal proof of Stokes’ theorem, adding these fluxes over all the boxes results in the cancelation of a lot of the terms. If an approximating box shares a face with another approximating box, then the flux over one face is the negative of the flux over the shared face of the adjacent box. These two integrals cancel out. When adding up all the fluxes, the only flux integrals that survive are the integrals over the faces approximating the boundary of *E*. As the volumes of the approximating boxes shrink to zero, this approximation becomes arbitrarily close to the flux over *S*.
+The sum of $\operatorname{div}  \;\mathbf{\text{F}}\Delta V$ over all the small boxes approximating *E* is approximately ${\iiint }_{E}\operatorname{div}  \;\mathbf{\text{F}}dV.$ On the other hand, the sum of $\operatorname{div}  \;\mathbf{\text{F}}\Delta V$ over all the small boxes approximating *E* is the sum of the fluxes over all these boxes. Just as in the informal proof of Stokes’ theorem, adding these fluxes over all the boxes results in the cancelation of a lot of the terms. If an approximating box shares a face with another approximating box, then the flux over one face is the negative of the flux over the shared face of the adjacent box. These two integrals cancel out. When adding up all the fluxes, the only flux integrals that survive are the integrals over the faces approximating the boundary of *E*. As the volumes of the approximating boxes shrink to zero, this approximation becomes arbitrarily close to the flux over *S*.
 
 □
 
-**Example 6.77.** *Verifying the Divergence Theorem.* Verify the divergence theorem for vector field $\mathbf{\text{F}}=〈x-y,x+z,z-y〉$ and surface *S* that consists of cone ${x}^{2}+{y}^{2}={z}^{2},0\le z\le 1,$ and the circular top of the cone (see the following figure). Assume this surface is oriented outward.
+**Example 6.77.** *Verifying the Divergence Theorem.* Verify the divergence theorem for vector field $\mathbf{\text{F}}=\langle x-y,x+z,z-y\rangle$ and surface *S* that consists of cone ${x}^{2}+{y}^{2}={z}^{2},0\le z\le 1,$ and the circular top of the cone (see the following figure). Assume this surface is oriented outward.
 
 ![This figure is a vector diagram in three dimensions. The cone x^2 + y^2 = z^2 is shown. Its point is at the origin, and it opens up. There is a cover across the top. The arrows seem to be following the shape of the cone.](images/CNX_Calc_Figure_16_08_003.jpg)
 
-**Solution.** Let *E* be the solid cone enclosed by *S*. To verify the theorem for this example, we show that ${\iiint }_{E}\operatorname{div}  \;\mathbf{\text{F}}dV=\iint_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}$ by calculating each integral separately.
+**Solution.** Let *E* be the solid cone enclosed by *S*. To verify the theorem for this example, we show that ${\iiint }_{E}\operatorname{div}  \;\mathbf{\text{F}}dV=\iint_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ by calculating each integral separately.
 
 To compute the triple integral, note that $\operatorname{div}  \;\mathbf{\text{F}}={P}_{x}+{Q}_{y}+{R}_{z}=2,$ and therefore the triple integral is
 
@@ -4372,31 +4372,31 @@ $${\iiint }_{E}\operatorname{div}  \;\mathbf{\text{F}}dV=2(\text{volume of}\;E)=
 
 To compute the flux integral, first note that *S* is piecewise smooth; *S* can be written as a union of smooth surfaces. Therefore, we break the flux integral into two pieces: one flux integral across the circular top of the cone and one flux integral across the remaining portion of the cone. Call the circular top ${S}_{1}$ and the portion under the top ${S}_{2}.$ We start by calculating the flux across the circular top of the cone. Notice that ${S}_{1}$ has parameterization
 
-$$\mathbf{\text{r}}(u,v)=〈u\;\cos  \;v,u\;\sin  \;v,1〉,0\le u\le 1,0\le v\le 2pi.$$
+$$\mathbf{\text{r}}(u,v)=\langle u\;\cos  \;v,u\;\sin  \;v,1\rangle ,0\le u\le 1,0\le v\le 2pi.$$
 
-Then, the tangent vectors are ${\mathbf{\text{t}}}_{u}=〈\cos  \;v,\sin  \;v,0〉$ and ${\mathbf{\text{t}}}_{v}=〈-u\;\sin  \;v,u\;\cos  \;v,0〉.$ Therefore, the flux across ${S}_{1}$ is
+Then, the tangent vectors are ${\mathbf{\text{t}}}_{u}=\langle \cos  \;v,\sin  \;v,0\rangle$ and ${\mathbf{\text{t}}}_{v}=\langle -u\;\sin  \;v,u\;\cos  \;v,0\rangle .$ Therefore, the flux across ${S}_{1}$ is
 
-$$\begin{matrix}{\iint }_{{S}_{1}}\mathbf{\text{F}}·d\mathbf{\text{S}} & ={\int }_{0}^{1}{\int }_{0}^{2pi}\mathbf{\text{F}}(\mathbf{\text{r}}(u,v))·({\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v})dA\\ & ={\int }_{0}^{1}{\int }_{0}^{2pi}〈u\;\cos  \;v-u\;\sin  \;v,u\;\cos  \;v+1,1-u\;\sin  \;v〉·〈0,0,u〉dvdu\\ & ={\int }_{0}^{1}{\int }_{0}^{2pi}u-{u}^{2}\sin  \;v\;dvdu=pi.\end{matrix}$$
+$$\begin{matrix}{\iint }_{{S}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}} & ={\int }_{0}^{1}{\int }_{0}^{2pi}\mathbf{\text{F}}(\mathbf{\text{r}}(u,v))\cdot  ({\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v})dA\\ & ={\int }_{0}^{1}{\int }_{0}^{2pi}\langle u\;\cos  \;v-u\;\sin  \;v,u\;\cos  \;v+1,1-u\;\sin  \;v\rangle \cdot  \langle 0,0,u\rangle dvdu\\ & ={\int }_{0}^{1}{\int }_{0}^{2pi}u-{u}^{2}\sin  \;v\;dvdu=pi.\end{matrix}$$
 
 We now calculate the flux over ${S}_{2}.$ A parameterization of this surface is
 
-$$\mathbf{\text{r}}(u,v)=〈u\;\cos  \;v,u\;\sin  \;v,u〉,0\le u\le 1,0\le v\le 2pi.$$
+$$\mathbf{\text{r}}(u,v)=\langle u\;\cos  \;v,u\;\sin  \;v,u\rangle ,0\le u\le 1,0\le v\le 2pi.$$
 
-The tangent vectors are ${\mathbf{\text{t}}}_{u}=〈\cos  \;v,\sin  \;v,1〉$ and ${\mathbf{\text{t}}}_{v}=〈-u\;\sin  \;v,u\;\cos  \;v,0〉,$ so the cross product is
+The tangent vectors are ${\mathbf{\text{t}}}_{u}=\langle \cos  \;v,\sin  \;v,1\rangle$ and ${\mathbf{\text{t}}}_{v}=\langle -u\;\sin  \;v,u\;\cos  \;v,0\rangle ,$ so the cross product is
 
-$${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}=〈-u\;\cos  \;v,-u\;\sin  \;v,u〉.$$
+$${\mathbf{\text{t}}}_{u}\;\times \;{\mathbf{\text{t}}}_{v}=\langle -u\;\cos  \;v,-u\;\sin  \;v,u\rangle .$$
 
-Notice that the negative signs on the *x* and *y* components induce the inward orientation of the cone. Since the surface is oriented outward, we use vector ${\mathbf{\text{t}}}_{v}\;\times \;{\mathbf{\text{t}}}_{u}=〈u\;\cos  \;v,u\;\sin  \;v,-u〉$ in the flux integral. The flux across ${S}_{2}$ is then
+Notice that the negative signs on the *x* and *y* components induce the inward orientation of the cone. Since the surface is oriented outward, we use vector ${\mathbf{\text{t}}}_{v}\;\times \;{\mathbf{\text{t}}}_{u}=\langle u\;\cos  \;v,u\;\sin  \;v,-u\rangle$ in the flux integral. The flux across ${S}_{2}$ is then
 
-$$\begin{matrix}{\iint }_{{S}_{2}}\mathbf{\text{F}}·d\mathbf{\text{S}} & ={\int }_{0}^{1}{\int }_{0}^{2pi}\mathbf{\text{F}}(\mathbf{\text{r}}(u,v))·({\mathbf{\text{t}}}_{v}\;\times \;{\mathbf{\text{t}}}_{u})dA\\ & ={\int }_{0}^{1}{\int }_{0}^{2pi}〈u\;\cos  \;v-u\;\sin  \;v,u\;\cos  \;v+u,u-u\;\sin  \;v〉·〈u\;\cos  \;v,u\;\sin  \;v,-u〉dvdu\\ & ={\int }_{0}^{1}{\int }_{0}^{2pi}{u}^{2}{\cos  }^{2}v+2{u}^{2}\sin  \;v-{u}^{2}dvdu=-\frac{pi}{3}.\end{matrix}$$
+$$\begin{matrix}{\iint }_{{S}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}} & ={\int }_{0}^{1}{\int }_{0}^{2pi}\mathbf{\text{F}}(\mathbf{\text{r}}(u,v))\cdot  ({\mathbf{\text{t}}}_{v}\;\times \;{\mathbf{\text{t}}}_{u})dA\\ & ={\int }_{0}^{1}{\int }_{0}^{2pi}\langle u\;\cos  \;v-u\;\sin  \;v,u\;\cos  \;v+u,u-u\;\sin  \;v\rangle \cdot  \langle u\;\cos  \;v,u\;\sin  \;v,-u\rangle dvdu\\ & ={\int }_{0}^{1}{\int }_{0}^{2pi}{u}^{2}{\cos  }^{2}v+2{u}^{2}\sin  \;v-{u}^{2}dvdu=-\frac{pi}{3}.\end{matrix}$$
 
 The total flux across *S* is
 
-$${\iint }_{{S}_{2}}\mathbf{\text{F}}·d\mathbf{\text{S}}={\iint }_{{S}_{1}}\mathbf{\text{F}}·d\mathbf{\text{S}}+{\iint }_{{S}_{2}}\mathbf{\text{F}}·d\mathbf{\text{S}}=\frac{2pi}{3}={\iiint }_{E}\operatorname{div}  \;\mathbf{\text{F}}dV,$$
+$${\iint }_{{S}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}={\iint }_{{S}_{1}}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}+{\iint }_{{S}_{2}}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=\frac{2pi}{3}={\iiint }_{E}\operatorname{div}  \;\mathbf{\text{F}}dV,$$
 
 and we have verified the divergence theorem for this example.
 
-**Checkpoint 6.65.** Verify the divergence theorem for vector field $\mathbf{\text{F}}(x,y,z)=〈x+y+z,y,2x-y〉$ and surface *S* given by the cylinder ${x}^{2}+{y}^{2}=1,0\le z\le 3$ plus the circular top and bottom of the cylinder. Assume that *S* is oriented outward.
+**Checkpoint 6.65.** Verify the divergence theorem for vector field $\mathbf{\text{F}}(x,y,z)=\langle x+y+z,y,2x-y\rangle$ and surface *S* given by the cylinder ${x}^{2}+{y}^{2}=1,0\le z\le 3$ plus the circular top and bottom of the cylinder. Assume that *S* is oriented outward.
 
 **Solution.** Both integrals equal $6pi.$
 
@@ -4404,15 +4404,15 @@ and we have verified the divergence theorem for this example.
 
 Recall that the divergence of continuous field **F** at point *P* is a measure of the “outflowing-ness” of the field at *P*. If **F** represents the velocity field of a fluid, then the divergence can be thought of as the rate per unit volume of the fluid flowing out less the rate per unit volume flowing in. The divergence theorem confirms this interpretation. To see this, let *P* be a point and let ${B}_{r}$ be a ball of small radius *r* centered at *P* (Figure 6.88). Let ${S}_{r}$ be the boundary sphere of ${B}_{r}.$ Since the radius is small and **F** is continuous, $\operatorname{div}  \;\mathbf{\text{F}}(Q)\approx \operatorname{div}  \;\mathbf{\text{F}}(P)$ for all other points *Q* in the ball. Therefore, the flux across ${S}_{r}$ can be approximated using the divergence theorem:
 
-$${\iint }_{{S}_{r}}\mathbf{\text{F}}·d\mathbf{\text{S}}={\iiint }_{{B}_{r}}\operatorname{div}  \;\mathbf{\text{F}}dV\approx {\iiint }_{{B}_{r}}\operatorname{div}  \;\mathbf{\text{F}}(P)dV.$$
+$${\iint }_{{S}_{r}}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}={\iiint }_{{B}_{r}}\operatorname{div}  \;\mathbf{\text{F}}dV\approx {\iiint }_{{B}_{r}}\operatorname{div}  \;\mathbf{\text{F}}(P)dV.$$
 
 Since $\operatorname{div}  \;\mathbf{\text{F}}(P)$ is a constant,
 
 $${\iiint }_{{B}_{r}}\operatorname{div}  \;\mathbf{\text{F}}(P)dV=\operatorname{div}  \;\mathbf{\text{F}}(P)V({B}_{r}).$$
 
-Therefore, flux ${\iint }_{{S}_{r}}\mathbf{\text{F}}·d\mathbf{\text{S}}$ can be approximated by $\operatorname{div}  \;\mathbf{\text{F}}(P)V({B}_{r}).$ This approximation gets better as the radius shrinks to zero, and therefore
+Therefore, flux ${\iint }_{{S}_{r}}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ can be approximated by $\operatorname{div}  \;\mathbf{\text{F}}(P)V({B}_{r}).$ This approximation gets better as the radius shrinks to zero, and therefore
 
-$$\operatorname{div}  \;\mathbf{\text{F}}(P)=\lim_{r\to 0}\frac{1}{V({B}_{r})}{\iint }_{{S}_{r}}\mathbf{\text{F}}·d\mathbf{\text{S}}.$$
+$$\operatorname{div}  \;\mathbf{\text{F}}(P)=\lim_{r\to 0}\frac{1}{V({B}_{r})}{\iint }_{{S}_{r}}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}.$$
 
 This equation says that the divergence at *P* is the net rate of outward flux of the fluid per unit volume.
 
@@ -4422,15 +4422,15 @@ This equation says that the divergence at *P* is the net rate of outward flux of
 
 The divergence theorem translates between the flux integral of closed surface *S* and a triple integral over the solid enclosed by *S*. Therefore, the theorem allows us to compute flux integrals or triple integrals that would ordinarily be difficult to compute by translating the flux integral into a triple integral and vice versa.
 
-**Example 6.78.** *Applying the Divergence Theorem.* Calculate the surface integral ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where *S* is cylinder ${x}^{2}+{y}^{2}=1,0\le z\le 2,$ including the circular top and bottom, and $\mathbf{\text{F}}=〈\frac{{x}^{3}}{3}+yz,\frac{{y}^{3}}{3}-\sin  (xz),z-x-y〉.$
+**Example 6.78.** *Applying the Divergence Theorem.* Calculate the surface integral ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where *S* is cylinder ${x}^{2}+{y}^{2}=1,0\le z\le 2,$ including the circular top and bottom, and $\mathbf{\text{F}}=\langle \frac{{x}^{3}}{3}+yz,\frac{{y}^{3}}{3}-\sin  (xz),z-x-y\rangle .$
 
 **Solution.** We could calculate this integral without the divergence theorem, but the calculation is not straightforward because we would have to break the flux integral into three separate integrals: one for the top of the cylinder, one for the bottom, and one for the side. Furthermore, each integral would require parameterizing the corresponding surface, calculating tangent vectors and their cross product, and using [Section 6.6](chapter_06.md#66-surface-integrals).
 
 By contrast, the divergence theorem allows us to calculate the single triple integral ${\iiint }_{E}\operatorname{div}  \;\mathbf{\text{F}}dV,$ where *E* is the solid enclosed by the cylinder. Using the divergence theorem and converting to cylindrical coordinates, we have
 
-$$\begin{matrix}{\iint }_{s}\mathbf{\text{F}}·d\mathbf{\text{S}} & ={\iiint }_{E}\operatorname{div}  \;\mathbf{\text{F}}\;dV\\ & ={\iiint }_{E}({x}^{2}+{y}^{2}+1)dV\\ & ={\int }_{0}^{2pi}{\int }_{0}^{1}{\int }_{0}^{2}({r}^{2}+1)r\;dz\;dr\;dtheta\\ & =\frac{3}{2}{\int }_{0}^{2pi}dtheta=3pi.\end{matrix}$$
+$$\begin{matrix}{\iint }_{s}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}} & ={\iiint }_{E}\operatorname{div}  \;\mathbf{\text{F}}\;dV\\ & ={\iiint }_{E}({x}^{2}+{y}^{2}+1)dV\\ & ={\int }_{0}^{2pi}{\int }_{0}^{1}{\int }_{0}^{2}({r}^{2}+1)r\;dz\;dr\;dtheta\\ & =\frac{3}{2}{\int }_{0}^{2pi}dtheta=3pi.\end{matrix}$$
 
-**Checkpoint 6.66.** Use the divergence theorem to calculate flux integral ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where *S* is the boundary of the box given by $0\le x\le 2,1\le y\le 4,0\le z\le 1,$ and $\mathbf{\text{F}}=〈{x}^{2}+yz,y-z,2x+2y+2z〉$ (see the following figure).
+**Checkpoint 6.66.** Use the divergence theorem to calculate flux integral ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where *S* is the boundary of the box given by $0\le x\le 2,1\le y\le 4,0\le z\le 1,$ and $\mathbf{\text{F}}=\langle {x}^{2}+yz,y-z,2x+2y+2z\rangle$ (see the following figure).
 
 ![This figure is a vector diagram in three dimensions. The box of the figure spans x from 0 to 2; y from 1 to 4; and z from 0 to 1. The vectors point up increasingly with distance from the origin; toward larger x with increasing distance from the origin; and toward smaller y values with increasing height.](images/CNX_Calc_Figure_16_08_006.jpg)
 
@@ -4438,19 +4438,19 @@ $$\begin{matrix}{\iint }_{s}\mathbf{\text{F}}·d\mathbf{\text{S}} & ={\iiint }_{
 
 **Hint.** Calculate the corresponding triple integral.
 
-**Example 6.79.** *Applying the Divergence Theorem.* Let $\mathbf{\text{v}}=〈-\frac{y}{z},\frac{x}{z},0〉$ be the velocity field of a fluid. Let *C* be the solid cube given by $1\le x\le 4,2\le y\le 5,1\le z\le 4,$ and let *S* be the boundary of this cube (see the following figure). Find the flow rate of the fluid across *S*.
+**Example 6.79.** *Applying the Divergence Theorem.* Let $\mathbf{\text{v}}=\langle -\frac{y}{z},\frac{x}{z},0\rangle$ be the velocity field of a fluid. Let *C* be the solid cube given by $1\le x\le 4,2\le y\le 5,1\le z\le 4,$ and let *S* be the boundary of this cube (see the following figure). Find the flow rate of the fluid across *S*.
 
-![Vector field $\mathbf{\text{v}}=〈-\frac{y}{z},\frac{x}{z},0〉.$](images/CNX_Calc_Figure_16_08_007.jpg)
+![Vector field $\mathbf{\text{v}}=\langle -\frac{y}{z},\frac{x}{z},0\rangle .$](images/CNX_Calc_Figure_16_08_007.jpg)
 
-**Solution.** The flow rate of the fluid across *S* is ${\iint }_{S}\mathbf{\text{v}}·d\mathbf{\text{S}}.$ Before calculating this flux integral, let’s discuss what the value of the integral should be. Based on Figure 6.89, we see that if we place this cube in the fluid (as long as the cube doesn’t encompass the origin), then the rate of fluid entering the cube is the same as the rate of fluid exiting the cube. The field is rotational in nature and, for a given circle parallel to the *xy*-plane that has a center on the *z*-axis, the vectors along that circle are all the same magnitude. That is how we can see that the flow rate is the same entering and exiting the cube. The flow into the cube cancels with the flow out of the cube, and therefore the flow rate of the fluid across the cube should be zero.
+**Solution.** The flow rate of the fluid across *S* is ${\iint }_{S}\mathbf{\text{v}}\cdot  d\mathbf{\text{S}}.$ Before calculating this flux integral, let’s discuss what the value of the integral should be. Based on Figure 6.89, we see that if we place this cube in the fluid (as long as the cube doesn’t encompass the origin), then the rate of fluid entering the cube is the same as the rate of fluid exiting the cube. The field is rotational in nature and, for a given circle parallel to the *xy*-plane that has a center on the *z*-axis, the vectors along that circle are all the same magnitude. That is how we can see that the flow rate is the same entering and exiting the cube. The flow into the cube cancels with the flow out of the cube, and therefore the flow rate of the fluid across the cube should be zero.
 
 To verify this intuition, we need to calculate the flux integral. Calculating the flux integral directly requires breaking the flux integral into six separate flux integrals, one for each face of the cube. We also need to find tangent vectors, compute their cross product, and use [Section 6.6](chapter_06.md#66-surface-integrals). However, using the divergence theorem makes this calculation go much more quickly:
 
-$$\begin{matrix}{\iint }_{S}\mathbf{\text{v}}·d\mathbf{\text{S}} & ={\iiint }_{C}\operatorname{div}  (\mathbf{\text{v}})dV\\ & ={\iiint }_{C}0\;dV=0.\end{matrix}$$
+$$\begin{matrix}{\iint }_{S}\mathbf{\text{v}}\cdot  d\mathbf{\text{S}} & ={\iiint }_{C}\operatorname{div}  (\mathbf{\text{v}})dV\\ & ={\iiint }_{C}0\;dV=0.\end{matrix}$$
 
 Therefore the flux is zero, as expected.
 
-**Checkpoint 6.67.** Let $\mathbf{\text{v}}=〈\frac{x}{z},\frac{y}{z},0〉$ be the velocity field of a fluid. Let *C* be the solid cube given by $1\le x\le 4,2\le y\le 5,1\le z\le 4,$ and let *S* be the boundary of this cube (see the following figure). Find the flow rate of the fluid across *S*.
+**Checkpoint 6.67.** Let $\mathbf{\text{v}}=\langle \frac{x}{z},\frac{y}{z},0\rangle$ be the velocity field of a fluid. Let *C* be the solid cube given by $1\le x\le 4,2\le y\le 5,1\le z\le 4,$ and let *S* be the boundary of this cube (see the following figure). Find the flow rate of the fluid across *S*.
 
 ![This is a figure of a diagram of the given vector field in three dimensions. The x components are x/z, the y components are y/z, and the z components are 0.](images/CNX_Calc_Figure_16_08_008.jpg)
 
@@ -4458,19 +4458,19 @@ Therefore the flux is zero, as expected.
 
 **Hint.** Use the divergence theorem and calculate a triple integral.
 
-Example 6.79 illustrates a remarkable consequence of the divergence theorem. Let *S* be a piecewise, smooth closed surface and let **F** be a vector field defined on an open region containing the surface enclosed by *S*. If **F** has the form $\mathbf{\text{F}}=〈f(y,z),g(x,z),h(x,y)〉,$ then the divergence of **F** is zero. By the divergence theorem, the flux of **F** across *S* is also zero. This makes certain flux integrals incredibly easy to calculate. For example, suppose we wanted to calculate the flux integral ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}$ where *S* is a cube and
+Example 6.79 illustrates a remarkable consequence of the divergence theorem. Let *S* be a piecewise, smooth closed surface and let **F** be a vector field defined on an open region containing the surface enclosed by *S*. If **F** has the form $\mathbf{\text{F}}=\langle f(y,z),g(x,z),h(x,y)\rangle ,$ then the divergence of **F** is zero. By the divergence theorem, the flux of **F** across *S* is also zero. This makes certain flux integrals incredibly easy to calculate. For example, suppose we wanted to calculate the flux integral ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ where *S* is a cube and
 
-$$\mathbf{\text{F}}=〈\sin  (y){e}^{yz},{x}^{2}{z}^{2},\cos  (xy){e}^{\sin  \;x}〉.$$
+$$\mathbf{\text{F}}=\langle \sin  (y){e}^{yz},{x}^{2}{z}^{2},\cos  (xy){e}^{\sin  \;x}\rangle .$$
 
 Calculating the flux integral directly would be difficult, if not impossible, using techniques we studied previously. At the very least, we would have to break the flux integral into six integrals, one for each face of the cube. But, because the divergence of this field is zero, the divergence theorem immediately shows that the flux integral is zero.
 
 We can now use the divergence theorem to justify the physical interpretation of divergence that we discussed earlier. Recall that if **F** is a continuous three-dimensional vector field and *P* is a point in the domain of **F**, then the divergence of **F** at *P* is a measure of the “outflowing-ness” of **F** at *P*. If **F** represents the velocity field of a fluid, then the divergence of **F** at *P* is a measure of the net flow rate out of point *P* (the flow of fluid out of *P* less the flow of fluid in to *P*). To see how the divergence theorem justifies this interpretation, let ${B}_{r}$ be a ball of very small radius *r* with center *P*, and assume that ${B}_{r}$ is in the domain of **F**. Furthermore, assume that ${B}_{r}$ has a positive, outward orientation. Since the radius of ${B}_{r}$ is small and **F** is continuous, the divergence of **F** is approximately constant on ${B}_{r}.$ That is, if ${P}^{\prime }$ is any point in ${B}_{r},$ then $\operatorname{div}  \;\mathbf{\text{F}}(P)\approx \operatorname{div}  \;\mathbf{\text{F}}({P}^{\prime }).$ Let ${S}_{r}$ denote the boundary sphere of ${B}_{r}.$ We can approximate the flux across ${S}_{r}$ using the divergence theorem as follows:
 
-$$\begin{matrix}{\iint }_{{S}_{r}}\mathbf{\text{F}}·d\mathbf{\text{S}} & ={\iiint }_{{B}_{r}}\operatorname{div}  \;\mathbf{\text{F}}\;dV\\ & \approx {\iiint }_{{B}_{r}}\operatorname{div}  \;\mathbf{\text{F}}(P)dV\\ & =\operatorname{div}  \;\mathbf{\text{F}}(P)V({B}_{r}).\end{matrix}$$
+$$\begin{matrix}{\iint }_{{S}_{r}}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}} & ={\iiint }_{{B}_{r}}\operatorname{div}  \;\mathbf{\text{F}}\;dV\\ & \approx {\iiint }_{{B}_{r}}\operatorname{div}  \;\mathbf{\text{F}}(P)dV\\ & =\operatorname{div}  \;\mathbf{\text{F}}(P)V({B}_{r}).\end{matrix}$$
 
 As we shrink the radius *r* to zero via a limit, the quantity $\operatorname{div}  \;\mathbf{\text{F}}(P)V({B}_{r})$ gets arbitrarily close to the flux. Therefore,
 
-$$\operatorname{div}  \;\mathbf{\text{F}}(P)=\lim_{r\to 0}\frac{1}{V({B}_{r})}{\iint }_{{S}_{r}}\mathbf{\text{F}}·d\mathbf{\text{S}}$$
+$$\operatorname{div}  \;\mathbf{\text{F}}(P)=\lim_{r\to 0}\frac{1}{V({B}_{r})}{\iint }_{{S}_{r}}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$$
 
 and we can consider the divergence at *P* as measuring the net rate of outward flux per unit volume at *P*. Since “outflowing-ness” is an informal term for the net rate of outward flux per unit volume, we have justified the physical interpretation of divergence we discussed earlier, and we have used the divergence theorem to give this justification.
 
@@ -4480,13 +4480,13 @@ The divergence theorem has many applications in physics and engineering. It allo
 
 One of the most common applications of the divergence theorem is to electrostatic fields. An important result in this subject is *Gauss’ law*. This law states that if *S* is a closed surface in electrostatic field **E**, then the flux of **E** across *S* is the total charge enclosed by *S* (divided by an electric constant). We now use the divergence theorem to justify the special case of this law in which the electrostatic field is generated by a stationary point charge at the origin.
 
-If $(x,y,z)$ is a point in space, then the distance from the point to the origin is $r=\sqrt{{x}^{2}+{y}^{2}+{z}^{2}}.$ Let ${\mathbf{\text{F}}}_{r}$ denote radial vector field ${\mathbf{\text{F}}}_{r}=\frac{1}{{r}^{2}}〈\frac{x}{r},\frac{y}{r},\frac{z}{r}〉.$ The vector at a given position in space points in the direction of unit radial vector $〈\frac{x}{r},\frac{y}{r},\frac{z}{r}〉$ and is scaled by the quantity $1\text{/}{r}^{2}.$ Therefore, the magnitude of a vector at a given point is inversely proportional to the square of the vector’s distance from the origin. Suppose we have a stationary charge of *q* Coulombs at the origin, existing in a vacuum. The charge generates electrostatic field **E** given by
+If $(x,y,z)$ is a point in space, then the distance from the point to the origin is $r=\sqrt{{x}^{2}+{y}^{2}+{z}^{2}}.$ Let ${\mathbf{\text{F}}}_{r}$ denote radial vector field ${\mathbf{\text{F}}}_{r}=\frac{1}{{r}^{2}}\langle \frac{x}{r},\frac{y}{r},\frac{z}{r}\rangle .$ The vector at a given position in space points in the direction of unit radial vector $\langle \frac{x}{r},\frac{y}{r},\frac{z}{r}\rangle$ and is scaled by the quantity $1\text{/}{r}^{2}.$ Therefore, the magnitude of a vector at a given point is inversely proportional to the square of the vector’s distance from the origin. Suppose we have a stationary charge of *q* Coulombs at the origin, existing in a vacuum. The charge generates electrostatic field **E** given by
 
 $$\mathbf{\text{E}}=\frac{q}{4pi{epsilon}_{0}}{\mathbf{\text{F}}}_{r},$$
 
 where the approximation ${epsilon}_{0}=8.854\;\times \;{10}^{-12}$ farad (F)/m is an electric constant. (The constant ${epsilon}_{0}$ is a measure of the resistance encountered when forming an electric field in a vacuum.) Notice that **E** is a radial vector field similar to the gravitational field described in [Section 6.1](chapter_06.md#61-vector-fields). The difference is that this field points outward whereas the gravitational field points inward. Because
 
-$$\mathbf{\text{E}}=\frac{q}{4pi{epsilon}_{0}}{\mathbf{\text{F}}}_{r}=\frac{q}{4pi{epsilon}_{0}}(\frac{1}{{r}^{2}}〈\frac{x}{r},\frac{y}{r},\frac{z}{r}〉),$$
+$$\mathbf{\text{E}}=\frac{q}{4pi{epsilon}_{0}}{\mathbf{\text{F}}}_{r}=\frac{q}{4pi{epsilon}_{0}}(\frac{1}{{r}^{2}}\langle \frac{x}{r},\frac{y}{r},\frac{z}{r}\rangle ),$$
 
 we say that electrostatic fields obey an *inverse-square law*. That is, the electrostatic force at a given point is inversely proportional to the square of the distance from the source of the charge (which in this case is at the origin). Given this vector field, we show that the flux across closed surface *S* is zero if the charge is outside of *S*, and that the flux is $q\text{/}{epsilon}_{0}$ if the charge is inside of *S*. In other words, the flux across *S* is the charge inside the surface divided by constant ${epsilon}_{0}.$ This is a special case of Gauss’ law, and here we use the divergence theorem to justify this special case.
 
@@ -4508,8 +4508,8 @@ $$\begin{matrix}\operatorname{div}  \;{\mathbf{\text{F}}}_{r} & =\frac{{r}^{2}-3
 
 Notice that since the divergence of ${\mathbf{\text{F}}}_{r}$ is zero and **E** is ${\mathbf{\text{F}}}_{r}$ scaled by a constant, the divergence of electrostatic field **E** is also zero (except at the origin).
 
-> **Flux across a Smooth Surface.** Let *S* be a connected, piecewise smooth closed surface and let ${\mathbf{\text{F}}}_{r}=\frac{1}{{r}^{2}}〈\frac{x}{r},\frac{y}{r},\frac{z}{r}〉.$ Then,
-> $${\iint }_{S}{\mathbf{\text{F}}}_{r}·d\mathbf{\text{S}}=\begin{cases}0 &  &  & \text{if}\;S\;\text{does not encompass the origin}\\4pi &  &  & \text{if}\;S\;\text{encompasses the origin.}\end{cases}$$
+> **Flux across a Smooth Surface.** Let *S* be a connected, piecewise smooth closed surface and let ${\mathbf{\text{F}}}_{r}=\frac{1}{{r}^{2}}\langle \frac{x}{r},\frac{y}{r},\frac{z}{r}\rangle .$ Then,
+> $${\iint }_{S}{\mathbf{\text{F}}}_{r}\cdot  d\mathbf{\text{S}}=\begin{cases}0 &  &  & \text{if}\;S\;\text{does not encompass the origin}\\4pi &  &  & \text{if}\;S\;\text{encompasses the origin.}\end{cases}$$
 
 In other words, this theorem says that the flux of ${\mathbf{\text{F}}}_{r}$ across any piecewise smooth closed surface *S* depends only on whether the origin is inside of *S*.
 
@@ -4517,27 +4517,27 @@ In other words, this theorem says that the flux of ${\mathbf{\text{F}}}_{r}$ acr
 
 The logic of this proof follows the logic of [Section 6.4](chapter_06.md#64-greens-theorem), only we use the divergence theorem rather than Green’s theorem.
 
-First, suppose that *S* does not encompass the origin. In this case, the solid enclosed by *S* is in the domain of ${\mathbf{\text{F}}}_{r},$ and since the divergence of ${\mathbf{\text{F}}}_{r}$ is zero, we can immediately apply the divergence theorem and find that ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}$ is zero.
+First, suppose that *S* does not encompass the origin. In this case, the solid enclosed by *S* is in the domain of ${\mathbf{\text{F}}}_{r},$ and since the divergence of ${\mathbf{\text{F}}}_{r}$ is zero, we can immediately apply the divergence theorem and find that ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ is zero.
 
 Now suppose that *S* does encompass the origin. We cannot just use the divergence theorem to calculate the flux, because the field is not defined at the origin. Let ${S}_{a}$ be a sphere of radius *a* inside of *S* centered at the origin. The outward normal vector field on the sphere, in spherical coordinates, is
 
-$${\mathbf{\text{t}}}_{varphi}\;\times \;{\mathbf{\text{t}}}_{theta}=〈{a}^{2}\cos  \;theta\;{\sin  }^{2}varphi,{a}^{2}\sin  \;theta\;{\sin  }^{2}varphi,{a}^{2}\sin  \;varphi\;\cos  \;varphi〉$$
+$${\mathbf{\text{t}}}_{varphi}\;\times \;{\mathbf{\text{t}}}_{theta}=\langle {a}^{2}\cos  \;theta\;{\sin  }^{2}varphi,{a}^{2}\sin  \;theta\;{\sin  }^{2}varphi,{a}^{2}\sin  \;varphi\;\cos  \;varphi\rangle$$
 
-(see [Section 6.6](chapter_06.md#66-surface-integrals)). Therefore, on the surface of the sphere, the dot product ${\mathbf{\text{F}}}_{r}·\mathbf{\text{N}}$ (in spherical coordinates) is
+(see [Section 6.6](chapter_06.md#66-surface-integrals)). Therefore, on the surface of the sphere, the dot product ${\mathbf{\text{F}}}_{r}\cdot  \mathbf{\text{N}}$ (in spherical coordinates) is
 
-$$\begin{matrix}{\mathbf{\text{F}}}_{r}·\mathbf{\text{N}} & =〈\frac{\sin  \;varphi\;\cos  \;theta}{{a}^{2}},\frac{\sin  \;varphi\;\sin  \;theta}{{a}^{2}},\frac{\cos  \;varphi}{{a}^{2}}〉·〈{a}^{2}\cos  \;theta\;{\sin  }^{2}varphi,{a}^{2}\sin  \;theta\;{\sin  }^{2}varphi,{a}^{2}\sin  \;varphi\;\cos  \;varphi〉\\ & =\sin  \;varphi(〈\sin  \;varphi\;\cos  \;theta,\sin  \;varphi\;\sin  \;theta,\cos  \;varphi〉·〈\sin  \;varphi\;\cos  \;theta,\sin  \;varphi\;\sin  \;theta,\cos  \;varphi〉)\\ & =\sin  \;varphi.\end{matrix}$$
+$$\begin{matrix}{\mathbf{\text{F}}}_{r}\cdot  \mathbf{\text{N}} & =\langle \frac{\sin  \;varphi\;\cos  \;theta}{{a}^{2}},\frac{\sin  \;varphi\;\sin  \;theta}{{a}^{2}},\frac{\cos  \;varphi}{{a}^{2}}\rangle \cdot  \langle {a}^{2}\cos  \;theta\;{\sin  }^{2}varphi,{a}^{2}\sin  \;theta\;{\sin  }^{2}varphi,{a}^{2}\sin  \;varphi\;\cos  \;varphi\rangle \\ & =\sin  \;varphi(\langle \sin  \;varphi\;\cos  \;theta,\sin  \;varphi\;\sin  \;theta,\cos  \;varphi\rangle \cdot  \langle \sin  \;varphi\;\cos  \;theta,\sin  \;varphi\;\sin  \;theta,\cos  \;varphi\rangle )\\ & =\sin  \;varphi.\end{matrix}$$
 
 The flux of ${\mathbf{\text{F}}}_{r}$ across ${S}_{a}$ is
 
-$${\iint }_{{S}_{a}}{\mathbf{\text{F}}}_{r}·\mathbf{\text{N}}dS={\int }_{0}^{2pi}{\int }_{0}^{pi}\sin  \;varphidvarphidtheta=4pi.$$
+$${\iint }_{{S}_{a}}{\mathbf{\text{F}}}_{r}\cdot  \mathbf{\text{N}}dS={\int }_{0}^{2pi}{\int }_{0}^{pi}\sin  \;varphidvarphidtheta=4pi.$$
 
 Now, remember that we are interested in the flux across *S*, not necessarily the flux across ${S}_{a}.$ To calculate the flux across *S*, let *E* be the solid between surfaces ${S}_{a}$ and *S*. Then, the boundary of *E* consists of ${S}_{a}$ and *S*. Denote this boundary by $S-{S}_{a}$ to indicate that *S* is oriented outward but now ${S}_{a}$ is oriented inward. We would like to apply the divergence theorem to solid *E.* Notice that the divergence theorem, as stated, can’t handle a solid such as *E* because *E* has a hole. However, the divergence theorem can be extended to handle solids with holes, just as Green’s theorem can be extended to handle regions with holes. This allows us to use the divergence theorem in the following way. By the divergence theorem,
 
-$$\begin{matrix}{\iint }_{S-{S}_{a}}{\mathbf{\text{F}}}_{r}·d\mathbf{\text{S}} & ={\iint }_{S}{\mathbf{\text{F}}}_{r}·d\mathbf{\text{S}}-{\iint }_{{S}_{a}}{\mathbf{\text{F}}}_{r}·d\mathbf{\text{S}}\\ & ={\iiint }_{E}\operatorname{div}  {\mathbf{\text{F}}}_{r}\;dV\\ & ={\iiint }_{E}0dV=0.\end{matrix}$$
+$$\begin{matrix}{\iint }_{S-{S}_{a}}{\mathbf{\text{F}}}_{r}\cdot  d\mathbf{\text{S}} & ={\iint }_{S}{\mathbf{\text{F}}}_{r}\cdot  d\mathbf{\text{S}}-{\iint }_{{S}_{a}}{\mathbf{\text{F}}}_{r}\cdot  d\mathbf{\text{S}}\\ & ={\iiint }_{E}\operatorname{div}  {\mathbf{\text{F}}}_{r}\;dV\\ & ={\iiint }_{E}0dV=0.\end{matrix}$$
 
 Therefore,
 
-$${\iint }_{S}{\mathbf{\text{F}}}_{r}·d\mathbf{\text{S}}={\iint }_{{S}_{a}}{\mathbf{\text{F}}}_{r}·d\mathbf{\text{S}}=4pi,$$
+$${\iint }_{S}{\mathbf{\text{F}}}_{r}\cdot  d\mathbf{\text{S}}={\iint }_{{S}_{a}}{\mathbf{\text{F}}}_{r}\cdot  d\mathbf{\text{S}}=4pi,$$
 
 and we have our desired result.
 
@@ -4545,21 +4545,21 @@ and we have our desired result.
 
 Now we return to calculating the flux across a smooth surface in the context of electrostatic field $\mathbf{\text{E}}=\frac{q}{4pi{epsilon}_{0}}{\mathbf{\text{F}}}_{r}$ of a point charge at the origin. Let *S* be a piecewise smooth closed surface that encompasses the origin. Then
 
-$$\begin{matrix}{\iint }_{S}\mathbf{\text{E}}·d\mathbf{\text{S}} & ={\iint }_{S}\frac{q}{4pi{epsilon}_{0}}{\mathbf{\text{F}}}_{r}·d\mathbf{\text{S}}\\ & =\frac{q}{4pi{epsilon}_{0}}{\iint }_{S}{\mathbf{\text{F}}}_{r}·d\mathbf{\text{S}}\\ & =\frac{q}{{epsilon}_{0}}.\end{matrix}$$
+$$\begin{matrix}{\iint }_{S}\mathbf{\text{E}}\cdot  d\mathbf{\text{S}} & ={\iint }_{S}\frac{q}{4pi{epsilon}_{0}}{\mathbf{\text{F}}}_{r}\cdot  d\mathbf{\text{S}}\\ & =\frac{q}{4pi{epsilon}_{0}}{\iint }_{S}{\mathbf{\text{F}}}_{r}\cdot  d\mathbf{\text{S}}\\ & =\frac{q}{{epsilon}_{0}}.\end{matrix}$$
 
 If *S* does not encompass the origin, then
 
-$${\iint }_{S}\mathbf{\text{E}}·d\mathbf{\text{S}}=\frac{q}{4pi{epsilon}_{0}}{\iint }_{S}{\mathbf{\text{F}}}_{r}·d\mathbf{\text{S}}=0.$$
+$${\iint }_{S}\mathbf{\text{E}}\cdot  d\mathbf{\text{S}}=\frac{q}{4pi{epsilon}_{0}}{\iint }_{S}{\mathbf{\text{F}}}_{r}\cdot  d\mathbf{\text{S}}=0.$$
 
 Therefore, we have justified the claim that we set out to justify: the flux across closed surface *S* is zero if the charge is outside of *S*, and the flux is $q\text{/}{epsilon}_{0}$ if the charge is inside of *S*.
 
 This analysis works only if there is a single point charge at the origin. In this case, Gauss’ law says that the flux of **E** across *S* is the total charge enclosed by *S*. Gauss’ law can be extended to handle multiple charged solids in space, not just a single point charge at the origin. The logic is similar to the previous analysis, but beyond the scope of this text. In full generality, Gauss’ law states that if *S* is a piecewise smooth closed surface and *Q* is the total amount of charge inside of *S*, then the flux of **E** across *S* is $Q\text{/}{epsilon}_{0}.$
 
-**Example 6.81.** *Using Gauss’ law.* Suppose we have four stationary point charges in space, all with a charge of 0.002 Coulombs (C). The charges are located at $(0,1,1),(1,1,4),(-1,0,0),\;\text{and}\;(-2,-2,2).$ Let **E** denote the electrostatic field generated by these point charges. If *S* is the sphere of radius 2 oriented outward and centered at the origin, then find ${\iint }_{S}\mathbf{\text{E}}·d\mathbf{\text{S}}.$
+**Example 6.81.** *Using Gauss’ law.* Suppose we have four stationary point charges in space, all with a charge of 0.002 Coulombs (C). The charges are located at $(0,1,1),(1,1,4),(-1,0,0),\;\text{and}\;(-2,-2,2).$ Let **E** denote the electrostatic field generated by these point charges. If *S* is the sphere of radius 2 oriented outward and centered at the origin, then find ${\iint }_{S}\mathbf{\text{E}}\cdot  d\mathbf{\text{S}}.$
 
 **Solution.** According to Gauss’ law, the flux of **E** across *S* is the total charge inside of *S* divided by the electric constant. Since *S* has radius 2, notice that only two of the charges are inside of *S*: the charge at $(0,1,1)$ and the charge at $(-1,0,0).$ Therefore, the total charge encompassed by *S* is 0.004 and, by Gauss’ law,
 
-$${\iint }_{S}\mathbf{\text{E}}·d\mathbf{\text{S}}=\frac{0.004}{8.854\;\times \;{10}^{-12}}\approx 4.518\;\times \;{10}^{9}\;\text{V-m}.$$
+$${\iint }_{S}\mathbf{\text{E}}\cdot  d\mathbf{\text{S}}=\frac{0.004}{8.854\;\times \;{10}^{-12}}\approx 4.518\;\times \;{10}^{9}\;\text{V-m}.$$
 
 **Checkpoint 6.68.** Work the previous example for surface *S* that is a sphere of radius 4 centered at the origin, oriented outward.
 
@@ -4577,167 +4577,167 @@ $${\iint }_{S}\mathbf{\text{E}}·d\mathbf{\text{S}}=\frac{0.004}{8.854\;\times \
 
 |  |  |
 |---|---|
-| **Divergence theorem** | ${\iiint }_{E}\operatorname{div}  \;\mathbf{\text{F}}dV=\iint_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}$ |
+| **Divergence theorem** | ${\iiint }_{E}\operatorname{div}  \;\mathbf{\text{F}}dV=\iint_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ |
 
 ### Exercises
 
-For the following exercises, use a computer algebraic system (CAS) and the divergence theorem to evaluate surface integral ${\iint }_{S}^{}\mathbf{\text{F}}·\mathbf{\text{N}}ds$ for the given choice of **F** and the boundary surface *S.* For each closed surface, assume **N** is the outward unit normal vector.
+For the following exercises, use a computer algebraic system (CAS) and the divergence theorem to evaluate surface integral ${\iint }_{S}^{}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds$ for the given choice of **F** and the boundary surface *S.* For each closed surface, assume **N** is the outward unit normal vector.
 
 **1.** **[T]** $\mathbf{\text{F}}(x,y,z)=x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}};$ *S* is the surface of cube $0\le x\le 1,0\le y\le 1,0<z\le 1.$
 
 **2.** **[T]** $\mathbf{\text{F}}(x,y,z)=(\cos  \;yz)\mathbf{\text{i}}+{e}^{xz}\mathbf{\text{j}}+3{z}^{2}\mathbf{\text{k}}\text{;}$ *S* is the surface of hemisphere $z=\sqrt{4-{x}^{2}-{y}^{2}}$ together with disk ${x}^{2}+{y}^{2}\le 4$ in the *xy*-plane.
 
-**Solution.** ${\int }_{S}^{}\mathbf{\text{F}}·\mathbf{\text{N}}ds=24pi \approx 75.3982$
+**Solution.** ${\int }_{S}^{}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds=24pi \approx 75.3982$
 
 **3.** **[T]** $\mathbf{\text{F}}(x,y,z)=({x}^{2}+{y}^{2}-{x}^{2})\mathbf{\text{i}}+{x}^{2}y\mathbf{\text{j}}+3z\mathbf{\text{k}};S$  is the surface of the unit cube $0\le x\le 1,0\le y\le 1,0\le z\le 1$ excluding the face $z=0$.
 
 **4.** **[T]** $\mathbf{\text{F}}(x,y,z)=x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}}\text{;}$ *S* is the surface of the solid bounded by the parabola $z={x}^{2}+{y}^{2}\;$ and the plane $z=9$.
 
-**Solution.** ${\int }_{S}^{}\mathbf{\text{F}}·\mathbf{\text{N}}ds=\frac{243\mathrm{π}}{2}\approx 381.704$
+**Solution.** ${\int }_{S}^{}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds=\frac{243\mathrm{π}}{2}\approx 381.704$
 
 **5.** **[T]** $\mathbf{\text{F}}(x,y,z)={x}^{2}\mathbf{\text{i}}+{y}^{2}\mathbf{\text{j}}+{z}^{2}\mathbf{\text{k}}\text{;}$ *S* is the surface of sphere ${x}^{2}+{y}^{2}+{z}^{2}=4.$
 
 **6.** **[T]** $\mathbf{\text{F}}(x,y,z)=x\mathbf{\text{i}}+y\mathbf{\text{j}}+({z}^{2}-1)\mathbf{\text{k}}\text{;}$ *S* is the surface of the solid bounded by cylinder ${x}^{2}+{y}^{2}=4$ and planes $z=0\;\text{and}\;z=1.$
 
-**Solution.** ${\int }_{S}^{}\mathbf{\text{F}}·\mathbf{\text{N}}ds=12pi \approx 37.6991$
+**Solution.** ${\int }_{S}^{}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds=12pi \approx 37.6991$
 
 **7.** **[T]** $\mathbf{\text{F}}(x,y,z)=x{y}^{2}\mathbf{\text{i}}+y{z}^{2}\mathbf{\text{j}}+{x}^{2}z\mathbf{\text{k}}\text{;}$ *S* is the surface of the solid bounded above by sphere $rho=2$ and below by cone $phi=\frac{pi}{4}$ in spherical coordinates. (Think of *S* as the surface of an “ice cream cone.”)
 
 **8.** **[T]** $\mathbf{\text{F}}(x,y,z)={x}^{3}\mathbf{\text{i}}+{y}^{3}\mathbf{\text{j}}+3{a}^{2}z\mathbf{\text{k}}\;\text{(constant}\;a>0)\text{;}$ *S* is the surface of the solid bounded by cylinder ${x}^{2}+{y}^{2}={a}^{2}$ and planes $z=0\;\text{and}\;z=1.$
 
-**Solution.** ${\int }_{S}^{}\mathbf{\text{F}}·\mathbf{\text{N}}ds=\frac{9pi{a}^{4}}{2}$
+**Solution.** ${\int }_{S}^{}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}ds=\frac{9pi{a}^{4}}{2}$
 
-**9.** **[T]** Surface integral ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where *S* is the surface of the solid bounded by paraboloid $z={x}^{2}+{y}^{2}$ and plane $z=4,$ and $\mathbf{\text{F}}(x,y,z)=(x+{y}^{2}{z}^{2})\mathbf{\text{i}}+(y+{z}^{2}{x}^{2})\mathbf{\text{j}}+(z+{x}^{2}{y}^{2})\mathbf{\text{k}}$
+**9.** **[T]** Surface integral ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where *S* is the surface of the solid bounded by paraboloid $z={x}^{2}+{y}^{2}$ and plane $z=4,$ and $\mathbf{\text{F}}(x,y,z)=(x+{y}^{2}{z}^{2})\mathbf{\text{i}}+(y+{z}^{2}{x}^{2})\mathbf{\text{j}}+(z+{x}^{2}{y}^{2})\mathbf{\text{k}}$
 
-**10.** Use the divergence theorem to calculate surface integral ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=({e}^{{y}^{2}})\mathbf{\text{i}}+(y+\sin  ({z}^{2}))\mathbf{\text{j}}+(z-1)\mathbf{\text{k}}$ and *S* is the surface of the solid bounded by the sphere ${x}^{2}+{y}^{2}+{z}^{2}=1\text{,}$ and below by the plane $z=0$.
+**10.** Use the divergence theorem to calculate surface integral ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=({e}^{{y}^{2}})\mathbf{\text{i}}+(y+\sin  ({z}^{2}))\mathbf{\text{j}}+(z-1)\mathbf{\text{k}}$ and *S* is the surface of the solid bounded by the sphere ${x}^{2}+{y}^{2}+{z}^{2}=1\text{,}$ and below by the plane $z=0$.
 
-**Solution.** ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}=\frac{4pi}{3}$
+**Solution.** ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=\frac{4pi}{3}$
 
-**11.** Use the divergence theorem to calculate surface integral ${\iint }_{S}\mathbf{\text{F}}·d\mathrm{s},$ where $\mathbf{\text{F}}(x,y,z)={x}^{4}\mathbf{\text{i}}-{x}^{3}{z}^{2}\mathbf{\text{j}}+4x{y}^{2}z\mathbf{\text{k}}$ and $S$ is the surface bounded by cylinder ${x}^{2}+{y}^{2}=1$ and planes $z=x+2$ and $z=0.$
+**11.** Use the divergence theorem to calculate surface integral ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathrm{s},$ where $\mathbf{\text{F}}(x,y,z)={x}^{4}\mathbf{\text{i}}-{x}^{3}{z}^{2}\mathbf{\text{j}}+4x{y}^{2}z\mathbf{\text{k}}$ and $S$ is the surface bounded by cylinder ${x}^{2}+{y}^{2}=1$ and planes $z=x+2$ and $z=0.$
 
-**12.** Use the divergence theorem to calculate surface integral ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}$ when $\mathbf{\text{F}}(x,y,z)={x}^{2}{z}^{3}\mathbf{\text{i}}+2xy{z}^{3}\mathbf{\text{j}}+x{z}^{4}\mathbf{\text{k}}$ and *S* is the surface of the box with vertices $(±1,±2,±3).$
+**12.** Use the divergence theorem to calculate surface integral ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ when $\mathbf{\text{F}}(x,y,z)={x}^{2}{z}^{3}\mathbf{\text{i}}+2xy{z}^{3}\mathbf{\text{j}}+x{z}^{4}\mathbf{\text{k}}$ and *S* is the surface of the box with vertices $(\pm 1,\pm 2,\pm 3).$
 
-**Solution.** ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}=0$
+**Solution.** ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=0$
 
-**13.** Use the divergence theorem to calculate surface integral ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}$ when $\mathbf{\text{F}}(x,y,z)=z\;{\tan  }^{-1}({y}^{2})\mathbf{\text{i}}+{z}^{3}\ln  ({x}^{2}+1)\mathbf{\text{j}}+z\mathbf{\text{k}}$ and *S* is the surface of the solid bounded by the paraboloid ${x}^{2}+{y}^{2}+z=2$ and the plane $z=1$.
+**13.** Use the divergence theorem to calculate surface integral ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ when $\mathbf{\text{F}}(x,y,z)=z\;{\tan  }^{-1}({y}^{2})\mathbf{\text{i}}+{z}^{3}\ln  ({x}^{2}+1)\mathbf{\text{j}}+z\mathbf{\text{k}}$ and *S* is the surface of the solid bounded by the paraboloid ${x}^{2}+{y}^{2}+z=2$ and the plane $z=1$.
 
-**14.** **[T]** Use a CAS and the divergence theorem to calculate flux ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=({x}^{3}+{y}^{3})\mathbf{\text{i}}+({y}^{3}+{z}^{3})\mathbf{\text{j}}+({z}^{3}+{x}^{3})\mathbf{\text{k}}$ and *S* is a sphere with center (0, 0, 0) and radius 2.
+**14.** **[T]** Use a CAS and the divergence theorem to calculate flux ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=({x}^{3}+{y}^{3})\mathbf{\text{i}}+({y}^{3}+{z}^{3})\mathbf{\text{j}}+({z}^{3}+{x}^{3})\mathbf{\text{k}}$ and *S* is a sphere with center (0, 0, 0) and radius 2.
 
-**Solution.** ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}=\frac{384\mathrm{π}}{5}\approx 241.2743$
+**Solution.** ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=\frac{384\mathrm{π}}{5}\approx 241.2743$
 
-**15.** Use the divergence theorem to compute the value of flux integral ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=({y}^{3}+3x)\mathbf{\text{i}}+(xz+y)\mathbf{\text{j}}+[z+{x}^{4}\cos  ({x}^{2}y)]\mathbf{\text{k}}$ and *S* is the surface of the solid bounded by ${x}^{2}+{y}^{2}=1,x\ge 0,y\ge 0,\;\text{and}\;0\le z\le 1.$
+**15.** Use the divergence theorem to compute the value of flux integral ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=({y}^{3}+3x)\mathbf{\text{i}}+(xz+y)\mathbf{\text{j}}+[z+{x}^{4}\cos  ({x}^{2}y)]\mathbf{\text{k}}$ and *S* is the surface of the solid bounded by ${x}^{2}+{y}^{2}=1,x\ge 0,y\ge 0,\;\text{and}\;0\le z\le 1.$
 
 ![A vector field in three dimensions, with focus on the area with x > 0, y>0, and z>0. A quarter of a cylinder is drawn with center on the z axis. The arrows have positive x, y, and z components; they point away from the origin.](images/CNX_Calc_Figure_16_08_202.jpg)
 
-**16.** Use the divergence theorem to compute flux integral ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=y\mathbf{\text{j}}-z\mathbf{\text{k}}$ and *S* consists of the union of paraboloid $y={x}^{2}+{z}^{2},0\le y\le 1,$ and disk ${x}^{2}+{z}^{2}\le 1,y=1,$ oriented outward. What is the flux through just the paraboloid?
+**16.** Use the divergence theorem to compute flux integral ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=y\mathbf{\text{j}}-z\mathbf{\text{k}}$ and *S* consists of the union of paraboloid $y={x}^{2}+{z}^{2},0\le y\le 1,$ and disk ${x}^{2}+{z}^{2}\le 1,y=1,$ oriented outward. What is the flux through just the paraboloid?
 
-**Solution.** ${\iint }_{D}\mathbf{\text{F}}·d\mathbf{\text{S}}=$ Net flux $=0$; flux through the paraboloid $=-pi$
+**Solution.** ${\iint }_{D}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=$ Net flux $=0$; flux through the paraboloid $=-pi$
 
-**17.** Use the divergence theorem to compute flux integral ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=x+y\mathbf{\text{j}}+{z}^{4}\mathbf{\text{k}}$ and *S* is a part of cone $z=\sqrt{{x}^{2}+{y}^{2}}$ beneath top plane $z=1,$ oriented downward.
+**17.** Use the divergence theorem to compute flux integral ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=x+y\mathbf{\text{j}}+{z}^{4}\mathbf{\text{k}}$ and *S* is a part of cone $z=\sqrt{{x}^{2}+{y}^{2}}$ beneath top plane $z=1,$ oriented downward.
 
-**18.** Use the divergence theorem to calculate surface integral ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}$ for $\mathbf{\text{F}}(x,y,z)={x}^{4}\mathbf{\text{i}}-{x}^{3}{z}^{2}\mathbf{\text{j}}+4x{y}^{2}z\mathbf{\text{k}},$ where *S* is the surface inside the cylinder ${x}^{2}+{y}^{2}=1$ between the planes $z=x+2\;\text{and}\;z=0.$
+**18.** Use the divergence theorem to calculate surface integral ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ for $\mathbf{\text{F}}(x,y,z)={x}^{4}\mathbf{\text{i}}-{x}^{3}{z}^{2}\mathbf{\text{j}}+4x{y}^{2}z\mathbf{\text{k}},$ where *S* is the surface inside the cylinder ${x}^{2}+{y}^{2}=1$ between the planes $z=x+2\;\text{and}\;z=0.$
 
-**Solution.** ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}=\frac{2pi}{3}$
+**Solution.** ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=\frac{2pi}{3}$
 
 **19.** Consider $\mathbf{\text{F}}(x,y,z)={x}^{2}\mathbf{\text{i}}+xy\mathbf{\text{j}}+(z+1)\mathbf{\text{k}}.$ Let *E* be the solid enclosed by paraboloid $z=4-{x}^{2}-{y}^{2}$ and plane $z=0$ with normal vectors pointing outside *E*. Compute flux ***F*** across the boundary of *E* using the divergence theorem.
 
 For the following exercises, use a CAS along with the divergence theorem to compute the net outward flux for the fields across the given surfaces *S*.
 
-**20.** **[T]** $\mathbf{\text{F}}=〈x,-2y,3z〉;$ *S* is sphere $\{(x,y,z):{x}^{2}+{y}^{2}+{z}^{2}=6\}.$
+**20.** **[T]** $\mathbf{\text{F}}=\langle x,-2y,3z\rangle ;$ *S* is sphere $\{(x,y,z):{x}^{2}+{y}^{2}+{z}^{2}=6\}.$
 
 **Solution.** $16\sqrt{6}pi$
 
-**21.** **[T]** $\mathbf{\text{F}}=〈x,2y,z〉;$ *S* is the boundary of the tetrahedron in the first octant formed by plane $x+y+z=1.$
+**21.** **[T]** $\mathbf{\text{F}}=\langle x,2y,z\rangle ;$ *S* is the boundary of the tetrahedron in the first octant formed by plane $x+y+z=1.$
 
-**22.** **[T]** $\mathbf{\text{F}}=〈y-2x,{x}^{3}-y,{y}^{2}-z〉;$ *S* is sphere $\{(x,y,z):{x}^{2}+{y}^{2}+{z}^{2}=4\}.$
+**22.** **[T]** $\mathbf{\text{F}}=\langle y-2x,{x}^{3}-y,{y}^{2}-z\rangle ;$ *S* is sphere $\{(x,y,z):{x}^{2}+{y}^{2}+{z}^{2}=4\}.$
 
 **Solution.** $-\frac{128\mathrm{π}}{3}$
 
-**23.** **[T]** $\mathbf{\text{F}}=〈x,y,z〉;$ *S* is the surface of paraboloid $z=4-{x}^{2}-{y}^{2},$ for $z\ge 0,$ plus its base in the *xy*-plane.
+**23.** **[T]** $\mathbf{\text{F}}=\langle x,y,z\rangle ;$ *S* is the surface of paraboloid $z=4-{x}^{2}-{y}^{2},$ for $z\ge 0,$ plus its base in the *xy*-plane.
 
 For the following exercises, use a CAS and the divergence theorem to compute the net outward flux for the vector fields across the boundary of the given regions *D*.
 
-**24.** **[T]** $\mathbf{\text{F}}=〈z-x,x-y,2y-z〉;$ *D* is the region between spheres of radius 2 and 4 centered at the origin.
+**24.** **[T]** $\mathbf{\text{F}}=\langle z-x,x-y,2y-z\rangle ;$ *D* is the region between spheres of radius 2 and 4 centered at the origin.
 
 **Solution.** $-224\mathrm{π} \approx -703.7168$
 
-**25.** **[T]** $\mathbf{\text{F}}=\frac{\mathbf{\text{r}}}{||\mathbf{\text{r}}||}=\frac{〈x,y,z〉}{\sqrt{{x}^{2}+{y}^{2}+{z}^{2}}};$ *D* is the region between spheres of radius 1 and 2 centered at the origin.
+**25.** **[T]** $\mathbf{\text{F}}=\frac{\mathbf{\text{r}}}{||\mathbf{\text{r}}||}=\frac{\langle x,y,z\rangle }{\sqrt{{x}^{2}+{y}^{2}+{z}^{2}}};$ *D* is the region between spheres of radius 1 and 2 centered at the origin.
 
-**26.** **[T]** $\mathbf{\text{F}}=〈{x}^{2},-{y}^{2},{z}^{2}〉;$ *D* is the region in the first octant between planes $z=4-x-y$ and $z=2-x-y.$
+**26.** **[T]** $\mathbf{\text{F}}=\langle {x}^{2},-{y}^{2},{z}^{2}\rangle ;$ *D* is the region in the first octant between planes $z=4-x-y$ and $z=2-x-y.$
 
 **Solution.** 20
 
-**27.** Let $\mathbf{\text{F}}(x,y,z)=2x\mathbf{\text{i}}-3xy\mathbf{\text{j}}+x{z}^{2}\mathbf{\text{k}}.$ Use the divergence theorem to calculate ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where *S* is the surface of the cube with corners at $(0,0,0),(1,0,0),(0,1,0),$ $(1,1,0),(0,0,1),(1,0,1),(0,1,1),\;\text{and}\;(1,1,1),$ oriented outward.
+**27.** Let $\mathbf{\text{F}}(x,y,z)=2x\mathbf{\text{i}}-3xy\mathbf{\text{j}}+x{z}^{2}\mathbf{\text{k}}.$ Use the divergence theorem to calculate ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where *S* is the surface of the cube with corners at $(0,0,0),(1,0,0),(0,1,0),$ $(1,1,0),(0,0,1),(1,0,1),(0,1,1),\;\text{and}\;(1,1,1),$ oriented outward.
 
-**28.** Use the divergence theorem to find the outward flux of field $\mathbf{\text{F}}(x,y,z)=({x}^{3}-3y)\mathbf{\text{i}}+(2yz+1)\mathbf{\text{j}}+xyz\mathbf{\text{k}}$ through the cube bounded by planes $x=±1,y=±1,\;\text{and}\;z=±1.$
+**28.** Use the divergence theorem to find the outward flux of field $\mathbf{\text{F}}(x,y,z)=({x}^{3}-3y)\mathbf{\text{i}}+(2yz+1)\mathbf{\text{j}}+xyz\mathbf{\text{k}}$ through the cube bounded by planes $x=\pm 1,y=\pm 1,\;\text{and}\;z=\pm 1.$
 
-**Solution.** ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}=8$
+**Solution.** ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=8$
 
 **29.** Let $\mathbf{\text{F}}(x,y,z)=2x\mathbf{\text{i}}-3y\mathbf{\text{j}}+5z\mathbf{\text{k}}$ and let *S* be hemisphere $z=\sqrt{9-{x}^{2}-{y}^{2}}$ together with disk ${x}^{2}+{y}^{2}\le 9$ in the *xy*-plane. Use the divergence theorem to calculate ${\iint }_{\mathrm{S}} \mathbf{F} \cdot d\mathbf{S}$.
 
-**30.** Evaluate ${\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS,$ where $\mathbf{\text{F}}(x,y,z)={x}^{2}\mathbf{\text{i}}+xy\mathbf{\text{j}}+{x}^{3}{y}^{3}\mathbf{\text{k}}$ and *S* is the surface consisting of all faces of the tetrahedron bounded by plane $x+y+z=1$ and the coordinate planes, with outward unit normal vector **N**.
+**30.** Evaluate ${\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS,$ where $\mathbf{\text{F}}(x,y,z)={x}^{2}\mathbf{\text{i}}+xy\mathbf{\text{j}}+{x}^{3}{y}^{3}\mathbf{\text{k}}$ and *S* is the surface consisting of all faces of the tetrahedron bounded by plane $x+y+z=1$ and the coordinate planes, with outward unit normal vector **N**.
 
 ![A vector field in three dimensions, with arrows becoming larger the further away from the origin they are, especially in their x components. S is the surface consisting of all faces of the tetrahedron bounded by the plane x + y + z = 1. As such, a portion of the given plane, the (x, y) plane, the (x, z) plane, and the (y, z) plane are shown. The arrows point towards the origin for negative x components, away from the origin for positive x components, down for positive x and negative y components, as well as positive y and negative x components, and for positive x and y components, as well as negative x and negative y components.](images/CNX_Calc_Figure_16_08_204.jpg)
 
-**Solution.** ${\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS=\frac{1}{8}$
+**Solution.** ${\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS=\frac{1}{8}$
 
-**31.** Find the net outward flux of field $\mathbf{\text{F}}=〈bz-cy,cx-az,ay-bx〉$ across any smooth closed surface in ${\mathbf{\text{R}}}^{3},$ where *a*, *b*, and *c* are constants.
+**31.** Find the net outward flux of field $\mathbf{\text{F}}=\langle bz-cy,cx-az,ay-bx\rangle$ across any smooth closed surface in ${\mathbf{\text{R}}}^{3},$ where *a*, *b*, and *c* are constants.
 
-**32.** Use the divergence theorem to evaluate ${\iint }_{S}\| \text{R}\| \text{R}·\mathbf{n}dS,$ where $\mathbf{\text{R}}(x,y,z)=x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}}$ and *S* is sphere ${x}^{2}+{y}^{2}+{z}^{2}={a}^{2},$ with constant $a>0.$
+**32.** Use the divergence theorem to evaluate ${\iint }_{S}\| \text{R}\| \text{R}\cdot  \mathbf{n}dS,$ where $\mathbf{\text{R}}(x,y,z)=x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}}$ and *S* is sphere ${x}^{2}+{y}^{2}+{z}^{2}={a}^{2},$ with constant $a>0.$
 
-**Solution.** ${\iint }_{S}\| \text{R}\| \text{R}·\mathbf{n}dS=4pi{a}^{4}$
+**Solution.** ${\iint }_{S}\| \text{R}\| \text{R}\cdot  \mathbf{n}dS=4pi{a}^{4}$
 
-**33.** Use the divergence theorem to evaluate ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)={y}^{2}z\mathbf{\text{i}}+{y}^{3}\mathbf{\text{j}}+xz\mathbf{\text{k}}$ and *S* is the boundary of the cube defined by $-1\le x\le 1,-1\le y\le 1,\;\text{and}\;0\le z\le 2.$
+**33.** Use the divergence theorem to evaluate ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)={y}^{2}z\mathbf{\text{i}}+{y}^{3}\mathbf{\text{j}}+xz\mathbf{\text{k}}$ and *S* is the boundary of the cube defined by $-1\le x\le 1,-1\le y\le 1,\;\text{and}\;0\le z\le 2.$
 
 **34.** Let *R* be the region defined by ${x}^{2}+{y}^{2}+{z}^{2}\le 1.$ Use the divergence theorem to find ${\iiint }_{R}{z}^{2}dV.$
 
 **Solution.** ${\iiint }_{R}{z}^{2}dV=\frac{4pi}{15}$
 
-**35.** Let *E* be the solid bounded by the *xy*-plane and paraboloid $z=4-{x}^{2}-{y}^{2}$ so that *S* is the surface of the paraboloid piece together with the disk in the *xy*-plane that forms its bottom. If $\mathbf{\text{F}}(x,y,z)=(xz\;\sin  (yz)+{x}^{3})\mathbf{\text{i}}+\cos  (yz)\mathbf{\text{j}}+(3z{y}^{2}-{e}^{{x}^{2}+{y}^{2}})\mathbf{\text{k}},$ find ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}$ using the divergence theorem.
+**35.** Let *E* be the solid bounded by the *xy*-plane and paraboloid $z=4-{x}^{2}-{y}^{2}$ so that *S* is the surface of the paraboloid piece together with the disk in the *xy*-plane that forms its bottom. If $\mathbf{\text{F}}(x,y,z)=(xz\;\sin  (yz)+{x}^{3})\mathbf{\text{i}}+\cos  (yz)\mathbf{\text{j}}+(3z{y}^{2}-{e}^{{x}^{2}+{y}^{2}})\mathbf{\text{k}},$ find ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ using the divergence theorem.
 
 ![A vector field in three dimensions with all of the arrows pointing down. They seem to follow the path of the paraboloid drawn opening down with vertex at the origin. S is the surface of this paraboloid and the disk in the (x, y) plane that forms its bottom.](images/CNX_Calc_Figure_16_08_205.jpg)
 
-**36.** Let *E* be the solid unit cube with diagonally opposite corners at the origin and (1, 1, 1), and faces parallel to the coordinate planes. Let *S* be the surface of *E*, oriented with the outward-pointing normal. Use a CAS to find ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}$ using the divergence theorem if $\mathbf{\text{F}}(x,y,z)=2xy\mathbf{\text{i}}+3y{e}^{z}\mathbf{\text{j}}+x\;\sin  \;z\mathbf{\text{k}}.$
+**36.** Let *E* be the solid unit cube with diagonally opposite corners at the origin and (1, 1, 1), and faces parallel to the coordinate planes. Let *S* be the surface of *E*, oriented with the outward-pointing normal. Use a CAS to find ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}$ using the divergence theorem if $\mathbf{\text{F}}(x,y,z)=2xy\mathbf{\text{i}}+3y{e}^{z}\mathbf{\text{j}}+x\;\sin  \;z\mathbf{\text{k}}.$
 
-**Solution.** ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}=3e-2+\frac{1}{2}\sin  1\approx 6.5759$
+**Solution.** ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=3e-2+\frac{1}{2}\sin  1\approx 6.5759$
 
 **37.** Use the divergence theorem to calculate the flux of $\mathbf{\text{F}}(x,y,z)={x}^{3}\mathbf{\text{i}}+{y}^{3}\mathbf{\text{j}}+{z}^{3}\mathbf{\text{k}}$ through sphere ${x}^{2}+{y}^{2}+{z}^{2}=1.$
 
-**38.** Find ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}}$ and *S* is the outwardly oriented surface obtained by removing cube $[1,2]\;\times \;[1,2]\;\times \;[1,2]$ from cube $[0,2]\;\times \;[0,2]\;\times \;[0,2].$
+**38.** Find ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}}$ and *S* is the outwardly oriented surface obtained by removing cube $[1,2]\;\times \;[1,2]\;\times \;[1,2]$ from cube $[0,2]\;\times \;[0,2]\;\times \;[0,2].$
 
-**Solution.** ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}=21$
+**Solution.** ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=21$
 
-**39.** Consider radial vector field $\mathbf{\text{F}}=\frac{\mathbf{\text{r}}}{|\mathbf{\text{r}}|}=\frac{〈x,y,z〉}{{({x}^{2}+{y}^{2}+{z}^{2})}^{1\text{/}2}}.$ Compute the surface integral, where *S* is the surface of a sphere of radius *a* centered at the origin.
+**39.** Consider radial vector field $\mathbf{\text{F}}=\frac{\mathbf{\text{r}}}{|\mathbf{\text{r}}|}=\frac{\langle x,y,z\rangle }{{({x}^{2}+{y}^{2}+{z}^{2})}^{1\text{/}2}}.$ Compute the surface integral, where *S* is the surface of a sphere of radius *a* centered at the origin.
 
 **40.** Compute the flux of water through parabolic cylinder $S:y={x}^{2},$ from $0\le x\le 2,0\le z\le 3,$ if the velocity vector is $\mathbf{\text{F}}(x,y,z)=3{z}^{2}\mathbf{\text{i}}+6\mathbf{\text{j}}+6xz\mathbf{\text{k}}.$
 
-**Solution.** ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}=72$
+**Solution.** ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=72$
 
 **41.** **[T]** Use a CAS to find the flux of vector field $\mathbf{\text{F}}(x,y,z)=z\mathbf{\text{i}}+z\mathbf{\text{j}}+\sqrt{{x}^{2}+{y}^{2}}\mathbf{\text{k}}$ across the portion of hyperboloid ${x}^{2}+{y}^{2}={z}^{2}+1$ between planes $z=0$ and $z=\frac{\sqrt{3}}{3},$ oriented so the unit normal vector points away from the *z*-axis.
 
 **42.** **[T]** Use a CAS to find the flux of vector field $\mathbf{\text{F}}(x,y,z)=({e}^{y}+x)\mathbf{\text{i}}+(3\;\cos  (xz)-y)\mathbf{\text{j}}+z\mathbf{\text{k}}$ through surface *S*, where *S* is given by ${z}^{2}=4{x}^{2}+4{y}^{2}$ from $0\le z\le 4,$ oriented so the unit normal vector points downward.
 
-**Solution.** ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}=-\frac{32\mathrm{π}}{3}\approx -33.5103$
+**Solution.** ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=-\frac{32\mathrm{π}}{3}\approx -33.5103$
 
-**43.** **[T]** Use a CAS to compute ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=x\mathbf{\text{i}}+y\mathbf{\text{j}}+2z\mathbf{\text{k}}$ and *S* is the boundary of a part of solid sphere ${x}^{2}+{y}^{2}+{z}^{2}\le 2$ with $0\le z\le 1.$
+**43.** **[T]** Use a CAS to compute ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=x\mathbf{\text{i}}+y\mathbf{\text{j}}+2z\mathbf{\text{k}}$ and *S* is the boundary of a part of solid sphere ${x}^{2}+{y}^{2}+{z}^{2}\le 2$ with $0\le z\le 1.$
 
-**44.** Evaluate ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=bx{y}^{2}\mathbf{\text{i}}+b{x}^{2}y\mathbf{\text{j}}+({x}^{2}+{y}^{2}){z}^{2}\mathbf{\text{k}}$ and *S* is the boundary of the solid cylinder ${x}^{2}+{y}^{2}\le {a}^{2}$ and $0\le z\le b.$
+**44.** Evaluate ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=bx{y}^{2}\mathbf{\text{i}}+b{x}^{2}y\mathbf{\text{j}}+({x}^{2}+{y}^{2}){z}^{2}\mathbf{\text{k}}$ and *S* is the boundary of the solid cylinder ${x}^{2}+{y}^{2}\le {a}^{2}$ and $0\le z\le b.$
 
-**Solution.** ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}=pi{a}^{4}{b}^{2}$
+**Solution.** ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=pi{a}^{4}{b}^{2}$
 
 **45.** **[T]** Use a CAS to calculate the flux of $\mathbf{\text{F}}(x,y,z)=({x}^{3}+y\;\sin  \;z)\mathbf{\text{i}}+({y}^{3}+z\;\sin  \;x)\mathbf{\text{j}}+3z\mathbf{\text{k}}$ across surface *S*, where *S* is the boundary of the solid bounded by hemispheres $z=\sqrt{4-{x}^{2}-{y}^{2}}$ and $z=\sqrt{1-{x}^{2}-{y}^{2}},$ and plane $z=0.$
 
-**46.** Use the divergence theorem to evaluate ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=xy\mathbf{\text{i}}-\frac{1}{2}{y}^{2}\mathbf{\text{j}}+z\mathbf{\text{k}}$ and *S* is the surface consisting of three pieces: $z=4-3{x}^{2}-3{y}^{2},1\le z\le 4$ on the top; ${x}^{2}+{y}^{2}=1,0\le z\le 1$ on the sides; and $z=0$ on the bottom.
+**46.** Use the divergence theorem to evaluate ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=xy\mathbf{\text{i}}-\frac{1}{2}{y}^{2}\mathbf{\text{j}}+z\mathbf{\text{k}}$ and *S* is the surface consisting of three pieces: $z=4-3{x}^{2}-3{y}^{2},1\le z\le 4$ on the top; ${x}^{2}+{y}^{2}=1,0\le z\le 1$ on the sides; and $z=0$ on the bottom.
 
-**Solution.** ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}=\frac{5\mathrm{π}}{2}$
+**Solution.** ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=\frac{5\mathrm{π}}{2}$
 
-**47.** **[T]** Use a CAS and the divergence theorem to evaluate ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=(2x+y\;\cos  \;z)\mathbf{\text{i}}+({x}^{2}-y)\mathbf{\text{j}}+{y}^{2}z\mathbf{\text{k}}$ and *S* is sphere ${x}^{2}+{y}^{2}+{z}^{2}=4$ orientated outward.
+**47.** **[T]** Use a CAS and the divergence theorem to evaluate ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=(2x+y\;\cos  \;z)\mathbf{\text{i}}+({x}^{2}-y)\mathbf{\text{j}}+{y}^{2}z\mathbf{\text{k}}$ and *S* is sphere ${x}^{2}+{y}^{2}+{z}^{2}=4$ orientated outward.
 
-**48.** Use the divergence theorem to evaluate ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}}$ and *S* is the boundary of the solid enclosed by paraboloid $y={x}^{2}+{z}^{2}-2,$ cylinder ${x}^{2}+{z}^{2}=1,$ and plane $x+y=2,$ and *S* is oriented outward.
+**48.** Use the divergence theorem to evaluate ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}},$ where $\mathbf{\text{F}}(x,y,z)=x\mathbf{\text{i}}+y\mathbf{\text{j}}+z\mathbf{\text{k}}$ and *S* is the boundary of the solid enclosed by paraboloid $y={x}^{2}+{z}^{2}-2,$ cylinder ${x}^{2}+{z}^{2}=1,$ and plane $x+y=2,$ and *S* is oriented outward.
 
-**Solution.** ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{\text{S}}=\frac{21pi}{2}$
+**Solution.** ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{\text{S}}=\frac{21pi}{2}$
 
-For the following exercises, Fourier’s law of heat transfer states that the heat flow vector **F** at a point is proportional to the negative gradient of the temperature; that is, $\mathbf{\text{F}}=-k\nabla T,$ which means that heat energy flows hot regions to cold regions. The constant $k>0$ is called the *conductivity*, which has metric units of joules per meter per second-kelvin or watts per meter-kelvin. A temperature function for region *D* is given. Use the divergence theorem to find net outward heat flux ${\iint }_{S}\mathbf{\text{F}}·\mathbf{\text{N}}dS=-k{\iint }_{S}\nabla T·\mathbf{\text{N}}dS$ across the boundary *S* of *D*, where $k=1.$
+For the following exercises, Fourier’s law of heat transfer states that the heat flow vector **F** at a point is proportional to the negative gradient of the temperature; that is, $\mathbf{\text{F}}=-k\nabla T,$ which means that heat energy flows hot regions to cold regions. The constant $k>0$ is called the *conductivity*, which has metric units of joules per meter per second-kelvin or watts per meter-kelvin. A temperature function for region *D* is given. Use the divergence theorem to find net outward heat flux ${\iint }_{S}\mathbf{\text{F}}\cdot  \mathbf{\text{N}}dS=-k{\iint }_{S}\nabla T\cdot  \mathbf{\text{N}}dS$ across the boundary *S* of *D*, where $k=1.$
 
 **49.** $T(x,y,z)=100+x+2y+z;$ $D=\{(x,y,z):0\le x\le 1,0\le y\le 1,0\le z\le 1\}$
 
@@ -4815,7 +4815,7 @@ Use Green’s theorem to evaluate the following integrals.
 
 **Solution.** $-18pi$
 
-Use Stokes’ theorem to evaluate ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}·d\mathbf{S}.$
+Use Stokes’ theorem to evaluate ${\iint }_{S}\operatorname{curl}  \;\mathbf{\text{F}}\cdot  d\mathbf{S}.$
 
 **18.** $\mathbf{\text{F}}(x,y,z)=y\mathbf{\text{i}}-x\mathbf{\text{j}}+z\mathbf{\text{k}},$ where $S$ is the upper half of the unit sphere
 
@@ -4823,7 +4823,7 @@ Use Stokes’ theorem to evaluate ${\iint }_{S}\operatorname{curl}  \;\mathbf{\t
 
 **Solution.** $-pi$
 
-Use the divergence theorem to evaluate ${\iint }_{S}\mathbf{\text{F}}·d\mathbf{S}.$
+Use the divergence theorem to evaluate ${\iint }_{S}\mathbf{\text{F}}\cdot  d\mathbf{S}.$
 
 **20.** $\mathbf{\text{F}}(x,y,z)=({x}^{3}y)\mathbf{\text{i}}+(3y-{e}^{x})\mathbf{\text{j}}+(z+x)\mathbf{\text{k}},$ over cube $S$ defined by $-1\le x\le 1,$ $0\le y\le 2,$ $0\le z\le 2$
 
