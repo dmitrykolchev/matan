@@ -5,6 +5,7 @@ library/
 examples/openstax-calculus-1/
 examples/openstax-calculus-2/
 examples/openstax-calculus-3/
+examples/orwell-1984/
 books/
 viewer/dist/
 viewer/node_modules/
