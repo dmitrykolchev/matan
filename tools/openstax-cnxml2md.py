@@ -86,7 +86,7 @@ OPS = {
     '⌈': r'\lceil', '⌉': r'\rceil', '⌊': r'\lfloor', '⌋': r'\rfloor',
     '⟨': r'\langle', '⟩': r'\rangle', '〈': r'\langle', '〉': r'\rangle',
     '〈': r'\langle', '〉': r'\rangle',
-    '‖': r'\|', '%': r'\%', '¢': r'\text{¢}', '¥': r'\text{¥}',
+    '‖': r'\|', '%': r'\%', '¢': '', '¥': r'\text{¥}',
 }
 
 # fences that get \left..\right in mfenced contexts
@@ -193,6 +193,7 @@ def mo_tex(e):
 
 
 DOLLAR_MARK = ''  # private-use placeholder for a literal '$' inside math
+CENT_MARK = chr(0xE001)  # likewise for the cent sign (no KaTeX glyph)
 
 
 def mtext_tex(e):
@@ -687,28 +688,56 @@ class Renderer:
         return inner
 
     def math_span(self, m: str) -> str:
-        """Inline math delimiters. A literal '$' (DOLLAR_MARK) cannot live in
-        KaTeX math nor in a $…$ delimiter, so it becomes a '`$`' code span and
-        the surrounding parts use \(…\); the first part keeps $…$ so the line
-        never starts with \( (the viewer reads that as a display fence)."""
-        if DOLLAR_MARK not in m:
-            return f'${m}$'
-        parts = [p.strip() for p in m.split(DOLLAR_MARK)]
+        """Inline math delimiters. A literal dollar or cent sign cannot live
+        in KaTeX math (no glyph, and the dollar would close the math
+        delimiter), so each becomes a code span and the surrounding parts
+        use (…); the first part keeps $…$ so the line never starts with an
+        open-paren fence (the viewer reads that as display math)."""
+        if DOLLAR_MARK not in m and CENT_MARK not in m:
+            return '$' + m + '$'
+        tokens = re.split('([' + DOLLAR_MARK + CENT_MARK + '])', m)
+        parts = [t.strip() for t in tokens if t and t not in (DOLLAR_MARK, CENT_MARK)]
+        if any(t.count('\\begin') != t.count('\\end') for t in parts):
+            return "$" + "".join(parts) + "$"
+        out = []
+        first_math = True
+        for tok in tokens:
+            if not tok:
+                continue
+            if tok in (DOLLAR_MARK, CENT_MARK):
+                out.append('`$`' if tok == DOLLAR_MARK else '`' + chr(162) + '`')
+                continue
+            t = tok.strip()
+            if not t:
+                continue
+            if first_math:
+                out.append('$' + t + '$')
+                first_math = False
+            else:
+                out.append('\\(' + t + '\\)')
+        return ''.join(out)
+        tokens = re.split('([\ue000])', m)
+        parts = [p.strip() for p in tokens if p and p not in ('\ue000', '')]
         if any(p.count(r'\begin') != p.count(r'\end') for p in parts):
-            # a dollar inside a matrix environment: drop the sign rather than
+            # a currency sign inside a matrix environment: drop it rather than
             # emit broken LaTeX
             return '$' + ''.join(parts) + '$'
         out = []
         first_math = True
-        for i, p in enumerate(parts):
-            if i > 0:
-                out.append('`$`')
-            if p:
-                if first_math:
-                    out.append(f'${p}$')
-                    first_math = False
-                else:
-                    out.append(f'\\({p}\\)')
+        for tok in tokens:
+            if not tok:
+                continue
+            if tok in ('\ue000', ''):
+                out.append('`$`' if tok == '\ue000' else '`¢`')
+                continue
+            p = tok.strip()
+            if not p:
+                continue
+            if first_math:
+                out.append(f'${p}$')
+                first_math = False
+            else:
+                out.append(f'\\({p}\\)')
         return ''.join(out)
 
     def link(self, e):
@@ -1214,24 +1243,26 @@ class Renderer:
 
 
 def display_math(m: str) -> str:
-    """Display math fence. A literal '$' (DOLLAR_MARK) cannot live inside a
-    $$…$$ / […] fence in KaTeX: the equation splits into a display part and
-    inline \(…\) parts joined by '`$`' code spans, arranged so no output line
-    starts with \( (the viewer reads that as a display fence)."""
-    if DOLLAR_MARK in m:
-        # splitting inside \begin{matrix}…\end{matrix} would produce broken
+    """Display math fence. A literal dollar or cent sign cannot live inside
+    a display fence in KaTeX: the equation splits into a display part and
+    inline parts joined by code spans, arranged so no output line starts
+    with an open-paren fence (the viewer reads that as display math)."""
+    if DOLLAR_MARK in m or CENT_MARK in m:
+        # splitting inside a matrix environment would produce broken
         # LaTeX: only split when every part is environment-balanced
-        parts = [p.strip() for p in m.split(DOLLAR_MARK)]
-        if any(p.count(r'\begin') != p.count(r'\end') for p in parts):
+        tokens = re.split('([' + DOLLAR_MARK + CENT_MARK + '])', m)
+        parts = [t.strip() for t in tokens if t and t not in (DOLLAR_MARK, CENT_MARK)]
+        if any(t.count('\\begin') != t.count('\\end') for t in parts):
             return display_math(''.join(parts))
         tail = []
-        for i, p in enumerate(parts[1:], 1):
-            tail.append('`$`')
-            if p:
-                tail.append(f'\({p}\)')
+        for t in tokens[1:]:
+            if t in (DOLLAR_MARK, CENT_MARK):
+                tail.append('`$`' if t == DOLLAR_MARK else '`' + chr(162) + '`')
+            elif t.strip():
+                tail.append('\\(' + t.strip() + '\\)')
         tail = ''.join(tail)
-        if parts[0]:
-            return f'\\[{parts[0]}\\]' + ('\n' + tail if tail else '')
+        if parts:
+            return '\\[' + parts[0] + '\\]' + (chr(10) + tail if tail else '')
         return tail
     if '$' in m:
         return f'\[{m}\]'

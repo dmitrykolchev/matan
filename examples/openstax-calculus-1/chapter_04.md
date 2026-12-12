@@ -3181,11 +3181,11 @@ $$S(6\sqrt[3]{2})=\frac{864}{6\sqrt[3]{2}}+{(6\sqrt[3]{2})}^{2}=108\sqrt[3]{4}\;
 
 ![We can use a graph to determine the dimensions of a box of given the volume and the minimum surface area.](images/CNX_Calc_Figure_04_07_009.jpg)
 
-**Checkpoint 4.36.** Consider the same open-top box, which is to have volume $216\;\text{in}{.}^{3}.$ Suppose the cost of the material for the base is $20\text{¢} \text{/}\text{in}{.}^{2}$ and the cost of the material for the sides is $30\text{¢} \text{/}\text{in}{.}^{2}$ and we are trying to minimize the cost of this box. Write the cost as a function of the side lengths of the base. (Let $x$ be the side length of the base and $y$ be the height of the box.)
+**Checkpoint 4.36.** Consider the same open-top box, which is to have volume $216\;\text{in}{.}^{3}.$ Suppose the cost of the material for the base is $20$`¢`\(\text{/}\text{in}{.}^{2}\) and the cost of the material for the sides is $30$`¢`\(\text{/}\text{in}{.}^{2}\) and we are trying to minimize the cost of this box. Write the cost as a function of the side lengths of the base. (Let $x$ be the side length of the base and $y$ be the height of the box.)
 
 **Solution.** $c(x)=\frac{259.2}{x}+0.2{x}^{2}$ dollars
 
-**Hint.** If the cost of one of the sides is $30\text{¢} \text{/}\text{in}{.}^{2},$ the cost of that side is $0.30xy.$
+**Hint.** If the cost of one of the sides is $30$`¢`\(\text{/}\text{in}{.}^{2},\) the cost of that side is $0.30xy.$
 
 ### Key Concepts
 

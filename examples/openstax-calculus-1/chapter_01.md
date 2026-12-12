@@ -1144,7 +1144,7 @@ $$f(x)=\begin{cases}2-x,x\le 2\\x+2,x>2\end{cases}$$
 2. The graph of the function consists of several horizontal line segments.
   images/CNX_Calc_Figure_01_02_013.jpg
 
-**Checkpoint 1.15.** The cost of mailing a letter is a function of the weight of the letter. Suppose the cost of mailing a letter is $49\text{¢}$ for the first ounce and $21\text{¢}$ for each additional ounce. Write a piecewise-defined function describing the cost $C$ as a function of the weight $x$ for $0<x\le 3,$ where $C$ is measured in cents and $x$ is measured in ounces.
+**Checkpoint 1.15.** The cost of mailing a letter is a function of the weight of the letter. Suppose the cost of mailing a letter is $49$`¢` for the first ounce and $21$`¢` for each additional ounce. Write a piecewise-defined function describing the cost $C$ as a function of the weight $x$ for $0<x\le 3,$ where $C$ is measured in cents and $x$ is measured in ounces.
 
 **Solution.** $C(x)=\begin{cases}49,0<x\le 1\\70,1<x\le 2\\91,2<x\le 3\end{cases}$
 
