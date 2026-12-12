@@ -1725,6 +1725,16 @@ export class AppViewer extends LitElement {
         idx = findIdx(list);
       }
     }
+    if (idx < 0) {
+      // footnote refs and back-arrows point at ids inside the markdown shadow
+      // root rather than at headings: hand such anchors to the prose component
+      const md = this.markdownEl();
+      if (md && (await md.scrollToProseAnchor(decoded))) {
+        this.updateReadingProgress();
+        this.spyHeadings();
+      }
+      return;
+    }
     if (idx >= 0) {
       const targetEl = list[idx];
       if (!this.isRestoringHistory && this.doc) {
@@ -1828,6 +1838,26 @@ export class AppViewer extends LitElement {
     }
 
     this.openBookFile(filePart, anchor, undefined, { source: anchor ? 'outline' : 'open', targetLabel: anchor });
+  }
+
+  private handleProseAnchorClick(anchor: string) {
+    if (!this.doc) return;
+    if (this.mobileViewport) this.closeMobileOverlays();
+    this.captureDepartureScroll(true, true);
+    this.cancelPendingSpyHistory();
+    this.beginProgrammaticScroll();
+    this.recordNavEntry({
+      kind: this.doc.external ? 'external' : 'book',
+      file: this.doc.file,
+      label: this.doc.label,
+      anchor,
+      targetLabel: anchor,
+      source: 'ref',
+    });
+    // the prose component runs the scroll right after this event; release the
+    // programmatic-scroll guard once it settles so the jump is not recorded
+    // as a user scroll
+    window.setTimeout(() => this.endProgrammaticScroll(900), 0);
   }
 
   private handleMouseNav = (e: MouseEvent) => {
@@ -5848,6 +5878,8 @@ export class AppViewer extends LitElement {
             .studyMode="${this.studyMode}"
             .knownRefs="${this.knownRefKeys}"
             @doc-link="${(e: CustomEvent<{ href: string }>) => this.handleDocLink(e.detail.href)}"
+            @prose-anchor-click="${(e: CustomEvent<{ anchor: string }>) =>
+              this.handleProseAnchorClick(e.detail.anchor)}"
             @ref-click="${(e: CustomEvent<{ key: string }>) => void this.openRefModal(e.detail.key)}"
             @checklist-toggle="${(e: CustomEvent<{ line: number; checked: boolean }>) =>
               this.handleChecklistToggle(e.detail.line, e.detail.checked)}"

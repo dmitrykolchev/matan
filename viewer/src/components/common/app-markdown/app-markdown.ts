@@ -809,17 +809,17 @@ export class AppMarkdown extends LitElement {
   /** In-page anchor (footnote ref / back-arrow): scroll the `#id` target inside
    * the shadow root into view and briefly highlight it. Progressive chunking may
    * not have rendered the target yet, so pending chunks are flushed before a
-   * second lookup. */
-  private async scrollToProseAnchor(rawId: string) {
+   * second lookup. Returns whether the target was found and scrolled to. */
+  async scrollToProseAnchor(rawId: string): Promise<boolean> {
     const id = rawId.trim();
-    if (!id) return;
+    if (!id) return false;
     const selector = `#${CSS.escape(id)}`;
     let target = this.shadowRoot?.querySelector(selector) as HTMLElement | null;
     if (!target) {
       await this.ensureAllRendered();
       target = this.shadowRoot?.querySelector(selector) as HTMLElement | null;
     }
-    if (!target) return;
+    if (!target) return false;
 
     for (const prev of this.shadowRoot?.querySelectorAll('.is-jump-target') ?? []) {
       prev.classList.remove('is-jump-target');
@@ -831,6 +831,7 @@ export class AppMarkdown extends LitElement {
       this.jumpTimer = null;
     }, 1800);
     await this.alignElementInScrollContainer(target, 'center');
+    return true;
   }
 
   private handleDocPointerDown = (e: PointerEvent) => {
@@ -1301,7 +1302,16 @@ export class AppMarkdown extends LitElement {
       const anchorHref = pageAnchor.getAttribute('href') || '';
       if (anchorHref.length > 1) {
         e.preventDefault();
-        void this.scrollToProseAnchor(anchorHref.slice(1));
+        const anchor = anchorHref.slice(1);
+        // let the host (the reader) record the jump in the navigation history
+        this.dispatchEvent(
+          new CustomEvent('prose-anchor-click', {
+            detail: { anchor },
+            bubbles: true,
+            composed: true,
+          })
+        );
+        void this.scrollToProseAnchor(anchor);
         return;
       }
     }
