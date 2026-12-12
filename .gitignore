@@ -7,3 +7,5 @@ viewer/node_modules/
 viewer/dev-settings.json
 viewer/src-tauri/gen/
 viewer/src-tauri/target/
+__pycache__/
+*.pyc
