@@ -234,6 +234,7 @@ export interface TranslationType {
       image: string;
       table: string;
       hr: string;
+      more: string;
       matan: string;
       search: string;
       settings: string;
@@ -289,6 +290,7 @@ export interface TranslationType {
         image: string;
         table: string;
         hr: string;
+        more: string;
         matan: string;
         search: string;
         settings: string;

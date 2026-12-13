@@ -161,11 +161,14 @@ import {
   iconPanelRight,
   iconPlus,
   iconPrinter,
+  iconQuote,
   iconRefreshCw,
   iconSave,
   iconSearch,
+  iconSeparator,
   iconSettings,
   iconStar,
+  iconTable,
   iconTrash,
   iconWrapText,
   iconX,
@@ -3808,6 +3811,34 @@ export class AppViewer extends LitElement {
     this.openBookFile(file, anchor, line, navMeta);
   }
 
+  private insertMoreToolbarItem(key: string) {
+    const b = getTranslation(this.currentLang).viewer.editorToolbar;
+    const table = `\n| ${b.tableColumn} 1 | ${b.tableColumn} 2 |\n| :--- | ---: |\n| A | 100 |\n`;
+    switch (key) {
+      case 'quote':
+        this.applyToolbarSnippet('\n> ', '\n', b.quote);
+        break;
+      case 'list':
+        this.applyToolbarSnippet('\n- ', '\n', b.list);
+        break;
+      case 'checklist':
+        this.applyToolbarSnippet('\n- [ ] ', '\n', b.checklist);
+        break;
+      case 'link':
+        this.applyToolbarSnippet('[', '](https://example.com)', b.link);
+        break;
+      case 'image':
+        this.imageInputRef.value?.click();
+        break;
+      case 'table':
+        this.applyToolbarSnippet(table, '', '');
+        break;
+      case 'hr':
+        this.applyToolbarSnippet('\n---\n', '', '');
+        break;
+    }
+  }
+
   private insertTextbookSnippet(key: string) {
     const sn = getTranslation(this.currentLang).viewer.editorToolbar.snippets;
     switch (key) {
@@ -6377,7 +6408,6 @@ export class AppViewer extends LitElement {
     const b = v.editorToolbar;
     const tips = b.tips;
     const sn = b.snippets;
-    const table = `\n| ${b.tableColumn} 1 | ${b.tableColumn} 2 |\n| :--- | ---: |\n| A | 100 |\n`;
     return html`
       <app-toolbar class="editor-toolbar" size="sm">
         <app-toolbar-button
@@ -6450,53 +6480,21 @@ export class AppViewer extends LitElement {
           <app-menu-item value="fraction" label="${sn.fraction}"></app-menu-item>
           <app-menu-item value="cases" label="${sn.cases}"></app-menu-item>
         </app-toolbar-button>
-        <app-toolbar-separator></app-toolbar-separator>
         <app-toolbar-button
-          aria-label="${tips.quote}"
-          @click="${() => this.applyToolbarSnippet('\n> ', '\n', b.quote)}"
+          aria-label="${tips.more}"
+          title="${tips.more}"
+          @select="${(e: CustomEvent<MenuItemSelectDetail>) => this.insertMoreToolbarItem(e.detail.value)}"
         >
-          <span>${b.quote}</span>
-        </app-toolbar-button>
-        <app-toolbar-button
-          aria-label="${tips.list}"
-          @click="${() => this.applyToolbarSnippet('\n- ', '\n', b.list)}"
-        >
-          <span slot="start">${iconList(13)}</span>
-          <span>${b.list}</span>
-        </app-toolbar-button>
-        <app-toolbar-button
-          aria-label="${tips.checklist}"
-          @click="${() => this.applyToolbarSnippet('\n- [ ] ', '\n', b.checklist)}"
-        >
-          <span>${b.checklist}</span>
-        </app-toolbar-button>
-        <app-toolbar-separator></app-toolbar-separator>
-        <app-toolbar-button
-          aria-label="${tips.link}"
-          @click="${() => this.applyToolbarSnippet('[', '](https://example.com)', b.link)}"
-        >
-          <span slot="start">${iconLink(13)}</span>
-        </app-toolbar-button>
-        <app-toolbar-button
-          aria-label="${tips.image}"
-          title="${tips.image}"
-          @click="${() => this.imageInputRef.value?.click()}"
-        >
-          <span slot="start">${iconImage(13)}</span>
-          <span>${b.image}</span>
-        </app-toolbar-button>
-        <app-toolbar-button
-          aria-label="${tips.table}"
-          @click="${() => this.applyToolbarSnippet(table, '', '')}"
-        >
-          <span slot="start">${iconColumns(13)}</span>
-          <span>${b.table}</span>
-        </app-toolbar-button>
-        <app-toolbar-button
-          aria-label="${tips.hr}"
-          @click="${() => this.applyToolbarSnippet('\n---\n', '', '')}"
-        >
-          <span>${b.hr}</span>
+          <span slot="start">${iconMoreHorizontal(13)}</span>
+          <span>${b.more}</span>
+          <app-menu-item value="quote" .icon="${iconQuote(14)}" label="${b.quote}"></app-menu-item>
+          <app-menu-item value="list" .icon="${iconList(14)}" label="${b.list}"></app-menu-item>
+          <app-menu-item value="checklist" .icon="${iconCheck(14)}" label="${b.checklist}"></app-menu-item>
+          <app-menu-divider></app-menu-divider>
+          <app-menu-item value="link" .icon="${iconLink(14)}" label="${b.link}"></app-menu-item>
+          <app-menu-item value="image" .icon="${iconImage(14)}" label="${b.image}"></app-menu-item>
+          <app-menu-item value="table" .icon="${iconTable(14)}" label="${b.table}"></app-menu-item>
+          <app-menu-item value="hr" .icon="${iconSeparator(14)}" label="${b.hr}"></app-menu-item>
         </app-toolbar-button>
         <app-toolbar-separator></app-toolbar-separator>
         <app-toolbar-button
@@ -6509,10 +6507,10 @@ export class AppViewer extends LitElement {
         <!-- editor view settings: checkable menu items toggle the code editor hooks -->
         <app-toolbar-button
           aria-label="${tips.settings}"
+          title="${tips.settings}"
           @select="${(e: CustomEvent<MenuItemSelectDetail>) => this.handleEditorSettings(e)}"
         >
           <span slot="start">${iconSettings(13)}</span>
-          <span>${b.settings}</span>
           <app-menu-item
             value="line-numbers"
             checkable
