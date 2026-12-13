@@ -161,7 +161,26 @@ function syncWidgetsLayer(
     document.body.appendChild(layer);
     widgetsLayers.set(shadowRoot, layer);
   }
-  layer.className = `monaco-component ${baseTheme}`;
+  // Monaco scopes most widget rules under a .monaco-editor ancestor (suggest
+  // panel background/border, hover border/color, list row colors), so widgets
+  // hosted here — outside the editor's .monaco-editor container — would never
+  // match them. Tagging the layer as a .monaco-editor re-enables those rules
+  // for everything it hosts; the base .monaco-editor rule is neutralised by
+  // the patch below, because the layer must stay transparent and click-through
+  // instead of painting an editor surface over the editor. Re-asserted on
+  // every sync so a layer that outlived a code update heals.
+  layer.className = `monaco-component monaco-editor ${baseTheme}`;
+  if (!layer.querySelector('style[data-layer-patch]')) {
+    const patch = document.createElement('style');
+    patch.setAttribute('data-layer-patch', '');
+    patch.textContent = '[data-code-editor-widgets].monaco-editor{background-color:transparent;}';
+    const overrides = layer.querySelector('style[data-monaco-overrides]');
+    if (overrides) {
+      layer.insertBefore(patch, overrides);
+    } else {
+      layer.appendChild(patch);
+    }
+  }
   const r = hostEl.getBoundingClientRect();
   layer.style.cssText =
     'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width +
@@ -332,8 +351,28 @@ function hexOf(color: string, fallback = '#1e1e1e'): string {
   return fallback;
 }
 
-function alphaHex(color: string, alpha2: string): string {
-  return color.slice(0, 7) + alpha2;
+// Every value handed to monaco.editor.defineTheme must match the library's
+// validator /^#?([0-9A-Fa-f]{6})([0-9A-Fa-f]{2})?$/ — six hex digits, optionally
+// plus two alpha digits. Shorthand (#fff) or rgb()/rgba() throw "Illegal value
+// for token color" and break editor creation. alpha() composes translucent
+// eight-digit variants of six-digit palette colors; validatedThemeColors()
+// re-checks every map entry against the same regex before defineTheme sees it.
+function alpha(hex: string, a: number): string {
+  const base = /^#[0-9a-fA-F]{6}/.test(hex) ? hex.slice(0, 7) : '#000000';
+  const aa = Math.round(Math.max(0, Math.min(1, a)) * 255)
+    .toString(16)
+    .padStart(2, '0');
+  return base + aa;
+}
+
+const MONACO_THEME_COLOR = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/;
+
+function validatedThemeColors(colors: Record<string, string>, fallback: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [id, value] of Object.entries(colors)) {
+    out[id] = MONACO_THEME_COLOR.test(value) ? value : fallback;
+  }
+  return out;
 }
 
 interface ThemePalette {
@@ -349,7 +388,14 @@ interface ThemePalette {
   borderSubtle: string;
   borderStrong: string;
   accent: string;
+  accentHover: string;
+  error: string;
+  warning: string;
+  info: string;
+  success: string;
   onAccent: string;
+  onWarning: string;
+  shadow: string;
 }
 
 const DARK_PALETTE: ThemePalette = {
@@ -365,7 +411,14 @@ const DARK_PALETTE: ThemePalette = {
   borderSubtle: '#1e293b',
   borderStrong: '#334155',
   accent: '#6366f1',
+  accentHover: '#4f46e5',
+  error: '#f87171',
+  warning: '#fbbf24',
+  info: '#38bdf8',
+  success: '#34d399',
   onAccent: '#ffffff',
+  onWarning: '#111827',
+  shadow: '#000000a6',
 };
 
 const LIGHT_PALETTE: ThemePalette = {
@@ -381,8 +434,513 @@ const LIGHT_PALETTE: ThemePalette = {
   borderSubtle: '#e2e8f0',
   borderStrong: '#cbd5e1',
   accent: '#6366f1',
+  accentHover: '#4f46e5',
+  error: '#dc2626',
+  warning: '#d97706',
+  info: '#0284c7',
+  success: '#059669',
   onAccent: '#ffffff',
+  onWarning: '#ffffff',
+  shadow: '#0f172a1f',
 };
+
+// Categorical hues not derived from app tokens (chart series, bracket pair
+// guides) — they encode meaning rather than theme, so both bases share them.
+const CHART_HUES = {
+  red: '#ef4444',
+  green: '#22c55e',
+  blue: '#3b82f6',
+  yellow: '#eab308',
+  orange: '#f97316',
+  purple: '#a855f7',
+};
+
+const BRACKET_HUES = ['#6366f1', '#22c55e', '#e879f9', '#f59e0b', '#38bdf8', '#fb7185'];
+
+// Full-registry theme colors: every ID Monaco's standalone bundle registers
+// (vs/platform/theme/common/colors/*, vs/editor/common/core/editorColorRegistry.js,
+// contrib registries) so widgets and overlays adapt to the app theme, not just
+// the core editor keys. symbolIcon.* are intentionally left to the base theme:
+// they carry language semantics (class / method / field hues), the same category
+// as syntax token rules, which are inherited as well. confetti.* is registered
+// only since monaco 0.58 and stays out while the package is on 0.57.
+function appThemeColors(p: ThemePalette, dark: boolean): Record<string, string> {
+  return {
+    // --- base / workbench text & surfaces ---
+    foreground: p.fg,
+    strongForeground: p.fg,
+    disabledForeground: alpha(p.muted, 0.6),
+    errorForeground: p.error,
+    descriptionForeground: p.fgSecondary,
+    'icon.foreground': p.muted,
+    focusBorder: p.accent,
+    'selection.background': alpha(p.accent, 0.25),
+    'textSeparator.foreground': p.borderSubtle,
+    'textLink.foreground': p.accent,
+    'textLink.activeForeground': p.accentHover,
+    'textPreformat.foreground': p.fg,
+    'textPreformat.background': p.subtle,
+    'textPreformat.border': p.borderSubtle,
+    'textBlockQuote.background': p.subtle,
+    'textBlockQuote.border': p.accent,
+    'textCodeBlock.background': p.subtle,
+    'widget.shadow': p.shadow,
+    'widget.border': p.borderStrong,
+    'actionBar.toggledBackground': alpha(p.accent, 0.2),
+
+    // --- badges & status ---
+    'badge.background': p.accent,
+    'badge.foreground': p.onAccent,
+    'activityErrorBadge.background': p.error,
+    'activityErrorBadge.foreground': p.onAccent,
+    'activityWarningBadge.background': p.warning,
+    'activityWarningBadge.foreground': p.onWarning,
+    'progressBar.background': p.accent,
+    'problemsErrorIcon.foreground': p.error,
+    'problemsWarningIcon.foreground': p.warning,
+    'problemsInfoIcon.foreground': p.info,
+    'search.resultsInfoForeground': p.muted,
+
+    // --- breadcrumbs ---
+    'breadcrumb.background': p.elevated,
+    'breadcrumb.foreground': p.muted,
+    'breadcrumb.focusForeground': p.accent,
+    'breadcrumb.activeSelectionForeground': p.accent,
+    'breadcrumbPicker.background': p.elevated,
+
+    // --- buttons ---
+    'button.background': p.accent,
+    'button.border': p.accent,
+    'button.foreground': p.onAccent,
+    'button.hoverBackground': p.accentHover,
+    'button.separator': alpha(p.onAccent, 0.4),
+    'button.secondaryBackground': p.subtle,
+    'button.secondaryBorder': p.borderSubtle,
+    'button.secondaryForeground': p.fg,
+    'button.secondaryHoverBackground': p.subtle,
+
+    // --- charts (categorical series + chrome) ---
+    'chart.axis': p.muted,
+    'chart.guide': alpha(p.muted, 0.3),
+    'chart.line': p.accent,
+    'charts.foreground': p.fg,
+    'charts.lines': alpha(p.muted, 0.4),
+    'charts.red': CHART_HUES.red,
+    'charts.green': CHART_HUES.green,
+    'charts.blue': CHART_HUES.blue,
+    'charts.yellow': CHART_HUES.yellow,
+    'charts.orange': CHART_HUES.orange,
+    'charts.purple': CHART_HUES.purple,
+
+    // --- checkbox & radio ---
+    'checkbox.background': p.elevated,
+    'checkbox.border': p.borderSubtle,
+    'checkbox.foreground': p.fg,
+    'checkbox.selectBackground': p.accent,
+    'checkbox.selectBorder': p.accent,
+    'checkbox.disabled.background': p.subtle,
+    'checkbox.disabled.foreground': alpha(p.muted, 0.6),
+    'radio.activeBackground': alpha(p.accent, 0.2),
+    'radio.activeBorder': p.accent,
+    'radio.activeForeground': p.accent,
+    'radio.inactiveBackground': p.elevated,
+    'radio.inactiveBorder': p.borderSubtle,
+    'radio.inactiveForeground': p.muted,
+    'radio.inactiveHoverBackground': p.subtle,
+
+    // --- diff editor ---
+    'diffEditor.border': p.borderSubtle,
+    'diffEditor.diagonalFill': alpha(p.muted, 0.2),
+    'diffEditor.insertedLineBackground': alpha(p.success, 0.12),
+    'diffEditor.insertedTextBackground': alpha(p.success, 0.18),
+    'diffEditor.insertedTextBorder': alpha(p.success, 0.5),
+    'diffEditor.removedLineBackground': alpha(p.error, 0.12),
+    'diffEditor.removedTextBackground': alpha(p.error, 0.18),
+    'diffEditor.removedTextBorder': alpha(p.error, 0.5),
+    'diffEditor.move.border': alpha(p.accent, 0.5),
+    'diffEditor.moveActive.border': p.accent,
+    'diffEditor.unchangedCodeBackground': alpha(p.borderSubtle, 0.12),
+    'diffEditor.unchangedRegionBackground': p.bg,
+    'diffEditor.unchangedRegionForeground': p.muted,
+    'diffEditor.unchangedRegionShadow': p.shadow,
+    'diffEditorGutter.insertedLineBackground': alpha(p.success, 0.25),
+    'diffEditorGutter.removedLineBackground': alpha(p.error, 0.25),
+    'diffEditorOverview.insertedForeground': p.success,
+    'diffEditorOverview.removedForeground': p.error,
+
+    // --- dropdown ---
+    'dropdown.background': p.elevated,
+    'dropdown.border': p.borderStrong,
+    'dropdown.foreground': p.fg,
+    'dropdown.listBackground': p.elevated,
+
+    // --- editor core ---
+    'editor.background': p.bg,
+    'editor.foreground': p.fg,
+    'editor.compositionBorder': alpha(p.accent, 0.8),
+    'editor.lineHighlightBackground': p.subtle,
+    'editor.lineHighlightBorder': '#00000000',
+    'editor.inactiveLineHighlightBackground': p.subtle,
+    'editor.selectionBackground': alpha(p.accent, dark ? 0.22 : 0.17),
+    'editor.selectionForeground': p.fg,
+    'editor.inactiveSelectionBackground': alpha(p.accent, dark ? 0.13 : 0.1),
+    'editor.selectionHighlightBackground': alpha(p.borderSubtle, 0.44),
+    'editor.selectionHighlightBorder': p.borderSubtle,
+    'editor.wordHighlightBackground': alpha(p.accent, 0.12),
+    'editor.wordHighlightBorder': alpha(p.accent, 0.35),
+    'editor.wordHighlightStrongBackground': alpha(p.accent, 0.2),
+    'editor.wordHighlightStrongBorder': alpha(p.accent, 0.5),
+    'editor.wordHighlightTextBackground': alpha(p.accent, 0.1),
+    'editor.wordHighlightTextBorder': alpha(p.accent, 0.3),
+    'editor.symbolHighlightBackground': alpha(p.accent, 0.25),
+    'editor.symbolHighlightBorder': alpha(p.accent, 0.5),
+    'editor.rangeHighlightBackground': alpha(p.accent, 0.1),
+    'editor.rangeHighlightBorder': alpha(p.accent, 0.3),
+    'editor.hoverHighlightBackground': alpha(p.accent, 0.1),
+    'editor.linkedEditingBackground': alpha(p.accent, 0.08),
+
+    // --- find widget ---
+    'editor.findMatchBackground': alpha(p.accent, 0.28),
+    'editor.findMatchBorder': p.accent,
+    'editor.findMatchForeground': p.fg,
+    'editor.findMatchHighlightBackground': alpha(p.accent, 0.16),
+    'editor.findMatchHighlightBorder': alpha(p.accent, 0.5),
+    'editor.findMatchHighlightForeground': p.fg,
+    'editor.findRangeHighlightBackground': alpha(p.accent, 0.12),
+    'editor.findRangeHighlightBorder': alpha(p.accent, 0.35),
+    'searchEditor.findMatchBackground': alpha(p.accent, 0.28),
+    'searchEditor.findMatchBorder': p.accent,
+
+    // --- folding & snippets ---
+    'editor.foldBackground': alpha(p.muted, 0.1),
+    'editor.foldPlaceholderForeground': p.muted,
+    'editor.snippetTabstopHighlightBackground': alpha(p.accent, 0.15),
+    'editor.snippetTabstopHighlightBorder': alpha(p.accent, 0.5),
+    'editor.snippetFinalTabstopHighlightBackground': alpha(p.accent, 0.3),
+    'editor.snippetFinalTabstopHighlightBorder': p.accent,
+
+    // --- text decorations ---
+    'editor.placeholder.foreground': alpha(p.muted, 0.75),
+    'editorUnicodeHighlight.background': alpha(p.warning, 0.2),
+    'editorUnicodeHighlight.border': p.warning,
+    'editorUnnecessaryCode.border': '#00000000',
+    // opacity carrier: alpha channel is the unwanted-code dimming (monaco
+    // defaults #000a dark / #0007 light)
+    'editorUnnecessaryCode.opacity': dark ? '#000000aa' : '#00000077',
+    'editorGhostText.background': '#00000000',
+    'editorGhostText.border': '#00000000',
+    'editorGhostText.foreground': alpha(p.muted, 0.75),
+    'editorWhitespace.foreground': alpha(p.muted, 0.5),
+    'editorWordWrapIndicator.foreground': p.muted,
+
+    // --- cursor & multi-cursor ---
+    'editorCursor.background': '#00000000',
+    'editorCursor.foreground': p.accent,
+    'editorMultiCursor.primary.background': p.accent,
+    'editorMultiCursor.primary.foreground': '#00000000',
+    'editorMultiCursor.secondary.background': alpha(p.accent, 0.55),
+    'editorMultiCursor.secondary.foreground': '#00000000',
+
+    // --- line numbers & gutter ---
+    'editorLineNumber.foreground': p.muted,
+    'editorLineNumber.activeForeground': p.fg,
+    'editorLineNumber.dimmedForeground': alpha(p.muted, 0.6),
+    'editorActiveLineNumber.foreground': p.fg,
+    'editorGutter.background': p.bg,
+    'editorGutter.foldingControlForeground': p.muted,
+    'editorRuler.foreground': alpha(p.muted, 0.4),
+    'editorCodeLens.foreground': p.muted,
+    'editorIndentGuide.background': alpha(p.muted, 0.2),
+    'editorIndentGuide.background1': alpha(p.muted, 0.2),
+    'editorIndentGuide.background2': alpha(p.muted, 0.2),
+    'editorIndentGuide.background3': alpha(p.muted, 0.2),
+    'editorIndentGuide.background4': alpha(p.muted, 0.2),
+    'editorIndentGuide.background5': alpha(p.muted, 0.2),
+    'editorIndentGuide.background6': alpha(p.muted, 0.2),
+    'editorIndentGuide.activeBackground': alpha(p.muted, 0.45),
+    'editorIndentGuide.activeBackground1': alpha(p.muted, 0.45),
+    'editorIndentGuide.activeBackground2': alpha(p.muted, 0.45),
+    'editorIndentGuide.activeBackground3': alpha(p.muted, 0.45),
+    'editorIndentGuide.activeBackground4': alpha(p.muted, 0.45),
+    'editorIndentGuide.activeBackground5': alpha(p.muted, 0.45),
+    'editorIndentGuide.activeBackground6': alpha(p.muted, 0.45),
+
+    // --- brackets ---
+    'editorBracketMatch.background': alpha(p.accent, 0.15),
+    'editorBracketMatch.border': p.accent,
+    'editorBracketMatch.foreground': p.accent,
+    'editorBracketHighlight.foreground1': BRACKET_HUES[0],
+    'editorBracketHighlight.foreground2': BRACKET_HUES[1],
+    'editorBracketHighlight.foreground3': BRACKET_HUES[2],
+    'editorBracketHighlight.foreground4': BRACKET_HUES[3],
+    'editorBracketHighlight.foreground5': BRACKET_HUES[4],
+    'editorBracketHighlight.foreground6': BRACKET_HUES[5],
+    'editorBracketHighlight.unexpectedBracket.foreground': p.error,
+    'editorBracketPairGuide.background1': alpha(BRACKET_HUES[0], 0.35),
+    'editorBracketPairGuide.background2': alpha(BRACKET_HUES[1], 0.35),
+    'editorBracketPairGuide.background3': alpha(BRACKET_HUES[2], 0.35),
+    'editorBracketPairGuide.background4': alpha(BRACKET_HUES[3], 0.35),
+    'editorBracketPairGuide.background5': alpha(BRACKET_HUES[4], 0.35),
+    'editorBracketPairGuide.background6': alpha(BRACKET_HUES[5], 0.35),
+    'editorBracketPairGuide.activeBackground1': alpha(BRACKET_HUES[0], 0.65),
+    'editorBracketPairGuide.activeBackground2': alpha(BRACKET_HUES[1], 0.65),
+    'editorBracketPairGuide.activeBackground3': alpha(BRACKET_HUES[2], 0.65),
+    'editorBracketPairGuide.activeBackground4': alpha(BRACKET_HUES[3], 0.65),
+    'editorBracketPairGuide.activeBackground5': alpha(BRACKET_HUES[4], 0.65),
+    'editorBracketPairGuide.activeBackground6': alpha(BRACKET_HUES[5], 0.65),
+
+    // --- diagnostics (squiggles, marker navigation) ---
+    'editorError.background': alpha(p.error, 0.15),
+    'editorError.border': alpha(p.error, 0.75),
+    'editorError.foreground': p.error,
+    'editorWarning.background': alpha(p.warning, 0.15),
+    'editorWarning.border': alpha(p.warning, 0.75),
+    'editorWarning.foreground': p.warning,
+    'editorInfo.background': alpha(p.info, 0.15),
+    'editorInfo.border': alpha(p.info, 0.75),
+    'editorInfo.foreground': p.info,
+    'editorHint.border': p.borderSubtle,
+    'editorHint.foreground': p.muted,
+    'editorMarkerNavigation.background': p.elevated,
+    'editorMarkerNavigationError.background': alpha(p.error, 0.2),
+    'editorMarkerNavigationError.headerBackground': alpha(p.error, 0.35),
+    'editorMarkerNavigationWarning.background': alpha(p.warning, 0.2),
+    'editorMarkerNavigationWarning.headerBackground': alpha(p.warning, 0.35),
+    'editorMarkerNavigationInfo.background': alpha(p.info, 0.2),
+    'editorMarkerNavigationInfo.headerBackground': alpha(p.info, 0.35),
+
+    // --- light bulb ---
+    'editorLightBulb.foreground': p.warning,
+    'editorLightBulbAutoFix.foreground': p.muted,
+    'editorLightBulbAi.foreground': p.accent,
+
+    // --- hover widget ---
+    'editorHoverWidget.background': p.elevated,
+    'editorHoverWidget.border': p.borderStrong,
+    'editorHoverWidget.foreground': p.fg,
+    'editorHoverWidget.highlightForeground': p.accent,
+    'editorHoverWidget.statusBarBackground': p.subtle,
+
+    // --- suggest widget ---
+    'editorSuggestWidget.background': p.elevated,
+    'editorSuggestWidget.border': p.borderStrong,
+    'editorSuggestWidget.foreground': p.fg,
+    'editorSuggestWidget.selectedBackground': p.hover,
+    'editorSuggestWidget.selectedForeground': p.fg,
+    'editorSuggestWidget.selectedIconForeground': p.accent,
+    'editorSuggestWidget.highlightForeground': p.accent,
+    'editorSuggestWidget.focusHighlightForeground': p.accent,
+    'editorSuggestWidget.focusOutline': p.accent,
+    'editorSuggestWidgetStatus.foreground': p.muted,
+    'editorActionList.background': p.elevated,
+    'editorActionList.foreground': p.fg,
+    'editorActionList.focusBackground': alpha(p.accent, 0.2),
+    'editorActionList.focusForeground': p.fg,
+
+    // --- inlay hints ---
+    'editorInlayHint.background': alpha(p.muted, 0.1),
+    'editorInlayHint.foreground': p.muted,
+    'editorInlayHint.typeBackground': alpha(p.muted, 0.1),
+    'editorInlayHint.typeForeground': p.muted,
+    'editorInlayHint.parameterBackground': alpha(p.muted, 0.1),
+    'editorInlayHint.parameterForeground': p.muted,
+
+    // --- sticky scroll & widgets ---
+    'editorStickyScroll.background': p.bg,
+    'editorStickyScroll.border': p.borderSubtle,
+    'editorStickyScroll.shadow': p.shadow,
+    'editorStickyScrollGutter.background': p.bg,
+    'editorStickyScrollHover.background': p.subtle,
+    'editorWidget.background': p.elevated,
+    'editorWidget.border': p.borderStrong,
+    'editorWidget.foreground': p.fg,
+    'editorWidget.resizeBorder': p.accent,
+
+    // --- overview ruler ---
+    'editorOverviewRuler.background': p.bg,
+    'editorOverviewRuler.border': p.borderSubtle,
+    'editorOverviewRuler.findMatchForeground': alpha(p.accent, 0.6),
+    'editorOverviewRuler.selectionHighlightForeground': alpha(p.accent, 0.45),
+    'editorOverviewRuler.rangeHighlightForeground': alpha(p.accent, 0.5),
+    'editorOverviewRuler.wordHighlightForeground': alpha(p.accent, 0.5),
+    'editorOverviewRuler.wordHighlightStrongForeground': alpha(p.accent, 0.7),
+    'editorOverviewRuler.wordHighlightTextForeground': alpha(p.accent, 0.4),
+    'editorOverviewRuler.bracketMatchForeground': p.accent,
+    'editorOverviewRuler.errorForeground': p.error,
+    'editorOverviewRuler.warningForeground': p.warning,
+    'editorOverviewRuler.infoForeground': p.info,
+    'editorOverviewRuler.currentContentForeground': p.accent,
+    'editorOverviewRuler.incomingContentForeground': p.info,
+    'editorOverviewRuler.commonContentForeground': p.muted,
+
+    // --- links ---
+    'editorLink.activeForeground': p.accentHover,
+
+    // --- inline edits (AI ghost text areas) ---
+    'inlineEdit.gutterIndicator.background': p.elevated,
+    'inlineEdit.gutterIndicator.primaryBackground': alpha(p.accent, 0.2),
+    'inlineEdit.gutterIndicator.primaryBorder': p.accent,
+    'inlineEdit.gutterIndicator.primaryForeground': p.fg,
+    'inlineEdit.gutterIndicator.secondaryBackground': p.subtle,
+    'inlineEdit.gutterIndicator.secondaryBorder': p.borderSubtle,
+    'inlineEdit.gutterIndicator.secondaryForeground': p.muted,
+    'inlineEdit.gutterIndicator.successfulBackground': alpha(p.success, 0.2),
+    'inlineEdit.gutterIndicator.successfulBorder': p.success,
+    'inlineEdit.gutterIndicator.successfulForeground': p.fg,
+    'inlineEdit.modifiedBackground': alpha(p.success, 0.1),
+    'inlineEdit.modifiedBorder': alpha(p.success, 0.4),
+    'inlineEdit.modifiedChangedLineBackground': alpha(p.success, 0.2),
+    'inlineEdit.modifiedChangedTextBackground': alpha(p.success, 0.25),
+    'inlineEdit.originalBackground': alpha(p.error, 0.1),
+    'inlineEdit.originalBorder': alpha(p.error, 0.4),
+    'inlineEdit.originalChangedLineBackground': alpha(p.error, 0.2),
+    'inlineEdit.originalChangedTextBackground': alpha(p.error, 0.25),
+    'inlineEdit.tabWillAcceptModifiedBorder': p.accent,
+    'inlineEdit.tabWillAcceptOriginalBorder': p.accent,
+
+    // --- inputs & validation ---
+    'input.background': p.canvas,
+    'input.border': p.borderStrong,
+    'input.foreground': p.fg,
+    'input.placeholderForeground': p.muted,
+    'inputOption.activeBackground': alpha(p.accent, 0.18),
+    'inputOption.activeBorder': p.accent,
+    'inputOption.activeForeground': p.fg,
+    'inputOption.hoverBackground': p.subtle,
+    'inputValidation.errorBackground': alpha(p.error, 0.18),
+    'inputValidation.errorBorder': p.error,
+    'inputValidation.errorForeground': p.error,
+    'inputValidation.warningBackground': alpha(p.warning, 0.18),
+    'inputValidation.warningBorder': p.warning,
+    'inputValidation.warningForeground': p.warning,
+    'inputValidation.infoBackground': alpha(p.info, 0.18),
+    'inputValidation.infoBorder': p.info,
+    'inputValidation.infoForeground': p.info,
+
+    // --- keybinding labels ---
+    'keybindingLabel.background': p.subtle,
+    'keybindingLabel.border': p.borderSubtle,
+    'keybindingLabel.bottomBorder': p.borderStrong,
+    'keybindingLabel.foreground': p.fgSecondary,
+
+    // --- lists (suggest / quick pick internals) ---
+    'list.activeSelectionBackground': p.active,
+    'list.activeSelectionForeground': p.fg,
+    'list.activeSelectionIconForeground': p.accent,
+    'list.inactiveSelectionBackground': p.subtle,
+    'list.inactiveSelectionForeground': p.fg,
+    'list.inactiveSelectionIconForeground': p.muted,
+    'list.focusBackground': p.hover,
+    'list.focusForeground': p.fg,
+    'list.focusOutline': alpha(p.accent, 0.4),
+    'list.focusAndSelectionOutline': p.accent,
+    'list.inactiveFocusBackground': alpha(p.accent, 0.08),
+    'list.inactiveFocusOutline': alpha(p.accent, 0.4),
+    'list.hoverBackground': p.hover,
+    'list.hoverForeground': p.fg,
+    'list.dropBackground': alpha(p.accent, 0.25),
+    'list.dropBetweenBackground': p.accent,
+    'list.highlightForeground': p.accent,
+    'list.focusHighlightForeground': p.accent,
+    'list.invalidItemForeground': p.error,
+    'list.errorForeground': p.error,
+    'list.warningForeground': p.warning,
+    'list.deemphasizedForeground': p.muted,
+    'list.filterMatchBackground': alpha(p.accent, 0.3),
+    'list.filterMatchBorder': p.accent,
+    'listFilterWidget.background': p.elevated,
+    'listFilterWidget.outline': p.accent,
+    'listFilterWidget.noMatchesOutline': p.error,
+    'listFilterWidget.shadow': p.shadow,
+    'quickInput.list.focusBackground': p.hover,
+    'quickInputList.focusBackground': p.hover,
+    'quickInputList.focusForeground': p.fg,
+    'quickInputList.focusHighlightForeground': p.accent,
+    'quickInputList.focusIconForeground': p.accent,
+
+    // --- menus & toolbars ---
+    'menu.background': p.elevated,
+    'menu.border': p.borderStrong,
+    'menu.foreground': p.fg,
+    'menu.selectionBackground': p.hover,
+    'menu.selectionForeground': p.fg,
+    'menu.selectionBorder': p.hover,
+    'menu.separatorBackground': p.borderSubtle,
+    'toolbar.hoverBackground': p.subtle,
+    'toolbar.hoverOutline': p.accent,
+    'toolbar.activeBackground': alpha(p.accent, 0.15),
+
+    // --- merge editor ---
+    'merge.border': p.borderSubtle,
+    'merge.currentHeaderBackground': alpha(p.accent, 0.2),
+    'merge.currentContentBackground': p.bg,
+    'merge.incomingHeaderBackground': alpha(p.info, 0.2),
+    'merge.incomingContentBackground': p.bg,
+    'merge.commonHeaderBackground': alpha(p.muted, 0.15),
+    'merge.commonContentBackground': p.bg,
+
+    // --- multi diff editor ---
+    'multiDiffEditor.background': p.bg,
+    'multiDiffEditor.border': p.borderSubtle,
+    'multiDiffEditor.headerBackground': p.subtle,
+
+    // --- minimap (disabled in this editor, mapped for completeness) ---
+    'minimap.background': p.bg,
+    // opacity carrier (monaco default #000f on both bases)
+    'minimap.foregroundOpacity': '#000000f0',
+    'minimap.errorHighlight': p.error,
+    'minimap.warningHighlight': p.warning,
+    'minimap.infoHighlight': p.info,
+    'minimap.findMatchHighlight': alpha(p.accent, 0.6),
+    'minimap.selectionOccurrenceHighlight': alpha(p.accent, 0.4),
+    'minimap.selectionHighlight': alpha(p.accent, 0.3),
+    'minimapSlider.background': alpha(p.muted, 0.2),
+    'minimapSlider.hoverBackground': alpha(p.muted, 0.35),
+    'minimapSlider.activeBackground': alpha(p.muted, 0.5),
+
+    // --- peek view ---
+    'peekView.border': p.borderSubtle,
+    'peekViewEditor.background': p.bg,
+    'peekViewEditor.matchHighlightBackground': alpha(p.accent, 0.3),
+    'peekViewEditor.matchHighlightBorder': p.accent,
+    'peekViewEditorGutter.background': p.bg,
+    'peekViewEditorStickyScroll.background': p.bg,
+    'peekViewEditorStickyScrollGutter.background': p.bg,
+    'peekViewResult.background': p.elevated,
+    'peekViewResult.fileForeground': p.muted,
+    'peekViewResult.lineForeground': p.muted,
+    'peekViewResult.matchHighlightBackground': alpha(p.accent, 0.3),
+    'peekViewResult.selectionBackground': alpha(p.accent, 0.2),
+    'peekViewResult.selectionForeground': p.fg,
+    'peekViewTitle.background': p.subtle,
+    'peekViewTitleDescription.foreground': p.muted,
+    'peekViewTitleLabel.foreground': p.fg,
+
+    // --- quick input & pickers ---
+    'quickInput.background': p.elevated,
+    'quickInput.foreground': p.fg,
+    'quickInputTitle.background': p.subtle,
+    'pickerGroup.border': p.borderSubtle,
+    'pickerGroup.foreground': p.accent,
+
+    // --- sash & scrollbars ---
+    'sash.hoverBorder': p.accent,
+    'scrollbar.background': '#00000000',
+    'scrollbar.shadow': '#00000000',
+    'scrollbarSlider.background': alpha(p.muted, 0.33),
+    'scrollbarSlider.hoverBackground': alpha(p.muted, 0.52),
+    'scrollbarSlider.activeBackground': alpha(p.muted, 0.71),
+
+    // --- tree (table / list decorations) ---
+    'tree.indentGuidesStroke': alpha(p.muted, 0.3),
+    'tree.inactiveIndentGuidesStroke': alpha(p.muted, 0.15),
+    'tree.tableColumnsBorder': p.borderSubtle,
+    'tree.tableOddRowsBackground': p.subtle,
+
+    // NOTE: symbolIcon.* (33 IDs) are intentionally not mapped — they inherit
+    // from the vs / vs-dark base theme like syntax token rules.
+  };
+}
 
 let themeSeq = 0;
 
@@ -424,114 +982,28 @@ function defineAppTheme(
         borderSubtle: tok('--border-subtle', fallback.borderSubtle),
         borderStrong: tok('--border-strong', fallback.borderStrong),
         accent: tok('--accent-primary', fallback.accent),
+        accentHover: tok('--accent-hover', fallback.accentHover),
+        error: tok('--color-danger', fallback.error),
+        warning: tok('--color-warning', fallback.warning),
+        info: tok('--color-info', fallback.info),
+        success: tok('--color-success', fallback.success),
         onAccent: tok('--text-on-accent', fallback.onAccent),
+        // fixed per base: readable on the warning badge fill in both themes
+        onWarning: fallback.onWarning,
+        shadow: fallback.shadow,
       }
     : fallback;
 
-  const colors: Record<string, string> = {
-    'foreground': p.fg,
-    'disabledForeground': alphaHex(p.muted, '99'),
-    'descriptionForeground': p.fgSecondary,
-    'focusBorder': p.accent,
-    'widget.border': p.borderStrong,
-    'widget.shadow': dark ? '#00000080' : '#0f172a24',
-    'selection.background': alphaHex(p.accent, '40'),
-
-    'editor.background': p.bg,
-    'editor.foreground': p.fg,
-    'editorLineNumber.foreground': p.muted,
-    'editorLineNumber.activeForeground': p.fg,
-    'editor.lineHighlightBackground': p.subtle,
-    'editor.selectionBackground': alphaHex(p.accent, dark ? '38' : '2c'),
-    'editor.inactiveSelectionBackground': alphaHex(p.accent, dark ? '22' : '1a'),
-    'editor.selectionHighlightBackground': alphaHex(p.borderSubtle, '70'),
-    'editor.findMatchBackground': alphaHex(p.accent, '48'),
-    'editor.findMatchHighlightBackground': alphaHex(p.accent, '28'),
-    'editor.findMatchBorder': p.accent,
-    'editorCursor.foreground': p.accent,
-    'editorGutter.background': p.bg,
-    'editorBracketMatch.background': alphaHex(p.accent, '26'),
-    'editorBracketMatch.border': p.accent,
-
-    'editorWidget.background': p.elevated,
-    'editorWidget.foreground': p.fg,
-    'editorWidget.border': p.borderStrong,
-    'editorHoverWidget.background': p.elevated,
-    'editorHoverWidget.foreground': p.fg,
-    'editorHoverWidget.border': p.borderStrong,
-    'editorSuggestWidget.background': p.elevated,
-    'editorSuggestWidget.foreground': p.fg,
-    'editorSuggestWidget.border': p.borderStrong,
-    'editorSuggestWidget.selectedBackground': p.hover,
-    'editorSuggestWidget.selectedForeground': p.fg,
-    'editorSuggestWidget.highlightForeground': p.accent,
-    'editorSuggestWidget.focusHighlightForeground': p.accent,
-
-    // Context menu (.context-view / .monaco-menu)
-    'menu.background': p.elevated,
-    'menu.foreground': p.fg,
-    'menu.border': p.borderStrong,
-    'menu.separatorBackground': p.borderSubtle,
-    'menu.selectionBackground': p.hover,
-    'menu.selectionForeground': p.fg,
-    'menu.selectionBorder': isHighContrast ? p.accent : p.hover,
-
-    // Command palette & Quick Pick (.quick-input-widget)
-    'quickInput.background': p.elevated,
-    'quickInput.foreground': p.fg,
-    'quickInputTitle.background': p.subtle,
-    'quickInputList.focusBackground': p.hover,
-    'quickInputList.focusForeground': p.fg,
-    'quickInputList.focusIconForeground': p.accent,
-    'quickInputList.focusHighlightForeground': p.accent,
-    'pickerGroup.border': p.borderSubtle,
-    'pickerGroup.foreground': p.accent,
-
-    // Lists & dropdowns inside widgets
-    'list.hoverBackground': p.hover,
-    'list.hoverForeground': p.fg,
-    'list.activeSelectionBackground': p.active,
-    'list.activeSelectionForeground': p.fg,
-    'list.inactiveSelectionBackground': p.subtle,
-    'list.inactiveSelectionForeground': p.fg,
-    'list.focusBackground': p.hover,
-    'list.focusForeground': p.fg,
-    'list.focusOutline': isHighContrast ? p.accent : alphaHex(p.accent, '66'),
-    'list.highlightForeground': p.accent,
-    'list.focusHighlightForeground': p.accent,
-    'dropdown.background': p.elevated,
-    'dropdown.foreground': p.fg,
-    'dropdown.border': p.borderStrong,
-
-    // Inputs, toggles, buttons, badges, keybindings
-    'input.background': p.canvas,
-    'input.foreground': p.fg,
-    'input.border': p.borderStrong,
-    'input.placeholderForeground': p.muted,
-    'inputOption.activeBorder': p.accent,
-    'inputOption.activeBackground': alphaHex(p.accent, '2e'),
-    'inputOption.activeForeground': p.fg,
-    'button.background': p.accent,
-    'button.foreground': p.onAccent,
-    'button.hoverBackground': p.accent,
-    'badge.background': p.accent,
-    'badge.foreground': p.onAccent,
-    'progressBar.background': p.accent,
-    'keybindingLabel.background': p.subtle,
-    'keybindingLabel.foreground': p.fgSecondary,
-    'keybindingLabel.border': p.borderSubtle,
-    'keybindingLabel.bottomBorder': p.borderStrong,
-
-    // Scrollbars
-    'scrollbar.shadow': '#00000000',
-    'scrollbarSlider.background': alphaHex(p.muted, '55'),
-    'scrollbarSlider.hoverBackground': alphaHex(p.muted, '85'),
-    'scrollbarSlider.activeBackground': alphaHex(p.muted, 'b5'),
-  };
+  // Full color registry, re-validated against monaco's own theme color regex:
+  // any entry that is not a six/eight-digit hex falls back to the editor
+  // surface color instead of throwing "Illegal value for token color".
+  const colors = validatedThemeColors(appThemeColors(p, dark), fallback.bg);
 
   if (isHighContrast) {
     colors['contrastBorder'] = p.borderStrong;
     colors['contrastActiveBorder'] = p.accent;
+    colors['list.focusOutline'] = p.accent;
+    colors['menu.selectionBorder'] = p.accent;
   }
 
   monaco.editor.defineTheme(name, {
@@ -656,9 +1128,10 @@ function configureWorkerEnv() {
  * its own measured size back into the host).
  *
  * Properties: value (synced both ways), language, theme (dark / light base of a
- * custom palette built from the application CSS tokens), readonly, fontSize. The
- * component emits the canonical change event with { value } on user edits;
- * getEditor() exposes the underlying Monaco instance for advanced use.
+ * custom palette built from the application CSS tokens and covering Monaco's
+ * full color registry), readonly, fontSize. The component emits the canonical
+ * change event with { value } on user edits; getEditor() exposes the underlying
+ * Monaco instance for advanced use.
  */
 @customElement('app-code-editor')
 export class AppCodeEditor extends LitElement {
@@ -745,10 +1218,11 @@ export class AppCodeEditor extends LitElement {
     });
     this.editor = editor;
 
-    // Reconcile every dynamic <style> in shadowRoot (notably Monaco's
-    // `.monaco-colors` sheet and head-mirrored runtime styles) into widgetsLayer
-    // in place so theme changes immediately update `--vscode-*` CSS variables
-    // for relocated `.context-view` menus without leaving stale theme sheets.
+    // Reconcile every dynamic <style> in shadowRoot (head-mirrored runtime
+    // styles) into widgetsLayer in place, plus a dedicated single clone of
+    // Monaco's `.monaco-colors` theme sheet, so theme changes immediately
+    // update `--vscode-*` CSS variables for relocated `.context-view` menus
+    // without leaving stale theme sheets.
     const layerStyleClones = new Map<HTMLStyleElement, HTMLStyleElement>();
     const mirrorStylesToLayer = () => {
       const overridesNode = widgetsLayer.querySelector('style[data-monaco-overrides]');
@@ -786,6 +1260,34 @@ export class AppCodeEditor extends LitElement {
           layerStyleClones.delete(src);
         }
       }
+      // Monaco emits its theme colors as a rule matching `.monaco-editor,
+      // .monaco-diff-editor, .monaco-component` (standaloneThemeService) and
+      // injects it as a .monaco-colors style inside the editor container —
+      // widgets relocated into this light-DOM layer match neither the style's
+      // tree nor its selectors, so without a clone here they render with
+      // undefined --vscode-* variables (transparent backgrounds, invisible
+      // text). The layer carries the monaco-component / monaco-editor classes,
+      // so the mirrored rule applies to it and the widgets inherit the
+      // variables. monaco rewrites the source style's textContent in place on
+      // theme changes, so the layer keeps exactly one marked clone and
+      // refreshes it instead of accumulating stale stylesheets.
+      const colorsSrc = root.querySelector('style.monaco-colors');
+      if (colorsSrc) {
+        let colorsClone = widgetsLayer.querySelector('style[data-monaco-colors]');
+        if (!colorsClone || !colorsClone.isConnected) {
+          colorsClone = document.createElement('style');
+          colorsClone.setAttribute('data-monaco-colors', '');
+          if (overridesNode) {
+            widgetsLayer.insertBefore(colorsClone, overridesNode);
+          } else {
+            widgetsLayer.appendChild(colorsClone);
+          }
+        }
+        const colorsText = colorsSrc.textContent || '';
+        if (colorsClone.textContent !== colorsText) {
+          colorsClone.textContent = colorsText;
+        }
+      }
     };
     this.mirrorStylesFn = mirrorStylesToLayer;
 
@@ -794,6 +1296,18 @@ export class AppCodeEditor extends LitElement {
       if (cv && cv.parentElement !== widgetsLayer) {
         cv.style.pointerEvents = 'auto';
         widgetsLayer.appendChild(cv);
+      }
+      // Context menus and hovers are hosted by monaco in a div.shadow-root-host
+      // with its own shadow root, appended inside the editor DOM next to the
+      // .monaco-editor element that carries the theme variables. Neither the
+      // document head nor this shadow root's styles reach the host's shadow
+      // content, so marking the host monaco-component makes the theme rule
+      // (selector .monaco-editor / .monaco-component) apply to it and the
+      // --vscode-* variables inherit through the shadow boundary.
+      for (const sh of Array.from(root.querySelectorAll('.shadow-root-host'))) {
+        if (!sh.classList.contains('monaco-component')) {
+          sh.classList.add('monaco-component');
+        }
       }
       mirrorStylesToLayer();
     };
