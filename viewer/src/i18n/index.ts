@@ -100,6 +100,10 @@ export interface TranslationType {
     openFiles: string;
     noOpenFiles: string;
     removeFile: string;
+    collapseFiles: string;
+    expandFiles: string;
+    returnToBook: string;
+    bookSectionLabel: string;
     filePath: string;
     pathPlaceholder: string;
     prevChapter: string;

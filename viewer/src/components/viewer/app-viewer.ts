@@ -106,6 +106,7 @@ import {
   type WebNavSnapshot,
 } from '../../domain/web-nav';
 import { isLocalZipWebRoot, isWebLibraryRoot } from '../../domain/web-library-storage';
+import { formatParentDir, pickNextAfterClose } from '../../domain/open-files';
 import type { BookImportDetail, BookOpenDetail, ViewerOpenBookDialog } from './viewer-open-book-dialog';
 import type {
   BookCreatedDetail,
@@ -386,6 +387,7 @@ export class AppViewer extends LitElement {
   @state() private bookBuilderBusy = false;
   // the files the reader opened with the dialog (absolute paths), kept by the shell
   @state() private openFiles: OpenFile[] = [];
+  @state() private filesCollapsed = false;
   // the path dialog of the browser dev mode: there is no system file picker
   @state() private pathOpen = false;
   @state() private pathValue = '';
@@ -703,6 +705,7 @@ export class AppViewer extends LitElement {
       const layout = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}') as {
         sidebarOpen?: boolean;
         outlineOpen?: boolean;
+        filesCollapsed?: boolean;
         sidebarWidth?: number;
         outlineWidth?: number;
         splitRatio?: number;
@@ -710,6 +713,7 @@ export class AppViewer extends LitElement {
       };
       if (typeof layout.sidebarOpen === 'boolean') this.sidebarOpen = layout.sidebarOpen;
       if (typeof layout.outlineOpen === 'boolean') this.outlineOpen = layout.outlineOpen;
+      if (typeof layout.filesCollapsed === 'boolean') this.filesCollapsed = layout.filesCollapsed;
       if (typeof layout.sidebarWidth === 'number' && Number.isFinite(layout.sidebarWidth)) {
         this.sidebarWidth = Math.min(520, Math.max(220, layout.sidebarWidth));
       }
@@ -901,6 +905,19 @@ export class AppViewer extends LitElement {
     }
   };
 
+  private get isExternalDoc(): boolean {
+    return Boolean(this.doc?.external);
+  }
+
+  private get hasActiveBook(): boolean {
+    return Boolean(this.toc && this.rootPath);
+  }
+
+  private toggleFilesCollapsed() {
+    this.filesCollapsed = !this.filesCollapsed;
+    this.saveLayout();
+  }
+
   private saveLayout() {
     try {
       localStorage.setItem(
@@ -908,6 +925,7 @@ export class AppViewer extends LitElement {
         JSON.stringify({
           sidebarOpen: this.sidebarOpen,
           outlineOpen: this.outlineOpen,
+          filesCollapsed: this.filesCollapsed,
           sidebarWidth: this.sidebarWidth,
           outlineWidth: this.outlineWidth,
           splitRatio: this.splitRatio,
@@ -1487,11 +1505,12 @@ export class AppViewer extends LitElement {
           file: entry.file,
           external: true,
         };
+        this.catalogOpen = false;
+        this.searchOpen = false;
         this.loadDocAnnotations();
         await this.fileContentAndPreview(res.content ?? '', !res.ok);
         this.activeChapterId = this.doc.id;
         this.activeHeadingIndex = 0;
-        if (!this.toc && this.rootPath) void this.buildToc();
         this.openFiles = await changeOpenFile(entry.file, 'add');
       } else if (entry.file === this.contentsFile) {
         const res = await readFile(this.contentsFile);
@@ -3283,6 +3302,8 @@ export class AppViewer extends LitElement {
         source: 'open',
       });
       const res = await readAny(path);
+      this.catalogOpen = false;
+      this.searchOpen = false;
       if (!res.ok) {
         // the missing file opens as an empty missing document: the topbar status chip
         // («Файл не найден») is the feedback, no sidebar line
@@ -3311,9 +3332,6 @@ export class AppViewer extends LitElement {
       await this.fileContentAndPreview(res.content ?? '', false);
       this.activeChapterId = this.doc.id;
       this.activeHeadingIndex = 0;
-      // the app may start on a file from the OS with no book loaded: build the book
-      // outline for the sidebar, the file stays the open document
-      if (!this.toc && this.rootPath) void this.buildToc();
       this.openFiles = await changeOpenFile(path, 'add');
       await this.scrollAfterLoad();
     } finally {
@@ -3321,14 +3339,38 @@ export class AppViewer extends LitElement {
     }
   }
 
+  private returnToActiveBook() {
+    if (!this.toc) return;
+    if (this.mobileViewport) this.closeMobileOverlays();
+    const last = localStorage.getItem(this.lastKey());
+    const chapter = last ? this.toc.parts.flatMap((p) => p.chapters).find((c) => c.file === last) : undefined;
+    if (chapter) this.openDoc(chapter);
+    else this.openContents();
+  }
+
   // a row of the opened-files list: open the file again, drop it from the list
   private async removeOpenFile(path: string) {
     this.openFiles = await changeOpenFile(path, 'remove');
-    if (this.doc?.file === path) {
+    const decision = pickNextAfterClose({
+      removedPath: path,
+      activeFile: this.doc?.file ?? null,
+      remaining: this.openFiles,
+      hasActiveBook: this.hasActiveBook,
+    });
+    if (decision.kind === 'open-file') {
+      this.openMdFile(decision.path);
+    } else if (decision.kind === 'return-to-book') {
+      this.returnToActiveBook();
+    } else if (decision.kind === 'start-screen') {
       this.doc = null;
       this.activeChapterId = null;
       this.docAnnotations = [];
-      this.fileContentAndPreview('', true);
+      this.missing = false;
+      this.previewContent = '';
+      this.editorValue = '';
+      this.savedContent = '';
+      this.setDirty(false);
+      this.closeBook();
     }
   }
 
@@ -3540,6 +3582,7 @@ export class AppViewer extends LitElement {
   }
 
   private async openBookCatalog() {
+    if (!this.toc || this.isExternalDoc) return;
     if (this.zenMode) this.zenMode = false;
     if (this.mobileViewport) {
       this.sidebarOpen = false;
@@ -3569,6 +3612,7 @@ export class AppViewer extends LitElement {
       this.catalogOpen = false;
       return;
     }
+    if (!this.toc || this.isExternalDoc) return;
     void this.openBookCatalog();
   }
 
@@ -3584,6 +3628,7 @@ export class AppViewer extends LitElement {
   }
 
   private async openBookSearch() {
+    if (!this.toc || this.isExternalDoc) return;
     if (this.mobileViewport) this.closeMobileOverlays();
     this.searchOpen = true;
     await this.updateComplete;
@@ -3944,14 +3989,17 @@ export class AppViewer extends LitElement {
     const isQuitConfirm = Boolean(this.openPending?.quit);
     const canMarkChapter = Boolean(this.doc && !this.doc.external && this.doc.id !== 'contents');
     const canBookmark = Boolean(this.doc && !this.doc.external && this.bookKey);
+    const canBrowseBook = Boolean(this.toc && !this.isExternalDoc);
     const isBookmarked = canBookmark && this.isCurrentBookmarked();
     const isCurrentCompleted = canMarkChapter && this.completedChapters.includes(this.doc!.file);
-    // the brand subtitle is the book being read, or the library mode on the start screen
+    // the brand subtitle is the book being read, opened files for standalone docs, or the library mode on the start screen
     const brandSub =
       this.screen === 'book'
-        ? this.toc
-          ? this.toc.title
-          : ''
+        ? this.isExternalDoc
+          ? t.viewer.openFiles
+          : this.toc
+            ? this.toc.title
+            : ''
         : this.webLibrary
           ? t.webLibrary.modeBadge
           : t.library.title;
@@ -4222,25 +4270,29 @@ export class AppViewer extends LitElement {
                   >
                     <span slot="start">${this.zenMode ? iconMinimize(15) : iconMaximize(15)}</span>
                   </app-button>
-                  <app-button
-                    size="sm"
-                    variant="icon"
-                    aria-label="${t.viewer.bookSearch}"
-                    title="${t.viewer.bookSearch}"
-                    @click="${() => void this.openBookSearch()}"
-                  >
-                    <span slot="start">${iconSearch(15)}</span>
-                  </app-button>
-                  <app-button
-                    class="mode-btn ${this.catalogOpen && !this.zenMode ? 'is-active' : ''}"
-                    size="sm"
-                    variant="icon"
-                    aria-label="${t.catalog.openTooltip}"
-                    title="${t.catalog.openTooltip} (Ctrl+Shift+L)"
-                    @click="${() => this.toggleCatalog()}"
-                  >
-                    <span slot="start">${iconCatalog(15)}</span>
-                  </app-button>
+                  ${canBrowseBook
+                    ? html`
+                        <app-button
+                          size="sm"
+                          variant="icon"
+                          aria-label="${t.viewer.bookSearch}"
+                          title="${t.viewer.bookSearch}"
+                          @click="${() => void this.openBookSearch()}"
+                        >
+                          <span slot="start">${iconSearch(15)}</span>
+                        </app-button>
+                        <app-button
+                          class="mode-btn ${this.catalogOpen && !this.zenMode ? 'is-active' : ''}"
+                          size="sm"
+                          variant="icon"
+                          aria-label="${t.catalog.openTooltip}"
+                          title="${t.catalog.openTooltip} (Ctrl+Shift+L)"
+                          @click="${() => this.toggleCatalog()}"
+                        >
+                          <span slot="start">${iconCatalog(15)}</span>
+                        </app-button>
+                      `
+                    : ''}
                   <app-button
                     class="mode-btn ${this.studyMode ? 'is-active' : ''}"
                     size="sm"
@@ -4454,12 +4506,14 @@ export class AppViewer extends LitElement {
           ? html`
         ${showSidebar
           ? html`
-        <aside class="sidebar">
+        <aside class="sidebar ${this.isExternalDoc ? 'is-external-mode' : ''}">
           ${this.mobileViewport
             ? html`
                 <div class="sidebar-mobile-header">
                   <div class="sidebar-mobile-heading">
-                    <span class="sidebar-mobile-title">${this.toc?.title || t.viewer.tocTitle}</span>
+                    <span class="sidebar-mobile-title">
+                      ${this.isExternalDoc ? t.viewer.openFiles : this.toc?.title || t.viewer.tocTitle}
+                    </span>
                   </div>
                   <button
                     type="button"
@@ -4473,154 +4527,242 @@ export class AppViewer extends LitElement {
                 </div>
               `
             : ''}
-          <!-- the book switcher and the switch-result line are not here: the library
-               is picked on the start screen, in the header icon and the «Учебник»
-               menu -->
-          <!-- opened files: the files the reader picked outside the book (the list
-               is kept by the shell side, so it survives restarts). The head carries
-               the «open a file» button, a row opens the file, the button drops the
-               row from the list -->
+          <!-- opened files: distinct panel visually separated from the book TOC -->
           ${this.webLibrary
             ? ''
             : html`
-                <div class="files-head">
-                  <span class="files-title">${iconFileText(14)}<span>${t.viewer.openFiles}</span></span>
-                  <app-button
-                    size="sm"
-                    variant="icon"
-                    aria-label="${t.viewer.openFile}"
-                    title="${t.viewer.openFile}"
-                    @click="${() => void this.pickMdFile()}"
-                  >
-                    <span slot="start">${iconPlus(15)}</span>
-                  </app-button>
-                </div>
-                ${this.openFiles.length
-                  ? this.openFiles.map(
-                      (file) => html`
-                        <div class="file-row ${this.doc?.file === file.path ? 'is-active' : ''}">
-                          <a
-                            class="file-link ${file.missing ? 'is-missing' : ''}"
-                            href="${file.path}"
-                            title="${file.path}"
-                            @click="${(e: MouseEvent) => {
-                              e.preventDefault();
-                              if (!file.missing) this.openMdFile(file.path);
-                            }}"
-                            >${file.name}</a
-                          >
-                          <!-- the row drops the file from the list: a borderless ghost
-                               control, smaller than the row controls of the head -->
-                          <app-button
-                            size="xs"
-                            variant="ghost"
-                            aria-label="${t.viewer.removeFile}"
-                            title="${t.viewer.removeFile}"
-                            @click="${() => void this.removeOpenFile(file.path)}"
-                          >
-                            <span slot="start">${iconX(14)}</span>
-                          </app-button>
-                        </div>
-                      `
-                    )
-                  : html`<div class="files-empty">${t.viewer.noOpenFiles}</div>`}
-              `}
-          ${this.toc ? this.renderBookProgress(t) : ''}
-          ${this.toc
-            ? html`
-                <div class="toc-search">
-                  <span class="toc-search-icon">${iconSearch(14)}</span>
-                  <input
-                    type="search"
-                    class="toc-search-input"
-                    .value="${this.tocFilter}"
-                    placeholder="${t.viewer.tocFilterPlaceholder}"
-                    aria-label="${t.viewer.tocFilterPlaceholder}"
-                    @input="${(e: InputEvent) => {
-                      this.tocFilter = (e.target as HTMLInputElement).value;
-                    }}"
-                  />
-                  ${this.tocFilter
-                    ? html`
-                        <button
-                          type="button"
-                          class="toc-search-clear"
-                          aria-label="${t.common.close}"
-                          @click="${() => (this.tocFilter = '')}"
-                        >
-                          ${iconX(13)}
-                        </button>
-                      `
-                    : ''}
-                </div>
-              `
-            : ''}
-          <!-- real links: every TOC row points at the book file it opens, so the
-               sidebar is inspectable and the row carries its target. Clicks are
-               intercepted (preventDefault) because the webview serves the app,
-               not the book files; the link target is the chapter path -->
-          <div class="toc-contents-row">
-            <a
-              class="toc-contents ${this.activeChapterId === 'contents' ? 'is-active' : ''}"
-              href="${this.contentsFile}"
-              title="${this.contentsFile}"
-              @click="${(e: MouseEvent) => {
-                e.preventDefault();
-                this.openContents();
-              }}"
-            >
-              ${t.viewer.tocTitle}
-            </a>
-            ${this.rootPath && !this.webLibrary
-              ? html`
-                  <app-button
-                    class="toc-edit-btn"
-                    size="xs"
-                    variant="ghost"
-                    aria-label="${t.authoring.builderShortTitle}"
-                    title="${t.authoring.builderTooltip}"
-                    @click="${() => void this.openBookBuilder('toc')}"
-                  >
-                    <span slot="start">${iconLayers(14)}</span>
-                  </app-button>
-                `
-              : ''}
-          </div>
-          ${this.toc
-            ? this.renderTocParts(t)
-            : this.rootFound
-              ? html`<div class="sidebar-loading">…</div>`
-              : html`
-                  <div class="sidebar-root-missing">
-                    <span class="root-prompt">
-                      ${this.rootPath
-                        ? t.viewer.rootPrompt.replace('{root}', this.rootPath)
-                        : t.viewer.rootNotSet}
-                    </span>
-                    ${this.rootPath && !this.webLibrary
+                <section
+                  class="files-panel ${this.isExternalDoc ? 'is-standalone' : 'is-docked'} ${!this.isExternalDoc && this.filesCollapsed ? 'is-collapsed' : ''}"
+                  aria-label="${t.viewer.openFiles}"
+                >
+                  <div class="files-head">
+                    ${!this.isExternalDoc
                       ? html`
                           <button
                             type="button"
-                            class="root-choose"
-                            @click="${() => void this.openBookBuilder('toc')}"
+                            class="files-toggle"
+                            aria-expanded="${this.filesCollapsed ? 'false' : 'true'}"
+                            aria-label="${this.filesCollapsed ? t.viewer.expandFiles : t.viewer.collapseFiles}"
+                            title="${this.filesCollapsed ? t.viewer.expandFiles : t.viewer.collapseFiles}"
+                            @click="${() => this.toggleFilesCollapsed()}"
                           >
-                            ${t.authoring.emptyRootCreateToc}
+                            <span class="files-chevron">
+                              ${this.filesCollapsed ? iconChevronRight(13) : iconChevronDown(13)}
+                            </span>
+                            ${iconFileText(14)}
+                            <span class="files-title-label">${t.viewer.openFiles}</span>
+                            ${this.openFiles.length > 0
+                              ? html`<span class="files-count">${this.openFiles.length}</span>`
+                              : ''}
                           </button>
                         `
-                      : ''}
-                    ${this.canChooseRoot
+                      : html`
+                          <span class="files-title">
+                            ${iconFileText(14)}
+                            <span class="files-title-label">${t.viewer.openFiles}</span>
+                            ${this.openFiles.length > 0
+                              ? html`<span class="files-count">${this.openFiles.length}</span>`
+                              : ''}
+                          </span>
+                        `}
+                    <app-button
+                      size="xs"
+                      variant="icon"
+                      aria-label="${t.viewer.openFile}"
+                      title="${t.viewer.openFile}"
+                      @click="${() => void this.pickMdFile()}"
+                    >
+                      <span slot="start">${iconPlus(14)}</span>
+                    </app-button>
+                  </div>
+                  ${this.isExternalDoc || !this.filesCollapsed
+                    ? this.openFiles.length
                       ? html`
-                          <button
-                            type="button"
-                            class="root-choose"
-                            @click="${() => this.chooseRoot()}"
+                          <div class="files-list">
+                            ${this.openFiles.map((file) => {
+                              const parentDir = formatParentDir(file.path);
+                              const isActive = this.doc?.file === file.path;
+                              return html`
+                                <div class="file-row ${isActive ? 'is-active' : ''} ${file.missing ? 'is-missing' : ''}">
+                                  <a
+                                    class="file-link ${file.missing ? 'is-missing' : ''}"
+                                    href="${file.path}"
+                                    title="${file.path}"
+                                    @click="${(e: MouseEvent) => {
+                                      e.preventDefault();
+                                      if (!file.missing) this.openMdFile(file.path);
+                                    }}"
+                                  >
+                                    <span class="file-icon">
+                                      ${file.missing ? iconAlertTriangle(13) : iconFileText(13)}
+                                    </span>
+                                    <span class="file-meta">
+                                      <span class="file-name">${file.name}</span>
+                                      ${parentDir ? html`<span class="file-dir">${parentDir}</span>` : ''}
+                                    </span>
+                                  </a>
+                                  <app-button
+                                    class="file-remove-btn"
+                                    size="xs"
+                                    variant="ghost"
+                                    aria-label="${t.viewer.removeFile}"
+                                    title="${t.viewer.removeFile}"
+                                    @click="${() => void this.removeOpenFile(file.path)}"
+                                  >
+                                    <span slot="start">${iconX(13)}</span>
+                                  </app-button>
+                                </div>
+                              `;
+                            })}
+                          </div>
+                        `
+                      : html`
+                          <div class="files-empty">
+                            <span>${t.viewer.noOpenFiles}</span>
+                            ${this.isExternalDoc
+                              ? html`
+                                  <button
+                                    type="button"
+                                    class="files-empty-btn"
+                                    @click="${() => void this.pickMdFile()}"
+                                  >
+                                    ${t.viewer.openFile}
+                                  </button>
+                                `
+                              : ''}
+                          </div>
+                        `
+                    : ''}
+                </section>
+              `}
+          ${this.isExternalDoc
+            ? this.hasActiveBook
+              ? html`
+                  <div class="sidebar-book-return">
+                    <button
+                      type="button"
+                      class="book-return-btn"
+                      title="${this.toc!.title}"
+                      @click="${() => this.returnToActiveBook()}"
+                    >
+                      <span class="book-return-icon">${iconBookOpen(15)}</span>
+                      <span class="book-return-meta">
+                        <span class="book-return-kicker">${t.viewer.returnToBook}</span>
+                        <span class="book-return-title">${this.toc!.title}</span>
+                      </span>
+                      <span class="book-return-arrow">${iconChevronRight(14)}</span>
+                    </button>
+                  </div>
+                `
+              : ''
+            : html`
+                <div class="sidebar-book-section ${this.webLibrary ? 'is-primary-only' : ''}">
+                  ${!this.webLibrary
+                    ? html`
+                        <div class="sidebar-book-head">
+                          ${iconBookOpen(13)}
+                          <span class="sidebar-book-head-title">${this.toc?.title || t.viewer.bookSectionLabel}</span>
+                        </div>
+                      `
+                    : ''}
+                  ${this.toc ? this.renderBookProgress(t) : ''}
+                  ${this.toc
+                    ? html`
+                        <div class="toc-search">
+                          <span class="toc-search-icon">${iconSearch(14)}</span>
+                          <input
+                            type="search"
+                            class="toc-search-input"
+                            .value="${this.tocFilter}"
+                            placeholder="${t.viewer.tocFilterPlaceholder}"
+                            aria-label="${t.viewer.tocFilterPlaceholder}"
+                            @input="${(e: InputEvent) => {
+                              this.tocFilter = (e.target as HTMLInputElement).value;
+                            }}"
+                          />
+                          ${this.tocFilter
+                            ? html`
+                                <button
+                                  type="button"
+                                  class="toc-search-clear"
+                                  aria-label="${t.common.close}"
+                                  @click="${() => (this.tocFilter = '')}"
+                                >
+                                  ${iconX(13)}
+                                </button>
+                              `
+                            : ''}
+                        </div>
+                      `
+                    : ''}
+                  <!-- real links: every TOC row points at the book file it opens, so the
+                       sidebar is inspectable and the row carries its target. Clicks are
+                       intercepted (preventDefault) because the webview serves the app,
+                       not the book files; the link target is the chapter path -->
+                  <div class="toc-contents-row">
+                    <a
+                      class="toc-contents ${this.activeChapterId === 'contents' ? 'is-active' : ''}"
+                      href="${this.contentsFile}"
+                      title="${this.contentsFile}"
+                      @click="${(e: MouseEvent) => {
+                        e.preventDefault();
+                        this.openContents();
+                      }}"
+                    >
+                      ${t.viewer.tocTitle}
+                    </a>
+                    ${this.rootPath && !this.webLibrary
+                      ? html`
+                          <app-button
+                            class="toc-edit-btn"
+                            size="xs"
+                            variant="ghost"
+                            aria-label="${t.authoring.builderShortTitle}"
+                            title="${t.authoring.builderTooltip}"
+                            @click="${() => void this.openBookBuilder('toc')}"
                           >
-                            ${t.viewer.chooseRoot}
-                          </button>
+                            <span slot="start">${iconLayers(14)}</span>
+                          </app-button>
                         `
                       : ''}
                   </div>
-                `}
+                  ${this.toc
+                    ? this.renderTocParts(t)
+                    : this.rootFound
+                      ? html`<div class="sidebar-loading">…</div>`
+                      : html`
+                          <div class="sidebar-root-missing">
+                            <span class="root-prompt">
+                              ${this.rootPath
+                                ? t.viewer.rootPrompt.replace('{root}', this.rootPath)
+                                : t.viewer.rootNotSet}
+                            </span>
+                            ${this.rootPath && !this.webLibrary
+                              ? html`
+                                  <button
+                                    type="button"
+                                    class="root-choose"
+                                    @click="${() => void this.openBookBuilder('toc')}"
+                                  >
+                                    ${t.authoring.emptyRootCreateToc}
+                                  </button>
+                                `
+                              : ''}
+                            ${this.canChooseRoot
+                              ? html`
+                                  <button
+                                    type="button"
+                                    class="root-choose"
+                                    @click="${() => this.chooseRoot()}"
+                                  >
+                                    ${t.viewer.chooseRoot}
+                                  </button>
+                                `
+                              : ''}
+                          </div>
+                        `}
+                </div>
+              `}
         </aside>
         <div
           class="resizer is-sidebar ${this.resizingKind === 'sidebar' ? 'is-dragging' : ''}"
@@ -4763,7 +4905,7 @@ export class AppViewer extends LitElement {
               `
             : ''}
         </main>
-        ${this.catalogOpen && !this.zenMode
+        ${this.catalogOpen && !this.zenMode && !this.isExternalDoc && Boolean(this.toc)
           ? html`
               <aside class="catalog-panel" aria-label="${t.catalog.title}">
                 <viewer-book-catalog
@@ -6761,7 +6903,7 @@ export class AppViewer extends LitElement {
                       @click="${() => this.toggleSidebar()}"
                     >
                       ${iconPanelLeft(16)}
-                      <span>${t.viewer.tocTitle}</span>
+                      <span>${this.isExternalDoc ? t.viewer.openFiles : t.viewer.tocTitle}</span>
                     </button>
                     ${canShowRightRail
                       ? html`
@@ -6775,30 +6917,45 @@ export class AppViewer extends LitElement {
                           </button>
                         `
                       : ''}
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn"
-                      @click="${() => this.openContents()}"
-                    >
-                      ${iconBookOpen(16)}
-                      <span>${t.viewer.openContents}</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn"
-                      @click="${() => void this.openBookSearch()}"
-                    >
-                      ${iconSearch(16)}
-                      <span>${cleanLabel(t.viewer.bookSearch)}</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn ${this.catalogOpen && !this.zenMode ? 'is-active' : ''}"
-                      @click="${() => void this.openBookCatalog()}"
-                    >
-                      ${iconCatalog(16)}
-                      <span>${t.catalog.title}</span>
-                    </button>
+                    ${this.toc && !this.isExternalDoc
+                      ? html`
+                          <button
+                            type="button"
+                            class="mobile-sheet-btn"
+                            @click="${() => this.openContents()}"
+                          >
+                            ${iconBookOpen(16)}
+                            <span>${t.viewer.openContents}</span>
+                          </button>
+                          <button
+                            type="button"
+                            class="mobile-sheet-btn"
+                            @click="${() => void this.openBookSearch()}"
+                          >
+                            ${iconSearch(16)}
+                            <span>${cleanLabel(t.viewer.bookSearch)}</span>
+                          </button>
+                          <button
+                            type="button"
+                            class="mobile-sheet-btn ${this.catalogOpen && !this.zenMode ? 'is-active' : ''}"
+                            @click="${() => void this.openBookCatalog()}"
+                          >
+                            ${iconCatalog(16)}
+                            <span>${t.catalog.title}</span>
+                          </button>
+                        `
+                      : this.isExternalDoc && this.hasActiveBook
+                        ? html`
+                            <button
+                              type="button"
+                              class="mobile-sheet-btn"
+                              @click="${() => this.returnToActiveBook()}"
+                            >
+                              ${iconBookOpen(16)}
+                              <span>${t.viewer.returnToBook}</span>
+                            </button>
+                          `
+                        : ''}
                     ${prev
                       ? html`
                           <button
@@ -7015,7 +7172,7 @@ export class AppViewer extends LitElement {
                     </button>
                   `
                 : ''}
-              ${!this.webLibrary && this.screen === 'book' && this.rootPath
+              ${!this.webLibrary && this.screen === 'book' && this.rootPath && !this.isExternalDoc
                 ? html`
                     <button
                       type="button"
@@ -7378,26 +7535,31 @@ export class AppViewer extends LitElement {
         }
       );
 
+      const canBrowseBook = Boolean(this.toc && !this.isExternalDoc);
       items.push(
-        {
-          id: 'book-search',
-          category: v.cmdCatBook,
-          label: v.bookSearchTitle,
-          shortcut: 'Ctrl+Shift+F',
-          keywords: 'search find книга поиск',
-          icon: iconSearch(15),
-          action: () => void this.openBookSearch(),
-        },
-        {
-          id: 'toggle-catalog',
-          category: v.cmdCatBook,
-          label: this.catalogOpen ? v.cmdCatalogHide : v.cmdCatalogShow,
-          shortcut: 'Ctrl+Shift+L',
-          keywords: 'catalog theorems definitions lemmas exercises problems difficulty каталог утверждения теоремы определения задачи сложность',
-          icon: iconCatalog(15),
-          active: this.catalogOpen,
-          action: () => this.toggleCatalog(),
-        },
+        ...(canBrowseBook
+          ? [
+              {
+                id: 'book-search',
+                category: v.cmdCatBook,
+                label: v.bookSearchTitle,
+                shortcut: 'Ctrl+Shift+F',
+                keywords: 'search find книга поиск',
+                icon: iconSearch(15),
+                action: () => void this.openBookSearch(),
+              },
+              {
+                id: 'toggle-catalog',
+                category: v.cmdCatBook,
+                label: this.catalogOpen ? v.cmdCatalogHide : v.cmdCatalogShow,
+                shortcut: 'Ctrl+Shift+L',
+                keywords: 'catalog theorems definitions lemmas exercises problems difficulty каталог утверждения теоремы определения задачи сложность',
+                icon: iconCatalog(15),
+                active: this.catalogOpen,
+                action: () => this.toggleCatalog(),
+              },
+            ]
+          : []),
         {
           id: 'bookmark',
           category: v.cmdCatBook,
@@ -7464,7 +7626,7 @@ export class AppViewer extends LitElement {
           icon: iconDownload(15),
           action: () => void this.exportStudyNotes(),
         },
-        ...(!this.webLibrary && this.rootPath
+        ...(!this.webLibrary && this.rootPath && !this.isExternalDoc
           ? [
               {
                 id: 'book-builder',
