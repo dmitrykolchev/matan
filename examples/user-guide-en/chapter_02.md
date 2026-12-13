@@ -53,21 +53,32 @@ file list and the book marker. «Unpack into the library» writes the files into
 book. Images are written losslessly; archive service files (`__MACOSX`,
 `Thumbs.db`) are skipped.
 
+In browser mode the archive is loaded straight from your computer: the shelf
+on the start screen carries an «Upload .zip…» button, and the «Open a book»
+dialog has an «Open your own book (.zip)» section with a «Choose .zip file…»
+button. The archive is checked (its root must hold `toc.yaml` or
+`contents.md`, otherwise the app says so), unpacked into the browser's local
+storage (IndexedDB) and opened for reading right away; the tile of such a book
+is marked «Local .zip archive (saved in browser)».
+
 > **Tip.** Send a book to a friend as an archive: a zip with the same
 > structure unpacks into the library with one click.
 
 ## 2.4. Drag and drop
 
-A file or a folder can be dropped straight into the app window (in the Tauri
-app; in the browser mode dragging zip archives works). The app detects what
-you dropped and acts by type:
+A file or a folder can be dropped straight into the app window. The app
+detects what you dropped and acts by type:
 
 * a folder containing `toc.yaml` or `contents.md` opens as a book; its tile
   appears on the start screen;
 * a `.md` file opens as a document (chapter 12);
-* a `.zip` archive goes into the «Open a book» dialog with the path already
-  filled in — press «Unpack into the library».
+* a `.zip` archive: in the Tauri app it goes into the «Open a book» dialog
+  with the path already filled in — press «Unpack into the library»; in
+  browser mode it opens right away, unpacked into the browser storage (the
+  overlay hint reads «Drop a .zip book archive to open it in your browser»).
 
 An unsuitable file is named back: «Drop a .md file, book .zip archive, or
 book folder». That is how a book travels from the file manager in one motion,
-without a folder dialog.
+without a folder dialog. In browser (web library) mode the window accepts
+book `.zip` archives only: anything else is refused with «Only .zip book
+archives can be opened in Web Library mode.»

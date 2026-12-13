@@ -6,6 +6,12 @@ order they appear in the book's table of contents (`toc.yaml` or
 highlighted, and a finished chapter carries a checkmark — so you can see what
 you have already read.
 
+The panel builds the hierarchy as a staircase: parts are the top level,
+chapters are indented from there, chapter sections are indented one more step
+to the right, and subsections one more still; multi-level nesting is
+preserved, so it is always clear which section or subsection the current
+point belongs to.
+
 ![The book table of contents in the left panel](images/gs-filter.png)
 
 At the top of the panel there is a quick filter row: type "Real numbers" and
