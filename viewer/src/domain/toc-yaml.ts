@@ -105,6 +105,31 @@ function childItems(item: RawItem): RawItem[] {
   return Array.isArray(items) ? items : [];
 }
 
+function pushSections(rawSections: RawItem[], out: TocSection[], depth: 1 | 2): void {
+  for (const sec of rawSections) {
+    const name = typeof sec['name'] === 'string' ? (sec['name'] as string) : '';
+    const number = sectionNumberFromLabel(name);
+    // the section href is the file#anchor the row scrolls to; the number
+    // stays the fallback key (the anchors of contents.md headings and the
+    // chapter headings do not always coincide)
+    const href = sec['href'];
+    const anchor = typeof href === 'string' ? (href.split('#')[1] ?? null) : null;
+    const itemDepth: 1 | 2 =
+      depth >= 2 || (number !== null && number.split('.').length >= 3) ? 2 : 1;
+    out.push({
+      number,
+      title: number === null && name !== '' ? name : null,
+      label: name,
+      anchor,
+      depth: itemDepth,
+    });
+    const nested = childItems(sec);
+    if (nested.length > 0) {
+      pushSections(nested, out, 2);
+    }
+  }
+}
+
 export function tocFromYaml(text: string): Toc {
   const lines = readLines(text);
   const toc: Toc = { title: '', parts: [] };
@@ -124,22 +149,7 @@ export function tocFromYaml(text: string): Toc {
         sections: [],
       };
       tocPart.chapters.push(chapter);
-      for (const sec of childItems(ch)) {
-        const name = typeof sec['name'] === 'string' ? (sec['name'] as string) : '';
-        const number = sectionNumberFromLabel(name);
-        // the section href is the file#anchor the row scrolls to; the number
-        // stays the fallback key (the anchors of contents.md headings and the
-        // chapter headings do not always coincide)
-        const href = sec['href'];
-        const anchor = typeof href === 'string' ? (href.split('#')[1] ?? null) : null;
-        const entry: TocSection = {
-          number,
-          title: number === null && name !== '' ? name : null,
-          label: name,
-          anchor,
-        };
-        chapter.sections.push(entry);
-      }
+      pushSections(childItems(ch), chapter.sections, 1);
     }
   }
   return toc;

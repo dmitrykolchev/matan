@@ -17,6 +17,24 @@ export interface TocSection {
   /** toc.yaml href anchor (file#anchor) — the slug to scroll to; null when the
       section is matched by its number (contents.md fallback sections) */
   anchor: string | null;
+  /** nesting level below chapter: 1 = section, 2 = subsection */
+  depth?: 1 | 2;
+}
+
+/**
+ * Determine whether a chapter TOC entry is a section (depth 1) or subsection (depth 2).
+ * Subsections arise from explicit nesting (`depth: 2`), multi-part numbering like `1.2.3`,
+ * or unnumbered subheadings sandwiched between numbered sections.
+ */
+export function sectionDepth(sec: TocSection, index: number, all: TocSection[]): 1 | 2 {
+  if (sec.depth && sec.depth >= 2) return 2;
+  if (sec.number && sec.number.split('.').length >= 3) return 2;
+  if (sec.number === null && index > 0 && index < all.length - 1) {
+    const hasPrevNumbered = all.slice(0, index).some((s) => s.number !== null);
+    const hasNextNumbered = all.slice(index + 1).some((s) => s.number !== null);
+    if (hasPrevNumbered && hasNextNumbered) return 2;
+  }
+  return 1;
 }
 
 export interface TocChapter {
@@ -71,7 +89,9 @@ export function parseContents(text: string): Toc {
   let started = false;
 
   for (const raw of lines) {
-    const line = raw.trimEnd();
+    const trimmedRight = raw.trimEnd();
+    const indent = trimmedRight.length - trimmedRight.trimStart().length;
+    const line = trimmedRight.trimStart();
 
     if (!toc.title && /^#\s+/.test(line)) {
       toc.title = line.replace(/^#\s+/, '');
@@ -133,11 +153,14 @@ export function parseContents(text: string): Toc {
 
     const sectionMatch = line.match(SECTION_ITEM);
     if (sectionMatch && currentChapter) {
+      const num = sectionMatch[1];
+      const depth: 1 | 2 = indent >= 2 || num.split('.').length >= 3 ? 2 : 1;
       currentChapter.sections.push({
-        number: sectionMatch[1],
+        number: num,
         title: null,
-        label: `${sectionMatch[1]}. ${sectionMatch[2]}`,
+        label: `${num}. ${sectionMatch[2]}`,
         anchor: null,
+        depth,
       });
       continue;
     }
@@ -149,6 +172,7 @@ export function parseContents(text: string): Toc {
         title: specialMatch[1],
         label: specialMatch[1],
         anchor: null,
+        depth: indent >= 2 ? 2 : 1,
       });
       continue;
     }

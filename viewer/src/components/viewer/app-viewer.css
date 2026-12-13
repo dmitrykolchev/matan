@@ -1112,7 +1112,7 @@ button.save-indicator.is-dirty:focus-visible {
 .toc-contents {
   font-size: 0.85rem;
   font-weight: 600;
-  padding: 0.5rem 0.75rem;
+  padding: 0.45rem 0.65rem 0.45rem 0.2rem;
   margin-bottom: 0.5rem;
   color: var(--text-primary, #f8fafc);
 }
@@ -1129,11 +1129,12 @@ button.save-indicator.is-dirty:focus-visible {
   color: var(--text-primary, #f8fafc);
 }
 
+/* Strict left-to-right TOC hierarchy: ЧАСТЬ -> Глава -> Раздел -> Подраздел */
 .toc-part {
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  width: calc(100% - 0.5rem);
+  width: 100%;
   font-family: inherit;
   font-size: 0.72rem;
   font-weight: 700;
@@ -1144,8 +1145,8 @@ button.save-indicator.is-dirty:focus-visible {
   background: transparent;
   border: 0;
   border-radius: var(--radius-sm, 6px);
-  padding: 0.3rem 0.5rem;
-  margin: 0.75rem 0.25rem 0.2rem;
+  padding: 0.32rem 0.45rem 0.32rem 0.2rem;
+  margin: 0.75rem 0 0.2rem;
   cursor: pointer;
   transition: background var(--transition-fast, 150ms ease),
               color var(--transition-fast, 150ms ease);
@@ -1164,7 +1165,7 @@ button.save-indicator.is-dirty:focus-visible {
 
 .toc-chapter {
   font-size: 0.85rem;
-  padding: 0.45rem 0.75rem;
+  padding: 0.42rem 0.65rem 0.42rem 0.3rem;
   font-weight: 600;
   line-height: 1.45;
 }
@@ -1173,11 +1174,12 @@ button.save-indicator.is-dirty:focus-visible {
   min-width: 0;
 }
 
-/* the chapter row: chevron (collapses the section list) + the chapter link */
+/* the chapter row: indented clearly to the right of Part labels */
 .toc-chapter-row {
   display: flex;
   align-items: flex-start;
   gap: 0.1rem;
+  padding-left: 0.85rem;
 }
 
 .toc-chapter-chevron {
@@ -1186,7 +1188,7 @@ button.save-indicator.is-dirty:focus-visible {
   justify-content: center;
   flex-shrink: 0;
   width: 1.15rem;
-  margin-top: 0.45rem;
+  margin-top: 0.44rem;
   padding: 0.1rem 0;
   font-family: inherit;
   color: var(--text-muted, #94a3b8);
@@ -1203,11 +1205,11 @@ button.save-indicator.is-dirty:focus-visible {
   color: var(--text-primary, #f8fafc);
 }
 
-/* the section rows of a chapter (toc.yaml grandchildren), indented under the link */
+/* the section rows of a chapter, indented clearly under Chapter text */
 .toc-sections {
   display: flex;
   flex-direction: column;
-  margin: 0.05rem 0 0.15rem 1.3rem;
+  margin: 0.05rem 0 0.2rem 2.25rem;
   padding-left: 0.55rem;
   border-left: 1px solid var(--border-subtle, #1e293b);
 }
@@ -1217,7 +1219,7 @@ button.save-indicator.is-dirty:focus-visible {
   font-family: inherit;
   font-size: 0.78rem;
   line-height: 1.4;
-  padding: 0.2rem 0.45rem;
+  padding: 0.22rem 0.45rem;
   border-radius: var(--radius-sm, 6px);
   text-decoration: none;
   text-align: left;
@@ -1227,6 +1229,12 @@ button.save-indicator.is-dirty:focus-visible {
   cursor: pointer;
   transition: background var(--transition-fast, 150ms ease),
               color var(--transition-fast, 150ms ease);
+}
+
+.toc-section.is-sub {
+  margin-left: 0.85rem;
+  font-size: 0.74rem;
+  opacity: 0.92;
 }
 
 .toc-section:hover {

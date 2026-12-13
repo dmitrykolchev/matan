@@ -23,6 +23,7 @@ import {
   iconRefreshCw,
   iconShieldCheck,
   iconTrash,
+  iconUpload,
 } from '../../common/icons';
 import '../../common/app-button/app-button';
 import '../../common/app-input/app-input';
@@ -181,6 +182,7 @@ export class ViewerWebWelcome extends LitElement {
   private canvasRef = createRef<HTMLCanvasElement>();
   private wrapRef = createRef<HTMLDivElement>();
   private installSectionRef = createRef<HTMLElement>();
+  private zipInputRef = createRef<HTMLInputElement>();
 
   private unsubscribe?: () => void;
   private resizeObserver?: ResizeObserver;
@@ -501,6 +503,17 @@ export class ViewerWebWelcome extends LitElement {
     this.dispatchEvent(new CustomEvent('open-library', { bubbles: true, composed: true }));
   }
 
+  private emitUploadZip(file: File | null | undefined) {
+    if (!file) return;
+    this.dispatchEvent(
+      new CustomEvent<{ file: File }>('upload-zip', {
+        detail: { file },
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
   private surfaceMetaLabel(): string {
     const wl = this.t.webLibrary;
     switch (this.surface) {
@@ -681,14 +694,36 @@ export class ViewerWebWelcome extends LitElement {
             <h2 id="shelf-heading" class="section-title">${wl.shelfTitle}</h2>
             <p class="section-sub">${wl.shelfHint}</p>
           </div>
-          ${hasBooks
-            ? html`
-                <app-button size="sm" variant="primary" @click="${() => this.emitOpenLibrary()}">
-                  ${iconBookOpen(14)}
-                  <span>${wl.openBookCta}</span>
-                </app-button>
-              `
-            : nothing}
+          <div class="shelf-head-actions">
+            <input
+              type="file"
+              accept=".zip,application/zip"
+              hidden
+              ${ref(this.zipInputRef)}
+              @change="${(e: Event) => {
+                const input = e.target as HTMLInputElement;
+                const file = input.files?.[0];
+                input.value = '';
+                this.emitUploadZip(file);
+              }}"
+            />
+            ${hasBooks
+              ? html`
+                  <app-button
+                    size="sm"
+                    variant="outline"
+                    @click="${() => this.zipInputRef.value?.click()}"
+                  >
+                    ${iconUpload(14)}
+                    <span>${wl.uploadZipCta}</span>
+                  </app-button>
+                  <app-button size="sm" variant="primary" @click="${() => this.emitOpenLibrary()}">
+                    ${iconBookOpen(14)}
+                    <span>${wl.openBookCta}</span>
+                  </app-button>
+                `
+              : nothing}
+          </div>
         </div>
 
         ${hasBooks
@@ -873,9 +908,20 @@ export class ViewerWebWelcome extends LitElement {
                 <div class="shelf-empty-icon">${iconBookOpen(28)}</div>
                 <h3 class="shelf-empty-title">${wl.shelfEmptyTitle}</h3>
                 <p class="shelf-empty-hint">${wl.shelfEmptyHint}</p>
-                <app-button variant="primary" size="md" @click="${() => this.emitOpenLibrary()}">
-                  ${wl.openBookCta}
-                </app-button>
+                <div class="shelf-empty-actions">
+                  <app-button variant="primary" size="md" @click="${() => this.emitOpenLibrary()}">
+                    ${iconBookOpen(15)}
+                    <span>${wl.openBookCta}</span>
+                  </app-button>
+                  <app-button
+                    variant="outline"
+                    size="md"
+                    @click="${() => this.zipInputRef.value?.click()}"
+                  >
+                    ${iconUpload(15)}
+                    <span>${wl.uploadZipCta}</span>
+                  </app-button>
+                </div>
               </div>
             `}
       </section>

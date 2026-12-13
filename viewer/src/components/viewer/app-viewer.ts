@@ -4,7 +4,7 @@ import { createRef, ref } from 'lit/directives/ref.js';
 import { store } from '../../state/store';
 import { getTranslation } from '../../i18n';
 import type { TranslationType } from '../../i18n';
-import { bookTitle, headingSlug, parseContents, plainHeadingText, stableBookKey, Toc, TocChapter, TocSection } from '../../domain/toc';
+import { bookTitle, headingSlug, parseContents, plainHeadingText, sectionDepth, stableBookKey, Toc, TocChapter, TocSection } from '../../domain/toc';
 import { tocFromYaml } from '../../domain/toc-yaml';
 import {
   buildAnnotationDocKey,
@@ -51,6 +51,7 @@ import {
   fetchDemoAsked,
   fetchOpenFiles,
   fetchUpdateCheck,
+  importLocalZipBook,
   inspectDroppedPath,
   isTauri,
   onAppShortcut,
@@ -104,7 +105,7 @@ import {
   webNavStateNavIndex,
   type WebNavSnapshot,
 } from '../../domain/web-nav';
-import { isWebLibraryRoot } from '../../domain/web-library-storage';
+import { isLocalZipWebRoot, isWebLibraryRoot } from '../../domain/web-library-storage';
 import type { BookImportDetail, BookOpenDetail, ViewerOpenBookDialog } from './viewer-open-book-dialog';
 import type {
   BookCreatedDetail,
@@ -4793,6 +4794,7 @@ export class AppViewer extends LitElement {
                         .categories="${this.libraryCategories()}"
                         .appVersion="${this.appVersion}"
                         @open-library="${() => void this.openBookDialog()}"
+                        @upload-zip="${(e: CustomEvent<{ file: File }>) => void this.handleWebZipFile(e.detail.file)}"
                         @open-book="${(e: CustomEvent<{ root: string }>) => this.openBook(e.detail.root)}"
                         @remove-tile="${(e: CustomEvent<{ tile: WelcomeBookTile }>) => {
                           const match = this.tiles.find((x) => x.root === e.detail.tile.root);
@@ -5399,7 +5401,7 @@ export class AppViewer extends LitElement {
                         ? html`<dt>${t.library.metaCover}</dt><dd>${this.metaTile.meta.cover}</dd>`
                         : ''}
                       <dt>${t.library.metaFolder}</dt>
-                      <dd>${this.webLibrary ? t.webLibrary.metaSourceServer : this.metaTile.root}</dd>
+                      <dd>${this.webLibrary ? (isLocalZipWebRoot(this.metaTile.root) ? t.webLibrary.metaSourceLocalZip : t.webLibrary.metaSourceServer) : this.metaTile.root}</dd>
                     </dl>
                   </div>
                 </div>
@@ -5754,7 +5756,7 @@ export class AppViewer extends LitElement {
       ></app-command-palette>
 
       ${this.dragOver
-        ? html`<div class="drop-overlay" aria-hidden="true">${t.viewer.dropUnsupported}</div>`
+        ? html`<div class="drop-overlay" aria-hidden="true">${this.webLibrary ? t.webLibrary.localZipDropOverlay : t.viewer.dropUnsupported}</div>`
         : ''}
 
       ${this.notice
@@ -6029,18 +6031,22 @@ export class AppViewer extends LitElement {
           ? ''
           : html`
               <div class="toc-sections">
-                ${sections.map((sec) => this.renderTocSection(ch, sec, tocSectionKey(sec) === activeKey))}
+                ${sections.map((sec, idx) => {
+                  const origIdx = ch.sections.indexOf(sec);
+                  const depth = sectionDepth(sec, origIdx >= 0 ? origIdx : idx, ch.sections);
+                  return this.renderTocSection(ch, sec, tocSectionKey(sec) === activeKey, depth);
+                })}
               </div>
             `}
       </div>
     `;
   }
 
-  private renderTocSection(ch: TocChapter, sec: TocSection, isActive: boolean) {
+  private renderTocSection(ch: TocChapter, sec: TocSection, isActive: boolean, depth: 1 | 2 = 1) {
     const target = sec.anchor || sec.number || sec.title || undefined;
     return html`
       <a
-        class="toc-section ${isActive ? 'is-active' : ''}"
+        class="toc-section ${depth >= 2 ? 'is-sub' : ''} ${isActive ? 'is-active' : ''}"
         href="${ch.file}${sec.anchor ? `#${sec.anchor}` : ''}"
         title="${sec.label}"
         @click="${(e: MouseEvent) => {
@@ -7773,7 +7779,6 @@ export class AppViewer extends LitElement {
   }
 
   private handleHostDragOver = (e: DragEvent) => {
-    if (this.webLibrary) return;
     if (!e.dataTransfer?.types?.includes('Files')) return;
     e.preventDefault();
     if (!this.dragOver) this.dragOver = true;
@@ -7787,7 +7792,6 @@ export class AppViewer extends LitElement {
 
   private handleHostDrop = (e: DragEvent) => {
     this.dragOver = false;
-    if (this.webLibrary) return;
     const files = e.dataTransfer?.files;
     if (!files || files.length === 0) return;
     e.preventDefault();
@@ -7795,7 +7799,36 @@ export class AppViewer extends LitElement {
     void this.handleBrowserDropFile(files[0]);
   };
 
+  private async handleWebZipFile(file: File) {
+    const t = getTranslation(this.currentLang);
+    if (!/\.zip$/i.test(file.name)) {
+      this.showNotice(t.webLibrary.localZipOnly);
+      return;
+    }
+    this.showNotice(t.webLibrary.localZipUnpacking);
+    try {
+      const buf = await file.arrayBuffer();
+      const res = await importLocalZipBook(file.name, new Uint8Array(buf));
+      if (!res.ok || !res.root) {
+        this.showNotice(
+          res.message === 'MISSING_MARKER'
+            ? t.webLibrary.localZipNoMarker
+            : t.library.failed.replace('{error}', res.message ?? t.library.errOpenFailed)
+        );
+        return;
+      }
+      this.openBook(res.root);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      this.showNotice(t.library.failed.replace('{error}', msg));
+    }
+  }
+
   private async handleBrowserDropFile(file: File) {
+    if (this.webLibrary) {
+      await this.handleWebZipFile(file);
+      return;
+    }
     const t = getTranslation(this.currentLang).viewer;
     if (/\.zip$/i.test(file.name)) {
       const buf = await file.arrayBuffer();

@@ -6,13 +6,15 @@
 import { invoke } from '@tauri-apps/api/core';
 import { emptyMeta, parseBookMeta } from './book-meta';
 import type { BookMeta } from './book-meta';
-import { bookFromZip } from './book-zip';
+import { bookFromZip, zipBookName } from './book-zip';
+import { bookTitle } from './toc';
 import {
   getStoredWebLibraryCurrentRoot,
   getWebLibraryBook,
   isWebLibraryRoot,
   listWebLibraryEntries,
   listWebLibraryMarkdown,
+  localZipBookId,
   putWebLibraryBook,
   readWebLibraryBinary,
   readWebLibraryFile,
@@ -128,10 +130,43 @@ export async function openServerLibraryBook(
     name: id,
     zipSize: meta?.zipSize ?? buf.byteLength,
     metaYaml,
+    sourceKind: 'server',
   });
   _webLibraryRoot = vRoot;
   setStoredWebLibraryCurrentRoot(vRoot);
   return { ok: true, root: vRoot, name: id, written: parsed.files.length };
+}
+
+export async function importLocalZipBook(
+  filename: string,
+  bytes: Uint8Array
+): Promise<SaveResult> {
+  if (!bytes || bytes.byteLength === 0) {
+    return { ok: false, message: 'empty archive' };
+  }
+  const parsed = await bookFromZip(bytes);
+  if (!parsed.marker) {
+    return { ok: false, message: 'MISSING_MARKER' };
+  }
+  const normFile = (p: string) =>
+    p.replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '').toLowerCase();
+  const bookYamlFile = parsed.files.find((f) => normFile(f.path) === 'book.yaml' && !f.encoding);
+  const contentsFile = parsed.files.find((f) => normFile(f.path) === 'contents.md' && !f.encoding);
+  const metaTitle = bookYamlFile ? parseBookMeta(bookYamlFile.content).title : '';
+  const contentsTitle = contentsFile ? bookTitle(contentsFile.content) : '';
+  const displayName = metaTitle || contentsTitle || zipBookName(filename) || 'Book';
+
+  const id = localZipBookId(filename);
+  const vRoot = webLibraryRoot(id);
+  await putWebLibraryBook(id, parsed.files, {
+    name: displayName,
+    zipSize: bytes.byteLength,
+    metaYaml: bookYamlFile?.content ?? '',
+    sourceKind: 'local-zip',
+  });
+  _webLibraryRoot = vRoot;
+  setStoredWebLibraryCurrentRoot(vRoot);
+  return { ok: true, root: vRoot, name: displayName, written: parsed.files.length };
 }
 
 export async function fetchConfig(): Promise<BookConfig> {

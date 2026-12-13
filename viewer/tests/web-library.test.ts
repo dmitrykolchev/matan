@@ -11,11 +11,14 @@ import {
   resolveLibraryZipPath,
   startServer,
 } from '../server.js';
+import { importLocalZipBook } from '../src/domain/api';
 import {
   getWebLibraryBook,
+  isLocalZipWebRoot,
   isWebLibraryRoot,
   listWebLibraryEntries,
   listWebLibraryMarkdown,
+  localZipBookId,
   putWebLibraryBook,
   readWebLibraryBinary,
   readWebLibraryFile,
@@ -246,5 +249,44 @@ describe('web library client storage (memory fallback)', () => {
     await removeWebLibraryBook('sample');
     expect(await getWebLibraryBook('sample')).toBeNull();
     expect(await listWebLibraryEntries('')).toEqual([]);
+  });
+
+  it('imports local .zip archives into isolated local web-lib storage and validates marker', async () => {
+    const id1 = localZipBookId('analysis.zip');
+    expect(id1.startsWith('local-')).toBe(true);
+    expect(id1).not.toBe('analysis');
+    expect(isLocalZipWebRoot(webLibraryRoot(id1))).toBe(true);
+    expect(isLocalZipWebRoot(webLibraryRoot('analysis'))).toBe(false);
+
+    const emptyRes = await importLocalZipBook('empty.zip', new Uint8Array(0));
+    expect(emptyRes.ok).toBe(false);
+
+    const noMarkerZip = zipSync({
+      'random.md': Buffer.from('# Not a textbook'),
+    });
+    const badRes = await importLocalZipBook('notes.zip', noMarkerZip);
+    expect(badRes).toEqual({ ok: false, message: 'MISSING_MARKER' });
+
+    const validZip = zipSync({
+      'my-book/book.yaml': Buffer.from('title: Custom Local Book\nauthors:\n  - Reader\n'),
+      'my-book/toc.yaml': Buffer.from('- name: "Часть I"\n  items:\n    - name: "Глава 1"\n      href: chapter_01.md\n'),
+      'my-book/chapter_01.md': Buffer.from('# Глава 1\nТеорема.'),
+      'my-book/cover.png': TINY_PNG,
+    });
+    const okRes = await importLocalZipBook('analysis.zip', validZip);
+    expect(okRes.ok).toBe(true);
+    expect(okRes.name).toBe('Custom Local Book');
+    expect(okRes.root).toBe(webLibraryRoot(id1));
+
+    const stored = await getWebLibraryBook(id1);
+    expect(stored?.sourceKind).toBe('local-zip');
+    expect(stored?.cover).toBe('cover.png');
+
+    const ch = await readWebLibraryFile(id1, 'chapter_01.md');
+    expect(ch.ok).toBe(true);
+    expect(ch.content).toContain('Теорема.');
+
+    const entries = await listWebLibraryEntries(okRes.root!);
+    expect(entries.some((e) => e.root === okRes.root && e.name === 'Custom Local Book' && e.current)).toBe(true);
   });
 });

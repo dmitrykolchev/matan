@@ -628,7 +628,17 @@ export interface TranslationType {
     dialogUnpacking: string;
     dialogEmpty: string;
     dialogNoMatches: string;
+    serverSectionTitle: string;
+    uploadZipCta: string;
+    localZipTitle: string;
+    localZipHint: string;
+    localZipBtn: string;
+    localZipUnpacking: string;
+    localZipNoMarker: string;
+    localZipOnly: string;
+    localZipDropOverlay: string;
     metaSourceServer: string;
+    metaSourceLocalZip: string;
     modeBadge: string;
     footerTagline: string;
     footerProjectHeading: string;

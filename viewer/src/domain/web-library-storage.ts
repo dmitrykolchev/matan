@@ -28,6 +28,7 @@ export interface StoredWebBook {
   openedAt: number;
   metaYaml: string;
   cover: string;
+  sourceKind?: 'server' | 'local-zip';
   files: Record<string, StoredWebBookFile>;
 }
 
@@ -41,6 +42,30 @@ export function webLibraryRoot(id: string): string {
 
 export function webLibraryIdFromRoot(root: string): string {
   return isWebLibraryRoot(root) ? root.slice(WEB_LIB_ROOT_PREFIX.length) : root;
+}
+
+export function localZipBookId(filename: string): string {
+  const base = filename
+    .split(/[\\/]/)
+    .filter(Boolean)
+    .pop()
+    ?.replace(/\.zip$/i, '')
+    .trim() || 'book';
+  const normalized = base.toLowerCase();
+  const slug = normalized
+    .replace(/[^\p{L}\p{N}_-]+/gu, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 36) || 'book';
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < normalized.length; i++) {
+    hash ^= normalized.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return `local-${slug}-${hash.toString(16).padStart(8, '0')}`;
+}
+
+export function isLocalZipWebRoot(root: string): boolean {
+  return isWebLibraryRoot(root) && webLibraryIdFromRoot(root).startsWith('local-');
 }
 
 const memoryStore = new Map<string, StoredWebBook>();
@@ -185,7 +210,12 @@ export async function getAllWebLibraryBooks(): Promise<StoredWebBook[]> {
 export async function putWebLibraryBook(
   id: string,
   bookFiles: BookFile[],
-  options?: { name?: string; zipSize?: number; metaYaml?: string }
+  options?: {
+    name?: string;
+    zipSize?: number;
+    metaYaml?: string;
+    sourceKind?: 'server' | 'local-zip';
+  }
 ): Promise<StoredWebBook> {
   const files: Record<string, StoredWebBookFile> = {};
   for (const f of bookFiles) {
@@ -206,6 +236,7 @@ export async function putWebLibraryBook(
     openedAt: Date.now(),
     metaYaml,
     cover,
+    sourceKind: options?.sourceKind ?? 'server',
     files,
   };
   memoryCache.set(id, record);

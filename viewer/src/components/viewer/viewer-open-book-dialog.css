@@ -74,11 +74,101 @@
   color: var(--text-secondary, #94a3b8);
 }
 
+.local-zip-dropzone {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px dashed var(--border-strong, #475569);
+  border-radius: var(--radius-md, 8px);
+  background: color-mix(in srgb, var(--accent-primary, #6366f1) 6%, var(--bg-subtle, #131c2e));
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.local-zip-dropzone.is-dragover {
+  border-color: var(--accent-primary, #6366f1);
+  background: var(--accent-soft, rgba(99, 102, 241, 0.16));
+}
+
+.local-zip-dropzone.is-busy {
+  opacity: 0.78;
+}
+
+.local-zip-icon {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm, 6px);
+  background: var(--accent-soft, rgba(99, 102, 241, 0.16));
+  color: var(--accent-primary, #818cf8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.local-zip-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.local-zip-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+  line-height: 1.3;
+}
+
+.local-zip-hint {
+  font-size: 0.76rem;
+  color: var(--text-secondary, #94a3b8);
+  line-height: 1.38;
+}
+
+.lib-section-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted, #94a3b8);
+  margin-top: 0.15rem;
+}
+
+.lib-list,
+.file-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb, rgba(148, 163, 184, 0.3)) var(--scrollbar-track, transparent);
+}
+
+.lib-list::-webkit-scrollbar,
+.file-list::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.lib-list::-webkit-scrollbar-track,
+.file-list::-webkit-scrollbar-track {
+  background: var(--scrollbar-track, transparent);
+}
+
+.lib-list::-webkit-scrollbar-thumb,
+.file-list::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb, rgba(148, 163, 184, 0.3));
+  border-radius: 3px;
+}
+
+.lib-list::-webkit-scrollbar-thumb:hover,
+.file-list::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover, rgba(148, 163, 184, 0.5));
+}
+
 .lib-list {
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
-  max-height: 54vh;
+  max-height: 44vh;
   overflow-y: auto;
   padding-right: 0.25rem;
 }
@@ -175,6 +265,14 @@
 }
 
 @media (max-width: 560px) {
+  .local-zip-dropzone {
+    flex-wrap: wrap;
+  }
+
+  .local-zip-dropzone app-button {
+    width: 100%;
+  }
+
   .lib-row {
     flex-wrap: wrap;
   }

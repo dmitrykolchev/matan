@@ -1,11 +1,13 @@
 import { LitElement, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { createRef, ref } from 'lit/directives/ref.js';
 import { store } from '../../state/store';
 import { getTranslation } from '../../i18n';
 import {
   chooseBookRoot,
   chooseZipFile,
   fetchServerLibrary,
+  importLocalZipBook,
   isTauri,
   openServerLibraryBook,
   readAnyBinary,
@@ -29,7 +31,7 @@ import {
 import type { InputChangeDetail } from '../common/app-input/app-input';
 import type { SelectChangeDetail } from '../common/app-select/app-select';
 import type { BookEntry, BookFile } from '../../domain/api';
-import { iconBookOpen, iconCheck } from '../common/icons';
+import { iconBookOpen, iconCheck, iconUpload } from '../common/icons';
 import '../common/app-input/app-input';
 import '../common/app-select/app-select';
 import '../common/app-progress-bar/app-progress-bar';
@@ -95,7 +97,10 @@ export class ViewerOpenBookDialog extends LitElement {
   @state() private serverFilter = '';
   @state() private openingBookId = '';
   @state() private coverFailedIds: Record<string, boolean> = {};
+  @state() private localZipBusy = false;
+  @state() private localZipDragOver = false;
 
+  private localZipInputRef = createRef<HTMLInputElement>();
   private unsubscribe?: () => void;
 
   static styles = [styles];
@@ -275,6 +280,10 @@ export class ViewerOpenBookDialog extends LitElement {
   }
 
   public async loadDroppedZip(filename: string, bytes: Uint8Array): Promise<void> {
+    if (this.webLibrary) {
+      await this.importWebZipBytes(filename, bytes);
+      return;
+    }
     this.source = filename;
     this.name = zipBookName(filename);
     this.files = [];
@@ -411,6 +420,52 @@ export class ViewerOpenBookDialog extends LitElement {
     }
   }
 
+  private async importWebZipFile(file: File | null | undefined) {
+    if (!file || this.localZipBusy || this.openingBookId) return;
+    const wl = this.tr.webLibrary;
+    if (!/\.zip$/i.test(file.name)) {
+      this.status = wl.localZipOnly;
+      this.kind = 'error';
+      return;
+    }
+    try {
+      const buf = await file.arrayBuffer();
+      await this.importWebZipBytes(file.name, new Uint8Array(buf));
+    } catch (e) {
+      this.fail(e);
+    }
+  }
+
+  private async importWebZipBytes(filename: string, bytes: Uint8Array) {
+    if (this.localZipBusy || this.openingBookId) return;
+    const wl = this.tr.webLibrary;
+    this.localZipBusy = true;
+    this.status = '';
+    try {
+      const res = await importLocalZipBook(filename, bytes);
+      if (!res.ok || !res.root) {
+        if (res.message === 'MISSING_MARKER') {
+          this.status = wl.localZipNoMarker;
+          this.kind = 'error';
+        } else {
+          this.fail(res.message ?? this.t.errOpenFailed);
+        }
+        return;
+      }
+      this.dispatchEvent(
+        new CustomEvent<BookOpenDetail>('book-opened', {
+          detail: { root: res.root },
+          bubbles: true,
+          composed: true,
+        })
+      );
+    } catch (e) {
+      this.fail(e);
+    } finally {
+      this.localZipBusy = false;
+    }
+  }
+
   private renderWebLibraryCatalog() {
     const wl = this.tr.webLibrary;
     const query = this.serverFilter.trim().toLowerCase();
@@ -438,9 +493,64 @@ export class ViewerOpenBookDialog extends LitElement {
         })
       : parsedBooks;
 
+    const busy = Boolean(this.openingBookId || this.localZipBusy);
+
     return html`
       <div class="dialog">
         <p class="lib-intro">${wl.dialogSubtitle}</p>
+
+        <div
+          class="local-zip-dropzone ${this.localZipDragOver ? 'is-dragover' : ''} ${this.localZipBusy ? 'is-busy' : ''}"
+          @dragover="${(e: DragEvent) => {
+            if (!e.dataTransfer?.types?.includes('Files')) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (!this.localZipDragOver) this.localZipDragOver = true;
+          }}"
+          @dragleave="${(e: DragEvent) => {
+            const target = e.currentTarget as HTMLElement;
+            if (!e.relatedTarget || !target.contains(e.relatedTarget as Node)) {
+              this.localZipDragOver = false;
+            }
+          }}"
+          @drop="${(e: DragEvent) => {
+            this.localZipDragOver = false;
+            const file = e.dataTransfer?.files?.[0];
+            if (!file) return;
+            e.preventDefault();
+            e.stopPropagation();
+            void this.importWebZipFile(file);
+          }}"
+        >
+          <input
+            type="file"
+            accept=".zip,application/zip"
+            hidden
+            ${ref(this.localZipInputRef)}
+            @change="${(e: Event) => {
+              const input = e.target as HTMLInputElement;
+              const file = input.files?.[0];
+              input.value = '';
+              void this.importWebZipFile(file);
+            }}"
+          />
+          <div class="local-zip-icon">${iconUpload(18)}</div>
+          <div class="local-zip-copy">
+            <div class="local-zip-title">${wl.localZipTitle}</div>
+            <div class="local-zip-hint">${this.localZipBusy ? wl.localZipUnpacking : wl.localZipHint}</div>
+          </div>
+          <app-button
+            size="sm"
+            variant="secondary"
+            ?disabled="${busy}"
+            @click="${() => this.localZipInputRef.value?.click()}"
+          >
+            ${iconUpload(13)}
+            <span>${this.localZipBusy ? wl.localZipUnpacking : wl.localZipBtn}</span>
+          </app-button>
+        </div>
+
+        <div class="lib-section-label">${wl.serverSectionTitle}</div>
 
         <app-input
           size="sm"
@@ -509,7 +619,7 @@ export class ViewerOpenBookDialog extends LitElement {
                               <app-button
                                 size="sm"
                                 variant="${isCached ? 'secondary' : 'primary'}"
-                                ?disabled="${Boolean(this.openingBookId)}"
+                                ?disabled="${busy}"
                                 @click="${() => void this.openServerBook(book)}"
                               >
                                 ${isCached ? iconCheck(13) : iconBookOpen(13)}

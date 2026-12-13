@@ -107,6 +107,10 @@ export function unzipInWorker(bytes: Uint8Array): Promise<Record<string, Uint8Ar
 }
 
 export async function bookFromZip(bytes: Uint8Array): Promise<ZipBook> {
+  if (typeof Worker === 'undefined') {
+    const { unzipSync } = await import('fflate');
+    return entriesToBook(unzipSync(bytes));
+  }
   return entriesToBook(await unzipInWorker(bytes));
 }
 
