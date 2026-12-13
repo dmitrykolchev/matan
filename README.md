@@ -360,10 +360,24 @@ The header buttons have icons only (tooltips on hover):
   in Tauri — a system dialog with the `md`/`markdown` filter, in the browser
   (dev mode) — a dialog with a path field. The file is read and written by
   its own absolute path.
-- The **“Opened files”** section sits in the sidebar above the book contents:
-  a row per file, the active one highlighted, a click opens the file again,
-  the × button removes the row from the list. A file missing on disk shows
-  the row struck through.
+- The **“Opened files”** panel sits in the sidebar above the book contents:
+  a framed, collapsible block (the chevron collapses and expands it, the
+  state survives restarts) with a counter of the open files in its header.
+  A row per file, the active one highlighted, a click opens the file again,
+  the × button removes the row from the list; under the file name is the
+  abbreviated parent folder (the full path is in the tooltip), so files
+  with identical names in different directories stay distinguishable. A
+  file missing on disk shows the row struck through; the list scrolls with
+  the app theme.
+- While an external file is open, the viewer shows only that file: the
+  unrelated book contents are not loaded and the book tools (search, the
+  statements catalog) are hidden. The book contents section below the file
+  list is separated by the “Current book” heading, and when a book was open
+  in the session a “Back to book” button appears under the list for a quick
+  return.
+- Removing the active file transitions smoothly — to the next readable
+  opened file, to the active book, or to the start screen — instead of an
+  empty error state.
 - The list is stored by the shell side (`openFiles` in the app
   `settings.json` and in the dev server `dev-settings.json`), so it survives
   restarts; the behavior is the same in Tauri and in the browser. An opened
