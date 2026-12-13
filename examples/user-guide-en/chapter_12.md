@@ -120,8 +120,10 @@ book/
 ```
 
 Chapter markup is ordinary Markdown with the extensions the app understands:
-LaTeX formulas (`$...$` and `$$...$$` blocks), tables, lists, checklists
-`- [ ]`, fenced code, images `![caption](images/x.png)`, footnotes `[^1]`.
+LaTeX formulas (`$...$` and `$$...$$` blocks — write a dollar sign in the
+prose as `\$`, otherwise two `$` in a paragraph pair up into a formula),
+tables, lists, checklists `- [ ]`, fenced code,
+images `![caption](images/x.png)`, footnotes `[^1]`.
 Callouts are recognized by their first words:
 
 * `**Definition 2.1.**`, `**Theorem 2.2.**`, `**Lemma 2.3.**`,

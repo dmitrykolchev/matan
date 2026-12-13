@@ -577,7 +577,8 @@ export function isSafeImageSrc(url: string): boolean {
 const MAX_INLINE_DEPTH = 6;
 
 /** Inline markdown: `code` spans, **bold**, *italic*, ~~strike~~, [links](url),
- * footnote refs `[^label]`, and `$...$` / `\( ... \)` math. A `$$ ... $$` pair is
+ * footnote refs `[^label]`, escaped `\$` (a literal dollar sign that never
+ * opens a math span), and `$...$` / `\( ... \)` math. A `$$ ... $$` pair is
  * matched first: inline
  * `$ ... $` must never start or end on a `$` that belongs to a display fence,
  * otherwise the prose after a fence gets paired into a math span and rendered by
@@ -591,7 +592,7 @@ export interface InlineRenderOptions {
 }
 
 const INLINE_SPLIT_RE =
-  /(!\[[^\]\n]*\]\([^)\s\n]+\)|\[\^[^\]\s]+\]|`[^`]+`|\[[^\]\n]+\]\([^)\s\n]+\)|\*\*[^*]+\*\*|~~[^~]+~~|\*[^*\n]+\*|\$\$[^$\n]*\$\$|\$(?!\$)[^$\n]*\$(?!\$)|\\\((?:\\.|[^\n\\])*?\\\))/g;
+  /(!\[[^\]\n]*\]\([^)\s\n]+\)|\[\^[^\]\s]+\]|`[^`]+`|\[[^\]\n]+\]\([^)\s\n]+\)|\*\*[^*]+\*\*|~~[^~]+~~|\*[^*\n]+\*|\\\$|\$\$[^$\n]*\$\$|\$(?!\$)[^$\n]*\$(?!\$)|\\\((?:\\.|[^\n\\])*?\\\))/g;
 const INLINE_IMAGE_RE = /^!\[([^\]\n]*)\]\(([^)\s\n]+)\)$/;
 const INLINE_LINK_RE = /^\[([^\]\n]+)\]\(([^)\s\n]+)\)$/;
 const FOOTNOTE_REF_RE = /^\[\^([^\]\s]+)\]$/;
@@ -780,6 +781,12 @@ export function renderInlineMarkdown(
     }
     if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
       result.push(wrapEdge(html`<code>${part.slice(1, -1)}</code>`));
+      continue;
+    }
+    // an escaped dollar `\$` is literal text: it never opens or closes a
+    // math span, so currency amounts ("5\$ до 10\$") survive KaTeX
+    if (part === '\\$') {
+      result.push('$');
       continue;
     }
     const linkMatch = INLINE_LINK_RE.exec(part);

@@ -40,7 +40,9 @@ contents and in the markup are relative to this folder: `chapter_01.md`,
   `## Problem examples with detailed solutions` and
   `## Problems for independent work` (in the table of contents they are bold).
 - The problem difficulty scale: ● basic, ◐ medium, ★ advanced.
-- Formulas are KaTeX (`$…$`, `$$…$$`); the viewer renders them in the preview.
+- Formulas are KaTeX (`$…$`, `$$…$$`); a literal dollar sign in prose is
+  written `\$` so it does not open a formula; the viewer renders them
+  in the preview.
 
 ### Table of contents (toc.yaml)
 

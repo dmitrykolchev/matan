@@ -176,3 +176,42 @@ describe('no regressions', () => {
     expect(text).toContain('жирный')
   })
 })
+
+describe('escaped dollar sign', () => {
+  it('renders \\$ as a literal dollar without opening a math span', () => {
+    const parts = renderInlineMarkdown('От 5\\$ до 10\\$ цены.')
+    const text = partsText(parts)
+    expect(text).toContain('5$ до 10$')
+    expect(text).not.toContain('math-inline')
+  })
+
+  it('escaped dollar survives next to a code span', () => {
+    const text = partsText(renderInlineMarkdown('Цена 5\\$ и знак `$`.'))
+    expect(text).toContain('5$')
+    expect(text).toContain('<code>$</code>')
+    expect(text).not.toContain('math-inline')
+  })
+
+  it('a single escaped dollar renders literally', () => {
+    const text = partsText(renderInlineMarkdown('Стоимость 5\\$.'))
+    expect(text).toContain('5$')
+    expect(text).not.toContain('math-inline')
+  })
+
+  it('real math still renders next to escaped dollars', () => {
+    const text = partsText(renderInlineMarkdown('$x^2$ и 5\\$'))
+    expect(text).toContain('math-inline')
+    expect(text).toContain('5$')
+  })
+
+  it('display math blocks are unaffected', () => {
+    const blocks = parseMarkdownBlocks('$$\nx^2\n$$')
+    expect(blocks[0].type).toBe('math')
+  })
+
+  it('an escaped dollar inside bold stays literal', () => {
+    const text = partsText(renderInlineMarkdown('**50\\$ — цена**'))
+    expect(text).toContain('50$')
+    expect(text).not.toContain('math-inline')
+  })
+})
