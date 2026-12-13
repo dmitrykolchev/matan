@@ -97,6 +97,8 @@ export interface TranslationType {
     bookSwitchFailed: string;
     closeBook: string;
     openFile: string;
+    openFileHint: string;
+    browseFile: string;
     openFiles: string;
     noOpenFiles: string;
     removeFile: string;
@@ -104,6 +106,8 @@ export interface TranslationType {
     expandFiles: string;
     returnToBook: string;
     bookSectionLabel: string;
+    sidebarOpenFiles: string;
+    sidebarBookContents: string;
     filePath: string;
     pathPlaceholder: string;
     prevChapter: string;

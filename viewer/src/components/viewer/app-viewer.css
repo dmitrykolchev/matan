@@ -318,7 +318,7 @@ button.save-indicator.is-dirty:focus-visible {
   overflow-y: auto;
   background: var(--bg-surface, #111827);
   border-right: 1px solid var(--border-subtle, #334155);
-  padding: 0.75rem 0.5rem 1.5rem;
+  padding: 0 0.5rem 1.5rem;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb, #475569) var(--scrollbar-track, transparent);
 }
@@ -361,33 +361,64 @@ button.save-indicator.is-dirty:focus-visible {
   background: var(--scrollbar-thumb-hover, rgba(148, 163, 184, 0.6));
 }
 
-.sidebar-mobile-header {
+.sidebar-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem;
+  gap: 0.55rem;
   position: sticky;
   top: 0;
   z-index: 3;
-  margin: 0 -0.65rem 0.55rem;
-  padding: 0.7rem 0.75rem 0.65rem;
+  margin: 0 -0.5rem 0.7rem;
+  padding: 0.8rem 0.8rem 0.68rem;
   background: var(--bg-surface, #111827);
   border-bottom: 1px solid var(--border-subtle, #334155);
 }
 
-.sidebar-mobile-heading {
+.sidebar-heading {
   min-width: 0;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
 }
 
-.sidebar-mobile-title {
-  display: block;
+.sidebar-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
   font-size: 0.92rem;
   font-weight: 700;
+  line-height: 1.3;
   color: var(--text-primary, #f8fafc);
+}
+
+.sidebar-title-row svg {
+  flex-shrink: 0;
+  color: var(--accent-primary, #818cf8);
+}
+
+.sidebar-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.sidebar-subtitle {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--text-muted, #94a3b8);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
 }
 
 .resizer {
@@ -3281,6 +3312,11 @@ button.editor-diag.is-warn:hover {
     width: min(86vw, 340px);
     padding: 0 0.65rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
     box-shadow: var(--shadow-lg, 8px 0 28px rgba(2, 6, 23, 0.45));
+  }
+
+  .sidebar-header {
+    margin: 0 -0.65rem 0.6rem;
+    padding: 0.72rem 0.75rem 0.65rem;
   }
 
   .reader-outline {

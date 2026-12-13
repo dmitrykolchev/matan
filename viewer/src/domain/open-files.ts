@@ -6,6 +6,7 @@ import type { OpenFile } from './api';
  * distinguishable without crowding the narrow sidebar.
  */
 export function formatParentDir(filePath: string, maxSegments = 2): string {
+  if (!filePath || /^(local-file|drop):/i.test(filePath)) return '';
   const normalized = filePath.replace(/\\/g, '/').replace(/\/+$/, '');
   const parts = normalized.split('/').filter(Boolean);
   if (parts.length <= 1) return '';
@@ -16,6 +17,12 @@ export function formatParentDir(filePath: string, maxSegments = 2): string {
       : dirParts.join('/');
   }
   return `…/${dirParts.slice(-maxSegments).join('/')}`;
+}
+
+export type SidebarHeaderKind = 'open-files' | 'book-contents';
+
+export function sidebarHeaderKind(isExternalDoc: boolean): SidebarHeaderKind {
+  return isExternalDoc ? 'open-files' : 'book-contents';
 }
 
 export type RemoveOpenFileDecision =

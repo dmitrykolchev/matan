@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatParentDir, pickNextAfterClose } from '../src/domain/open-files';
+import { formatParentDir, pickNextAfterClose, sidebarHeaderKind } from '../src/domain/open-files';
 
 describe('formatParentDir', () => {
-  it('returns empty string for bare file names', () => {
+  it('returns empty string for bare file names and browser local-file keys', () => {
     expect(formatParentDir('lecture_01.md')).toBe('');
+    expect(formatParentDir('local-file:notes.md')).toBe('');
+    expect(formatParentDir('drop:draft.md')).toBe('');
   });
 
   it('keeps short Unix paths readable', () => {
@@ -18,6 +20,13 @@ describe('formatParentDir', () => {
 
   it('handles short Windows paths', () => {
     expect(formatParentDir('D:\\notes\\readme.md')).toBe('D:/notes');
+  });
+});
+
+describe('sidebarHeaderKind', () => {
+  it('returns open-files for external standalone files and book-contents for books', () => {
+    expect(sidebarHeaderKind(true)).toBe('open-files');
+    expect(sidebarHeaderKind(false)).toBe('book-contents');
   });
 });
 
