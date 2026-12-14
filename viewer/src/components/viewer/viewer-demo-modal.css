@@ -1,0 +1,41 @@
+/* The first-launch demo books modal: the question, the download progress and
+   the result line, colored by the result kind. The app-modal portal copies this
+   component's styles into the portal. The box-sizing reset replaces the
+   base.css reset (the component deliberately does not include baseStyles — see
+   viewer-meta-modal.css). The .demo-* rules are shared with viewer-update-modal
+   (duplicated there with a note). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.demo-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.demo-text {
+  margin: 0;
+  color: var(--text-primary, #f8fafc);
+  font-size: 0.88rem;
+}
+
+.demo-status {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.demo-status.info {
+  color: var(--text-secondary, #94a3b8);
+}
+
+.demo-status.ok {
+  color: var(--color-success, #10b981);
+}
+
+.demo-status.error {
+  color: var(--color-danger, #ef4444);
+}

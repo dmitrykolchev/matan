@@ -1,0 +1,98 @@
+import { LitElement, html } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+import { getTranslation } from '../../i18n';
+import type { SupportedLang } from '../../types';
+import '../common/app-button/app-button';
+import '../common/app-modal/app-modal';
+import './viewer-settings-panel';
+import styles from './viewer-settings-modal.css';
+
+// the settings modal wrapper: the settings panel plus the update row below it
+// (GitHub is asked for the latest release at startup, at most once a day; the
+// row is hidden in Web Library mode). A thin wrapper: the panel keeps its own
+// state and events, the wrapper forwards them; the shell keeps the save/check
+// handlers. No baseStyles: the app-modal portal copies this component's styles,
+// and the base :host geometry would squeeze the shell column (see
+// viewer-meta-modal.css).
+@customElement('viewer-settings-modal')
+export class ViewerSettingsModal extends LitElement {
+  @property() lang: SupportedLang = 'en';
+  @property({ type: Boolean }) open = false;
+  @property() booksDir = '';
+  @property({ type: Boolean }) webLibrary = false;
+  @property() appVersion = '';
+  @property({ type: Number }) updateCheckedAt = 0;
+  @property() updateState: 'idle' | 'latest' | 'new' | 'fail' = 'idle';
+  @property() latestVersion = '';
+
+  static styles = styles;
+
+  private emit(name: string, detail?: unknown) {
+    this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+  }
+
+  render() {
+    const t = getTranslation(this.lang);
+    return html`
+      <app-modal
+        .open="${this.open}"
+        .caption="${t.settings.title}"
+        size="lg"
+        @close="${() => this.emit('settings-close')}"
+      >
+        <viewer-settings-panel
+          .booksDir="${this.booksDir}"
+          .webLibrary="${this.webLibrary}"
+          @save-books-dir="${(e: CustomEvent<{ value: string }>) => this.emit('settings-save-dir', e.detail)}"
+          @choose-books-dir="${() => this.emit('settings-choose-dir')}"
+        ></viewer-settings-panel>
+        ${this.webLibrary
+          ? ''
+          : html`
+              <div class="updates-row">
+                <div class="updates-info">
+                  <div class="updates-title">${t.library.updatesTitle}</div>
+                  <div class="updates-current">
+                    ${t.library.updatesCurrent.replace('{v}', this.appVersion)}
+                  </div>
+                  <div class="updates-last">
+                    ${t.library.updatesLast.replace(
+                      '{d}',
+                      this.updateCheckedAt
+                        ? new Date(this.updateCheckedAt).toLocaleDateString(
+                            this.lang === 'ru' ? 'ru-RU' : 'en-GB'
+                          )
+                        : '—',
+                    )}
+                  </div>
+                  ${this.updateState === 'new'
+                    ? html`<div class="updates-new">${t.library.updatesNew.replace('{v}', this.latestVersion)}</div>`
+                    : ''}
+                  ${this.updateState === 'latest'
+                    ? html`<div class="updates-latest">${t.library.updatesLatest}</div>`
+                    : ''}
+                  ${this.updateState === 'fail'
+                    ? html`<div class="updates-fail">${t.library.updateCheckFail}</div>`
+                    : ''}
+                </div>
+                <app-button
+                  size="sm"
+                  variant="secondary"
+                  @click="${() => this.emit('settings-check-update')}"
+                >
+                  ${t.library.updatesCheck}
+                </app-button>
+              </div>
+            `}
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="primary"
+          @click="${() => this.emit('settings-close')}"
+        >
+          ${t.common.close}
+        </app-button>
+      </app-modal>
+    `;
+  }
+}

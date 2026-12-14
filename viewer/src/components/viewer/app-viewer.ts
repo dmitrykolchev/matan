@@ -120,16 +120,11 @@ import {
   pickNearestTargetLine,
   type ScratchpadTarget,
 } from '../../domain/scratchpad';
-import type { BookImportDetail, BookOpenDetail, ViewerOpenBookDialog } from './viewer-open-book-dialog';
-import type {
-  BookCreatedDetail,
-  CreateBookStateDetail,
-  ViewerCreateBookDialog,
-} from './viewer-create-book-dialog/viewer-create-book-dialog';
+import type { BookImportDetail, BookOpenDetail } from './viewer-open-book-dialog';
+import type { BookCreatedDetail, CreateBookStateDetail } from './viewer-create-book-dialog/viewer-create-book-dialog';
 import type {
   BookBuilderStateDetail,
   BookStructureSavedDetail,
-  ViewerBookBuilderDialog,
 } from './viewer-book-builder-dialog/viewer-book-builder-dialog';
 import {
   iconArrowLeft,
@@ -138,7 +133,6 @@ import {
   iconBookmark,
   iconBookOpen,
   iconCatalog,
-  iconCheck,
   iconCheckCircle,
   iconChevronsDown,
   iconChevronsUp,
@@ -178,24 +172,27 @@ import type { AppMarkdown } from '../common/app-markdown/app-markdown';
 import '../common/app-code-editor/app-code-editor';
 import type { AppCodeEditor, CodeEditorImagePasteDetail } from '../common/app-code-editor/app-code-editor';
 import '../common/app-button/app-button';
-import '../common/app-modal/app-modal';
 import '../common/app-command-palette/app-command-palette';
 import type { CommandPaletteItem } from '../common/app-command-palette/app-command-palette';
-import '../common/app-progress-bar/app-progress-bar';
-import '../common/app-input/app-input';
-import type { InputChangeDetail } from '../common/app-input/app-input';
-import './viewer-settings-panel';
-import './viewer-open-book-dialog';
-import './viewer-create-book-dialog/viewer-create-book-dialog';
-import './viewer-book-builder-dialog/viewer-book-builder-dialog';
+import './viewer-settings-modal';
+import './viewer-open-book-modal';
+import type { ViewerOpenBookModal } from './viewer-open-book-modal';
+import './viewer-create-book-modal';
+import type { ViewerCreateBookModal } from './viewer-create-book-modal';
+import './viewer-book-builder-modal';
+import type { ViewerBookBuilderModal } from './viewer-book-builder-modal';
 import './viewer-book-catalog/viewer-book-catalog';
 import type {
   CatalogJumpDetail,
   CatalogOpenRefDetail,
   ViewerBookCatalog,
 } from './viewer-book-catalog/viewer-book-catalog';
-import './viewer-unsaved-dialog';
-import './viewer-remove-book-dialog';
+import './viewer-unsaved-modal';
+import type { UnsavedAction } from './viewer-unsaved-modal';
+import './viewer-path-modal';
+import './viewer-remove-modal';
+import './viewer-demo-modal';
+import './viewer-update-modal';
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
@@ -424,9 +421,9 @@ export class AppViewer extends LitElement {
   private annModalRef = createRef<ViewerAnnotationModal>();
   private imageInputRef = createRef<HTMLInputElement>();
   private mdFileInputRef = createRef<HTMLInputElement>();
-  private openDialogRef = createRef<ViewerOpenBookDialog>();
-  private createBookDialogRef = createRef<ViewerCreateBookDialog>();
-  private bookBuilderDialogRef = createRef<ViewerBookBuilderDialog>();
+  private openModalRef = createRef<ViewerOpenBookModal>();
+  private createBookModalRef = createRef<ViewerCreateBookModal>();
+  private builderModalRef = createRef<ViewerBookBuilderModal>();
   private catalogRef = createRef<ViewerBookCatalog>();
   private shortcutTimestamps = new Map<string, number>();
   private browserLocalFiles = new Map<string, { name: string; content: string }>();
@@ -2589,7 +2586,7 @@ export class AppViewer extends LitElement {
     this.bookOpen = true;
     if (this.webLibrary) {
       await this.updateComplete;
-      await this.openDialogRef.value?.refreshServerLibrary();
+      await this.openModalRef.value?.refreshServerLibrary();
     }
   }
 
@@ -2636,7 +2633,7 @@ export class AppViewer extends LitElement {
     if (this.webLibrary) return;
     this.createBookOpen = true;
     await this.updateComplete;
-    this.createBookDialogRef.value?.reset();
+    this.createBookModalRef.value?.reset();
   }
 
   private async handleBookCreated(detail: BookCreatedDetail) {
@@ -2667,7 +2664,7 @@ export class AppViewer extends LitElement {
     this.bookBuilderTab = tab;
     this.bookBuilderOpen = true;
     await this.updateComplete;
-    await this.bookBuilderDialogRef.value?.loadFromBook();
+    await this.builderModalRef.value?.loadFromBook();
   }
 
   private async handleBookStructureSaved(detail: BookStructureSavedDetail) {
@@ -4272,7 +4269,6 @@ export class AppViewer extends LitElement {
         : this.railTab === 'notes' || !hasOutline
           ? 'notes'
           : 'outline';
-    const isQuitConfirm = Boolean(this.openPending?.quit);
     const canMarkChapter = Boolean(this.doc && !this.doc.external && this.doc.id !== 'contents');
     const canBookmark = Boolean(this.doc && !this.doc.external && this.bookKey);
     const canBrowseBook = Boolean(this.toc && !this.isExternalDoc);
@@ -4690,225 +4686,90 @@ export class AppViewer extends LitElement {
           `
         : ''}
 
-      <app-modal
+      <viewer-settings-modal
+        .lang="${this.currentLang}"
         .open="${this.settingsOpen}"
-        .caption="${t.settings.title}"
-        size="lg"
-        @close="${() => (this.settingsOpen = false)}"
-      >
-        <viewer-settings-panel
-          .booksDir="${this.booksDir}"
-          .webLibrary="${this.webLibrary}"
-          @save-books-dir="${(e: CustomEvent<{ value: string }>) => void this.saveBooksDir(e.detail.value)}"
-          @choose-books-dir="${() => void this.pickBooksDir()}"
-        ></viewer-settings-panel>
-        <!-- updates: GitHub is asked for the latest release at startup, at most once
-             a day; hidden in Web Library mode -->
-        ${this.webLibrary
-          ? ''
-          : html`
-              <div class="updates-row">
-                <div class="updates-info">
-                  <div class="updates-title">${t.library.updatesTitle}</div>
-                  <div class="updates-current">
-                    ${t.library.updatesCurrent.replace('{v}', this.appVersion)}
-                  </div>
-                  <div class="updates-last">
-                    ${t.library.updatesLast.replace(
-                      '{d}',
-                      this.updateCheckedAt
-                        ? new Date(this.updateCheckedAt).toLocaleDateString(this.currentLang === 'ru' ? 'ru-RU' : 'en-GB')
-                        : '—',
-                    )}
-                  </div>
-                  ${this.updateState === 'new'
-                    ? html`<div class="updates-new">${t.library.updatesNew.replace('{v}', this.latestVersion)}</div>`
-                    : ''}
-                  ${this.updateState === 'latest'
-                    ? html`<div class="updates-latest">${t.library.updatesLatest}</div>`
-                    : ''}
-                  ${this.updateState === 'fail'
-                    ? html`<div class="updates-fail">${t.library.updateCheckFail}</div>`
-                    : ''}
-                </div>
-                <app-button
-                  size="sm"
-                  variant="secondary"
-                  @click="${() => void this.checkForUpdate()}"
-                >
-                  ${t.library.updatesCheck}
-                </app-button>
-              </div>
-            `}
-        <!-- modal footer lives in app-modal's footer slot: the app-button is a
-             self-styled component, it keeps its look after the modal is moved
-             into the document portal -->
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="primary"
-          @click="${() => (this.settingsOpen = false)}"
-        >
-          ${t.common.close}
-        </app-button>
-      </app-modal>
+        .booksDir="${this.booksDir}"
+        .webLibrary="${this.webLibrary}"
+        .appVersion="${this.appVersion}"
+        .updateCheckedAt="${this.updateCheckedAt}"
+        .updateState="${this.updateState}"
+        .latestVersion="${this.latestVersion}"
+        @settings-close="${() => (this.settingsOpen = false)}"
+        @settings-save-dir="${(e: CustomEvent<{ value: string }>) => void this.saveBooksDir(e.detail.value)}"
+        @settings-choose-dir="${() => void this.pickBooksDir()}"
+        @settings-check-update="${() => void this.checkForUpdate()}"
+      ></viewer-settings-modal>
 
-      <app-modal
+      <viewer-open-book-modal
+        .lang="${this.currentLang}"
         .open="${this.bookOpen}"
-        .caption="${t.library.openTitle}"
-        size="md"
-        @close="${() => (this.bookOpen = false)}"
-      >
-        <!-- one dialog for both sources of a book: in desktop mode a GitHub URL
-             or local folder/zip; in Web Library mode the server library catalog -->
-        <viewer-open-book-dialog
-          ${ref(this.openDialogRef)}
-          .booksDir="${this.booksDir}"
-          .books="${this.books}"
-          .webLibrary="${this.webLibrary}"
-          @book-imported="${(e: CustomEvent<BookImportDetail>) => this.openFromDialog(e.detail.root)}"
-          @book-opened="${(e: CustomEvent<BookOpenDetail>) => this.openFromDialog(e.detail.root)}"
-        ></viewer-open-book-dialog>
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="primary"
-          @click="${() => (this.bookOpen = false)}"
-        >
-          ${t.common.close}
-        </app-button>
-      </app-modal>
+        .booksDir="${this.booksDir}"
+        .books="${this.books}"
+        .webLibrary="${this.webLibrary}"
+        ${ref(this.openModalRef)}
+        @book-imported="${(e: CustomEvent<BookImportDetail>) => this.openFromDialog(e.detail.root)}"
+        @book-opened="${(e: CustomEvent<BookOpenDetail>) => this.openFromDialog(e.detail.root)}"
+      ></viewer-open-book-modal>
 
-      <app-modal
+      <viewer-create-book-modal
+        .lang="${this.currentLang}"
         .open="${this.createBookOpen}"
-        .caption="${t.authoring.createBookTitle}"
-        size="lg"
-        @close="${() => (this.createBookOpen = false)}"
-      >
-        <viewer-create-book-dialog
-          ${ref(this.createBookDialogRef)}
-          .booksDir="${this.booksDir}"
-          .books="${this.books}"
-          @state-change="${(e: CustomEvent<CreateBookStateDetail>) => {
-            this.createBookCanSubmit = e.detail.canSubmit;
-            this.createBookBusy = e.detail.busy;
-          }}"
-          @books-dir-updated="${(e: CustomEvent<{ root: string }>) => {
-            this.booksDir = e.detail.root;
-            void this.refreshBooks();
-          }}"
-          @book-created="${(e: CustomEvent<BookCreatedDetail>) => void this.handleBookCreated(e.detail)}"
-        ></viewer-create-book-dialog>
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="secondary"
-          @click="${() => (this.createBookOpen = false)}"
-        >
-          ${t.viewer.cancel}
-        </app-button>
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="primary"
-          ?disabled="${!this.createBookCanSubmit || this.createBookBusy}"
-          @click="${() => void this.createBookDialogRef.value?.submit()}"
-        >
-          <span slot="start">${iconPlus(14)}</span>
-          <span>${t.authoring.createBookSubmit}</span>
-        </app-button>
-      </app-modal>
+        .booksDir="${this.booksDir}"
+        .books="${this.books}"
+        .canSubmit="${this.createBookCanSubmit}"
+        .busy="${this.createBookBusy}"
+        ${ref(this.createBookModalRef)}
+        @create-close="${() => (this.createBookOpen = false)}"
+        @state-change="${(e: CustomEvent<CreateBookStateDetail>) => {
+          this.createBookCanSubmit = e.detail.canSubmit;
+          this.createBookBusy = e.detail.busy;
+        }}"
+        @books-dir-updated="${(e: CustomEvent<{ root: string }>) => {
+          this.booksDir = e.detail.root;
+          void this.refreshBooks();
+        }}"
+        @book-created="${(e: CustomEvent<BookCreatedDetail>) => void this.handleBookCreated(e.detail)}"
+      ></viewer-create-book-modal>
 
-      <app-modal
+      <viewer-book-builder-modal
+        .lang="${this.currentLang}"
         .open="${this.bookBuilderOpen}"
-        .caption="${t.authoring.builderTitle}"
-        size="xl"
-        @close="${() => (this.bookBuilderOpen = false)}"
-      >
-        <viewer-book-builder-dialog
-          ${ref(this.bookBuilderDialogRef)}
-          .rootPath="${this.rootPath}"
-          .toc="${this.toc}"
-          .meta="${this.bookMeta}"
-          .contentsFile="${this.contentsFile}"
-          .tocFile="${this.tocFile}"
-          .activeTab="${this.bookBuilderTab}"
-          @state-change="${(e: CustomEvent<BookBuilderStateDetail>) => {
-            this.bookBuilderCanSave = e.detail.canSave;
-            this.bookBuilderBusy = e.detail.busy;
-          }}"
-          @book-structure-saved="${(e: CustomEvent<BookStructureSavedDetail>) =>
-            void this.handleBookStructureSaved(e.detail)}"
-          @open-chapter="${(e: CustomEvent<{ file: string }>) =>
-            this.handleBuilderOpenChapter(e.detail.file)}"
-        ></viewer-book-builder-dialog>
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="secondary"
-          @click="${() => (this.bookBuilderOpen = false)}"
-        >
-          ${t.viewer.cancel}
-        </app-button>
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="primary"
-          ?disabled="${!this.bookBuilderCanSave || this.bookBuilderBusy}"
-          @click="${() => void this.bookBuilderDialogRef.value?.saveAll()}"
-        >
-          <span slot="start">${iconCheck(14)}</span>
-          <span>${t.authoring.saveStructure}</span>
-        </app-button>
-      </app-modal>
+        .rootPath="${this.rootPath}"
+        .toc="${this.toc}"
+        .meta="${this.bookMeta}"
+        .contentsFile="${this.contentsFile}"
+        .tocFile="${this.tocFile}"
+        .activeTab="${this.bookBuilderTab}"
+        .canSave="${this.bookBuilderCanSave}"
+        .busy="${this.bookBuilderBusy}"
+        ${ref(this.builderModalRef)}
+        @builder-close="${() => (this.bookBuilderOpen = false)}"
+        @state-change="${(e: CustomEvent<BookBuilderStateDetail>) => {
+          this.bookBuilderCanSave = e.detail.canSave;
+          this.bookBuilderBusy = e.detail.busy;
+        }}"
+        @book-structure-saved="${(e: CustomEvent<BookStructureSavedDetail>) =>
+          void this.handleBookStructureSaved(e.detail)}"
+        @open-chapter="${(e: CustomEvent<{ file: string }>) =>
+          this.handleBuilderOpenChapter(e.detail.file)}"
+      ></viewer-book-builder-modal>
 
-      <app-modal
+      <viewer-path-modal
+        .lang="${this.currentLang}"
         .open="${this.pathOpen}"
-        .caption="${t.viewer.openFile}"
-        size="sm"
-        @close="${() => (this.pathOpen = false)}"
-      >
-        <!-- the browser has no system file dialog: the path of the markdown file is
-             typed here, the app opens it and adds it to the list of opened files -->
-        <app-input
-          label="${t.viewer.filePath}"
-          .value="${this.pathValue}"
-          placeholder="${t.viewer.pathPlaceholder}"
-          @change="${(e: CustomEvent<InputChangeDetail>) => (this.pathValue = e.detail.value)}"
-        ></app-input>
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="secondary"
-          @click="${() => {
-            this.pathOpen = false;
-            this.mdFileInputRef.value?.click();
-          }}"
-        >
-          ${t.viewer.browseFile}
-        </app-button>
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="secondary"
-          @click="${() => (this.pathOpen = false)}"
-        >
-          ${t.viewer.cancel}
-        </app-button>
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="primary"
-          ?disabled="${!this.pathValue.trim()}"
-          @click="${() => {
-            const path = this.pathValue.trim();
-            this.pathOpen = false;
-            this.openMdFile(path);
-          }}"
-        >
-          ${t.viewer.openFile}
-        </app-button>
-      </app-modal>
+        .value="${this.pathValue}"
+        @path-close="${() => (this.pathOpen = false)}"
+        @path-value="${(e: CustomEvent<{ value: string }>) => (this.pathValue = e.detail.value)}"
+        @path-browse="${() => {
+          this.pathOpen = false;
+          this.mdFileInputRef.value?.click();
+        }}"
+        @path-open="${(e: CustomEvent<{ path: string }>) => {
+          this.pathOpen = false;
+          this.openMdFile(e.detail.path);
+        }}"
+      ></viewer-path-modal>
 
       <!-- the metadata card: inspect or edit book.yaml fields and jump to folder -->
       <viewer-meta-modal
@@ -4951,111 +4812,50 @@ export class AppViewer extends LitElement {
 
       <!-- taking a book out of the library is confirmed the same way as an
            unsaved switch: a small app-modal with the yes/no pair -->
-      <app-modal
+      <!-- taking a book out of the library is confirmed the same way as an
+           unsaved switch: a small app-modal with the yes/no pair -->
+      <viewer-remove-modal
+        .lang="${this.currentLang}"
         .open="${this.removeOpen}"
-        .caption="${t.library.removeTitle}"
-        size="sm"
-        hideclose
-      >
-        <viewer-remove-book-dialog .name="${this.removeName}"></viewer-remove-book-dialog>
-        <app-button slot="footer" size="sm" variant="secondary" @click="${() => this.cancelRemove()}">
-          ${t.viewer.cancel}
-        </app-button>
-        <app-button slot="footer" size="sm" variant="danger" @click="${() => void this.confirmRemove()}">
-          ${t.library.remove}
-        </app-button>
-      </app-modal>
+        .name="${this.removeName}"
+        @remove-cancel="${() => this.cancelRemove()}"
+        @remove-confirm="${() => void this.confirmRemove()}"
+      ></viewer-remove-modal>
 
       <!-- the first launch asks to import the demo books of the repository (the
            folder examples/, one book per subfolder); the answer is kept in the
            settings, so the question comes once -->
-      <app-modal
+      <viewer-demo-modal
+        .lang="${this.currentLang}"
         .open="${this.demoOpen}"
-        .caption="${t.library.demoTitle}"
-        size="md"
-        @close="${() => this.demoNo()}"
-      >
-        <div class="demo-body">
-          <p class="demo-text">${t.library.demoText}</p>
-          ${this.demoBusy
-            ? html`<app-progress-bar
-                size="sm"
-                show-label
-                .value="${this.demoTotal > 0 ? Math.round((this.demoDone / this.demoTotal) * 100) : 0}"
-              ></app-progress-bar>`
-            : ''}
-          ${this.demoStatus
-            ? html`<p class="demo-status ${this.demoKind}">${this.demoStatus}</p>`
-            : ''}
-        </div>
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="secondary"
-          @click="${() => this.demoNo()}"
-        >
-          ${t.library.demoLater}
-        </app-button>
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="primary"
-          ?disabled="${this.demoBusy}"
-          @click="${() => void this.demoYes()}"
-        >
-          ${t.library.demoDownload}
-        </app-button>
-      </app-modal>
+        .busy="${this.demoBusy}"
+        .done="${this.demoDone}"
+        .total="${this.demoTotal}"
+        .status="${this.demoStatus}"
+        .kind="${this.demoKind}"
+        @demo-later="${() => this.demoNo()}"
+        @demo-download="${() => void this.demoYes()}"
+      ></viewer-demo-modal>
 
       <!-- a newer release of the app: the startup check asks GitHub at most once a
            day, and the dialog leads to the release page, where the installer of the
            platform is downloaded (the app cannot replace its own files by itself) -->
-      <app-modal
+      <viewer-update-modal
+        .lang="${this.currentLang}"
         .open="${this.updateOpen}"
-        .caption="${t.library.updateTitle}"
-        size="md"
-        @close="${() => (this.updateOpen = false)}"
-      >
-        <div class="demo-body">
-          <p class="demo-text">
-            ${t.library.updateText.replace('{v}', this.latestVersion).replace('{cur}', this.appVersion)}
-          </p>
-        </div>
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="secondary"
-          @click="${() => (this.updateOpen = false)}"
-        >
-          ${t.library.updateLater}
-        </app-button>
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="primary"
-          @click="${() => void openReleases()}"
-        >
-          ${t.library.updateOpen}
-        </app-button>
-      </app-modal>
+        .latestVersion="${this.latestVersion}"
+        .appVersion="${this.appVersion}"
+        @update-close="${() => (this.updateOpen = false)}"
+        @update-open-releases="${() => void openReleases()}"
+      ></viewer-update-modal>
 
-      <app-modal
+      <viewer-unsaved-modal
+        .lang="${this.currentLang}"
         .open="${this.confirmOpen}"
-        .caption="${t.viewer.unsavedTitle}"
-        size="sm"
-        hideclose
-      >
-        <viewer-unsaved-dialog .quit="${isQuitConfirm}"></viewer-unsaved-dialog>
-        <app-button slot="footer" size="sm" variant="secondary" @click="${() => void this.handleConfirm('cancel')}">
-          ${t.viewer.cancel}
-        </app-button>
-        <app-button slot="footer" size="sm" variant="danger" @click="${() => void this.handleConfirm('discard')}">
-          ${isQuitConfirm ? t.viewer.discardAndQuit : t.viewer.discard}
-        </app-button>
-        <app-button slot="footer" size="sm" variant="primary" @click="${() => void this.handleConfirm('save')}">
-          ${isQuitConfirm ? t.viewer.saveAndQuit : t.viewer.saveAndOpen}
-        </app-button>
-      </app-modal>
+        .quit="${Boolean(this.openPending?.quit)}"
+        @unsaved-confirm="${(e: CustomEvent<{ action: UnsavedAction }>) =>
+          void this.handleConfirm(e.detail.action)}"
+      ></viewer-unsaved-modal>
 
       <viewer-search-modal
         .lang="${this.currentLang}"
@@ -6314,7 +6114,7 @@ export class AppViewer extends LitElement {
       const buf = await file.arrayBuffer();
       this.bookOpen = true;
       await this.updateComplete;
-      await this.openDialogRef.value?.loadDroppedZip(file.name, new Uint8Array(buf));
+      await this.openModalRef.value?.loadDroppedZip(file.name, new Uint8Array(buf));
       return;
     }
     this.showNotice(t.dropUnsupported);
@@ -6335,7 +6135,7 @@ export class AppViewer extends LitElement {
       if (info.kind === 'zip') {
         this.bookOpen = true;
         await this.updateComplete;
-        await this.openDialogRef.value?.openWithZipPath(info.path);
+        await this.openModalRef.value?.openWithZipPath(info.path);
         return;
       }
     }
