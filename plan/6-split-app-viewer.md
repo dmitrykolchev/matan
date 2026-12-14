@@ -1,6 +1,6 @@
 # Задача 6. Разделение app-viewer.ts
 
-Статус: в работе — фаза 2 завершена; фаза 3 завершена (3.1–3.5); фаза 4 завершена (4.1–4.4): `ScrollMemoryController`, `NavCoordinator`, `ShellBindings`, `DocumentOpener` (`scroll-memory-controller.ts`, `nav-coordinator.ts`, `shell-bindings.ts`, `document-opener.ts`); CDP-гейты `topbar.cdp`, `sidebar.cdp`, `mobilesheet.cdp`, `rail.cdp`, `editor.cdp`, `refpop.cdp`, `shelf.cdp`, `metamodal.cdp`, `docmodals.cdp` подключены к `gates:cdp`; проверки зелёные (tsc, 156 vitest, gates, полный CDP-набор); app-viewer.ts — 5619 строк, app-viewer.css — 677; базовая линия — коммит `055f79b`, viewer 1.14.0.
+Статус: в работе — фаза 2 завершена; фаза 3 завершена (3.1–3.5); фаза 4 завершена (4.1–4.4): `ScrollMemoryController`, `NavCoordinator`, `ShellBindings`, `DocumentOpener` (`scroll-memory-controller.ts`, `nav-coordinator.ts`, `shell-bindings.ts`, `document-opener.ts`); шаг 1.1 выполнен: `buildCommandPaletteItems` → `domain/command-palette.ts` + vitest (7 тестов); CDP-гейты `topbar.cdp`, `sidebar.cdp`, `mobilesheet.cdp`, `rail.cdp`, `editor.cdp`, `refpop.cdp`, `shelf.cdp`, `metamodal.cdp`, `docmodals.cdp` подключены к `gates:cdp`; проверки зелёные (tsc, 163 vitest, gates, полный CDP-набор); app-viewer.ts — 5184 строк, app-viewer.css — 677; базовая линия — коммит `055f79b`, viewer 1.14.0.
 
 ## Что нужно
 
@@ -67,7 +67,7 @@
 
 | # | Из app-viewer.ts | В файл | Содержание |
 |---|---|---|---|
-| 1.1 | `buildCommandPaletteItems` (7941–8448) | `domain/command-palette.ts` | чистая `buildCommandPaletteItems(ctx)`; ctx — снимок состояния и колбэки; vitest-файл сразу |
+| 1.1 | ✅ `buildCommandPaletteItems` | `domain/command-palette.ts` | чистая `buildCommandPaletteItems(t, ctx)`; ctx — снимок состояния (~30 полей) и колбэки (~37); `NavTarget`/`PaletteDoc` переехали туда; shell-метод — тонкая сборка ctx; vitest `tests/command-palette.test.ts` (7 тестов); выполнено после фазы 4 по запросу |
 | 1.2 | `filteredAndSortedTiles`, `libraryCategories`, `hasMeta`, сборка `BookTile` (2777–2848) | `domain/library-tiles.ts` | фильтрация/сортировка/категории; типы `BookTile`, `LibrarySort` переезжают |
 | 1.3 | `insertTextbookSnippet`, `insertMoreToolbarItem`, `applyToolbarSnippet` (3615–3656, 4053–4137) | `domain/editor-snippets.ts` | строковые вставки «Учебника» и «Дополнительно» |
 | 1.4 | `outlineItems` (3026–3050) | `domain/outline.ts` | парсинг заголовков в `OutlineItem[]` |

@@ -165,6 +165,7 @@ import type { AppCodeEditor, CodeEditorImagePasteDetail } from '../common/app-co
 import '../common/app-button/app-button';
 import '../common/app-command-palette/app-command-palette';
 import type { CommandPaletteItem } from '../common/app-command-palette/app-command-palette';
+import { buildCommandPaletteItems as buildPaletteItems, type NavTarget } from '../../domain/command-palette';
 import './viewer-settings-modal';
 import './viewer-open-book-modal';
 import type { ViewerOpenBookModal } from './viewer-open-book-modal';
@@ -229,10 +230,6 @@ const LIBRARY_SORT_KEY = 'matanviewer_library_sort_v1';
 // editor view options (line numbers / word wrap) toggle from the editor toolbar
 // settings menu; they persist like the reader zoom
 const MDOPTS_KEY = 'matanviewer_mdopts';
-
-type NavTarget =
-  | { kind: 'contents'; label: string }
-  | { kind: 'chapter'; chapter: TocChapter };
 
 function computeBookKey(
   metaTitle: string,
@@ -5014,510 +5011,78 @@ export class AppViewer extends LitElement {
   }
 
   private buildCommandPaletteItems(t: TranslationType): CommandPaletteItem[] {
-    const v = t.viewer;
-    const s = t.settings;
-    const items: CommandPaletteItem[] = [];
-    const onBook = this.screen === 'book';
-    const canMarkChapter = Boolean(onBook && this.doc && !this.doc.external && this.doc.id !== 'contents');
-    const isCompleted = canMarkChapter && this.completedChapters.includes(this.doc!.file);
-    const isBookmarked = Boolean(onBook && this.doc && !this.doc.external && this.isCurrentBookmarked());
-    const { prev, next } = this.adjacentChapters();
-
-    if (onBook) {
-      if (!this.webLibrary) {
-        items.push(
-          {
-            id: 'mode-view',
-            category: v.cmdCatMode,
-            label: v.cmdModeView,
-            keywords: 'view read mode просмотр чтение режим',
-            icon: iconEye(15),
-            active: this.mode === 'view',
-            action: () => this.setMode('view'),
-          },
-          {
-            id: 'mode-split',
-            category: v.cmdCatMode,
-            label: v.cmdModeSplit,
-            keywords: 'split editor preview разделение сплит',
-            icon: iconColumns(15),
-            active: this.mode === 'split',
-            action: () => this.setMode('split'),
-          },
-          {
-            id: 'mode-edit',
-            category: v.cmdCatMode,
-            label: v.cmdModeEdit,
-            keywords: 'edit markdown editor редактор правка',
-            icon: iconEdit(15),
-            active: this.mode === 'edit',
-            action: () => this.setMode('edit'),
-          },
-          {
-            id: 'save',
-            category: v.cmdCatFile,
-            label: v.save,
-            shortcut: 'Ctrl+S',
-            keywords: 'save write сохранить запись',
-            icon: iconSave(15),
-            disabled: !this.doc || !this.dirty,
-            action: () => void this.save(),
-          }
-        );
-      }
-
-      items.push(
-        {
-          id: 'history-back',
-          category: v.cmdCatNavigation,
-          label: v.cmdNavBack,
-          subtitle: this.navBackLabel || undefined,
-          shortcut: 'Alt+[',
-          keywords: 'history back назад история возврат',
-          icon: iconArrowLeft(15),
-          disabled: !this.navCanBack,
-          action: () => this.goHistory('back'),
-        },
-        {
-          id: 'history-forward',
-          category: v.cmdCatNavigation,
-          label: v.cmdNavForward,
-          subtitle: this.navForwardLabel || undefined,
-          shortcut: 'Alt+]',
-          keywords: 'history forward вперед история',
-          icon: iconArrowRight(15),
-          disabled: !this.navCanForward,
-          action: () => this.goHistory('forward'),
-        },
-        {
-          id: 'contents',
-          category: v.cmdCatNavigation,
-          label: v.openContents,
-          shortcut: 'Ctrl+O',
-          keywords: 'contents toc оглавление',
-          icon: iconBookOpen(15),
-          action: () => this.documentOpener.openContents(),
-        },
-        {
-          id: 'prev-chapter',
-          category: v.cmdCatNavigation,
-          label: v.prevChapter,
-          subtitle: prev ? (prev.kind === 'contents' ? prev.label : prev.chapter.label) : undefined,
-          shortcut: 'Alt+Left',
-          keywords: 'previous chapter назад предыдущая глава',
-          icon: iconArrowLeft(15),
-          disabled: !prev,
-          action: () => {
-            if (prev) this.navigateChapter(prev);
-          },
-        },
-        {
-          id: 'next-chapter',
-          category: v.cmdCatNavigation,
-          label: v.nextChapter,
-          subtitle: next ? (next.kind === 'contents' ? next.label : next.chapter.label) : undefined,
-          shortcut: 'Alt+Right',
-          keywords: 'next chapter вперед следующая глава',
-          icon: iconArrowRight(15),
-          disabled: !next,
-          action: () => {
-            if (next) this.navigateChapter(next);
-          },
-        },
-        {
-          id: 'top',
-          category: v.cmdCatNavigation,
-          label: v.backToTop,
-          keywords: 'top scroll начало наверх',
-          icon: iconArrowUp(15),
-          disabled: this.mode === 'edit',
-          action: () => this.scrollToTop(),
-        }
-      );
-
-      const canBrowseBook = Boolean(this.toc && !this.isExternalDoc);
-      items.push(
-        ...(canBrowseBook
-          ? [
-              {
-                id: 'book-search',
-                category: v.cmdCatBook,
-                label: v.bookSearchTitle,
-                shortcut: 'Ctrl+Shift+F',
-                keywords: 'search find книга поиск',
-                icon: iconSearch(15),
-                action: () => void this.openBookSearch(),
-              },
-              {
-                id: 'toggle-catalog',
-                category: v.cmdCatBook,
-                label: this.catalogOpen ? v.cmdCatalogHide : v.cmdCatalogShow,
-                shortcut: 'Ctrl+Shift+L',
-                keywords: 'catalog theorems definitions lemmas exercises problems difficulty каталог утверждения теоремы определения задачи сложность',
-                icon: iconCatalog(15),
-                active: this.catalogOpen,
-                action: () => this.toggleCatalog(),
-              },
-            ]
-          : []),
-        {
-          id: 'bookmark',
-          category: v.cmdCatBook,
-          label: isBookmarked ? v.bookmarkRemove.replace(/\s*\(Ctrl\+D\)/, '') : v.bookmarkAdd.replace(/\s*\(Ctrl\+D\)/, ''),
-          shortcut: 'Ctrl+D',
-          keywords: 'bookmark закладка',
-          icon: iconBookmark(15, isBookmarked),
-          active: isBookmarked,
-          disabled: !this.doc || Boolean(this.doc.external),
-          action: () => this.toggleBookmark(),
-        },
-        {
-          id: 'study-mode',
-          category: v.cmdCatBook,
-          label: this.studyMode ? v.studyModeActive : v.studyMode,
-          keywords: 'study self check proof спойлер самопроверка',
-          icon: iconGraduationCap(15),
-          active: this.studyMode,
-          action: () => this.toggleStudyMode(),
-        },
-        {
-          id: 'toggle-scratchpad',
-          category: v.cmdCatBook,
-          label: this.scratchpadOpen ? v.cmdScratchpadHide : v.cmdScratchpadShow,
-          keywords: 'scratchpad latex draw sketch notes черновик выкладки заметки эскиз',
-          icon: iconNotebookPen(15),
-          active: this.scratchpadOpen,
-          disabled: !this.doc || this.missing,
-          action: () => this.toggleScratchpad(),
-        }
-      );
-
-      if (canMarkChapter) {
-        items.push({
-          id: 'toggle-completed',
-          category: v.cmdCatBook,
-          label: isCompleted ? v.completed : v.markCompleted,
-          keywords: 'complete progress изучено глава',
-          icon: iconCheckCircle(15, isCompleted),
-          active: isCompleted,
-          action: () => this.toggleChapterCompleted(this.doc!.file),
-        });
-      }
-
-      if (this.docAnnotations.length > 0) {
-        items.push(
-          {
-            id: 'notes-expand',
-            category: v.cmdCatBook,
-            label: v.expandAllNotes,
-            keywords: 'notes annotations expand развернуть заметки',
-            icon: iconChevronsDown(15),
-            disabled: this.mode === 'edit',
-            action: () => this.expandAllNotes(),
-          },
-          {
-            id: 'notes-collapse',
-            category: v.cmdCatBook,
-            label: v.collapseAllNotes,
-            keywords: 'notes annotations collapse свернуть заметки',
-            icon: iconChevronsUp(15),
-            disabled: this.mode === 'edit',
-            action: () => this.collapseAllNotes(),
-          }
-        );
-      }
-
-      items.push(
-        {
-          id: 'export-notes',
-          category: v.cmdCatBook,
-          label: v.exportNotes,
-          keywords: 'export markdown notes конспект экспорт',
-          icon: iconDownload(15),
-          action: () => void this.exportStudyNotes(),
-        },
-        ...(!this.webLibrary && this.rootPath && !this.isExternalDoc
-          ? [
-              {
-                id: 'book-builder',
-                category: v.cmdCatBook,
-                label: t.authoring.cmdEditBookStructure,
-                keywords: 'toc yaml book structure metadata оглавление студия структура книга',
-                icon: iconLayers(15),
-                action: () => void this.openBookBuilder('toc'),
-              },
-            ]
-          : []),
-        {
-          id: 'print',
-          category: v.cmdCatBook,
-          label: v.printDoc.replace(/\s*\(Ctrl\+P\)/, ''),
-          shortcut: 'Ctrl+P',
-          keywords: 'print pdf печать',
-          icon: iconPrinter(15),
-          disabled: !this.doc || this.mode === 'edit',
-          action: () => void this.printDocument(),
-        }
-      );
-
-      items.push(
-        {
-          id: 'toggle-sidebar',
-          category: v.cmdCatView,
-          label: this.sidebarOpen ? v.cmdSidebarHide : v.cmdSidebarShow,
-          shortcut: 'Ctrl+B',
-          keywords: 'sidebar toc панель оглавление',
-          icon: iconPanelLeft(15),
-          active: this.sidebarOpen,
-          action: () => this.toggleSidebar(),
-        },
-        {
-          id: 'toggle-outline',
-          category: v.cmdCatView,
-          label: this.outlineOpen ? v.cmdOutlineHide : v.cmdOutlineShow,
-          keywords: 'outline structure структура',
-          icon: iconPanelRight(15),
-          active: this.outlineOpen,
-          disabled: !this.doc,
-          action: () => this.toggleOutline(),
-        },
-        {
-          id: 'zen-mode',
-          category: v.cmdCatView,
-          label: this.zenMode ? v.exitZenMode.replace(/\s*\(Esc \/ F11\)/, '') : v.zenMode.replace(/\s*\(F11\)/, ''),
-          shortcut: 'F11',
-          keywords: 'zen focus fullscreen фокус',
-          icon: this.zenMode ? iconMinimize(15) : iconMaximize(15),
-          active: this.zenMode,
-          action: () => this.toggleZenMode(),
-        },
-        {
-          id: 'zoom-in',
-          category: v.cmdCatView,
-          label: v.zoomIn,
-          shortcut: 'Ctrl+=',
-          keywords: 'zoom scale увеличить шрифт',
-          icon: iconZoomIn(15),
-          disabled: this.readerScale >= ZOOM_SCALES[ZOOM_SCALES.length - 1],
-          action: () => this.zoomStep(1),
-        },
-        {
-          id: 'zoom-out',
-          category: v.cmdCatView,
-          label: v.zoomOut,
-          shortcut: 'Ctrl+-',
-          keywords: 'zoom scale уменьшить шрифт',
-          icon: iconZoomOut(15),
-          disabled: this.readerScale <= ZOOM_SCALES[0],
-          action: () => this.zoomStep(-1),
-        },
-        {
-          id: 'zoom-reset',
-          category: v.cmdCatView,
-          label: v.cmdZoomReset,
-          shortcut: 'Ctrl+0',
-          keywords: 'zoom reset 100 масштаб',
-          icon: iconList(15),
-          disabled: this.readerScale === 100,
-          action: () => this.zoomTo(100),
-        }
-      );
-
-      if (!this.webLibrary && this.mode !== 'view') {
-        items.push(
-          {
-            id: 'editor-undo',
-            category: v.cmdCatEditor,
-            label: v.cmdUndo,
-            shortcut: 'Ctrl+Z',
-            keywords: 'undo отменить',
-            icon: iconCornerUpLeft(15),
-            action: () => this.editorCommand('undo'),
-          },
-          {
-            id: 'editor-redo',
-            category: v.cmdCatEditor,
-            label: v.cmdRedo,
-            shortcut: 'Ctrl+Shift+Z',
-            keywords: 'redo повторить',
-            icon: iconRefreshCw(15),
-            action: () => this.editorCommand('redo'),
-          },
-          {
-            id: 'editor-find',
-            category: v.cmdCatEditor,
-            label: v.editorToolbar.search,
-            shortcut: 'Ctrl+F',
-            keywords: 'find editor search поиск',
-            icon: iconSearch(15),
-            action: () => this.editorEl()?.getEditor()?.getAction('actions.find')?.run(),
-          },
-          {
-            id: 'editor-line-numbers',
-            category: v.cmdCatEditor,
-            label: v.editorToolbar.lineNumbers,
-            keywords: 'line numbers строки',
-            icon: iconList(15),
-            active: this.mdLineNumbers === 'on',
-            action: () => this.toggleEditorOption('lineNumbers'),
-          },
-          {
-            id: 'editor-word-wrap',
-            category: v.cmdCatEditor,
-            label: v.editorToolbar.wordWrap,
-            keywords: 'word wrap перенос',
-            icon: iconWrapText(15),
-            active: this.mdWordWrap === 'on',
-            action: () => this.toggleEditorOption('wordWrap'),
-          }
-        );
-      }
-    }
-
-    if (!this.webLibrary) {
-      items.push({
-        id: 'create-book',
-        category: v.cmdCatFile,
-        label: t.authoring.cmdCreateBook,
-        keywords: 'create new book wizard author создать книгу',
-        icon: iconPlus(15),
-        action: () => void this.openCreateBook(),
-      });
-    }
-
-    items.push({
-      id: 'open-book',
-      category: v.cmdCatFile,
-      label: t.library.open,
-      shortcut: 'Ctrl+Shift+G',
-      keywords: 'open book library открыть книгу',
-      icon: iconFolder(15),
-      action: () => void this.openBookDialog(),
-    });
-
-    items.push({
-      id: 'open-file',
-      category: v.cmdCatFile,
-      label: v.openFile,
-      shortcut: 'Ctrl+Shift+O',
-      keywords: 'open markdown file открыть файл',
-      icon: iconFileText(15),
-      action: () => void this.pickMdFile(),
-    });
-
-    if (!this.webLibrary) {
-      items.push({
-        id: 'choose-books-dir',
-        category: v.cmdCatFile,
-        label: t.library.chooseFolder,
-        keywords: 'books folder папка книг',
-        icon: iconFolderOpen(15),
-        action: () => void this.pickBooksDir(),
-      });
-    }
-
-    if (isTauri() && this.rootPath) {
-      items.push({
-        id: 'reveal-book',
-        category: v.cmdCatFile,
-        label: v.revealBookFolder,
-        keywords: 'explorer finder папка проводник',
-        icon: iconFolderOpen(15),
-        action: () => void revealBookDir(),
-      });
-    }
-
-    if (onBook) {
-      items.push({
-        id: 'close-book',
-        category: v.cmdCatFile,
-        label: v.closeBook,
-        shortcut: 'Ctrl+W',
-        keywords: 'close book library start закрыть книгу',
-        icon: iconLogOut(15),
-        action: () => this.closeBook(),
-      });
-    }
-
-    items.push({
-      id: 'reload-window',
-      category: v.cmdCatFile,
-      label: v.cmdReload,
-      shortcut: isTauri() ? 'Ctrl+R' : undefined,
-      keywords: 'reload refresh обновить',
-      icon: iconRefreshCw(15),
-      action: () => this.reloadWindow(),
-    });
-
-    if (isTauri()) {
-      items.push({
-        id: 'quit-app',
-        category: v.cmdCatFile,
-        label: v.cmdQuit,
-        shortcut: 'Ctrl+Q',
-        keywords: 'quit exit выход',
-        icon: iconLogOut(15),
-        action: () => void quitApp(),
-      });
-    }
-
-    const themeEntries: { id: 'dark' | 'light' | 'high-contrast' | 'cyberpunk' | 'matrix' | 'barbie'; label: string }[] = [
-      { id: 'dark', label: s.themeDark },
-      { id: 'light', label: s.themeLight },
-      { id: 'high-contrast', label: s.themeHighContrast },
-      { id: 'cyberpunk', label: s.themeCyberpunk },
-      { id: 'matrix', label: s.themeMatrix },
-      { id: 'barbie', label: s.themeBarbie },
-    ];
-
-    items.push(
-      {
-        id: 'settings',
-        category: v.cmdCatAppearance,
-        label: v.settings,
-        shortcut: 'Ctrl+,',
-        keywords: 'settings preferences theme настройки',
-        icon: iconSettings(15),
-        action: () => (this.settingsOpen = true),
+    return buildPaletteItems(t, {
+      screen: this.screen,
+      mode: this.mode,
+      doc: this.doc,
+      missing: this.missing,
+      dirty: this.dirty,
+      webLibrary: this.webLibrary,
+      isExternalDoc: this.isExternalDoc,
+      rootPath: this.rootPath,
+      toc: this.toc,
+      activeChapterId: this.activeChapterId,
+      completedChapters: this.completedChapters,
+      isCurrentBookmarked: this.isCurrentBookmarked(),
+      adjacent: this.adjacentChapters(),
+      navCanBack: this.navCanBack,
+      navCanForward: this.navCanForward,
+      navBackLabel: this.navBackLabel,
+      navForwardLabel: this.navForwardLabel,
+      docAnnotationCount: this.docAnnotations.length,
+      catalogOpen: this.catalogOpen,
+      sidebarOpen: this.sidebarOpen,
+      outlineOpen: this.outlineOpen,
+      zenMode: this.zenMode,
+      scratchpadOpen: this.scratchpadOpen,
+      studyMode: this.studyMode,
+      readerScale: this.readerScale,
+      zoomScales: ZOOM_SCALES,
+      mdLineNumbers: this.mdLineNumbers,
+      mdWordWrap: this.mdWordWrap,
+      currentLang: this.currentLang,
+      theme: store.customization.theme,
+      isTauri: isTauri(),
+      setMode: (mode) => this.setMode(mode),
+      save: () => void this.save(),
+      goHistory: (dir) => this.goHistory(dir),
+      openContents: () => this.documentOpener.openContents(),
+      navigateChapter: (target) => this.navigateChapter(target),
+      scrollToTop: () => this.scrollToTop(),
+      openBookSearch: () => void this.openBookSearch(),
+      toggleCatalog: () => this.toggleCatalog(),
+      toggleBookmark: () => this.toggleBookmark(),
+      toggleStudyMode: () => this.toggleStudyMode(),
+      toggleScratchpad: () => this.toggleScratchpad(),
+      toggleChapterCompleted: (file) => this.toggleChapterCompleted(file),
+      expandAllNotes: () => this.expandAllNotes(),
+      collapseAllNotes: () => this.collapseAllNotes(),
+      exportStudyNotes: () => void this.exportStudyNotes(),
+      openBookBuilder: (tab) => void this.openBookBuilder(tab),
+      printDocument: () => void this.printDocument(),
+      toggleSidebar: () => this.toggleSidebar(),
+      toggleOutline: () => this.toggleOutline(),
+      toggleZenMode: () => this.toggleZenMode(),
+      zoomStep: (delta) => this.zoomStep(delta),
+      zoomTo: (pct) => this.zoomTo(pct),
+      editorCommand: (command) => this.editorCommand(command),
+      runEditorFind: () => this.editorEl()?.getEditor()?.getAction('actions.find')?.run(),
+      toggleEditorOption: (option) => this.toggleEditorOption(option),
+      openCreateBook: () => void this.openCreateBook(),
+      openBookDialog: () => void this.openBookDialog(),
+      pickMdFile: () => void this.pickMdFile(),
+      pickBooksDir: () => void this.pickBooksDir(),
+      revealBookDir: () => void revealBookDir(),
+      closeBook: () => this.closeBook(),
+      reloadWindow: () => this.reloadWindow(),
+      quitApp: () => void quitApp(),
+      openSettings: () => {
+        this.settingsOpen = true;
       },
-      {
-        id: 'toggle-lang',
-        category: v.cmdCatAppearance,
-        label: v.cmdSwitchLang,
-        subtitle: this.currentLang === 'ru' ? 'RU → EN' : 'EN → RU',
-        keywords: 'language english russian язык',
-        icon: iconGlobe(15),
-        action: () => store.setLanguage(this.currentLang === 'ru' ? 'en' : 'ru'),
-      },
-      ...themeEntries.map((entry) => ({
-        id: `theme-${entry.id}`,
-        category: v.cmdCatAppearance,
-        label: `${v.cmdThemePrefix}: ${entry.label}`,
-        keywords: `theme ${entry.id} ${entry.label} тема`,
-        icon: iconContrast(15),
-        active: store.customization.theme === entry.id,
-        action: () => store.setTheme(entry.id),
-      }))
-    );
-
-    if (onBook && this.toc) {
-      for (const part of this.toc.parts) {
-        for (const ch of part.chapters) {
-          items.push({
-            id: `chapter-${ch.id}`,
-            category: v.cmdCatChapters,
-            label: ch.label,
-            subtitle: part.label,
-            keywords: `${ch.file} ${part.label}`,
-            icon: iconFileText(15),
-            active: this.activeChapterId === ch.id,
-            action: () => this.documentOpener.openDoc(ch),
-          });
-        }
-      }
-    }
-
-    return items;
+      setLanguage: (lang) => store.setLanguage(lang),
+      setTheme: (theme) => store.setTheme(theme),
+      openDoc: (chapter) => this.documentOpener.openDoc(chapter),
+    });
   }
 
   private async handleImageFilePick(e: Event) {
