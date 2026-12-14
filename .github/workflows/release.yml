@@ -21,11 +21,10 @@ jobs:
         include:
           - os: ubuntu-latest
             args: ''
-          # macos-latest is an arm64 runner: build both mac flavors explicitly
+          # macos-latest is an arm64 runner: only the aarch64 flavor is built
+          # (the x86_64 macOS builds were dropped)
           - os: macos-latest
             args: '--target aarch64-apple-darwin'
-          - os: macos-latest
-            args: '--target x86_64-apple-darwin'
           - os: windows-latest
             args: ''
     runs-on: ${{ matrix.os }}
@@ -38,7 +37,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.args == '--target aarch64-apple-darwin' && 'aarch64-apple-darwin' || matrix.args == '--target x86_64-apple-darwin' && 'x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.args == '--target aarch64-apple-darwin' && 'aarch64-apple-darwin' || '' }}
 
       # the webview/gtk system libraries that tauri links against on Linux
       - name: Install Linux system dependencies
