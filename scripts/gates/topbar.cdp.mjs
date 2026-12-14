@@ -23,6 +23,21 @@ const { send, ev, close } = await openPage({
 });
 try {
   await sleep(5000); // let the app boot
+  // desktop layout: the topbar host must hug its strip, not stretch to the
+  // viewport height (base.css gives every host height: 100%, so the component
+  // must neutralize it) — otherwise the shell column collapses to zero and the
+  // screen below the topbar is empty
+  const layout = await ev(`(() => {
+    const v = document.querySelector('app-viewer');
+    const tb = v.shadowRoot.querySelector('viewer-topbar');
+    const start = v.shadowRoot.querySelector('.start-screen');
+    return {
+      tbHeight: tb ? Math.round(tb.getBoundingClientRect().height) : -1,
+      startHeight: start ? Math.round(start.getBoundingClientRect().height) : -1,
+    };
+  })()`);
+  check('topbar host hugs its content (not 100% of the viewport)', layout.tbHeight > 0 && layout.tbHeight < 120, layout);
+  check('shell column gives the screen below the topbar real height', layout.startHeight > 200, layout);
   // 420px is below the 900px mobile breakpoint of the shell
   await send('Emulation.setDeviceMetricsOverride', { width: 420, height: 820, deviceScaleFactor: 1, mobile: true });
   await sleep(1500);
