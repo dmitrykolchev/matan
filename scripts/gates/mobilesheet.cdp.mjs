@@ -28,8 +28,11 @@ const { send, ev, close } = await openPage({
 try {
   await sleep(6000); // let the app boot
   await ev(`(async () => { document.querySelector('app-viewer').openBook(${JSON.stringify(guide)}); return 'ok'; })()`);
+  // the persisted layout may keep the sidebar closed (a previous run ended on
+  // the mobile branch); open it explicitly so the check is deterministic
+  await ev(`(() => { const v = document.querySelector('app-viewer'); v.sidebarOpen = true; v.requestUpdate(); return 'ok'; })()`);
   let rows = 0;
-  for (let i = 0; i < 40 && rows === 0; i++) {
+  for (let i = 0; i < 60 && rows === 0; i++) {
     await sleep(500);
     rows = await ev(`window.findAll('.toc-chapter').length`);
   }

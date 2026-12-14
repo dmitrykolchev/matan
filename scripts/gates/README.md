@@ -15,7 +15,7 @@ non-zero code when a check fails.
 
 ## CDP gates — headless Chrome drives the real app
 
-    npm run gates:cdp       # guide-en, newfeats, topbar, sidebar, mobilesheet, demo-prodweb
+    npm run gates:cdp       # guide-en, newfeats, topbar, sidebar, mobilesheet, rail, demo-prodweb
     npm run gates:packaged  # create-book
 
 - `guide-en.cdp` — the English guide book renders: whole TOC, metadata (the
@@ -35,6 +35,9 @@ non-zero code when a check fails.
   topbar menu button on 420px, fixed overlay with the four groups, zoom step
   keeps it open, mode switch closes it first (close-then-act), header close
   button and backdrop click hide it; absent on desktop.
+- `rail.cdp` — the extracted `viewer-rail`: outline tab and jump, annotation
+  controls (category filter, search, clear) through real clicks, bookmarks
+  empty state with the export footer, close button, mobile fixed overlay.
 - `demo-prodweb.cdp` — spins up its own production server and library folder,
   imports the demo books through the `/api/zip` proxy and verifies every
   downloaded file byte-for-byte against `examples/`. Needs the network.
@@ -58,9 +61,9 @@ non-zero code when a check fails.
 | Variable | Default | Used by |
 | --- | --- | --- |
 | `CHROME` | Program Files location | all CDP gates |
-| `GATE_DEV_URL` | `http://127.0.0.1:3000` | guide-en, newfeats, topbar, sidebar, mobilesheet |
+| `GATE_DEV_URL` | `http://127.0.0.1:3000` | guide-en, newfeats, topbar, sidebar, mobilesheet, rail |
 | `GATE_DEV_PORT` | `9311` / `9312` | CDP port of guide-en / newfeats |
-| `GATE_TOPBAR_PORT` / `GATE_SIDEBAR_PORT` / `GATE_MOBILE_PORT` | `9315` / `9316` / `9317` | CDP port of topbar / sidebar / mobilesheet |
+| `GATE_TOPBAR_PORT` / `GATE_SIDEBAR_PORT` / `GATE_MOBILE_PORT` / `GATE_RAIL_PORT` | `9315` / `9316` / `9317` / `9318` | CDP port of topbar / sidebar / mobilesheet / rail |
 | `GATE_PROD_PORT` / `GATE_PROD_WEB_PORT` | `9313` / `3210` | CDP port / web port of demo-prodweb |
 | `GATE_PACKAGED_PORT` | `9314` | CDP port of create-book |
 | `GATE_EXE` | `viewer/src-tauri/target/release/matan-viewer.exe` | create-book |
