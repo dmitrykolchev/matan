@@ -26,3 +26,27 @@ How to work in study mode:
 
 > **Tip.** Study mode is friends with annotations (chapter 7): when you jump
 > to a note, the app expands the folded proof that contains it by itself.
+
+## 6.1. Scratchpad
+
+Scratch work should not crowd the margins of the book. The **Scratchpad** is
+a working panel next to the text: it opens with the button in the reader
+header or the palette command «Open scratchpad panel». On desktop it can be
+docked to the right or to the bottom (the dock button in the panel header);
+on a phone it opens as a bottom sheet; whether it is open and where it is
+docked is remembered between launches.
+
+The panel has two tools, switched by the «LaTeX», «Sketch» and «Both» tabs:
+
+* **LaTeX** — intermediate work with a live preview: `$...$` and `$$...$$`
+  formulas turn into neat renders as you type;
+* **Sketch** — freehand diagrams with a mouse or stylus: pen, eraser, grid
+  background, ink color, undo stroke and clear canvas;
+* **Both** — the work and the canvas side by side.
+
+The scratchpad knows the context of the document: it finds the nearest block
+— a problem, a theorem or a heading — and puts it into the «Attach to
+block» field; the block can also be picked by hand. The «Save to problem
+notes» button files the draft into a note — the category is your choice:
+«Note», «Important / exam» or «Question / unclear». The work text goes into
+the annotation, the sketch — as an image (chapter 7).

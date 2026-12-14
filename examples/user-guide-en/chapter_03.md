@@ -6,6 +6,11 @@ order they appear in the book's table of contents (`toc.yaml` or
 highlighted, and a finished chapter carries a checkmark — so you can see what
 you have already read.
 
+The left panel header is unified and says what is in it: while a textbook is
+open it reads «Book Contents» and shows the book's title; when you work with
+a separate document it reads «Open Files» with the list of opened documents.
+On desktop and on a phone the header is the same.
+
 The panel builds the hierarchy as a staircase: parts are the top level,
 chapters are indented from there, chapter sections are indented one more step
 to the right, and subsections one more still; multi-level nesting is

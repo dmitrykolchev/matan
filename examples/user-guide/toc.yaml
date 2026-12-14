@@ -35,6 +35,9 @@
   items:
     - name: "Глава 6. Режим изучения"
       href: chapter_06.md
+      items:
+        - name: "6.1. Листок-черновик"
+          href: chapter_06.md#61-листок-черновик
     - name: "Глава 7. Аннотации"
       href: chapter_07.md
 - name: "Часть IV. Основы анализа"

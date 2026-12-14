@@ -28,6 +28,13 @@ itself; the «Go to source» button scrolls the reader to the place.
 
 ![A cross-reference link card](images/gs-refs.png)
 
+A click is not required: hover the link or move the keyboard focus onto it —
+a compact popover opens right next to the text: the callout name, the
+chapter, the file and line, and a piece of the statement. The popover lives
+while the pointer is inside it, and its header carries two buttons:
+«Open in modal» (the full card) and «Go to source» (the jump to the place).
+On a phone the popover is not shown — there the ordinary click works.
+
 > **Remark 5.1 (on numbering).** A link works when the number is written the
 > same way as in the callout itself: "theorem 2.15" finds "Theorem 2.15",
 > "def. 2.17" — "Definition 2.17". Abbreviations (def., thm., rem., ex.) are

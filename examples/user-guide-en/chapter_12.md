@@ -15,11 +15,25 @@ links the modes: clicking a heading of the chapter's table of contents puts
 the editor cursor on the line of that heading, and vice versa, editing the
 contents is visible at once.
 
-Files opened separately (the folder button in the header, `Ctrl+Shift+O`,
-double-clicking a `.md` file when the app is assigned to Markdown) work in the
-same modes: they are read, edited, saved. Close a document — `Ctrl+W`; with
-unsaved changes the app asks: «Save and open», «Discard changes» or
-«Cancel» — the last option keeps you in the document.
+The editor toolbar is compact: headings H2–H4, bold, italic, code and a code
+block, the `$...$` formula and the `$$...$$` block, the «Matan» menu with
+ready-made textbook callouts (definition, theorem, proof, remark, example,
+exercise, function plot) and mathematical symbols (sets, quantifiers,
+limits, sums, integrals, fractions, cases). The rarer elements — «Quote»,
+«List», «Checklist», «Link», «Image», «Table» and «Divider» — live in the
+«More» dropdown so the toolbar does not sprawl. Next to them are the
+in-document search and the gear with the editor settings (line numbers,
+wrapping): icon only, without a label, with a tooltip.
+
+A separate Markdown or text file opens right from the running viewer: the
+button in the top bar, the tile on the start screen, the palette command
+(`Ctrl+Shift+O`), the mobile menu, or by dragging a `.md`, `.markdown` or
+`.txt` file into the app window; the browser mode also has the
+«Choose from computer…» button, and double-clicking a `.md` file works when
+the app is assigned to Markdown. Such files live in the same modes: they are
+read, edited, saved. Close a document — `Ctrl+W`; with unsaved changes the
+app asks: «Save and open», «Discard changes» or «Cancel» — the last option
+keeps you in the document.
 
 ## 12.2. Images from the clipboard
 
@@ -72,7 +86,7 @@ settings works the same day: it also marks the day as checked.
 ## 12.5. Hotkeys
 
 * `Ctrl+Shift+G` — the «Open a book» dialog;
-* `Ctrl+Shift+O` — open an `.md` file;
+* `Ctrl+Shift+O` — open a Markdown or text file;
 * `Ctrl+Shift+F` — search across the whole book;
 * `Ctrl+W` — close the book or document;
 * `Ctrl+B` — the table-of-contents panel;
@@ -140,7 +154,30 @@ Callouts are recognized by their first words:
 * GitHub-style footnotes: a `[^1]` reference in the text and a
   `[^1]: …` definition (usually at the end of the chapter); a
   continuation paragraph is indented by four spaces, and the label can
-  be any word without spaces (`[^source]`).
+  be any word without spaces (`[^source]`);
+* function graphics: code blocks with the language `plot` (or `graph`)
+  build interactive 2D plots — details below.
+
+A plot block is a fenced code block with the language `plot` (or `graph`)
+and field lines inside; at least one function is required:
+
+```text
+title: Plot of f(x) and tangent
+x: [-3.5, 3.5]
+y: [-1.5, 4.5]
+f: x^2/2
+tangent: x^2/2 at x0 = 1.2
+area: x^2/2 from -1 to 1.5
+point: (1.2, 0.72, "Tangent")
+```
+
+`title` is the heading above the plot; `x` and `y` are the visible axis
+ranges; every `f` line adds a curve (there can be several); `tangent` is
+the tangent to a curve at a point; `area` is the shaded region of a
+definite integral; `point` is a marked point with a label. The optional
+`height` field sets the block height in pixels. The plot is interactive:
+dragging with the mouse pans it, the wheel (or the + / − buttons) zooms,
+there is a grid and a reset-view button.
 
 A book can be sent as an archive (the structure is that of the folder,
 chapter 2) or placed in a GitHub repository: the app finds it both in the

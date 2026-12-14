@@ -3,7 +3,10 @@
 A book page is exactly the Markdown that lies in the chapter file: headings,
 lists, tables, code, images and formulas. Formulas are written in LaTeX and
 rendered cleanly (KaTeX); every block formula has a copy button — a formula
-can be moved into your own notes with one touch.
+can be moved into your own notes with one touch. And code blocks with the
+language `plot` or `graph` become interactive function plots: curves,
+tangents and integration areas that you can zoom and pan (the block format —
+chapter 12).
 
 ![The reader: a textbook chapter with formulas and callouts](images/gs-reader.png)
 

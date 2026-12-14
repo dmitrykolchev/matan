@@ -35,6 +35,9 @@
   items:
     - name: "Chapter 6. Study mode"
       href: chapter_06.md
+      items:
+        - name: "6.1. Scratchpad"
+          href: chapter_06.md#61-scratchpad
     - name: "Chapter 7. Annotations"
       href: chapter_07.md
 - name: "Part IV. Foundations of analysis"
