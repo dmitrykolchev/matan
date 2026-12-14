@@ -1,6 +1,6 @@
 # Задача 6. Разделение app-viewer.ts
 
-Статус: в работе — топбар вынесен в `viewer-topbar` (шаг 2.1), сайдбар — в `viewer-sidebar` (шаг 2.2; `tocSectionKey` переехал в `domain/toc.ts`); новые CDP-гейты `topbar.cdp` и `sidebar.cdp` подключены к `gates:cdp`; проверки зелёные (tsc, 147 vitest, gates, guide-en.cdp, newfeats.cdp, topbar.cdp, sidebar.cdp); базовая линия — коммит `055f79b`, viewer 1.14.0.
+Статус: в работе — топбар (`viewer-topbar`, шаг 2.1), сайдбар (`viewer-sidebar`, шаг 2.2; `tocSectionKey` переехал в `domain/toc.ts`) и мобильный лист (`viewer-mobile-sheet`, шаг 2.3) вынесены; CDP-гейты `topbar.cdp`, `sidebar.cdp`, `mobilesheet.cdp` подключены к `gates:cdp`; проверки зелёные (tsc, 147 vitest, gates, guide-en.cdp, newfeats.cdp, topbar.cdp, sidebar.cdp, mobilesheet.cdp); app-viewer.ts — 7527 строк; базовая линия — коммит `055f79b`, viewer 1.14.0.
 
 ## Что нужно
 
@@ -34,7 +34,7 @@
 |---|---|---|
 | `viewer-scratchpad` | уже отдельный компонент | только dock-менеджмент shell |
 | `viewer-settings-panel`, диалоги open/create/book-builder, `viewer-book-catalog`, `viewer-web-welcome`, unsaved/remove | уже вынесены | — |
-| `viewer-mobile-sheet` | новый | `renderMobileSheet` (~420 строк), `toggleMobileMenu`, `closeMobileOverlays` |
+| `viewer-mobile-sheet` | вынесен (шаг 2.3) | `renderMobileSheet` (~420 строк) → 27 props / 30 событий; close-then-act-оркестрация кликов осталась в shell (обработчики биндингов) |
 | `viewer-ref-popover` | новый | `renderHoverPopover`, таймеры hover-show/hide, позиционирование |
 | `viewer-notes-rail` | новый | фильтры/поиск/раскрытие — локальные; данные — props (`annotations.ts`, `bookmarks.ts` уже в domain) |
 

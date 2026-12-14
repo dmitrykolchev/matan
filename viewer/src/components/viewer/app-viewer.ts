@@ -138,7 +138,6 @@ import {
   iconChevronsUp,
   iconCode,
   iconColumns,
-  iconCommand,
   iconContrast,
   iconCornerUpLeft,
   iconDownload,
@@ -216,6 +215,7 @@ import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
 import type { ScratchpadSaveDetail } from './viewer-scratchpad/viewer-scratchpad';
 import './viewer-sidebar';
+import './viewer-mobile-sheet';
 import baseStyles from '../../styles/base.css';
 import styles from './app-viewer.css';
 // the named import also registers the viewer-topbar element (module side effect)
@@ -4354,6 +4354,8 @@ export class AppViewer extends LitElement {
     const canMarkChapter = Boolean(this.doc && !this.doc.external && this.doc.id !== 'contents');
     const canBookmark = Boolean(this.doc && !this.doc.external && this.bookKey);
     const canBrowseBook = Boolean(this.toc && !this.isExternalDoc);
+    // neighbouring chapters for the mobile sheet's prev/next buttons
+    const sheetNav = this.adjacentChapters();
     const isBookmarked = canBookmark && this.isCurrentBookmarked();
     const isCurrentCompleted = canMarkChapter && this.completedChapters.includes(this.doc!.file);
     // the scroll-spy section key of the active chapter, for the sidebar's rows
@@ -4892,7 +4894,110 @@ export class AppViewer extends LitElement {
         : ''}
 
       ${this.mobileViewport && this.mobileMenuOpen
-        ? this.renderMobileSheet(t)
+        ? html`
+            <viewer-mobile-sheet
+              .lang="${this.currentLang}"
+              .screen="${this.screen}"
+              .hasDoc="${Boolean(this.doc)}"
+              .docLabel="${this.doc?.label ?? ''}"
+              .canMarkChapter="${canMarkChapter}"
+              .canBookmark="${canBookmark}"
+              .isBookmarked="${isBookmarked}"
+              .isCurrentCompleted="${isCurrentCompleted}"
+              .hasPrev="${Boolean(sheetNav.prev)}"
+              .hasNext="${Boolean(sheetNav.next)}"
+              .navCanBack="${this.navCanBack}"
+              .navCanForward="${this.navCanForward}"
+              .navBackLabel="${this.navBackLabel}"
+              .navForwardLabel="${this.navForwardLabel}"
+              .sidebarOpen="${this.sidebarOpen}"
+              .outlineOpen="${this.outlineOpen}"
+              .catalogOpen="${this.catalogOpen}"
+              .scratchpadOpen="${this.scratchpadOpen}"
+              .studyMode="${this.studyMode}"
+              .zenMode="${this.zenMode}"
+              .mode="${this.mode}"
+              .readerScale="${this.readerScale}"
+              .dirty="${this.dirty}"
+              .externalDoc="${this.isExternalDoc}"
+              .canBrowseBook="${canBrowseBook}"
+              .hasActiveBook="${this.hasActiveBook}"
+              .webLibrary="${this.webLibrary}"
+              .rootPath="${this.rootPath}"
+              @close="${() => (this.mobileMenuOpen = false)}"
+              @go-back="${() => {
+                this.mobileMenuOpen = false;
+                this.goHistory('back');
+              }}"
+              @go-forward="${() => {
+                this.mobileMenuOpen = false;
+                this.goHistory('forward');
+              }}"
+              @toggle-sidebar="${() => this.toggleSidebar()}"
+              @toggle-outline="${() => this.toggleOutline()}"
+              @open-contents="${() => this.openContents()}"
+              @open-book-search="${() => void this.openBookSearch()}"
+              @open-catalog="${() => void this.openBookCatalog()}"
+              @return-to-book="${() => this.returnToActiveBook()}"
+              @prev-chapter="${() => {
+                const { prev } = this.adjacentChapters();
+                if (prev) this.navigateChapter(prev);
+              }}"
+              @next-chapter="${() => {
+                const { next } = this.adjacentChapters();
+                if (next) this.navigateChapter(next);
+              }}"
+              @zoom-step="${(e: CustomEvent<{ delta: number }>) => this.zoomStep(e.detail.delta)}"
+              @zoom-reset="${() => this.zoomTo(100)}"
+              @set-mode="${(e: CustomEvent<{ mode: 'view' | 'split' | 'edit' }>) => {
+                this.mobileMenuOpen = false;
+                this.setMode(e.detail.mode);
+              }}"
+              @toggle-zen="${() => this.toggleZenMode()}"
+              @toggle-study="${() => this.toggleStudyMode()}"
+              @mark-completed="${() => this.toggleChapterCompleted(this.doc!.file)}"
+              @toggle-bookmark="${() => this.toggleBookmark()}"
+              @toggle-scratchpad="${() => this.toggleScratchpad()}"
+              @export-notes="${() => {
+                this.mobileMenuOpen = false;
+                void this.exportStudyNotes();
+              }}"
+              @save="${() => {
+                this.mobileMenuOpen = false;
+                void this.save();
+              }}"
+              @print="${() => {
+                this.mobileMenuOpen = false;
+                void this.printDocument();
+              }}"
+              @open-book="${() => void this.openBookDialog()}"
+              @create-book="${() => {
+                this.mobileMenuOpen = false;
+                void this.openCreateBook();
+              }}"
+              @open-builder="${() => {
+                this.mobileMenuOpen = false;
+                void this.openBookBuilder('toc');
+              }}"
+              @open-file="${() => {
+                this.mobileMenuOpen = false;
+                void this.pickMdFile();
+              }}"
+              @reveal-book="${() => {
+                this.mobileMenuOpen = false;
+                void revealBookDir();
+              }}"
+              @close-book="${() => this.closeBook()}"
+              @open-palette="${() => {
+                this.mobileMenuOpen = false;
+                this.commandPaletteOpen = true;
+              }}"
+              @open-settings="${() => {
+                this.mobileMenuOpen = false;
+                this.settingsOpen = true;
+              }}"
+            ></viewer-mobile-sheet>
+          `
         : ''}
 
       ${this.mobileViewport && this.screen === 'book' && this.zenMode
@@ -6505,430 +6610,6 @@ export class AppViewer extends LitElement {
           `
         )}
       </div>
-    `;
-  }
-
-  private renderMobileSheet(t: TranslationType) {
-    const canShowRightRail = Boolean(this.doc);
-    const canMarkChapter = Boolean(this.doc && !this.doc.external && this.doc.id !== 'contents');
-    const canBookmark = Boolean(this.doc && !this.doc.external && this.bookKey);
-    const isBookmarked = canBookmark && this.isCurrentBookmarked();
-    const isCurrentCompleted = canMarkChapter && this.completedChapters.includes(this.doc!.file);
-    const { prev, next } = this.adjacentChapters();
-    const cleanLabel = (label: string) => label.replace(/\s*\([^)]*\)$/, '');
-
-    return html`
-      <aside class="mobile-sheet" role="dialog" aria-modal="true" aria-label="${t.viewer.mobileToolsTitle}">
-        <div class="mobile-sheet-handle" aria-hidden="true"></div>
-        <div class="mobile-sheet-header">
-          <div class="mobile-sheet-title-wrap">
-            <span class="mobile-sheet-title">${t.viewer.mobileToolsTitle}</span>
-            ${this.screen === 'book' && this.doc
-              ? html`<span class="mobile-sheet-sub">${this.doc.label}</span>`
-              : ''}
-          </div>
-          <button
-            type="button"
-            class="outline-close-btn"
-            aria-label="${t.common.close}"
-            title="${t.common.close}"
-            @click="${() => (this.mobileMenuOpen = false)}"
-          >
-            ${iconX(16)}
-          </button>
-        </div>
-        <div class="mobile-sheet-body">
-          ${this.screen === 'book'
-            ? html`
-                <div class="mobile-sheet-section">
-                  <div class="mobile-sheet-section-title">${t.viewer.mobileNavGroup}</div>
-                  <div class="mobile-sheet-grid">
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn"
-                      ?disabled="${!this.navCanBack}"
-                      @click="${() => {
-                        this.mobileMenuOpen = false;
-                        this.goHistory('back');
-                      }}"
-                    >
-                      ${iconArrowLeft(16)}
-                      <span>${this.navBackLabel || cleanLabel(t.viewer.navBack)}</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn"
-                      ?disabled="${!this.navCanForward}"
-                      @click="${() => {
-                        this.mobileMenuOpen = false;
-                        this.goHistory('forward');
-                      }}"
-                    >
-                      ${iconArrowRight(16)}
-                      <span>${this.navForwardLabel || cleanLabel(t.viewer.navForward)}</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn ${this.sidebarOpen && !this.zenMode ? 'is-active' : ''}"
-                      @click="${() => this.toggleSidebar()}"
-                    >
-                      ${iconPanelLeft(16)}
-                      <span>${this.isExternalDoc ? t.viewer.openFiles : t.viewer.tocTitle}</span>
-                    </button>
-                    ${canShowRightRail
-                      ? html`
-                          <button
-                            type="button"
-                            class="mobile-sheet-btn ${this.outlineOpen && !this.zenMode ? 'is-active' : ''}"
-                            @click="${() => this.toggleOutline()}"
-                          >
-                            ${iconPanelRight(16)}
-                            <span>${t.viewer.outlineTitle}</span>
-                          </button>
-                        `
-                      : ''}
-                    ${this.toc && !this.isExternalDoc
-                      ? html`
-                          <button
-                            type="button"
-                            class="mobile-sheet-btn"
-                            @click="${() => this.openContents()}"
-                          >
-                            ${iconBookOpen(16)}
-                            <span>${t.viewer.openContents}</span>
-                          </button>
-                          <button
-                            type="button"
-                            class="mobile-sheet-btn"
-                            @click="${() => void this.openBookSearch()}"
-                          >
-                            ${iconSearch(16)}
-                            <span>${cleanLabel(t.viewer.bookSearch)}</span>
-                          </button>
-                          <button
-                            type="button"
-                            class="mobile-sheet-btn ${this.catalogOpen && !this.zenMode ? 'is-active' : ''}"
-                            @click="${() => void this.openBookCatalog()}"
-                          >
-                            ${iconCatalog(16)}
-                            <span>${t.catalog.title}</span>
-                          </button>
-                        `
-                      : this.isExternalDoc && this.hasActiveBook
-                        ? html`
-                            <button
-                              type="button"
-                              class="mobile-sheet-btn"
-                              @click="${() => this.returnToActiveBook()}"
-                            >
-                              ${iconBookOpen(16)}
-                              <span>${t.viewer.returnToBook}</span>
-                            </button>
-                          `
-                        : ''}
-                    ${prev
-                      ? html`
-                          <button
-                            type="button"
-                            class="mobile-sheet-btn"
-                            @click="${() => this.navigateChapter(prev)}"
-                          >
-                            ${iconCornerUpLeft(16)}
-                            <span>${t.viewer.prevChapter}</span>
-                          </button>
-                        `
-                      : ''}
-                    ${next
-                      ? html`
-                          <button
-                            type="button"
-                            class="mobile-sheet-btn"
-                            @click="${() => this.navigateChapter(next)}"
-                          >
-                            ${iconArrowRight(16)}
-                            <span>${t.viewer.nextChapter}</span>
-                          </button>
-                        `
-                      : ''}
-                  </div>
-                </div>
-
-                <div class="mobile-sheet-section">
-                  <div class="mobile-sheet-section-title">${t.viewer.mobileViewGroup}</div>
-                  <div class="mobile-sheet-row">
-                    <span class="mobile-sheet-row-label">${t.viewer.textSize}</span>
-                    <div class="mobile-zoom-group">
-                      <button
-                        type="button"
-                        class="mobile-step-btn"
-                        aria-label="${t.viewer.zoomOut}"
-                        ?disabled="${this.readerScale <= ZOOM_SCALES[0]}"
-                        @click="${() => this.zoomStep(-1)}"
-                      >
-                        ${iconZoomOut(16)}
-                      </button>
-                      <button
-                        type="button"
-                        class="mobile-zoom-val"
-                        title="${t.viewer.cmdZoomReset}"
-                        @click="${() => this.zoomTo(100)}"
-                      >
-                        ${this.readerScale}%
-                      </button>
-                      <button
-                        type="button"
-                        class="mobile-step-btn"
-                        aria-label="${t.viewer.zoomIn}"
-                        ?disabled="${this.readerScale >= ZOOM_SCALES[ZOOM_SCALES.length - 1]}"
-                        @click="${() => this.zoomStep(1)}"
-                      >
-                        ${iconZoomIn(16)}
-                      </button>
-                    </div>
-                  </div>
-                  ${this.webLibrary
-                    ? ''
-                    : html`
-                        <div class="mobile-mode-group" role="group" aria-label="${t.viewer.viewMode}">
-                          <button
-                            type="button"
-                            class="mobile-mode-btn ${this.mode === 'view' ? 'is-active' : ''}"
-                            @click="${() => {
-                              this.mobileMenuOpen = false;
-                              this.setMode('view');
-                            }}"
-                          >
-                            ${iconEye(15)}
-                            <span>${t.viewer.viewMode}</span>
-                          </button>
-                          <button
-                            type="button"
-                            class="mobile-mode-btn ${this.mode === 'split' ? 'is-active' : ''}"
-                            @click="${() => {
-                              this.mobileMenuOpen = false;
-                              this.setMode('split');
-                            }}"
-                          >
-                            ${iconColumns(15)}
-                            <span>${t.viewer.cmdModeSplit.replace(/\s*\([^)]*\)$/, '')}</span>
-                          </button>
-                          <button
-                            type="button"
-                            class="mobile-mode-btn ${this.mode === 'edit' ? 'is-active' : ''}"
-                            @click="${() => {
-                              this.mobileMenuOpen = false;
-                              this.setMode('edit');
-                            }}"
-                          >
-                            ${iconEdit(15)}
-                            <span>${t.viewer.editMode}</span>
-                          </button>
-                        </div>
-                      `}
-                  <div class="mobile-sheet-grid">
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn ${this.zenMode ? 'is-active' : ''}"
-                      @click="${() => this.toggleZenMode()}"
-                    >
-                      ${this.zenMode ? iconMinimize(16) : iconMaximize(16)}
-                      <span>${this.zenMode ? cleanLabel(t.viewer.exitZenMode) : cleanLabel(t.viewer.zenMode)}</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div class="mobile-sheet-section">
-                  <div class="mobile-sheet-section-title">${t.viewer.mobileStudyGroup}</div>
-                  <div class="mobile-sheet-grid">
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn ${this.studyMode ? 'is-active' : ''}"
-                      @click="${() => this.toggleStudyMode()}"
-                    >
-                      ${iconGraduationCap(16)}
-                      <span>${this.studyMode ? t.viewer.studyModeActive : cleanLabel(t.viewer.studyMode)}</span>
-                    </button>
-                    ${canMarkChapter
-                      ? html`
-                          <button
-                            type="button"
-                            class="mobile-sheet-btn ${isCurrentCompleted ? 'is-completed' : ''}"
-                            @click="${() => this.toggleChapterCompleted(this.doc!.file)}"
-                          >
-                            ${iconCheckCircle(16, isCurrentCompleted)}
-                            <span>${isCurrentCompleted ? t.viewer.completed : t.viewer.markCompleted}</span>
-                          </button>
-                        `
-                      : ''}
-                    ${canBookmark
-                      ? html`
-                          <button
-                            type="button"
-                            class="mobile-sheet-btn ${isBookmarked ? 'is-active' : ''}"
-                            @click="${() => this.toggleBookmark()}"
-                          >
-                            ${iconBookmark(16, isBookmarked)}
-                            <span>${cleanLabel(isBookmarked ? t.viewer.bookmarkRemove : t.viewer.bookmarkAdd)}</span>
-                          </button>
-                        `
-                      : ''}
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn ${this.scratchpadOpen ? 'is-active' : ''}"
-                      @click="${() => this.toggleScratchpad()}"
-                    >
-                      ${iconNotebookPen(16)}
-                      <span>${t.scratchpad.title}</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn"
-                      @click="${() => {
-                        this.mobileMenuOpen = false;
-                        void this.exportStudyNotes();
-                      }}"
-                    >
-                      ${iconDownload(16)}
-                      <span>${t.viewer.exportNotes}</span>
-                    </button>
-                    ${this.webLibrary
-                      ? ''
-                      : html`
-                          <button
-                            type="button"
-                            class="mobile-sheet-btn"
-                            ?disabled="${!this.dirty}"
-                            @click="${() => {
-                              this.mobileMenuOpen = false;
-                              void this.save();
-                            }}"
-                          >
-                            ${iconSave(16)}
-                            <span>${t.viewer.save}</span>
-                          </button>
-                        `}
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn"
-                      ?disabled="${!this.doc || this.mode === 'edit'}"
-                      @click="${() => {
-                        this.mobileMenuOpen = false;
-                        void this.printDocument();
-                      }}"
-                    >
-                      ${iconPrinter(16)}
-                      <span>${cleanLabel(t.viewer.printDoc)}</span>
-                    </button>
-                  </div>
-                </div>
-              `
-            : ''}
-
-          <div class="mobile-sheet-section">
-            <div class="mobile-sheet-section-title">${t.viewer.mobileAppGroup}</div>
-            <div class="mobile-sheet-grid">
-              <button
-                type="button"
-                class="mobile-sheet-btn"
-                @click="${() => void this.openBookDialog()}"
-              >
-                ${iconFolder(16)}
-                <span>${t.library.open}</span>
-              </button>
-              ${!this.webLibrary && this.screen === 'start'
-                ? html`
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn"
-                      @click="${() => {
-                        this.mobileMenuOpen = false;
-                        void this.openCreateBook();
-                      }}"
-                    >
-                      ${iconPlus(16)}
-                      <span>${t.authoring.createBook}</span>
-                    </button>
-                  `
-                : ''}
-              ${!this.webLibrary && this.screen === 'book' && this.rootPath && !this.isExternalDoc
-                ? html`
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn"
-                      @click="${() => {
-                        this.mobileMenuOpen = false;
-                        void this.openBookBuilder('toc');
-                      }}"
-                    >
-                      ${iconLayers(16)}
-                      <span>${t.authoring.builderShortTitle}</span>
-                    </button>
-                  `
-                : ''}
-              <button
-                type="button"
-                class="mobile-sheet-btn"
-                @click="${() => {
-                  this.mobileMenuOpen = false;
-                  void this.pickMdFile();
-                }}"
-              >
-                ${iconFileText(16)}
-                <span>${t.viewer.openFile}</span>
-              </button>
-              ${isTauri() && this.rootPath
-                ? html`
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn"
-                      @click="${() => {
-                        this.mobileMenuOpen = false;
-                        void revealBookDir();
-                      }}"
-                    >
-                      ${iconFolderOpen(16)}
-                      <span>${t.viewer.revealBookFolder}</span>
-                    </button>
-                  `
-                : ''}
-              ${this.screen === 'book'
-                ? html`
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn"
-                      @click="${() => this.closeBook()}"
-                    >
-                      ${iconLogOut(16)}
-                      <span>${cleanLabel(t.viewer.closeBook)}</span>
-                    </button>
-                  `
-                : ''}
-              <button
-                type="button"
-                class="mobile-sheet-btn"
-                @click="${() => {
-                  this.mobileMenuOpen = false;
-                  this.commandPaletteOpen = true;
-                }}"
-              >
-                ${iconCommand(16)}
-                <span>${cleanLabel(t.viewer.commandPalette)}</span>
-              </button>
-              <button
-                type="button"
-                class="mobile-sheet-btn"
-                @click="${() => {
-                  this.mobileMenuOpen = false;
-                  this.settingsOpen = true;
-                }}"
-              >
-                ${iconSettings(16)}
-                <span>${t.viewer.settings}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </aside>
     `;
   }
 
