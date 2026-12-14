@@ -15,7 +15,7 @@ non-zero code when a check fails.
 
 ## CDP gates — headless Chrome drives the real app
 
-    npm run gates:cdp       # guide-en, newfeats, topbar, sidebar, mobilesheet, rail, editor, refpop, shelf, demo-prodweb
+    npm run gates:cdp       # guide-en, newfeats, topbar, sidebar, mobilesheet, rail, editor, refpop, shelf, metamodal, demo-prodweb
     npm run gates:packaged  # create-book
 
 - `guide-en.cdp` — the English guide book renders: whole TOC, metadata (the
@@ -48,6 +48,9 @@ non-zero code when a check fails.
 - `shelf.cdp` — the extracted `viewer-library-shelf`: tile grid mirrors the
   shell list, search filter + clear button, sort buttons, open tile opens the
   book dialog.
+- `metamodal.cdp` — the extracted `viewer-meta-modal`: the tile info button
+  opens the card in the portal, edit mode renders the draft form, field changes
+  reach the shell draft state, cancel returns to the card, close resets flags.
 - `demo-prodweb.cdp` — spins up its own production server and library folder,
   imports the demo books through the `/api/zip` proxy and verifies every
   downloaded file byte-for-byte against `examples/`. Needs the network.
@@ -71,9 +74,9 @@ non-zero code when a check fails.
 | Variable | Default | Used by |
 | --- | --- | --- |
 | `CHROME` | Program Files location | all CDP gates |
-| `GATE_DEV_URL` | `http://127.0.0.1:3000` | guide-en, newfeats, topbar, sidebar, mobilesheet, rail, editor, refpop, shelf |
+| `GATE_DEV_URL` | `http://127.0.0.1:3000` | guide-en, newfeats, topbar, sidebar, mobilesheet, rail, editor, refpop, shelf, metamodal |
 | `GATE_DEV_PORT` | `9311` / `9312` | CDP port of guide-en / newfeats |
-| `GATE_TOPBAR_PORT` / `GATE_SIDEBAR_PORT` / `GATE_MOBILE_PORT` / `GATE_RAIL_PORT` / `GATE_EDITOR_PORT` / `GATE_REFPOP_PORT` / `GATE_SHELF_PORT` | `9315` / `9316` / `9317` / `9318` / `9326` / `9327` / `9328` | CDP port of topbar / sidebar / mobilesheet / rail / editor / refpop / shelf |
+| `GATE_TOPBAR_PORT` / `GATE_SIDEBAR_PORT` / `GATE_MOBILE_PORT` / `GATE_RAIL_PORT` / `GATE_EDITOR_PORT` / `GATE_REFPOP_PORT` / `GATE_SHELF_PORT` / `GATE_METAMODAL_PORT` | `9315` / `9316` / `9317` / `9318` / `9326` / `9327` / `9328` / `9329` | CDP port of topbar / sidebar / mobilesheet / rail / editor / refpop / shelf / metamodal |
 | `GATE_PROD_PORT` / `GATE_PROD_WEB_PORT` | `9313` / `3210` | CDP port / web port of demo-prodweb |
 | `GATE_PACKAGED_PORT` | `9314` | CDP port of create-book |
 | `GATE_EXE` | `viewer/src-tauri/target/release/matan-viewer.exe` | create-book |
