@@ -216,6 +216,8 @@ import './viewer-scratchpad/viewer-scratchpad';
 import type { ScratchpadSaveDetail } from './viewer-scratchpad/viewer-scratchpad';
 import './viewer-sidebar';
 import './viewer-mobile-sheet';
+import './viewer-rail';
+import type { OutlineItem } from './viewer-rail';
 import baseStyles from '../../styles/base.css';
 import styles from './app-viewer.css';
 // the named import also registers the viewer-topbar element (module side effect)
@@ -242,13 +244,6 @@ interface OpenDoc {
   label: string;
   file: string;
   external?: boolean;
-}
-
-// topic outline entry: a heading block in document order
-interface OutlineItem {
-  level: number;
-  label: string;
-  line?: number;
 }
 
 type NavTarget =
@@ -4519,112 +4514,38 @@ export class AppViewer extends LitElement {
                   aria-orientation="vertical"
                   @pointerdown="${(e: PointerEvent) => this.startResize('outline', e)}"
                 ></div>
-                <aside class="reader-outline" aria-label="${t.viewer.outlineTitle}">
-                  <div class="outline-header">
-                    <div class="outline-heading">
-                      <div class="outline-title-row">
-                        ${iconList(16)}
-                        <span>${t.viewer.outlineTitle}</span>
-                      </div>
-                      <p class="outline-subtitle">${t.viewer.outlineSubtitle}</p>
-                    </div>
-                    <button
-                      type="button"
-                      class="outline-close-btn"
-                      aria-label="${t.common.close}"
-                      title="${t.common.close}"
-                      @click="${() => {
-                        if (this.mobileViewport) this.closeMobileOverlays();
-                        else this.toggleOutline();
-                      }}"
-                    >
-                      ${iconX(15)}
-                    </button>
-                  </div>
-                  <div class="outline-controls">
-                    <div class="outline-tabs" role="tablist">
-                      ${hasOutline
-                        ? html`
-                            <button
-                              type="button"
-                              role="tab"
-                              class="outline-tab-btn ${activeRailTab === 'outline' ? 'is-active' : ''}"
-                              aria-selected="${activeRailTab === 'outline' ? 'true' : 'false'}"
-                              @click="${() => (this.railTab = 'outline')}"
-                            >
-                              ${iconList(13)}
-                              <span>${t.viewer.outlineTab}</span>
-                            </button>
-                          `
-                        : ''}
-                      <button
-                        type="button"
-                        role="tab"
-                        class="outline-tab-btn ${activeRailTab === 'notes' ? 'is-active' : ''}"
-                        aria-selected="${activeRailTab === 'notes' ? 'true' : 'false'}"
-                        @click="${() => (this.railTab = 'notes')}"
-                      >
-                        ${iconMessageSquare(13)}
-                        <span>${t.viewer.annotationsTab}</span>
-                        ${this.docAnnotations.length > 0
-                          ? html`<span class="outline-tab-count">${this.docAnnotations.length}</span>`
-                          : ''}
-                      </button>
-                      <button
-                        type="button"
-                        role="tab"
-                        class="outline-tab-btn ${activeRailTab === 'bookmarks' ? 'is-active' : ''}"
-                        aria-selected="${activeRailTab === 'bookmarks' ? 'true' : 'false'}"
-                        @click="${() => (this.railTab = 'bookmarks')}"
-                      >
-                        ${iconBookmark(13, false)}
-                        <span>${t.viewer.bookmarksTab}</span>
-                        ${this.bookmarks.length > 0
-                          ? html`<span class="outline-tab-count">${this.bookmarks.length}</span>`
-                          : ''}
-                      </button>
-                    </div>
-                    ${activeRailTab === 'notes' && this.docAnnotations.length > 0
-                      ? this.renderNotesControls(t)
-                      : ''}
-                  </div>
-                  <div class="outline-body">
-                    ${activeRailTab === 'outline'
-                      ? html`
-                          <nav class="outline-list">
-                            ${outline.map(
-                              (item, idx) => html`
-                                <button
-                                  type="button"
-                                  class="outline-item lvl-${item.level} ${idx === this.activeHeadingIndex ? 'is-active' : ''}"
-                                  title="${item.label}"
-                                  @click="${() => void this.scrollToHeading(idx, true)}"
-                                >
-                                  <span>${item.label}</span>
-                                </button>
-                              `
-                            )}
-                          </nav>
-                        `
-                      : activeRailTab === 'notes'
-                        ? this.renderNotesRail(t)
-                        : this.renderBookmarksRail(t)}
-                  </div>
-                  ${activeRailTab === 'notes' || activeRailTab === 'bookmarks'
-                    ? html`
-                        <div class="outline-footer">
-                          <button
-                            type="button"
-                            class="rail-export-btn"
-                            @click="${() => void this.exportStudyNotes()}"
-                          >
-                            ${iconDownload(13)}
-                            <span>${t.viewer.exportNotes}</span>
-                          </button>
-                        </div>
-                      `
-                    : ''}
-                </aside>
+                <viewer-rail
+                  .lang="${this.currentLang}"
+                  .activeTab="${activeRailTab}"
+                  .hasOutline="${hasOutline}"
+                  .outlineItems="${outline}"
+                  .activeHeadingIndex="${this.activeHeadingIndex}"
+                  .annotations="${this.docAnnotations}"
+                  .notesSearch="${this.notesSearch}"
+                  .notesCategoryFilter="${this.notesCategoryFilter}"
+                  .bookmarks="${this.bookmarks}"
+                  @close="${() => {
+                    if (this.mobileViewport) this.closeMobileOverlays();
+                    else this.toggleOutline();
+                  }}"
+                  @set-tab="${(e: CustomEvent<{ tab: 'outline' | 'notes' | 'bookmarks' }>) => (this.railTab = e.detail.tab)}"
+                  @notes-search="${(e: CustomEvent<{ value: string }>) => (this.notesSearch = e.detail.value)}"
+                  @notes-clear="${() => (this.notesSearch = '')}"
+                  @notes-category="${(e: CustomEvent<{ cat: 'all' | 'note' | 'important' | 'question' }>) => (this.notesCategoryFilter = e.detail.cat)}"
+                  @notes-reset="${() => {
+                    this.notesSearch = '';
+                    this.notesCategoryFilter = 'all';
+                  }}"
+                  @expand-notes="${() => this.expandAllNotes()}"
+                  @collapse-notes="${() => this.collapseAllNotes()}"
+                  @jump-heading="${(e: CustomEvent<{ index: number }>) => void this.scrollToHeading(e.detail.index, true)}"
+                  @jump-annotation="${(e: CustomEvent<{ annotation: TextAnnotation }>) => this.jumpToAnnotation(e.detail.annotation)}"
+                  @edit-annotation="${(e: CustomEvent<{ annotation: TextAnnotation }>) => void this.openAnnotationEditor(e.detail.annotation)}"
+                  @delete-annotation="${(e: CustomEvent<{ id: string }>) => this.deleteAnnotation(e.detail.id)}"
+                  @jump-bookmark="${(e: CustomEvent<{ bookmark: BookBookmark }>) => this.jumpToBookmark(e.detail.bookmark)}"
+                  @delete-bookmark="${(e: CustomEvent<{ id: string }>) => this.deleteBookmark(e.detail.id)}"
+                  @export-notes="${() => void this.exportStudyNotes()}"
+                ></viewer-rail>
               `
             : ''}
         </main>
@@ -6411,206 +6332,6 @@ export class AppViewer extends LitElement {
 
   private collapseAllNotes() {
     this.markdownEl()?.collapseAllAnnotations();
-  }
-
-  private renderNotesControls(t: TranslationType) {
-    const catCounts: Record<AnnotationCategory, number> = { note: 0, important: 0, question: 0 };
-    for (const ann of this.docAnnotations) {
-      catCounts[normalizeAnnotationCategory(ann.category)] += 1;
-    }
-    return html`
-      <div class="notes-rail-controls">
-        <div class="toc-search notes-rail-search">
-          <span class="toc-search-icon">${iconSearch(13)}</span>
-          <input
-            type="search"
-            class="toc-search-input"
-            .value="${this.notesSearch}"
-            placeholder="${t.viewer.notesSearchPlaceholder}"
-            aria-label="${t.viewer.notesSearchPlaceholder}"
-            @input="${(e: InputEvent) => {
-              this.notesSearch = (e.target as HTMLInputElement).value;
-            }}"
-          />
-          ${this.notesSearch
-            ? html`
-                <button
-                  type="button"
-                  class="toc-search-clear"
-                  aria-label="${t.common.close}"
-                  @click="${() => (this.notesSearch = '')}"
-                >
-                  ${iconX(12)}
-                </button>
-              `
-            : ''}
-        </div>
-        <div class="notes-filter-row" role="group" aria-label="${t.viewer.annotationCategoryLabel}">
-          <button
-            type="button"
-            class="notes-filter-btn ${this.notesCategoryFilter === 'all' ? 'is-active' : ''}"
-            @click="${() => (this.notesCategoryFilter = 'all')}"
-          >
-            <span>${t.viewer.notesFilterAll}</span>
-            <span class="mono">${this.docAnnotations.length}</span>
-          </button>
-          ${(['note', 'important', 'question'] as const).map(
-            (cat) => html`
-              <button
-                type="button"
-                class="notes-filter-btn is-cat-${cat} ${this.notesCategoryFilter === cat ? 'is-active' : ''}"
-                @click="${() => (this.notesCategoryFilter = cat)}"
-              >
-                ${this.categoryIcon(cat, 11)}
-                <span>${this.categoryLabel(cat, t)}</span>
-                <span class="mono">${catCounts[cat]}</span>
-              </button>
-            `
-          )}
-        </div>
-        <div class="notes-bulk-row">
-          <button type="button" class="notes-bulk-btn" @click="${() => this.expandAllNotes()}">
-            ${iconChevronsDown(12)}
-            <span>${t.viewer.expandAllNotes}</span>
-          </button>
-          <button type="button" class="notes-bulk-btn" @click="${() => this.collapseAllNotes()}">
-            ${iconChevronsUp(12)}
-            <span>${t.viewer.collapseAllNotes}</span>
-          </button>
-        </div>
-      </div>
-    `;
-  }
-
-  private renderNotesRail(t: TranslationType) {
-    if (this.docAnnotations.length === 0) {
-      return html`<div class="notes-rail-empty">${t.viewer.annotationsEmpty}</div>`;
-    }
-
-    const q = this.notesSearch.trim().toLowerCase();
-    const filtered = this.docAnnotations
-      .filter((ann) => {
-        const cat = normalizeAnnotationCategory(ann.category);
-        if (this.notesCategoryFilter !== 'all' && cat !== this.notesCategoryFilter) return false;
-        if (!q) return true;
-        return (
-          ann.markdown.toLowerCase().includes(q) ||
-          (ann.phrase ?? '').toLowerCase().includes(q) ||
-          ann.blockSnippet.toLowerCase().includes(q)
-        );
-      })
-      .sort((a, b) => a.blockLine - b.blockLine || a.createdAt - b.createdAt);
-
-    if (filtered.length === 0) {
-      return html`
-        <div class="notes-rail-empty">
-          <div>${t.viewer.notesFilterEmpty}</div>
-          <button
-            type="button"
-            class="notes-reset-btn"
-            @click="${() => {
-              this.notesSearch = '';
-              this.notesCategoryFilter = 'all';
-            }}"
-          >
-            ${t.viewer.notesResetFilter}
-          </button>
-        </div>
-      `;
-    }
-
-    return html`
-      <div class="notes-rail-list">
-        ${filtered.map((ann) => {
-          const cat = normalizeAnnotationCategory(ann.category);
-          const anchorLabel =
-            ann.targetType === 'phrase' && ann.phrase
-              ? `«${ann.phrase}»`
-              : ann.blockSnippet || t.viewer.annotationTargetParagraph;
-          const previewText = ann.markdown.replace(/\s+/g, ' ').trim();
-          return html`
-            <div class="notes-rail-item is-cat-${cat}">
-              <button
-                type="button"
-                class="notes-rail-jump"
-                title="${t.viewer.annotationJump}"
-                @click="${() => this.jumpToAnnotation(ann)}"
-              >
-                <div class="notes-rail-meta">
-                  <span class="notes-rail-cat is-cat-${cat}">
-                    ${this.categoryIcon(cat, 11)}
-                    <span>${this.categoryLabel(cat, t)}</span>
-                  </span>
-                  <span class="notes-rail-kind">
-                    ${ann.targetType === 'phrase' ? t.viewer.annotationTargetPhrase : t.viewer.annotationTargetParagraph}
-                    · ${t.viewer.lineShort}${ann.blockLine}
-                  </span>
-                </div>
-                <div class="notes-rail-anchor ${ann.targetType === 'phrase' ? 'is-phrase' : ''}">${anchorLabel}</div>
-                <div class="notes-rail-excerpt">${previewText}</div>
-              </button>
-              <div class="notes-rail-actions">
-                <button
-                  type="button"
-                  class="notes-rail-tool"
-                  title="${t.markdown.editNote}"
-                  aria-label="${t.markdown.editNote}"
-                  @click="${() => void this.openAnnotationEditor(ann)}"
-                >
-                  ${iconEdit(12)}
-                </button>
-                <button
-                  type="button"
-                  class="notes-rail-tool is-danger"
-                  title="${t.markdown.deleteNote}"
-                  aria-label="${t.markdown.deleteNote}"
-                  @click="${() => this.deleteAnnotation(ann.id)}"
-                >
-                  ${iconTrash(12)}
-                </button>
-              </div>
-            </div>
-          `;
-        })}
-      </div>
-    `;
-  }
-
-  private renderBookmarksRail(t: TranslationType) {
-    if (this.bookmarks.length === 0) {
-      return html`<div class="notes-rail-empty">${t.viewer.bookmarksEmpty}</div>`;
-    }
-    return html`
-      <div class="notes-rail-list">
-        ${this.bookmarks.map(
-          (bm) => html`
-            <div class="notes-rail-item">
-              <button
-                type="button"
-                class="notes-rail-jump"
-                @click="${() => this.jumpToBookmark(bm)}"
-              >
-                <div class="notes-rail-meta">
-                  <span class="notes-rail-kind">${bm.chapterLabel}</span>
-                </div>
-                <div class="notes-rail-anchor">${bm.headingLabel || bm.file}</div>
-              </button>
-              <div class="notes-rail-actions">
-                <button
-                  type="button"
-                  class="notes-rail-tool is-danger"
-                  title="${t.viewer.bookmarkDelete}"
-                  aria-label="${t.viewer.bookmarkDelete}"
-                  @click="${() => this.deleteBookmark(bm.id)}"
-                >
-                  ${iconTrash(12)}
-                </button>
-              </div>
-            </div>
-          `
-        )}
-      </div>
-    `;
   }
 
   private currentBookmarkTarget(): {

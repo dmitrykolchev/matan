@@ -1,6 +1,6 @@
 # Задача 6. Разделение app-viewer.ts
 
-Статус: в работе — топбар (`viewer-topbar`, шаг 2.1), сайдбар (`viewer-sidebar`, шаг 2.2; `tocSectionKey` переехал в `domain/toc.ts`) и мобильный лист (`viewer-mobile-sheet`, шаг 2.3) вынесены; CDP-гейты `topbar.cdp`, `sidebar.cdp`, `mobilesheet.cdp` подключены к `gates:cdp`; проверки зелёные (tsc, 147 vitest, gates, guide-en.cdp, newfeats.cdp, topbar.cdp, sidebar.cdp, mobilesheet.cdp); app-viewer.ts — 7527 строк; базовая линия — коммит `055f79b`, viewer 1.14.0.
+Статус: в работе — топбар (`viewer-topbar`, шаг 2.1), сайдбар (`viewer-sidebar`, шаг 2.2; `tocSectionKey` переехал в `domain/toc.ts`), мобильный лист (`viewer-mobile-sheet`, шаг 2.3) и правый рельс (`viewer-rail`, шаг 2.4) вынесены; CDP-гейты `topbar.cdp`, `sidebar.cdp`, `mobilesheet.cdp`, `rail.cdp` подключены к `gates:cdp`; проверки зелёные (tsc, 147 vitest, gates, guide-en.cdp, newfeats.cdp, topbar.cdp, sidebar.cdp, mobilesheet.cdp, rail.cdp); app-viewer.ts — 7248 строк, app-viewer.css — 1834; базовая линия — коммит `055f79b`, viewer 1.14.0.
 
 ## Что нужно
 
@@ -36,7 +36,7 @@
 | `viewer-settings-panel`, диалоги open/create/book-builder, `viewer-book-catalog`, `viewer-web-welcome`, unsaved/remove | уже вынесены | — |
 | `viewer-mobile-sheet` | вынесен (шаг 2.3) | `renderMobileSheet` (~420 строк) → 27 props / 30 событий; close-then-act-оркестрация кликов осталась в shell (обработчики биндингов) |
 | `viewer-ref-popover` | новый | `renderHoverPopover`, таймеры hover-show/hide, позиционирование |
-| `viewer-notes-rail` | новый | фильтры/поиск/раскрытие — локальные; данные — props (`annotations.ts`, `bookmarks.ts` уже в domain) |
+| `viewer-notes-rail` | вошёл в `viewer-rail` (шаг 2.4) | фильтры/поиск — состояние shell (props + события `notes-*`), как TOC-фильтр сайдбара |
 
 **Уровень B — данные от shell, локальное своё** («умный рендер», глупые решения):
 
@@ -44,7 +44,7 @@
 |---|---|---|---|
 | `viewer-topbar` | screen, mode, dirty, navCanBack/Forward + labels, zoom, bookMeta.title | toggle-sidebar/outline/zen/scratchpad, set-mode, save, back/forward, open-* | — |
 | `viewer-sidebar` | toc, activeChapterId, collapsed*, progress, filter | open-chapter, open-section, toggle-part/chapter, filter-change, contents | — (без состояния: фильтр живёт в shell, сброс при смене книги — там же) |
-| `viewer-rail` (вкладки outline/notes/bookmarks) | railTab, outline items, счётчики | set-tab, jump-to-heading | активная вкладка |
+| `viewer-rail` (вкладки outline/notes/bookmarks) | вынесен (шаг 2.4): 9 props / 15 событий; `OutlineItem` переехал в компонент | set-tab, jump-heading/annotation/bookmark, notes-* | — (вкладка и фильтры — состояние shell) |
 | `viewer-editor-toolbar` | mode, docStats, mdLineNumbers/WordWrap | insert-snippet, undo/redo, find, options | раскрытие dropdown «Дополнительно» |
 
 **Уровень C — не делить** (остаётся в shell и контроллерах фазы 4):
