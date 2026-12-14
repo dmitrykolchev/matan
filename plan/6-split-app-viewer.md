@@ -1,6 +1,6 @@
 # Задача 6. Разделение app-viewer.ts
 
-Статус: в работе — топбар вынесен в `viewer-topbar` (шаг 2.1), проверки зелёные (tsc, 147 vitest, gates, guide-en.cdp, newfeats.cdp, мобильный смоук); базовая линия — коммит `055f79b`, viewer 1.14.0.
+Статус: в работе — топбар вынесен в `viewer-topbar` (шаг 2.1), сайдбар — в `viewer-sidebar` (шаг 2.2; `tocSectionKey` переехал в `domain/toc.ts`); новые CDP-гейты `topbar.cdp` и `sidebar.cdp` подключены к `gates:cdp`; проверки зелёные (tsc, 147 vitest, gates, guide-en.cdp, newfeats.cdp, topbar.cdp, sidebar.cdp); базовая линия — коммит `055f79b`, viewer 1.14.0.
 
 ## Что нужно
 
@@ -43,7 +43,7 @@
 | Компонент | Props | Events | Локальное состояние |
 |---|---|---|---|
 | `viewer-topbar` | screen, mode, dirty, navCanBack/Forward + labels, zoom, bookMeta.title | toggle-sidebar/outline/zen/scratchpad, set-mode, save, back/forward, open-* | — |
-| `viewer-sidebar` | toc, activeChapterId, collapsed*, progress | open-chapter, toggle-part/chapter, contents | текст фильтра TOC |
+| `viewer-sidebar` | toc, activeChapterId, collapsed*, progress, filter | open-chapter, open-section, toggle-part/chapter, filter-change, contents | — (без состояния: фильтр живёт в shell, сброс при смене книги — там же) |
 | `viewer-rail` (вкладки outline/notes/bookmarks) | railTab, outline items, счётчики | set-tab, jump-to-heading | активная вкладка |
 | `viewer-editor-toolbar` | mode, docStats, mdLineNumbers/WordWrap | insert-snippet, undo/redo, find, options | раскрытие dropdown «Дополнительно» |
 

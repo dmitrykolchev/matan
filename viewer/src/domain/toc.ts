@@ -37,6 +37,12 @@ export function sectionDepth(sec: TocSection, index: number, all: TocSection[]):
   return 1;
 }
 
+// the stable identity of a TOC section row: its number when it has one, else the
+// exact title of the special item, else the row label
+export function tocSectionKey(sec: TocSection): string {
+  return sec.number ?? sec.title ?? sec.label;
+}
+
 export interface TocChapter {
   /** stable key: 'ch-1', 'ap-A', 'index' */
   id: string;

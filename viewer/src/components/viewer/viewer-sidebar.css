@@ -1,0 +1,881 @@
+/* Sidebar of the viewer shell: the Opened Files panel, the book TOC (parts,
+   chapters, sections), the TOC filter and the reading progress. The host is
+   display: contents so the <aside> keeps being a direct flex item of .body.
+   The .toc-search and .outline-close-btn rules are shared with the shell's
+   search panel / notes rail and outline rail (kept in sync in app-viewer.css). */
+:host {
+  display: contents;
+}
+
+.sidebar {
+  width: var(--sidebar-width, 300px);
+  flex-shrink: 0;
+  overflow-y: auto;
+  background: var(--bg-surface, #111827);
+  border-right: 1px solid var(--border-subtle, #334155);
+  padding: 0 0.5rem 1.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb, #475569) var(--scrollbar-track, transparent);
+}
+
+.sidebar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+  background: var(--scrollbar-track, transparent);
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb, rgba(148, 163, 184, 0.35));
+  border-radius: 999px;
+}
+
+.sidebar::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover, rgba(148, 163, 184, 0.6));
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0 -0.5rem 0.7rem;
+  padding: 0.8rem 0.8rem 0.68rem;
+  background: var(--bg-surface, #111827);
+  border-bottom: 1px solid var(--border-subtle, #334155);
+}
+
+.sidebar-heading {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+}
+
+.sidebar-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text-primary, #f8fafc);
+}
+
+.sidebar-title-row svg {
+  flex-shrink: 0;
+  color: var(--accent-primary, #818cf8);
+}
+
+.sidebar-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-subtitle {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--text-muted, #94a3b8);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+/* Distinct Opened Files panel: clearly separated from the Book TOC below */
+.files-panel {
+  margin: 0.15rem 0.2rem 0.7rem;
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-subtle, rgba(26, 36, 56, 0.5));
+  overflow: hidden;
+  transition: border-color var(--transition-fast, 150ms ease);
+}
+
+.files-panel.is-standalone {
+  margin-bottom: 0.5rem;
+}
+
+.files-head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.45rem 0.42rem 0.5rem;
+  background: var(--bg-surface, #111827);
+  border-bottom: 1px solid var(--border-subtle, #334155);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary, #cbd5e1);
+}
+
+.files-panel.is-collapsed .files-head {
+  border-bottom-color: transparent;
+}
+
+.files-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.2rem;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--transition-fast, 150ms ease),
+              background var(--transition-fast, 150ms ease);
+}
+
+.files-toggle:hover,
+.files-toggle:focus-visible {
+  color: var(--text-primary, #f8fafc);
+  background: var(--bg-hover, rgba(148, 163, 184, 0.14));
+  outline: none;
+}
+
+.files-chevron {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted, #94a3b8);
+  flex-shrink: 0;
+}
+
+.files-title {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  min-width: 0;
+  padding-left: 0.15rem;
+}
+
+.files-title-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.files-count {
+  font-size: 0.71rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted, #94a3b8);
+  margin-left: auto;
+  padding-right: 0.15rem;
+  flex-shrink: 0;
+}
+
+.files-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  padding: 0.35rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb, #475569) var(--scrollbar-track, transparent);
+}
+
+.files-panel.is-docked .files-list {
+  max-height: 11.5rem;
+  overflow-y: auto;
+}
+
+.files-list::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.files-list::-webkit-scrollbar-track {
+  background: var(--scrollbar-track, transparent);
+}
+
+.files-list::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb, rgba(148, 163, 184, 0.35));
+  border-radius: 999px;
+}
+
+.files-list::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover, rgba(148, 163, 184, 0.6));
+}
+
+.files-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0.55rem 0.65rem 0.6rem;
+  font-size: 0.76rem;
+  color: var(--text-muted, #94a3b8);
+}
+
+.files-empty-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.32rem 0.65rem;
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-surface, #111827);
+  color: var(--text-primary, #f8fafc);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition-fast, 150ms ease),
+              color var(--transition-fast, 150ms ease);
+}
+
+.files-empty-btn:hover,
+.files-empty-btn:focus-visible {
+  border-color: var(--accent-primary, #6366f1);
+  color: var(--accent-primary, #6366f1);
+  outline: none;
+}
+
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  border-radius: var(--radius-sm, 6px);
+  transition: background var(--transition-fast, 150ms ease);
+}
+
+.file-row:hover {
+  background: var(--bg-hover, rgba(148, 163, 184, 0.14));
+}
+
+.file-row.is-active {
+  background: var(--accent-soft, rgba(99, 102, 241, 0.18));
+}
+
+.file-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.34rem 0.42rem;
+  font-family: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-sm, 6px);
+  color: var(--text-secondary, #cbd5e1);
+  transition: color var(--transition-fast, 150ms ease);
+}
+
+.file-link:hover,
+.file-link:focus-visible {
+  color: var(--text-primary, #f8fafc);
+  outline: none;
+}
+
+.file-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-muted, #94a3b8);
+}
+
+.file-row.is-active .file-icon {
+  color: var(--accent-primary, #6366f1);
+}
+
+.file-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
+.file-name {
+  font-size: 0.8rem;
+  line-height: 1.28;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-row.is-active .file-name {
+  color: var(--text-primary, #f8fafc);
+  font-weight: 600;
+}
+
+.file-dir {
+  font-size: 0.69rem;
+  line-height: 1.2;
+  color: var(--text-muted, #94a3b8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-link.is-missing {
+  cursor: default;
+}
+
+.file-link.is-missing .file-name {
+  color: var(--text-muted, #94a3b8);
+  text-decoration: line-through;
+}
+
+.file-remove-btn {
+  flex-shrink: 0;
+  opacity: 0.55;
+  margin-right: 0.1rem;
+  transition: opacity var(--transition-fast, 150ms ease);
+}
+
+.file-row:hover .file-remove-btn,
+.file-row:focus-within .file-remove-btn,
+.file-row.is-active .file-remove-btn {
+  opacity: 1;
+}
+
+/* Book TOC section: explicitly demarcated from the Opened Files panel above */
+.sidebar-book-section {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border-subtle, #334155);
+}
+
+.sidebar-book-section.is-primary-only {
+  padding-top: 0;
+  border-top: none;
+}
+
+.sidebar-book-head {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0 0.45rem 0.25rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted, #94a3b8);
+}
+
+.sidebar-book-head-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Return-to-book control shown when browsing an external file alongside an open book */
+.sidebar-book-return {
+  margin: 0.55rem 0.2rem 0;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border-subtle, #334155);
+}
+
+.book-return-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-subtle, rgba(26, 36, 56, 0.5));
+  color: var(--text-primary, #f8fafc);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition-fast, 150ms ease),
+              background var(--transition-fast, 150ms ease);
+}
+
+.book-return-btn:hover,
+.book-return-btn:focus-visible {
+  border-color: var(--accent-primary, #6366f1);
+  background: var(--bg-hover, rgba(148, 163, 184, 0.14));
+  outline: none;
+}
+
+.book-return-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent-primary, #6366f1);
+  flex-shrink: 0;
+}
+
+.book-return-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
+.book-return-kicker {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted, #94a3b8);
+}
+
+.book-return-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.book-return-arrow {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted, #94a3b8);
+  flex-shrink: 0;
+}
+
+/* Book progress bar */
+.book-progress {
+  margin: 0.45rem 0.35rem 0.15rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-subtle, #334155);
+  background: var(--bg-subtle, rgba(26, 36, 56, 0.5));
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.book-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-secondary, #cbd5e1);
+}
+
+.book-progress-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-subtle, #334155);
+  overflow: hidden;
+}
+
+.book-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-success, #10b981);
+  transition: width 200ms ease;
+}
+
+/* shared with the shell's book-search panel and the notes rail (kept in sync) */
+.toc-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0.65rem 0.35rem 0.5rem;
+}
+
+.toc-search-icon {
+  position: absolute;
+  left: 0.55rem;
+  display: inline-flex;
+  color: var(--text-muted, #94a3b8);
+  pointer-events: none;
+}
+
+.toc-search-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.36rem 1.7rem 0.36rem 1.85rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: var(--text-primary, #f8fafc);
+  background: var(--bg-subtle, #1a2438);
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-sm, 6px);
+  outline: none;
+  transition: border-color var(--transition-fast, 150ms ease);
+}
+
+.toc-search-input:focus {
+  border-color: var(--accent-primary, #6366f1);
+}
+
+.toc-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.toc-search-clear {
+  position: absolute;
+  right: 0.3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--text-muted, #94a3b8);
+  cursor: pointer;
+}
+
+.toc-search-clear:hover {
+  background: var(--bg-hover, #223049);
+  color: var(--text-primary, #f8fafc);
+}
+
+.toc-empty {
+  padding: 0.85rem 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-muted, #94a3b8);
+  text-align: center;
+}
+
+/* TOC rows are real links: every row is an anchor to the book file it opens.
+   Part labels toggle collapse/expand cleanly while keeping chapter links primary */
+.toc-contents,
+.toc-chapter {
+  display: flex;
+  align-items: center;
+  font-family: inherit;
+  width: 100%;
+  text-align: left;
+  text-decoration: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 6px);
+  cursor: pointer;
+  color: var(--text-secondary, #cbd5e1);
+  transition: background var(--transition-fast, 150ms ease),
+              color var(--transition-fast, 150ms ease);
+}
+
+.toc-contents-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.toc-contents-row .toc-contents {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.toc-edit-btn {
+  flex-shrink: 0;
+  color: var(--text-muted, #94a3b8);
+}
+
+.toc-edit-btn:hover {
+  --text-primary: var(--accent-primary, #6366f1);
+}
+
+.toc-contents {
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.45rem 0.65rem 0.45rem 0.2rem;
+  margin-bottom: 0.5rem;
+  color: var(--text-primary, #f8fafc);
+}
+
+.toc-contents:hover,
+.toc-chapter:hover {
+  background: var(--bg-hover, #223049);
+  color: var(--text-primary, #f8fafc);
+}
+
+.toc-contents.is-active,
+.toc-chapter.is-active {
+  background: var(--accent-soft, rgba(99, 102, 241, 0.16));
+  color: var(--text-primary, #f8fafc);
+}
+
+/* Strict left-to-right TOC hierarchy: ЧАСТЬ -> Глава -> Раздел -> Подраздел */
+.toc-part {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--text-muted, #94a3b8);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  padding: 0.32rem 0.45rem 0.32rem 0.2rem;
+  margin: 0.75rem 0 0.2rem;
+  cursor: pointer;
+  transition: background var(--transition-fast, 150ms ease),
+              color var(--transition-fast, 150ms ease);
+}
+
+.toc-part:hover {
+  background: var(--bg-hover, #223049);
+  color: var(--text-primary, #f8fafc);
+}
+
+.toc-part-chevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.toc-chapter {
+  font-size: 0.85rem;
+  padding: 0.42rem 0.65rem 0.42rem 0.3rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.toc-chapter {
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.toc-label {
+  min-width: 0;
+}
+
+/* the chapter row: indented clearly to the right of Part labels */
+.toc-chapter-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding-left: 0.85rem;
+}
+
+.toc-chapter-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.15rem;
+  margin-top: 0.44rem;
+  padding: 0.1rem 0;
+  font-family: inherit;
+  color: var(--text-muted, #94a3b8);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  cursor: pointer;
+  transition: background var(--transition-fast, 150ms ease),
+              color var(--transition-fast, 150ms ease);
+}
+
+.toc-chapter-chevron:hover {
+  background: var(--bg-hover, #223049);
+  color: var(--text-primary, #f8fafc);
+}
+
+/* the section rows of a chapter, indented clearly under Chapter text */
+.toc-sections {
+  display: flex;
+  flex-direction: column;
+  margin: 0.05rem 0 0.2rem 2.25rem;
+  padding-left: 0.55rem;
+  border-left: 1px solid var(--border-subtle, #1e293b);
+}
+
+.toc-section {
+  display: block;
+  font-family: inherit;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  padding: 0.22rem 0.45rem;
+  border-radius: var(--radius-sm, 6px);
+  text-decoration: none;
+  text-align: left;
+  color: var(--text-muted, #94a3b8);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background var(--transition-fast, 150ms ease),
+              color var(--transition-fast, 150ms ease);
+}
+
+.toc-section.is-sub {
+  margin-left: 0.85rem;
+  font-size: 0.74rem;
+  opacity: 0.92;
+}
+
+.toc-section:hover {
+  background: var(--bg-hover, #223049);
+  color: var(--text-primary, #f8fafc);
+}
+
+.toc-section.is-active {
+  color: var(--accent-primary, #818cf8);
+  background: var(--accent-soft, rgba(99, 102, 241, 0.16));
+}
+
+.toc-section-label {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.toc-chapter-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
+
+.toc-chapter-notes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  padding: 0.08rem 0.32rem;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--accent-primary, #6366f1) 36%, var(--border-subtle, #334155));
+  background: color-mix(in srgb, var(--accent-primary, #6366f1) 11%, transparent);
+  color: var(--accent-primary, #6366f1);
+  font-size: 0.67rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.toc-chapter-done {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--color-success, #10b981);
+}
+
+.sidebar-loading {
+  padding: 1rem 0.75rem;
+  color: var(--text-muted, #94a3b8);
+}
+
+/* sidebar prompt shown when the book root has no contents.md */
+.sidebar-root-missing {
+  padding: 1rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.root-prompt {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--text-secondary, #64748b);
+}
+
+.root-choose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: var(--radius-md, 0.5rem);
+  background: var(--bg-surface, #fff);
+  color: var(--text-primary, #0f172a);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.root-choose:hover {
+  border-color: var(--accent-primary, #6366f1);
+  color: var(--accent-primary, #6366f1);
+}
+
+/* shared with the outline rail's close button (kept in sync) */
+.outline-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--text-secondary, #cbd5e1);
+  cursor: pointer;
+  transition: background var(--transition-fast, 150ms ease),
+              color var(--transition-fast, 150ms ease),
+              border-color var(--transition-fast, 150ms ease);
+}
+
+.outline-close-btn:hover,
+.outline-close-btn:focus-visible {
+  background: var(--bg-hover, #223049);
+  border-color: var(--border-subtle, #334155);
+  color: var(--text-primary, #f8fafc);
+  outline: none;
+}
+
+@media (hover: none) {
+  .file-remove-btn {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 46;
+    width: min(86vw, 340px);
+    padding: 0 0.65rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    box-shadow: var(--shadow-lg, 8px 0 28px rgba(2, 6, 23, 0.45));
+  }
+
+  .sidebar-header {
+    margin: 0 -0.65rem 0.6rem;
+    padding: 0.72rem 0.75rem 0.65rem;
+  }
+
+  .outline-close-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .toc-chapter,
+  .toc-contents,
+  .file-link {
+    min-height: 42px;
+  }
+
+  .toc-section {
+    padding: 0.42rem 0.5rem;
+  }
+}
+
+/* print hides the sidebar like the shell hides its own chrome */
+@media print {
+  :host {
+    display: none !important;
+  }
+}
