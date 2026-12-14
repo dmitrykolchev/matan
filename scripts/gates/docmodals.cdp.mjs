@@ -142,6 +142,37 @@ try {
     ann.hasModal && ann.catBtns === 3 && ann.category === 'important' && ann.preview && ann.markdown === 'test markdown' && ann.closed,
     ann
   );
+
+  // the footer buttons: Cancel and Save must both close the dialog (regression:
+  // a swapped template left the portal copy of app-modal open)
+  const ann2 = await ev(`(async () => {
+    const v = document.querySelector('app-viewer');
+    await v.openAnnotationComposer({ targetType: 'block', category: 'note', blockLine: 4, blockSnippet: 'snippet2' });
+    await v.updateComplete;
+    await new Promise((r) => setTimeout(r, 250));
+    const portal = document.querySelector('app-modal-portal');
+    const modals = [...(portal?.shadowRoot?.querySelectorAll('.portal-shadow-host') ?? [])]
+      .flatMap((h) => [...(h.shadowRoot?.querySelectorAll('app-modal') ?? [])]);
+    const modal = modals.find((m) => m.querySelector('.ann-modal'));
+    [...modal.querySelectorAll('app-button')].find((b) => b.variant === 'secondary').click(); // Cancel
+    await v.updateComplete;
+    await new Promise((r) => setTimeout(r, 300));
+    const cancelClosed = v.annotationModal === null && !modal.open;
+    await v.openAnnotationComposer({ targetType: 'block', category: 'note', blockLine: 5, blockSnippet: 'snippet3' });
+    await v.updateComplete;
+    await new Promise((r) => setTimeout(r, 250));
+    const modal2 = modals.find((m) => m.querySelector('.ann-modal'));
+    const reopened = Boolean(modal2.querySelector('.ann-modal'));
+    const ta = modal2.querySelector('.ann-composer-textarea');
+    ta.value = 'cancel-save test';
+    ta.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    await v.updateComplete;
+    [...modal2.querySelectorAll('app-button')].find((b) => b.variant === 'primary').click(); // Save
+    await v.updateComplete;
+    await new Promise((r) => setTimeout(r, 300));
+    return { cancelClosed, saveClosed: v.annotationModal === null && !modal2.open, reopened };
+  })()`);
+  check('annotation modal closes via Cancel and Save', ann2.cancelClosed && ann2.saveClosed && ann2.reopened, ann2);
 } catch (e) {
   check('no fatal error', false, String(e));
 } finally {

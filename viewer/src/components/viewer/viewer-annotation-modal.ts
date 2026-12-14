@@ -1,7 +1,7 @@
-import { LitElement, html } from 'lit';
+import { LitElement, html, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { createRef, ref } from 'lit/directives/ref.js';
-import { getTranslation } from '../../i18n';
+import { getTranslation, type TranslationType } from '../../i18n';
 import type { SupportedLang } from '../../types';
 import type { AnnotationAnchorRequest, AnnotationCategory } from '../../domain/annotations';
 import { iconCheck, iconHelpCircle, iconMessageSquare, iconStar, iconTrash } from '../common/icons';
@@ -76,23 +76,58 @@ export class ViewerAnnotationModal extends LitElement {
   render() {
     const t = getTranslation(this.lang);
     const modal = this.modal;
-    if (!modal) {
-      // the wrapper stays mounted (the shell toggles .open); the body renders
-      // nothing until a modal state exists
-      return html`
-        <app-modal .open="${false}" size="md" @close="${() => this.emit('ann-close')}"></app-modal>
-      `;
-    }
+    // one stable template: while the dialog is open app-modal lives in the
+    // portal (outside this shadow root), so swapping the template on close
+    // would mount a fresh element and leave the portal copy open — the dialog
+    // would stay on screen after Cancel/Save. The body and footer are
+    // conditional parts of the same template instead.
+    return html`
+      <app-modal
+        .open="${Boolean(modal)}"
+        .caption="${modal ? (modal.editingId ? t.viewer.annotationModalEdit : t.viewer.annotationModalCreate) : ''}"
+        size="md"
+        @close="${() => this.emit('ann-close')}"
+      >
+        ${modal ? this.renderBody(modal, t) : ''}
+        ${modal?.editingId
+          ? html`
+              <app-button
+                slot="footer"
+                size="sm"
+                variant="danger"
+                @click="${() => this.emit('ann-delete', { id: modal.editingId as string })}"
+              >
+                <span slot="start">${iconTrash(14)}</span>
+                <span>${t.viewer.annotationDelete}</span>
+              </app-button>
+            `
+          : ''}
+        ${modal
+          ? html`
+              <app-button slot="footer" size="sm" variant="secondary" @click="${() => this.emit('ann-close')}">
+                ${t.viewer.cancel}
+              </app-button>
+              <app-button
+                slot="footer"
+                size="sm"
+                variant="primary"
+                ?disabled="${!modal.markdown.trim()}"
+                @click="${() => this.emit('ann-save')}"
+              >
+                <span slot="start">${iconCheck(14)}</span>
+                <span>${t.viewer.annotationSave}</span>
+              </app-button>
+            `
+          : ''}
+      </app-modal>
+    `;
+  }
+
+  private renderBody(modal: AnnotationModalState, t: TranslationType): TemplateResult {
     const isPhrase = modal.anchor.targetType === 'phrase';
     const contextText = isPhrase && modal.anchor.phrase ? `«${modal.anchor.phrase}»` : modal.anchor.blockSnippet;
 
     return html`
-      <app-modal
-        .open="${true}"
-        .caption="${modal.editingId ? t.viewer.annotationModalEdit : t.viewer.annotationModalCreate}"
-        size="md"
-        @close="${() => this.emit('ann-close')}"
-      >
         <div class="ann-modal">
           <div class="ann-modal-context">
             <div class="ann-modal-meta">
@@ -201,33 +236,6 @@ export class ViewerAnnotationModal extends LitElement {
                 </div>
               `}
         </div>
-        ${modal.editingId
-          ? html`
-              <app-button
-                slot="footer"
-                size="sm"
-                variant="danger"
-                @click="${() => this.emit('ann-delete', { id: modal.editingId as string })}"
-              >
-                <span slot="start">${iconTrash(14)}</span>
-                <span>${t.viewer.annotationDelete}</span>
-              </app-button>
-            `
-          : ''}
-        <app-button slot="footer" size="sm" variant="secondary" @click="${() => this.emit('ann-close')}">
-          ${t.viewer.cancel}
-        </app-button>
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="primary"
-          ?disabled="${!modal.markdown.trim()}"
-          @click="${() => this.emit('ann-save')}"
-        >
-          <span slot="start">${iconCheck(14)}</span>
-          <span>${t.viewer.annotationSave}</span>
-        </app-button>
-      </app-modal>
     `;
   }
 
