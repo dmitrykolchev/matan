@@ -28,6 +28,58 @@
   background: var(--bg-surface, #111827);
 }
 
+/* shared with the shell's search field (kept in sync) */
+.toc-search-icon {
+  position: absolute;
+  left: 0.55rem;
+  display: inline-flex;
+  color: var(--text-muted, #94a3b8);
+  pointer-events: none;
+}
+
+.toc-search-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.36rem 1.7rem 0.36rem 1.85rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: var(--text-primary, #f8fafc);
+  background: var(--bg-subtle, #1a2438);
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-sm, 6px);
+  outline: none;
+  transition: border-color var(--transition-fast, 150ms ease);
+}
+
+.toc-search-input:focus {
+  border-color: var(--accent-primary, #6366f1);
+}
+
+.toc-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.toc-search-clear {
+  position: absolute;
+  right: 0.3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--text-muted, #94a3b8);
+  cursor: pointer;
+}
+
+.toc-search-clear:hover {
+  background: var(--bg-hover, #223049);
+  color: var(--text-primary, #f8fafc);
+}
+
 .library-sort {
   display: inline-flex;
   align-items: center;
