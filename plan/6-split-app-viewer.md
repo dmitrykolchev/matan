@@ -1,0 +1,137 @@
+# Задача 6. Разделение app-viewer.ts
+
+Статус: предложен (код не трогался; базовая линия — коммит `055f79b`, viewer 1.14.0).
+
+## Что нужно
+
+`viewer/src/components/viewer/app-viewer.ts` — 8694 строки: один класс
+`AppViewer extends LitElement` с ~130 `@state`-полями, ~194 методами и
+`render()` длиной ~2000 строк (строки 4320–6363). Цель — разбить файл на
+фрагменты по функциональности (топбар, сайдбар, рейлы, тулбар и т. п.) и
+вынести чистую логику в `domain/`, доведя `app-viewer.ts` до ≤ 2000 строк
+(состояние + оркестрация) **без изменения поведения**.
+
+## Принятые решения
+
+- Только перенос, не переписывание: имена функций и логика сохраняются;
+  улучшения и переименования — отдельными коммитами после.
+- Состояние остаётся в одном месте — в `AppViewer`; новый глобальный store
+  не вводится (это смена архитектуры, а не разделение файла).
+- Конвенции проекта: чистая логика → `domain/` (под vitest); UI-фрагменты →
+  Lit-компоненты по образцу `viewer-settings-panel.ts` (`@property` вход,
+  `CustomEvent` выход, свой `.css`, переводы внутри через `getTranslation`).
+- Запрет для компонентов: не мутировать состояние shell напрямую, не держать
+  ссылок на `AppViewer`; намерения пользователя — только событиями вверх.
+- `Cargo.lock` в коммиты рефакторинга не включать; после каждой фазы — строка
+  о состоянии в `CONTEXT.md`.
+
+## Контракт независимости (три уровня)
+
+**Уровень A — самодостаточные** (своё UI-состояние внутри, данные props,
+намерения событиями):
+
+| Компонент | Статус | Забирает из app-viewer |
+|---|---|---|
+| `viewer-scratchpad` | уже отдельный компонент | только dock-менеджмент shell |
+| `viewer-settings-panel`, диалоги open/create/book-builder, `viewer-book-catalog`, `viewer-web-welcome`, unsaved/remove | уже вынесены | — |
+| `viewer-mobile-sheet` | новый | `renderMobileSheet` (~420 строк), `toggleMobileMenu`, `closeMobileOverlays` |
+| `viewer-ref-popover` | новый | `renderHoverPopover`, таймеры hover-show/hide, позиционирование |
+| `viewer-notes-rail` | новый | фильтры/поиск/раскрытие — локальные; данные — props (`annotations.ts`, `bookmarks.ts` уже в domain) |
+
+**Уровень B — данные от shell, локальное своё** («умный рендер», глупые решения):
+
+| Компонент | Props | Events | Локальное состояние |
+|---|---|---|---|
+| `viewer-topbar` | screen, mode, dirty, navCanBack/Forward + labels, zoom, bookMeta.title | toggle-sidebar/outline/zen/scratchpad, set-mode, save, back/forward, open-* | — |
+| `viewer-sidebar` | toc, activeChapterId, collapsed*, progress | open-chapter, toggle-part/chapter, contents | текст фильтра TOC |
+| `viewer-rail` (вкладки outline/notes/bookmarks) | railTab, outline items, счётчики | set-tab, jump-to-heading | активная вкладка |
+| `viewer-editor-toolbar` | mode, docStats, mdLineNumbers/WordWrap | insert-snippet, undo/redo, find, options | раскрытие dropdown «Дополнительно» |
+
+**Уровень C — не делить** (остаётся в shell и контроллерах фазы 4):
+
+- Ядро документа: `app-markdown` ↔ `app-code-editor` (Monaco), `syncLock`,
+  dirty-трекинг (`savedContent`), debounce preview, scroll-spy, progress,
+  восстановление позиций. Здесь состояние действительно общее; нарезка
+  породит prop-drilling или общий мутабельный объект.
+- Машина `openPending` и история навигации — оркестрация, не UI.
+
+## Фазы
+
+### Фаза 0. Базовая линия (1 шаг, коммитов нет)
+
+Зафиксировать зелёный статус: `tsc --noEmit`, `vitest` (147 тестов),
+`npm run gates`, `npm run gates:cdp` (при наличии Chrome/dev-сервера).
+Точка отката — `055f79b`.
+
+### Фаза 1. Чистая логика в `domain/` (5 шагов, −800 строк)
+
+| # | Из app-viewer.ts | В файл | Содержание |
+|---|---|---|---|
+| 1.1 | `buildCommandPaletteItems` (7941–8448) | `domain/command-palette.ts` | чистая `buildCommandPaletteItems(ctx)`; ctx — снимок состояния и колбэки; vitest-файл сразу |
+| 1.2 | `filteredAndSortedTiles`, `libraryCategories`, `hasMeta`, сборка `BookTile` (2777–2848) | `domain/library-tiles.ts` | фильтрация/сортировка/категории; типы `BookTile`, `LibrarySort` переезжают |
+| 1.3 | `insertTextbookSnippet`, `insertMoreToolbarItem`, `applyToolbarSnippet` (3615–3656, 4053–4137) | `domain/editor-snippets.ts` | строковые вставки «Учебника» и «Дополнительно» |
+| 1.4 | `outlineItems` (3026–3050) | `domain/outline.ts` | парсинг заголовков в `OutlineItem[]` |
+| 1.5 | keys и чтение/запись prefs: `ZOOM_KEY`, `LAYOUT_KEY`, `STUDY_MODE_KEY`, `LIBRARY_SORT_KEY`, `MDOPTS_KEY`, `saveLayout` (982–1003) | `domain/layout-prefs.ts` | типизированные геттеры/сеттеры |
+
+Проверка после каждого шага: `tsc` + `vitest` (новые тесты на 1.1–1.3
+обязательны) + `gates`. Критерий фазы: app-viewer ≈ 7900 строк, поведение
+не изменилось (`newfeats.cdp` — палитра команд, настройки).
+
+### Фаза 2. Компонентизация по функциональности (6 шагов, −1500 строк)
+
+Порядок от простого протокола к сложному:
+
+1. `viewer-topbar` — простейший протокол, быстрый win (~300 строк).
+2. `viewer-sidebar` — TOC-рендер + прогресс + фильтр (~600 строк).
+3. `viewer-mobile-sheet` (~450 строк).
+4. `viewer-notes-rail` + `viewer-rail` вкладок (~580 строк).
+5. `viewer-editor-toolbar` (~400 строк).
+6. `viewer-ref-popover` — последний: завязан на hover-таймеры и
+   позиционирование относительно текста.
+
+CSS-правила фрагментов переходят в компонентные `.css`; общий фундамент
+остаётся в `baseStyles`. Проверка после каждого: `tsc` + `vitest` +
+`gates:cdp` (`guide-en` — TOC/якоря; `newfeats` — заметки/закладки/тулбар).
+Критерий фазы: app-viewer ≈ 6400 строк.
+
+### Фаза 3. Разрез `render()` (2 шага, −800 строк)
+
+- 3.1. Разбить `render()` (4320–6363) на приватные методы того же класса:
+  `renderHeader`, `renderSidebar`, `renderDocumentArea`, `renderRails`,
+  `renderOverlays` — без смены разметки.
+- 3.2. Вынести остаточные мелочи (`notice`, `lightbox`, unsaved-обвязка) в
+  `viewer-shell-overlays`, если после 3.1 осталось 100+ строк.
+
+Проверка: полный `gates:cdp` (визуальный регресс — главный риск фазы).
+Критерий: app-viewer ≈ 5600 строк, `render()` ≤ 300 строк.
+
+### Фаза 4. Контроллеры ядра (4 шага, −1000 строк; только после фаз 2–3)
+
+Классы, создаваемые в `AppViewer` с узким context-интерфейсом; состояние
+остаётся в shell:
+
+| # | Контроллер | Что забирает |
+|---|---|---|
+| 4.1 | `ScrollMemoryController` | 543–593, 1240–1330: позиции, programmatic/smooth-tail, suppress |
+| 4.2 | `NavCoordinator` | 1351–1966: spy-history, web-nav, `restoreHistoryIndex` (данные уже в `domain/nav-history`, `web-nav`) |
+| 4.3 | `ShellBindings` | 748–946: шорткаты, drop, OS-open, подписка store (Lit `ReactiveController`) |
+| 4.4 | `DocumentOpener` | 3225–3615 + 2454–2760: цепочки `open*/doOpen*`, машина `openPending` |
+
+Проверка после каждого: полный `gates` + ручная проверка навигации (история,
+web-nav в браузере). 4.4 — самая рискованная, делать последней.
+Критерий (итог): app-viewer ≤ 2000 строк.
+
+## Риски и откат
+
+1. Каждый шаг — независимый коммит `refactor(viewer): …`; сломался шаг →
+   `git revert` одного коммита, не откат фазы.
+2. Не смешивать перенос и улучшения в одном коммите.
+3. Ядро документа (уровень C) не компонентизировать — только контроллеры.
+
+## Критерии приёмки
+
+- `app-viewer.ts` ≤ 2000 строк; `render()` ≤ 300 строк.
+- Новые `domain/`-модули покрыты vitest; общее число тестов ≥ 147.
+- `tsc`, `vitest`, `gates`, `gates:cdp` — зелёные.
+- Поведение приложения идентично (CDP-гейты + ручная проверка навигации,
+  заметок, мобильного режима).
