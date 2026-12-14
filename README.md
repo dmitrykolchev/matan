@@ -168,25 +168,34 @@ the environment variable `MATAN_ROOT`.
 
 - When a book folder is opened, the viewer reads `toc.yaml` and builds the
   contents hierarchy from it (parts → chapters → sections); without
-  `toc.yaml` — from `contents.md`.
-- **Table of contents** on the left — the list down to the level of links
-  only: part labels (“Part I…”, “Appendices”, “Index of terms”) and **links
-  to chapters**. Every row is a real link to the chapter file
-  (`href="chapter_01.md"`), so the row shows what it opens (tooltip and
-  `title` — the file path).
+  `toc.yaml` — from `contents.md`. The left panel has a single header that
+  names what it shows: “Contents” with the book title while the book is open,
+  “Opened files” while an external document is open.
+- **Table of contents** on the left is a staircase: parts (collapsible) →
+  chapters (the active one highlighted, the read ones marked with a check) →
+  sections and subsections of the chapter (`## N.M.`), the nesting kept as
+  indents. Every row is a real link (`href="chapter_01.md"` or an anchor), so
+  the row shows what it opens (tooltip and `title` — the file path).
 - Clicking a link opens the chapter file; clicking an active link again
-  scrolls the reader to the start of the chapter.
-- Headings below the chapter level (sections `## N.M.`) are not listed in the
-  contents: the structure of the open document is shown on the right —
+  scrolls the reader to the start of the chapter. Above the list is a quick
+  filter that narrows the contents by the row labels.
+- The structure of the open document is also shown on the right —
   **Document structure** (document outline): all chapter headings; the active
   one is tracked while scrolling (scroll-spy) and highlighted; clicking an
-  item scrolls to it.
-- The top row of the contents (the eye icon) opens `contents.md` itself;
-  pressing it again scrolls to the start of the book.
-- The **“Book” switcher** above the contents opens any book of the library;
-  the open book is marked with a check, and the switch goes through the
-  unsaved-changes dialog. The last opened chapter is remembered in every
-  book, so returning to a book opens it on the same chapter.
+  item scrolls to it (in the editor it moves the cursor to the heading line).
+- The command palette opens `contents.md` itself; `Alt+←`/`Alt+→` step
+  between chapters, `Alt+[`/`Alt+]` (and the header arrow buttons) walk the
+  navigation history, restoring the scroll position.
+- Books are opened from the start-screen tiles (the switch goes through the
+  unsaved-changes dialog); the last opened chapter and the scroll position
+  are remembered per book. `Ctrl+Shift+L` opens the **statements and problems
+  catalog** — a searchable index of the book's numbered definitions,
+  theorems, lemmas, examples and exercises with filters (kind, difficulty,
+  chapter), a preview and a jump into the text.
+- Hovering a cross-reference link (“theorem 1.2”, “example 1.11”) or moving
+  focus to it opens a compact quick-view popover next to the text: the
+  statement title, chapter, file and line, a snippet of the text; the popover
+  offers “Open in modal” (the full card) and “Go to source”.
 
 ### Start screen and book library
 
@@ -203,8 +212,12 @@ the environment variable `MATAN_ROOT`.
   books with the most chapters marked as read.
 - **One way into a book**: the “Open a book…” tile (the same icon-button in
   the header, the command palette, `Ctrl+Shift+G`). The dialog takes one
-  field — a GitHub repository URL or a path to a book folder; a URL
-  opens the repository fields, a path — the folder buttons.
+  field — a GitHub repository URL, a path to a book folder or a path to a
+  `.zip` archive of a book; a URL opens the repository fields, a folder path
+  — the folder buttons, a `.zip` — the archive check: “Check the archive”
+  lists its files and the book marker, “Unpack into the library” unpacks it
+  into the books folder and opens the book (the archive layout is the book
+  folder layout; a single root prefix is stripped).
 - URL: “Find the book files” lists the given repository folder through the
   GitHub Contents API (recursively) and checks the book marker — `toc.yaml`
   or `contents.md`; “Download” fetches `.md`/`.yaml`/`.txt` and images
@@ -269,11 +282,10 @@ the environment variable `MATAN_ROOT`.
   version, the date of the last check, its result and the “Check for
   updates” button.
 - **“Take out of the list”** — the X button in the top right corner of the
-  tile: the book disappears from the start screen and from the switcher, the
-  files on disk stay. Removed books are the `removedBooks` key in
-  `settings.json`; a book returns to the list when its folder is opened. The
-  app closes a removed current book first (the unsaved-changes dialog when
-  editing).
+  tile: the book disappears from the start screen, the files on disk stay.
+  Removed books are the `removedBooks` key in `settings.json`; a book returns
+  to the list when its folder is opened. The app closes a removed current
+  book first (the unsaved-changes dialog when editing).
 
 ### GitHub: what the dialog accepts
 
@@ -294,30 +306,43 @@ the environment variable `MATAN_ROOT`.
 The header buttons have icons only (tooltips on hover):
 
 - **View** (the eye icon) — formatted Markdown preview (KaTeX, code blocks
-  with a copy button, book images); long chapters with formulas scroll with
-  the wheel without freezes (off-screen blocks are excluded from hit-testing
-  and painting), formulas are not selectable by mouse then;
-- **Editor** (the pencil icon) — the Markdown source (Monaco) with a toolbar,
-  as in the BusinessUI blog editor: `H2` `H3` `H4`, `B` `I`, “Code”, “Code
-  block”, inline formula `$…$` and a formula as a block `$$…$$`, “Quote”,
-  “List”, “Checklist”, “Link” (icon), “Table”, “Divider”, search in the text
-  (icon) and the editor settings menu (line numbers, word wrap — the choice
-  is remembered). Buttons insert a Markdown snippet around the selection (or
-  a placeholder, if nothing is selected) and scroll the cursor to the
-  inserted text; inserting marks the document unsaved at once. `Ctrl+V` in
-  the editor pastes an image from the clipboard: it is written into the
-  book's `images/` (`save_book_image` / `/api/bookimage`, the name
-  `paste-<time>.png`) and the line `![name](images/…)` goes into the text.
-  The editor status line (`analyzeMarkdownDocument`) counts words, reading
-  time and formulas and checks the balance of `$`, `$$`, `\[`, `\]` and
-  braces; on a problem it names the line and the reason, and clicking it
+  with a copy button, book images, GitHub-style footnotes `[^1]`, interactive
+  function plots from fenced `plot`/`graph` code blocks — curves, tangent,
+  area under the curve, marked point, drag-to-pan and zoom); long chapters
+  with formulas scroll with the wheel without freezes (off-screen blocks are
+  excluded from hit-testing and painting), formulas are not selectable by
+  mouse then;
+- **Editor** (the pencil icon) — the Markdown source (Monaco) with a compact
+  toolbar: `H2` `H3` `H4`, `B` `I`, “Code”, “Code block”, inline formula
+  `$…$` and a formula as a block `$$…$$`, the **“Textbook”** menu with
+  ready-made callouts (definition, theorem, proof, remark, example, exercise,
+  function plot) and mathematical symbols (sets, quantifiers, limits, sums,
+  integrals, fractions, cases); the rarer elements (“Quote”, “List”,
+  “Checklist”, “Link”, “Image”, “Table”, “Divider”) live in the **“More”**
+  dropdown so the toolbar does not sprawl; next are the in-document search
+  and the editor settings (line numbers, word wrap — the choice is
+  remembered), icon-only with tooltips. Buttons insert a Markdown snippet
+  around the selection (or a placeholder, if nothing is selected) and scroll
+  the cursor to the inserted text; inserting marks the document unsaved at
+  once. `Ctrl+V` in the editor pastes an image from the clipboard: it is
+  written into the book's `images/` (`save_book_image` / `/api/bookimage`,
+  the name `paste-<time>.png`) and the line `![name](images/…)` goes into the
+  text. The editor status line (`analyzeMarkdownDocument`) counts words,
+  reading time and formulas and checks the balance of `$`, `$$`, `\[`, `\]`
+  and braces; on a problem it names the line and the reason, and clicking it
   moves the cursor to the next problem (`diagIndex`).
 - **Open book…** (the folder icon) — a dialog with one field: a GitHub
-  repository URL or a path to a book folder; **Close the book** (the exit
-  icon) — a return to the start screen; **Settings** (the gear) — themes,
-  colors, density, language, the book library and updates. The view, editor,
-  save and zoom buttons stand on the book screen only: the start screen needs
-  no document.
+  repository URL, a book folder path or a `.zip` archive; **Close the book**
+  (the exit icon) — a return to the start screen; **Settings** (the gear) —
+  themes, colors, density, language, the book library and updates. The view,
+  editor, save and zoom buttons stand on the book screen only: the start
+  screen needs no document.
+
+The layout is responsive: on a narrow screen the header becomes compact, the
+extra actions move into the drawers and the bottom “Menu & tools” bar, the
+document scrolls itself (the browser address bar hides), font sizes are fixed
+so the browser does not auto-zoom the text, and formulas and tables fit the
+screen width without horizontal scrolling (the mobile reader, user guide 4.4).
 
 ### Notes, bookmarks and the study notes
 
@@ -345,6 +370,14 @@ The header buttons have icons only (tooltips on hover):
 - All reader data (notes, bookmarks, chapter progress, checklists) travel
   with the book: changing the metadata recomputes the book key and moves the
   storage keys (`migrateBookKeyStorage`).
+- The **scratchpad** (the header button, the palette command “Open
+  scratchpad panel”) is a working panel beside the text for draft work: “LaTeX”
+  tab (intermediate derivations with a live formula preview), “Sketch” tab
+  (hand sketches — pen, eraser, grid, color, undo, clear) or “Both”; it docks
+  to the right or the bottom (the state survives restarts), finds the nearest
+  document block (problem, theorem, heading) itself and can save the draft
+  into a note of that problem (“Save to problem notes”, the category is
+  chosen): the text goes into the annotation, the sketch as an image.
 
 ### Saving
 
