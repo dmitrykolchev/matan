@@ -135,4 +135,31 @@ describe('parsePlotSpec', () => {
     expect(spec.areas[0].integralValue).toBeCloseTo(2, 5);
     expect(spec.points[0].label).toBe('Max');
   });
+
+  it('keeps inline labels out of the tangent point, even with spaces', () => {
+    // the JSON bridge emits `tangent: at=0 label="..."` with the label last;
+    // the greedy `at` split must not swallow the attribute into the point
+    const spec = parsePlotSpec(
+      JSON.stringify({
+        title: 'Sine and integral',
+        domain: ['-pi', 'pi'],
+        equal: true,
+        functions: [{ fn: 'sin(x)', label: 'sin x' }],
+        tangents: [{ at: 0, label: 'Tangent at 0' }],
+        areas: [{ fn: 'sin(x)', from: 0, to: 'pi', label: '∫ sin x dx' }],
+        points: [{ x: 'pi/2', y: 1, label: 'Max' }],
+      })
+    );
+    expect(spec.errors).toEqual([]);
+    expect(spec.equal).toBe(true);
+    expect(spec.tangents).toHaveLength(1);
+    expect(spec.tangents[0].at).toBe(0);
+    expect(spec.tangents[0].label).toBe('Tangent at 0');
+    expect(spec.areas[0].label).toBe('∫ sin x dx');
+
+    const dsl = parsePlotSpec('f: x^2 / 2\ntangent: at=1 label="Касательная"');
+    expect(dsl.errors).toEqual([]);
+    expect(dsl.tangents[0].at).toBe(1);
+    expect(dsl.tangents[0].label).toBe('Касательная');
+  });
 });

@@ -830,17 +830,24 @@ export function parsePlotSpec(raw: string): ParsedPlotSpec {
     const { positional, attrs: inlineAttrs } = parseInlineKeyVals(normalizedMain);
     const attrs = { ...inlineAttrs, ...pipeAttrs };
 
+    // strip the inline attribute tokens (label/color/style/f/fn/of) so the
+    // greedy `at` split below does not swallow them into the point value
+    const cleanMain = normalizedMain
+      .replace(/\b(?:label|color|style|f|fn|of)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s,]+)/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
     let fnExpr = attrs.f ?? attrs.fn ?? attrs.of ?? '';
     let atRaw = '';
 
-    if (main.includes('@')) {
-      const atIdx = main.lastIndexOf('@');
-      const exprPart = stripFnPrefix(main.slice(0, atIdx));
-      const atPart = main.slice(atIdx + 1).trim().replace(/^(?:x_?0|x)\s*=\s*/i, '');
+    if (cleanMain.includes('@')) {
+      const atIdx = cleanMain.lastIndexOf('@');
+      const exprPart = stripFnPrefix(cleanMain.slice(0, atIdx));
+      const atPart = cleanMain.slice(atIdx + 1).trim().replace(/^(?:x_?0|x)\s*=\s*/i, '');
       if (exprPart && !fnExpr) fnExpr = exprPart;
       if (atPart) atRaw = atPart;
     } else {
-      const atMatch = main.match(/^(.*?)\b(?:at|при)\b(?:\s*=\s*|\s+(?:(?:x_?0|x)\s*=\s*)?)(.+)$/i);
+      const atMatch = cleanMain.match(/^(.*?)\b(?:at|при)\b(?:\s*=\s*|\s+(?:(?:x_?0|x)\s*=\s*)?)(.+)$/i);
       if (atMatch) {
         const exprPart = stripFnPrefix(atMatch[1]);
         const atPart = atMatch[2].trim();
@@ -854,7 +861,7 @@ export function parsePlotSpec(raw: string): ParsedPlotSpec {
           if (!fnExpr) fnExpr = positional[0];
           atRaw = positional[1];
         } else if (atRaw && !fnExpr) {
-          const preMatch = main.match(/^(.*?)\b(?:x_?0|x)\s*=/i);
+          const preMatch = cleanMain.match(/^(.*?)\b(?:x_?0|x)\s*=/i);
           const exprPart = preMatch ? stripFnPrefix(preMatch[1].replace(/\b(?:at|при)\s*$/i, '')) : '';
           if (exprPart) fnExpr = exprPart;
         }
@@ -863,7 +870,7 @@ export function parsePlotSpec(raw: string): ParsedPlotSpec {
 
     const atVal = evaluateConstantExpression(atRaw);
     if (atVal === null) {
-      spec.errors.push(`Line ${lineNo}: invalid tangent point "${atRaw || main}"`);
+      spec.errors.push(`Line ${lineNo}: invalid tangent point "${atRaw || cleanMain}"`);
       continue;
     }
 
