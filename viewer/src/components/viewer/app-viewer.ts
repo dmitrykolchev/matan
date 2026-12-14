@@ -56,7 +56,6 @@ import {
   isTauri,
   openReleases,
   quitApp,
-  readAny,
   readBookFile,
   readBookMeta,
   listBookMarkdown,
@@ -65,7 +64,6 @@ import {
   revealBookDir,
   saveBookImage,
   saveTextFile,
-  setBookRoot,
   setBooksDir,
   setDemoAsked,
   setDirtyState,
@@ -191,6 +189,7 @@ import './viewer-shell-overlays';
 import { ScrollMemoryController } from './scroll-memory-controller';
 import { NavCoordinator } from './nav-coordinator';
 import { ShellBindings } from './shell-bindings';
+import { DocumentOpener, type NavMeta, type OpenDoc } from './document-opener';
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
@@ -230,15 +229,6 @@ const LIBRARY_SORT_KEY = 'matanviewer_library_sort_v1';
 // editor view options (line numbers / word wrap) toggle from the editor toolbar
 // settings menu; they persist like the reader zoom
 const MDOPTS_KEY = 'matanviewer_mdopts';
-
-// the opened document: a book file (path relative to the book root) or a file the
-// reader picked outside the book (external, an absolute path)
-interface OpenDoc {
-  id: string;
-  label: string;
-  file: string;
-  external?: boolean;
-}
 
 type NavTarget =
   | { kind: 'contents'; label: string }
@@ -431,31 +421,6 @@ export class AppViewer extends LitElement {
   private bookFilesCache: BookFileContent[] | null = null;
   private bookFilesRoot = '';
   private bookRefIndex: Map<string, BookRefEntry[]> = new Map();
-  // the pending switch behind the unsaved-changes dialog: a chapter, contents
-  // (chapter: null), a book-relative file (bookFile), a book from the library (bookRoot),
-  // a picked file (mdPath), closing the book (close), or closing the window (quit)
-  private openPending: {
-    chapter: TocChapter | null;
-    bookFile?: string;
-    anchor?: string;
-    line?: number;
-    scrollTop?: number;
-    navSource?: NavEntrySource;
-    navTargetLabel?: string;
-    historyTargetIndex?: number;
-    bookRoot?: string;
-    openFirstChapter?: boolean;
-    // the place a web history state points at, carried through the dialog when
-    // the switch lands on another book
-    webNavTarget?: WebNavSnapshot;
-    mdPath?: string;
-    // open a shell-launched file in focus mode behind the unsaved-changes dialog
-    mdZen?: boolean;
-    close?: boolean;
-    quit?: boolean;
-    // taking the current book out of the list behind the unsaved-changes dialog
-    removeRoot?: string;
-  } | null = null;
   private navHistory = new NavHistoryStack();
   private isRestoringHistory = false;
   // scroll memory: positions, the programmatic/smooth-tail and the suppress
@@ -489,7 +454,7 @@ export class AppViewer extends LitElement {
     onPopState: (e) => this.handlePopState(e),
     onShortcut: (name) => this.handleShortcut(name),
     onDroppedPaths: (paths) => this.handleDroppedPaths(paths),
-    onOpenMdFile: (path) => this.openMdFile(path, true),
+    onOpenMdFile: (path) => this.documentOpener.openMdFile(path, true),
     onCloseRequested: () => this.handleCloseRequested(),
     onStoreChange: () => {
       this.currentLang = store.customization.language;
@@ -505,8 +470,76 @@ export class AppViewer extends LitElement {
     setDragOver: (value) => {
       this.dragOver = value;
     },
-    openBrowserMdFiles: (files) => void this.openBrowserMdFiles(files),
+    openBrowserMdFiles: (files) => void this.documentOpener.openBrowserMdFiles(files),
     handleBrowserDropFile: (file) => void this.handleBrowserDropFile(file),
+  });
+  // document opens: the open*/doOpen* chains and the pending machine behind
+  // the unsaved-changes dialog (see document-opener.ts)
+  private documentOpener = new DocumentOpener({
+    getCurrentLang: () => this.currentLang,
+    isDirty: () => this.dirty,
+    getDoc: () => this.doc,
+    setDoc: (doc) => {
+      this.doc = doc;
+    },
+    getRootPath: () => this.rootPath,
+    setRootPath: (path) => {
+      this.rootPath = path;
+    },
+    setConfirmOpen: (open) => {
+      this.confirmOpen = open;
+    },
+    setActiveChapterId: (id) => {
+      this.activeChapterId = id;
+    },
+    setActiveHeadingIndex: (index) => {
+      this.activeHeadingIndex = index;
+    },
+    setScreen: (screen) => {
+      this.screen = screen;
+    },
+    setZenMode: (on) => {
+      this.zenMode = on;
+    },
+    setCatalogOpen: (open) => {
+      this.catalogOpen = open;
+    },
+    setSearchOpen: (open) => {
+      this.searchOpen = open;
+    },
+    getMobileViewport: () => this.mobileViewport,
+    getWebLibrary: () => this.webLibrary,
+    getContentsFile: () => this.contentsFile,
+    getOpenFiles: () => this.openFiles,
+    setOpenFiles: (files) => {
+      this.openFiles = files;
+    },
+    setDocAnnotations: (annotations) => {
+      this.docAnnotations = annotations;
+    },
+    getBrowserLocalFiles: () => this.browserLocalFiles,
+    saveScrollPos: () => this.saveScrollPos(),
+    showNotice: (message) => this.showNotice(message),
+    loadBook: (openFirstChapter, target) => this.loadBook(openFirstChapter, target),
+    refreshBooks: () => this.refreshBooks(),
+    loadDocAnnotations: () => this.loadDocAnnotations(),
+    fileContentAndPreview: (content, missing) => this.fileContentAndPreview(content, missing),
+    scrollAfterLoad: (anchor, line, scrollTop) => this.scrollAfterLoad(anchor, line, scrollTop),
+    doJumpInCurrentFile: (line, anchor, navMeta) => this.doJumpInCurrentFile(line, anchor, navMeta),
+    scrollToTop: () => this.scrollToTop(),
+    closeMobileOverlays: () => this.closeMobileOverlays(),
+    clearHoverPreview: () => this.clearHoverPreview(),
+    captureDepartureScroll: (includeResumeScroll, flushSpy) =>
+      this.captureDepartureScroll(includeResumeScroll, flushSpy),
+    recordNavEntry: (entry) => this.recordNavEntry(entry),
+    syncOpenFilesList: (action, path, name) => this.syncOpenFilesList(action, path, name),
+    lastKey: () => this.lastKey(),
+    save: () => this.save(),
+    restoreHistoryIndex: (targetIndex) => this.restoreHistoryIndex(targetIndex),
+    cancelPendingSpy: () => this.navCoordinator.cancelPendingSpy(),
+    unmutePush: () => this.navCoordinator.unmutePush(),
+    beginProgrammaticScroll: () => this.scrollMemory.beginProgrammaticScroll(),
+    endProgrammaticScroll: (tailMs) => this.scrollMemory.endProgrammaticScroll(tailMs),
   });
   private openMdListenerReady: Promise<void> = Promise.resolve();
   // the content currently on disk: the editor buffer is dirty when it differs,
@@ -826,7 +859,7 @@ export class AppViewer extends LitElement {
     } else if (name === 'zoom-in') this.zoomStep(1);
     else if (name === 'zoom-out') this.zoomStep(-1);
     else if (name === 'zoom-reset') this.zoomTo(100);
-    else if (name === 'contents') this.openContents();
+    else if (name === 'contents') this.documentOpener.openContents();
     else if (name === 'open-file') void this.pickMdFile(); else if (name === 'close-book') this.closeBook();
     else if (name === 'settings') this.settingsOpen = true;
     // the folder picker of the book is inside the «Открыть книгу» dialog, so the
@@ -882,7 +915,7 @@ export class AppViewer extends LitElement {
   // Tauri close guard prompts when there are unsaved edits
   private handleCloseRequested() {
     if (this.dirty) {
-      this.openPending = { chapter: null, quit: true };
+      this.documentOpener.setPending({ chapter: null, quit: true });
       this.confirmOpen = true;
     } else {
       this.saveScrollPos();
@@ -1251,17 +1284,17 @@ export class AppViewer extends LitElement {
       if (snapshot.kind === 'external') {
         if (!this.webLibrary || this.browserLocalFiles.has(snapshot.file)) {
           if (this.dirty) this.navCoordinator.muteNextPush();
-          this.openMdFile(snapshot.file);
+          this.documentOpener.openMdFile(snapshot.file);
         }
         return;
       }
       if (snapshot.root && snapshot.root !== this.rootPath) {
         if (this.dirty) {
-          this.openPending = { chapter: null, bookRoot: snapshot.root, webNavTarget: snapshot };
+          this.documentOpener.setPending({ chapter: null, bookRoot: snapshot.root, webNavTarget: snapshot });
           this.confirmOpen = true;
           return;
         }
-        await this.doOpenBook(snapshot.root, { target: snapshot });
+        await this.documentOpener.doOpenBook(snapshot.root, { target: snapshot });
         return;
       }
       // same book, place off the stack: put it back and restore through the
@@ -1401,7 +1434,7 @@ export class AppViewer extends LitElement {
     const sameFile = Boolean(this.doc && curKind === entry.kind && this.doc.file === entry.file);
 
     if (!sameFile && this.dirty) {
-      this.openPending = { chapter: null, historyTargetIndex: targetIndex };
+      this.documentOpener.setPending({ chapter: null, historyTargetIndex: targetIndex });
       this.confirmOpen = true;
       return;
     }
@@ -1424,7 +1457,7 @@ export class AppViewer extends LitElement {
       this.screen = 'book';
 
       if (entry.kind === 'external') {
-        const res = await this.readExternalContent(entry.file);
+        const res = await this.documentOpener.readExternalContent(entry.file);
         this.doc = {
           id: `md:${entry.file}`,
           label: entry.label,
@@ -1756,7 +1789,7 @@ export class AppViewer extends LitElement {
         }
         return;
       }
-      this.openContents(anchor, undefined, { source: anchor ? 'outline' : 'open', targetLabel: anchor });
+      this.documentOpener.openContents(anchor, undefined, { source: anchor ? 'outline' : 'open', targetLabel: anchor });
       return;
     }
 
@@ -1770,7 +1803,7 @@ export class AppViewer extends LitElement {
         }
         return;
       }
-      this.openDoc(chapter, anchor, undefined, { source: anchor ? 'outline' : 'open', targetLabel: anchor });
+      this.documentOpener.openDoc(chapter, anchor, undefined, { source: anchor ? 'outline' : 'open', targetLabel: anchor });
       return;
     }
 
@@ -1783,7 +1816,7 @@ export class AppViewer extends LitElement {
       return;
     }
 
-    this.openBookFile(filePart, anchor, undefined, { source: anchor ? 'outline' : 'open', targetLabel: anchor });
+    this.documentOpener.openBookFile(filePart, anchor, undefined, { source: anchor ? 'outline' : 'open', targetLabel: anchor });
   }
 
   private handleProseAnchorClick(anchor: string) {
@@ -2030,7 +2063,7 @@ export class AppViewer extends LitElement {
       if (this.screen === 'book') {
         e.preventDefault();
         e.stopPropagation();
-        this.openContents();
+        this.documentOpener.openContents();
       }
     } else if (k === 'q') {
       if (isTauri()) {
@@ -2161,14 +2194,14 @@ export class AppViewer extends LitElement {
     const webSnap = isTauri() ? null : decodeWebNavHash(location.hash);
     if (webSnap) {
       this.navCoordinator.markInitialNav();
-      if (webSnap.kind === 'external' && (!this.webLibrary || this.browserLocalFiles.has(webSnap.file))) void this.openMdFile(webSnap.file);
+      if (webSnap.kind === 'external' && (!this.webLibrary || this.browserLocalFiles.has(webSnap.file))) void this.documentOpener.openMdFile(webSnap.file);
       else if (webSnap.root && (!this.webLibrary || isWebLibraryRoot(webSnap.root))) {
-        void this.doOpenBook(webSnap.root, { target: webSnap });
+        void this.documentOpener.doOpenBook(webSnap.root, { target: webSnap });
       } else {
         this.navCoordinator.clearInitialNav();
         history.replaceState(null, '', location.pathname + location.search);
       }
-    } else if (start) void this.openMdFile(start, true);
+    } else if (start) void this.documentOpener.openMdFile(start, true);
   }
 
   // the version check: GitHub answers with the latest release of the repository.
@@ -2287,15 +2320,15 @@ export class AppViewer extends LitElement {
     const toc = this.toc as Toc | null;
     if (target) {
       const targetChapter = toc?.parts.flatMap((p) => p.chapters).find((c) => c.file === target.file);
-      if (targetChapter) void this.doOpen(targetChapter, target.anchor, target.line);
-      else void this.doOpenBookFile(target.file, target.anchor, target.line);
+      if (targetChapter) void this.documentOpener.doOpen(targetChapter, target.anchor, target.line);
+      else void this.documentOpener.doOpenBookFile(target.file, target.anchor, target.line);
     } else {
       const last = localStorage.getItem(this.lastKey());
       const chapter = last && toc ? toc.parts.flatMap((p) => p.chapters).find((c) => c.file === last) : undefined;
       const firstChapter = toc?.parts.flatMap((p) => p.chapters)[0];
-      if (chapter) void this.doOpen(chapter);
-      else if (openFirstChapter && firstChapter) void this.doOpen(firstChapter);
-      else this.openContents();
+      if (chapter) void this.documentOpener.doOpen(chapter);
+      else if (openFirstChapter && firstChapter) void this.documentOpener.doOpen(firstChapter);
+      else this.documentOpener.openContents();
     }
     this.screen = 'book';
     void this.ensureBookCorpus();
@@ -2400,38 +2433,13 @@ export class AppViewer extends LitElement {
   // goes through the unsaved-changes dialog like any other book switch
   private openFromDialog(root: string) {
     this.bookOpen = false;
-    if (root) this.openBook(root);
+    if (root) this.documentOpener.openBook(root);
   }
 
-  // switch the app to a book of the library; unsaved changes are confirmed the
-  // same way as a chapter switch
+  // the open chain lives in document-opener.ts; the entry points the gates
+  // drive stay as thin delegates
   private openBook(root: string) {
-    if (this.dirty) {
-      this.openPending = { chapter: null, bookRoot: root };
-      this.confirmOpen = true;
-      return;
-    }
-    void this.doOpenBook(root);
-  }
-
-  private async doOpenBook(
-    root: string,
-    options?: { openFirstChapter?: boolean; target?: { file: string; anchor?: string; line?: number } }
-  ) {
-    this.saveScrollPos();
-    const res = await setBookRoot(root);
-    if (!res.ok) {
-      // the book folder was moved or deleted: say so instead of silently staying
-      // on the current screen — the tile click visibly does nothing otherwise
-      const t = getTranslation(this.currentLang);
-      this.showNotice(res.message ? `${t.viewer.bookOpenFailed}: ${res.message}` : t.viewer.bookOpenFailed);
-      return;
-    }
-    clearBookImageCache(this.rootPath);
-    this.rootPath = res.root ?? root;
-    clearBookImageCache(this.rootPath);
-    await this.loadBook(Boolean(options?.openFirstChapter), options?.target);
-    void this.refreshBooks();
+    this.documentOpener.openBook(root);
   }
 
   private async openCreateBook() {
@@ -2448,15 +2456,15 @@ export class AppViewer extends LitElement {
       this.setMode('split');
     }
     if (this.dirty) {
-      this.openPending = {
+      this.documentOpener.setPending({
         chapter: null,
         bookRoot: detail.root,
         openFirstChapter: detail.openSplit,
-      };
+      });
       this.confirmOpen = true;
       return;
     }
-    await this.doOpenBook(detail.root, { openFirstChapter: detail.openSplit });
+    await this.documentOpener.doOpenBook(detail.root, { openFirstChapter: detail.openSplit });
     this.showNotice(
       a.createBookSuccess
         .replace('{name}', detail.name)
@@ -2498,7 +2506,7 @@ export class AppViewer extends LitElement {
         const contentsRes = await readFile(this.contentsFile);
         await this.fileContentAndPreview(contentsRes.content ?? '', !contentsRes.ok);
       } else if (this.missing && detail.createdFiles.includes(this.doc.file)) {
-        void this.doOpenBookFile(this.doc.file);
+        void this.documentOpener.doOpenBookFile(this.doc.file);
       }
     }
     this.showNotice(getTranslation(this.currentLang).authoring.structureSaved);
@@ -2507,8 +2515,8 @@ export class AppViewer extends LitElement {
   private handleBuilderOpenChapter(file: string) {
     this.bookBuilderOpen = false;
     const ch = this.toc?.parts.flatMap((p) => p.chapters).find((c) => c.file === file);
-    if (ch) this.openDoc(ch);
-    else this.openBookFile(file);
+    if (ch) this.documentOpener.openDoc(ch);
+    else this.documentOpener.openBookFile(file);
   }
 
   // a transient notification: book-open failures and similar one-off events that
@@ -2527,7 +2535,7 @@ export class AppViewer extends LitElement {
   private closeBook() {
     if (this.screen === 'start') return;
     if (this.dirty) {
-      this.openPending = { chapter: null, close: true };
+      this.documentOpener.setPending({ chapter: null, close: true });
       this.confirmOpen = true;
       return;
     }
@@ -2672,7 +2680,7 @@ export class AppViewer extends LitElement {
   private removeTile(tile: BookTile) {
     if (tile.current) {
       if (this.dirty) {
-        this.openPending = { chapter: null, close: true, removeRoot: tile.root };
+        this.documentOpener.setPending({ chapter: null, close: true, removeRoot: tile.root });
         this.confirmOpen = true;
         return;
       }
@@ -2943,68 +2951,6 @@ export class AppViewer extends LitElement {
     });
   }
 
-  private openContents(
-    anchor?: string,
-    line?: number,
-    navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
-  ) {
-    if (this.mobileViewport) this.closeMobileOverlays();
-    if (this.doc?.id === 'contents') {
-      if ((line && line > 0) || anchor || typeof navMeta?.scrollTop === 'number') {
-        void this.doJumpInCurrentFile(line, anchor, navMeta);
-      } else {
-        this.scrollToTop();
-      }
-      return;
-    }
-    if (this.dirty) {
-      this.openPending = {
-        chapter: null,
-        anchor,
-        line,
-        scrollTop: navMeta?.scrollTop,
-        navSource: navMeta?.source,
-        navTargetLabel: navMeta?.targetLabel,
-      };
-      this.confirmOpen = true;
-      return;
-    }
-    void this.doOpenContents(anchor, line, navMeta);
-  }
-
-  private async doOpenContents(
-    anchor?: string,
-    line?: number,
-    navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
-  ) {
-    const label = getTranslation(this.currentLang).viewer.contentsDoc;
-    this.captureDepartureScroll(true, true);
-    this.navCoordinator.cancelPendingSpy();
-    this.scrollMemory.beginProgrammaticScroll();
-    try {
-      this.recordNavEntry({
-        kind: 'book',
-        file: this.contentsFile,
-        label,
-        anchor: anchor || undefined,
-        line: line && line > 0 ? line : undefined,
-        scrollTop: navMeta?.scrollTop,
-        targetLabel: navMeta?.targetLabel || anchor || label,
-        source: navMeta?.source ?? (line ? 'search' : anchor ? 'outline' : 'open'),
-      });
-      this.saveScrollPos();
-      this.doc = { id: 'contents', label, file: this.contentsFile };
-      this.activeChapterId = 'contents';
-      this.loadDocAnnotations();
-      const res = await readFile(this.contentsFile);
-      await this.fileContentAndPreview(res.content ?? '', !res.ok);
-      this.activeHeadingIndex = 0;
-      await this.scrollAfterLoad(anchor, line, navMeta?.scrollTop);
-    } finally {
-      this.scrollMemory.endProgrammaticScroll(1000);
-    }
-  }
-
   private async fileContentAndPreview(content: string, missing: boolean) {
     this.savedContent = content;
     this.editorValue = content;
@@ -3028,118 +2974,9 @@ export class AppViewer extends LitElement {
     if (this.editorValue === content) this.previewContent = resolved;
   }
 
-  // a TOC chapter link: open the chapter file the link points to
-  private openDoc(
-    chapter: TocChapter,
-    anchor?: string,
-    line?: number,
-    navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
-  ) {
-    if (this.mobileViewport) this.closeMobileOverlays();
-    if (this.dirty) {
-      this.openPending = {
-        chapter,
-        anchor,
-        line,
-        scrollTop: navMeta?.scrollTop,
-        navSource: navMeta?.source,
-        navTargetLabel: navMeta?.targetLabel,
-      };
-      this.confirmOpen = true;
-      return;
-    }
-    void this.doOpen(chapter, anchor, line, navMeta);
-  }
-
-  private async doOpen(
-    chapter: TocChapter,
-    anchor?: string,
-    line?: number,
-    navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
-  ) {
-    this.captureDepartureScroll(true, true);
-    this.navCoordinator.cancelPendingSpy();
-    this.scrollMemory.beginProgrammaticScroll();
-    try {
-      this.recordNavEntry({
-        kind: 'book',
-        file: chapter.file,
-        label: chapter.label,
-        anchor: anchor || undefined,
-        line: line && line > 0 ? line : undefined,
-        scrollTop: navMeta?.scrollTop,
-        targetLabel: navMeta?.targetLabel || anchor || chapter.label,
-        source: navMeta?.source ?? (line ? 'search' : anchor ? 'outline' : 'open'),
-      });
-      this.saveScrollPos();
-      const res = await readFile(chapter.file);
-      this.doc = { id: chapter.id, label: chapter.label, file: chapter.file };
-      this.loadDocAnnotations();
-      await this.fileContentAndPreview(res.content ?? '', !res.ok);
-      this.activeChapterId = chapter.id;
-      localStorage.setItem(this.lastKey(), chapter.file);
-      this.activeHeadingIndex = 0;
-      await this.scrollAfterLoad(anchor, line, navMeta?.scrollTop);
-    } finally {
-      this.scrollMemory.endProgrammaticScroll(1000);
-    }
-  }
-
   // open any book-relative markdown file linked inside prose (e.g. appendix not listed in TOC)
-  private openBookFile(
-    file: string,
-    anchor?: string,
-    line?: number,
-    navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
-  ) {
-    if (this.mobileViewport) this.closeMobileOverlays();
-    if (this.dirty) {
-      this.openPending = {
-        chapter: null,
-        bookFile: file,
-        anchor,
-        line,
-        scrollTop: navMeta?.scrollTop,
-        navSource: navMeta?.source,
-        navTargetLabel: navMeta?.targetLabel,
-      };
-      this.confirmOpen = true;
-      return;
-    }
-    void this.doOpenBookFile(file, anchor, line, navMeta);
-  }
-
-  private async doOpenBookFile(
-    file: string,
-    anchor?: string,
-    line?: number,
-    navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
-  ) {
-    this.captureDepartureScroll(true, true);
-    this.navCoordinator.cancelPendingSpy();
-    this.scrollMemory.beginProgrammaticScroll();
-    try {
-      this.recordNavEntry({
-        kind: 'book',
-        file,
-        label: file,
-        anchor: anchor || undefined,
-        line: line && line > 0 ? line : undefined,
-        scrollTop: navMeta?.scrollTop,
-        targetLabel: navMeta?.targetLabel || anchor || file,
-        source: navMeta?.source ?? (line ? 'search' : anchor ? 'outline' : 'open'),
-      });
-      this.saveScrollPos();
-      const res = await readFile(file);
-      this.doc = { id: `file:${file}`, label: file, file };
-      this.loadDocAnnotations();
-      await this.fileContentAndPreview(res.content ?? '', !res.ok);
-      this.activeChapterId = this.doc.id;
-      this.activeHeadingIndex = 0;
-      await this.scrollAfterLoad(anchor, line, navMeta?.scrollTop);
-    } finally {
-      this.scrollMemory.endProgrammaticScroll(1000);
-    }
+  private openBookFile(file: string, anchor?: string, line?: number, navMeta?: NavMeta) {
+    this.documentOpener.openBookFile(file, anchor, line, navMeta);
   }
 
   // «Открыть файл…»: in the Tauri shell the system dialog picks a markdown file
@@ -3156,7 +2993,7 @@ export class AppViewer extends LitElement {
       return;
     }
     const path = await chooseMdFile();
-    if (path) void this.openMdFile(path);
+    if (path) void this.documentOpener.openMdFile(path);
   }
 
   private async handleMdFilePick(e: Event) {
@@ -3164,42 +3001,7 @@ export class AppViewer extends LitElement {
     const files = input.files ? Array.from(input.files) : [];
     input.value = '';
     if (files.length === 0) return;
-    await this.openBrowserMdFiles(files);
-  }
-
-  private async openBrowserMdFiles(files: File[]) {
-    const mdFiles = files.filter((f) => /\.(md|markdown|txt)$/i.test(f.name));
-    if (mdFiles.length === 0) {
-      this.showNotice(getTranslation(this.currentLang).viewer.dropUnsupported);
-      return;
-    }
-    const loaded = await Promise.all(
-      mdFiles.map(async (file) => ({
-        key: `local-file:${file.name}`,
-        name: file.name,
-        content: await file.text(),
-      }))
-    );
-    for (const item of loaded) {
-      this.browserLocalFiles.set(item.key, { name: item.name, content: item.content });
-    }
-    let nextOpenFiles = this.openFiles;
-    for (let i = loaded.length - 1; i >= 0; i--) {
-      const item = loaded[i];
-      nextOpenFiles = [
-        { path: item.key, name: item.name, missing: false },
-        ...nextOpenFiles.filter((f) => f.path !== item.key),
-      ];
-    }
-    this.openFiles = nextOpenFiles;
-    this.openMdFile(loaded[0].key);
-  }
-
-  private async readExternalContent(path: string): Promise<{ ok: boolean; content?: string }> {
-    const local = this.browserLocalFiles.get(path);
-    if (local) return { ok: true, content: local.content };
-    if (this.webLibrary) return { ok: false };
-    return readAny(path);
+    await this.documentOpener.openBrowserMdFiles(files);
   }
 
   private async syncOpenFilesList(
@@ -3222,84 +3024,13 @@ export class AppViewer extends LitElement {
     return changeOpenFile(path, action);
   }
 
-  // a file the reader picked: open it as a document. The file lives outside the
-  // book, so the read goes through the absolute-path API (or the browser in-memory
-  // store when picked in browser mode), and the file joins the list of opened files.
-  // Files handed over by the shell (the .md association at startup and the open-file
-  // events while running) open in focus mode
-  private openMdFile(path: string, zen = false) {
-    if (this.webLibrary && !this.browserLocalFiles.has(path)) return;
-    if (this.mobileViewport) this.closeMobileOverlays();
-    if (this.dirty) {
-      this.openPending = { chapter: null, mdPath: path, mdZen: zen };
-      this.confirmOpen = true;
-      return;
-    }
-    void this.doOpenMd(path, zen);
-  }
-
-  private async doOpenMd(path: string, zen = false) {
-    this.captureDepartureScroll(true, true);
-    this.navCoordinator.cancelPendingSpy();
-    this.scrollMemory.beginProgrammaticScroll();
-    try {
-      this.saveScrollPos();
-      // a shell-launched file opens in focus mode: a single file, no side panels
-      if (zen) this.zenMode = true;
-      const localEntry = this.browserLocalFiles.get(path);
-      const label = localEntry?.name ?? path.split(/[\\/]/).filter(Boolean).pop() ?? path;
-      this.recordNavEntry({
-        kind: 'external',
-        file: path,
-        label,
-        targetLabel: label,
-        source: 'open',
-      });
-      const res = await this.readExternalContent(path);
-      this.catalogOpen = false;
-      this.searchOpen = false;
-      if (!res.ok) {
-        // the missing file opens as an empty missing document: the topbar status chip
-        // («Файл не найден») is the feedback, no sidebar line
-        this.screen = 'book';
-        this.doc = {
-          id: `md:${path}`,
-          label,
-          file: path,
-          external: true,
-        };
-        this.docAnnotations = [];
-        await this.fileContentAndPreview('', true);
-        this.activeChapterId = this.doc.id;
-        this.activeHeadingIndex = 0;
-        this.openFiles = await this.syncOpenFilesList('add', path, label);
-        return;
-      }
-      this.screen = 'book';
-      this.doc = {
-        id: `md:${path}`,
-        label,
-        file: path,
-        external: true,
-      };
-      this.loadDocAnnotations();
-      await this.fileContentAndPreview(res.content ?? '', false);
-      this.activeChapterId = this.doc.id;
-      this.activeHeadingIndex = 0;
-      this.openFiles = await this.syncOpenFilesList('add', path, label);
-      await this.scrollAfterLoad();
-    } finally {
-      this.scrollMemory.endProgrammaticScroll(1000);
-    }
-  }
-
   private returnToActiveBook() {
     if (!this.toc) return;
     if (this.mobileViewport) this.closeMobileOverlays();
     const last = localStorage.getItem(this.lastKey());
     const chapter = last ? this.toc.parts.flatMap((p) => p.chapters).find((c) => c.file === last) : undefined;
-    if (chapter) this.openDoc(chapter);
-    else this.openContents();
+    if (chapter) this.documentOpener.openDoc(chapter);
+    else this.documentOpener.openContents();
   }
 
   // a row of the opened-files list: open the file again, drop it from the list
@@ -3312,7 +3043,7 @@ export class AppViewer extends LitElement {
       hasActiveBook: this.hasActiveBook,
     });
     if (decision.kind === 'open-file') {
-      this.openMdFile(decision.path);
+      this.documentOpener.openMdFile(decision.path);
     } else if (decision.kind === 'return-to-book') {
       this.returnToActiveBook();
     } else if (decision.kind === 'start-screen') {
@@ -3755,15 +3486,15 @@ export class AppViewer extends LitElement {
     }
 
     if (file === this.contentsFile) {
-      this.openContents(anchor, line, navMeta);
+      this.documentOpener.openContents(anchor, line, navMeta);
       return;
     }
     const chapter = this.toc?.parts.flatMap((p) => p.chapters).find((c) => c.file === file);
     if (chapter) {
-      this.openDoc(chapter, anchor, line, navMeta);
+      this.documentOpener.openDoc(chapter, anchor, line, navMeta);
       return;
     }
-    this.openBookFile(file, anchor, line, navMeta);
+    this.documentOpener.openBookFile(file, anchor, line, navMeta);
   }
 
   private insertMoreToolbarItem(key: string) {
@@ -3919,7 +3650,7 @@ export class AppViewer extends LitElement {
       this.scrollToTop();
       return;
     }
-    this.openDoc(chapter);
+    this.documentOpener.openDoc(chapter);
   }
 
   private handleSidebarOpenSection(detail: { chapter: TocChapter; target?: string; label: string }) {
@@ -3930,7 +3661,7 @@ export class AppViewer extends LitElement {
       }
       return;
     }
-    this.openDoc(chapter, target, undefined, { source: 'outline', targetLabel: label });
+    this.documentOpener.openDoc(chapter, target, undefined, { source: 'outline', targetLabel: label });
   }
 
   private adjacentChapters(): { prev: NavTarget | null; next: NavTarget | null } {
@@ -3952,8 +3683,8 @@ export class AppViewer extends LitElement {
   }
 
   private navigateChapter(target: NavTarget) {
-    if (target.kind === 'contents') this.openContents();
-    else this.openDoc(target.chapter);
+    if (target.kind === 'contents') this.documentOpener.openContents();
+    else this.documentOpener.openDoc(target.chapter);
   }
 
   private handleChecklistToggle(line: number, checked: boolean) {
@@ -3986,72 +3717,6 @@ export class AppViewer extends LitElement {
       }
       window.print();
     }
-  }
-
-  private async handleConfirm(action: 'save' | 'discard' | 'cancel') {
-    this.confirmOpen = false;
-    if (action === 'cancel') {
-      this.openPending = null;
-      // a web history open that was abandoned: the next push must not be muted
-      this.navCoordinator.unmutePush();
-      return;
-    }
-    const pending = this.openPending;
-    this.openPending = null;
-    if (action === 'save') {
-      await this.save();
-      if (this.dirty && pending?.quit) return;
-    }
-    // «Отменить изменения» returns the file content from disk
-    if (!pending) {
-      this.navCoordinator.unmutePush();
-      return;
-    }
-    if (pending.quit) {
-      this.saveScrollPos();
-      await confirmWindowClose();
-      return;
-    }
-    if (typeof pending.historyTargetIndex === 'number') {
-      void this.restoreHistoryIndex(pending.historyTargetIndex);
-    } else if (pending.close) {
-      this.saveScrollPos();
-      this.zenMode = false;
-      this.catalogOpen = false;
-      this.clearHoverPreview();
-      this.closeMobileOverlays();
-      this.screen = 'start';
-      // taking the book out of the list after the dialog: the shell drops the
-      // entry, the files on disk stay, and the tiles are rebuilt from the list
-      if (pending.removeRoot) {
-        void removeBook(pending.removeRoot).then(() => this.refreshBooks());
-      } else {
-        void this.refreshBooks();
-      }
-    } else if (pending.mdPath) void this.doOpenMd(pending.mdPath, pending.mdZen === true);
-    else if (pending.bookFile)
-      void this.doOpenBookFile(pending.bookFile, pending.anchor, pending.line, {
-        source: pending.navSource,
-        targetLabel: pending.navTargetLabel,
-        scrollTop: pending.scrollTop,
-      });
-    else if (pending.bookRoot)
-      void this.doOpenBook(pending.bookRoot, {
-        openFirstChapter: pending.openFirstChapter,
-        target: pending.webNavTarget,
-      });
-    else if (pending.chapter)
-      void this.doOpen(pending.chapter, pending.anchor, pending.line, {
-        source: pending.navSource,
-        targetLabel: pending.navTargetLabel,
-        scrollTop: pending.scrollTop,
-      });
-    else
-      void this.openContents(pending.anchor, pending.line, {
-        source: pending.navSource,
-        targetLabel: pending.navTargetLabel,
-        scrollTop: pending.scrollTop,
-      });
   }
 
   // derived view flags shared by the render fragments (the shell state stays
@@ -4227,10 +3892,10 @@ export class AppViewer extends LitElement {
           @open-file="${() => void this.pickMdFile()}"
           @close-mobile="${() => this.closeMobileOverlays()}"
           @toggle-files="${() => this.toggleFilesCollapsed()}"
-          @open-md-file="${(e: CustomEvent<{ path: string }>) => this.openMdFile(e.detail.path)}"
+          @open-md-file="${(e: CustomEvent<{ path: string }>) => this.documentOpener.openMdFile(e.detail.path)}"
           @remove-file="${(e: CustomEvent<{ path: string }>) => void this.removeOpenFile(e.detail.path)}"
           @return-to-book="${() => this.returnToActiveBook()}"
-          @open-contents="${() => this.openContents()}"
+          @open-contents="${() => this.documentOpener.openContents()}"
           @open-builder="${() => void this.openBookBuilder('toc')}"
           @choose-root="${() => this.chooseRoot()}"
           @filter-change="${(e: CustomEvent<{ value: string }>) => (this.tocFilter = e.detail.value)}"
@@ -4352,7 +4017,7 @@ export class AppViewer extends LitElement {
                         .appVersion="${this.appVersion}"
                         @open-library="${() => void this.openBookDialog()}"
                         @upload-zip="${(e: CustomEvent<{ file: File }>) => void this.handleWebZipFile(e.detail.file)}"
-                        @open-book="${(e: CustomEvent<{ root: string }>) => this.openBook(e.detail.root)}"
+                        @open-book="${(e: CustomEvent<{ root: string }>) => this.documentOpener.openBook(e.detail.root)}"
                         @remove-tile="${(e: CustomEvent<{ tile: WelcomeBookTile }>) => {
                           const match = this.tiles.find((x) => x.root === e.detail.tile.root);
                           if (match) this.removeTile(match);
@@ -4387,7 +4052,7 @@ export class AppViewer extends LitElement {
                         @category-change="${(e: CustomEvent<{ category: string }>) => {
                           this.libraryCategory = e.detail.category;
                         }}"
-                        @open-book="${(e: CustomEvent<{ root: string }>) => this.openBook(e.detail.root)}"
+                        @open-book="${(e: CustomEvent<{ root: string }>) => this.documentOpener.openBook(e.detail.root)}"
                         @remove-tile="${(e: CustomEvent<{ tile: BookTile }>) => this.removeTile(e.detail.tile)}"
                         @open-meta="${(e: CustomEvent<{ tile: BookTile }>) => this.openMeta(e.detail.tile)}"
                         @reveal-folder="${(e: CustomEvent<{ root: string }>) => void revealBookDir(e.detail.root)}"
@@ -4458,7 +4123,7 @@ export class AppViewer extends LitElement {
               }}"
               @toggle-sidebar="${() => this.toggleSidebar()}"
               @toggle-outline="${() => this.toggleOutline()}"
-              @open-contents="${() => this.openContents()}"
+              @open-contents="${() => this.documentOpener.openContents()}"
               @open-book-search="${() => void this.openBookSearch()}"
               @open-catalog="${() => void this.openBookCatalog()}"
               @return-to-book="${() => this.returnToActiveBook()}"
@@ -4635,7 +4300,7 @@ export class AppViewer extends LitElement {
         }}"
         @path-open="${(e: CustomEvent<{ path: string }>) => {
           this.pathOpen = false;
-          this.openMdFile(e.detail.path);
+          this.documentOpener.openMdFile(e.detail.path);
         }}"
       ></viewer-path-modal>
 
@@ -4718,9 +4383,9 @@ export class AppViewer extends LitElement {
       <viewer-unsaved-modal
         .lang="${this.currentLang}"
         .open="${this.confirmOpen}"
-        .quit="${Boolean(this.openPending?.quit)}"
+        .quit="${Boolean(this.documentOpener.pending?.quit)}"
         @unsaved-confirm="${(e: CustomEvent<{ action: UnsavedAction }>) =>
-          void this.handleConfirm(e.detail.action)}"
+          void this.documentOpener.handleConfirm(e.detail.action)}"
       ></viewer-unsaved-modal>
 
       <viewer-search-modal
@@ -5431,7 +5096,7 @@ export class AppViewer extends LitElement {
           shortcut: 'Ctrl+O',
           keywords: 'contents toc оглавление',
           icon: iconBookOpen(15),
-          action: () => this.openContents(),
+          action: () => this.documentOpener.openContents(),
         },
         {
           id: 'prev-chapter',
@@ -5846,7 +5511,7 @@ export class AppViewer extends LitElement {
             keywords: `${ch.file} ${part.label}`,
             icon: iconFileText(15),
             active: this.activeChapterId === ch.id,
-            action: () => this.openDoc(ch),
+            action: () => this.documentOpener.openDoc(ch),
           });
         }
       }
@@ -5902,7 +5567,7 @@ export class AppViewer extends LitElement {
         );
         return;
       }
-      this.openBook(res.root);
+      this.documentOpener.openBook(res.root);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       this.showNotice(t.library.failed.replace('{error}', msg));
@@ -5911,7 +5576,7 @@ export class AppViewer extends LitElement {
 
   private async handleBrowserDropFile(file: File) {
     if (/\.(md|markdown|txt)$/i.test(file.name)) {
-      await this.openBrowserMdFiles([file]);
+      await this.documentOpener.openBrowserMdFiles([file]);
       return;
     }
     if (this.webLibrary) {
@@ -5934,11 +5599,11 @@ export class AppViewer extends LitElement {
     for (const rawPath of paths) {
       const info = await inspectDroppedPath(rawPath);
       if (info.kind === 'book') {
-        this.openBook(info.path);
+        this.documentOpener.openBook(info.path);
         return;
       }
       if (info.kind === 'md') {
-        this.openMdFile(info.path);
+        this.documentOpener.openMdFile(info.path);
         return;
       }
       if (info.kind === 'zip') {
