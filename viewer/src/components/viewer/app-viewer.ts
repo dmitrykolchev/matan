@@ -163,7 +163,6 @@ import {
   iconSearch,
   iconSettings,
   iconWrapText,
-  iconX,
   iconZoomIn,
   iconZoomOut,
 } from '../common/icons';
@@ -193,6 +192,8 @@ import './viewer-path-modal';
 import './viewer-remove-modal';
 import './viewer-demo-modal';
 import './viewer-update-modal';
+import './viewer-lightbox';
+import './viewer-shell-overlays';
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
@@ -4254,48 +4255,77 @@ export class AppViewer extends LitElement {
       });
   }
 
+  // derived view flags shared by the render fragments (the shell state stays
+  // here; the fragments only read these)
+  private get showSidebar(): boolean {
+    return this.sidebarOpen && !this.zenMode;
+  }
+
+  private get showOutline(): boolean {
+    return Boolean(this.doc) && this.outlineOpen && !this.zenMode;
+  }
+
+  private get showScratchpad(): boolean {
+    return Boolean(this.doc) && this.scratchpadOpen && !this.zenMode;
+  }
+
+  private get canBrowseBook(): boolean {
+    return Boolean(this.toc && !this.isExternalDoc);
+  }
+
+  private get canMarkChapter(): boolean {
+    return Boolean(this.doc && !this.doc.external && this.doc.id !== 'contents');
+  }
+
+  private get canBookmark(): boolean {
+    return Boolean(this.doc && !this.doc.external && this.bookKey);
+  }
+
+  private get isBookmarked(): boolean {
+    return this.canBookmark && this.isCurrentBookmarked();
+  }
+
+  private get isCurrentCompleted(): boolean {
+    return this.canMarkChapter && this.completedChapters.includes(this.doc!.file);
+  }
+
   render() {
     const t = getTranslation(this.currentLang);
-    const outlineSource = this.mode === 'edit' ? this.editorValue : this.previewContent;
-    const outline = this.outlineItems(outlineSource);
-    const hasOutline = outline.length > 0;
-    const canShowRightRail = Boolean(this.doc);
-    const showSidebar = this.sidebarOpen && !this.zenMode;
-    const showOutline = canShowRightRail && this.outlineOpen && !this.zenMode;
-    const showScratchpad = canShowRightRail && this.scratchpadOpen && !this.zenMode;
-    const activeRailTab: 'outline' | 'notes' | 'bookmarks' =
-      this.railTab === 'bookmarks'
-        ? 'bookmarks'
-        : this.railTab === 'notes' || !hasOutline
-          ? 'notes'
-          : 'outline';
-    const canMarkChapter = Boolean(this.doc && !this.doc.external && this.doc.id !== 'contents');
-    const canBookmark = Boolean(this.doc && !this.doc.external && this.bookKey);
-    const canBrowseBook = Boolean(this.toc && !this.isExternalDoc);
-    // neighbouring chapters for the mobile sheet's prev/next buttons
-    const sheetNav = this.adjacentChapters();
-    const isBookmarked = canBookmark && this.isCurrentBookmarked();
-    const isCurrentCompleted = canMarkChapter && this.completedChapters.includes(this.doc!.file);
-    // the scroll-spy section key of the active chapter, for the sidebar's rows
-    const activeChapter =
-      this.toc?.parts.flatMap((p) => p.chapters).find((ch) => ch.id === this.activeChapterId) ?? null;
-    const sidebarActiveSectionKey = activeChapter ? this.activeSectionKey(activeChapter) : null;
-    const hasMobileOverlay =
-      this.mobileViewport &&
-      (this.mobileMenuOpen ||
-        (this.screen === 'book' &&
-          !this.zenMode &&
-          (showSidebar || showOutline || this.catalogOpen || showScratchpad)));
+    return html`
+      ${this.renderTopbar()}
+      ${this.renderBody(t)}
+      ${this.renderMobile(t)}
+      ${this.renderModals(t)}
+      ${this.renderOverlays()}
 
+      <input
+        ${ref(this.mdFileInputRef)}
+        type="file"
+        accept=".md,.markdown,.txt,text/markdown,text/plain"
+        multiple
+        hidden
+        @change="${(e: Event) => void this.handleMdFilePick(e)}"
+      />
+
+      <app-command-palette
+        .open="${this.commandPaletteOpen}"
+        .items="${this.commandPaletteOpen ? this.buildCommandPaletteItems(t) : []}"
+        @close="${() => (this.commandPaletteOpen = false)}"
+      ></app-command-palette>
+    `;
+  }
+
+  // the topbar binding: state down, intents up (see viewer-topbar)
+  private renderTopbar() {
     return html`
       <viewer-topbar
         .lang="${this.currentLang}"
         .screen="${this.screen}"
         .mobile="${this.mobileViewport}"
         .mobileMenuOpen="${this.mobileMenuOpen}"
-        .showSidebar="${showSidebar}"
-        .showOutline="${showOutline}"
-        .showScratchpad="${showScratchpad}"
+        .showSidebar="${this.showSidebar}"
+        .showOutline="${this.showOutline}"
+        .showScratchpad="${this.showScratchpad}"
         .hasDoc="${Boolean(this.doc)}"
         .zenMode="${this.zenMode}"
         .mode="${this.mode}"
@@ -4317,11 +4347,11 @@ export class AppViewer extends LitElement {
         .navBackLabel="${this.navBackLabel}"
         .navForwardLabel="${this.navForwardLabel}"
         .readerScale="${this.readerScale}"
-        .canBrowseBook="${canBrowseBook}"
-        .canMarkChapter="${canMarkChapter}"
-        .canBookmark="${canBookmark}"
-        .isBookmarked="${isBookmarked}"
-        .isCurrentCompleted="${isCurrentCompleted}"
+        .canBrowseBook="${this.canBrowseBook}"
+        .canMarkChapter="${this.canMarkChapter}"
+        .canBookmark="${this.canBookmark}"
+        .isBookmarked="${this.isBookmarked}"
+        .isCurrentCompleted="${this.isCurrentCompleted}"
         @toggle-sidebar="${() => this.toggleSidebar()}"
         @toggle-outline="${() => this.toggleOutline()}"
         @toggle-zen="${() => this.toggleZenMode()}"
@@ -4346,13 +4376,32 @@ export class AppViewer extends LitElement {
         @print="${() => void this.printDocument()}"
         @open-settings="${() => (this.settingsOpen = true)}"
       ></viewer-topbar>
+    `;
+  }
 
+  // the body: the book screen (sidebar + reader + rails + catalog) or the start
+  // screen (web welcome or the local library shelf)
+  private renderBody(t: TranslationType) {
+    const outlineSource = this.mode === 'edit' ? this.editorValue : this.previewContent;
+    const outline = this.outlineItems(outlineSource);
+    const hasOutline = outline.length > 0;
+    const activeRailTab: 'outline' | 'notes' | 'bookmarks' =
+      this.railTab === 'bookmarks'
+        ? 'bookmarks'
+        : this.railTab === 'notes' || !hasOutline
+          ? 'notes'
+          : 'outline';
+    // the scroll-spy section key of the active chapter, for the sidebar's rows
+    const activeChapter =
+      this.toc?.parts.flatMap((p) => p.chapters).find((ch) => ch.id === this.activeChapterId) ?? null;
+    const sidebarActiveSectionKey = activeChapter ? this.activeSectionKey(activeChapter) : null;
+    return html`
       <div class="body ${this.resizingKind ? 'is-resizing' : ''}">
         <!-- the book screen is sidebar + reader; the start screen replaces the
              whole body with the library tiles -->
         ${this.screen === 'book'
           ? html`
-        ${showSidebar
+        ${this.showSidebar
           ? html`
         <viewer-sidebar
           .lang="${this.currentLang}"
@@ -4401,7 +4450,7 @@ export class AppViewer extends LitElement {
           : ''}
 
         <main
-          class="content ${this.mode === 'split' ? 'is-split' : ''} ${this.zenMode ? 'is-zen' : ''} ${showScratchpad
+          class="content ${this.mode === 'split' ? 'is-split' : ''} ${this.zenMode ? 'is-zen' : ''} ${this.showScratchpad
             ? `has-scratchpad is-sp-${this.mobileViewport ? 'bottom' : this.scratchpadDock}`
             : ''}"
         >
@@ -4422,14 +4471,14 @@ export class AppViewer extends LitElement {
                     `
                   : html`<div class="editor-pane">${this.renderEditor()}</div>`}
             </div>
-            ${showScratchpad && this.scratchpadDock === 'bottom' && !this.mobileViewport
+            ${this.showScratchpad && this.scratchpadDock === 'bottom' && !this.mobileViewport
               ? this.renderScratchpadDrawer(t)
               : ''}
           </div>
-          ${showScratchpad && (this.scratchpadDock === 'side' || this.mobileViewport)
+          ${this.showScratchpad && (this.scratchpadDock === 'side' || this.mobileViewport)
             ? this.renderScratchpadDrawer(t)
             : ''}
-          ${showOutline
+          ${this.showOutline
             ? html`
                 <div
                   class="resizer is-outline ${this.resizingKind === 'outline' ? 'is-dragging' : ''}"
@@ -4534,8 +4583,11 @@ export class AppViewer extends LitElement {
                         .libraryCategory="${this.libraryCategory}"
                         @filter-change="${(e: CustomEvent<{ value: string }>) => (this.libraryFilter = e.detail.value)}"
                         @filter-clear="${() => (this.libraryFilter = '')}"
-                        @sort-change="${(e: CustomEvent<{ sort: LibrarySort }>) => this.setLibrarySort(e.detail.sort)}"
-                        @category-change="${(e: CustomEvent<{ category: string }>) => (this.libraryCategory = e.detail.category)}"
+                        @sort-change="${(e: CustomEvent<{ sort: LibrarySort }>) =>
+                          this.setLibrarySort(e.detail.sort)}"
+                        @category-change="${(e: CustomEvent<{ category: string }>) => {
+                          this.libraryCategory = e.detail.category;
+                        }}"
                         @open-book="${(e: CustomEvent<{ root: string }>) => this.openBook(e.detail.root)}"
                         @remove-tile="${(e: CustomEvent<{ tile: BookTile }>) => this.removeTile(e.detail.tile)}"
                         @open-meta="${(e: CustomEvent<{ tile: BookTile }>) => this.openMeta(e.detail.tile)}"
@@ -4548,7 +4600,19 @@ export class AppViewer extends LitElement {
               </div>
             `}
       </div>
+    `;
+  }
 
+  // mobile overlays: the backdrop, the action sheet and the zen pill
+  private renderMobile(t: TranslationType) {
+    const { prev, next } = this.adjacentChapters();
+    const hasMobileOverlay =
+      this.mobileViewport &&
+      (this.mobileMenuOpen ||
+        (this.screen === 'book' &&
+          !this.zenMode &&
+          (this.showSidebar || this.showOutline || this.catalogOpen || this.showScratchpad)));
+    return html`
       ${hasMobileOverlay
         ? html`<div class="mobile-backdrop" aria-hidden="true" @click="${() => this.closeMobileOverlays()}"></div>`
         : ''}
@@ -4560,12 +4624,12 @@ export class AppViewer extends LitElement {
               .screen="${this.screen}"
               .hasDoc="${Boolean(this.doc)}"
               .docLabel="${this.doc?.label ?? ''}"
-              .canMarkChapter="${canMarkChapter}"
-              .canBookmark="${canBookmark}"
-              .isBookmarked="${isBookmarked}"
-              .isCurrentCompleted="${isCurrentCompleted}"
-              .hasPrev="${Boolean(sheetNav.prev)}"
-              .hasNext="${Boolean(sheetNav.next)}"
+              .canMarkChapter="${this.canMarkChapter}"
+              .canBookmark="${this.canBookmark}"
+              .isBookmarked="${this.isBookmarked}"
+              .isCurrentCompleted="${this.isCurrentCompleted}"
+              .hasPrev="${Boolean(prev)}"
+              .hasNext="${Boolean(next)}"
               .navCanBack="${this.navCanBack}"
               .navCanForward="${this.navCanForward}"
               .navBackLabel="${this.navBackLabel}"
@@ -4580,7 +4644,7 @@ export class AppViewer extends LitElement {
               .readerScale="${this.readerScale}"
               .dirty="${this.dirty}"
               .externalDoc="${this.isExternalDoc}"
-              .canBrowseBook="${canBrowseBook}"
+              .canBrowseBook="${this.canBrowseBook}"
               .hasActiveBook="${this.hasActiveBook}"
               .webLibrary="${this.webLibrary}"
               .rootPath="${this.rootPath}"
@@ -4685,7 +4749,12 @@ export class AppViewer extends LitElement {
             </div>
           `
         : ''}
+    `;
+  }
 
+  // the modal bindings: state down, intents up (each modal is its own component)
+  private renderModals(t: TranslationType) {
+    return html`
       <viewer-settings-modal
         .lang="${this.currentLang}"
         .open="${this.settingsOpen}"
@@ -4812,8 +4881,6 @@ export class AppViewer extends LitElement {
 
       <!-- taking a book out of the library is confirmed the same way as an
            unsaved switch: a small app-modal with the yes/no pair -->
-      <!-- taking a book out of the library is confirmed the same way as an
-           unsaved switch: a small app-modal with the yes/no pair -->
       <viewer-remove-modal
         .lang="${this.currentLang}"
         .open="${this.removeOpen}"
@@ -4907,34 +4974,20 @@ export class AppViewer extends LitElement {
         @ann-delete="${(e: CustomEvent<{ id: string }>) => this.deleteAnnotation(e.detail.id)}"
         @ann-save="${() => void this.saveAnnotationModal()}"
       ></viewer-annotation-modal>
+    `;
+  }
 
-      ${this.lightbox
-        ? html`
-            <div
-              class="lightbox-backdrop"
-              role="dialog"
-              aria-modal="true"
-              aria-label="${this.lightbox.alt || t.viewer.closeImage}"
-              @click="${(e: MouseEvent) => {
-                if (e.target === e.currentTarget) this.lightbox = null;
-              }}"
-            >
-              <button
-                type="button"
-                class="lightbox-close"
-                aria-label="${t.viewer.closeImage}"
-                title="${t.viewer.closeImage}"
-                @click="${() => (this.lightbox = null)}"
-              >
-                ${iconX(18)}
-              </button>
-              <figure class="lightbox-figure">
-                <img class="lightbox-img" src="${this.lightbox.src}" alt="${this.lightbox.alt}" />
-                ${this.lightbox.alt ? html`<figcaption class="lightbox-caption">${this.lightbox.alt}</figcaption>` : ''}
-              </figure>
-            </div>
-          `
-        : ''}
+  // floating UI: the image lightbox, the hover ref popover and the shell
+  // overlays (the transient notice and the drag-and-drop overlay)
+  private renderOverlays() {
+    return html`
+      <viewer-lightbox
+        .lang="${this.currentLang}"
+        .open="${Boolean(this.lightbox)}"
+        .src="${this.lightbox?.src ?? ''}"
+        .alt="${this.lightbox?.alt ?? ''}"
+        @lightbox-close="${() => (this.lightbox = null)}"
+      ></viewer-lightbox>
 
       ${this.hoverRef && !this.mobileViewport
         ? html`
@@ -4967,28 +5020,12 @@ export class AppViewer extends LitElement {
             ></viewer-ref-popover>`
         : nothing}
 
-      <input
-        ${ref(this.mdFileInputRef)}
-        type="file"
-        accept=".md,.markdown,.txt,text/markdown,text/plain"
-        multiple
-        hidden
-        @change="${(e: Event) => void this.handleMdFilePick(e)}"
-      />
-
-      <app-command-palette
-        .open="${this.commandPaletteOpen}"
-        .items="${this.commandPaletteOpen ? this.buildCommandPaletteItems(t) : []}"
-        @close="${() => (this.commandPaletteOpen = false)}"
-      ></app-command-palette>
-
-      ${this.dragOver
-        ? html`<div class="drop-overlay" aria-hidden="true">${this.webLibrary ? t.webLibrary.localZipDropOverlay : t.viewer.dropUnsupported}</div>`
-        : ''}
-
-      ${this.notice
-        ? html`<div class="app-notice" role="status">${this.notice}</div>`
-        : ''}
+      <viewer-shell-overlays
+        .lang="${this.currentLang}"
+        .notice="${this.notice}"
+        .dragOver="${this.dragOver}"
+        .webLibrary="${this.webLibrary}"
+      ></viewer-shell-overlays>
     `;
   }
 

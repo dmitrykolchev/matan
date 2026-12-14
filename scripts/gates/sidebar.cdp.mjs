@@ -36,7 +36,7 @@ const probe = `(() => {
     screen: v?.screen,
     tocParts: v?.toc?.parts?.length ?? null,
     sidebarOpen: v?.sidebarOpen,
-    notice: v?.shadowRoot?.querySelector('.app-notice')?.textContent ?? '',
+    notice: v?.shadowRoot?.querySelector('viewer-shell-overlays')?.shadowRoot?.querySelector('.app-notice')?.textContent ?? '',
     sidebar: Boolean(sb),
     chapters: sb ? sb.shadowRoot.querySelectorAll('.toc-chapter').length : 0,
   };

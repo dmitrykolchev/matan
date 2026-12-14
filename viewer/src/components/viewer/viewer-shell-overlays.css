@@ -1,0 +1,45 @@
+/* The shell overlays: the drag-and-drop overlay and the transient notice. The
+   box-sizing reset replaces the base.css reset (the component deliberately does
+   not include baseStyles — see viewer-meta-modal.css). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* transient notification (book-open failure and similar one-off events) */
+.app-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 1.4rem;
+  transform: translateX(-50%);
+  z-index: 90;
+  max-width: min(34rem, calc(100vw - 3rem));
+  padding: 0.6rem 0.95rem;
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid var(--accent-border, rgba(99, 102, 241, 0.32));
+  background: var(--bg-surface-elevated, #1b2740);
+  color: var(--text-primary, #f8fafc);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  box-shadow: var(--shadow-lg, 0 8px 24px rgba(2, 6, 23, 0.45)), var(--surface-glow);
+}
+
+.drop-overlay {
+  position: fixed;
+  inset: 0.75rem;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  border: 2px dashed var(--accent-primary, #6366f1);
+  border-radius: var(--radius-lg, 12px);
+  background: color-mix(in srgb, var(--bg-canvas, #090d16) 82%, transparent);
+  color: var(--text-primary, #f8fafc);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}
