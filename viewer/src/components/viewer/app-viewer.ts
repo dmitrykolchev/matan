@@ -84,6 +84,13 @@ import { clearBookImageCache, coverUrl, resolveImages } from '../../domain/book-
 import { emptyMeta, parseBookMeta, serializeBookMeta } from '../../domain/book-meta';
 import type { BookMeta } from '../../domain/book-meta';
 import {
+  filteredAndSortedTiles as computeFilteredAndSortedTiles,
+  hasMeta as computeHasMeta,
+  libraryCategories as computeLibraryCategories,
+  type BookTile,
+  type LibrarySort,
+} from '../../domain/library-tiles';
+import {
   analyzeMarkdownDocument,
   buildBookCatalog,
   buildBookRefIndex,
@@ -225,8 +232,6 @@ const LIBRARY_SORT_KEY = 'matanviewer_library_sort_v1';
 // settings menu; they persist like the reader zoom
 const MDOPTS_KEY = 'matanviewer_mdopts';
 
-type LibrarySort = 'recent' | 'title' | 'progress';
-
 // the opened document: a book file (path relative to the book root) or a file the
 // reader picked outside the book (external, an absolute path)
 interface OpenDoc {
@@ -239,24 +244,6 @@ interface OpenDoc {
 type NavTarget =
   | { kind: 'contents'; label: string }
   | { kind: 'chapter'; chapter: TocChapter };
-
-// one start-screen tile: a book of the library with what the tile shows — the
-// cover read through the file API (a data: URL), the title and the authors of the
-// metadata, the number of chapters, reading progress, and whether the app is pointed at it
-interface BookTile {
-  name: string;
-  root: string;
-  current: boolean;
-  cover: string;
-  title: string;
-  authors: string;
-  chapters: number;
-  doneChapters: number;
-  progressPct: number;
-  lastOpenedAt: number;
-  bookKey: string;
-  meta: BookMeta;
-}
 
 function computeBookKey(
   metaTitle: string,
@@ -2757,22 +2744,12 @@ export class AppViewer extends LitElement {
   // the entry; the removal is confirmed in a dialog, and the current book closes
   // first (its unsaved changes go through the same dialog as «Закрыть книгу»)
   private hasMeta(tile: BookTile): boolean {
-    const m = tile.meta;
-    return Boolean(m.title || m.subtitle || m.authors.length || m.edition || m.description || m.categories.length || m.tags.length || m.language || m.license || m.version || m.updated);
+    return computeHasMeta(tile);
   }
 
-  // the distinct categories of the library, in display form, sorted; the tiles
-  // filter by them case-insensitively, so «Математика» and «математика» are one
+  // the distinct categories of the library, in display form, sorted
   private libraryCategories(): string[] {
-    const seen = new Map<string, string>();
-    for (const tile of this.tiles) {
-      for (const category of tile.meta.categories) {
-        const trimmed = category.trim();
-        const key = trimmed.toLowerCase();
-        if (key && !seen.has(key)) seen.set(key, trimmed);
-      }
-    }
-    return [...seen.values()].sort((a, b) => a.localeCompare(b, this.currentLang));
+    return computeLibraryCategories(this.tiles, this.currentLang);
   }
 
   private setLibrarySort(sort: LibrarySort) {
@@ -2786,45 +2763,12 @@ export class AppViewer extends LitElement {
   }
 
   private filteredAndSortedTiles(): BookTile[] {
-    const q = this.libraryFilter.trim().toLowerCase();
-    const category = this.libraryCategory.trim().toLowerCase();
-    const filtered = q
-      ? this.tiles.filter(
-          (tile) =>
-            (tile.title || tile.name).toLowerCase().includes(q) ||
-            tile.name.toLowerCase().includes(q) ||
-            tile.authors.toLowerCase().includes(q) ||
-            tile.meta.subtitle.toLowerCase().includes(q) ||
-            tile.meta.description.toLowerCase().includes(q) ||
-            tile.meta.categories.join(',').toLowerCase().includes(q) ||
-            tile.meta.tags.join(',').toLowerCase().includes(q)
-        )
-      : [...this.tiles];
-    const byCategory = category
-      ? filtered.filter((tile) =>
-          tile.meta.categories.some((c) => c.trim().toLowerCase() === category)
-        )
-      : filtered;
-
-    if (this.librarySort === 'title') {
-      return byCategory.sort((a, b) =>
-        (a.title || a.name).localeCompare(b.title || b.name, this.currentLang)
-      );
-    }
-    if (this.librarySort === 'progress') {
-      return byCategory.sort(
-        (a, b) =>
-          b.progressPct - a.progressPct ||
-          b.doneChapters - a.doneChapters ||
-          (a.title || a.name).localeCompare(b.title || b.name, this.currentLang)
-      );
-    }
-    return byCategory.sort(
-      (a, b) =>
-        b.lastOpenedAt - a.lastOpenedAt ||
-        (b.current ? 1 : 0) - (a.current ? 1 : 0) ||
-        (a.title || a.name).localeCompare(b.title || b.name, this.currentLang)
-    );
+    return computeFilteredAndSortedTiles(this.tiles, {
+      filter: this.libraryFilter,
+      category: this.libraryCategory,
+      sort: this.librarySort,
+      lang: this.currentLang,
+    });
   }
 
   private openMeta(tile: BookTile, editMode = false) {
