@@ -54,10 +54,6 @@ import {
   importLocalZipBook,
   inspectDroppedPath,
   isTauri,
-  onAppShortcut,
-  onCloseRequested,
-  onDropPaths,
-  onOpenMdFile,
   openReleases,
   quitApp,
   readAny,
@@ -194,6 +190,7 @@ import './viewer-lightbox';
 import './viewer-shell-overlays';
 import { ScrollMemoryController } from './scroll-memory-controller';
 import { NavCoordinator } from './nav-coordinator';
+import { ShellBindings } from './shell-bindings';
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
@@ -426,7 +423,6 @@ export class AppViewer extends LitElement {
   private createBookModalRef = createRef<ViewerCreateBookModal>();
   private builderModalRef = createRef<ViewerBookBuilderModal>();
   private catalogRef = createRef<ViewerBookCatalog>();
-  private shortcutTimestamps = new Map<string, number>();
   private browserLocalFiles = new Map<string, { name: string; content: string }>();
 
   private currentLang = store.customization.language;
@@ -483,6 +479,35 @@ export class AppViewer extends LitElement {
     getScrollMemory: () => this.scrollMemory,
     syncNavHistoryState: () => this.syncNavHistoryState(),
   });
+  // shell wiring: window/host listeners, the store subscription, the OS events
+  // and the shortcut de-dup (see shell-bindings.ts); added as a Lit controller
+  private shellBindings = new ShellBindings({
+    onKey: (e) => this.handleKey(e),
+    onMouseNav: (e) => this.handleMouseNav(e),
+    onWindowScroll: () => this.handleWindowScroll(),
+    onWindowResize: () => this.handleWindowResize(),
+    onPopState: (e) => this.handlePopState(e),
+    onShortcut: (name) => this.handleShortcut(name),
+    onDroppedPaths: (paths) => this.handleDroppedPaths(paths),
+    onOpenMdFile: (path) => this.openMdFile(path, true),
+    onCloseRequested: () => this.handleCloseRequested(),
+    onStoreChange: () => {
+      this.currentLang = store.customization.language;
+      this.requestUpdate();
+    },
+    recordOpenMdListenerReady: (p) => {
+      this.openMdListenerReady = p;
+    },
+    markWebNavReady: () => this.navCoordinator.markReady(),
+    isDirty: () => this.dirty,
+    saveScrollPos: () => this.saveScrollPos(),
+    getDragOver: () => this.dragOver,
+    setDragOver: (value) => {
+      this.dragOver = value;
+    },
+    openBrowserMdFiles: (files) => void this.openBrowserMdFiles(files),
+    handleBrowserDropFile: (file) => void this.handleBrowserDropFile(file),
+  });
   private openMdListenerReady: Promise<void> = Promise.resolve();
   // the content currently on disk: the editor buffer is dirty when it differs,
   // so a programmatic setValue (open, save, discard) never marks the document
@@ -498,7 +523,6 @@ export class AppViewer extends LitElement {
   private syncUnlockFrame: number | null = null;
   private resizeCleanup: (() => void) | null = null;
   private mobileMediaQuery: MediaQueryList | null = null;
-  private unsubscribe?: () => void;
   // the preview pane is the outline scroll-spy scroller
   private previewPane: HTMLElement | null = null;
   private cachedOutlineSource = '';
@@ -693,6 +717,14 @@ export class AppViewer extends LitElement {
     }
   }
 
+  constructor() {
+    super();
+    // Lit 3 does not assign the host to a controller; the drag listeners bind
+    // to the host element, and the controller fires on connect/disconnect
+    this.shellBindings.host = this;
+    this.addController(this.shellBindings);
+  }
+
   connectedCallback() {
     super.connectedCallback();
     const storedZoom = Number(localStorage.getItem(ZOOM_KEY));
@@ -761,67 +793,16 @@ export class AppViewer extends LitElement {
     } catch {
       // a corrupt localStorage entry keeps the defaults
     }
-    this.unsubscribe = store.subscribe(() => {
-      this.currentLang = store.customization.language;
-      this.requestUpdate();
-    });
-    window.addEventListener('keydown', this.handleKey, true);
-    window.addEventListener('mouseup', this.handleMouseNav, true);
-    window.addEventListener('beforeunload', this.handleBeforeUnload);
-    window.addEventListener('scroll', this.handleWindowScroll, { passive: true });
-    window.addEventListener('resize', this.handleWindowResize, { passive: true });
-    if (!isTauri()) {
-      // the web build records the navigation history in the browser history:
-      // back and forward move the reader, the URL keeps the current place
-      window.addEventListener('popstate', this.handlePopState);
-      history.scrollRestoration = 'manual';
-      this.navCoordinator.markReady();
-      // a hash the app did not write (an old section anchor, a stray fragment)
-      // is dropped so the URL never claims a place the app is not at
-      if (location.hash && !decodeWebNavHash(location.hash)) {
-        history.replaceState(null, '', location.pathname + location.search);
-      }
-    }
-    this.addEventListener('dragover', this.handleHostDragOver);
-    this.addEventListener('dragleave', this.handleHostDragLeave);
-    this.addEventListener('drop', this.handleHostDrop);
-    // OS drag-and-drop and external shortcut events if emitted
-    onAppShortcut((name) => this.handleShortcut(name));
-    // OS drag-and-drop onto the Tauri window
-    onDropPaths((paths) => void this.handleDroppedPaths(paths));
-    // macOS sends a double-clicked markdown file to the running app as an event:
-    // a file from the shell opens in focus mode, the same as at startup
-    this.openMdListenerReady = onOpenMdFile((path) => this.openMdFile(path, true));
-    // Tauri close guard prompts when there are unsaved edits
-    onCloseRequested(() => {
-      if (this.dirty) {
-        this.openPending = { chapter: null, quit: true };
-        this.confirmOpen = true;
-      } else {
-        this.saveScrollPos();
-        void confirmWindowClose();
-      }
-    });
     this.syncDocScrollClasses();
     void this.init();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    if (this.unsubscribe) this.unsubscribe();
     this.mobileMediaQuery?.removeEventListener('change', this.handleMobileMediaChange);
     this.mobileMediaQuery = null;
     document.documentElement.classList.remove('is-doc-scroll', 'has-mobile-drawer');
     document.documentElement.style.removeProperty('--reader-sticky-top');
-    window.removeEventListener('keydown', this.handleKey, true);
-    window.removeEventListener('mouseup', this.handleMouseNav, true);
-    window.removeEventListener('beforeunload', this.handleBeforeUnload);
-    window.removeEventListener('scroll', this.handleWindowScroll);
-    window.removeEventListener('resize', this.handleWindowResize);
-    window.removeEventListener('popstate', this.handlePopState);
-    this.removeEventListener('dragover', this.handleHostDragOver);
-    this.removeEventListener('dragleave', this.handleHostDragLeave);
-    this.removeEventListener('drop', this.handleHostDrop);
     this.previewPane?.removeEventListener('scroll', this.handlePreviewScroll);
     if (this.previewTimer !== null) window.clearTimeout(this.previewTimer);
     if (this.justSavedTimer !== null) window.clearTimeout(this.justSavedTimer);
@@ -836,14 +817,6 @@ export class AppViewer extends LitElement {
     this.resizeCleanup = null;
     this.headingObserver?.disconnect();
     this.headingObserver = null;
-  }
-
-  private dedupeShortcut(name: string): boolean {
-    const now = Date.now();
-    const prev = this.shortcutTimestamps.get(name) ?? 0;
-    if (now - prev < 180) return true;
-    this.shortcutTimestamps.set(name, now);
-    return false;
   }
 
   // native menu items: save, contents, zoom, settings, folder picker, textbook tools
@@ -866,15 +839,15 @@ export class AppViewer extends LitElement {
     } else if (name === 'redo') {
       if (!this.webLibrary) this.editorCommand('redo');
     } else if (name === 'book-search') {
-      if (this.screen === 'book' && !this.dedupeShortcut('book-search')) void this.openBookSearch();
+      if (this.screen === 'book' && !this.shellBindings.dedupeShortcut('book-search')) void this.openBookSearch();
     } else if (name === 'toggle-bookmark') {
-      if (this.screen === 'book' && !this.dedupeShortcut('toggle-bookmark')) this.toggleBookmark();
+      if (this.screen === 'book' && !this.shellBindings.dedupeShortcut('toggle-bookmark')) this.toggleBookmark();
     } else if (name === 'export-notes') {
       if (this.screen === 'book') void this.exportStudyNotes();
     } else if (name === 'zen') {
-      if (this.screen === 'book' && !this.dedupeShortcut('zen')) this.toggleZenMode();
+      if (this.screen === 'book' && !this.shellBindings.dedupeShortcut('zen')) this.toggleZenMode();
     } else if (name === 'toggle-sidebar') {
-      if (this.screen === 'book' && !this.dedupeShortcut('toggle-sidebar')) this.toggleSidebar();
+      if (this.screen === 'book' && !this.shellBindings.dedupeShortcut('toggle-sidebar')) this.toggleSidebar();
     } else if (name === 'study-mode') {
       if (this.screen === 'book') this.toggleStudyMode();
     } else if (name === 'toggle-completed') {
@@ -882,7 +855,7 @@ export class AppViewer extends LitElement {
         this.toggleChapterCompleted(this.doc.file);
       }
     } else if (name === 'prev-chapter' || name === 'next-chapter') {
-      if (this.screen === 'book' && !this.dedupeShortcut(name)) {
+      if (this.screen === 'book' && !this.shellBindings.dedupeShortcut(name)) {
         const { prev, next } = this.adjacentChapters();
         const dest = name === 'prev-chapter' ? prev : next;
         if (dest) this.navigateChapter(dest);
@@ -906,13 +879,16 @@ export class AppViewer extends LitElement {
     return (this.shadowRoot?.querySelector('app-markdown') as AppMarkdown | null) ?? null;
   }
 
-  private handleBeforeUnload = (e: BeforeUnloadEvent) => {
-    this.saveScrollPos();
+  // Tauri close guard prompts when there are unsaved edits
+  private handleCloseRequested() {
     if (this.dirty) {
-      e.preventDefault();
-      e.returnValue = '';
+      this.openPending = { chapter: null, quit: true };
+      this.confirmOpen = true;
+    } else {
+      this.saveScrollPos();
+      void confirmWindowClose();
     }
-  };
+  }
 
   private get isExternalDoc(): boolean {
     return Boolean(this.doc?.external);
@@ -1859,7 +1835,7 @@ export class AppViewer extends LitElement {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && shortcutChar(e) === 'k') {
       e.preventDefault();
       e.stopPropagation();
-      if (!this.dedupeShortcut('command-palette')) {
+      if (!this.shellBindings.dedupeShortcut('command-palette')) {
         this.commandPaletteOpen = !this.commandPaletteOpen;
       }
       return;
@@ -1932,7 +1908,7 @@ export class AppViewer extends LitElement {
     }
     if (e.key === 'F11') {
       e.preventDefault();
-      if (this.screen === 'book' && !this.dedupeShortcut('zen')) this.toggleZenMode();
+      if (this.screen === 'book' && !this.shellBindings.dedupeShortcut('zen')) this.toggleZenMode();
       return;
     }
     if (
@@ -1977,7 +1953,7 @@ export class AppViewer extends LitElement {
       if (!inEditable && (e.key === 'BrowserBack' || e.key === 'BrowserForward')) {
         e.preventDefault();
         e.stopPropagation();
-        if (!this.dedupeShortcut(e.key)) {
+        if (!this.shellBindings.dedupeShortcut(e.key)) {
           this.goHistory(e.key === 'BrowserBack' ? 'back' : 'forward');
         }
         return;
@@ -1988,7 +1964,7 @@ export class AppViewer extends LitElement {
           e.preventDefault();
           e.stopPropagation();
           const dir = e.key === 'ArrowLeft' ? 'back' : 'forward';
-          if (!this.dedupeShortcut(`history-${dir}`)) this.goHistory(dir);
+          if (!this.shellBindings.dedupeShortcut(`history-${dir}`)) this.goHistory(dir);
           return;
         }
       }
@@ -1998,7 +1974,7 @@ export class AppViewer extends LitElement {
           e.preventDefault();
           e.stopPropagation();
           const dir = e.code === 'BracketLeft' ? 'back' : 'forward';
-          if (!this.dedupeShortcut(`history-${dir}`)) this.goHistory(dir);
+          if (!this.shellBindings.dedupeShortcut(`history-${dir}`)) this.goHistory(dir);
           return;
         }
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -2007,7 +1983,7 @@ export class AppViewer extends LitElement {
           if (dest) {
             e.preventDefault();
             const sc = e.key === 'ArrowLeft' ? 'prev-chapter' : 'next-chapter';
-            if (!this.dedupeShortcut(sc)) this.navigateChapter(dest);
+            if (!this.shellBindings.dedupeShortcut(sc)) this.navigateChapter(dest);
             return;
           }
         }
@@ -2019,7 +1995,7 @@ export class AppViewer extends LitElement {
       if (this.screen === 'book') {
         e.preventDefault();
         e.stopPropagation();
-        if (!this.dedupeShortcut('book-search')) void this.openBookSearch();
+        if (!this.shellBindings.dedupeShortcut('book-search')) void this.openBookSearch();
       }
       return;
     }
@@ -2027,7 +2003,7 @@ export class AppViewer extends LitElement {
       if (this.screen === 'book') {
         e.preventDefault();
         e.stopPropagation();
-        if (!this.dedupeShortcut('book-catalog')) this.toggleCatalog();
+        if (!this.shellBindings.dedupeShortcut('book-catalog')) this.toggleCatalog();
       }
       return;
     }
@@ -2072,13 +2048,13 @@ export class AppViewer extends LitElement {
       if (this.screen === 'book') {
         e.preventDefault();
         e.stopPropagation();
-        if (!this.dedupeShortcut('toggle-sidebar')) this.toggleSidebar();
+        if (!this.shellBindings.dedupeShortcut('toggle-sidebar')) this.toggleSidebar();
       }
     } else if (k === 'd') {
       if (this.screen === 'book') {
         e.preventDefault();
         e.stopPropagation();
-        if (!this.dedupeShortcut('toggle-bookmark')) this.toggleBookmark();
+        if (!this.shellBindings.dedupeShortcut('toggle-bookmark')) this.toggleBookmark();
       }
     } else if (k === 'p') {
       if (this.screen === 'book' && this.doc && this.mode !== 'edit') {
@@ -5907,33 +5883,6 @@ export class AppViewer extends LitElement {
     void this.setPreview(this.editorValue);
     this.showNotice(t.imageSaved.replace('{path}', res.path));
   }
-
-  private handleHostDragOver = (e: DragEvent) => {
-    if (!e.dataTransfer?.types?.includes('Files')) return;
-    e.preventDefault();
-    if (!this.dragOver) this.dragOver = true;
-  };
-
-  private handleHostDragLeave = (e: DragEvent) => {
-    if (e.relatedTarget === null || !this.contains(e.relatedTarget as Node)) {
-      this.dragOver = false;
-    }
-  };
-
-  private handleHostDrop = (e: DragEvent) => {
-    this.dragOver = false;
-    const files = e.dataTransfer?.files;
-    if (!files || files.length === 0) return;
-    e.preventDefault();
-    if (isTauri()) return;
-    const list = Array.from(files);
-    const mdFiles = list.filter((f) => /\.(md|markdown|txt)$/i.test(f.name));
-    if (mdFiles.length > 0 && !/\.zip$/i.test(list[0].name)) {
-      void this.openBrowserMdFiles(mdFiles);
-      return;
-    }
-    void this.handleBrowserDropFile(list[0]);
-  };
 
   private async handleWebZipFile(file: File) {
     const t = getTranslation(this.currentLang);
