@@ -64,6 +64,11 @@
   items:
     - name: "Chapter 12. Editor, settings, and book format"
       href: chapter_12.md
+      items:
+        - name: "12.6. Book format"
+          href: chapter_12.md#126-book-format
+        - name: "12.7. Interactive function plots"
+          href: chapter_12.md#127-interactive-function-plots
     - name: "Chapter 13. Creating a book"
       href: chapter_13.md
       items:

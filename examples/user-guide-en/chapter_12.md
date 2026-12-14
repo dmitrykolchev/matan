@@ -156,32 +156,107 @@ Callouts are recognized by their first words:
   continuation paragraph is indented by four spaces, and the label can
   be any word without spaces (`[^source]`);
 * function graphics: code blocks with the language `plot` (or `graph`)
-  build interactive 2D plots — details below.
-
-A plot block is a fenced code block with the language `plot` (or `graph`)
-and field lines inside; at least one function is required:
-
-```text
-title: Plot of f(x) and tangent
-x: [-3.5, 3.5]
-y: [-1.5, 4.5]
-f: x^2/2
-tangent: x^2/2 at x0 = 1.2
-area: x^2/2 from -1 to 1.5
-point: (1.2, 0.72, "Tangent")
-```
-
-`title` is the heading above the plot; `x` and `y` are the visible axis
-ranges; every `f` line adds a curve (there can be several); `tangent` is
-the tangent to a curve at a point; `area` is the shaded region of a
-definite integral; `point` is a marked point with a label. The optional
-`height` field sets the block height in pixels. The plot is interactive:
-dragging with the mouse pans it, the wheel (or the + / − buttons) zooms,
-there is a grid and a reset-view button.
+  build interactive 2D plots — details in section 12.7.
 
 A book can be sent as an archive (the structure is that of the folder,
 chapter 2) or placed in a GitHub repository: the app finds it both in the
 subfolder `book` and in the `examples/...` layout.
+
+## 12.7. Interactive function plots
+
+A code block with the language `plot` or `graph` is drawn by the reader as
+an interactive 2D plot: curves, tangents, shaded integral areas and labeled
+points — without external images. At least one function is required:
+
+```plot
+title: Parabola and tangent
+x: [-2.5, 4.5]
+y: [-1, 7]
+f: x^2 / 2 | label=f(x) | color=#6366f1 | style=solid
+tangent: x^2 / 2 at x0 = 2 | label=Tangent
+area: x^2 / 2 from 0 to 2 | label=∫ f(x)dx
+point: (2, 2, "P(2, 2)")
+```
+
+Comments starting with `#` or `//` and YAML list prefixes (`- f: ...`) are
+ignored. Attributes after `|` are written as `key=value` or `key:value` (for
+`tangent`, `area` and `point`, space-separated inline attributes work too).
+
+Title and viewport:
+
+| Field | Format / values | Default |
+|---|---|---|
+| `title` | plot title (quotes optional) | `Function Plot` |
+| `x` / `domain` | `[min, max]` or `min..max`; constant expressions allowed, e.g. `[-pi, pi]` | `[-5, 5]` |
+| `y` / `range` | `[min, max]`, `min..max` or `auto` (asymptote-safe percentile clipping) | `auto` |
+| `xlabel`, `ylabel` | axis labels | `x`, `y` |
+| `grid` | `true` / `false` (`yes`/`no`, `on`/`off`, `1`/`0`) | `true` |
+| `equal` / `aspect` | `true` / `false` / `equal` / `1:1` — locks the 1:1 axis scale | `false` |
+| `height` | block height in pixels (200–620) | `320` |
+
+Curves. An `f: <expression>` line or a bare expression on its own line
+(`sin(x)`, `y = x^2 - 1`, `f(x) = ln(x)` — a leading `y =` and `f(x) =` are
+stripped). Attributes after `|`: `label=...`, `color=#hex` (or any CSS
+color), `style=solid|dashed|dotted` (the aliases `dash`/`dot` also work).
+Discontinuities and vertical asymptotes are detected automatically, so
+jumps are not connected across the plot.
+
+Tangents. `tangent` computes the value and the numerical derivative at the
+point $x_0$ and draws the dashed tangent line, the point of tangency and the
+slope `k` in the legend:
+
+* `tangent: x^2 / 2 at x0 = 2` (`@`, `при`, `x=` and `at=` are accepted too);
+* `tangent: at = pi/3` — the tangent to the first `f:` curve;
+* `tangent: f=sin(x) at=0 label="y = x" color=#f59e0b`.
+
+Areas and integrals. `area` shades the region on $[a, b]$ and evaluates the
+integral numerically (Simpson's rule), showing the value in the legend:
+
+* `area: x^2 from 0 to 2`;
+* `area: from=-1 to=1.5` — defaults to the first curve above the x-axis;
+* `area: sin(x) [0, pi]` or `area: on=[0, pi]`;
+* between two curves: `area: sqrt(x) from 0 to 1 between x^2`
+  (aliases for the lower curve: `between=...`, `lower=...`, `g=...`).
+
+Points.
+
+* Tuple form: `point: (2, 2, "P(2, 2)") | color=#ec4899`;
+* named or positional form: `point: x=pi/2 y=1 label="Max"` or
+  `point: 1.5` (when `y` is omitted, it is evaluated as f(x) on the first
+  curve; `y` may depend on `x`, e.g. `y=sin(x)`).
+
+Expressions are evaluated by a built-in parser (no eval): the variable `x`,
+the constants `pi` / `π`, `e`, `tau` / `τ`, scientific notation (`1e-3`);
+the operators `+`, `-`, `*`, `/`, `^` (right-associative: `2^3^2 = 512`),
+unary minus, the Unicode `−`, `·`, `×`, `÷` and implicit multiplication
+(`2x`, `3sin(x)cos(x)`, `(x+1)(x-1)`); the functions `sin`, `cos`, `tan`
+(`tg`), `cot` (`ctg`), `sec`, `csc`, `asin` (`arcsin`), `acos` (`arccos`),
+`atan` (`arctan`), `atan2(y, x)`, `sinh`, `cosh`, `tanh`, `ln`, `log(x)` /
+`log(x, base)`, `log10` (`lg`), `log2`, `exp`, `sqrt`, `cbrt`, `abs`,
+`sign` (`sgn`), `floor`, `ceil`, `round`, `min(...)`, `max(...)`,
+`pow(a, b)`.
+
+JSON format. A block that starts with `{` is parsed as JSON:
+
+```graph
+{
+  "title": "Sine and integral",
+  "domain": ["-pi", "pi"],
+  "equal": true,
+  "functions": [{ "fn": "sin(x)", "label": "sin x" }],
+  "tangents": [{ "at": 0, "label": "Tangent at 0" }],
+  "areas": [{ "fn": "sin(x)", "from": 0, "to": "pi", "label": "∫ sin x dx" }],
+  "points": [{ "x": "pi/2", "y": 1, "label": "Max" }]
+}
+```
+
+Interaction. Dragging the canvas with the mouse or a finger pans the plot.
+`Ctrl` + wheel (`Cmd` + wheel on macOS) zooms around the cursor without
+trapping the page scroll; there are also the `+` / `−` buttons in the
+toolbar. Reset — the reset button or a double-click on the canvas. Hovering
+shows the crosshair coordinates (x, y) and the f(x) values; the grid can be
+toggled in the toolbar, and clicking a legend item shows or hides the
+matching curve, tangent, area or point.
 
 > **Tip.** Start your own notes book: a folder, `toc.yaml`, chapters with
 > definitions and problems. The app becomes a working notebook: checklists,
