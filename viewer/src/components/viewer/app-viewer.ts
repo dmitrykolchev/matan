@@ -206,6 +206,8 @@ import './viewer-editor-toolbar';
 import type { EditorSnippetDetail } from './viewer-editor-toolbar';
 import './viewer-editor-statusbar';
 import type { EditorDiagClickDetail } from './viewer-editor-statusbar';
+import './viewer-ref-popover';
+import type { RefPopoverEntryDetail } from './viewer-ref-popover';
 import baseStyles from '../../styles/base.css';
 import styles from './app-viewer.css';
 // the named import also registers the viewer-topbar element (module side effect)
@@ -5653,7 +5655,36 @@ export class AppViewer extends LitElement {
           `
         : ''}
 
-      ${this.renderHoverPopover(t)}
+      ${this.hoverRef && !this.mobileViewport
+        ? html`
+            <viewer-ref-popover
+              .lang="${this.currentLang}"
+              .entry="${this.hoverRef.entry}"
+              .x="${this.hoverRef.x}"
+              .y="${this.hoverRef.y}"
+              .above="${this.hoverRef.above}"
+              .maxH="${this.hoverRef.maxH}"
+              .knownRefs="${this.knownRefKeys}"
+              @popover-enter="${() => {
+                if (this.hoverHideTimer !== null) {
+                  window.clearTimeout(this.hoverHideTimer);
+                  this.hoverHideTimer = null;
+                }
+              }}"
+              @popover-leave="${() => this.handleRefHoverLeave()}"
+              @open-full="${(e: CustomEvent<RefPopoverEntryDetail>) => {
+                this.clearHoverPreview();
+                this.refEntry = e.detail.entry;
+                this.refMissingKey = null;
+              }}"
+              @goto-source="${(e: CustomEvent<RefPopoverEntryDetail>) =>
+                void this.jumpToLocation(e.detail.entry.file, e.detail.entry.line, e.detail.entry.headingSlug, {
+                  source: 'ref',
+                  targetLabel: e.detail.entry.title,
+                })}"
+              @ref-click="${(e: CustomEvent<{ key: string }>) => void this.openRefModal(e.detail.key)}"
+            ></viewer-ref-popover>`
+        : nothing}
 
       <input
         ${ref(this.mdFileInputRef)}
@@ -5800,72 +5831,6 @@ export class AppViewer extends LitElement {
           @save-to-notes="${(e: CustomEvent<ScratchpadSaveDetail>) => void this.handleScratchpadSave(e.detail)}"
         ></viewer-scratchpad>
       </aside>
-    `;
-  }
-
-  private renderHoverPopover(t: TranslationType) {
-    const hr = this.hoverRef;
-    if (!hr || this.mobileViewport) return nothing;
-    const entry = hr.entry;
-    return html`
-      <div
-        class="ref-hover-popover ${hr.above ? 'is-above' : ''}"
-        role="dialog"
-        aria-label="${entry.title}"
-        style="left:${hr.x}px;top:${hr.y}px;--hover-max-h:${hr.maxH}px;"
-        @pointerenter="${() => {
-          if (this.hoverHideTimer !== null) {
-            window.clearTimeout(this.hoverHideTimer);
-            this.hoverHideTimer = null;
-          }
-        }}"
-        @pointerleave="${() => this.handleRefHoverLeave()}"
-      >
-        <div class="ref-hover-header">
-          <div class="ref-hover-heading">
-            <span class="ref-hover-title">${entry.title}</span>
-            <span class="ref-hover-meta">
-              <span>${entry.chapterLabel}</span>
-              <span class="mono">${entry.file}:${entry.line}</span>
-            </span>
-          </div>
-          <div class="ref-hover-actions">
-            <button
-              type="button"
-              class="ref-hover-btn"
-              title="${t.viewer.hoverOpenFull}"
-              aria-label="${t.viewer.hoverOpenFull}"
-              @click="${() => {
-                this.clearHoverPreview();
-                this.refEntry = entry;
-                this.refMissingKey = null;
-              }}"
-            >
-              ${iconMaximize(13)}
-            </button>
-            <button
-              type="button"
-              class="ref-hover-btn is-primary"
-              title="${t.viewer.refGoToSource}"
-              aria-label="${t.viewer.refGoToSource}"
-              @click="${() =>
-                this.jumpToLocation(entry.file, entry.line, entry.headingSlug, {
-                  source: 'ref',
-                  targetLabel: entry.title,
-                })}"
-            >
-              ${iconBookOpen(13)}
-            </button>
-          </div>
-        </div>
-        <div class="ref-hover-body">
-          <app-markdown
-            .content="${entry.markdown}"
-            .knownRefs="${this.knownRefKeys}"
-            @ref-click="${(e: CustomEvent<{ key: string }>) => void this.openRefModal(e.detail.key)}"
-          ></app-markdown>
-        </div>
-      </div>
     `;
   }
 

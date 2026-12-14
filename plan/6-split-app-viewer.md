@@ -1,6 +1,6 @@
 # Задача 6. Разделение app-viewer.ts
 
-Статус: в работе — топбар (`viewer-topbar`, шаг 2.1), сайдбар (`viewer-sidebar`, шаг 2.2; `tocSectionKey` переехал в `domain/toc.ts`), мобильный лист (`viewer-mobile-sheet`, шаг 2.3), правый рельс (`viewer-rail`, шаг 2.4) и редакторская обвязка (`viewer-editor-toolbar` + `viewer-editor-statusbar`, шаг 2.5) вынесены; CDP-гейты `topbar.cdp`, `sidebar.cdp`, `mobilesheet.cdp`, `rail.cdp`, `editor.cdp` подключены к `gates:cdp`; проверки зелёные (tsc, 147 vitest, gates, guide-en.cdp, newfeats.cdp, topbar.cdp, sidebar.cdp, mobilesheet.cdp, rail.cdp, editor.cdp); app-viewer.ts — 7087 строк, app-viewer.css — 1773; базовая линия — коммит `055f79b`, viewer 1.14.0.
+Статус: в работе — топбар (`viewer-topbar`, шаг 2.1), сайдбар (`viewer-sidebar`, шаг 2.2; `tocSectionKey` переехал в `domain/toc.ts`), мобильный лист (`viewer-mobile-sheet`, шаг 2.3), правый рельс (`viewer-rail`, шаг 2.4), редакторская обвязка (`viewer-editor-toolbar` + `viewer-editor-statusbar`, шаг 2.5) и hover-поповер (`viewer-ref-popover`, шаг 2.6) вынесены — фаза 2 завершена; CDP-гейты `topbar.cdp`, `sidebar.cdp`, `mobilesheet.cdp`, `rail.cdp`, `editor.cdp`, `refpop.cdp` подключены к `gates:cdp`; проверки зелёные (tsc, 147 vitest, gates, guide-en.cdp, newfeats.cdp, topbar.cdp, sidebar.cdp, mobilesheet.cdp, rail.cdp, editor.cdp, refpop.cdp); app-viewer.ts — 7052 строки, app-viewer.css — 1630; базовая линия — коммит `055f79b`, viewer 1.14.0.
 
 ## Что нужно
 
@@ -35,7 +35,7 @@
 | `viewer-scratchpad` | уже отдельный компонент | только dock-менеджмент shell |
 | `viewer-settings-panel`, диалоги open/create/book-builder, `viewer-book-catalog`, `viewer-web-welcome`, unsaved/remove | уже вынесены | — |
 | `viewer-mobile-sheet` | вынесен (шаг 2.3) | `renderMobileSheet` (~420 строк) → 27 props / 30 событий; close-then-act-оркестрация кликов осталась в shell (обработчики биндингов) |
-| `viewer-ref-popover` | новый | `renderHoverPopover`, таймеры hover-show/hide, позиционирование |
+| `viewer-ref-popover` | вынесен (шаг 2.6): 7 props / 5 событий (`popover-enter/leave`, `open-full`, `goto-source`, `ref-click`) | hover-таймеры и позиционирование — в shell (hover приходит из чипов документа) |
 | `viewer-notes-rail` | вошёл в `viewer-rail` (шаг 2.4) | фильтры/поиск — состояние shell (props + события `notes-*`), как TOC-фильтр сайдбара |
 
 **Уровень B — данные от shell, локальное своё** («умный рендер», глупые решения):
