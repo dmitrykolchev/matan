@@ -154,7 +154,6 @@ import {
   iconGlobe,
   iconGraduationCap,
   iconHelpCircle,
-  iconInfo,
   iconLayers,
   iconList,
   iconLogOut,
@@ -215,6 +214,7 @@ import './viewer-editor-statusbar';
 import type { EditorDiagClickDetail } from './viewer-editor-statusbar';
 import './viewer-ref-popover';
 import type { RefPopoverEntryDetail } from './viewer-ref-popover';
+import './viewer-library-shelf';
 import baseStyles from '../../styles/base.css';
 import styles from './app-viewer.css';
 // the named import also registers the viewer-topbar element (module side effect)
@@ -4534,211 +4534,27 @@ export class AppViewer extends LitElement {
                       ></viewer-web-welcome>
                     `
                   : html`
-                ${this.tiles.length > 0
-                  ? html`
-                      <div class="library-toolbar">
-                        <div class="library-search">
-                          <span class="toc-search-icon">${iconSearch(14)}</span>
-                          <input
-                            type="search"
-                            class="toc-search-input library-search-input"
-                            .value="${this.libraryFilter}"
-                            placeholder="${t.library.searchPlaceholder}"
-                            aria-label="${t.library.searchPlaceholder}"
-                            @input="${(e: InputEvent) => {
-                              this.libraryFilter = (e.target as HTMLInputElement).value;
-                            }}"
-                          />
-                          ${this.libraryFilter
-                            ? html`
-                                <button
-                                  type="button"
-                                  class="toc-search-clear"
-                                  aria-label="${t.common.close}"
-                                  @click="${() => (this.libraryFilter = '')}"
-                                >
-                                  ${iconX(13)}
-                                </button>
-                              `
-                            : ''}
-                        </div>
-                        <div class="library-sort" role="group" aria-label="${t.library.sortLabel}">
-                          <span class="library-sort-label">${t.library.sortLabel}:</span>
-                          ${(['recent', 'title', 'progress'] as const).map((sortKey) => {
-                            const label =
-                              sortKey === 'recent'
-                                ? t.library.sortRecent
-                                : sortKey === 'title'
-                                  ? t.library.sortTitle
-                                  : t.library.sortProgress;
-                            return html`
-                              <button
-                                type="button"
-                                class="library-sort-btn ${this.librarySort === sortKey ? 'is-active' : ''}"
-                                @click="${() => this.setLibrarySort(sortKey)}"
-                              >
-                                ${label}
-                              </button>
-                            `;
-                          })}
-                        </div>
-                        <app-button
-                          size="sm"
-                          variant="secondary"
-                          @click="${() => void this.pickMdFile()}"
-                        >
-                          <span slot="start">${iconFileText(14)}</span>
-                          <span>${t.viewer.openFile}</span>
-                        </app-button>
-                        <app-button
-                          size="sm"
-                          variant="primary"
-                          @click="${() => void this.openCreateBook()}"
-                        >
-                          <span slot="start">${iconPlus(14)}</span>
-                          <span>${t.authoring.createBook}</span>
-                        </app-button>
-                      </div>
-                      ${this.libraryCategories().length >= 2
-                        ? html`
-                            <div
-                              class="library-categories"
-                              role="group"
-                              aria-label="${t.library.categoriesLabel}"
-                            >
-                              <span class="library-sort-label">${t.library.categoriesLabel}:</span>
-                              <button
-                                type="button"
-                                class="library-cat-btn ${this.libraryCategory === '' ? 'is-active' : ''}"
-                                @click="${() => (this.libraryCategory = '')}"
-                              >
-                                ${t.library.allCategories}
-                              </button>
-                              ${this.libraryCategories().map(
-                                (category) => html`
-                                  <button
-                                    type="button"
-                                    class="library-cat-btn ${this.libraryCategory === category ? 'is-active' : ''}"
-                                    @click="${() => (this.libraryCategory = category)}"
-                                  >
-                                    ${category}
-                                  </button>
-                                `
-                              )}
-                            </div>
-                          `
-                        : ''}
-                    `
-                  : ''}
-                ${(() => {
-                  const visibleTiles = this.filteredAndSortedTiles();
-                  return html`
-                    <div class="tiles">
-                      ${visibleTiles.map(
-                        (tile) => html`
-                          <div class="tile" title="${tile.name}">
-                            <button
-                              type="button"
-                              class="tile-open"
-                              @click="${() => this.openBook(tile.root)}"
-                            >
-                              <span
-                                class="tile-cover ${tile.cover ? 'has-image' : ''}"
-                                style="${tile.cover ? `background-image: url(${tile.cover})` : ''}"
-                                >${tile.cover ? '' : tile.name.slice(0, 1).toUpperCase()}</span
-                              >
-                              <span class="tile-title">${tile.title || tile.name}</span>
-                              ${tile.authors ? html`<span class="tile-authors">${tile.authors}</span>` : ''}
-                              <span class="tile-meta">
-                                ${t.library.chapters.replace('{n}', String(tile.chapters))}
-                              </span>
-                              ${tile.chapters > 0
-                                ? html`
-                                    <span class="tile-progress">
-                                      <span class="tile-progress-row">
-                                        <span>${t.library.tileProgress
-                                          .replace('{done}', String(tile.doneChapters))
-                                          .replace('{total}', String(tile.chapters))}</span>
-                                        <span class="mono">${tile.progressPct}%</span>
-                                      </span>
-                                      <span class="tile-progress-track">
-                                        <span class="tile-progress-fill" style="width: ${tile.progressPct}%"></span>
-                                      </span>
-                                    </span>
-                                  `
-                                : ''}
-                            </button>
-                            <app-button
-                              class="tile-remove"
-                              size="xs"
-                              variant="ghost"
-                              aria-label="${t.library.remove}"
-                              title="${t.library.remove}"
-                              @click="${() => this.removeTile(tile)}"
-                            >
-                              <span slot="start">${iconX(14)}</span>
-                            </app-button>
-                            <div class="tile-footer">
-                              <span class="tile-footer-left">
-                                ${tile.current ? html`<span class="tile-current">${t.library.current}</span>` : ''}
-                              </span>
-                              <div class="tile-footer-actions">
-                                ${isTauri()
-                                  ? html`
-                                      <app-button
-                                        class="tile-footer-btn"
-                                        size="xs"
-                                        variant="ghost"
-                                        aria-label="${t.library.revealFolder}"
-                                        title="${t.library.revealFolder}"
-                                        @click="${() => void revealBookDir(tile.root)}"
-                                      >
-                                        <span slot="start">${iconFolderOpen(14)}</span>
-                                      </app-button>
-                                    `
-                                  : ''}
-                                <app-button
-                                  class="tile-footer-btn"
-                                  size="xs"
-                                  variant="ghost"
-                                  aria-label="${t.library.info}"
-                                  title="${t.library.info}"
-                                  @click="${() => this.openMeta(tile)}"
-                                >
-                                  <span slot="start">${this.hasMeta(tile) ? iconInfo(14) : iconEdit(14)}</span>
-                                </app-button>
-                              </div>
-                            </div>
-                          </div>
-                        `
-                      )}
-                      <button
-                        type="button"
-                        class="tile tile-action"
-                        @click="${() => void this.openBookDialog()}"
-                      >
-                        <span class="tile-cover">${iconFolder(28)}</span>
-                        <span class="tile-title">${t.library.open}</span>
-                        <span class="tile-meta">${t.library.openHint}</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="tile tile-action"
-                        @click="${() => void this.pickMdFile()}"
-                      >
-                        <span class="tile-cover">${iconFileText(28)}</span>
-                        <span class="tile-title">${t.viewer.openFile}</span>
-                        <span class="tile-meta">${t.viewer.openFileHint}</span>
-                      </button>
-                    </div>
-                    ${this.tiles.length === 0
-                      ? html`<div class="start-empty">${t.library.noBooks}</div>`
-                      : visibleTiles.length === 0
-                        ? html`<div class="start-empty">${this.libraryCategory ? t.library.categoryEmpty : t.library.searchEmpty}</div>`
-                        : ''}
-                  `;
-                })()}
-              `}
+                      <viewer-library-shelf
+                        .lang="${this.currentLang}"
+                        .tiles="${this.filteredAndSortedTiles()}"
+                        .tileCount="${this.tiles.length}"
+                        .categories="${this.libraryCategories()}"
+                        .libraryFilter="${this.libraryFilter}"
+                        .librarySort="${this.librarySort}"
+                        .libraryCategory="${this.libraryCategory}"
+                        @filter-change="${(e: CustomEvent<{ value: string }>) => (this.libraryFilter = e.detail.value)}"
+                        @filter-clear="${() => (this.libraryFilter = '')}"
+                        @sort-change="${(e: CustomEvent<{ sort: LibrarySort }>) => this.setLibrarySort(e.detail.sort)}"
+                        @category-change="${(e: CustomEvent<{ category: string }>) => (this.libraryCategory = e.detail.category)}"
+                        @open-book="${(e: CustomEvent<{ root: string }>) => this.openBook(e.detail.root)}"
+                        @remove-tile="${(e: CustomEvent<{ tile: BookTile }>) => this.removeTile(e.detail.tile)}"
+                        @open-meta="${(e: CustomEvent<{ tile: BookTile }>) => this.openMeta(e.detail.tile)}"
+                        @reveal-folder="${(e: CustomEvent<{ root: string }>) => void revealBookDir(e.detail.root)}"
+                        @pick-file="${() => void this.pickMdFile()}"
+                        @open-dialog="${() => void this.openBookDialog()}"
+                        @create-book="${() => void this.openCreateBook()}"
+                      ></viewer-library-shelf>
+                    `}
               </div>
             `}
       </div>
