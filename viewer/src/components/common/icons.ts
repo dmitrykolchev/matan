@@ -1361,4 +1361,77 @@ export function iconDockBottom(size: number | IconSize = 15): TemplateResult {
   `;
 }
 
+export function iconLineSegment(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="5" cy="19" r="2"/>
+      <circle cx="19" cy="5" r="2"/>
+      <line x1="6.5" y1="17.5" x2="17.5" y2="6.5"/>
+    </svg>
+  `;
+}
+
+export function iconCircle(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+    </svg>
+  `;
+}
+
+export function iconTriangle(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="12 4 3.5 19.5 20.5 19.5"/>
+    </svg>
+  `;
+}
+
+export function iconAxes(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 20V4"/>
+      <path d="m9 7 3-3 3 3"/>
+      <path d="M4 12h16"/>
+      <path d="m17 9 3 3-3 3"/>
+    </svg>
+  `;
+}
+
+export function iconSnapGrid(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M12 3v4"/>
+      <path d="M12 17v4"/>
+      <path d="M3 12h4"/>
+      <path d="M17 12h4"/>
+    </svg>
+  `;
+}
+
+export function iconEllipse(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="12" cy="12" rx="9" ry="6"/>
+    </svg>
+  `;
+}
+
+export function iconDashedLine(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="3" y1="12" x2="7.5" y2="12"/>
+      <line x1="10.5" y1="12" x2="14.5" y2="12"/>
+      <line x1="17.5" y1="12" x2="21" y2="12"/>
+    </svg>
+  `;
+}
 

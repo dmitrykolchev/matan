@@ -11,35 +11,44 @@ import {
   type ScratchpadTarget,
 } from '../../../domain/scratchpad';
 import {
+  type CanvasElement,
+  type DrawTool,
+  type NormalizedPoint,
+  type ShapeElement,
+  type StrokeElement,
+  formatShapeTelemetry,
+  hasDrawableContent,
+  isShapeTool,
+  renderCanvasElements,
+  snapPointToGrid,
+  translateShapeElement,
+} from '../../../domain/scratchpad-draw';
+import {
+  iconArrowUpRight,
+  iconAxes,
   iconCheck,
   iconColumns,
+  iconDashedLine,
   iconDockBottom,
+  iconEllipse,
   iconEraser,
   iconGrid,
   iconHelpCircle,
+  iconLineSegment,
   iconMessageSquare,
   iconNotebookPen,
   iconPanelRight,
   iconPenTool,
   iconRotateCcw,
+  iconSnapGrid,
+  iconSquare,
   iconStar,
   iconTrash,
+  iconTriangle,
   iconX,
 } from '../../common/icons';
 import '../../common/app-markdown/app-markdown';
 import styles from './viewer-scratchpad.css';
-
-interface NormalizedPoint {
-  x: number;
-  y: number;
-}
-
-interface SketchStroke {
-  tool: 'pen' | 'eraser';
-  colorIndex: number;
-  width: number;
-  points: NormalizedPoint[];
-}
 
 export interface ScratchpadSaveDetail {
   targetLine: number;
@@ -79,11 +88,14 @@ export class ViewerScratchpad extends LitElement {
   @state() private selectedLine: number | null = null;
   @state() private manualTargetChosen = false;
   @state() private category: AnnotationCategory = 'note';
-  @state() private drawTool: 'pen' | 'eraser' = 'pen';
+  @state() private drawTool: DrawTool = 'pen';
   @state() private strokeWidth = 2.5;
+  @state() private dashedLine = false;
   @state() private inkIndex = 0;
   @state() private showGrid = true;
-  @state() private strokes: SketchStroke[] = [];
+  @state() private snapToGrid = false;
+  @state() private elements: CanvasElement[] = [];
+  @state() private shapeHud = '';
   @state() private savedFlash = false;
 
   private textareaRef = createRef<HTMLTextAreaElement>();
@@ -92,11 +104,50 @@ export class ViewerScratchpad extends LitElement {
   private resizeObserver: ResizeObserver | null = null;
   private themeObserver: MutationObserver | null = null;
   private unsubscribeStore?: () => void;
-  private activeStroke: SketchStroke | null = null;
+  private activeStroke: StrokeElement | null = null;
+  private activeShapePreview: ShapeElement | null = null;
   private activePointerId: number | null = null;
+  private lastShapePointer: NormalizedPoint | null = null;
+  private canvasWidth = 440;
+  private canvasHeight = 240;
   private draftSaveTimer: number | null = null;
   private flashTimer: number | null = null;
   private drawRaf: number | null = null;
+
+  private readonly handleWindowKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && (this.activeShapePreview || this.activeStroke)) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.cancelActiveDrawing();
+      return;
+    }
+    if (e.key === 'Alt' && this.activeShapePreview) {
+      e.preventDefault();
+    }
+    this.syncShiftPreview(e);
+  };
+
+  private readonly handleWindowKeyUp = (e: KeyboardEvent) => {
+    if (e.key === 'Alt' && this.activeShapePreview) {
+      e.preventDefault();
+    }
+    this.syncShiftPreview(e);
+  };
+
+  private syncShiftPreview(e: KeyboardEvent) {
+    if (e.key !== 'Shift' || !this.activeShapePreview) return;
+    if (this.activeShapePreview.constrain === e.shiftKey) return;
+    this.activeShapePreview = {
+      ...this.activeShapePreview,
+      constrain: e.shiftKey,
+    };
+    this.shapeHud = formatShapeTelemetry(
+      this.activeShapePreview,
+      this.canvasWidth,
+      this.canvasHeight
+    );
+    this.scheduleRedraw();
+  }
 
   connectedCallback() {
     super.connectedCallback();
@@ -109,6 +160,8 @@ export class ViewerScratchpad extends LitElement {
       attributes: true,
       attributeFilter: ['data-theme', 'class', 'style'],
     });
+    window.addEventListener('keydown', this.handleWindowKeyDown, { capture: true });
+    window.addEventListener('keyup', this.handleWindowKeyUp);
   }
 
   disconnectedCallback() {
@@ -118,6 +171,8 @@ export class ViewerScratchpad extends LitElement {
     this.themeObserver = null;
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+    window.removeEventListener('keydown', this.handleWindowKeyDown, { capture: true });
+    window.removeEventListener('keyup', this.handleWindowKeyUp);
     if (this.draftSaveTimer !== null) window.clearTimeout(this.draftSaveTimer);
     if (this.flashTimer !== null) window.clearTimeout(this.flashTimer);
     if (this.drawRaf !== null) cancelAnimationFrame(this.drawRaf);
@@ -128,7 +183,12 @@ export class ViewerScratchpad extends LitElement {
       this.draftText = loadScratchpadDraft(this.docKey);
       this.manualTargetChosen = false;
       this.selectedLine = null;
-      this.strokes = [];
+      this.elements = [];
+      this.activeStroke = null;
+      this.activeShapePreview = null;
+      this.activePointerId = null;
+      this.lastShapePointer = null;
+      this.shapeHud = '';
       this.savedFlash = false;
     }
     if (changed.has('targets') || changed.has('suggestedLine') || changed.has('docKey')) {
@@ -147,7 +207,7 @@ export class ViewerScratchpad extends LitElement {
     if (changed.has('tabMode')) {
       this.bindCanvasObserver();
       this.scheduleRedraw();
-    } else if (changed.has('strokes') || changed.has('showGrid') || changed.has('dock')) {
+    } else if (changed.has('elements') || changed.has('showGrid') || changed.has('dock')) {
       this.scheduleRedraw();
     }
   }
@@ -219,72 +279,14 @@ export class ViewerScratchpad extends LitElement {
     });
   }
 
-  private renderStrokesOnContext(
-    ctx: CanvasRenderingContext2D,
-    width: number,
-    height: number,
-    bgColor: string,
-    inks: string[],
-    withGrid: boolean,
-    gridColor: string
-  ) {
-    ctx.fillStyle = bgColor;
-    ctx.fillRect(0, 0, width, height);
-
-    if (withGrid) {
-      const step = 22;
-      ctx.save();
-      ctx.strokeStyle = gridColor;
-      ctx.globalAlpha = 0.32;
-      ctx.lineWidth = 1;
-      for (let x = step; x < width; x += step) {
-        ctx.beginPath();
-        ctx.moveTo(x + 0.5, 0);
-        ctx.lineTo(x + 0.5, height);
-        ctx.stroke();
-      }
-      for (let y = step; y < height; y += step) {
-        ctx.beginPath();
-        ctx.moveTo(0, y + 0.5);
-        ctx.lineTo(width, y + 0.5);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    for (const stroke of this.strokes) {
-      if (stroke.points.length === 0) continue;
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle =
-        stroke.tool === 'eraser' ? bgColor : inks[stroke.colorIndex] ?? inks[0];
-      ctx.lineWidth = stroke.tool === 'eraser' ? stroke.width * 3.2 : stroke.width;
-
-      if (stroke.points.length === 1) {
-        const p = stroke.points[0];
-        ctx.fillStyle = ctx.strokeStyle;
-        ctx.beginPath();
-        ctx.arc(p.x * width, p.y * height, ctx.lineWidth / 2, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.beginPath();
-        ctx.moveTo(stroke.points[0].x * width, stroke.points[0].y * height);
-        for (let i = 1; i < stroke.points.length; i++) {
-          ctx.lineTo(stroke.points[i].x * width, stroke.points[i].y * height);
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-  }
-
   private drawCanvas() {
     const canvas = this.canvasRef.value;
     const wrap = this.canvasWrapRef.value;
     if (!canvas || !wrap) return;
     const width = Math.max(160, Math.round(wrap.clientWidth));
     const height = Math.max(140, Math.round(wrap.clientHeight));
+    this.canvasWidth = width;
+    this.canvasHeight = height;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
@@ -297,7 +299,16 @@ export class ViewerScratchpad extends LitElement {
     const { bgCanvas, borderSubtle, inks } = this.resolveThemeColors();
     ctx.save();
     ctx.scale(dpr, dpr);
-    this.renderStrokesOnContext(ctx, width, height, bgCanvas, inks, this.showGrid, borderSubtle);
+    renderCanvasElements(ctx, {
+      width,
+      height,
+      bgColor: bgCanvas,
+      inks,
+      withGrid: this.showGrid,
+      gridColor: borderSubtle,
+      elements: this.elements,
+      previewElement: this.activeShapePreview,
+    });
     ctx.restore();
   }
 
@@ -306,32 +317,134 @@ export class ViewerScratchpad extends LitElement {
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
+    this.canvasWidth = rect.width;
+    this.canvasHeight = rect.height;
     return {
       x: Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)),
       y: Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height)),
     };
   }
 
+  private resolvePoint(e: PointerEvent): NormalizedPoint | null {
+    const pt = this.pointerToNorm(e);
+    if (!pt) return null;
+    if (this.snapToGrid && isShapeTool(this.drawTool)) {
+      return snapPointToGrid(pt, this.canvasWidth, this.canvasHeight);
+    }
+    return pt;
+  }
+
+  private cancelActiveDrawing() {
+    const canvas = this.canvasRef.value;
+    if (this.activePointerId !== null && canvas?.hasPointerCapture(this.activePointerId)) {
+      canvas.releasePointerCapture(this.activePointerId);
+    }
+    this.activePointerId = null;
+    this.lastShapePointer = null;
+
+    if (this.activeShapePreview) {
+      this.activeShapePreview = null;
+      this.shapeHud = '';
+    }
+    if (this.activeStroke) {
+      const target = this.activeStroke;
+      this.activeStroke = null;
+      this.elements = this.elements.filter((el) => el !== target);
+    }
+    this.scheduleRedraw();
+  }
+
   private handleCanvasPointerDown(e: PointerEvent) {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    const pt = this.pointerToNorm(e);
+    const rawPt = this.pointerToNorm(e);
+    const pt = this.resolvePoint(e);
     const canvas = this.canvasRef.value;
-    if (!pt || !canvas) return;
+    if (!rawPt || !pt || !canvas) return;
     canvas.setPointerCapture(e.pointerId);
     this.activePointerId = e.pointerId;
-    const stroke: SketchStroke = {
+
+    if (isShapeTool(this.drawTool)) {
+      this.lastShapePointer = rawPt;
+      const preview: ShapeElement = {
+        kind: 'shape',
+        shape: this.drawTool,
+        colorIndex: this.inkIndex,
+        width: this.strokeWidth,
+        start: pt,
+        end: pt,
+        constrain: e.shiftKey,
+        dashed: this.dashedLine,
+        baseOffset: 0,
+      };
+      this.activeShapePreview = preview;
+      this.shapeHud = formatShapeTelemetry(preview, this.canvasWidth, this.canvasHeight);
+      this.scheduleRedraw();
+      return;
+    }
+
+    const stroke: StrokeElement = {
+      kind: 'stroke',
       tool: this.drawTool,
       colorIndex: this.inkIndex,
       width: this.strokeWidth,
+      dashed: this.drawTool === 'pen' ? this.dashedLine : false,
       points: [pt],
     };
     this.activeStroke = stroke;
-    this.strokes = [...this.strokes, stroke];
+    this.elements = [...this.elements, stroke];
     this.scheduleRedraw();
   }
 
   private handleCanvasPointerMove(e: PointerEvent) {
-    if (!this.activeStroke || this.activePointerId !== e.pointerId) return;
+    if (this.activePointerId !== e.pointerId) return;
+
+    if (this.activeShapePreview) {
+      const rawPt = this.pointerToNorm(e);
+      const pt = this.resolvePoint(e);
+      if (!rawPt || !pt) return;
+
+      const cur = this.activeShapePreview;
+      const spanPx = Math.abs(cur.end.x - cur.start.x) * this.canvasWidth;
+      const heightPx = Math.abs(cur.end.y - cur.start.y) * this.canvasHeight;
+      const canSlideTriangleBase =
+        cur.shape === 'triangle' &&
+        e.ctrlKey &&
+        (spanPx >= 6 || (Boolean(cur.constrain) && heightPx >= 6));
+
+      if (e.altKey) {
+        const dx = this.lastShapePointer ? rawPt.x - this.lastShapePointer.x : 0;
+        const dy = this.lastShapePointer ? rawPt.y - this.lastShapePointer.y : 0;
+        this.activeShapePreview = translateShapeElement(
+          { ...cur, constrain: e.shiftKey },
+          dx,
+          dy
+        );
+      } else if (canSlideTriangleBase) {
+        const dx = this.lastShapePointer ? rawPt.x - this.lastShapePointer.x : 0;
+        this.activeShapePreview = {
+          ...cur,
+          constrain: e.shiftKey,
+          baseOffset: (cur.baseOffset ?? 0) + dx,
+        };
+      } else {
+        this.activeShapePreview = {
+          ...cur,
+          end: pt,
+          constrain: e.shiftKey,
+        };
+      }
+
+      this.lastShapePointer = rawPt;
+      this.shapeHud = formatShapeTelemetry(
+        this.activeShapePreview,
+        this.canvasWidth,
+        this.canvasHeight
+      );
+      this.scheduleRedraw();
+      return;
+    }
+
+    if (!this.activeStroke) return;
     const pt = this.pointerToNorm(e);
     if (!pt) return;
     const last = this.activeStroke.points[this.activeStroke.points.length - 1];
@@ -340,29 +453,70 @@ export class ViewerScratchpad extends LitElement {
     this.scheduleRedraw();
   }
 
-  private handleCanvasPointerUp(e: PointerEvent) {
+  private handleCanvasPointerUp(e: PointerEvent, cancelled = false) {
     if (this.activePointerId !== e.pointerId) return;
     const canvas = this.canvasRef.value;
     if (canvas?.hasPointerCapture(e.pointerId)) {
       canvas.releasePointerCapture(e.pointerId);
     }
     this.activePointerId = null;
+    this.lastShapePointer = null;
+
+    if (this.activeShapePreview) {
+      const shape = this.activeShapePreview;
+      this.activeShapePreview = null;
+      this.shapeHud = '';
+      if (!cancelled) {
+        const dx = (shape.end.x - shape.start.x) * this.canvasWidth;
+        const dy = (shape.end.y - shape.start.y) * this.canvasHeight;
+        const pxDist = Math.hypot(dx, dy);
+        if (shape.shape === 'axes' || pxDist >= 4) {
+          this.elements = [...this.elements, shape];
+        }
+      }
+      this.scheduleRedraw();
+      return;
+    }
+
+    if (cancelled && this.activeStroke) {
+      const target = this.activeStroke;
+      this.elements = this.elements.filter((el) => el !== target);
+    }
     this.activeStroke = null;
+    this.scheduleRedraw();
   }
 
-  private undoStroke() {
-    if (this.strokes.length === 0) return;
-    this.strokes = this.strokes.slice(0, -1);
+  private handleDrawPaneKeyDown(e: KeyboardEvent) {
+    if (e.key === 'Escape' && (this.activeShapePreview || this.activeStroke)) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.cancelActiveDrawing();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      this.undoElement();
+    }
+  }
+
+  private undoElement() {
+    if (this.elements.length === 0) return;
+    this.elements = this.elements.slice(0, -1);
     this.scheduleRedraw();
   }
 
   private clearDrawing() {
-    this.strokes = [];
+    this.elements = [];
+    this.activeStroke = null;
+    this.activeShapePreview = null;
+    this.activePointerId = null;
+    this.lastShapePointer = null;
+    this.shapeHud = '';
     this.scheduleRedraw();
   }
 
   private exportDrawingDataUrl(): string | null {
-    if (!this.strokes.some((s) => s.tool === 'pen' && s.points.length > 0)) {
+    if (!hasDrawableContent(this.elements)) {
       return null;
     }
     const wrap = this.canvasWrapRef.value;
@@ -374,7 +528,15 @@ export class ViewerScratchpad extends LitElement {
     const ctx = offscreen.getContext('2d');
     if (!ctx) return null;
     const { bgSurface, borderSubtle, inks } = this.resolveThemeColors();
-    this.renderStrokesOnContext(ctx, w, h, bgSurface, inks, false, borderSubtle);
+    renderCanvasElements(ctx, {
+      width: w,
+      height: h,
+      bgColor: bgSurface,
+      inks,
+      withGrid: false,
+      gridColor: borderSubtle,
+      elements: this.elements,
+    });
     return offscreen.toDataURL('image/png');
   }
 
@@ -420,17 +582,39 @@ export class ViewerScratchpad extends LitElement {
   private clearAll() {
     this.draftText = '';
     saveScratchpadDraft(this.docKey, '');
-    this.strokes = [];
-    this.scheduleRedraw();
+    this.clearDrawing();
   }
 
   render() {
     const tr = getTranslation(this.currentLang);
     const s = tr.scratchpad;
     const md = tr.markdown;
-    const hasPenInk = this.strokes.some((st) => st.tool === 'pen');
-    const canSave = !this.disabled && (Boolean(this.draftText.trim()) || hasPenInk);
+    const hasCanvasInk = hasDrawableContent(this.elements);
+    const canSave = !this.disabled && (Boolean(this.draftText.trim()) || hasCanvasInk);
     const { inks } = this.resolveThemeColors();
+
+    const shapeButtons: ReadonlyArray<{
+      tool: DrawTool;
+      label: string;
+      icon: ReturnType<typeof iconPenTool>;
+    }> = [
+      { tool: 'pen', label: s.penTool, icon: iconPenTool(14) },
+      { tool: 'line', label: s.lineTool, icon: iconLineSegment(14) },
+      { tool: 'arrow', label: s.arrowTool, icon: iconArrowUpRight(14) },
+      { tool: 'rect', label: s.rectTool, icon: iconSquare(14) },
+      { tool: 'triangle', label: s.triangleTool, icon: iconTriangle(14) },
+      { tool: 'ellipse', label: s.ellipseTool, icon: iconEllipse(14) },
+      { tool: 'axes', label: s.axesTool, icon: iconAxes(14) },
+    ];
+
+    const hintText =
+      this.drawTool === 'triangle'
+        ? s.triangleHint
+        : this.drawTool === 'ellipse'
+          ? s.ellipseHint
+          : isShapeTool(this.drawTool)
+            ? s.shapeHint
+            : '';
 
     return html`
       <header class="sp-header">
@@ -541,93 +725,145 @@ export class ViewerScratchpad extends LitElement {
 
         ${this.tabMode !== 'latex'
           ? html`
-              <section class="sp-draw-pane" aria-label="${s.tabDraw}">
+              <section
+                class="sp-draw-pane"
+                tabindex="0"
+                aria-label="${s.tabDraw}"
+                @keydown="${(e: KeyboardEvent) => this.handleDrawPaneKeyDown(e)}"
+              >
                 <div class="sp-draw-tools">
-                  <div class="sp-tool-group">
-                    <button
-                      type="button"
-                      class="sp-icon-btn ${this.drawTool === 'pen' ? 'is-active' : ''}"
-                      title="${s.penTool}"
-                      aria-label="${s.penTool}"
-                      @click="${() => (this.drawTool = 'pen')}"
-                    >
-                      ${iconPenTool(14)}
-                    </button>
-                    <button
-                      type="button"
-                      class="sp-icon-btn ${this.drawTool === 'eraser' ? 'is-active' : ''}"
-                      title="${s.eraserTool}"
-                      aria-label="${s.eraserTool}"
-                      @click="${() => (this.drawTool = 'eraser')}"
-                    >
-                      ${iconEraser(14)}
-                    </button>
-                    <button
-                      type="button"
-                      class="sp-icon-btn ${this.showGrid ? 'is-active' : ''}"
-                      title="${s.gridToggle}"
-                      aria-label="${s.gridToggle}"
-                      @click="${() => (this.showGrid = !this.showGrid)}"
-                    >
-                      ${iconGrid(14)}
-                    </button>
+                  <div class="sp-tools-row">
+                    <div class="sp-tool-group" role="toolbar" aria-label="${s.tabDraw}">
+                      ${shapeButtons.map(
+                        (btn) => html`
+                          <button
+                            type="button"
+                            class="sp-icon-btn ${this.drawTool === btn.tool ? 'is-active' : ''}"
+                            title="${btn.label}"
+                            aria-label="${btn.label}"
+                            aria-pressed="${this.drawTool === btn.tool ? 'true' : 'false'}"
+                            @click="${() => (this.drawTool = btn.tool)}"
+                          >
+                            ${btn.icon}
+                          </button>
+                        `
+                      )}
+                    </div>
+
+                    <div class="sp-tool-group">
+                      <button
+                        type="button"
+                        class="sp-icon-btn ${this.drawTool === 'eraser' ? 'is-active' : ''}"
+                        title="${s.eraserTool}"
+                        aria-label="${s.eraserTool}"
+                        aria-pressed="${this.drawTool === 'eraser' ? 'true' : 'false'}"
+                        @click="${() => (this.drawTool = 'eraser')}"
+                      >
+                        ${iconEraser(14)}
+                      </button>
+                    </div>
                   </div>
 
-                  <div class="sp-tool-group">
-                    ${inks.slice(0, 4).map(
-                      (color, idx) => html`
-                        <button
-                          type="button"
-                          class="sp-color-dot ${this.drawTool === 'pen' && this.inkIndex === idx ? 'is-active' : ''}"
-                          style="background: ${color};"
-                          aria-label="${s.inkColor} ${idx + 1}"
-                          @click="${() => {
-                            this.inkIndex = idx;
-                            this.drawTool = 'pen';
-                          }}"
-                        ></button>
-                      `
-                    )}
-                  </div>
+                  <div class="sp-tools-row">
+                    <div class="sp-tool-group">
+                      ${inks.slice(0, 4).map(
+                        (color, idx) => html`
+                          <button
+                            type="button"
+                            class="sp-color-dot ${this.drawTool !== 'eraser' && this.inkIndex === idx ? 'is-active' : ''}"
+                            style="background: ${color};"
+                            aria-label="${s.inkColor} ${idx + 1}"
+                            @click="${() => {
+                              this.inkIndex = idx;
+                              if (this.drawTool === 'eraser') {
+                                this.drawTool = 'pen';
+                              }
+                            }}"
+                          ></button>
+                        `
+                      )}
+                    </div>
 
-                  <div class="sp-tool-group">
-                    ${([
-                      { w: 2, label: 'S' },
-                      { w: 4, label: 'M' },
-                      { w: 7, label: 'L' },
-                    ] as const).map(
-                      (sz) => html`
-                        <button
-                          type="button"
-                          class="sp-size-btn ${Math.abs(this.strokeWidth - sz.w) < 1 ? 'is-active' : ''}"
-                          @click="${() => (this.strokeWidth = sz.w)}"
-                        >
-                          ${sz.label}
-                        </button>
-                      `
-                    )}
-                    <button
-                      type="button"
-                      class="sp-icon-btn"
-                      title="${s.undoStroke}"
-                      aria-label="${s.undoStroke}"
-                      ?disabled="${this.strokes.length === 0}"
-                      @click="${() => this.undoStroke()}"
-                    >
-                      ${iconRotateCcw(14)}
-                    </button>
-                    <button
-                      type="button"
-                      class="sp-icon-btn"
-                      title="${s.clearCanvas}"
-                      aria-label="${s.clearCanvas}"
-                      ?disabled="${this.strokes.length === 0}"
-                      @click="${() => this.clearDrawing()}"
-                    >
-                      ${iconTrash(14)}
-                    </button>
+                    <div class="sp-tool-group">
+                      ${([
+                        { w: 1, label: 'S' },
+                        { w: 2.5, label: 'M' },
+                        { w: 5.5, label: 'L' },
+                      ] as const).map(
+                        (sz) => html`
+                          <button
+                            type="button"
+                            class="sp-size-btn ${Math.abs(this.strokeWidth - sz.w) < 0.25 ? 'is-active' : ''}"
+                            @click="${() => (this.strokeWidth = sz.w)}"
+                          >
+                            ${sz.label}
+                          </button>
+                        `
+                      )}
+                      <button
+                        type="button"
+                        class="sp-icon-btn ${this.dashedLine ? 'is-active' : ''}"
+                        title="${s.dashedToggle}"
+                        aria-label="${s.dashedToggle}"
+                        aria-pressed="${this.dashedLine ? 'true' : 'false'}"
+                        @click="${() => (this.dashedLine = !this.dashedLine)}"
+                      >
+                        ${iconDashedLine(14)}
+                      </button>
+                    </div>
+
+                    <div class="sp-tool-group">
+                      <button
+                        type="button"
+                        class="sp-icon-btn ${this.showGrid ? 'is-active' : ''}"
+                        title="${s.gridToggle}"
+                        aria-label="${s.gridToggle}"
+                        aria-pressed="${this.showGrid ? 'true' : 'false'}"
+                        @click="${() => (this.showGrid = !this.showGrid)}"
+                      >
+                        ${iconGrid(14)}
+                      </button>
+                      <button
+                        type="button"
+                        class="sp-icon-btn ${this.snapToGrid ? 'is-active' : ''}"
+                        title="${s.snapToggle}"
+                        aria-label="${s.snapToggle}"
+                        aria-pressed="${this.snapToGrid ? 'true' : 'false'}"
+                        @click="${() => {
+                          const next = !this.snapToGrid;
+                          this.snapToGrid = next;
+                          if (next && !this.showGrid) {
+                            this.showGrid = true;
+                          }
+                        }}"
+                      >
+                        ${iconSnapGrid(14)}
+                      </button>
+                      <button
+                        type="button"
+                        class="sp-icon-btn"
+                        title="${s.undoStroke}"
+                        aria-label="${s.undoStroke}"
+                        ?disabled="${this.elements.length === 0}"
+                        @click="${() => this.undoElement()}"
+                      >
+                        ${iconRotateCcw(14)}
+                      </button>
+                      <button
+                        type="button"
+                        class="sp-icon-btn"
+                        title="${s.clearCanvas}"
+                        aria-label="${s.clearCanvas}"
+                        ?disabled="${this.elements.length === 0}"
+                        @click="${() => this.clearDrawing()}"
+                      >
+                        ${iconTrash(14)}
+                      </button>
+                    </div>
                   </div>
                 </div>
+
+                ${hintText ? html`<div class="sp-shape-hint">${hintText}</div>` : nothing}
 
                 <div ${ref(this.canvasWrapRef)} class="sp-canvas-wrap">
                   <canvas
@@ -635,9 +871,12 @@ export class ViewerScratchpad extends LitElement {
                     class="sp-canvas"
                     @pointerdown="${(e: PointerEvent) => this.handleCanvasPointerDown(e)}"
                     @pointermove="${(e: PointerEvent) => this.handleCanvasPointerMove(e)}"
-                    @pointerup="${(e: PointerEvent) => this.handleCanvasPointerUp(e)}"
-                    @pointercancel="${(e: PointerEvent) => this.handleCanvasPointerUp(e)}"
+                    @pointerup="${(e: PointerEvent) => this.handleCanvasPointerUp(e, false)}"
+                    @pointercancel="${(e: PointerEvent) => this.handleCanvasPointerUp(e, true)}"
                   ></canvas>
+                  ${this.shapeHud
+                    ? html`<div class="sp-canvas-hud" aria-hidden="true">${this.shapeHud}</div>`
+                    : nothing}
                 </div>
               </section>
             `
@@ -707,7 +946,7 @@ export class ViewerScratchpad extends LitElement {
             <button
               type="button"
               class="sp-clear-btn"
-              ?disabled="${!this.draftText.trim() && this.strokes.length === 0}"
+              ?disabled="${!this.draftText.trim() && this.elements.length === 0}"
               @click="${() => this.clearAll()}"
             >
               ${tr.common.clear}

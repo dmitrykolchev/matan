@@ -709,7 +709,18 @@ export interface TranslationType {
     previewEmpty: string;
     penTool: string;
     eraserTool: string;
+    lineTool: string;
+    arrowTool: string;
+    rectTool: string;
+    triangleTool: string;
+    ellipseTool: string;
+    axesTool: string;
+    dashedToggle: string;
     gridToggle: string;
+    snapToggle: string;
+    shapeHint: string;
+    triangleHint: string;
+    ellipseHint: string;
     inkColor: string;
     undoStroke: string;
     clearCanvas: string;

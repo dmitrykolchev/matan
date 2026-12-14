@@ -129,6 +129,126 @@ overrides the `cover.*` file. When a book is downloaded from GitHub,
   `examples/book/images/parabola.png` lands in `name/images/parabola.png`
   and the link `![…](images/parabola.png)` from the chapter is found.
 
+### Interactive function plots (`plot` / `graph` blocks)
+
+Fenced code blocks with the language tag `plot` or `graph` are automatically
+rendered in the viewer as interactive 2D plots — curves, tangents, shaded
+integration areas and labeled points — without external SVG or PNG files.
+
+#### Basic DSL format
+
+````markdown
+```plot
+title: Parabola and tangent
+x: [-2.5, 4.5]
+y: [-1, 7]
+xlabel: x
+ylabel: y
+f: x^2 / 2 | label=f(x) | color=#6366f1 | style=solid
+tangent: x^2 / 2 at x0 = 2 | label=Tangent
+area: x^2 / 2 from 0 to 2 | label=∫ f(x)dx
+point: (2, 2, "P(2, 2)")
+```
+````
+
+Comments starting with `#` or `//` and optional YAML list prefixes (`- f: ...`)
+are ignored. Attributes after `|` can use `key=value` or `key:value` (for
+`tangent`, `area`, and `point`, space-separated inline attributes are accepted
+too).
+
+#### Header and viewport keys
+
+| Key | Format / values | Default |
+|---|---|---|
+| `title` | Plot title (quotes optional) | `Function Plot` |
+| `x` / `domain` | `[min, max]` or `min..max` (constant expressions allowed, e.g. `[-pi, pi]`) | `[-5, 5]` |
+| `y` / `range` | `[min, max]`, `min..max`, or `auto` (asymptote-safe percentile clipping) | `auto` |
+| `xlabel`, `ylabel` | Axis labels | `x`, `y` |
+| `grid` | `true` / `false` (`yes`/`no`, `on`/`off`, `1`/`0`) | `true` |
+| `equal` / `aspect` | `true` / `false` / `equal` / `1:1` (locks 1:1 axis scale) | `false` |
+| `height` | Canvas height in pixels (`200`–`620`) | `320` |
+
+#### Curves (`f`, `fn`, `func`, `function`)
+
+- Write `f: <expr>` or a bare expression on its own line (`sin(x)`,
+  `y = x^2 - 1`, `f(x) = ln(x)` — leading `y =` and `f(x) =` are stripped).
+- Optional attributes after `|`: `label=...`, `color=#hex` (or any CSS color),
+  `style=solid|dashed|dotted` (`dash`/`dot` aliases also work).
+- Discontinuities and vertical asymptotes are detected automatically so jumps
+  are not connected across the plot.
+
+#### Tangents (`tangent`, `tangents`)
+
+Computes the value and numerical derivative at $x_0$ and draws the dashed
+tangent line, the point of tangency, and the slope `k` in the legend:
+
+- `tangent: x^2 / 2 at x0 = 2` (also accepts `@`, `при`, `x=`, `at=`)
+- `tangent: at = pi/3` (uses the first `f:` curve when no function is specified)
+- `tangent: f=sin(x) at=0 label="y = x" color=#f59e0b`
+
+#### Shaded areas & integrals (`area`, `integral`, `shade`)
+
+Shades the region on $[a, b]$ and evaluates $\int_a^b (f(x) - g(x))\,dx$
+numerically (Simpson's rule), showing the integral value in the legend:
+
+- `area: x^2 from 0 to 2`
+- `area: from=-1 to=1.5` (defaults to the first curve above the $x$-axis)
+- `area: sin(x) [0, pi]` or `area: on=[0, pi]`
+- Region between two curves: `area: sqrt(x) from 0 to 1 between x^2`
+  (aliases for the lower curve: `between=...`, `lower=...`, `g=...`)
+
+#### Labeled points (`point`, `points`)
+
+- Tuple form: `point: (2, 2, "P(2, 2)") | color=#ec4899`
+- Key-value or positional form: `point: x=pi/2 y=1 label="Max"` or `point: 1.5`
+  (when `y` is omitted, $y = f(x)$ is evaluated on the first curve; `y` can also
+  depend on `x`, e.g. `y=sin(x)`).
+
+#### Math expression syntax
+
+Expressions are evaluated by a built-in AST parser (no `eval`):
+
+- **Variable & constants**: `x`, `pi` / `π`, `e`, `tau` / `τ`, scientific
+  notation (`1e-3`).
+- **Operators**: `+`, `-`, `*`, `/`, `^` (right-associative: `2^3^2 = 512`),
+  unary `-` (`-x^2 = -(x^2)`), Unicode `−`, `·`, `×`, `÷`, and implicit
+  multiplication (`2x`, `3sin(x)cos(x)`, `(x+1)(x-1)`).
+- **Functions**: `sin`, `cos`, `tan` (`tg`), `cot` (`ctg`), `sec`, `csc`,
+  `asin` (`arcsin`), `acos` (`arccos`), `atan` (`arctan`), `atan2(y, x)`,
+  `sinh`, `cosh`, `tanh`, `ln`, `log(x)` / `log(x, base)`, `log10` (`lg`),
+  `log2`, `exp`, `sqrt`, `cbrt`, `abs`, `sign` (`sgn`), `floor`, `ceil`,
+  `round`, `min(...)`, `max(...)`, `pow(a, b)`.
+
+#### JSON format
+
+A `plot` / `graph` block whose content starts with `{` is parsed as JSON:
+
+````markdown
+```graph
+{
+  "title": "Sine and integral",
+  "domain": ["-pi", "pi"],
+  "equal": true,
+  "functions": [{ "fn": "sin(x)", "label": "sin x" }],
+  "tangents": [{ "at": 0, "label": "Tangent at 0" }],
+  "areas": [{ "fn": "sin(x)", "from": 0, "to": "pi", "label": "∫ sin x dx" }],
+  "points": [{ "x": "pi/2", "y": 1, "label": "Max" }]
+}
+```
+````
+
+#### Interactive controls in the viewer
+
+- **Pan**: drag the canvas with the mouse or touch pointer.
+- **Zoom**: hold `Ctrl` + mouse wheel (`Cmd` + wheel on macOS) to zoom around
+  the cursor without trapping normal page scrolling, or use the `+` / `−`
+  toolbar buttons.
+- **Reset**: click the reset button or double-click the canvas to restore the
+  initial viewport.
+- **Inspect & filter**: hover over the plot for live `(x, y)` and `f(x)`
+  crosshair coordinates, toggle the grid in the toolbar, and click items in the
+  legend to show/hide individual curves, tangents, areas, or points.
+
 ### Example book: examples/cover-book
 
 A mini-book of two chapters that shows the optional parts — metadata, the
