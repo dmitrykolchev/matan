@@ -194,6 +194,7 @@ import './viewer-demo-modal';
 import './viewer-update-modal';
 import './viewer-lightbox';
 import './viewer-shell-overlays';
+import { ScrollMemoryController } from './scroll-memory-controller';
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
@@ -462,10 +463,15 @@ export class AppViewer extends LitElement {
   } | null = null;
   private navHistory = new NavHistoryStack();
   private isRestoringHistory = false;
-  private programmaticScrollDepth = 0;
-  private scrollHistorySuppressUntil = 0;
-  private hasScrolledSinceNav = false;
-  private smoothScrollEndCleanup: (() => void) | null = null;
+  // scroll memory: positions, the programmatic/smooth-tail and the suppress
+  // window (see scroll-memory-controller.ts); the shell reads its accessors
+  // and calls its methods around its own jumps
+  private scrollMemory = new ScrollMemoryController({
+    isDocScrolling: () => this.isDocScrolling(),
+    getPreviewPane: () => this.previewPane,
+    getMode: () => this.mode,
+    spyHeadings: () => this.spyHeadings(),
+  });
   private spyHistoryTimer: number | null = null;
   private pendingSpyIdx: number | null = null;
   // web build: the navigation stack is mirrored into the browser history, the
@@ -539,31 +545,6 @@ export class AppViewer extends LitElement {
     document.documentElement.style.setProperty('--reader-sticky-top', stickyTop);
   }
 
-  private getScrollTop(): number {
-    if (this.isDocScrolling()) {
-      return Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
-    }
-    return this.previewPane?.scrollTop ?? 0;
-  }
-
-  private getScrollMax(): number {
-    if (this.isDocScrolling()) {
-      const se = document.scrollingElement || document.documentElement;
-      return Math.max(0, se.scrollHeight - window.innerHeight);
-    }
-    const pane = this.previewPane;
-    return pane ? Math.max(0, pane.scrollHeight - pane.clientHeight) : 0;
-  }
-
-  private setScrollTop(top: number, smooth = false) {
-    if (this.mode === 'edit') return;
-    if (this.isDocScrolling()) {
-      window.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
-      return;
-    }
-    this.previewPane?.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
-  }
-
   private handleWindowScroll = () => {
     if (this.isDocScrolling()) {
       this.handlePreviewScroll();
@@ -581,7 +562,7 @@ export class AppViewer extends LitElement {
   private handleMobileMediaChange = (e: MediaQueryListEvent) => {
     const nextMobile = e.matches;
     if (nextMobile === this.mobileViewport) return;
-    const prevTop = this.screen === 'book' && this.mode === 'view' ? this.getScrollTop() : 0;
+    const prevTop = this.screen === 'book' && this.mode === 'view' ? this.scrollMemory.getScrollTop() : 0;
     this.mobileViewport = nextMobile;
     if (nextMobile) {
       this.sidebarOpen = false;
@@ -614,7 +595,7 @@ export class AppViewer extends LitElement {
     this.syncDocScrollClasses();
     if (this.screen === 'book' && this.mode === 'view' && prevTop > 0) {
       void this.updateComplete.then(() => {
-        requestAnimationFrame(() => this.setScrollTop(prevTop));
+        requestAnimationFrame(() => this.scrollMemory.setScrollTop(prevTop));
       });
     }
   };
@@ -691,7 +672,7 @@ export class AppViewer extends LitElement {
     const pane = (root?.querySelector('.preview-pane') as HTMLElement | null) ?? null;
     const paneChanged = pane !== this.previewPane;
     if (paneChanged) {
-      this.clearSmoothScrollTail();
+      this.scrollMemory.clearSmoothScrollTail();
       if (this.previewPane) {
         this.previewPane.removeEventListener('scroll', this.handlePreviewScroll);
       }
@@ -847,7 +828,7 @@ export class AppViewer extends LitElement {
     if (this.hoverHideTimer !== null) window.clearTimeout(this.hoverHideTimer);
     if (this.scratchpadTrackRaf !== null) cancelAnimationFrame(this.scratchpadTrackRaf);
     this.cancelPendingSpyHistory();
-    this.clearSmoothScrollTail();
+    this.scrollMemory.clearSmoothScrollTail();
     if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
     this.resizeCleanup?.();
     this.resizeCleanup = null;
@@ -1081,7 +1062,7 @@ export class AppViewer extends LitElement {
   }
 
   private toggleZenMode() {
-    const prevTop = this.screen === 'book' && this.mode === 'view' ? this.getScrollTop() : 0;
+    const prevTop = this.screen === 'book' && this.mode === 'view' ? this.scrollMemory.getScrollTop() : 0;
     this.zenMode = !this.zenMode;
     this.clearHoverPreview();
     if (this.mobileViewport) {
@@ -1093,7 +1074,7 @@ export class AppViewer extends LitElement {
     }
     if (this.screen === 'book' && this.mode === 'view' && prevTop > 0) {
       void this.updateComplete.then(() => {
-        requestAnimationFrame(() => this.setScrollTop(prevTop));
+        requestAnimationFrame(() => this.scrollMemory.setScrollTop(prevTop));
       });
     }
   }
@@ -1142,8 +1123,8 @@ export class AppViewer extends LitElement {
       if (this.showBackToTop) this.showBackToTop = false;
       return;
     }
-    const curTop = this.getScrollTop();
-    const maxScroll = this.getScrollMax();
+    const curTop = this.scrollMemory.getScrollTop();
+    const maxScroll = this.scrollMemory.getScrollMax();
     const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, curTop / maxScroll)) : 0;
     this.style.setProperty('--read-progress', ratio.toFixed(4));
     const shouldShow = curTop > 300;
@@ -1160,13 +1141,7 @@ export class AppViewer extends LitElement {
         this.refreshScratchpadSuggestedLine();
       });
     }
-    if (
-      !this.isRestoringHistory &&
-      this.programmaticScrollDepth === 0 &&
-      performance.now() > this.scrollHistorySuppressUntil
-    ) {
-      this.hasScrolledSinceNav = true;
-    }
+    if (!this.isRestoringHistory) this.scrollMemory.markScrolled();
 
     if (this.scrollSaveTimer !== null) window.clearTimeout(this.scrollSaveTimer);
     this.scrollSaveTimer = window.setTimeout(() => {
@@ -1211,7 +1186,7 @@ export class AppViewer extends LitElement {
     const key = this.scrollKey();
     const pane = this.previewPane;
     if (!key || this.screen !== 'book' || !pane || this.mode === 'edit') return;
-    const top = Math.round(this.getScrollTop());
+    const top = Math.round(this.scrollMemory.getScrollTop());
     try {
       if (top > 0) localStorage.setItem(key, String(top));
       else localStorage.removeItem(key);
@@ -1245,72 +1220,6 @@ export class AppViewer extends LitElement {
         void this.applySavedScroll(top, frames - 1).then(resolve);
       });
     });
-  }
-
-  private suppressScrollHistory(ms = 900) {
-    this.scrollHistorySuppressUntil = Math.max(
-      this.scrollHistorySuppressUntil,
-      performance.now() + ms
-    );
-  }
-
-  private clearSmoothScrollTail() {
-    this.smoothScrollEndCleanup?.();
-    this.smoothScrollEndCleanup = null;
-  }
-
-  private beginProgrammaticScroll() {
-    this.clearSmoothScrollTail();
-    this.programmaticScrollDepth += 1;
-    this.hasScrolledSinceNav = false;
-    this.suppressScrollHistory(1500);
-  }
-
-  private endProgrammaticScroll(tailMs = 1000) {
-    this.programmaticScrollDepth = Math.max(0, this.programmaticScrollDepth - 1);
-    if (this.programmaticScrollDepth > 0) return;
-    this.hasScrolledSinceNav = false;
-    if (!this.previewPane || this.mode === 'edit') {
-      this.scrollHistorySuppressUntil = performance.now() + 150;
-      return;
-    }
-    this.scrollHistorySuppressUntil = performance.now() + tailMs;
-    this.armSmoothScrollTail(tailMs);
-  }
-
-  private armSmoothScrollTail(ms = 1000) {
-    this.clearSmoothScrollTail();
-    const useWin = this.isDocScrolling();
-    const target: EventTarget | null = useWin ? window : this.previewPane;
-    if (!target) return;
-    let timer: number | null = null;
-    const settle = (viaScrollEnd: boolean) => {
-      target.removeEventListener('scrollend', onScrollEnd);
-      if (timer !== null) {
-        window.clearTimeout(timer);
-        timer = null;
-      }
-      if (this.smoothScrollEndCleanup === cleanup) {
-        this.smoothScrollEndCleanup = null;
-      }
-      if (this.programmaticScrollDepth === 0) {
-        this.hasScrolledSinceNav = false;
-        this.spyHeadings();
-        this.hasScrolledSinceNav = false;
-        this.scrollHistorySuppressUntil = performance.now() + (viaScrollEnd ? 120 : 80);
-      }
-    };
-    const onScrollEnd = () => settle(true);
-    const cleanup = () => {
-      target.removeEventListener('scrollend', onScrollEnd);
-      if (timer !== null) {
-        window.clearTimeout(timer);
-        timer = null;
-      }
-    };
-    this.smoothScrollEndCleanup = cleanup;
-    target.addEventListener('scrollend', onScrollEnd, { once: true });
-    timer = window.setTimeout(() => settle(false), ms);
   }
 
   private syncNavHistoryState() {
@@ -1482,9 +1391,9 @@ export class AppViewer extends LitElement {
     if (!isTauri()) return;
     if (
       this.isRestoringHistory ||
-      this.programmaticScrollDepth > 0 ||
-      performance.now() < this.scrollHistorySuppressUntil ||
-      !this.hasScrolledSinceNav ||
+      this.scrollMemory.isProgrammatic ||
+      this.scrollMemory.isSuppressed ||
+      !this.scrollMemory.scrolledSinceNav ||
       !this.doc ||
       this.mode === 'edit'
     ) {
@@ -1504,12 +1413,12 @@ export class AppViewer extends LitElement {
     }
     if (
       includeResumeScroll &&
-      this.hasScrolledSinceNav &&
+      this.scrollMemory.scrolledSinceNav &&
       this.previewPane &&
       this.mode !== 'edit' &&
       this.doc
     ) {
-      this.navHistory.updateCurrent({ resumeScrollTop: Math.round(this.getScrollTop()) });
+      this.navHistory.updateCurrent({ resumeScrollTop: Math.round(this.scrollMemory.getScrollTop()) });
     }
   }
 
@@ -1548,7 +1457,7 @@ export class AppViewer extends LitElement {
     if (this.doc && recordHistory) {
       this.captureDepartureScroll(true, true);
       this.cancelPendingSpyHistory();
-      this.beginProgrammaticScroll();
+      this.scrollMemory.beginProgrammaticScroll();
       const firstHead = this.headingEls[0] ?? this.articleHeadings()?.[0];
       const firstText = (firstHead?.textContent || '').trim();
       const firstSlug = firstHead?.getAttribute('data-slug') || (firstText ? headingSlug(firstText) : '');
@@ -1561,11 +1470,11 @@ export class AppViewer extends LitElement {
         source: 'outline',
       });
     } else {
-      this.beginProgrammaticScroll();
+      this.scrollMemory.beginProgrammaticScroll();
     }
     try {
       if (this.mode !== 'edit') {
-        this.setScrollTop(0, true);
+        this.scrollMemory.setScrollTop(0, true);
         this.activeHeadingIndex = 0;
         this.updateReadingProgress();
       }
@@ -1573,7 +1482,7 @@ export class AppViewer extends LitElement {
         this.editorEl()?.revealLine(1);
       }
     } finally {
-      this.endProgrammaticScroll(1000);
+      this.scrollMemory.endProgrammaticScroll(1000);
     }
   }
 
@@ -1608,7 +1517,7 @@ export class AppViewer extends LitElement {
     this.syncNavHistoryState();
 
     this.isRestoringHistory = true;
-    this.beginProgrammaticScroll();
+    this.scrollMemory.beginProgrammaticScroll();
 
     try {
       if (sameFile) {
@@ -1673,7 +1582,7 @@ export class AppViewer extends LitElement {
       await this.applyHistoryScroll(entry);
     } finally {
       this.isRestoringHistory = false;
-      this.endProgrammaticScroll(1000);
+      this.scrollMemory.endProgrammaticScroll(1000);
     }
   }
 
@@ -1753,7 +1662,7 @@ export class AppViewer extends LitElement {
     }
 
     if (this.mode !== 'edit') {
-      this.setScrollTop(0, false);
+      this.scrollMemory.setScrollTop(0, false);
       this.activeHeadingIndex = 0;
       this.updateReadingProgress();
       this.spyHeadings();
@@ -1811,7 +1720,7 @@ export class AppViewer extends LitElement {
         await this.applySavedScroll(saved, 4);
       }
     } else if (this.mode !== 'edit') {
-      this.setScrollTop(0, false);
+      this.scrollMemory.setScrollTop(0, false);
     }
     if (this.mode !== 'edit') {
       if (this.headingEls.length === 0) this.observeHeadings();
@@ -1911,7 +1820,7 @@ export class AppViewer extends LitElement {
     if (this.mobileViewport) this.closeMobileOverlays();
     this.captureDepartureScroll(true, true);
     this.cancelPendingSpyHistory();
-    this.beginProgrammaticScroll();
+    this.scrollMemory.beginProgrammaticScroll();
     try {
       this.recordNavEntry({
         kind: this.doc.external ? 'external' : 'book',
@@ -1924,7 +1833,7 @@ export class AppViewer extends LitElement {
       await this.scrollToAnchor(anchor);
       this.updateReadingProgress();
     } finally {
-      this.endProgrammaticScroll(900);
+      this.scrollMemory.endProgrammaticScroll(900);
     }
   }
 
@@ -1987,7 +1896,7 @@ export class AppViewer extends LitElement {
     if (this.mobileViewport) this.closeMobileOverlays();
     this.captureDepartureScroll(true, true);
     this.cancelPendingSpyHistory();
-    this.beginProgrammaticScroll();
+    this.scrollMemory.beginProgrammaticScroll();
     this.recordNavEntry({
       kind: this.doc.external ? 'external' : 'book',
       file: this.doc.file,
@@ -1999,7 +1908,7 @@ export class AppViewer extends LitElement {
     // the prose component runs the scroll right after this event; release the
     // programmatic-scroll guard once it settles so the jump is not recorded
     // as a user scroll
-    window.setTimeout(() => this.endProgrammaticScroll(900), 0);
+    window.setTimeout(() => this.scrollMemory.endProgrammaticScroll(900), 0);
   }
 
   private handleMouseNav = (e: MouseEvent) => {
@@ -2451,7 +2360,7 @@ export class AppViewer extends LitElement {
     this.annotationModal = null;
     this.navHistory.clear();
     this.cancelPendingSpyHistory();
-    this.hasScrolledSinceNav = false;
+    this.scrollMemory.resetScrolledSinceNav();
     this.syncNavHistoryState();
     this.style.setProperty('--read-progress', '0');
     this.bookMeta = emptyMeta();
@@ -3000,9 +2909,9 @@ export class AppViewer extends LitElement {
 
     if (
       this.isRestoringHistory ||
-      this.programmaticScrollDepth > 0 ||
-      performance.now() < this.scrollHistorySuppressUntil ||
-      !this.hasScrolledSinceNav
+      this.scrollMemory.isProgrammatic ||
+      this.scrollMemory.isSuppressed ||
+      !this.scrollMemory.scrolledSinceNav
     ) {
       return;
     }
@@ -3062,7 +2971,7 @@ export class AppViewer extends LitElement {
       const slug = head?.getAttribute('data-slug') || (targetLabel ? headingSlug(targetLabel) : '');
       this.captureDepartureScroll(true, true);
       this.cancelPendingSpyHistory();
-      this.beginProgrammaticScroll();
+      this.scrollMemory.beginProgrammaticScroll();
       this.recordNavEntry({
         kind: this.doc.external ? 'external' : 'book',
         file: this.doc.file,
@@ -3073,7 +2982,7 @@ export class AppViewer extends LitElement {
         source: 'outline',
       });
     } else {
-      this.beginProgrammaticScroll();
+      this.scrollMemory.beginProgrammaticScroll();
     }
     try {
       this.activeHeadingIndex = index;
@@ -3111,7 +3020,7 @@ export class AppViewer extends LitElement {
         if (item?.line) this.editorEl()?.revealLine(item.line);
       }
     } finally {
-      this.endProgrammaticScroll(900);
+      this.scrollMemory.endProgrammaticScroll(900);
     }
   }
 
@@ -3181,7 +3090,7 @@ export class AppViewer extends LitElement {
     const label = getTranslation(this.currentLang).viewer.contentsDoc;
     this.captureDepartureScroll(true, true);
     this.cancelPendingSpyHistory();
-    this.beginProgrammaticScroll();
+    this.scrollMemory.beginProgrammaticScroll();
     try {
       this.recordNavEntry({
         kind: 'book',
@@ -3202,7 +3111,7 @@ export class AppViewer extends LitElement {
       this.activeHeadingIndex = 0;
       await this.scrollAfterLoad(anchor, line, navMeta?.scrollTop);
     } finally {
-      this.endProgrammaticScroll(1000);
+      this.scrollMemory.endProgrammaticScroll(1000);
     }
   }
 
@@ -3260,7 +3169,7 @@ export class AppViewer extends LitElement {
   ) {
     this.captureDepartureScroll(true, true);
     this.cancelPendingSpyHistory();
-    this.beginProgrammaticScroll();
+    this.scrollMemory.beginProgrammaticScroll();
     try {
       this.recordNavEntry({
         kind: 'book',
@@ -3282,7 +3191,7 @@ export class AppViewer extends LitElement {
       this.activeHeadingIndex = 0;
       await this.scrollAfterLoad(anchor, line, navMeta?.scrollTop);
     } finally {
-      this.endProgrammaticScroll(1000);
+      this.scrollMemory.endProgrammaticScroll(1000);
     }
   }
 
@@ -3318,7 +3227,7 @@ export class AppViewer extends LitElement {
   ) {
     this.captureDepartureScroll(true, true);
     this.cancelPendingSpyHistory();
-    this.beginProgrammaticScroll();
+    this.scrollMemory.beginProgrammaticScroll();
     try {
       this.recordNavEntry({
         kind: 'book',
@@ -3339,7 +3248,7 @@ export class AppViewer extends LitElement {
       this.activeHeadingIndex = 0;
       await this.scrollAfterLoad(anchor, line, navMeta?.scrollTop);
     } finally {
-      this.endProgrammaticScroll(1000);
+      this.scrollMemory.endProgrammaticScroll(1000);
     }
   }
 
@@ -3442,7 +3351,7 @@ export class AppViewer extends LitElement {
   private async doOpenMd(path: string, zen = false) {
     this.captureDepartureScroll(true, true);
     this.cancelPendingSpyHistory();
-    this.beginProgrammaticScroll();
+    this.scrollMemory.beginProgrammaticScroll();
     try {
       this.saveScrollPos();
       // a shell-launched file opens in focus mode: a single file, no side panels
@@ -3490,7 +3399,7 @@ export class AppViewer extends LitElement {
       this.openFiles = await this.syncOpenFilesList('add', path, label);
       await this.scrollAfterLoad();
     } finally {
-      this.endProgrammaticScroll(1000);
+      this.scrollMemory.endProgrammaticScroll(1000);
     }
   }
 
@@ -3904,7 +3813,7 @@ export class AppViewer extends LitElement {
     if (!this.doc) return;
     this.captureDepartureScroll(true, true);
     this.cancelPendingSpyHistory();
-    this.beginProgrammaticScroll();
+    this.scrollMemory.beginProgrammaticScroll();
     try {
       this.recordNavEntry({
         kind: this.doc.external ? 'external' : 'book',
@@ -3930,12 +3839,12 @@ export class AppViewer extends LitElement {
           this.updateReadingProgress();
         }
       } else if (typeof navMeta?.scrollTop === 'number' && this.mode !== 'edit') {
-        this.setScrollTop(navMeta.scrollTop, true);
+        this.scrollMemory.setScrollTop(navMeta.scrollTop, true);
         this.updateReadingProgress();
         this.spyHeadings();
       }
     } finally {
-      this.endProgrammaticScroll(1000);
+      this.scrollMemory.endProgrammaticScroll(1000);
     }
   }
 
@@ -5407,7 +5316,7 @@ export class AppViewer extends LitElement {
       chapterLabel: this.doc.label,
       headingSlug: slug,
       headingLabel: headingLabel || this.doc.label,
-      scrollTop: Math.round(this.getScrollTop()),
+      scrollTop: Math.round(this.scrollMemory.getScrollTop()),
     };
   }
 
@@ -5465,7 +5374,7 @@ export class AppViewer extends LitElement {
         : ann.blockSnippet || t.viewer.annotationTargetParagraph;
     this.captureDepartureScroll(true, true);
     this.cancelPendingSpyHistory();
-    this.beginProgrammaticScroll();
+    this.scrollMemory.beginProgrammaticScroll();
     try {
       this.recordNavEntry({
         kind: this.doc.external ? 'external' : 'book',
@@ -5484,7 +5393,7 @@ export class AppViewer extends LitElement {
         this.spyHeadings();
       }
     } finally {
-      this.endProgrammaticScroll(1000);
+      this.scrollMemory.endProgrammaticScroll(1000);
     }
   }
 
