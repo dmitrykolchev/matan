@@ -104,7 +104,7 @@ CSS-правила фрагментов переходят в компонент
 |---|---|---|---|
 | 3.1 | ✅ полка библиотеки (~240 строк) + `hasMeta`/`libraryCategories`/`filteredAndSortedTiles`/типы | `viewer-library-shelf` + `domain/library-tiles` (+vitest) | план-шаг 1.3 выполнен здесь |
 | 3.2 | ✅ модалка метаданных (~240 строк: карточка + форма правки) | `viewer-meta-modal` | draft-состояние — props из shell; события правки/сохранения; без baseStyles (host не получает геометрию, `:host` не утекает в портал) |
-| 3.3 | документные модалки: поиск по книге, ref-модалка, модалка аннотации | `viewer-search-modal`, `viewer-ref-modal`, `viewer-annotation-modal` | `renderBookSearchResults`/`renderAnnotationModalBody` переезжают внутрь |
+| 3.3 | ✅ документные модалки: поиск по книге, ref-модалка, модалка аннотации | `viewer-search-modal`, `viewer-ref-modal`, `viewer-annotation-modal` | `renderBookSearchResults`/`renderAnnotationModalBody` переехали внутрь; фокус поискового инпута — в компоненте; composer-textarea и snippet-вставка — публичные методы компонента (shell больше не держит его ref) |
 | 3.4 | тонкие модалки-обёртки: settings(+updates), open, create, builder, path, remove, demo, update, unsaved | по одной на модалку (`viewer-settings-modal` и т. д.) | футер-кнопки и ref-вызовы submit/saveAll — через публичные методы компонента |
 | 3.5 | оверлеи (lightbox, notice, drop-overlay) + разрез остатка `render()` на приватные методы | `viewer-shell-overlays` (если останется 100+ строк) | без смены разметки |
 

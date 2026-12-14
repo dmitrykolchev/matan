@@ -153,12 +153,10 @@ import {
   iconFolderOpen,
   iconGlobe,
   iconGraduationCap,
-  iconHelpCircle,
   iconLayers,
   iconList,
   iconLogOut,
   iconMaximize,
-  iconMessageSquare,
   iconMinimize,
   iconMoreHorizontal,
   iconNotebookPen,
@@ -170,8 +168,6 @@ import {
   iconSave,
   iconSearch,
   iconSettings,
-  iconStar,
-  iconTrash,
   iconWrapText,
   iconX,
   iconZoomIn,
@@ -217,6 +213,12 @@ import type { RefPopoverEntryDetail } from './viewer-ref-popover';
 import './viewer-library-shelf';
 import './viewer-meta-modal';
 import type { MetaFieldChangeDetail, MetaListChangeDetail } from './viewer-meta-modal';
+import './viewer-search-modal';
+import type { SearchJumpDetail } from './viewer-search-modal';
+import './viewer-ref-modal';
+import type { RefJumpDetail } from './viewer-ref-modal';
+import './viewer-annotation-modal';
+import type { AnnotationModalState, ViewerAnnotationModal } from './viewer-annotation-modal';
 import baseStyles from '../../styles/base.css';
 import styles from './app-viewer.css';
 // the named import also registers the viewer-topbar element (module side effect)
@@ -418,14 +420,8 @@ export class AppViewer extends LitElement {
   @state() private navCanForward = false;
   @state() private navBackLabel = '';
   @state() private navForwardLabel = '';
-  @state() private annotationModal: {
-    editingId: string | null;
-    anchor: AnnotationAnchorRequest;
-    category: AnnotationCategory;
-    markdown: string;
-    tab: 'write' | 'preview';
-  } | null = null;
-  private annTextareaRef = createRef<HTMLTextAreaElement>();
+  @state() private annotationModal: AnnotationModalState | null = null;
+  private annModalRef = createRef<ViewerAnnotationModal>();
   private imageInputRef = createRef<HTMLInputElement>();
   private mdFileInputRef = createRef<HTMLInputElement>();
   private openDialogRef = createRef<ViewerOpenBookDialog>();
@@ -3792,10 +3788,6 @@ export class AppViewer extends LitElement {
     if (!this.toc || this.isExternalDoc) return;
     if (this.mobileViewport) this.closeMobileOverlays();
     this.searchOpen = true;
-    await this.updateComplete;
-    const input = this.shadowRoot?.querySelector('.search-modal-input') as HTMLInputElement | null;
-    input?.focus();
-    input?.select();
     this.searchingBook = true;
     const files = await this.ensureBookCorpus();
     this.searchingBook = false;
@@ -5065,129 +5057,56 @@ export class AppViewer extends LitElement {
         </app-button>
       </app-modal>
 
-      <app-modal
+      <viewer-search-modal
+        .lang="${this.currentLang}"
         .open="${this.searchOpen}"
-        .caption="${t.viewer.bookSearchTitle}"
-        size="lg"
-        @close="${() => (this.searchOpen = false)}"
-      >
-        <div class="search-modal">
-          <div class="search-modal-bar">
-            <span class="search-modal-icon">${iconSearch(15)}</span>
-            <input
-              type="search"
-              class="search-modal-input"
-              .value="${this.searchQuery}"
-              placeholder="${t.viewer.bookSearchPlaceholder}"
-              aria-label="${t.viewer.bookSearchPlaceholder}"
-              @input="${(e: InputEvent) => this.updateBookSearch((e.target as HTMLInputElement).value)}"
-            />
-          </div>
-          ${this.renderBookSearchResults(t)}
-        </div>
-        <app-button slot="footer" size="sm" variant="secondary" @click="${() => (this.searchOpen = false)}">
-          ${t.common.close}
-        </app-button>
-      </app-modal>
+        .query="${this.searchQuery}"
+        .results="${this.searchResults}"
+        .searching="${this.searchingBook}"
+        @search-close="${() => (this.searchOpen = false)}"
+        @search-query="${(e: CustomEvent<{ value: string }>) => this.updateBookSearch(e.detail.value)}"
+        @search-jump="${(e: CustomEvent<SearchJumpDetail>) =>
+          this.jumpToLocation(e.detail.file, e.detail.line, e.detail.headingSlug, {
+            source: 'search',
+            targetLabel: e.detail.targetLabel,
+          })}"
+      ></viewer-search-modal>
 
-      <app-modal
-        .open="${Boolean(this.refEntry || this.refMissingKey)}"
-        .caption="${this.refEntry?.title ?? t.viewer.refModalTitle}"
-        size="md"
-        @close="${() => {
+      <viewer-ref-modal
+        .lang="${this.currentLang}"
+        .entry="${this.refEntry}"
+        .missingKey="${this.refMissingKey}"
+        .knownRefs="${this.knownRefKeys}"
+        @ref-close="${() => {
           this.refEntry = null;
           this.refMissingKey = null;
         }}"
-      >
-        ${this.refEntry
-          ? html`
-              <div class="ref-meta">
-                <span>${this.refEntry.chapterLabel}</span>
-                <span class="mono">${this.refEntry.file}:${this.refEntry.line}</span>
-              </div>
-              <app-markdown
-                .content="${this.refEntry.markdown}"
-                .knownRefs="${this.knownRefKeys}"
-                @ref-click="${(e: CustomEvent<{ key: string }>) => void this.openRefModal(e.detail.key)}"
-              ></app-markdown>
-            `
-          : html`<div class="search-empty">${t.viewer.refNotFound}</div>`}
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="secondary"
-          @click="${() => {
-            this.refEntry = null;
-            this.refMissingKey = null;
-          }}"
-        >
-          ${t.common.close}
-        </app-button>
-        ${this.refEntry
-          ? html`
-              <app-button
-                slot="footer"
-                size="sm"
-                variant="primary"
-                @click="${() => {
-                  const entry = this.refEntry;
-                  if (entry) {
-                    this.jumpToLocation(entry.file, entry.line, entry.headingSlug, {
-                      source: 'ref',
-                      targetLabel: entry.title,
-                    });
-                  }
-                }}"
-              >
-                <span slot="start">${iconBookOpen(14)}</span>
-                <span>${t.viewer.refGoToSource}</span>
-              </app-button>
-            `
-          : ''}
-      </app-modal>
+        @ref-open="${(e: CustomEvent<{ key: string }>) => void this.openRefModal(e.detail.key)}"
+        @ref-jump="${(e: CustomEvent<RefJumpDetail>) =>
+          this.jumpToLocation(e.detail.file, e.detail.line, e.detail.headingSlug, {
+            source: 'ref',
+            targetLabel: e.detail.targetLabel,
+          })}"
+      ></viewer-ref-modal>
 
-      <app-modal
-        .open="${Boolean(this.annotationModal)}"
-        .caption="${this.annotationModal?.editingId ? t.viewer.annotationModalEdit : t.viewer.annotationModalCreate}"
-        size="md"
-        @close="${() => (this.annotationModal = null)}"
-      >
-        ${this.renderAnnotationModalBody(t)}
-        ${this.annotationModal?.editingId
-          ? html`
-              <app-button
-                slot="footer"
-                size="sm"
-                variant="danger"
-                @click="${() => {
-                  const id = this.annotationModal?.editingId;
-                  if (id) this.deleteAnnotation(id);
-                }}"
-              >
-                <span slot="start">${iconTrash(14)}</span>
-                <span>${t.viewer.annotationDelete}</span>
-              </app-button>
-            `
-          : ''}
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="secondary"
-          @click="${() => (this.annotationModal = null)}"
-        >
-          ${t.viewer.cancel}
-        </app-button>
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="primary"
-          ?disabled="${!this.annotationModal?.markdown.trim()}"
-          @click="${() => void this.saveAnnotationModal()}"
-        >
-          <span slot="start">${iconCheck(14)}</span>
-          <span>${t.viewer.annotationSave}</span>
-        </app-button>
-      </app-modal>
+      <viewer-annotation-modal
+        .lang="${this.currentLang}"
+        .modal="${this.annotationModal}"
+        .knownRefs="${this.knownRefKeys}"
+        ${ref(this.annModalRef)}
+        @ann-close="${() => (this.annotationModal = null)}"
+        @ann-category="${(e: CustomEvent<{ category: AnnotationCategory }>) => {
+          if (this.annotationModal) this.annotationModal = { ...this.annotationModal, category: e.detail.category };
+        }}"
+        @ann-tab="${(e: CustomEvent<{ tab: 'write' | 'preview' }>) => {
+          if (this.annotationModal) this.annotationModal = { ...this.annotationModal, tab: e.detail.tab };
+        }}"
+        @ann-markdown="${(e: CustomEvent<{ value: string }>) => {
+          if (this.annotationModal) this.annotationModal = { ...this.annotationModal, markdown: e.detail.value };
+        }}"
+        @ann-delete="${(e: CustomEvent<{ id: string }>) => this.deleteAnnotation(e.detail.id)}"
+        @ann-save="${() => void this.saveAnnotationModal()}"
+      ></viewer-annotation-modal>
 
       ${this.lightbox
         ? html`
@@ -5273,45 +5192,6 @@ export class AppViewer extends LitElement {
     `;
   }
 
-  private renderBookSearchResults(t: TranslationType) {
-    if (this.searchingBook) {
-      return html`<div class="search-empty">…</div>`;
-    }
-    if (this.searchQuery.trim().length < 2) {
-      return html`<div class="search-empty">${t.viewer.bookSearchPrompt}</div>`;
-    }
-    if (this.searchResults.length === 0) {
-      return html`<div class="search-empty">${t.viewer.bookSearchEmpty}</div>`;
-    }
-    const fileCount = new Set(this.searchResults.map((r) => r.file)).size;
-    return html`
-      <div class="search-count">
-        ${t.viewer.bookSearchMatches.replace('{n}', String(this.searchResults.length)).replace('{f}', String(fileCount))}
-      </div>
-      <div class="search-results">
-        ${this.searchResults.map(
-          (m) => html`
-            <button
-              type="button"
-              class="search-result-row"
-              @click="${() =>
-                this.jumpToLocation(m.file, m.line, m.headingSlug, {
-                  source: 'search',
-                  targetLabel: m.headingLabel || m.chapterLabel,
-                })}"
-            >
-              <div class="search-result-head">
-                <span class="search-result-chapter">${m.chapterLabel}</span>
-                <span class="search-result-loc mono">${m.file}:${m.line}</span>
-              </div>
-              <div class="search-result-heading">${m.headingLabel}</div>
-              <div class="search-result-excerpt">${m.excerpt}</div>
-            </button>
-          `
-        )}
-      </div>
-    `;
-  }
 
   private renderPreviewShell(t: TranslationType) {
     return html`
@@ -5586,7 +5466,7 @@ export class AppViewer extends LitElement {
       tab: 'write',
     };
     await this.updateComplete;
-    requestAnimationFrame(() => this.annTextareaRef.value?.focus());
+    this.annModalRef.value?.focusComposer();
   }
 
   private async openAnnotationEditor(ann: TextAnnotation) {
@@ -5606,13 +5486,7 @@ export class AppViewer extends LitElement {
       tab: 'write',
     };
     await this.updateComplete;
-    requestAnimationFrame(() => {
-      const ta = this.annTextareaRef.value;
-      if (ta) {
-        ta.focus();
-        ta.setSelectionRange(ta.value.length, ta.value.length);
-      }
-    });
+    this.annModalRef.value?.focusComposer(true);
   }
 
   private async saveAnnotationModal() {
@@ -5663,33 +5537,13 @@ export class AppViewer extends LitElement {
   private insertComposerSnippet(prefix: string, suffix = '', placeholder = '') {
     const modal = this.annotationModal;
     if (!modal) return;
-    const ta = this.annTextareaRef.value;
-    if (!ta) {
-      this.annotationModal = { ...modal, markdown: `${modal.markdown}${prefix}${placeholder}${suffix}` };
+    const comp = this.annModalRef.value;
+    if (comp) {
+      comp.insertSnippet(prefix, suffix, placeholder);
       return;
     }
-    const start = ta.selectionStart ?? ta.value.length;
-    const end = ta.selectionEnd ?? ta.value.length;
-    const selected = ta.value.slice(start, end) || placeholder;
-    const nextValue = `${ta.value.slice(0, start)}${prefix}${selected}${suffix}${ta.value.slice(end)}`;
-    this.annotationModal = { ...modal, markdown: nextValue };
-    requestAnimationFrame(() => {
-      ta.focus();
-      const selStart = start + prefix.length;
-      ta.setSelectionRange(selStart, selStart + selected.length);
-    });
-  }
-
-  private categoryIcon(cat: AnnotationCategory, size = 12) {
-    if (cat === 'important') return iconStar(size);
-    if (cat === 'question') return iconHelpCircle(size);
-    return iconMessageSquare(size);
-  }
-
-  private categoryLabel(cat: AnnotationCategory, t: TranslationType): string {
-    if (cat === 'important') return t.markdown.categoryImportant;
-    if (cat === 'question') return t.markdown.categoryQuestion;
-    return t.markdown.categoryNote;
+    // no composer mounted (tab switched away mid-insert): append the snippet
+    this.annotationModal = { ...modal, markdown: `${modal.markdown}${prefix}${placeholder}${suffix}` };
   }
 
   private expandAllNotes() {
@@ -6488,127 +6342,4 @@ export class AppViewer extends LitElement {
     this.showNotice(t.dropUnsupported);
   }
 
-  private renderAnnotationModalBody(t: TranslationType) {
-    const modal = this.annotationModal;
-    if (!modal) return nothing;
-    const isPhrase = modal.anchor.targetType === 'phrase';
-    const contextText = isPhrase && modal.anchor.phrase ? `«${modal.anchor.phrase}»` : modal.anchor.blockSnippet;
-
-    return html`
-      <div class="ann-modal">
-        <div class="ann-modal-context">
-          <div class="ann-modal-meta">
-            <span>${isPhrase ? t.viewer.annotationTargetPhrase : t.viewer.annotationTargetParagraph} · ${t.viewer.lineShort}${modal.anchor.blockLine}</span>
-          </div>
-          ${contextText
-            ? html`<div class="ann-modal-quote ${isPhrase ? 'is-phrase' : ''}">${contextText}</div>`
-            : ''}
-        </div>
-
-        <div class="ann-cat-picker" role="group" aria-label="${t.viewer.annotationCategoryLabel}">
-          ${(['note', 'important', 'question'] as const).map(
-            (cat) => html`
-              <button
-                type="button"
-                class="ann-cat-btn is-cat-${cat} ${modal.category === cat ? 'is-active' : ''}"
-                @click="${() => {
-                  if (this.annotationModal) this.annotationModal = { ...this.annotationModal, category: cat };
-                }}"
-              >
-                ${this.categoryIcon(cat, 13)}
-                <span>${this.categoryLabel(cat, t)}</span>
-              </button>
-            `
-          )}
-        </div>
-
-        <div class="ann-modal-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            class="ann-modal-tab ${modal.tab === 'write' ? 'is-active' : ''}"
-            aria-selected="${modal.tab === 'write' ? 'true' : 'false'}"
-            @click="${() => {
-              if (this.annotationModal) this.annotationModal = { ...this.annotationModal, tab: 'write' };
-              requestAnimationFrame(() => this.annTextareaRef.value?.focus());
-            }}"
-          >
-            ${t.viewer.annotationTabWrite}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="ann-modal-tab ${modal.tab === 'preview' ? 'is-active' : ''}"
-            aria-selected="${modal.tab === 'preview' ? 'true' : 'false'}"
-            @click="${() => {
-              if (this.annotationModal) this.annotationModal = { ...this.annotationModal, tab: 'preview' };
-            }}"
-          >
-            ${t.viewer.annotationTabPreview}
-          </button>
-        </div>
-
-        ${modal.tab === 'write'
-          ? html`
-              <div class="ann-modal-tools">
-                <button
-                  type="button"
-                  class="ann-fmt-btn"
-                  @click="${() => this.insertComposerSnippet('**', '**', t.viewer.composerBoldText)}"
-                >B</button>
-                <button
-                  type="button"
-                  class="ann-fmt-btn"
-                  @click="${() => this.insertComposerSnippet('*', '*', t.viewer.composerItalicText)}"
-                ><em>I</em></button>
-                <button
-                  type="button"
-                  class="ann-fmt-btn mono"
-                  @click="${() => this.insertComposerSnippet('$', '$', 'x')}"
-                >$…$</button>
-                <button
-                  type="button"
-                  class="ann-fmt-btn mono"
-                  @click="${() => this.insertComposerSnippet('\n$$\n', '\n$$\n', 'f(x)')}"
-                >$$…$$</button>
-                <button
-                  type="button"
-                  class="ann-fmt-btn mono"
-                  @click="${() => this.insertComposerSnippet('`', '`', t.viewer.composerCodeText)}"
-                >${t.viewer.composerCodeLabel}</button>
-                <button
-                  type="button"
-                  class="ann-fmt-btn"
-                  @click="${() => this.insertComposerSnippet('\n- ', '', t.viewer.composerListText)}"
-                >${t.viewer.composerListLabel}</button>
-              </div>
-              <textarea
-                ${ref(this.annTextareaRef)}
-                class="ann-composer-textarea"
-                rows="6"
-                .value="${modal.markdown}"
-                placeholder="${t.viewer.annotationPlaceholder}"
-                @input="${(e: InputEvent) => {
-                  const val = (e.target as HTMLTextAreaElement).value;
-                  if (this.annotationModal) this.annotationModal = { ...this.annotationModal, markdown: val };
-                }}"
-                @keydown="${(e: KeyboardEvent) => {
-                  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-                    e.preventDefault();
-                    void this.saveAnnotationModal();
-                  }
-                }}"
-              ></textarea>
-              <div class="ann-modal-hint">${t.viewer.annotationMarkdownHint}</div>
-            `
-          : html`
-              <div class="ann-modal-preview">
-                ${modal.markdown.trim()
-                  ? html`<app-markdown .content="${modal.markdown}" .knownRefs="${this.knownRefKeys}"></app-markdown>`
-                  : html`<div class="ann-modal-preview-empty">${t.viewer.annotationPreviewEmpty}</div>`}
-              </div>
-            `}
-      </div>
-    `;
-  }
 }
