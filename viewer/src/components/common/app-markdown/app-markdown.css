@@ -385,6 +385,11 @@ slot {
    NOT skipped: the outline scroll-spy measures heading positions. List items are
    NOT skipped either: Chromium does not paint the ::marker of a list item with
    content-visibility, so bullets and numbers would vanish. */
+.plot-block-wrap {
+  width: 100%;
+  min-width: 0;
+}
+
 .prose p,
 .prose-quote,
 .prose-callout,
@@ -392,6 +397,7 @@ slot {
 .math-block,
 .table-wrap,
 .code-block-wrap,
+.plot-block-wrap,
 .checklist-row {
   content-visibility: auto;
   contain-intrinsic-size: auto 120px;
@@ -469,6 +475,7 @@ slot {
   .math-block,
   .table-wrap,
   .code-block-wrap,
+  .plot-block-wrap,
   .checklist-row {
     content-visibility: visible !important;
     contain-intrinsic-size: none !important;
@@ -770,13 +777,22 @@ slot {
   padding-right: 0;
 }
 
-.prose-block.is-code-block.is-annotatable .code-block-head,
-.prose-block.is-code-block.has-anns .code-block-head {
+.prose-block.is-code-block.is-annotatable:not(.is-plot-block) .code-block-head,
+.prose-block.is-code-block.has-anns:not(.is-plot-block) .code-block-head {
   padding-right: 3.35rem;
 }
 
-.prose-block.is-code-block.is-annotatable.has-anns .code-block-head {
+.prose-block.is-code-block.is-annotatable.has-anns:not(.is-plot-block) .code-block-head {
   padding-right: 4.85rem;
+}
+
+.prose-block.is-plot-block.is-annotatable,
+.prose-block.is-plot-block.has-anns {
+  --plot-header-pad-right: 4rem;
+}
+
+.prose-block.is-plot-block.is-annotatable.has-anns {
+  --plot-header-pad-right: 5.6rem;
 }
 
 .ann-block-actions {
@@ -792,6 +808,11 @@ slot {
 .prose-block.is-code-block > .ann-block-actions {
   top: 0.35rem;
   right: 0.45rem;
+}
+
+.prose-block.is-plot-block > .ann-block-actions {
+  top: 0.62rem;
+  right: 0.5rem;
 }
 
 .ann-block-actions .math-copy-btn {

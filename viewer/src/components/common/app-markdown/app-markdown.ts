@@ -37,6 +37,7 @@ import {
 } from '../markdown';
 import '../app-button/app-button';
 import '../app-checkbox/app-checkbox';
+import '../app-plot/app-plot';
 import styles from './app-markdown.css';
 import katexStyles from './katex.css';
 
@@ -410,6 +411,8 @@ export class AppMarkdown extends LitElement {
   private hasAppliedPhraseDom = false;
   private phraseDomDirty = false;
   private scrollSeq = 0;
+  private hoveredRefEl: HTMLElement | null = null;
+  private lastPointerType = 'mouse';
 
   static styles = [styles, katexStyles];
 
@@ -431,6 +434,7 @@ export class AppMarkdown extends LitElement {
     document.removeEventListener('selectionchange', this.handleDocSelectionChange);
     window.removeEventListener('beforeprint', this.handleBeforePrint);
     this.cancelChunkTimer();
+    this.hoveredRefEl = null;
     if (this.jumpTimer !== null) {
       window.clearTimeout(this.jumpTimer);
       this.jumpTimer = null;
@@ -478,6 +482,7 @@ export class AppMarkdown extends LitElement {
     if (changed.has('content') || changed.has('studyMode')) {
       this.revealedSpoilers = [];
       this.selectionBar = null;
+      this.hoveredRefEl = null;
     }
     if (changed.has('annotations')) {
       const validIds = new Set(this.annotations.map((a) => a.id));
@@ -1250,6 +1255,79 @@ export class AppMarkdown extends LitElement {
     );
   }
 
+  private emitRefHover(refBtn: HTMLElement, fromFocus = false) {
+    const key = refBtn.getAttribute('data-ref') || '';
+    if (!key) return;
+    const r = refBtn.getBoundingClientRect();
+    this.dispatchEvent(
+      new CustomEvent('ref-hover', {
+        detail: {
+          key,
+          fromFocus,
+          rect: {
+            left: r.left,
+            top: r.top,
+            right: r.right,
+            bottom: r.bottom,
+            width: r.width,
+            height: r.height,
+          },
+        },
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
+  private emitRefHoverLeave(key: string) {
+    this.dispatchEvent(
+      new CustomEvent('ref-hover-leave', {
+        detail: { key },
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
+  private handleProsePointerType(e: PointerEvent) {
+    if (e.pointerType) {
+      this.lastPointerType = e.pointerType;
+    }
+  }
+
+  private handleProseMouseOver(e: MouseEvent) {
+    if (this.lastPointerType === 'touch') return;
+    const refBtn = (e.target as Element | null)?.closest('[data-ref]') as HTMLElement | null;
+    if (!refBtn || refBtn === this.hoveredRefEl) return;
+    this.hoveredRefEl = refBtn;
+    this.emitRefHover(refBtn, false);
+  }
+
+  private handleProseMouseOut(e: MouseEvent) {
+    if (!this.hoveredRefEl) return;
+    const related = e.relatedTarget as Element | null;
+    if (related && this.hoveredRefEl.contains(related)) return;
+    const key = this.hoveredRefEl.getAttribute('data-ref') || '';
+    this.hoveredRefEl = null;
+    this.emitRefHoverLeave(key);
+  }
+
+  private handleProseFocusIn(e: FocusEvent) {
+    const refBtn = (e.target as Element | null)?.closest('[data-ref]') as HTMLElement | null;
+    if (!refBtn) return;
+    this.hoveredRefEl = refBtn;
+    this.emitRefHover(refBtn, true);
+  }
+
+  private handleProseFocusOut(e: FocusEvent) {
+    if (!this.hoveredRefEl) return;
+    const related = e.relatedTarget as Element | null;
+    if (related && this.hoveredRefEl.contains(related)) return;
+    const key = this.hoveredRefEl.getAttribute('data-ref') || '';
+    this.hoveredRefEl = null;
+    this.emitRefHoverLeave(key);
+  }
+
   private handleProseClick(e: MouseEvent) {
     const target = e.target as Element | null;
 
@@ -1544,6 +1622,14 @@ export class AppMarkdown extends LitElement {
         `;
       }
       case 'code': {
+        const lang = (block.lang || '').trim().toLowerCase();
+        if (lang === 'plot' || lang === 'graph') {
+          return html`
+            <div class="plot-block-wrap" data-line="${lineAttr}">
+              <app-plot .spec="${block.text || ''}"></app-plot>
+            </div>
+          `;
+        }
         const copyKey = key;
         const isCopied = this.copiedBlockKey === copyKey;
         return html`
@@ -1611,6 +1697,7 @@ export class AppMarkdown extends LitElement {
 
     const isMath = block.type === 'math';
     const isCode = block.type === 'code';
+    const isPlot = isCode && /^(plot|graph)$/i.test((block.lang || '').trim());
     const isHeading = block.type.length === 2 && block.type.startsWith('h');
     const isList = block.type === 'ul' || block.type === 'ol' || block.type === 'checklist';
     const inner = this.renderInnerBlock(block, key, isMath);
@@ -1626,7 +1713,7 @@ export class AppMarkdown extends LitElement {
 
     return html`
       <div
-        class="prose-block ${this.annotatable ? 'is-annotatable' : ''} ${isMath ? 'is-math-block' : ''} ${isCode ? 'is-code-block' : ''} ${isHeading ? 'is-heading-block' : ''} ${isList ? 'is-list-block' : ''} ${blockAnns.length > 0 ? 'has-anns' : ''} ${hasParagraphAnn ? 'has-paragraph-ann' : ''} ${anyOpen ? 'has-open-ann' : ''}"
+        class="prose-block ${this.annotatable ? 'is-annotatable' : ''} ${isMath ? 'is-math-block' : ''} ${isCode ? 'is-code-block' : ''} ${isPlot ? 'is-plot-block' : ''} ${isHeading ? 'is-heading-block' : ''} ${isList ? 'is-list-block' : ''} ${blockAnns.length > 0 ? 'has-anns' : ''} ${hasParagraphAnn ? 'has-paragraph-ann' : ''} ${anyOpen ? 'has-open-ann' : ''}"
         data-ann-block="${line}"
       >
         <div class="prose-block-body">${inner}</div>
@@ -2001,6 +2088,12 @@ export class AppMarkdown extends LitElement {
       <div
         class="prose"
         style="--md-scale: ${scale}"
+        @pointerdown="${(e: PointerEvent) => this.handleProsePointerType(e)}"
+        @pointermove="${(e: PointerEvent) => this.handleProsePointerType(e)}"
+        @mouseover="${(e: MouseEvent) => this.handleProseMouseOver(e)}"
+        @mouseout="${(e: MouseEvent) => this.handleProseMouseOut(e)}"
+        @focusin="${(e: FocusEvent) => this.handleProseFocusIn(e)}"
+        @focusout="${(e: FocusEvent) => this.handleProseFocusOut(e)}"
         @click="${(e: MouseEvent) => this.handleProseClick(e)}"
         @mouseup="${() => this.scheduleSelectionCheck()}"
         @keyup="${() => this.scheduleSelectionCheck()}"

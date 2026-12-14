@@ -216,6 +216,11 @@ export interface TranslationType {
     cmdSidebarHide: string;
     cmdCatalogShow: string;
     cmdCatalogHide: string;
+    toggleScratchpad: string;
+    cmdScratchpadShow: string;
+    cmdScratchpadHide: string;
+    scratchpadSavedToast: string;
+    hoverOpenFull: string;
     // markdown editor toolbar (canonical BusinessUI blog editor set) and its tooltips
     editorToolbar: {
       h2: string;
@@ -252,6 +257,7 @@ export interface TranslationType {
         remark: string;
         example: string;
         exercise: string;
+        plot: string;
         realSet: string;
         quantifiers: string;
         limit: string;
@@ -272,6 +278,7 @@ export interface TranslationType {
         exampleSolution: string;
         exercisePrefix: string;
         exerciseBody: string;
+        plotBody: string;
       };
       tips: {
         h2: string;
@@ -679,6 +686,38 @@ export interface TranslationType {
     legalTermsS2Title: string;
     legalTermsS2Body: string;
     legalOpenGithubDoc: string;
+  };
+  plot: {
+    defaultTitle: string;
+    toggleGrid: string;
+    zoomIn: string;
+    zoomOut: string;
+    resetView: string;
+    resetShort: string;
+    interactionHint: string;
+    emptySpec: string;
+  };
+  scratchpad: {
+    title: string;
+    subtitle: string;
+    dockSide: string;
+    dockBottom: string;
+    tabLatex: string;
+    tabDraw: string;
+    tabBoth: string;
+    latexPlaceholder: string;
+    previewEmpty: string;
+    penTool: string;
+    eraserTool: string;
+    gridToggle: string;
+    inkColor: string;
+    undoStroke: string;
+    clearCanvas: string;
+    targetLabel: string;
+    noTargets: string;
+    saveToNotes: string;
+    savedNotice: string;
+    sketchAlt: string;
   };
   viewTexts: {
     settings: {
