@@ -16,7 +16,7 @@ the editor cursor on the line of that heading, and vice versa, editing the
 contents is visible at once.
 
 The editor toolbar is compact: headings H2–H4, bold, italic, code and a code
-block, the `$...$` formula and the `$$...$$` block, the «Matan» menu with
+block, the `$...$` formula and the `$$...$$` block, the «Textbook» menu with
 ready-made textbook callouts (definition, theorem, proof, remark, example,
 exercise, function plot) and mathematical symbols (sets, quantifiers,
 limits, sums, integrals, fractions, cases). The rarer elements — «Quote»,
