@@ -1,6 +1,6 @@
 # Задача 6. Разделение app-viewer.ts
 
-Статус: в работе — фаза 2 завершена (топбар, сайдбар, мобильный лист, рельс, редакторская обвязка, hover-поповер); фаза 3 — шаг 3.1: полка библиотеки (`viewer-library-shelf`) и чистые хелперы плиток (`domain/library-tiles`, шаг 1.3 плана) вынесены; CDP-гейты `topbar.cdp`, `sidebar.cdp`, `mobilesheet.cdp`, `rail.cdp`, `editor.cdp`, `refpop.cdp`, `shelf.cdp` подключены к `gates:cdp`; проверки зелёные (tsc, 156 vitest, gates, guide-en.cdp, newfeats.cdp, topbar.cdp, sidebar.cdp, mobilesheet.cdp, rail.cdp, editor.cdp, refpop.cdp, shelf.cdp); app-viewer.ts — 6812 строк, app-viewer.css — 1294; базовая линия — коммит `055f79b`, viewer 1.14.0.
+Статус: в работе — фаза 2 завершена (топбар, сайдбар, мобильный лист, рельс, редакторская обвязка, hover-поповер); фаза 3 — шаги 3.1–3.2: полка библиотеки (`viewer-library-shelf` + `domain/library-tiles`), модалка метаданных (`viewer-meta-modal`); CDP-гейты `topbar.cdp`, `sidebar.cdp`, `mobilesheet.cdp`, `rail.cdp`, `editor.cdp`, `refpop.cdp`, `shelf.cdp`, `metamodal.cdp` подключены к `gates:cdp`; проверки зелёные (tsc, 156 vitest, gates, guide-en.cdp, newfeats.cdp, topbar.cdp, sidebar.cdp, mobilesheet.cdp, rail.cdp, editor.cdp, refpop.cdp, shelf.cdp, metamodal.cdp); app-viewer.ts — 6614 строк, app-viewer.css — 1198; базовая линия — коммит `055f79b`, viewer 1.14.0.
 
 ## Что нужно
 
@@ -103,7 +103,7 @@ CSS-правила фрагментов переходят в компонент
 | # | Из render() | В файл | Содержание |
 |---|---|---|---|
 | 3.1 | ✅ полка библиотеки (~240 строк) + `hasMeta`/`libraryCategories`/`filteredAndSortedTiles`/типы | `viewer-library-shelf` + `domain/library-tiles` (+vitest) | план-шаг 1.3 выполнен здесь |
-| 3.2 | модалка метаданных (~240 строк: карточка + форма правки) | `viewer-meta-modal` | draft-состояние — props из shell; события правки/сохранения |
+| 3.2 | ✅ модалка метаданных (~240 строк: карточка + форма правки) | `viewer-meta-modal` | draft-состояние — props из shell; события правки/сохранения; без baseStyles (host не получает геометрию, `:host` не утекает в портал) |
 | 3.3 | документные модалки: поиск по книге, ref-модалка, модалка аннотации | `viewer-search-modal`, `viewer-ref-modal`, `viewer-annotation-modal` | `renderBookSearchResults`/`renderAnnotationModalBody` переезжают внутрь |
 | 3.4 | тонкие модалки-обёртки: settings(+updates), open, create, builder, path, remove, demo, update, unsaved | по одной на модалку (`viewer-settings-modal` и т. д.) | футер-кнопки и ref-вызовы submit/saveAll — через публичные методы компонента |
 | 3.5 | оверлеи (lightbox, notice, drop-overlay) + разрез остатка `render()` на приватные методы | `viewer-shell-overlays` (если останется 100+ строк) | без смены разметки |

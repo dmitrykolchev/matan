@@ -1,0 +1,110 @@
+/* The metadata card: a cover thumbnail and the field list of book.yaml, plus the
+   edit form. The app-modal portal copies this component's styles into the portal,
+   so these rules travel with the modal markup. The component deliberately does
+   NOT include baseStyles: its :host geometry (flex column, height 100%) would
+   squeeze the shell column, and the :host rule would leak into the portal copy.
+   The box-sizing reset below keeps the modal content on the same box model the
+   app-viewer styles used to provide. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.meta-card {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.meta-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.meta-missing-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted, #94a3b8);
+}
+
+.meta-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.meta-edit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.65rem;
+}
+
+.meta-field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary, #cbd5e1);
+}
+
+.meta-textarea {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid var(--border-subtle, #334155);
+  background: var(--bg-canvas, #0b1120);
+  color: var(--text-primary, #f8fafc);
+  font-family: inherit;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  resize: vertical;
+  outline: none;
+}
+
+.meta-textarea:focus {
+  border-color: var(--accent-primary, #6366f1);
+}
+
+.meta-cover {
+  flex-shrink: 0;
+  width: 88px;
+  height: 124px;
+  border-radius: var(--radius-md, 8px);
+  background-size: cover;
+  background-position: center;
+  border: 1px solid var(--border-subtle, #334155);
+}
+
+.meta-list {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 0.8rem;
+  font-size: 0.84rem;
+}
+
+.meta-list dt {
+  color: var(--text-muted, #94a3b8);
+  font-weight: 600;
+}
+
+.meta-list dd {
+  margin: 0;
+  color: var(--text-primary, #f8fafc);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .meta-edit-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .meta-card {
+    flex-direction: column;
+  }
+}

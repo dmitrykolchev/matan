@@ -112,7 +112,7 @@ import {
   webNavStateNavIndex,
   type WebNavSnapshot,
 } from '../../domain/web-nav';
-import { isLocalZipWebRoot, isWebLibraryRoot } from '../../domain/web-library-storage';
+import { isWebLibraryRoot } from '../../domain/web-library-storage';
 import { pickNextAfterClose } from '../../domain/open-files';
 import {
   buildScratchpadDraftKey,
@@ -215,6 +215,8 @@ import type { EditorDiagClickDetail } from './viewer-editor-statusbar';
 import './viewer-ref-popover';
 import type { RefPopoverEntryDetail } from './viewer-ref-popover';
 import './viewer-library-shelf';
+import './viewer-meta-modal';
+import type { MetaFieldChangeDetail, MetaListChangeDetail } from './viewer-meta-modal';
 import baseStyles from '../../styles/base.css';
 import styles from './app-viewer.css';
 // the named import also registers the viewer-topbar element (module side effect)
@@ -4917,243 +4919,43 @@ export class AppViewer extends LitElement {
       </app-modal>
 
       <!-- the metadata card: inspect or edit book.yaml fields and jump to folder -->
-      <app-modal
+      <viewer-meta-modal
+        .lang="${this.currentLang}"
         .open="${this.metaOpen}"
-        .caption="${t.library.metaTitle}"
-        size="md"
-        @close="${() => {
+        .tile="${this.metaTile}"
+        .editMode="${this.metaEditMode}"
+        .draft="${this.metaDraft}"
+        .authorsText="${this.metaAuthorsText}"
+        .categoriesText="${this.metaCategoriesText}"
+        .tagsText="${this.metaTagsText}"
+        .saving="${this.metaSaving}"
+        .webLibrary="${this.webLibrary}"
+        .rootPath="${this.rootPath}"
+        @meta-close="${() => {
           this.metaOpen = false;
           this.metaEditMode = false;
         }}"
-      >
-        ${this.metaTile
-          ? this.metaEditMode
-            ? html`
-                <div class="meta-edit-form">
-                  <app-input
-                    label="${t.library.metaTitleLabel}"
-                    .value="${this.metaDraft.title}"
-                    @change="${(e: CustomEvent<InputChangeDetail>) => {
-                      this.metaDraft = { ...this.metaDraft, title: e.detail.value };
-                    }}"
-                  ></app-input>
-                  <app-input
-                    label="${t.library.metaSubtitle}"
-                    .value="${this.metaDraft.subtitle}"
-                    @change="${(e: CustomEvent<InputChangeDetail>) => {
-                      this.metaDraft = { ...this.metaDraft, subtitle: e.detail.value };
-                    }}"
-                  ></app-input>
-                  <app-input
-                    label="${t.library.metaAuthors}"
-                    .value="${this.metaAuthorsText}"
-                    placeholder="${t.library.metaAuthorsHint}"
-                    @change="${(e: CustomEvent<InputChangeDetail>) => {
-                      this.metaAuthorsText = e.detail.value;
-                    }}"
-                  ></app-input>
-                  <div class="meta-edit-row">
-                    <app-input
-                      label="${t.library.metaCategories}"
-                      .value="${this.metaCategoriesText}"
-                      placeholder="${t.library.metaListHint}"
-                      @change="${(e: CustomEvent<InputChangeDetail>) => {
-                        this.metaCategoriesText = e.detail.value;
-                      }}"
-                    ></app-input>
-                    <app-input
-                      label="${t.library.metaTags}"
-                      .value="${this.metaTagsText}"
-                      placeholder="${t.library.metaListHint}"
-                      @change="${(e: CustomEvent<InputChangeDetail>) => {
-                        this.metaTagsText = e.detail.value;
-                      }}"
-                    ></app-input>
-                  </div>
-                  <div class="meta-edit-row">
-                    <app-input
-                      label="${t.library.metaEdition}"
-                      .value="${this.metaDraft.edition}"
-                      @change="${(e: CustomEvent<InputChangeDetail>) => {
-                        this.metaDraft = { ...this.metaDraft, edition: e.detail.value };
-                      }}"
-                    ></app-input>
-                    <app-input
-                      label="${t.library.metaLanguage}"
-                      .value="${this.metaDraft.language}"
-                      placeholder="ru / en"
-                      @change="${(e: CustomEvent<InputChangeDetail>) => {
-                        this.metaDraft = { ...this.metaDraft, language: e.detail.value };
-                      }}"
-                    ></app-input>
-                  </div>
-                  <div class="meta-edit-row">
-                    <app-input
-                      label="${t.library.metaVersion}"
-                      .value="${this.metaDraft.version}"
-                      @change="${(e: CustomEvent<InputChangeDetail>) => {
-                        this.metaDraft = { ...this.metaDraft, version: e.detail.value };
-                      }}"
-                    ></app-input>
-                    <app-input
-                      label="${t.library.metaLicense}"
-                      .value="${this.metaDraft.license}"
-                      @change="${(e: CustomEvent<InputChangeDetail>) => {
-                        this.metaDraft = { ...this.metaDraft, license: e.detail.value };
-                      }}"
-                    ></app-input>
-                  </div>
-                  <label class="meta-field-label">
-                    <span>${t.library.metaDescription}</span>
-                    <textarea
-                      class="meta-textarea"
-                      rows="3"
-                      .value="${this.metaDraft.description}"
-                      @input="${(e: InputEvent) => {
-                        this.metaDraft = {
-                          ...this.metaDraft,
-                          description: (e.target as HTMLTextAreaElement).value,
-                        };
-                      }}"
-                    ></textarea>
-                  </label>
-                </div>
-              `
-            : html`
-                <div class="meta-card">
-                  ${this.metaTile.cover
-                    ? html`<div class="meta-cover" style="background-image: url(${this.metaTile.cover})"></div>`
-                    : ''}
-                  <div class="meta-body">
-                    ${this.hasMeta(this.metaTile)
-                      ? ''
-                      : html`<div class="meta-missing-hint">${t.library.noMeta}</div>`}
-                    <dl class="meta-list">
-                      <dt>${t.library.metaTitleLabel}</dt>
-                      <dd>${this.metaTile.meta.title || this.metaTile.title || this.metaTile.name}</dd>
-                      ${this.metaTile.meta.subtitle
-                        ? html`<dt>${t.library.metaSubtitle}</dt><dd>${this.metaTile.meta.subtitle}</dd>`
-                        : ''}
-                      ${this.metaTile.meta.authors.length
-                        ? html`<dt>${t.library.metaAuthors}</dt><dd>${this.metaTile.meta.authors.join(', ')}</dd>`
-                        : ''}
-                      ${this.metaTile.meta.edition
-                        ? html`<dt>${t.library.metaEdition}</dt><dd>${this.metaTile.meta.edition}</dd>`
-                        : ''}
-                      ${this.metaTile.meta.description
-                        ? html`<dt>${t.library.metaDescription}</dt><dd>${this.metaTile.meta.description}</dd>`
-                        : ''}
-                      ${this.metaTile.meta.categories.length
-                        ? html`<dt>${t.library.metaCategories}</dt><dd>${this.metaTile.meta.categories.join(', ')}</dd>`
-                        : ''}
-                      ${this.metaTile.meta.tags.length
-                        ? html`<dt>${t.library.metaTags}</dt><dd>${this.metaTile.meta.tags.join(', ')}</dd>`
-                        : ''}
-                      ${this.metaTile.meta.language
-                        ? html`<dt>${t.library.metaLanguage}</dt><dd>${this.metaTile.meta.language}</dd>`
-                        : ''}
-                      ${this.metaTile.meta.license
-                        ? html`<dt>${t.library.metaLicense}</dt><dd>${this.metaTile.meta.license}</dd>`
-                        : ''}
-                      ${this.metaTile.meta.version
-                        ? html`<dt>${t.library.metaVersion}</dt><dd>${this.metaTile.meta.version}</dd>`
-                        : ''}
-                      ${this.metaTile.meta.updated
-                        ? html`<dt>${t.library.metaUpdated}</dt><dd>${this.metaTile.meta.updated}</dd>`
-                        : ''}
-                      <dt>${t.library.metaChapters}</dt>
-                      <dd>${this.metaTile.chapters}</dd>
-                      ${this.metaTile.meta.cover
-                        ? html`<dt>${t.library.metaCover}</dt><dd>${this.metaTile.meta.cover}</dd>`
-                        : ''}
-                      <dt>${t.library.metaFolder}</dt>
-                      <dd>${this.webLibrary ? (isLocalZipWebRoot(this.metaTile.root) ? t.webLibrary.metaSourceLocalZip : t.webLibrary.metaSourceServer) : this.metaTile.root}</dd>
-                    </dl>
-                  </div>
-                </div>
-              `
-          : ''}
-        ${isTauri() && this.metaTile
-          ? html`
-              <app-button
-                slot="footer"
-                size="sm"
-                variant="secondary"
-                @click="${() => {
-                  if (this.metaTile) void revealBookDir(this.metaTile.root);
-                }}"
-              >
-                <span slot="start">${iconFolderOpen(14)}</span>
-                <span>${t.library.revealFolder}</span>
-              </app-button>
-            `
-          : ''}
-        ${this.metaEditMode && !this.webLibrary
-          ? html`
-              <app-button
-                slot="footer"
-                size="sm"
-                variant="secondary"
-                @click="${() => (this.metaEditMode = false)}"
-              >
-                ${t.library.metaCancel}
-              </app-button>
-              <app-button
-                slot="footer"
-                size="sm"
-                variant="primary"
-                ?disabled="${this.metaSaving}"
-                @click="${() => void this.saveMetaModal()}"
-              >
-                <span slot="start">${iconCheck(14)}</span>
-                <span>${t.library.metaSave}</span>
-              </app-button>
-            `
-          : html`
-              ${!this.webLibrary && this.metaTile && (this.metaTile.current || this.metaTile.root === this.rootPath)
-                ? html`
-                    <app-button
-                      slot="footer"
-                      size="sm"
-                      variant="secondary"
-                      @click="${() => {
-                        this.metaOpen = false;
-                        void this.openBookBuilder('toc');
-                      }}"
-                    >
-                      <span slot="start">${iconLayers(14)}</span>
-                      <span>${t.authoring.builderShortTitle}</span>
-                    </app-button>
-                  `
-                : ''}
-              ${this.webLibrary
-                ? ''
-                : html`
-                    <app-button
-                      slot="footer"
-                      size="sm"
-                      variant="secondary"
-                      @click="${() => {
-                        if (this.metaTile) this.openMeta(this.metaTile, true);
-                      }}"
-                    >
-                      <span slot="start">${iconEdit(14)}</span>
-                      <span>${t.library.metaEdit}</span>
-                    </app-button>
-                  `}
-              <app-button
-                slot="footer"
-                size="sm"
-                variant="primary"
-                @click="${() => {
-                  this.metaOpen = false;
-                  this.metaEditMode = false;
-                }}"
-              >
-                ${t.common.close}
-              </app-button>
-            `}
-      </app-modal>
+        @meta-field="${(e: CustomEvent<MetaFieldChangeDetail>) => {
+          this.metaDraft = { ...this.metaDraft, [e.detail.field]: e.detail.value } as BookMeta;
+        }}"
+        @meta-list="${(e: CustomEvent<MetaListChangeDetail>) => {
+          if (e.detail.field === 'authors') this.metaAuthorsText = e.detail.value;
+          else if (e.detail.field === 'categories') this.metaCategoriesText = e.detail.value;
+          else this.metaTagsText = e.detail.value;
+        }}"
+        @meta-save="${() => void this.saveMetaModal()}"
+        @meta-cancel="${() => (this.metaEditMode = false)}"
+        @meta-edit="${() => {
+          if (this.metaTile) this.openMeta(this.metaTile, true);
+        }}"
+        @meta-builder="${() => {
+          this.metaOpen = false;
+          void this.openBookBuilder('toc');
+        }}"
+        @meta-reveal="${() => {
+          if (this.metaTile) void revealBookDir(this.metaTile.root);
+        }}"
+      ></viewer-meta-modal>
 
       <!-- taking a book out of the library is confirmed the same way as an
            unsaved switch: a small app-modal with the yes/no pair -->
