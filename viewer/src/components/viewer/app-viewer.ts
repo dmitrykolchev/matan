@@ -106,9 +106,7 @@ import { compareVersions, DAY_MS, fetchLatestRelease } from '../../domain/update
 import { type NavEntrySource, type NavHistoryEntry, isSameNavLocation, NavHistoryStack } from '../../domain/nav-history';
 import {
   decodeWebNavHash,
-  encodeWebNavHash,
   isWebNavSnapshot,
-  webNavSnapshotFromEntry,
   webNavStateNavIndex,
   type WebNavSnapshot,
 } from '../../domain/web-nav';
@@ -195,6 +193,7 @@ import './viewer-update-modal';
 import './viewer-lightbox';
 import './viewer-shell-overlays';
 import { ScrollMemoryController } from './scroll-memory-controller';
+import { NavCoordinator } from './nav-coordinator';
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
@@ -472,15 +471,18 @@ export class AppViewer extends LitElement {
     getMode: () => this.mode,
     spyHeadings: () => this.spyHeadings(),
   });
-  private spyHistoryTimer: number | null = null;
-  private pendingSpyIdx: number | null = null;
-  // web build: the navigation stack is mirrored into the browser history, the
-  // flags coordinate the startup deep link, a popstate-driven open and the
-  // unsaved-changes dialog behind it
-  private webNavReady = false;
-  private webNavInitialNav = false;
-  private webNavMutePush = false;
-  private applyingWebNav = false;
+  // nav coordination: the scroll-spy history bookkeeping and the web-build
+  // mirror of the stack into the browser history (see nav-coordinator.ts)
+  private navCoordinator = new NavCoordinator({
+    getNavHistory: () => this.navHistory,
+    getRootPath: () => this.rootPath,
+    getDoc: () => this.doc,
+    getMode: () => this.mode,
+    getHeadingEls: () => this.headingEls,
+    isRestoringHistory: () => this.isRestoringHistory,
+    getScrollMemory: () => this.scrollMemory,
+    syncNavHistoryState: () => this.syncNavHistoryState(),
+  });
   private openMdListenerReady: Promise<void> = Promise.resolve();
   // the content currently on disk: the editor buffer is dirty when it differs,
   // so a programmatic setValue (open, save, discard) never marks the document
@@ -773,7 +775,7 @@ export class AppViewer extends LitElement {
       // back and forward move the reader, the URL keeps the current place
       window.addEventListener('popstate', this.handlePopState);
       history.scrollRestoration = 'manual';
-      this.webNavReady = true;
+      this.navCoordinator.markReady();
       // a hash the app did not write (an old section anchor, a stray fragment)
       // is dropped so the URL never claims a place the app is not at
       if (location.hash && !decodeWebNavHash(location.hash)) {
@@ -827,7 +829,7 @@ export class AppViewer extends LitElement {
     if (this.hoverShowTimer !== null) window.clearTimeout(this.hoverShowTimer);
     if (this.hoverHideTimer !== null) window.clearTimeout(this.hoverHideTimer);
     if (this.scratchpadTrackRaf !== null) cancelAnimationFrame(this.scratchpadTrackRaf);
-    this.cancelPendingSpyHistory();
+    this.navCoordinator.cancelPendingSpy();
     this.scrollMemory.clearSmoothScrollTail();
     if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
     this.resizeCleanup?.();
@@ -1231,36 +1233,8 @@ export class AppViewer extends LitElement {
     this.navForwardLabel = fwd ? fwd.targetLabel || fwd.label : '';
   }
 
-  // web build: mirror a pushed stack entry into the browser history. The hash
-  // carries the place (a deep link on reload or a shared URL), the state object
-  // carries the same snapshot for popstate; pushState is skipped while a
-  // popstate-driven open is running — the browser history already sits there
-  private syncWebNavPush() {
-    if (isTauri() || !this.webNavReady || this.applyingWebNav) return;
-    if (this.webNavMutePush) {
-      // a popstate-driven open that went through the unsaved-changes dialog:
-      // the target state is already the current one, nothing is added on top
-      this.webNavMutePush = false;
-      return;
-    }
-    const cur = this.navHistory.current();
-    if (!cur) return;
-    const snapshot = webNavSnapshotFromEntry(cur, this.rootPath);
-    const url = encodeWebNavHash(snapshot);
-    // the state carries the stack index next to the snapshot: popstate restores
-    // that entry directly, even after its anchor was refined in place
-    const state = { ...snapshot, navIndex: this.navHistory.getIndex() };
-    if (this.webNavInitialNav) {
-      // the startup deep link is already a history entry: refine it in place
-      this.webNavInitialNav = false;
-      history.replaceState(state, '', url);
-    } else {
-      history.pushState(state, '', url);
-    }
-  }
-
   private handlePopState = (event: PopStateEvent) => {
-    if (isTauri() || !this.webNavReady || this.applyingWebNav) return;
+    if (isTauri() || !this.navCoordinator.isReady || this.navCoordinator.isApplying) return;
     void this.applyWebNavState(event.state);
   };
 
@@ -1270,7 +1244,7 @@ export class AppViewer extends LitElement {
   // regular way, a truncated one is reopened without touching the history
   private async applyWebNavState(state: unknown) {
     const snapshot = isWebNavSnapshot(state) ? state : decodeWebNavHash(location.hash);
-    this.applyingWebNav = true;
+    this.navCoordinator.beginApply();
     try {
       if (!snapshot) {
         // the baseline state: the start screen the app booted with
@@ -1300,7 +1274,7 @@ export class AppViewer extends LitElement {
       // browser history to it
       if (snapshot.kind === 'external') {
         if (!this.webLibrary || this.browserLocalFiles.has(snapshot.file)) {
-          if (this.dirty) this.webNavMutePush = true;
+          if (this.dirty) this.navCoordinator.muteNextPush();
           this.openMdFile(snapshot.file);
         }
         return;
@@ -1329,7 +1303,7 @@ export class AppViewer extends LitElement {
       this.syncNavHistoryState();
       await this.restoreHistoryIndex(this.navHistory.getIndex());
     } finally {
-      this.applyingWebNav = false;
+      this.navCoordinator.endApply();
     }
   }
 
@@ -1350,66 +1324,11 @@ export class AppViewer extends LitElement {
     return -1;
   }
 
-  private cancelPendingSpyHistory() {
-    if (this.spyHistoryTimer !== null) {
-      window.clearTimeout(this.spyHistoryTimer);
-      this.spyHistoryTimer = null;
-    }
-    this.pendingSpyIdx = null;
-  }
-
-  private buildSpyHistoryEntry(idx: number): NavHistoryEntry | null {
-    if (!this.doc || this.mode === 'edit') return null;
-    const head = this.headingEls[idx];
-    if (!head) return null;
-    const text = (head.textContent || '').trim();
-    const slug = head.getAttribute('data-slug') || (text ? headingSlug(text) : '');
-    const rawLine = Number(head.getAttribute('data-line') || '0');
-    const line = Number.isFinite(rawLine) && rawLine > 0 ? rawLine : undefined;
-    return {
-      kind: this.doc.external ? 'external' : 'book',
-      file: this.doc.file,
-      label: this.doc.label,
-      anchor: slug || undefined,
-      line,
-      targetLabel: text || this.doc.label,
-      source: 'scroll',
-    };
-  }
-
-  private flushPendingSpyHistory() {
-    if (this.pendingSpyIdx === null) {
-      this.cancelPendingSpyHistory();
-      return;
-    }
-    const idx = this.pendingSpyIdx;
-    this.cancelPendingSpyHistory();
-    // the web build mirrors the navigation stack into the browser history: only
-    // deliberate jumps belong there, so scroll-spy sections are not recorded —
-    // browser back and forward step through the jumps, like the app buttons do,
-    // and the reading position comes back through resumeScrollTop
-    if (!isTauri()) return;
-    if (
-      this.isRestoringHistory ||
-      this.scrollMemory.isProgrammatic ||
-      this.scrollMemory.isSuppressed ||
-      !this.scrollMemory.scrolledSinceNav ||
-      !this.doc ||
-      this.mode === 'edit'
-    ) {
-      return;
-    }
-    const entry = this.buildSpyHistoryEntry(idx);
-    if (!entry) return;
-    this.navHistory.push(entry);
-    this.syncNavHistoryState();
-  }
-
   private captureDepartureScroll(includeResumeScroll = true, flushSpy = true) {
     if (flushSpy) {
-      this.flushPendingSpyHistory();
+      this.navCoordinator.flushPendingSpy();
     } else {
-      this.cancelPendingSpyHistory();
+      this.navCoordinator.cancelPendingSpy();
     }
     if (
       includeResumeScroll &&
@@ -1433,7 +1352,7 @@ export class AppViewer extends LitElement {
     this.spyHeadings();
     if (this.headingEls.length === 0) return;
     const idx = Math.max(0, Math.min(this.activeHeadingIndex, this.headingEls.length - 1));
-    const entry = this.buildSpyHistoryEntry(idx);
+    const entry = this.navCoordinator.buildSpyHistoryEntry(idx);
     if (!entry) return;
     const saved = this.readSavedScrollPos();
     this.navHistory.updateCurrent({
@@ -1450,13 +1369,13 @@ export class AppViewer extends LitElement {
     this.syncNavHistoryState();
     // a merged entry (the same place again) does not grow the stack, so the
     // browser history keeps its current state untouched
-    if (pushed) this.syncWebNavPush();
+    if (pushed) this.navCoordinator.syncWebNavPush();
   }
 
   private scrollToTop(recordHistory = true) {
     if (this.doc && recordHistory) {
       this.captureDepartureScroll(true, true);
-      this.cancelPendingSpyHistory();
+      this.navCoordinator.cancelPendingSpy();
       this.scrollMemory.beginProgrammaticScroll();
       const firstHead = this.headingEls[0] ?? this.articleHeadings()?.[0];
       const firstText = (firstHead?.textContent || '').trim();
@@ -1512,7 +1431,7 @@ export class AppViewer extends LitElement {
     }
 
     this.captureDepartureScroll(true, false);
-    this.cancelPendingSpyHistory();
+    this.navCoordinator.cancelPendingSpy();
     this.navHistory.moveTo(targetIndex);
     this.syncNavHistoryState();
 
@@ -1819,7 +1738,7 @@ export class AppViewer extends LitElement {
     if (!this.doc) return;
     if (this.mobileViewport) this.closeMobileOverlays();
     this.captureDepartureScroll(true, true);
-    this.cancelPendingSpyHistory();
+    this.navCoordinator.cancelPendingSpy();
     this.scrollMemory.beginProgrammaticScroll();
     try {
       this.recordNavEntry({
@@ -1895,7 +1814,7 @@ export class AppViewer extends LitElement {
     if (!this.doc) return;
     if (this.mobileViewport) this.closeMobileOverlays();
     this.captureDepartureScroll(true, true);
-    this.cancelPendingSpyHistory();
+    this.navCoordinator.cancelPendingSpy();
     this.scrollMemory.beginProgrammaticScroll();
     this.recordNavEntry({
       kind: this.doc.external ? 'external' : 'book',
@@ -2265,12 +2184,12 @@ export class AppViewer extends LitElement {
     // taking precedence over the start-up file
     const webSnap = isTauri() ? null : decodeWebNavHash(location.hash);
     if (webSnap) {
-      this.webNavInitialNav = true;
+      this.navCoordinator.markInitialNav();
       if (webSnap.kind === 'external' && (!this.webLibrary || this.browserLocalFiles.has(webSnap.file))) void this.openMdFile(webSnap.file);
       else if (webSnap.root && (!this.webLibrary || isWebLibraryRoot(webSnap.root))) {
         void this.doOpenBook(webSnap.root, { target: webSnap });
       } else {
-        this.webNavInitialNav = false;
+        this.navCoordinator.clearInitialNav();
         history.replaceState(null, '', location.pathname + location.search);
       }
     } else if (start) void this.openMdFile(start, true);
@@ -2359,7 +2278,7 @@ export class AppViewer extends LitElement {
     this.bookmarks = [];
     this.annotationModal = null;
     this.navHistory.clear();
-    this.cancelPendingSpyHistory();
+    this.navCoordinator.cancelPendingSpy();
     this.scrollMemory.resetScrolledSinceNav();
     this.syncNavHistoryState();
     this.style.setProperty('--read-progress', '0');
@@ -2916,12 +2835,7 @@ export class AppViewer extends LitElement {
       return;
     }
 
-    this.pendingSpyIdx = idx;
-    if (this.spyHistoryTimer !== null) window.clearTimeout(this.spyHistoryTimer);
-    this.spyHistoryTimer = window.setTimeout(() => {
-      this.spyHistoryTimer = null;
-      this.flushPendingSpyHistory();
-    }, 750);
+    this.navCoordinator.schedulePendingSpy(idx);
   }
 
   private observeHeadings(): void {
@@ -2970,7 +2884,7 @@ export class AppViewer extends LitElement {
       const targetLabel = item?.label || (head?.textContent || '').trim() || this.doc.label;
       const slug = head?.getAttribute('data-slug') || (targetLabel ? headingSlug(targetLabel) : '');
       this.captureDepartureScroll(true, true);
-      this.cancelPendingSpyHistory();
+      this.navCoordinator.cancelPendingSpy();
       this.scrollMemory.beginProgrammaticScroll();
       this.recordNavEntry({
         kind: this.doc.external ? 'external' : 'book',
@@ -3089,7 +3003,7 @@ export class AppViewer extends LitElement {
   ) {
     const label = getTranslation(this.currentLang).viewer.contentsDoc;
     this.captureDepartureScroll(true, true);
-    this.cancelPendingSpyHistory();
+    this.navCoordinator.cancelPendingSpy();
     this.scrollMemory.beginProgrammaticScroll();
     try {
       this.recordNavEntry({
@@ -3168,7 +3082,7 @@ export class AppViewer extends LitElement {
     navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
   ) {
     this.captureDepartureScroll(true, true);
-    this.cancelPendingSpyHistory();
+    this.navCoordinator.cancelPendingSpy();
     this.scrollMemory.beginProgrammaticScroll();
     try {
       this.recordNavEntry({
@@ -3226,7 +3140,7 @@ export class AppViewer extends LitElement {
     navMeta?: { source?: NavEntrySource; targetLabel?: string; scrollTop?: number }
   ) {
     this.captureDepartureScroll(true, true);
-    this.cancelPendingSpyHistory();
+    this.navCoordinator.cancelPendingSpy();
     this.scrollMemory.beginProgrammaticScroll();
     try {
       this.recordNavEntry({
@@ -3350,7 +3264,7 @@ export class AppViewer extends LitElement {
 
   private async doOpenMd(path: string, zen = false) {
     this.captureDepartureScroll(true, true);
-    this.cancelPendingSpyHistory();
+    this.navCoordinator.cancelPendingSpy();
     this.scrollMemory.beginProgrammaticScroll();
     try {
       this.saveScrollPos();
@@ -3812,7 +3726,7 @@ export class AppViewer extends LitElement {
   ) {
     if (!this.doc) return;
     this.captureDepartureScroll(true, true);
-    this.cancelPendingSpyHistory();
+    this.navCoordinator.cancelPendingSpy();
     this.scrollMemory.beginProgrammaticScroll();
     try {
       this.recordNavEntry({
@@ -4103,7 +4017,7 @@ export class AppViewer extends LitElement {
     if (action === 'cancel') {
       this.openPending = null;
       // a web history open that was abandoned: the next push must not be muted
-      this.webNavMutePush = false;
+      this.navCoordinator.unmutePush();
       return;
     }
     const pending = this.openPending;
@@ -4114,7 +4028,7 @@ export class AppViewer extends LitElement {
     }
     // «Отменить изменения» returns the file content from disk
     if (!pending) {
-      this.webNavMutePush = false;
+      this.navCoordinator.unmutePush();
       return;
     }
     if (pending.quit) {
@@ -5373,7 +5287,7 @@ export class AppViewer extends LitElement {
         ? `«${ann.phrase}»`
         : ann.blockSnippet || t.viewer.annotationTargetParagraph;
     this.captureDepartureScroll(true, true);
-    this.cancelPendingSpyHistory();
+    this.navCoordinator.cancelPendingSpy();
     this.scrollMemory.beginProgrammaticScroll();
     try {
       this.recordNavEntry({

@@ -1,6 +1,6 @@
 # Задача 6. Разделение app-viewer.ts
 
-Статус: в работе — фаза 2 завершена; фаза 3 завершена (3.1–3.5); фаза 4 — шаг 4.1: `ScrollMemoryController` (`scroll-memory-controller.ts`: позиции, programmatic/smooth-tail, suppress; shell читает `isProgrammatic`/`isSuppressed`/`scrolledSinceNav`); CDP-гейты `topbar.cdp`, `sidebar.cdp`, `mobilesheet.cdp`, `rail.cdp`, `editor.cdp`, `refpop.cdp`, `shelf.cdp`, `metamodal.cdp`, `docmodals.cdp` подключены к `gates:cdp`; проверки зелёные (tsc, 156 vitest, gates, полный CDP-набор); app-viewer.ts — 6091 строк, app-viewer.css — 677; базовая линия — коммит `055f79b`, viewer 1.14.0.
+Статус: в работе — фаза 2 завершена; фаза 3 завершена (3.1–3.5); фаза 4 — шаги 4.1–4.2: `ScrollMemoryController` и `NavCoordinator` (`scroll-memory-controller.ts`, `nav-coordinator.ts`; spy-history bookkeeping + web-nav mirror); CDP-гейты `topbar.cdp`, `sidebar.cdp`, `mobilesheet.cdp`, `rail.cdp`, `editor.cdp`, `refpop.cdp`, `shelf.cdp`, `metamodal.cdp`, `docmodals.cdp` подключены к `gates:cdp`; проверки зелёные (tsc, 156 vitest, gates, полный CDP-набор); app-viewer.ts — 6005 строк, app-viewer.css — 677; базовая линия — коммит `055f79b`, viewer 1.14.0.
 
 ## Что нужно
 
@@ -120,7 +120,7 @@ CSS-правила фрагментов переходят в компонент
 | # | Контроллер | Что забирает |
 |---|---|---|
 | 4.1 | ✅ `ScrollMemoryController` (`scroll-memory-controller.ts`) | позиции (get/setScrollTop/Max), programmatic-глубина, smooth-tail, suppress-окно; shell читает `isProgrammatic`/`isSuppressed`/`scrolledSinceNav` и зовёт `markScrolled`/`resetScrolledSinceNav`/`clearSmoothScrollTail` | контекст: `isDocScrolling`/`getPreviewPane`/`getMode`/`spyHeadings`; captureDepartureScroll и spy-история остались в shell (4.2) |
-| 4.2 | `NavCoordinator` | 1351–1966: spy-history, web-nav, `restoreHistoryIndex` (данные уже в `domain/nav-history`, `web-nav`) |
+| 4.2 | ✅ `NavCoordinator` (`nav-coordinator.ts`) | spy-history bookkeeping (pendingSpyIdx/timer, schedulePendingSpy, buildSpyHistoryEntry, flushPendingSpy) + web-nav mirror (syncWebNavPush, флаги ready/initialNav/mutePush/applying); stack-orchestration (goHistory/restoreHistoryIndex/recordNavEntry/applyWebNavState/captureDepartureScroll/enrichCurrentOpenEntry) осталась в shell — она дергает открыние документов (4.4) | контекст — getter'ы shell (navHistory/rootPath/doc/mode/headingEls/isRestoringHistory/scrollMemory/syncNavHistoryState) |
 | 4.3 | `ShellBindings` | 748–946: шорткаты, drop, OS-open, подписка store (Lit `ReactiveController`) |
 | 4.4 | `DocumentOpener` | 3225–3615 + 2454–2760: цепочки `open*/doOpen*`, машина `openPending` |
 
