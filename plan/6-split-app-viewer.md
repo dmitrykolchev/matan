@@ -1,6 +1,6 @@
 # Задача 6. Разделение app-viewer.ts
 
-Статус: в работе — топбар (`viewer-topbar`, шаг 2.1), сайдбар (`viewer-sidebar`, шаг 2.2; `tocSectionKey` переехал в `domain/toc.ts`), мобильный лист (`viewer-mobile-sheet`, шаг 2.3) и правый рельс (`viewer-rail`, шаг 2.4) вынесены; CDP-гейты `topbar.cdp`, `sidebar.cdp`, `mobilesheet.cdp`, `rail.cdp` подключены к `gates:cdp`; проверки зелёные (tsc, 147 vitest, gates, guide-en.cdp, newfeats.cdp, topbar.cdp, sidebar.cdp, mobilesheet.cdp, rail.cdp); app-viewer.ts — 7248 строк, app-viewer.css — 1834; базовая линия — коммит `055f79b`, viewer 1.14.0.
+Статус: в работе — топбар (`viewer-topbar`, шаг 2.1), сайдбар (`viewer-sidebar`, шаг 2.2; `tocSectionKey` переехал в `domain/toc.ts`), мобильный лист (`viewer-mobile-sheet`, шаг 2.3), правый рельс (`viewer-rail`, шаг 2.4) и редакторская обвязка (`viewer-editor-toolbar` + `viewer-editor-statusbar`, шаг 2.5) вынесены; CDP-гейты `topbar.cdp`, `sidebar.cdp`, `mobilesheet.cdp`, `rail.cdp`, `editor.cdp` подключены к `gates:cdp`; проверки зелёные (tsc, 147 vitest, gates, guide-en.cdp, newfeats.cdp, topbar.cdp, sidebar.cdp, mobilesheet.cdp, rail.cdp, editor.cdp); app-viewer.ts — 7087 строк, app-viewer.css — 1773; базовая линия — коммит `055f79b`, viewer 1.14.0.
 
 ## Что нужно
 
@@ -45,7 +45,7 @@
 | `viewer-topbar` | screen, mode, dirty, navCanBack/Forward + labels, zoom, bookMeta.title | toggle-sidebar/outline/zen/scratchpad, set-mode, save, back/forward, open-* | — |
 | `viewer-sidebar` | toc, activeChapterId, collapsed*, progress, filter | open-chapter, open-section, toggle-part/chapter, filter-change, contents | — (без состояния: фильтр живёт в shell, сброс при смене книги — там же) |
 | `viewer-rail` (вкладки outline/notes/bookmarks) | вынесен (шаг 2.4): 9 props / 15 событий; `OutlineItem` переехал в компонент | set-tab, jump-heading/annotation/bookmark, notes-* | — (вкладка и фильтры — состояние shell) |
-| `viewer-editor-toolbar` | mode, docStats, mdLineNumbers/WordWrap | insert-snippet, undo/redo, find, options | раскрытие dropdown «Дополнительно» |
+| `viewer-editor-toolbar` + `viewer-editor-statusbar` | вынесены (шаг 2.5): тулбар 3 props / 5 событий (`editor-snippet` с prefix/suffix/placeholder, меню — ключи), статусбар 3 props / 1 событие `editor-diag-click`; Monaco-вставки (`applyToolbarSnippet`, меню «Учебник»/«Дополнительно») остались в shell | — (mdLineNumbers/WordWrap — состояние shell) |
 
 **Уровень C — не делить** (остаётся в shell и контроллерах фазы 4):
 

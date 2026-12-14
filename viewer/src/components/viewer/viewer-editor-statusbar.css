@@ -1,0 +1,53 @@
+/* Editor footer status & LaTeX diagnostics. The host is display: contents so
+   the statusbar div stays a direct flex item of .editor-pane, exactly as when
+   it lived in the shell. */
+:host {
+  display: contents;
+}
+
+.editor-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-surface, #111827);
+  font-size: 0.75rem;
+  color: var(--text-muted, #94a3b8);
+}
+
+.editor-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.editor-diag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.editor-diag.is-ok {
+  color: var(--color-success, #10b981);
+}
+
+button.editor-diag.is-warn {
+  padding: 0.14rem 0.45rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid color-mix(in srgb, var(--color-warning, #f59e0b) 50%, transparent);
+  background: color-mix(in srgb, var(--color-warning, #f59e0b) 12%, transparent);
+  color: var(--color-warning, #f59e0b);
+  cursor: pointer;
+}
+
+button.editor-diag.is-warn:hover {
+  background: color-mix(in srgb, var(--color-warning, #f59e0b) 22%, transparent);
+}

@@ -1,0 +1,20 @@
+/* Editor markdown toolbar. The host is display: contents so the app-toolbar row
+   stays a direct flex item of .editor-pane, exactly as when it lived in the
+   shell. base.css gives every host a full-height scrollable column geometry —
+   neutralize it here. */
+:host {
+  display: contents;
+}
+
+/* the editor toolbar is a canonical app-toolbar row at size sm, with the same
+   consumer hooks as the BusinessUI blog editor: full-width row, mono typography,
+   0.25rem icon gap, separators with a 12px inset and 0.15rem breathing room,
+   row padding 0.45rem 0.6rem */
+.editor-toolbar {
+  --tb-width: 100%;
+  --tb-padding-y: 0.45rem;
+  --tb-btn-gap: 0.25rem;
+  --tb-font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  --tb-sep-inset: 12px;
+  --tb-sep-margin: 0.15rem;
+}

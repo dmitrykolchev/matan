@@ -1,0 +1,179 @@
+import { LitElement, html } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+import { getTranslation } from '../../i18n';
+import type { SupportedLang } from '../../types';
+import type { MenuItemSelectDetail } from '../common/app-menu-item/app-menu-item';
+import {
+  iconCode,
+  iconGraduationCap,
+  iconLineChart,
+  iconMoreHorizontal,
+  iconQuote,
+  iconList,
+  iconCheck,
+  iconLink,
+  iconImage,
+  iconTable,
+  iconSeparator,
+  iconSearch,
+  iconSettings,
+} from '../common/icons';
+import '../common/app-toolbar/app-toolbar';
+import '../common/app-toolbar-button/app-toolbar-button';
+import '../common/app-toolbar-separator/app-toolbar-separator';
+import '../common/app-menu-header/app-menu-header';
+import '../common/app-menu-divider/app-menu-divider';
+import '../common/app-menu-item/app-menu-item';
+import baseStyles from '../../styles/base.css';
+import styles from './viewer-editor-toolbar.css';
+
+// a markdown snippet request: replace the current selection with
+// prefix+body+suffix (body = the selected text, or the placeholder when
+// nothing is selected); the shell applies it through Monaco
+export interface EditorSnippetDetail {
+  prefix: string;
+  suffix: string;
+  placeholder: string;
+}
+
+// the canonical BusinessUI blog-editor markdown toolbar: one app-toolbar row at
+// size sm with app-toolbar-button and app-toolbar-separator children, plus
+// the Textbook («Учебник») authoring snippets palette. A dumb renderer over the
+// shell state: the snippet strings are wired here, the Monaco edit lives in the
+// shell. The host is display: contents so the row stays a direct flex item of
+// .editor-pane, exactly as when the markup lived in the shell.
+@customElement('viewer-editor-toolbar')
+export class ViewerEditorToolbar extends LitElement {
+  @property() lang: SupportedLang = 'en';
+  @property() mdLineNumbers: 'on' | 'off' = 'off';
+  @property() mdWordWrap: 'on' | 'off' = 'on';
+
+  static styles = [baseStyles, styles];
+
+  private emit(name: string, detail?: unknown) {
+    this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+  }
+
+  render() {
+    const t = getTranslation(this.lang);
+    const b = t.viewer.editorToolbar;
+    const tips = b.tips;
+    const sn = b.snippets;
+    return html`
+      <app-toolbar class="editor-toolbar" size="sm">
+        <app-toolbar-button
+          aria-label="${tips.h2}"
+          @click="${() => this.emit('editor-snippet', { prefix: '\n## ', suffix: '\n', placeholder: b.h2 })}"
+        >${b.h2}</app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.h3}"
+          @click="${() => this.emit('editor-snippet', { prefix: '\n### ', suffix: '\n', placeholder: b.h3 })}"
+        >${b.h3}</app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.h4}"
+          @click="${() => this.emit('editor-snippet', { prefix: '\n#### ', suffix: '\n', placeholder: b.h4 })}"
+        >${b.h4}</app-toolbar-button>
+        <app-toolbar-separator></app-toolbar-separator>
+        <app-toolbar-button
+          aria-label="${tips.bold}"
+          @click="${() => this.emit('editor-snippet', { prefix: '**', suffix: '**', placeholder: b.bold })}"
+        >${b.bold}</app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.italic}"
+          @click="${() => this.emit('editor-snippet', { prefix: '*', suffix: '*', placeholder: b.italic })}"
+        ><em>${b.italic}</em></app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.code}"
+          @click="${() => this.emit('editor-snippet', { prefix: '`', suffix: '`', placeholder: b.codePlaceholder })}"
+        >
+          <span slot="start">${iconCode(13)}</span>
+          <span>${b.code}</span>
+        </app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.codeBlock}"
+          @click="${() => this.emit('editor-snippet', { prefix: '\n```\n', suffix: '\n```\n', placeholder: b.codePlaceholder })}"
+        >
+          <span>${b.codeBlock}</span>
+        </app-toolbar-button>
+        <app-toolbar-separator></app-toolbar-separator>
+        <app-toolbar-button
+          aria-label="${tips.formula}"
+          @click="${() => this.emit('editor-snippet', { prefix: '$', suffix: '$', placeholder: 'x^2' })}"
+        >${b.formula}</app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.formulaBlock}"
+          @click="${() => this.emit('editor-snippet', { prefix: '\n$$\n', suffix: '\n$$\n', placeholder: 'a^2 + b^2 = c^2' })}"
+        >${b.formulaBlock}</app-toolbar-button>
+        <app-toolbar-separator></app-toolbar-separator>
+        <app-toolbar-button
+          aria-label="${tips.matan}"
+          title="${tips.matan}"
+          @select="${(e: CustomEvent<MenuItemSelectDetail>) => this.emit('editor-textbook', { value: e.detail.value })}"
+        >
+          <span slot="start">${iconGraduationCap(13)}</span>
+          <span>${b.matan}</span>
+          <app-menu-header label="${sn.headerBlocks}"></app-menu-header>
+          <app-menu-item value="definition" label="${sn.definition}"></app-menu-item>
+          <app-menu-item value="theorem" label="${sn.theorem}"></app-menu-item>
+          <app-menu-item value="proof" label="${sn.proof}"></app-menu-item>
+          <app-menu-item value="remark" label="${sn.remark}"></app-menu-item>
+          <app-menu-item value="example" label="${sn.example}"></app-menu-item>
+          <app-menu-item value="exercise" label="${sn.exercise}"></app-menu-item>
+          <app-menu-item value="plot" .icon="${iconLineChart(14)}" label="${sn.plot}"></app-menu-item>
+          <app-menu-divider></app-menu-divider>
+          <app-menu-header label="${sn.headerSets}"></app-menu-header>
+          <app-menu-item value="realSet" label="${sn.realSet}"></app-menu-item>
+          <app-menu-item value="quantifiers" label="${sn.quantifiers}"></app-menu-item>
+          <app-menu-divider></app-menu-divider>
+          <app-menu-header label="${sn.headerCalculus}"></app-menu-header>
+          <app-menu-item value="limit" label="${sn.limit}"></app-menu-item>
+          <app-menu-item value="sum" label="${sn.sum}"></app-menu-item>
+          <app-menu-item value="integral" label="${sn.integral}"></app-menu-item>
+          <app-menu-item value="fraction" label="${sn.fraction}"></app-menu-item>
+          <app-menu-item value="cases" label="${sn.cases}"></app-menu-item>
+        </app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.more}"
+          title="${tips.more}"
+          @select="${(e: CustomEvent<MenuItemSelectDetail>) => this.emit('editor-more', { value: e.detail.value })}"
+        >
+          <span slot="start">${iconMoreHorizontal(13)}</span>
+          <span>${b.more}</span>
+          <app-menu-item value="quote" .icon="${iconQuote(14)}" label="${b.quote}"></app-menu-item>
+          <app-menu-item value="list" .icon="${iconList(14)}" label="${b.list}"></app-menu-item>
+          <app-menu-item value="checklist" .icon="${iconCheck(14)}" label="${b.checklist}"></app-menu-item>
+          <app-menu-divider></app-menu-divider>
+          <app-menu-item value="link" .icon="${iconLink(14)}" label="${b.link}"></app-menu-item>
+          <app-menu-item value="image" .icon="${iconImage(14)}" label="${b.image}"></app-menu-item>
+          <app-menu-item value="table" .icon="${iconTable(14)}" label="${b.table}"></app-menu-item>
+          <app-menu-item value="hr" .icon="${iconSeparator(14)}" label="${b.hr}"></app-menu-item>
+        </app-toolbar-button>
+        <app-toolbar-separator></app-toolbar-separator>
+        <app-toolbar-button aria-label="${tips.search}" title="${tips.search}" @click="${() => this.emit('editor-find')}">
+          <span slot="start">${iconSearch(13)}</span>
+        </app-toolbar-button>
+        <app-toolbar-separator></app-toolbar-separator>
+        <!-- editor view settings: checkable menu items toggle the code editor hooks -->
+        <app-toolbar-button
+          aria-label="${tips.settings}"
+          title="${tips.settings}"
+          @select="${(e: CustomEvent<MenuItemSelectDetail>) => this.emit('editor-settings', { value: e.detail.value })}"
+        >
+          <span slot="start">${iconSettings(13)}</span>
+          <app-menu-item
+            value="line-numbers"
+            checkable
+            .checked="${this.mdLineNumbers === 'on'}"
+            label="${b.lineNumbers}"
+          ></app-menu-item>
+          <app-menu-item
+            value="word-wrap"
+            checkable
+            .checked="${this.mdWordWrap === 'on'}"
+            label="${b.wordWrap}"
+          ></app-menu-item>
+        </app-toolbar-button>
+      </app-toolbar>
+    `;
+  }
+}

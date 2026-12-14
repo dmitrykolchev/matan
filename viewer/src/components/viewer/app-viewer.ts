@@ -125,7 +125,6 @@ import type {
   ViewerBookBuilderDialog,
 } from './viewer-book-builder-dialog/viewer-book-builder-dialog';
 import {
-  iconAlertTriangle,
   iconArrowLeft,
   iconArrowRight,
   iconArrowUp,
@@ -136,7 +135,6 @@ import {
   iconCheckCircle,
   iconChevronsDown,
   iconChevronsUp,
-  iconCode,
   iconColumns,
   iconContrast,
   iconCornerUpLeft,
@@ -149,11 +147,8 @@ import {
   iconGlobe,
   iconGraduationCap,
   iconHelpCircle,
-  iconImage,
   iconInfo,
   iconLayers,
-  iconLineChart,
-  iconLink,
   iconList,
   iconLogOut,
   iconMaximize,
@@ -165,14 +160,11 @@ import {
   iconPanelRight,
   iconPlus,
   iconPrinter,
-  iconQuote,
   iconRefreshCw,
   iconSave,
   iconSearch,
-  iconSeparator,
   iconSettings,
   iconStar,
-  iconTable,
   iconTrash,
   iconWrapText,
   iconX,
@@ -184,14 +176,6 @@ import type { AppMarkdown } from '../common/app-markdown/app-markdown';
 import '../common/app-code-editor/app-code-editor';
 import type { AppCodeEditor, CodeEditorImagePasteDetail } from '../common/app-code-editor/app-code-editor';
 import '../common/app-button/app-button';
-import '../common/app-toolbar/app-toolbar';
-import '../common/app-toolbar-button/app-toolbar-button';
-import '../common/app-toolbar-separator/app-toolbar-separator';
-import type { MenuItemSelectDetail } from '../common/app-menu-item/app-menu-item';
-import '../common/app-menu/app-menu';
-import '../common/app-menu-header/app-menu-header';
-import '../common/app-menu-divider/app-menu-divider';
-import '../common/app-menu-item/app-menu-item';
 import '../common/app-modal/app-modal';
 import '../common/app-command-palette/app-command-palette';
 import type { CommandPaletteItem } from '../common/app-command-palette/app-command-palette';
@@ -218,6 +202,10 @@ import './viewer-sidebar';
 import './viewer-mobile-sheet';
 import './viewer-rail';
 import type { OutlineItem } from './viewer-rail';
+import './viewer-editor-toolbar';
+import type { EditorSnippetDetail } from './viewer-editor-toolbar';
+import './viewer-editor-statusbar';
+import type { EditorDiagClickDetail } from './viewer-editor-statusbar';
 import baseStyles from '../../styles/base.css';
 import styles from './app-viewer.css';
 // the named import also registers the viewer-topbar element (module side effect)
@@ -3662,8 +3650,7 @@ export class AppViewer extends LitElement {
     );
   }
 
-  private handleEditorSettings(e: CustomEvent<MenuItemSelectDetail>) {
-    const value = e.detail.value;
+  private handleEditorSettings(value: string) {
     if (value === 'line-numbers') this.toggleEditorOption('lineNumbers');
     else if (value === 'word-wrap') this.toggleEditorOption('wordWrap');
   }
@@ -5952,133 +5939,6 @@ export class AppViewer extends LitElement {
     return null;
   }
 
-  // the canonical BusinessUI blog-editor markdown toolbar: one app-toolbar row at
-  // size sm with app-toolbar-button and app-toolbar-separator children, plus
-  // the Textbook («Учебник») authoring snippets palette
-  private renderMarkdownToolbar(v: TranslationType['viewer']) {
-    const b = v.editorToolbar;
-    const tips = b.tips;
-    const sn = b.snippets;
-    return html`
-      <app-toolbar class="editor-toolbar" size="sm">
-        <app-toolbar-button
-          aria-label="${tips.h2}"
-          @click="${() => this.applyToolbarSnippet('\n## ', '\n', b.h2)}"
-        >${b.h2}</app-toolbar-button>
-        <app-toolbar-button
-          aria-label="${tips.h3}"
-          @click="${() => this.applyToolbarSnippet('\n### ', '\n', b.h3)}"
-        >${b.h3}</app-toolbar-button>
-        <app-toolbar-button
-          aria-label="${tips.h4}"
-          @click="${() => this.applyToolbarSnippet('\n#### ', '\n', b.h4)}"
-        >${b.h4}</app-toolbar-button>
-        <app-toolbar-separator></app-toolbar-separator>
-        <app-toolbar-button
-          aria-label="${tips.bold}"
-          @click="${() => this.applyToolbarSnippet('**', '**', b.bold)}"
-        >${b.bold}</app-toolbar-button>
-        <app-toolbar-button
-          aria-label="${tips.italic}"
-          @click="${() => this.applyToolbarSnippet('*', '*', b.italic)}"
-        ><em>${b.italic}</em></app-toolbar-button>
-        <app-toolbar-button
-          aria-label="${tips.code}"
-          @click="${() => this.applyToolbarSnippet('`', '`', b.codePlaceholder)}"
-        >
-          <span slot="start">${iconCode(13)}</span>
-          <span>${b.code}</span>
-        </app-toolbar-button>
-        <app-toolbar-button
-          aria-label="${tips.codeBlock}"
-          @click="${() => this.applyToolbarSnippet('\n```\n', '\n```\n', b.codePlaceholder)}"
-        >
-          <span>${b.codeBlock}</span>
-        </app-toolbar-button>
-        <app-toolbar-separator></app-toolbar-separator>
-        <app-toolbar-button
-          aria-label="${tips.formula}"
-          @click="${() => this.applyToolbarSnippet('$', '$', 'x^2')}"
-        >${b.formula}</app-toolbar-button>
-        <app-toolbar-button
-          aria-label="${tips.formulaBlock}"
-          @click="${() => this.applyToolbarSnippet('\n$$\n', '\n$$\n', 'a^2 + b^2 = c^2')}"
-        >${b.formulaBlock}</app-toolbar-button>
-        <app-toolbar-separator></app-toolbar-separator>
-        <app-toolbar-button
-          aria-label="${tips.matan}"
-          title="${tips.matan}"
-          @select="${(e: CustomEvent<MenuItemSelectDetail>) => this.insertTextbookSnippet(e.detail.value)}"
-        >
-          <span slot="start">${iconGraduationCap(13)}</span>
-          <span>${b.matan}</span>
-          <app-menu-header label="${sn.headerBlocks}"></app-menu-header>
-          <app-menu-item value="definition" label="${sn.definition}"></app-menu-item>
-          <app-menu-item value="theorem" label="${sn.theorem}"></app-menu-item>
-          <app-menu-item value="proof" label="${sn.proof}"></app-menu-item>
-          <app-menu-item value="remark" label="${sn.remark}"></app-menu-item>
-          <app-menu-item value="example" label="${sn.example}"></app-menu-item>
-          <app-menu-item value="exercise" label="${sn.exercise}"></app-menu-item>
-          <app-menu-item value="plot" .icon="${iconLineChart(14)}" label="${sn.plot}"></app-menu-item>
-          <app-menu-divider></app-menu-divider>
-          <app-menu-header label="${sn.headerSets}"></app-menu-header>
-          <app-menu-item value="realSet" label="${sn.realSet}"></app-menu-item>
-          <app-menu-item value="quantifiers" label="${sn.quantifiers}"></app-menu-item>
-          <app-menu-divider></app-menu-divider>
-          <app-menu-header label="${sn.headerCalculus}"></app-menu-header>
-          <app-menu-item value="limit" label="${sn.limit}"></app-menu-item>
-          <app-menu-item value="sum" label="${sn.sum}"></app-menu-item>
-          <app-menu-item value="integral" label="${sn.integral}"></app-menu-item>
-          <app-menu-item value="fraction" label="${sn.fraction}"></app-menu-item>
-          <app-menu-item value="cases" label="${sn.cases}"></app-menu-item>
-        </app-toolbar-button>
-        <app-toolbar-button
-          aria-label="${tips.more}"
-          title="${tips.more}"
-          @select="${(e: CustomEvent<MenuItemSelectDetail>) => this.insertMoreToolbarItem(e.detail.value)}"
-        >
-          <span slot="start">${iconMoreHorizontal(13)}</span>
-          <span>${b.more}</span>
-          <app-menu-item value="quote" .icon="${iconQuote(14)}" label="${b.quote}"></app-menu-item>
-          <app-menu-item value="list" .icon="${iconList(14)}" label="${b.list}"></app-menu-item>
-          <app-menu-item value="checklist" .icon="${iconCheck(14)}" label="${b.checklist}"></app-menu-item>
-          <app-menu-divider></app-menu-divider>
-          <app-menu-item value="link" .icon="${iconLink(14)}" label="${b.link}"></app-menu-item>
-          <app-menu-item value="image" .icon="${iconImage(14)}" label="${b.image}"></app-menu-item>
-          <app-menu-item value="table" .icon="${iconTable(14)}" label="${b.table}"></app-menu-item>
-          <app-menu-item value="hr" .icon="${iconSeparator(14)}" label="${b.hr}"></app-menu-item>
-        </app-toolbar-button>
-        <app-toolbar-separator></app-toolbar-separator>
-        <app-toolbar-button
-          aria-label="${tips.search}"
-          @click="${() => this.openEditorFind()}"
-        >
-          <span slot="start">${iconSearch(13)}</span>
-        </app-toolbar-button>
-        <app-toolbar-separator></app-toolbar-separator>
-        <!-- editor view settings: checkable menu items toggle the code editor hooks -->
-        <app-toolbar-button
-          aria-label="${tips.settings}"
-          title="${tips.settings}"
-          @select="${(e: CustomEvent<MenuItemSelectDetail>) => this.handleEditorSettings(e)}"
-        >
-          <span slot="start">${iconSettings(13)}</span>
-          <app-menu-item
-            value="line-numbers"
-            checkable
-            .checked="${this.mdLineNumbers === 'on'}"
-            label="${b.lineNumbers}"
-          ></app-menu-item>
-          <app-menu-item
-            value="word-wrap"
-            checkable
-            .checked="${this.mdWordWrap === 'on'}"
-            label="${b.wordWrap}"
-          ></app-menu-item>
-        </app-toolbar-button>
-      </app-toolbar>
-    `;
-  }
 
   private getDocumentStats(source: string): DocumentStats {
     if (this.cachedStats && this.cachedStatsSource === source) {
@@ -6094,16 +5954,18 @@ export class AppViewer extends LitElement {
     const t = getTranslation(this.currentLang);
     const dark = store.isDarkFamily();
     const stats = this.getDocumentStats(this.editorValue);
-    const activeDiagIdx = stats.issues.length > 0 ? this.diagIndex % stats.issues.length : 0;
-    const issue = stats.issues[activeDiagIdx];
-    const issueMsg =
-      issue?.kind === 'dollar'
-        ? t.viewer.mathUnclosedDollar
-        : issue?.kind === 'block'
-          ? t.viewer.mathUnclosedBlock
-          : t.viewer.mathUnmatchedBrace;
     return html`
-      ${this.renderMarkdownToolbar(t.viewer)}
+      <viewer-editor-toolbar
+        .lang="${this.currentLang}"
+        .mdLineNumbers="${this.mdLineNumbers}"
+        .mdWordWrap="${this.mdWordWrap}"
+        @editor-snippet="${(e: CustomEvent<EditorSnippetDetail>) =>
+          this.applyToolbarSnippet(e.detail.prefix, e.detail.suffix, e.detail.placeholder)}"
+        @editor-textbook="${(e: CustomEvent<{ value: string }>) => this.insertTextbookSnippet(e.detail.value)}"
+        @editor-more="${(e: CustomEvent<{ value: string }>) => this.insertMoreToolbarItem(e.detail.value)}"
+        @editor-find="${() => this.openEditorFind()}"
+        @editor-settings="${(e: CustomEvent<{ value: string }>) => this.handleEditorSettings(e.detail.value)}"
+      ></viewer-editor-toolbar>
       <input
         ${ref(this.imageInputRef)}
         type="file"
@@ -6129,40 +5991,17 @@ export class AppViewer extends LitElement {
           this.schedulePreview();
         }}"
       ></app-code-editor>
-      <div class="editor-statusbar">
-        <div class="editor-stats">
-          <span>${t.viewer.wordsCount.replace('{n}', String(stats.words))}</span>
-          <span>${t.viewer.readTime.replace('{n}', String(stats.readingMinutes))}</span>
-          <span>${t.viewer.formulasCount.replace('{n}', String(stats.formulas))}</span>
-        </div>
-        ${issue
-          ? html`
-              <button
-                type="button"
-                class="editor-diag is-warn"
-                @click="${() => {
-                  this.editorEl()?.revealLine(issue.line);
-                  if (stats.issues.length > 1) {
-                    this.diagIndex = (activeDiagIdx + 1) % stats.issues.length;
-                  }
-                }}"
-              >
-                ${iconAlertTriangle(13)}
-                <span>
-                  ${t.viewer.mathWarning.replace('{line}', String(issue.line)).replace('{msg}', issueMsg)}
-                  ${stats.issues.length > 1
-                    ? ` (${activeDiagIdx + 1}/${stats.issues.length} · ${t.viewer.mathMoreIssues.replace('{n}', String(stats.issues.length - 1))})`
-                    : ''}
-                </span>
-              </button>
-            `
-          : html`
-              <span class="editor-diag is-ok">
-                ${iconCheck(13)}
-                <span>${t.viewer.mathOk}</span>
-              </span>
-            `}
-      </div>
+      <viewer-editor-statusbar
+        .lang="${this.currentLang}"
+        .stats="${stats}"
+        .diagIndex="${this.diagIndex}"
+        @editor-diag-click="${(e: CustomEvent<EditorDiagClickDetail>) => {
+          this.editorEl()?.revealLine(e.detail.line);
+          if (e.detail.count > 1) {
+            this.diagIndex = (e.detail.activeIdx + 1) % e.detail.count;
+          }
+        }}"
+      ></viewer-editor-statusbar>
       ${this.missing
         ? html`<div class="missing-note mono">${t.viewer.createFileHint}</div>`
         : nothing}
