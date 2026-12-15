@@ -347,4 +347,60 @@ describe('Mermaid diagnostics & detection', () => {
       expect(overlap(lpBox, node)).toBe(false);
     }
   });
+
+  it('keeps stateDiagram-v2 transition labels and back-edges outside composite states without overlap', () => {
+    const overlap = (
+      a: { x: number; y: number; width: number; height: number },
+      b: { x: number; y: number; width: number; height: number }
+    ) =>
+      !(
+        a.x + a.width <= b.x ||
+        b.x + b.width <= a.x ||
+        a.y + a.height <= b.y ||
+        b.y + b.height <= a.y
+      );
+
+    const parsed = parseMermaidDiagram(`stateDiagram-v2
+      [*] --> Idle
+      Idle --> Running : запуск
+      Running --> Idle : сброс
+      Running --> Done : готово
+      Done --> Idle : повтор
+      state Running {
+        [*] --> Init
+        Init --> Active : старт
+        Active --> Busy : нагрузка
+        --
+        [*] --> Log
+        Log --> Flush : запись
+      }`);
+    expect(parsed.ok).toBe(true);
+    const layout = parsed.layout as StateDiagramLayout;
+
+    // Nodes must not overlap
+    for (let i = 0; i < layout.nodes.length; i++) {
+      for (let j = i + 1; j < layout.nodes.length; j++) {
+        expect(overlap(layout.nodes[i], layout.nodes[j])).toBe(false);
+      }
+    }
+
+    const labelBoxes: Array<{ x: number; y: number; width: number; height: number }> = [];
+    for (const edge of layout.edges) {
+      if (!edge.labelPos) continue;
+      const box = {
+        x: edge.labelPos.x - edge.labelPos.width / 2,
+        y: edge.labelPos.y - edge.labelPos.height / 2,
+        width: edge.labelPos.width,
+        height: edge.labelPos.height,
+      };
+      for (const node of layout.nodes) {
+        expect(overlap(box, node)).toBe(false);
+      }
+      for (const prev of labelBoxes) {
+        expect(overlap(box, prev)).toBe(false);
+      }
+      labelBoxes.push(box);
+    }
+    expect(labelBoxes.length).toBe(4);
+  });
 });

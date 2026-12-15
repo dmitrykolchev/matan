@@ -502,7 +502,7 @@ export class AppMermaid extends LitElement {
     `;
   }
 
-  private renderFlowNode(node: LaidOutFlowNode): SVGTemplateResult {
+  private renderFlowNode(node: LaidOutFlowNode, includeNotes = true): SVGTemplateResult {
     const { x, y, width: w, height: h, shape, lines, style, stateRole } = node;
     const cx = x + w / 2;
     const cy = y + h / 2;
@@ -540,7 +540,7 @@ export class AppMermaid extends LitElement {
     }
 
     if (stateRole === 'composite') {
-      const titleH = Math.max(28, lines.length * 19 + 12);
+      const titleH = Math.max(30, lines.length * 18 + 16);
       return svg`
         <g>
           <rect
@@ -555,9 +555,9 @@ export class AppMermaid extends LitElement {
             stroke="${stroke}"
           />
           <line x1="${x}" y1="${y + titleH}" x2="${x + w}" y2="${y + titleH}" class="mm-state-composite-sep" />
-          ${this.renderCenteredLines(lines, cx, y + titleH / 2, 19, 'mm-node-label', textFill)}
+          ${this.renderCenteredLines(lines, cx, y + titleH / 2, 18, 'mm-node-label', textFill)}
           ${(node.regions || []).map((region, idx) => this.renderStateRegion(region, idx > 0))}
-          ${(node.notes || []).map((n) => this.renderNoteBox(n))}
+          ${includeNotes ? (node.notes || []).map((n) => this.renderNoteBox(n)) : nothing}
         </g>
       `;
     }
@@ -660,12 +660,12 @@ export class AppMermaid extends LitElement {
         ${stateRole === 'choice'
           ? nothing
           : this.renderCenteredLines(lines, cx, cy, 19, 'mm-node-label', textFill)}
-        ${(node.notes || []).map((n) => this.renderNoteBox(n))}
+        ${includeNotes ? (node.notes || []).map((n) => this.renderNoteBox(n)) : nothing}
       </g>
     `;
   }
 
-  private renderFlowEdge(edge: LaidOutFlowEdge): SVGTemplateResult {
+  private renderFlowEdgePath(edge: LaidOutFlowEdge): SVGTemplateResult {
     const cls =
       edge.lineStyle === 'dashed'
         ? 'mm-edge-path is-dashed'
@@ -674,40 +674,44 @@ export class AppMermaid extends LitElement {
           : 'mm-edge-path';
 
     return svg`
+      <path
+        d="${edge.path}"
+        class="${cls}"
+        marker-start="${this.markerAttr(edge.startMarker, 'start')}"
+        marker-end="${this.markerAttr(edge.endMarker, 'end')}"
+      />
+    `;
+  }
+
+  private renderFlowEdgeLabel(edge: LaidOutFlowEdge): SVGTemplateResult | typeof nothing {
+    if (!edge.labelPos || edge.lines.length === 0) return nothing;
+    return svg`
       <g>
-        <path
-          d="${edge.path}"
-          class="${cls}"
-          marker-start="${this.markerAttr(edge.startMarker, 'start')}"
-          marker-end="${this.markerAttr(edge.endMarker, 'end')}"
+        <rect
+          x="${edge.labelPos.x - edge.labelPos.width / 2}"
+          y="${edge.labelPos.y - edge.labelPos.height / 2}"
+          width="${edge.labelPos.width}"
+          height="${edge.labelPos.height}"
+          rx="4"
+          ry="4"
+          class="mm-edge-label-bg"
         />
-        ${edge.labelPos && edge.lines.length > 0
-          ? svg`
-              <g>
-                <rect
-                  x="${edge.labelPos.x - edge.labelPos.width / 2}"
-                  y="${edge.labelPos.y - edge.labelPos.height / 2}"
-                  width="${edge.labelPos.width}"
-                  height="${edge.labelPos.height}"
-                  rx="4"
-                  ry="4"
-                  class="mm-edge-label-bg"
-                />
-                ${this.renderCenteredLines(
-                  edge.lines,
-                  edge.labelPos.x,
-                  edge.labelPos.y,
-                  17,
-                  'mm-edge-label-text'
-                )}
-              </g>
-            `
-          : nothing}
+        ${this.renderCenteredLines(
+          edge.lines,
+          edge.labelPos.x,
+          edge.labelPos.y,
+          17,
+          'mm-edge-label-text'
+        )}
       </g>
     `;
   }
 
   private renderStateRegion(region: LaidOutStateRegion, withDivider: boolean): SVGTemplateResult {
+    const compositeNodes = region.nodes.filter((n) => n.stateRole === 'composite');
+    const leafNodes = region.nodes.filter((n) => n.stateRole !== 'composite');
+    const allNotes = region.nodes.flatMap((n) => n.notes ?? []);
+
     return svg`
       <g>
         ${withDivider
@@ -719,8 +723,11 @@ export class AppMermaid extends LitElement {
               class="mm-state-region-sep"
             />`
           : nothing}
-        ${region.edges.map((e) => this.renderFlowEdge(e))}
-        ${region.nodes.map((n) => this.renderFlowNode(n))}
+        ${compositeNodes.map((n) => this.renderFlowNode(n, false))}
+        ${region.edges.map((e) => this.renderFlowEdgePath(e))}
+        ${leafNodes.map((n) => this.renderFlowNode(n, false))}
+        ${allNotes.map((nt) => this.renderNoteBox(nt))}
+        ${region.edges.map((e) => this.renderFlowEdgeLabel(e))}
       </g>
     `;
   }
@@ -763,8 +770,9 @@ export class AppMermaid extends LitElement {
             <text x="${sg.x + 12}" y="${sg.y + 19}" class="mm-subgraph-title">${sg.title}</text>
           </g>
         `)}
-        ${layout.edges.map((e) => this.renderFlowEdge(e))}
+        ${layout.edges.map((e) => this.renderFlowEdgePath(e))}
         ${layout.nodes.map((n) => this.renderFlowNode(n))}
+        ${layout.edges.map((e) => this.renderFlowEdgeLabel(e))}
       </svg>
     `;
   }
@@ -948,6 +956,10 @@ export class AppMermaid extends LitElement {
 
   private renderStateSvg(layout: StateDiagramLayout): SVGTemplateResult {
     const { width, height } = this.svgPixelSize(layout);
+    const compositeNodes = layout.nodes.filter((n) => n.stateRole === 'composite');
+    const leafNodes = layout.nodes.filter((n) => n.stateRole !== 'composite');
+    const allNotes = layout.nodes.flatMap((n) => n.notes ?? []);
+
     return svg`
       <svg
         ${ref(this.svgRef)}
@@ -961,8 +973,11 @@ export class AppMermaid extends LitElement {
         aria-label="${layout.title || 'State diagram'}"
       >
         ${this.renderSvgDefs()}
-        ${layout.edges.map((e) => this.renderFlowEdge(e))}
-        ${layout.nodes.map((n) => this.renderFlowNode(n))}
+        ${compositeNodes.map((n) => this.renderFlowNode(n, false))}
+        ${layout.edges.map((e) => this.renderFlowEdgePath(e))}
+        ${leafNodes.map((n) => this.renderFlowNode(n, false))}
+        ${allNotes.map((nt) => this.renderNoteBox(nt))}
+        ${layout.edges.map((e) => this.renderFlowEdgeLabel(e))}
       </svg>
     `;
   }

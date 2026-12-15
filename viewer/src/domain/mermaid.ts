@@ -1004,6 +1004,7 @@ function layoutSingleComponent(
 
   // Reserve extra gap when edges on a layer carry labels
   const layerEdgeLabelGap = new Map<number, number>();
+  const layerLabelCount = new Map<number, number>();
   for (const e of rawEdges) {
     if (!e.label || e.from === e.to) continue;
     const lA = layerOf.get(e.from) ?? 0;
@@ -1011,8 +1012,11 @@ function layoutSingleComponent(
     const lo = Math.min(lA, lB);
     const hi = Math.max(lA, lB);
     const labelMetrics = measureLines(splitLines(e.label), 12.5, 17);
-    const needed = horizontal ? labelMetrics.width + 48 : labelMetrics.height + 42;
     const targetGapIdx = hi - lo <= 1 ? lo : lo + Math.floor((hi - lo) / 2);
+    const cnt = (layerLabelCount.get(targetGapIdx) ?? 0) + 1;
+    layerLabelCount.set(targetGapIdx, cnt);
+    const multiExtra = cnt > 1 ? 22 : 0;
+    const needed = (horizontal ? labelMetrics.width + 48 : labelMetrics.height + 42) + multiExtra;
     if ((layerEdgeLabelGap.get(targetGapIdx) ?? 0) < needed) {
       layerEdgeLabelGap.set(targetGapIdx, needed);
     }
@@ -1475,17 +1479,18 @@ function layoutSingleComponent(
       if (raw.compositeRegions && raw.compositeRegions.length > 0) {
         const titleLines = splitLines(raw.label || raw.id);
         const titleMetrics = measureLines(titleLines, 13, 18);
-        const headerH = titleMetrics.height + 16;
+        const headerH = Math.max(30, titleMetrics.height + 16);
         let ry = y + headerH + 6;
         const innerW = m.width - 24;
         laid.regions = raw.compositeRegions.map((cr, rIdx) => {
-          const offsetX = x + 12;
+          const regionX = x + 12;
+          const innerOffsetX = regionX + Math.max(0, (innerW - cr.width) / 2);
           const offsetY = ry;
-          const shiftedNodes = shiftStateNodes(cr.layout.nodes, offsetX, offsetY);
-          const shiftedEdges = shiftStateEdges(cr.layout.edges, offsetX, offsetY);
+          const shiftedNodes = shiftStateNodes(cr.layout.nodes, innerOffsetX, offsetY);
+          const shiftedEdges = shiftStateEdges(cr.layout.edges, innerOffsetX, offsetY);
           ry += cr.height + (rIdx < raw.compositeRegions!.length - 1 ? 14 : 0);
           return {
-            x: offsetX,
+            x: regionX,
             y: offsetY,
             width: innerW,
             height: cr.height,
@@ -1609,6 +1614,188 @@ function layoutSingleComponent(
     }
   }
 
+  // Geometry helpers for obstacle-free edge & label routing
+  const pointInsideBox = (pt: Point2D, box: Box2D, pad = 0): boolean =>
+    pt.x > box.x - pad &&
+    pt.x < box.x + box.width + pad &&
+    pt.y > box.y - pad &&
+    pt.y < box.y + box.height + pad;
+
+  const segmentIntersectsBox = (a: Point2D, b: Point2D, box: Box2D): boolean => {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    let t0 = 0;
+    let t1 = 1;
+    const p = [-dx, dx, -dy, dy];
+    const q = [a.x - box.x, box.x + box.width - a.x, a.y - box.y, box.y + box.height - a.y];
+    for (let i = 0; i < 4; i++) {
+      if (Math.abs(p[i]) < 1e-6) {
+        if (q[i] <= 0) return false;
+      } else {
+        const r = q[i] / p[i];
+        if (p[i] < 0) {
+          if (r > t1) return false;
+          if (r > t0) t0 = r;
+        } else {
+          if (r < t0) return false;
+          if (r < t1) t1 = r;
+        }
+      }
+    }
+    return t1 - t0 > 1e-3;
+  };
+
+  const boxSkirtCount = new Map<string, number>();
+
+  // Route inner waypoints cleanly around any intermediate node box (especially tall composite states)
+  const routeInnerWaypointsAroundObstacles = (
+    fromNode: LaidOutFlowNode,
+    toNode: LaidOutFlowNode,
+    initialInner: Point2D[]
+  ): Point2D[] => {
+    const obstacles = laidOutNodes.filter((n) => n.id !== fromNode.id && n.id !== toNode.id);
+    if (obstacles.length === 0) return initialInner;
+
+    let inner = [...initialInner];
+    for (let pass = 0; pass < 3; pass++) {
+      const startPt = boundaryIntersection(
+        fromNode,
+        inner.length > 0 ? inner[0] : { x: toNode.x + toNode.width / 2, y: toNode.y + toNode.height / 2 }
+      );
+      const endPt = boundaryIntersection(
+        toNode,
+        inner.length > 0
+          ? inner[inner.length - 1]
+          : { x: fromNode.x + fromNode.width / 2, y: fromNode.y + fromNode.height / 2 }
+      );
+      const pts = [startPt, ...inner, endPt];
+      const nextInner: Point2D[] = [];
+      let changed = false;
+
+      for (let s = 0; s < pts.length - 1; s++) {
+        const a = pts[s];
+        const b = pts[s + 1];
+        if (s > 0 && s < pts.length - 1) {
+          nextInner.push(a);
+        }
+
+        // Find the first obstacle intersecting segment a -> b
+        let hitObs: LaidOutFlowNode | null = null;
+        for (const obs of obstacles) {
+          const padBox: Box2D = {
+            x: obs.x - 8,
+            y: obs.y - 8,
+            width: obs.width + 16,
+            height: obs.height + 16,
+          };
+          if (segmentIntersectsBox(a, b, padBox)) {
+            hitObs = obs;
+            break;
+          }
+        }
+
+        if (hitObs && nextInner.length < 10) {
+          changed = true;
+          const pad = 16;
+          if (!horizontal) {
+            const leftXBase = hitObs.x - pad;
+            const rightXBase = hitObs.x + hitObs.width + pad;
+            const aOutsideRight = a.x >= hitObs.x + hitObs.width;
+            const bOutsideRight = b.x >= hitObs.x + hitObs.width;
+            const aOutsideLeft = a.x <= hitObs.x;
+            const bOutsideLeft = b.x <= hitObs.x;
+
+            let useRight: boolean;
+            if ((aOutsideRight || bOutsideRight) && !(aOutsideLeft || bOutsideLeft)) {
+              useRight = true;
+            } else if ((aOutsideLeft || bOutsideLeft) && !(aOutsideRight || bOutsideRight)) {
+              useRight = false;
+            } else {
+              const costLeft = Math.abs(a.x - leftXBase) + Math.abs(b.x - leftXBase);
+              const costRight = Math.abs(a.x - rightXBase) + Math.abs(b.x - rightXBase);
+              useRight = costRight <= costLeft;
+            }
+
+            const key = `${hitObs.id}:${useRight ? 'R' : 'L'}`;
+            const lane = boxSkirtCount.get(key) ?? 0;
+            boxSkirtCount.set(key, lane + 1);
+            const laneExtra = (lane % 4) * 14;
+            const sideX = useRight
+              ? Math.max(rightXBase + laneExtra, aOutsideRight ? a.x : bOutsideRight ? b.x : rightXBase + laneExtra)
+              : Math.min(leftXBase - laneExtra, aOutsideLeft ? a.x : bOutsideLeft ? b.x : leftXBase - laneExtra);
+
+            const topY = hitObs.y - pad;
+            const botY = hitObs.y + hitObs.height + pad;
+            if (b.y >= a.y) {
+              if (a.y < topY - 4) nextInner.push({ x: sideX, y: topY });
+              if (b.y > botY + 4) nextInner.push({ x: sideX, y: botY });
+              if (a.y >= topY - 4 && b.y <= botY + 4) nextInner.push({ x: sideX, y: (a.y + b.y) / 2 });
+            } else {
+              if (a.y > botY + 4) nextInner.push({ x: sideX, y: botY });
+              if (b.y < topY - 4) nextInner.push({ x: sideX, y: topY });
+              if (a.y <= botY + 4 && b.y >= topY - 4) nextInner.push({ x: sideX, y: (a.y + b.y) / 2 });
+            }
+          } else {
+            const topYBase = hitObs.y - pad;
+            const botYBase = hitObs.y + hitObs.height + pad;
+            const aBelow = a.y >= hitObs.y + hitObs.height;
+            const bBelow = b.y >= hitObs.y + hitObs.height;
+            const aAbove = a.y <= hitObs.y;
+            const bAbove = b.y <= hitObs.y;
+
+            let useBottom: boolean;
+            if ((aBelow || bBelow) && !(aAbove || bAbove)) {
+              useBottom = true;
+            } else if ((aAbove || bAbove) && !(aBelow || bBelow)) {
+              useBottom = false;
+            } else {
+              const costTop = Math.abs(a.y - topYBase) + Math.abs(b.y - topYBase);
+              const costBot = Math.abs(a.y - botYBase) + Math.abs(b.y - botYBase);
+              useBottom = costBot <= costTop;
+            }
+
+            const key = `${hitObs.id}:${useBottom ? 'B' : 'T'}`;
+            const lane = boxSkirtCount.get(key) ?? 0;
+            boxSkirtCount.set(key, lane + 1);
+            const laneExtra = (lane % 4) * 14;
+            const sideY = useBottom
+              ? Math.max(botYBase + laneExtra, aBelow ? a.y : bBelow ? b.y : botYBase + laneExtra)
+              : Math.min(topYBase - laneExtra, aAbove ? a.y : bAbove ? b.y : topYBase - laneExtra);
+
+            const leftX = hitObs.x - pad;
+            const rightX = hitObs.x + hitObs.width + pad;
+            if (b.x >= a.x) {
+              if (a.x < leftX - 4) nextInner.push({ x: leftX, y: sideY });
+              if (b.x > rightX + 4) nextInner.push({ x: rightX, y: sideY });
+              if (a.x >= leftX - 4 && b.x <= rightX + 4) nextInner.push({ x: (a.x + b.x) / 2, y: sideY });
+            } else {
+              if (a.x > rightX + 4) nextInner.push({ x: rightX, y: sideY });
+              if (b.x < leftX - 4) nextInner.push({ x: leftX, y: sideY });
+              if (a.x <= rightX + 4 && b.x >= leftX - 4) nextInner.push({ x: (a.x + b.x) / 2, y: sideY });
+            }
+          }
+        }
+      }
+
+      inner = nextInner;
+      if (!changed) break;
+    }
+
+    return inner;
+  };
+
+  const buildSplineFromPoints = (pts: Point2D[]): string => {
+    const parts: string[] = [`M ${r1(pts[0].x)} ${r1(pts[0].y)}`];
+    for (let k = 1; k < pts.length - 1; k++) {
+      const midX = (pts[k].x + pts[k + 1].x) / 2;
+      const midY = (pts[k].y + pts[k + 1].y) / 2;
+      parts.push(`Q ${r1(pts[k].x)} ${r1(pts[k].y)} ${r1(midX)} ${r1(midY)}`);
+    }
+    const last = pts[pts.length - 1];
+    parts.push(`L ${r1(last.x)} ${r1(last.y)}`);
+    return parts.join(' ');
+  };
+
   // Build collision avoidance boxes for edge labels
   const occupiedLabelBoxes: Box2D[] = [];
   for (const n of laidOutNodes) {
@@ -1626,10 +1813,12 @@ function layoutSingleComponent(
     tangent: Point2D,
     normal: Point2D,
     w: number,
-    h: number
+    h: number,
+    extraPts: Point2D[] = []
   ): { x: number; y: number; width: number; height: number } => {
     const candidates: Point2D[] = [
       basePt,
+      ...extraPts,
       { x: basePt.x + normal.x * 20, y: basePt.y + normal.y * 20 },
       { x: basePt.x - normal.x * 20, y: basePt.y - normal.y * 20 },
       { x: basePt.x + tangent.x * 24, y: basePt.y + tangent.y * 24 },
@@ -1638,6 +1827,14 @@ function layoutSingleComponent(
       { x: basePt.x - normal.x * 38, y: basePt.y - normal.y * 38 },
       { x: basePt.x + normal.x * 22 + tangent.x * 26, y: basePt.y + normal.y * 22 + tangent.y * 26 },
       { x: basePt.x - normal.x * 22 - tangent.x * 26, y: basePt.y - normal.y * 22 - tangent.y * 26 },
+      { x: basePt.x + normal.x * 58, y: basePt.y + normal.y * 58 },
+      { x: basePt.x - normal.x * 58, y: basePt.y - normal.y * 58 },
+      { x: basePt.x + tangent.x * 48, y: basePt.y + tangent.y * 48 },
+      { x: basePt.x - tangent.x * 48, y: basePt.y - tangent.y * 48 },
+      { x: basePt.x + normal.x * 42 - tangent.x * 40, y: basePt.y + normal.y * 42 - tangent.y * 40 },
+      { x: basePt.x - normal.x * 42 + tangent.x * 40, y: basePt.y - normal.y * 42 + tangent.y * 40 },
+      { x: basePt.x + normal.x * 80, y: basePt.y + normal.y * 80 },
+      { x: basePt.x - normal.x * 80, y: basePt.y - normal.y * 80 },
     ];
 
     let bestPt = basePt;
@@ -1726,7 +1923,7 @@ function layoutSingleComponent(
     const dummies = edgeDummies.get(e.id);
     let curveOffset = 0;
     if (totalInPair > 1) {
-      curveOffset = (idxInPair - (totalInPair - 1) / 2) * 28;
+      curveOffset = (idxInPair - (totalInPair - 1) / 2) * 34;
     }
     if (isBackEdge && (!dummies || dummies.length === 0)) {
       curveOffset += (horizontal ? 42 : 48) * (curveOffset >= 0 ? 1 : -1);
@@ -1734,28 +1931,23 @@ function layoutSingleComponent(
 
     let path: string;
     let labelPt: Point2D;
+    let extraLabelPts: Point2D[] = [];
 
     if (dummies && dummies.length > 0 && Math.abs(curveOffset) <= 1) {
-      const waypoints = dummies.map((did) => dummyCenter.get(did)!).filter(Boolean);
-      if (waypoints.length > 0) {
-        const pStart = boundaryIntersection(fromNode, waypoints[0]);
-        const pEnd = boundaryIntersection(toNode, waypoints[waypoints.length - 1]);
-        const pts = [pStart, ...waypoints, pEnd];
-        // Smooth quadratic spline through intermediate midpoints
-        const parts: string[] = [`M ${r1(pts[0].x)} ${r1(pts[0].y)}`];
-        for (let k = 1; k < pts.length - 1; k++) {
-          const midX = (pts[k].x + pts[k + 1].x) / 2;
-          const midY = (pts[k].y + pts[k + 1].y) / 2;
-          parts.push(`Q ${r1(pts[k].x)} ${r1(pts[k].y)} ${r1(midX)} ${r1(midY)}`);
+      const baseWaypoints = dummies.map((did) => dummyCenter.get(did)!).filter(Boolean);
+      const routedWaypoints = routeInnerWaypointsAroundObstacles(fromNode, toNode, baseWaypoints);
+      if (routedWaypoints.length > 0) {
+        const pStart = boundaryIntersection(fromNode, routedWaypoints[0]);
+        const pEnd = boundaryIntersection(toNode, routedWaypoints[routedWaypoints.length - 1]);
+        const pts = [pStart, ...routedWaypoints, pEnd];
+        path = buildSplineFromPoints(pts);
+        const segMids: Point2D[] = [];
+        for (let k = 0; k < pts.length - 1; k++) {
+          segMids.push({ x: (pts[k].x + pts[k + 1].x) / 2, y: (pts[k].y + pts[k + 1].y) / 2 });
         }
-        const last = pts[pts.length - 1];
-        parts.push(`L ${r1(last.x)} ${r1(last.y)}`);
-        path = parts.join(' ');
-        const midIdx = Math.floor(pts.length / 2);
-        labelPt = {
-          x: (pts[midIdx - 1].x + pts[midIdx].x) / 2,
-          y: (pts[midIdx - 1].y + pts[midIdx].y) / 2,
-        };
+        const midIdx = Math.floor(segMids.length / 2);
+        labelPt = segMids[midIdx] ?? { x: (pStart.x + pEnd.x) / 2, y: (pStart.y + pEnd.y) / 2 };
+        extraLabelPts = segMids.filter((_, i) => i !== midIdx);
       } else {
         const pStart = boundaryIntersection(fromNode, toCenter);
         const pEnd = boundaryIntersection(toNode, fromCenter);
@@ -1763,46 +1955,110 @@ function layoutSingleComponent(
         labelPt = { x: (pStart.x + pEnd.x) / 2, y: (pStart.y + pEnd.y) / 2 };
       }
     } else if (Math.abs(curveOffset) > 1) {
-      const midDummy =
-        dummies && dummies.length > 0
-          ? dummyCenter.get(dummies[Math.floor(dummies.length / 2)])
-          : undefined;
-      const baseMidX = midDummy ? midDummy.x : (fromCenter.x + toCenter.x) / 2;
-      const baseMidY = midDummy ? midDummy.y : (fromCenter.y + toCenter.y) / 2;
-      const midX = baseMidX + nx * curveOffset;
-      const midY = baseMidY + ny * curveOffset;
-      const pStart = boundaryIntersection(fromNode, { x: midX, y: midY });
-      const pEnd = boundaryIntersection(toNode, { x: midX, y: midY });
-      path = `M ${r1(pStart.x)} ${r1(pStart.y)} Q ${r1(midX)} ${r1(midY)} ${r1(pEnd.x)} ${r1(pEnd.y)}`;
-      labelPt = {
-        x: 0.25 * pStart.x + 0.5 * midX + 0.25 * pEnd.x,
-        y: 0.25 * pStart.y + 0.5 * midY + 0.25 * pEnd.y,
-      };
-    } else {
-      const pStart = boundaryIntersection(fromNode, toCenter);
-      const pEnd = boundaryIntersection(toNode, fromCenter);
-      if (horizontal) {
-        const dx = (pEnd.x - pStart.x) * 0.48;
-        const c1x = pStart.x + dx;
-        const c1y = pStart.y;
-        const c2x = pEnd.x - dx;
-        const c2y = pEnd.y;
-        path = `M ${r1(pStart.x)} ${r1(pStart.y)} C ${r1(c1x)} ${r1(c1y)}, ${r1(c2x)} ${r1(c2y)}, ${r1(pEnd.x)} ${r1(pEnd.y)}`;
-        labelPt = {
-          x: 0.125 * pStart.x + 0.375 * c1x + 0.375 * c2x + 0.125 * pEnd.x,
-          y: 0.125 * pStart.y + 0.375 * c1y + 0.375 * c2y + 0.125 * pEnd.y,
-        };
+      const dummyList = dummies && dummies.length > 0
+        ? dummies.map((did) => dummyCenter.get(did)!).filter(Boolean)
+        : [];
+      if (dummyList.length > 0) {
+        const shiftedDummies = dummyList.map((d) => ({ x: d.x + nx * curveOffset, y: d.y + ny * curveOffset }));
+        const routed = routeInnerWaypointsAroundObstacles(fromNode, toNode, shiftedDummies);
+        const pStart = boundaryIntersection(fromNode, routed[0]);
+        const pEnd = boundaryIntersection(toNode, routed[routed.length - 1]);
+        const pts = [pStart, ...routed, pEnd];
+        path = buildSplineFromPoints(pts);
+        const segMids: Point2D[] = [];
+        for (let k = 0; k < pts.length - 1; k++) {
+          segMids.push({ x: (pts[k].x + pts[k + 1].x) / 2, y: (pts[k].y + pts[k + 1].y) / 2 });
+        }
+        const midIdx = Math.floor(segMids.length / 2);
+        labelPt = segMids[midIdx] ?? { x: (pStart.x + pEnd.x) / 2, y: (pStart.y + pEnd.y) / 2 };
+        extraLabelPts = segMids.filter((_, i) => i !== midIdx);
       } else {
-        const dy = (pEnd.y - pStart.y) * 0.48;
-        const c1x = pStart.x;
-        const c1y = pStart.y + dy;
-        const c2x = pEnd.x;
-        const c2y = pEnd.y - dy;
-        path = `M ${r1(pStart.x)} ${r1(pStart.y)} C ${r1(c1x)} ${r1(c1y)}, ${r1(c2x)} ${r1(c2y)}, ${r1(pEnd.x)} ${r1(pEnd.y)}`;
-        labelPt = {
-          x: 0.125 * pStart.x + 0.375 * c1x + 0.375 * c2x + 0.125 * pEnd.x,
-          y: 0.125 * pStart.y + 0.375 * c1y + 0.375 * c2y + 0.125 * pEnd.y,
-        };
+        // Compute midpoint between node BOUNDARIES (not centers) so tall composite states never trap the curve inside
+        const pStart0 = boundaryIntersection(fromNode, toCenter);
+        const pEnd0 = boundaryIntersection(toNode, fromCenter);
+        const baseMidX = (pStart0.x + pEnd0.x) / 2;
+        const baseMidY = (pStart0.y + pEnd0.y) / 2;
+        let midX = baseMidX + nx * curveOffset;
+        let midY = baseMidY + ny * curveOffset;
+
+        // If a single back-edge curve control point falls inside either endpoint box, flip or push clear
+        if (
+          isBackEdge &&
+          totalInPair === 1 &&
+          (pointInsideBox({ x: midX, y: midY }, fromNode, 6) || pointInsideBox({ x: midX, y: midY }, toNode, 6))
+        ) {
+          const altX = baseMidX - nx * curveOffset;
+          const altY = baseMidY - ny * curveOffset;
+          if (!pointInsideBox({ x: altX, y: altY }, fromNode, 6) && !pointInsideBox({ x: altX, y: altY }, toNode, 6)) {
+            midX = altX;
+            midY = altY;
+          }
+        }
+
+        const routedObs = routeInnerWaypointsAroundObstacles(fromNode, toNode, [{ x: midX, y: midY }]);
+        if (routedObs.length > 1) {
+          const pStart = boundaryIntersection(fromNode, routedObs[0]);
+          const pEnd = boundaryIntersection(toNode, routedObs[routedObs.length - 1]);
+          const pts = [pStart, ...routedObs, pEnd];
+          path = buildSplineFromPoints(pts);
+          const segMids: Point2D[] = [];
+          for (let k = 0; k < pts.length - 1; k++) {
+            segMids.push({ x: (pts[k].x + pts[k + 1].x) / 2, y: (pts[k].y + pts[k + 1].y) / 2 });
+          }
+          const midIdx = Math.floor(segMids.length / 2);
+          labelPt = segMids[midIdx];
+          extraLabelPts = segMids.filter((_, i) => i !== midIdx);
+        } else {
+          const ctrl = routedObs[0] ?? { x: midX, y: midY };
+          const pStart = boundaryIntersection(fromNode, ctrl);
+          const pEnd = boundaryIntersection(toNode, ctrl);
+          path = `M ${r1(pStart.x)} ${r1(pStart.y)} Q ${r1(ctrl.x)} ${r1(ctrl.y)} ${r1(pEnd.x)} ${r1(pEnd.y)}`;
+          labelPt = {
+            x: 0.25 * pStart.x + 0.5 * ctrl.x + 0.25 * pEnd.x,
+            y: 0.25 * pStart.y + 0.5 * ctrl.y + 0.25 * pEnd.y,
+          };
+        }
+      }
+    } else {
+      const routedObs = routeInnerWaypointsAroundObstacles(fromNode, toNode, []);
+      if (routedObs.length > 0) {
+        const pStart = boundaryIntersection(fromNode, routedObs[0]);
+        const pEnd = boundaryIntersection(toNode, routedObs[routedObs.length - 1]);
+        const pts = [pStart, ...routedObs, pEnd];
+        path = buildSplineFromPoints(pts);
+        const segMids: Point2D[] = [];
+        for (let k = 0; k < pts.length - 1; k++) {
+          segMids.push({ x: (pts[k].x + pts[k + 1].x) / 2, y: (pts[k].y + pts[k + 1].y) / 2 });
+        }
+        const midIdx = Math.floor(segMids.length / 2);
+        labelPt = segMids[midIdx];
+        extraLabelPts = segMids.filter((_, i) => i !== midIdx);
+      } else {
+        const pStart = boundaryIntersection(fromNode, toCenter);
+        const pEnd = boundaryIntersection(toNode, fromCenter);
+        if (horizontal) {
+          const dx = (pEnd.x - pStart.x) * 0.48;
+          const c1x = pStart.x + dx;
+          const c1y = pStart.y;
+          const c2x = pEnd.x - dx;
+          const c2y = pEnd.y;
+          path = `M ${r1(pStart.x)} ${r1(pStart.y)} C ${r1(c1x)} ${r1(c1y)}, ${r1(c2x)} ${r1(c2y)}, ${r1(pEnd.x)} ${r1(pEnd.y)}`;
+          labelPt = {
+            x: 0.125 * pStart.x + 0.375 * c1x + 0.375 * c2x + 0.125 * pEnd.x,
+            y: 0.125 * pStart.y + 0.375 * c1y + 0.375 * c2y + 0.125 * pEnd.y,
+          };
+        } else {
+          const dy = (pEnd.y - pStart.y) * 0.48;
+          const c1x = pStart.x;
+          const c1y = pStart.y + dy;
+          const c2x = pEnd.x;
+          const c2y = pEnd.y - dy;
+          path = `M ${r1(pStart.x)} ${r1(pStart.y)} C ${r1(c1x)} ${r1(c1y)}, ${r1(c2x)} ${r1(c2y)}, ${r1(pEnd.x)} ${r1(pEnd.y)}`;
+          labelPt = {
+            x: 0.125 * pStart.x + 0.375 * c1x + 0.375 * c2x + 0.125 * pEnd.x,
+            y: 0.125 * pStart.y + 0.375 * c1y + 0.375 * c2y + 0.125 * pEnd.y,
+          };
+        }
       }
     }
 
@@ -1811,7 +2067,7 @@ function layoutSingleComponent(
       lines,
       path,
       labelPos: lm
-        ? placeEdgeLabel(labelPt, { x: tx, y: ty }, { x: nx, y: ny }, lm.width + 16, lm.height + 8)
+        ? placeEdgeLabel(labelPt, { x: tx, y: ty }, { x: nx, y: ny }, lm.width + 16, lm.height + 8, extraLabelPts)
         : undefined,
     });
   }
