@@ -2469,6 +2469,50 @@ function layoutSingleComponent(
       axis === 'h' ? Math.sign(pts[pts.length - 1].x - (toNode.x + toNode.width / 2)) || 1 : 1;
     const obstacles = laidOutNodes.filter((n) => n.id !== fromNode.id && n.id !== toNode.id);
     const op = orthogonalizePts(pts, axis, axis, firstStubDir, lastStubDir, obstacles);
+    // De-graze: a segment must meet a node border perpendicularly, so a vertical
+    // run may not hug a node's left/right border and a horizontal run may not
+    // hug its top/bottom border — shift such runs (and their corner points,
+    // which keeps every segment axis-aligned) a few pixels away from the border
+    const yOverlap = (a: Point2D, b: Point2D, n: LaidOutFlowNode): number =>
+      Math.min(Math.max(a.y, b.y), n.y + n.height) - Math.max(Math.min(a.y, b.y), n.y);
+    const xOverlap = (a: Point2D, b: Point2D, n: LaidOutFlowNode): number =>
+      Math.min(Math.max(a.x, b.x), n.x + n.width) - Math.max(Math.min(a.x, b.x), n.x);
+    for (let pass = 0; pass < 3; pass++) {
+      let dirty = false;
+      for (let i = 0; i < op.length - 1; i++) {
+        if (i === 0 && i + 1 === op.length - 1) continue; // whole path = ports only
+        const a = op[i];
+        const b = op[i + 1];
+        const vert = Math.abs(a.x - b.x) < 0.01 && Math.abs(b.y - a.y) >= 2;
+        const horiz = Math.abs(a.y - b.y) < 0.01 && Math.abs(b.x - a.x) >= 2;
+        if (!vert && !horiz) continue;
+        for (const n of laidOutNodes) {
+          if (vert) {
+            const nearLeft = Math.abs(a.x - n.x) <= 2;
+            const nearRight = Math.abs(a.x - (n.x + n.width)) <= 2;
+            if (!nearLeft && !nearRight) continue;
+            if (yOverlap(a, b, n) < 2) continue;
+            const dx = nearRight ? 5 : -5;
+            a.x += dx;
+            b.x += dx;
+            dirty = true;
+            break;
+          }
+          if (horiz) {
+            const nearTop = Math.abs(a.y - n.y) <= 2;
+            const nearBottom = Math.abs(a.y - (n.y + n.height)) <= 2;
+            if (!nearTop && !nearBottom) continue;
+            if (xOverlap(a, b, n) < 2) continue;
+            const dy = nearBottom ? 5 : -5;
+            a.y += dy;
+            b.y += dy;
+            dirty = true;
+            break;
+          }
+        }
+      }
+      if (!dirty) break;
+    }
     const parts: string[] = [`M ${r1(op[0].x)} ${r1(op[0].y)}`];
     for (let k = 1; k < op.length; k++) parts.push(`L ${r1(op[k].x)} ${r1(op[k].y)}`);
     return parts.join(' ');
