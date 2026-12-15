@@ -433,4 +433,66 @@ describe('Mermaid diagnostics & detection', () => {
     expect(overlap(s1, s2)).toBe(false);
     expect(layout.width).toBeLessThan(650);
   });
+
+  it('compacts wide flowcharts instead of stranding boundary nodes across the canvas', () => {
+    const parsed = parseMermaidDiagram(`flowchart TB
+      subgraph Tests ["Контур верификации (Tier C)"]
+        FsCheck["FsCheck + CEGIS Corpus"]
+        Oracle["FaultInjectionGatewayOracle"]
+        FakeTime["FakeTimeProvider"]
+      end
+      subgraph Core ["Чистое ядро и контракты (Zero I/O)"]
+        ITrans["«interface» IAclTranslator"]
+        ISend["«interface» IAclSendGateway"]
+        IProbe["«interface» IAclProbeGateway"]
+        IRepo["«interface» IOutboxRepository"]
+        Dispatcher["OutboxDispatcher"]
+      end
+      subgraph ACL ["ACL-модули (1С / BroadView / ФИПС)"]
+        Translator["ConcreteTranslator"]
+        SendGw["ConcreteGateway"]
+      end
+      subgraph Infra ["Инфраструктура (.NET 11 + PG)"]
+        Worker["OutboxBackgroundWorker"]
+        PgRepo["PostgresOutboxRepository"]
+        BffOrService["Bff / Domain Command Handler"]
+      end
+      BffOrService --> ITrans
+      BffOrService --> IRepo
+      Worker --> IRepo
+      Worker --> Dispatcher
+      Dispatcher --> ISend
+      Dispatcher --> IProbe
+      Dispatcher --> ITrans
+      Dispatcher --> IRepo
+      Translator -.-> ITrans
+      SendGw -.-> ISend
+      SendGw -.-> IProbe
+      PgRepo -.-> IRepo
+      FsCheck --> Translator
+      FsCheck --> Dispatcher
+      Oracle -.-> ISend
+      Oracle -.-> IProbe
+      Oracle --> FakeTime
+      Worker --> FakeTime`);
+    expect(parsed.ok).toBe(true);
+    const layout = parsed.layout as FlowchartLayout;
+    // Regression guard: neighbour-averaging used to strand boundary nodes
+    // thousands of pixels away from their clusters (width ~5400 for this graph).
+    expect(layout.width).toBeLessThan(3000);
+    expect(layout.height).toBeGreaterThan(300);
+    const boxes = layout.subgraphs;
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i];
+        const b = boxes[j];
+        const disjoint =
+          a.x + a.width <= b.x ||
+          b.x + b.width <= a.x ||
+          a.y + a.height <= b.y ||
+          b.y + b.height <= a.y;
+        expect(disjoint, `${a.id} vs ${b.id}`).toBe(true);
+      }
+    }
+  });
 });

@@ -1377,7 +1377,9 @@ function layoutSingleComponent(
     }
   };
 
-  if (subgraphs.size > 0) {
+  const resolveSubgraphOverlaps = (rounds: number): boolean => {
+    if (subgraphs.size === 0) return false;
+    let anyMoved = false;
     const sgList = Array.from(subgraphs.values()).sort((a, b) => {
       const da = sgDepth.get(a.id) ?? 0;
       const db = sgDepth.get(b.id) ?? 0;
@@ -1385,7 +1387,7 @@ function layoutSingleComponent(
     });
     const allIds = [...nodeOrder, ...dummySubgraph.keys()];
 
-    for (let round = 0; round < 3; round++) {
+    for (let round = 0; round < rounds; round++) {
       let moved = false;
       for (const sg of sgList) {
         const bounds = computeSgCrossBounds(sg.id);
@@ -1445,6 +1447,7 @@ function layoutSingleComponent(
           }
         }
       }
+      if (moved) anyMoved = true;
       if (!moved) break;
     }
 
@@ -1479,7 +1482,82 @@ function layoutSingleComponent(
         enforceLayerGaps(ids);
       }
     }
+    return anyMoved;
+  };
+
+  resolveSubgraphOverlaps(3);
+
+  // Compaction pass: neighbour-averaging alone lets boundary nodes of a layer
+  // (which have no outer clamp) fly towards distant neighbours and strand
+  // whole clusters far apart. Cap the per-iteration move, trim oversized
+  // gaps back towards their layer neighbour, and re-apply subgraph separation
+  // after every iteration so boxes stay disjoint.
+  const MAX_STEP = 240;
+  const TRIM_TARGET = 96;
+  for (let iter = 0; iter < 4; iter++) {
+    let moved = false;
+    for (const ids of layers) {
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        const nbrs = allNbrs.get(id);
+        if (!nbrs || nbrs.length === 0) continue;
+        const avgCenter =
+          nbrs.reduce((sum, nb) => sum + (crossPos.get(nb) ?? 0) + sizeC(nb) / 2, 0) / nbrs.length;
+        const desired = avgCenter - sizeC(id) / 2;
+        const minAllowed =
+          i > 0
+            ? (crossPos.get(ids[i - 1]) ?? 0) + sizeC(ids[i - 1]) + borderGapBetween(ids[i - 1], id)
+            : crossStartBase;
+        const maxAllowed =
+          i < ids.length - 1
+            ? (crossPos.get(ids[i + 1]) ?? 0) - borderGapBetween(id, ids[i + 1]) - sizeC(id)
+            : desired;
+        const target = Math.max(minAllowed, Math.min(maxAllowed, desired));
+        const cur = crossPos.get(id) ?? 0;
+        const stepped = Math.max(cur - MAX_STEP, Math.min(cur + MAX_STEP, target));
+        if (Math.abs(stepped - cur) > 0.5) {
+          crossPos.set(id, stepped);
+          moved = true;
+        }
+      }
+      enforceLayerGaps(ids);
+    }
+    for (const ids of layers) {
+      for (let i = 1; i < ids.length; i++) {
+        const prev = ids[i - 1];
+        const curr = ids[i];
+        const minC = (crossPos.get(prev) ?? 0) + sizeC(prev) + borderGapBetween(prev, curr);
+        const gap = (crossPos.get(curr) ?? 0) - minC;
+        if (gap > TRIM_TARGET) {
+          crossPos.set(curr, minC + TRIM_TARGET);
+          moved = true;
+        }
+      }
+    }
+    if (!moved) break;
+    resolveSubgraphOverlaps(2);
   }
+
+  // Re-center narrower layers around the widest cross span after compaction
+  {
+    let maxRowSpan = 0;
+    for (const ids of layers) {
+      if (ids.length === 0) continue;
+      const last = ids[ids.length - 1];
+      const span = (crossPos.get(last) ?? 0) + sizeC(last) - crossStartBase;
+      if (span > maxRowSpan) maxRowSpan = span;
+    }
+    for (const ids of layers) {
+      if (ids.length === 0) continue;
+      const last = ids[ids.length - 1];
+      const span = (crossPos.get(last) ?? 0) + sizeC(last) - crossStartBase;
+      const offset = Math.max(0, (maxRowSpan - span) / 2);
+      if (offset > 1) {
+        for (const id of ids) crossPos.set(id, (crossPos.get(id) ?? 0) + offset);
+      }
+    }
+  }
+  resolveSubgraphOverlaps(2);
 
   // Reserve cross space for State diagram left/right notes so notes never overlap neighboring nodes
   if (options?.isState) {
