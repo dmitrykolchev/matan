@@ -1207,6 +1207,21 @@ function layoutSingleComponent(
     const band = layerPrimarySize[l];
     return origin + (band - sizeP(id)) / 2;
   };
+  // Dummy waypoints sit in the clear band below their row (or above it for the
+  // last row) so horizontal edge jogs never run through a row of nodes.
+  const dummyPrimPos = (id: string): number => {
+    const l = layerOf.get(id) ?? 0;
+    const step = stepOfLayer.get(l) ?? 0;
+    const origin = layerPrimaryOrigin.get(l) ?? PADDING;
+    const band = layerPrimarySize[l];
+    const nextL = orderedLayerIndices[step + 1];
+    if (nextL !== undefined) {
+      const nextOrigin = layerPrimaryOrigin.get(nextL) ?? origin;
+      const gap = nextOrigin - (origin + band);
+      if (gap >= 40) return origin + band + Math.min(26, gap / 2);
+    }
+    return Math.max(4, origin - 26);
+  };
 
   // Cluster-first placement is used whenever subgraphs exist (except state
   // diagrams): top-level boxes get canvas slots first, members are packed
@@ -1308,11 +1323,10 @@ function layoutSingleComponent(
   }
 
   // Block-stacked placement for graphs with subgraphs (except state diagrams):
-  // every top-level block gets a contiguous vertical band ordered top-to-bottom
-  // by downstream flow — blocks with mostly outgoing edges sit on top, mostly
-  // incoming ones at the bottom, intermediate ones in between. Member nodes are
-  // layered inside their band and centred on the canvas, so boxes stay disjoint
-  // by construction and the canvas stays narrow.
+  // blocks are ordered top-to-bottom by downstream flow — outgoing-heavy on
+  // top, incoming-heavy at the bottom — and weakly connected blocks share a
+  // horizontal floor (side by side). Member nodes are layered inside their
+  // block slot, so boxes stay disjoint by construction.
   if (useClusterSlots) {
     const unitOfId = (id: string): string => {
       const sgId = dummySubgraph.has(id) ? dummySubgraph.get(id) : rawNodes.get(id)?.subgraphId;
@@ -1416,23 +1430,110 @@ function layoutSingleComponent(
       }
     }
 
-    // Rebuild layers: each block occupies a contiguous band of its local layers
+    // Floors: blocks with few edges between them share a horizontal floor
+    // (placed side by side); strongly connected blocks get floors of their
+    // own. Greedy over the flow order keeps floors contiguous downstream.
+    const crossCount = new Map<string, number>();
+    for (const [fu, tu] of unitPairs) {
+      const key = fu < tu ? `${fu}|${tu}` : `${tu}|${fu}`;
+      crossCount.set(key, (crossCount.get(key) ?? 0) + 1);
+    }
+    const FLOOR_MAX_CROSS = 2;
+    const floors: string[][] = [];
+    let curFloor: string[] = [];
+    let curCross = 0;
+    for (const u of unitIds) {
+      if (curFloor.length === 0) {
+        curFloor = [u];
+        curCross = 0;
+        floors.push(curFloor);
+        continue;
+      }
+      let add = 0;
+      for (const m of curFloor) {
+        const key = u < m ? `${u}|${m}` : `${m}|${u}`;
+        add += crossCount.get(key) ?? 0;
+      }
+      if (curCross + add <= FLOOR_MAX_CROSS) {
+        curFloor.push(u);
+        curCross += add;
+      } else {
+        curFloor = [u];
+        curCross = 0;
+        floors.push(curFloor);
+      }
+    }
+
+    // Per-unit horizontal slot width = widest local layer of the block
+    const membersByLocal = (u: string): Map<number, string[]> => {
+      const members = membersOfUnit.get(u)!;
+      const byLocal = new Map<number, string[]>();
+      for (const layer of layers) {
+        for (const id of layer) {
+          if (!members.has(id)) continue;
+          const l = localLayerOf.get(id) ?? 0;
+          const arr = byLocal.get(l);
+          if (arr) arr.push(id);
+          else byLocal.set(l, [id]);
+        }
+      }
+      return byLocal;
+    };
+    const rowWidth = (ids: string[]): number => {
+      let w = 0;
+      for (let i = 0; i < ids.length; i++) {
+        w += sizeC(ids[i]);
+        if (i > 0) w += borderGapBetween(ids[i - 1], ids[i]);
+      }
+      return w;
+    };
+    const slotWidth = new Map<string, number>();
+    for (const u of unitIds) {
+      let w = 0;
+      for (const ids of membersByLocal(u).values()) w = Math.max(w, rowWidth(ids));
+      slotWidth.set(u, w);
+    }
+
+    // Floor slots: blocks side by side inside their floor, floors centred
+    const FLOOR_BLOCK_GAP = 88;
+    const floorSlotX = new Map<string, number>();
+    const floorBase = new Map<number, number>();
+    const floorIndexOf = new Map<string, number>();
+    const floorWidths: number[] = [];
+    for (let fi = 0; fi < floors.length; fi++) {
+      const floor = floors[fi];
+      let x = 0;
+      for (let i = 0; i < floor.length; i++) {
+        if (i > 0) x += FLOOR_BLOCK_GAP;
+        floorSlotX.set(floor[i], x);
+        x += slotWidth.get(floor[i])!;
+      }
+      floorWidths.push(x);
+      for (const u of floor) floorIndexOf.set(u, fi);
+    }
+    const maxFloorW = Math.max(1, ...floorWidths);
+    floorWidths.forEach((w, fi) => floorBase.set(fi, crossStartBase + (maxFloorW - w) / 2));
+
+    // Rebuild layers: each floor occupies a contiguous band of its members'
+    // local layers; every block keeps its own horizontal slot inside the band.
     const newLayers: string[][] = [];
     const newLayerOf = new Map<string, number>();
     const bandStartOf = new Map<string, number>();
     let bandCursor = 0;
-    for (const u of unitIds) {
-      const members = membersOfUnit.get(u)!;
+    for (const floor of floors) {
       let maxLocal = 0;
-      for (const m of members) maxLocal = Math.max(maxLocal, localLayerOf.get(m) ?? 0);
-      bandStartOf.set(u, bandCursor);
+      for (const u of floor) {
+        for (const m of membersOfUnit.get(u)!) maxLocal = Math.max(maxLocal, localLayerOf.get(m) ?? 0);
+      }
+      for (const u of floor) bandStartOf.set(u, bandCursor);
       for (let ll = 0; ll <= maxLocal; ll++) newLayers.push([]);
       bandCursor += maxLocal + 1;
     }
     for (const layer of layers) {
       for (const id of layer) {
         if (dummySubgraph.has(id)) continue; // dummies repositioned below
-        const l = (bandStartOf.get(unitOfId(id)) ?? 0) + (localLayerOf.get(id) ?? 0);
+        const u = unitOfId(id);
+        const l = (bandStartOf.get(u) ?? 0) + (localLayerOf.get(id) ?? 0);
         newLayers[l]?.push(id);
         newLayerOf.set(id, l);
       }
@@ -1448,7 +1549,7 @@ function layoutSingleComponent(
       const ordered = isBack ? [...dummies].reverse() : dummies;
       const k = ordered.length;
       if (toLayer - fromLayer <= 1) {
-        edgeDummies.set(e.id, []); // bands adjacent after stacking — route directly
+        edgeDummies.set(e.id, []); // same floor or adjacent bands — route directly
         continue;
       }
       for (let j = 0; j < k; j++) {
@@ -1467,27 +1568,48 @@ function layoutSingleComponent(
     for (const [id, l] of newLayerOf) layerOf.set(id, l);
     refreshLayoutMetrics();
 
-    // Centre every stacked layer on the canvas
-    const layerWidths: number[] = [];
-    let maxW = 0;
-    for (const ids of layers) {
-      let w = 0;
-      for (let i = 0; i < ids.length; i++) {
-        w += sizeC(ids[i]);
-        if (i > 0) w += borderGapBetween(ids[i - 1], ids[i]);
+    // Place every block's local layers centred inside its floor slot
+    for (const u of unitIds) {
+      const fi = floorIndexOf.get(u)!;
+      const slotX = (floorBase.get(fi) ?? crossStartBase) + floorSlotX.get(u)!;
+      const slotW = slotWidth.get(u)!;
+      for (const ids of membersByLocal(u).values()) {
+        let c = slotX + (slotW - rowWidth(ids)) / 2;
+        for (let i = 0; i < ids.length; i++) {
+          if (i > 0) c += borderGapBetween(ids[i - 1], ids[i]);
+          crossPos.set(ids[i], c);
+          c += sizeC(ids[i]);
+        }
       }
-      layerWidths.push(w);
-      maxW = Math.max(maxW, w);
     }
-    layers.forEach((ids, li) => {
-      if (ids.length === 0) return;
-      let c = crossStartBase + (maxW - layerWidths[li]) / 2;
-      for (let i = 0; i < ids.length; i++) {
-        if (i > 0) c += borderGapBetween(ids[i - 1], ids[i]);
-        crossPos.set(ids[i], c);
-        c += sizeC(ids[i]);
+    // Dummies: centre on the midpoint between their edge endpoints, then
+    // de-overlap within their layer band
+    const dummyMid = new Map<string, number>();
+    for (const e of rawEdges) {
+      const dummies = edgeDummies.get(e.id);
+      if (!dummies || dummies.length === 0) continue;
+      const fx = (crossPos.get(e.from) ?? 0) + sizeC(e.from) / 2;
+      const tx = (crossPos.get(e.to) ?? 0) + sizeC(e.to) / 2;
+      for (const d of dummies) dummyMid.set(d, (fx + tx) / 2);
+    }
+    const dummiesByLayer = new Map<number, string[]>();
+    for (let li = 0; li < layers.length; li++) {
+      for (const id of layers[li]) {
+        if (!dummySubgraph.has(id)) continue;
+        const arr = dummiesByLayer.get(li);
+        if (arr) arr.push(id);
+        else dummiesByLayer.set(li, [id]);
       }
-    });
+    }
+    for (const ids of dummiesByLayer.values()) {
+      for (const d of ids) crossPos.set(d, (dummyMid.get(d) ?? crossStartBase) - sizeC(d) / 2);
+      ids.sort((a, b) => (crossPos.get(a) ?? 0) - (crossPos.get(b) ?? 0));
+      for (let i = 1; i < ids.length; i++) {
+        const prev = ids[i - 1];
+        const minC = (crossPos.get(prev) ?? 0) + sizeC(prev) + borderGapBetween(prev, ids[i]);
+        if ((crossPos.get(ids[i]) ?? 0) < minC) crossPos.set(ids[i], minC);
+      }
+    }
   }
 
   // Subgraph depth & cross-layer non-overlap separation
@@ -1807,7 +1929,7 @@ function layoutSingleComponent(
   for (let l = 0; l < layers.length; l++) {
     for (const id of layers[l]) {
       const m = measured.get(id)!;
-      const p = primPos(id);
+      const p = m.isDummy ? dummyPrimPos(id) : primPos(id);
       const c = crossPos.get(id) ?? crossStartBase;
       const x = horizontal ? p : c;
       const y = horizontal ? c : p;
@@ -2000,174 +2122,220 @@ function layoutSingleComponent(
     return t1 - t0 > 1e-3;
   };
 
-  const boxSkirtCount = new Map<string, number>();
+  // Route inner waypoints around node boxes with a greedy search: for each
+  // blocked leg, try detours above/below/left/right of the blocking box and
+  // keep the variant with the fewest total node crossings.
+  // Anchor point on a node border: by default the midpoint of the side facing
+  // the flow direction (bottom/top for TB, left/right for LR); same-layer
+  // edges anchor on the midpoint of the side facing the neighbour.
+  const flowPort = (node: LaidOutFlowNode, aim: Point2D, lateral: boolean): Point2D => {
+    const cx = node.x + node.width / 2;
+    const cy = node.y + node.height / 2;
+    if (horizontal || lateral) {
+      return { x: aim.x >= cx ? node.x + node.width : node.x, y: cy };
+    }
+    return { x: cx, y: aim.y >= cy ? node.y + node.height : node.y };
+  };
 
-  // Route inner waypoints cleanly around composite state boxes (and strict multi-layer node collisions)
   const routeInnerWaypointsAroundObstacles = (
     fromNode: LaidOutFlowNode,
     toNode: LaidOutFlowNode,
     initialInner: Point2D[]
   ): Point2D[] => {
-    const lFrom = layerOf.get(fromNode.id) ?? 0;
-    const lTo = layerOf.get(toNode.id) ?? 0;
-    const isAdjacentNormalFlow =
-      Math.abs(lFrom - lTo) <= 1 &&
-      initialInner.length === 0 &&
-      !laidOutNodes.some((n) => n.stateRole === 'composite');
-    if (isAdjacentNormalFlow) return initialInner;
-
     const obstacles = laidOutNodes.filter((n) => n.id !== fromNode.id && n.id !== toNode.id);
     if (obstacles.length === 0) return initialInner;
 
-    const edgeUsedLanes = new Map<string, number>();
+    const padBoxOf = (obs: LaidOutFlowNode): Box2D => {
+      const pad = obs.stateRole === 'composite' ? 6 : 3;
+      return {
+        x: obs.x - pad,
+        y: obs.y - pad,
+        width: Math.max(4, obs.width + pad * 2),
+        height: Math.max(4, obs.height + pad * 2),
+      };
+    };
+    const hitOf = (a: Point2D, b: Point2D): LaidOutFlowNode | null => {
+      for (const obs of obstacles) {
+        if (segmentIntersectsBox(a, b, padBoxOf(obs))) return obs;
+      }
+      return null;
+    };
+    // Route score: node crossings dominate, then bend count, then length
+    const pathScore = (pts: Point2D[]): number => {
+      let crossings = 0;
+      for (let s = 0; s < pts.length - 1; s++) {
+        for (const obs of obstacles) {
+          if (segmentIntersectsBox(pts[s], pts[s + 1], padBoxOf(obs))) crossings++;
+        }
+      }
+      let bends = 0;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const inVert = Math.abs(pts[i].x - pts[i - 1].x) < 0.01;
+        const outVert = Math.abs(pts[i + 1].x - pts[i].x) < 0.01;
+        if (inVert !== outVert) bends++;
+      }
+      let len = 0;
+      for (let s = 0; s < pts.length - 1; s++) {
+        len += Math.abs(pts[s + 1].x - pts[s].x) + Math.abs(pts[s + 1].y - pts[s].y);
+      }
+      return crossings * 10000 + bends * 40 + len;
+    };
+
     let inner = [...initialInner];
-    for (let pass = 0; pass < 2; pass++) {
-      const startPt = boundaryIntersection(
+    for (let iter = 0; iter < 6; iter++) {
+      const lateral = (layerOf.get(fromNode.id) ?? -1) === (layerOf.get(toNode.id) ?? -1);
+      const startPt = flowPort(
         fromNode,
-        inner.length > 0 ? inner[0] : { x: toNode.x + toNode.width / 2, y: toNode.y + toNode.height / 2 }
+        inner.length > 0 ? inner[0] : { x: toNode.x + toNode.width / 2, y: toNode.y + toNode.height / 2 },
+        lateral
       );
-      const endPt = boundaryIntersection(
+      const endPt = flowPort(
         toNode,
         inner.length > 0
           ? inner[inner.length - 1]
-          : { x: fromNode.x + fromNode.width / 2, y: fromNode.y + fromNode.height / 2 }
+          : { x: fromNode.x + fromNode.width / 2, y: fromNode.y + fromNode.height / 2 },
+        lateral
       );
-      const pts = [startPt, ...inner, endPt];
-      const nextInner: Point2D[] = [];
-      let changed = false;
+      const pts = orthogonalizePts([startPt, ...inner, endPt]);
 
+      // First leg blocked by a node box
+      let fixIdx = -1;
+      let hitObs: LaidOutFlowNode | null = null;
       for (let s = 0; s < pts.length - 1; s++) {
-        const a = pts[s];
-        const b = pts[s + 1];
-        if (s > 0 && s < pts.length - 1) {
-          nextInner.push(a);
-        }
-
-        // Find the first obstacle genuinely intersected by segment a -> b
-        let hitObs: LaidOutFlowNode | null = null;
-        for (const obs of obstacles) {
-          const isComp = obs.stateRole === 'composite';
-          // Normal adjacent-layer nodes are skipped unless composite; multi-layer checks tight box interior
-          const hitPad = isComp ? 8 : -2;
-          const padBox: Box2D = {
-            x: obs.x - hitPad,
-            y: obs.y - hitPad,
-            width: Math.max(4, obs.width + hitPad * 2),
-            height: Math.max(4, obs.height + hitPad * 2),
-          };
-          if (segmentIntersectsBox(a, b, padBox)) {
-            hitObs = obs;
-            break;
-          }
-        }
-
-        if (hitObs && nextInner.length < 10) {
-          changed = true;
-          const pad = hitObs.stateRole === 'composite' ? 16 : 12;
-          if (!horizontal) {
-            const leftXBase = hitObs.x - pad;
-            const rightXBase = hitObs.x + hitObs.width + pad;
-            const aOutsideRight = a.x >= hitObs.x + hitObs.width;
-            const bOutsideRight = b.x >= hitObs.x + hitObs.width;
-            const aOutsideLeft = a.x <= hitObs.x;
-            const bOutsideLeft = b.x <= hitObs.x;
-
-            let useRight: boolean;
-            if ((aOutsideRight || bOutsideRight) && !(aOutsideLeft || bOutsideLeft)) {
-              useRight = true;
-            } else if ((aOutsideLeft || bOutsideLeft) && !(aOutsideRight || bOutsideRight)) {
-              useRight = false;
-            } else {
-              const costLeft = Math.abs(a.x - leftXBase) + Math.abs(b.x - leftXBase);
-              const costRight = Math.abs(a.x - rightXBase) + Math.abs(b.x - rightXBase);
-              useRight = costRight <= costLeft;
-            }
-
-            const key = `${hitObs.id}:${useRight ? 'R' : 'L'}`;
-            let lane = edgeUsedLanes.get(key);
-            if (lane === undefined) {
-              lane = boxSkirtCount.get(key) ?? 0;
-              boxSkirtCount.set(key, lane + 1);
-              edgeUsedLanes.set(key, lane);
-            }
-            const laneExtra = (lane % 3) * 10;
-            const sideX = useRight
-              ? Math.max(rightXBase + laneExtra, aOutsideRight ? a.x : bOutsideRight ? b.x : rightXBase + laneExtra)
-              : Math.min(leftXBase - laneExtra, aOutsideLeft ? a.x : bOutsideLeft ? b.x : leftXBase - laneExtra);
-
-            const topY = hitObs.y - pad;
-            const botY = hitObs.y + hitObs.height + pad;
-            if (b.y >= a.y) {
-              if (a.y < topY - 4) nextInner.push({ x: sideX, y: topY });
-              if (b.y > botY + 4) nextInner.push({ x: sideX, y: botY });
-              if (a.y >= topY - 4 && b.y <= botY + 4) nextInner.push({ x: sideX, y: (a.y + b.y) / 2 });
-            } else {
-              if (a.y > botY + 4) nextInner.push({ x: sideX, y: botY });
-              if (b.y < topY - 4) nextInner.push({ x: sideX, y: topY });
-              if (a.y <= botY + 4 && b.y >= topY - 4) nextInner.push({ x: sideX, y: (a.y + b.y) / 2 });
-            }
-          } else {
-            const topYBase = hitObs.y - pad;
-            const botYBase = hitObs.y + hitObs.height + pad;
-            const aBelow = a.y >= hitObs.y + hitObs.height;
-            const bBelow = b.y >= hitObs.y + hitObs.height;
-            const aAbove = a.y <= hitObs.y;
-            const bAbove = b.y <= hitObs.y;
-
-            let useBottom: boolean;
-            if ((aBelow || bBelow) && !(aAbove || bAbove)) {
-              useBottom = true;
-            } else if ((aAbove || bAbove) && !(aBelow || bBelow)) {
-              useBottom = false;
-            } else {
-              const costTop = Math.abs(a.y - topYBase) + Math.abs(b.y - topYBase);
-              const costBot = Math.abs(a.y - botYBase) + Math.abs(b.y - botYBase);
-              useBottom = costBot <= costTop;
-            }
-
-            const key = `${hitObs.id}:${useBottom ? 'B' : 'T'}`;
-            let lane = edgeUsedLanes.get(key);
-            if (lane === undefined) {
-              lane = boxSkirtCount.get(key) ?? 0;
-              boxSkirtCount.set(key, lane + 1);
-              edgeUsedLanes.set(key, lane);
-            }
-            const laneExtra = (lane % 3) * 10;
-            const sideY = useBottom
-              ? Math.max(botYBase + laneExtra, aBelow ? a.y : bBelow ? b.y : botYBase + laneExtra)
-              : Math.min(topYBase - laneExtra, aAbove ? a.y : bAbove ? b.y : topYBase - laneExtra);
-
-            const leftX = hitObs.x - pad;
-            const rightX = hitObs.x + hitObs.width + pad;
-            if (b.x >= a.x) {
-              if (a.x < leftX - 4) nextInner.push({ x: leftX, y: sideY });
-              if (b.x > rightX + 4) nextInner.push({ x: rightX, y: sideY });
-              if (a.x >= leftX - 4 && b.x <= rightX + 4) nextInner.push({ x: (a.x + b.x) / 2, y: sideY });
-            } else {
-              if (a.x > rightX + 4) nextInner.push({ x: rightX, y: sideY });
-              if (b.x < leftX - 4) nextInner.push({ x: leftX, y: sideY });
-              if (a.x <= rightX + 4 && b.x >= leftX - 4) nextInner.push({ x: (a.x + b.x) / 2, y: sideY });
-            }
-          }
+        const hit = hitOf(pts[s], pts[s + 1]);
+        if (hit) {
+          fixIdx = s;
+          hitObs = hit;
+          break;
         }
       }
+      if (!hitObs) return pts.slice(1, -1);
 
-      inner = nextInner;
-      if (!changed) break;
+      const a = pts[fixIdx];
+      const b = pts[fixIdx + 1];
+      const lane = hitObs.stateRole === 'composite' ? 20 : 14;
+      const cands: Point2D[][] = [];
+      if (Math.abs(b.y - a.y) < 4) {
+        // Horizontal leg blocked head-on: detour above or below the box
+        cands.push([
+          { x: a.x, y: hitObs.y - lane },
+          { x: b.x, y: hitObs.y - lane },
+        ]);
+        cands.push([
+          { x: a.x, y: hitObs.y + hitObs.height + lane },
+          { x: b.x, y: hitObs.y + hitObs.height + lane },
+        ]);
+      }
+      if (Math.abs(b.x - a.x) < 4) {
+        // Vertical leg blocked head-on: detour left or right of the box
+        cands.push([
+          { x: hitObs.x - lane, y: a.y },
+          { x: hitObs.x - lane, y: b.y },
+        ]);
+        cands.push([
+          { x: hitObs.x + hitObs.width + lane, y: a.y },
+          { x: hitObs.x + hitObs.width + lane, y: b.y },
+        ]);
+      }
+      if (cands.length === 0) return pts.slice(1, -1);
+
+      let best: Point2D[] | null = null;
+      let bestScore = pathScore(pts);
+      for (const cand of cands) {
+        const nextPts = [...pts.slice(0, fixIdx + 1), ...cand, ...pts.slice(fixIdx + 1)];
+        const score = pathScore(nextPts);
+        if (score < bestScore) {
+          bestScore = score;
+          best = nextPts;
+        }
+      }
+      if (!best) return pts.slice(1, -1);
+      inner = best.slice(1, -1);
     }
-
     return inner;
   };
 
-  const buildSplineFromPoints = (pts: Point2D[]): string => {
-    const parts: string[] = [`M ${r1(pts[0].x)} ${r1(pts[0].y)}`];
-    for (let k = 1; k < pts.length - 1; k++) {
-      const midX = (pts[k].x + pts[k + 1].x) / 2;
-      const midY = (pts[k].y + pts[k + 1].y) / 2;
-      parts.push(`Q ${r1(pts[k].x)} ${r1(pts[k].y)} ${r1(midX)} ${r1(midY)}`);
+  // Expand a polyline into axis-aligned segments (the orthogonal routing
+  // skeleton). The first leg follows `firstAxis` and the last leg `lastAxis`
+  // ('v' = vertical-first, 'h' = horizontal-first) so an edge leaves the
+  // source and enters the target on the flow side (downwards in TB); inner
+  // legs use the dominant axis.
+  const orthogonalizePts = (pts: Point2D[], firstAxis?: 'h' | 'v', lastAxis?: 'h' | 'v'): Point2D[] => {
+    if (pts.length < 2) return [...pts];
+    const out: Point2D[] = [pts[0]];
+    for (let k = 1; k < pts.length; k++) {
+      const a = out[out.length - 1];
+      const b = pts[k];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const isLastLeg = k === pts.length - 2;
+      // Horizontal approach to a top/bottom port: finish with a vertical drop
+      // (or rise for back edges) into the port midpoint
+      const needStub = isLastLeg && lastAxis === 'v' && Math.abs(dy) < 1 && Math.abs(dx) >= 1;
+      const target = needStub ? { x: b.x, y: b.y + (pts[0].y <= b.y ? -26 : 26) } : b;
+      if (!needStub && (Math.abs(dx) < 1 || Math.abs(dy) < 1)) {
+        out.push(b);
+        continue;
+      }
+      const dyT = target.y - a.y;
+      const axis: 'h' | 'v' =
+        k === 1 && firstAxis
+          ? firstAxis
+          : isLastLeg && lastAxis
+            ? lastAxis
+            : horizontal
+              ? Math.abs(dx) >= Math.abs(dy)
+                ? 'h'
+                : 'v'
+              : Math.abs(dy) >= Math.abs(dx)
+                ? 'v'
+                : 'h';
+      if (axis === 'h') {
+        const stub = Math.abs(dx) >= 30 ? 20 * Math.sign(dx) : dx / 2;
+        const midX = k === 1 ? a.x + stub : isLastLeg ? target.x - stub : (a.x + target.x) / 2;
+        out.push({ x: midX, y: a.y }, { x: midX, y: target.y }, target);
+      } else {
+        let midY: number;
+        if (isLastLeg) {
+          midY = needStub ? target.y : target.y - 20 * Math.sign(dyT || 1);
+        } else {
+          const stub = Math.abs(dyT) >= 30 ? 20 * Math.sign(dyT) : dyT / 2;
+          midY = k === 1 ? a.y + stub : (a.y + target.y) / 2;
+        }
+        out.push({ x: a.x, y: midY }, { x: target.x, y: midY }, target);
+      }
+      if (needStub) out.push(b);
     }
-    const last = pts[pts.length - 1];
-    parts.push(`L ${r1(last.x)} ${r1(last.y)}`);
+    // Merge duplicate and collinear points — fewer bends on the final path
+    const merged: Point2D[] = [];
+    for (const p of out) {
+      const n = merged.length;
+      if (n >= 2) {
+        const a = merged[n - 2];
+        const b = merged[n - 1];
+        if (
+          (Math.abs(a.x - b.x) < 0.01 && Math.abs(b.x - p.x) < 0.01) ||
+          (Math.abs(a.y - b.y) < 0.01 && Math.abs(b.y - p.y) < 0.01)
+        ) {
+          merged[n - 1] = p;
+          continue;
+        }
+      }
+      merged.push(p);
+    }
+    return merged;
+  };
+
+  // Orthogonal "broken-line" routing: every segment is axis-aligned and every
+  // corner is perpendicular. In the descending (TB) layout edges leave the
+  // source downwards and enter the target from above; same-floor edges run
+  // horizontally instead. Arrow heads point straight into the node.
+  const buildOrthogonalFromPoints = (pts: Point2D[], lateral?: boolean): string => {
+    const flowAxis: 'h' | 'v' = horizontal ? 'h' : 'v';
+    const axis = lateral ? (horizontal ? 'v' : 'h') : flowAxis;
+    const op = orthogonalizePts(pts, axis, axis);
+    const parts: string[] = [`M ${r1(op[0].x)} ${r1(op[0].y)}`];
+    for (let k = 1; k < op.length; k++) parts.push(`L ${r1(op[k].x)} ${r1(op[k].y)}`);
     return parts.join(' ');
   };
 
@@ -2233,8 +2401,31 @@ function layoutSingleComponent(
       }
     }
 
-    occupiedLabelBoxes.push({ x: bestPt.x - w / 2, y: bestPt.y - h / 2, width: w, height: h });
-    return { x: bestPt.x, y: bestPt.y, width: w, height: h };
+    // Push-out fallback: shift the label clear of every box it overlaps
+    // (sum of minimum translation vectors, iterated until clean)
+    let pt = bestPt;
+    for (let iter = 0; iter < 12; iter++) {
+      const box: Box2D = { x: pt.x - w / 2, y: pt.y - h / 2, width: w, height: h };
+      let shiftX = 0;
+      let shiftY = 0;
+      let dirty = false;
+      for (const occ of occupiedLabelBoxes) {
+        if (!boxesOverlap(box, occ, 3)) continue;
+        dirty = true;
+        const dx = pt.x - (occ.x + occ.width / 2);
+        const dy = pt.y - (occ.y + occ.height / 2);
+        if (Math.abs(dx) / (occ.width / 2 + w / 2) >= Math.abs(dy) / (occ.height / 2 + h / 2)) {
+          shiftX += dx >= 0 ? occ.width / 2 + w / 2 - Math.abs(dx) + 8 : -(occ.width / 2 + w / 2 - Math.abs(dx) + 8);
+        } else {
+          shiftY += dy >= 0 ? occ.height / 2 + h / 2 - Math.abs(dy) + 8 : -(occ.height / 2 + h / 2 - Math.abs(dy) + 8);
+        }
+      }
+      if (!dirty) break;
+      pt = { x: pt.x + shiftX, y: pt.y + shiftY };
+    }
+
+    occupiedLabelBoxes.push({ x: pt.x - w / 2, y: pt.y - h / 2, width: w, height: h });
+    return { x: pt.x, y: pt.y, width: w, height: h };
   };
 
   // Route edges cleanly, using dummy waypoints for long edges and offsetting multi/back edges
@@ -2284,6 +2475,7 @@ function layoutSingleComponent(
     const totalInPair = pairTotal.get(pairKey) ?? 1;
 
     const isBackEdge = backEdges.has(`${e.from}->${e.to}`);
+    const sameLayer = (layerOf.get(e.from) ?? -1) === (layerOf.get(e.to) ?? -1);
     const fromCenter = { x: fromNode.x + fromNode.width / 2, y: fromNode.y + fromNode.height / 2 };
     const toCenter = { x: toNode.x + toNode.width / 2, y: toNode.y + toNode.height / 2 };
 
@@ -2312,10 +2504,10 @@ function layoutSingleComponent(
       const baseWaypoints = dummies.map((did) => dummyCenter.get(did)!).filter(Boolean);
       const routedWaypoints = routeInnerWaypointsAroundObstacles(fromNode, toNode, baseWaypoints);
       if (routedWaypoints.length > 0) {
-        const pStart = boundaryIntersection(fromNode, routedWaypoints[0]);
-        const pEnd = boundaryIntersection(toNode, routedWaypoints[routedWaypoints.length - 1]);
+        const pStart = flowPort(fromNode, routedWaypoints[0], sameLayer);
+        const pEnd = flowPort(toNode, routedWaypoints[routedWaypoints.length - 1], sameLayer);
         const pts = [pStart, ...routedWaypoints, pEnd];
-        path = buildSplineFromPoints(pts);
+        path = buildOrthogonalFromPoints(pts, sameLayer);
         const segMids: Point2D[] = [];
         for (let k = 0; k < pts.length - 1; k++) {
           segMids.push({ x: (pts[k].x + pts[k + 1].x) / 2, y: (pts[k].y + pts[k + 1].y) / 2 });
@@ -2324,8 +2516,8 @@ function layoutSingleComponent(
         labelPt = segMids[midIdx] ?? { x: (pStart.x + pEnd.x) / 2, y: (pStart.y + pEnd.y) / 2 };
         extraLabelPts = segMids.filter((_, i) => i !== midIdx);
       } else {
-        const pStart = boundaryIntersection(fromNode, toCenter);
-        const pEnd = boundaryIntersection(toNode, fromCenter);
+        const pStart = flowPort(fromNode, toCenter, sameLayer);
+        const pEnd = flowPort(toNode, fromCenter, sameLayer);
         path = `M ${r1(pStart.x)} ${r1(pStart.y)} L ${r1(pEnd.x)} ${r1(pEnd.y)}`;
         labelPt = { x: (pStart.x + pEnd.x) / 2, y: (pStart.y + pEnd.y) / 2 };
       }
@@ -2336,10 +2528,10 @@ function layoutSingleComponent(
       if (dummyList.length > 0) {
         const shiftedDummies = dummyList.map((d) => ({ x: d.x + nx * curveOffset, y: d.y + ny * curveOffset }));
         const routed = routeInnerWaypointsAroundObstacles(fromNode, toNode, shiftedDummies);
-        const pStart = boundaryIntersection(fromNode, routed[0]);
-        const pEnd = boundaryIntersection(toNode, routed[routed.length - 1]);
+        const pStart = flowPort(fromNode, routed[0], sameLayer);
+        const pEnd = flowPort(toNode, routed[routed.length - 1], sameLayer);
         const pts = [pStart, ...routed, pEnd];
-        path = buildSplineFromPoints(pts);
+        path = buildOrthogonalFromPoints(pts, sameLayer);
         const segMids: Point2D[] = [];
         for (let k = 0; k < pts.length - 1; k++) {
           segMids.push({ x: (pts[k].x + pts[k + 1].x) / 2, y: (pts[k].y + pts[k + 1].y) / 2 });
@@ -2349,8 +2541,8 @@ function layoutSingleComponent(
         extraLabelPts = segMids.filter((_, i) => i !== midIdx);
       } else {
         // Compute midpoint between node BOUNDARIES (not centers) so tall composite states never trap the curve inside
-        const pStart0 = boundaryIntersection(fromNode, toCenter);
-        const pEnd0 = boundaryIntersection(toNode, fromCenter);
+        const pStart0 = flowPort(fromNode, toCenter, sameLayer);
+        const pEnd0 = flowPort(toNode, fromCenter, sameLayer);
         const baseMidX = (pStart0.x + pEnd0.x) / 2;
         const baseMidY = (pStart0.y + pEnd0.y) / 2;
         let midX = baseMidX + nx * curveOffset;
@@ -2372,10 +2564,10 @@ function layoutSingleComponent(
 
         const routedObs = routeInnerWaypointsAroundObstacles(fromNode, toNode, [{ x: midX, y: midY }]);
         if (routedObs.length > 1) {
-          const pStart = boundaryIntersection(fromNode, routedObs[0]);
-          const pEnd = boundaryIntersection(toNode, routedObs[routedObs.length - 1]);
+          const pStart = flowPort(fromNode, routedObs[0], sameLayer);
+          const pEnd = flowPort(toNode, routedObs[routedObs.length - 1], sameLayer);
           const pts = [pStart, ...routedObs, pEnd];
-          path = buildSplineFromPoints(pts);
+          path = buildOrthogonalFromPoints(pts, sameLayer);
           const segMids: Point2D[] = [];
           for (let k = 0; k < pts.length - 1; k++) {
             segMids.push({ x: (pts[k].x + pts[k + 1].x) / 2, y: (pts[k].y + pts[k + 1].y) / 2 });
@@ -2385,8 +2577,8 @@ function layoutSingleComponent(
           extraLabelPts = segMids.filter((_, i) => i !== midIdx);
         } else {
           const ctrl = routedObs[0] ?? { x: midX, y: midY };
-          const pStart = boundaryIntersection(fromNode, ctrl);
-          const pEnd = boundaryIntersection(toNode, ctrl);
+          const pStart = flowPort(fromNode, ctrl, sameLayer);
+          const pEnd = flowPort(toNode, ctrl, sameLayer);
           path = `M ${r1(pStart.x)} ${r1(pStart.y)} Q ${r1(ctrl.x)} ${r1(ctrl.y)} ${r1(pEnd.x)} ${r1(pEnd.y)}`;
           labelPt = {
             x: 0.25 * pStart.x + 0.5 * ctrl.x + 0.25 * pEnd.x,
@@ -2397,10 +2589,10 @@ function layoutSingleComponent(
     } else {
       const routedObs = routeInnerWaypointsAroundObstacles(fromNode, toNode, []);
       if (routedObs.length > 0) {
-        const pStart = boundaryIntersection(fromNode, routedObs[0]);
-        const pEnd = boundaryIntersection(toNode, routedObs[routedObs.length - 1]);
+        const pStart = flowPort(fromNode, routedObs[0], sameLayer);
+        const pEnd = flowPort(toNode, routedObs[routedObs.length - 1], sameLayer);
         const pts = [pStart, ...routedObs, pEnd];
-        path = buildSplineFromPoints(pts);
+        path = buildOrthogonalFromPoints(pts, sameLayer);
         const segMids: Point2D[] = [];
         for (let k = 0; k < pts.length - 1; k++) {
           segMids.push({ x: (pts[k].x + pts[k + 1].x) / 2, y: (pts[k].y + pts[k + 1].y) / 2 });
@@ -2409,31 +2601,10 @@ function layoutSingleComponent(
         labelPt = segMids[midIdx];
         extraLabelPts = segMids.filter((_, i) => i !== midIdx);
       } else {
-        const pStart = boundaryIntersection(fromNode, toCenter);
-        const pEnd = boundaryIntersection(toNode, fromCenter);
-        if (horizontal) {
-          const dx = (pEnd.x - pStart.x) * 0.48;
-          const c1x = pStart.x + dx;
-          const c1y = pStart.y;
-          const c2x = pEnd.x - dx;
-          const c2y = pEnd.y;
-          path = `M ${r1(pStart.x)} ${r1(pStart.y)} C ${r1(c1x)} ${r1(c1y)}, ${r1(c2x)} ${r1(c2y)}, ${r1(pEnd.x)} ${r1(pEnd.y)}`;
-          labelPt = {
-            x: 0.125 * pStart.x + 0.375 * c1x + 0.375 * c2x + 0.125 * pEnd.x,
-            y: 0.125 * pStart.y + 0.375 * c1y + 0.375 * c2y + 0.125 * pEnd.y,
-          };
-        } else {
-          const dy = (pEnd.y - pStart.y) * 0.48;
-          const c1x = pStart.x;
-          const c1y = pStart.y + dy;
-          const c2x = pEnd.x;
-          const c2y = pEnd.y - dy;
-          path = `M ${r1(pStart.x)} ${r1(pStart.y)} C ${r1(c1x)} ${r1(c1y)}, ${r1(c2x)} ${r1(c2y)}, ${r1(pEnd.x)} ${r1(pEnd.y)}`;
-          labelPt = {
-            x: 0.125 * pStart.x + 0.375 * c1x + 0.375 * c2x + 0.125 * pEnd.x,
-            y: 0.125 * pStart.y + 0.375 * c1y + 0.375 * c2y + 0.125 * pEnd.y,
-          };
-        }
+        const pStart = flowPort(fromNode, toCenter, sameLayer);
+        const pEnd = flowPort(toNode, fromCenter, sameLayer);
+        path = buildOrthogonalFromPoints([pStart, pEnd], sameLayer);
+        labelPt = { x: (pStart.x + pEnd.x) / 2, y: (pStart.y + pEnd.y) / 2 };
       }
     }
 
@@ -3991,3 +4162,4 @@ export function parseMermaidDiagram(source: string): MermaidParseResult {
     errors: [],
   };
 }
+
