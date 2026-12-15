@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  contrastTextForFill,
   detectMermaidDiagramKind,
   parseMermaidDiagram,
   type FlowchartLayout,
@@ -241,5 +242,33 @@ describe('Mermaid diagnostics & detection', () => {
     const unsupported = parseMermaidDiagram('pie\n"X": 50');
     expect(unsupported.ok).toBe(false);
     expect(unsupported.errors[0]).toContain('Unsupported');
+  });
+
+  it('computes readable contrast ink for custom fills and generous Cyrillic/sequence label boxes', () => {
+    expect(contrastTextForFill('#fef3c7')).toBe('#0f172a');
+    expect(contrastTextForFill('#1e293b')).toBe('#f8fafc');
+    expect(contrastTextForFill('rgb(255, 240, 200)')).toBe('#0f172a');
+    expect(contrastTextForFill(undefined)).toBeUndefined();
+
+    const flow = parseMermaidDiagram(`flowchart TD
+      A{Непрерывна ли функция на отрезке?} --> B[Исследование сходимости ряда]`);
+    expect(flow.ok).toBe(true);
+    const fLayout = flow.layout as FlowchartLayout;
+    const diamond = fLayout.nodes.find((n) => n.id === 'A')!;
+    const rect = fLayout.nodes.find((n) => n.id === 'B')!;
+    expect(diamond.width).toBeGreaterThan(220);
+    expect(diamond.height).toBeGreaterThan(68);
+    expect(rect.width).toBeGreaterThan(200);
+
+    const seq = parseMermaidDiagram(`sequenceDiagram
+      participant A as Источник
+      participant B as Приёмник
+      A->>B: Проверка длинного кириллического сообщения
+      B->>B: Самопроверка`);
+    expect(seq.ok).toBe(true);
+    const sLayout = seq.layout as SequenceLayout;
+    expect(sLayout.messages[0].labelWidth).toBeGreaterThan(160);
+    expect(sLayout.messages[0].labelHeight).toBeGreaterThan(20);
+    expect(sLayout.messages[1].labelWidth).toBeGreaterThan(80);
   });
 });

@@ -196,6 +196,8 @@ import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
 import type { ScratchpadSaveDetail } from './viewer-scratchpad/viewer-scratchpad';
 import './viewer-whiteboard/viewer-whiteboard';
+import './viewer-diagram-modal/viewer-diagram-modal';
+import type { MermaidExpandDetail } from '../common/app-mermaid/app-mermaid';
 import './viewer-sidebar';
 import './viewer-mobile-sheet';
 import './viewer-rail';
@@ -366,6 +368,7 @@ export class AppViewer extends LitElement {
   // under it, so moving the book folder does not orphan annotations and progress
   private bookKey = '';
   @state() private lightbox: { src: string; alt: string } | null = null;
+  @state() private expandedDiagram: MermaidExpandDetail | null = null;
   @state() private studyMode = false;
   @state() private searchOpen = false;
   @state() private searchQuery = '';
@@ -1887,6 +1890,11 @@ export class AppViewer extends LitElement {
     if (this.commandPaletteOpen) {
       return;
     }
+    if (e.key === 'Escape' && this.expandedDiagram) {
+      e.preventDefault();
+      this.expandedDiagram = null;
+      return;
+    }
     if (e.key === 'Escape' && this.lightbox) {
       e.preventDefault();
       this.lightbox = null;
@@ -1923,6 +1931,7 @@ export class AppViewer extends LitElement {
       !this.refEntry &&
       !this.refMissingKey &&
       !this.lightbox &&
+      !this.expandedDiagram &&
       !this.annotationModal
     ) {
       e.preventDefault();
@@ -1961,7 +1970,8 @@ export class AppViewer extends LitElement {
       !this.confirmOpen &&
       !this.searchOpen &&
       !this.refEntry &&
-      !this.refMissingKey
+      !this.refMissingKey &&
+      !this.expandedDiagram
     ) {
       this.toggleZenMode();
       return;
@@ -1979,6 +1989,7 @@ export class AppViewer extends LitElement {
       Boolean(this.refEntry) ||
       Boolean(this.refMissingKey) ||
       Boolean(this.lightbox) ||
+      Boolean(this.expandedDiagram) ||
       Boolean(this.annotationModal);
 
     if (
@@ -4452,6 +4463,10 @@ export class AppViewer extends LitElement {
             source: 'ref',
             targetLabel: e.detail.targetLabel,
           })}"
+        @mermaid-expand="${(e: CustomEvent<MermaidExpandDetail>) => {
+          e.preventDefault();
+          this.expandedDiagram = e.detail;
+        }}"
       ></viewer-ref-modal>
 
       <viewer-annotation-modal
@@ -4524,6 +4539,15 @@ export class AppViewer extends LitElement {
         @close="${() => (this.whiteboardOpen = false)}"
       ></viewer-whiteboard>
 
+      <viewer-diagram-modal
+        .open="${Boolean(this.expandedDiagram)}"
+        .lang="${this.currentLang}"
+        .spec="${this.expandedDiagram?.spec ?? ''}"
+        .preParsed="${this.expandedDiagram?.preParsed ?? null}"
+        .diagramTitle="${this.expandedDiagram?.title ?? ''}"
+        @close="${() => (this.expandedDiagram = null)}"
+      ></viewer-diagram-modal>
+
       <viewer-shell-overlays
         .lang="${this.currentLang}"
         .notice="${this.notice}"
@@ -4564,6 +4588,10 @@ export class AppViewer extends LitElement {
             @checklist-toggle="${(e: CustomEvent<{ line: number; checked: boolean }>) =>
               this.handleChecklistToggle(e.detail.line, e.detail.checked)}"
             @image-click="${(e: CustomEvent<{ src: string; alt: string }>) => (this.lightbox = e.detail)}"
+            @mermaid-expand="${(e: CustomEvent<MermaidExpandDetail>) => {
+              e.preventDefault();
+              this.expandedDiagram = e.detail;
+            }}"
             @annotation-request="${(e: CustomEvent<AnnotationAnchorRequest>) =>
               void this.openAnnotationComposer(e.detail)}"
             @annotation-edit="${(e: CustomEvent<{ annotation: TextAnnotation }>) =>

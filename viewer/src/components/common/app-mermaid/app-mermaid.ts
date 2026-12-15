@@ -1,9 +1,11 @@
 import { LitElement, html, nothing, svg, SVGTemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { createRef, ref } from 'lit/directives/ref.js';
 import { getTranslation } from '../../../i18n';
 import { store } from '../../../state/store';
 import { SupportedLang } from '../../../types';
 import {
+  contrastTextForFill,
   parseMermaidDiagram,
   type EdgeArrowKind,
   type FlowchartLayout,
@@ -12,6 +14,7 @@ import {
   type LaidOutStateNote,
   type LaidOutStateRegion,
   type MermaidDiagramKind,
+  type MermaidLayout,
   type MermaidParseResult,
   type SequenceLayout,
   type StateDiagramLayout,
@@ -21,11 +24,21 @@ import {
   iconCode,
   iconCopy,
   iconDiagram,
+  iconDownload,
+  iconMaximize,
+  iconMinimize,
   iconRotateCcw,
+  iconX,
   iconZoomIn,
   iconZoomOut,
 } from '../icons';
 import styles from './app-mermaid.css';
+
+export interface MermaidExpandDetail {
+  spec: string;
+  preParsed: MermaidParseResult | null;
+  title: string;
+}
 
 let mermaidInstanceCounter = 0;
 
@@ -35,6 +48,7 @@ export class AppMermaid extends LitElement {
 
   @property({ type: String }) spec = '';
   @property({ attribute: false }) preParsed: MermaidParseResult | null = null;
+  @property({ type: Boolean, reflect: true }) expanded = false;
 
   @state() private parsed: MermaidParseResult | null = null;
   @state() private currentLang: SupportedLang = store.customization.language;
@@ -44,10 +58,17 @@ export class AppMermaid extends LitElement {
   @state() private dragging = false;
   @state() private showSource = false;
   @state() private copied = false;
+  @state() private stageWidth = 0;
+  @state() private stageHeight = 0;
 
   private readonly uid = ++mermaidInstanceCounter;
   private unsubscribeStore?: () => void;
   private copyTimer: number | null = null;
+  private userAdjustedZoom = false;
+  private stageRef = createRef<HTMLDivElement>();
+  private svgRef = createRef<SVGSVGElement>();
+  private observedStage: HTMLElement | null = null;
+  private stageObserver: ResizeObserver | null = null;
   private dragState: {
     pointerId: number;
     startClientX: number;
@@ -66,30 +87,110 @@ export class AppMermaid extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.unsubscribeStore?.();
+    this.disconnectStageObserver();
     if (this.copyTimer !== null) {
       window.clearTimeout(this.copyTimer);
       this.copyTimer = null;
     }
   }
 
-  protected willUpdate(changed: Map<string, unknown>) {
-    if (changed.has('spec') || changed.has('preParsed')) {
-      this.parsed = this.preParsed ?? parseMermaidDiagram(this.spec);
-      this.zoom = 1;
+  private disconnectStageObserver() {
+    this.stageObserver?.disconnect();
+    this.stageObserver = null;
+    this.observedStage = null;
+  }
+
+  private attachStageObserver() {
+    const stageEl = this.stageRef.value ?? null;
+    if (stageEl === this.observedStage) return;
+    this.disconnectStageObserver();
+    if (!stageEl || typeof ResizeObserver === 'undefined') return;
+    this.observedStage = stageEl;
+    const rect = stageEl.getBoundingClientRect();
+    if (rect.width > 0 || rect.height > 0) {
+      this.updateStageMetrics(rect.width, rect.height);
+    }
+    this.stageObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        this.updateStageMetrics(entry.contentRect.width, entry.contentRect.height);
+      }
+    });
+    this.stageObserver.observe(stageEl);
+  }
+
+  private updateStageMetrics(width: number, height: number) {
+    if (width <= 0 && height <= 0) return;
+    const changed = Math.abs(width - this.stageWidth) > 2 || Math.abs(height - this.stageHeight) > 2;
+    if (!changed) return;
+    this.stageWidth = width;
+    this.stageHeight = height;
+    if (!this.userAdjustedZoom && this.parsed?.layout) {
+      this.zoom = this.computeDefaultZoom(this.parsed.layout);
       this.panX = 0;
       this.panY = 0;
-      this.showSource = false;
     }
   }
 
+  protected willUpdate(changed: Map<string, unknown>) {
+    if (changed.has('spec') || changed.has('preParsed')) {
+      this.parsed = this.preParsed ?? parseMermaidDiagram(this.spec);
+      this.userAdjustedZoom = false;
+      this.zoom = this.parsed?.layout ? this.computeDefaultZoom(this.parsed.layout) : 1;
+      this.panX = 0;
+      this.panY = 0;
+      this.showSource = false;
+    } else if (changed.has('expanded')) {
+      this.userAdjustedZoom = false;
+      this.panX = 0;
+      this.panY = 0;
+      if (this.parsed?.layout) {
+        this.zoom = this.computeDefaultZoom(this.parsed.layout);
+      }
+    }
+  }
+
+  protected updated() {
+    this.attachStageObserver();
+  }
+
+  private computeRawFitZoom(layout: MermaidLayout): number {
+    const pad = this.expanded ? 44 : 28;
+    const availW = Math.max(240, (this.stageWidth || (this.expanded ? 1080 : 720)) - pad);
+    const availH = Math.max(180, (this.stageHeight || (this.expanded ? 680 : 480)) - pad);
+    return Math.min(availW / Math.max(1, layout.width), availH / Math.max(1, layout.height));
+  }
+
+  private computeDefaultZoom(layout: MermaidLayout): number {
+    const rawFit = this.computeRawFitZoom(layout);
+    if (this.expanded) {
+      return Math.min(1.85, Math.max(0.45, Math.round(rawFit * 100) / 100));
+    }
+    if (rawFit >= 1) return 1;
+    // Keep inline diagram typography readable rather than shrinking wide charts to tiny ants
+    return Math.min(1, Math.max(0.78, Math.round(rawFit * 100) / 100));
+  }
+
+  private fitView() {
+    const layout = this.parsed?.layout;
+    if (!layout) return;
+    const rawFit = this.computeRawFitZoom(layout);
+    const maxFit = this.expanded ? 2.2 : 1.4;
+    this.userAdjustedZoom = true;
+    this.zoom = Math.min(maxFit, Math.max(0.35, Math.round(rawFit * 100) / 100));
+    this.panX = 0;
+    this.panY = 0;
+  }
+
   private resetView() {
+    this.userAdjustedZoom = true;
     this.zoom = 1;
     this.panX = 0;
     this.panY = 0;
   }
 
   private zoomBy(factor: number) {
-    this.zoom = Math.min(3.5, Math.max(0.35, Math.round(this.zoom * factor * 100) / 100));
+    this.userAdjustedZoom = true;
+    this.zoom = Math.min(4, Math.max(0.35, Math.round(this.zoom * factor * 100) / 100));
   }
 
   private async copySource() {
@@ -104,6 +205,131 @@ export class AppMermaid extends LitElement {
     } catch {
       // ignore clipboard denial in restricted environments
     }
+  }
+
+  private downloadSvg() {
+    const svgEl = this.svgRef.value;
+    const layout = this.parsed?.layout;
+    if (!svgEl || !layout) return;
+
+    const cs = getComputedStyle(this);
+    const v = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
+    const bg = v('--mm-bg', '#0b1120');
+    const surface = v('--mm-surface', '#111827');
+    const elevated = v('--mm-elevated', '#1e293b');
+    const text = v('--mm-text', '#f8fafc');
+    const textSecondary = v('--mm-text-secondary', '#cbd5e1');
+    const muted = v('--mm-muted', '#94a3b8');
+    const accent = v('--mm-accent', '#6366f1');
+    const accentBorder = v('--mm-accent-border', accent);
+    const border = v('--mm-border', '#334155');
+    const borderStrong = v('--mm-border-strong', '#475569');
+    const edge = v('--mm-edge', textSecondary);
+    const edgeLabelBg = v('--mm-edge-label-bg', bg);
+    const fontSans = v('--font-sans', 'system-ui, -apple-system, sans-serif');
+
+    const clone = svgEl.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', String(layout.width));
+    clone.setAttribute('height', String(layout.height));
+    clone.style.fontFamily = fontSans;
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const styleEl = document.createElementNS(ns, 'style');
+    styleEl.textContent = `
+      svg { font-family: ${fontSans}; }
+      .mm-subgraph-bg { fill: ${surface}; stroke: ${borderStrong}; stroke-width: 1.35; stroke-dasharray: 5 3; }
+      .mm-subgraph-title { fill: ${textSecondary}; font-size: 12.5px; font-weight: 600; }
+      .mm-node-shape { fill: ${surface}; stroke: ${accentBorder}; stroke-width: 1.65; }
+      .mm-node-inner { fill: none; stroke: ${accentBorder}; stroke-width: 1.35; }
+      .mm-node-label { fill: ${text}; font-size: 13.5px; font-weight: 500; }
+      .mm-edge-path { fill: none; stroke: ${edge}; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+      .mm-edge-path.is-dashed { stroke-dasharray: 5 4; }
+      .mm-edge-path.is-thick { stroke: ${text}; stroke-width: 2.75; }
+      .mm-edge-label-bg { fill: ${edgeLabelBg}; stroke: ${border}; stroke-width: 0.9; }
+      .mm-edge-label-text { fill: ${text}; font-size: 12px; font-weight: 500; }
+      .mm-marker-fill { fill: ${edge}; }
+      .mm-marker-stroke { fill: none; stroke: ${edge}; stroke-width: 1.75; }
+      .mm-state-start { fill: ${accent}; stroke: ${accent}; stroke-width: 1.5; }
+      .mm-state-end-outer { fill: ${bg}; stroke: ${accent}; stroke-width: 1.8; }
+      .mm-state-end-inner { fill: ${accent}; }
+      .mm-state-bar { fill: ${text}; stroke: ${text}; }
+      .mm-state-composite { fill: ${surface}; stroke: ${accentBorder}; stroke-width: 1.65; }
+      .mm-state-composite-sep { stroke: ${border}; stroke-width: 1; }
+      .mm-state-region-sep { stroke: ${borderStrong}; stroke-width: 1.15; stroke-dasharray: 5 4; }
+      .mm-note-box { fill: #fef3c7; stroke: #d97706; stroke-width: 1.15; }
+      .mm-note-fold { fill: #fde68a; stroke: #d97706; stroke-width: 1; }
+      .mm-note-text { fill: #1f2937; font-size: 12px; }
+      .mm-note-link { stroke: #d97706; stroke-width: 1.15; stroke-dasharray: 3 3; }
+      .mm-seq-box { fill: ${surface}; stroke: ${borderStrong}; stroke-width: 1.2; }
+      .mm-seq-box-label { fill: ${textSecondary}; font-size: 12px; font-weight: 600; }
+      .mm-seq-participant { fill: ${surface}; stroke: ${accentBorder}; stroke-width: 1.65; }
+      .mm-seq-participant-text { fill: ${text}; font-size: 13.5px; font-weight: 600; }
+      .mm-seq-actor { fill: ${surface}; stroke: ${accent}; stroke-width: 1.8; }
+      .mm-seq-lifeline { stroke: ${borderStrong}; stroke-width: 1.3; stroke-dasharray: 5 4; }
+      .mm-seq-activation { fill: ${elevated}; stroke: ${accent}; stroke-width: 1.3; }
+      .mm-seq-block { fill: none; stroke: ${borderStrong}; stroke-width: 1.3; }
+      .mm-seq-block-tag { fill: ${elevated}; stroke: ${borderStrong}; stroke-width: 1; }
+      .mm-seq-block-kind { fill: ${accent}; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+      .mm-seq-block-cond { fill: ${text}; font-size: 12px; font-weight: 600; }
+      .mm-seq-block-divider { stroke: ${borderStrong}; stroke-width: 1.1; stroke-dasharray: 4 3; }
+      .mm-seq-msg-line { fill: none; stroke: ${edge}; stroke-width: 1.75; }
+      .mm-seq-msg-line.is-dashed { stroke-dasharray: 5 4; }
+      .mm-seq-msg-label { fill: ${text}; font-size: 12.5px; font-weight: 500; }
+      .mm-seq-num-bg { fill: ${accent}; }
+      .mm-seq-num-text { fill: #ffffff; font-size: 10.5px; font-weight: 700; }
+      .mm-unused-muted { color: ${muted}; }
+    `;
+
+    const bgRect = document.createElementNS(ns, 'rect');
+    bgRect.setAttribute('x', '0');
+    bgRect.setAttribute('y', '0');
+    bgRect.setAttribute('width', String(layout.width));
+    bgRect.setAttribute('height', String(layout.height));
+    bgRect.setAttribute('fill', bg);
+
+    clone.insertBefore(bgRect, clone.firstChild);
+    clone.insertBefore(styleEl, bgRect);
+
+    const serializer = new XMLSerializer();
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n${serializer.serializeToString(clone)}`;
+    const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const rawName = (this.parsed?.title || this.parsed?.kind || 'diagram')
+      .toLowerCase()
+      .replace(/[^a-zа-яё0-9_-]+/gi, '-')
+      .replace(/^-+|-+$/g, '');
+    link.href = url;
+    link.download = `${rawName || 'diagram'}.svg`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  private requestExpand() {
+    const t = getTranslation(this.currentLang).mermaid;
+    const title = this.parsed?.title || this.kindLabel(this.parsed?.kind ?? null, t);
+    this.dispatchEvent(
+      new CustomEvent<MermaidExpandDetail>('mermaid-expand', {
+        detail: {
+          spec: this.spec,
+          preParsed: this.parsed,
+          title,
+        },
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      })
+    );
+  }
+
+  private requestClose() {
+    this.dispatchEvent(
+      new CustomEvent('mermaid-close', {
+        bubbles: true,
+        composed: true,
+      })
+    );
   }
 
   private handlePointerDown(e: PointerEvent) {
@@ -137,8 +363,9 @@ export class AppMermaid extends LitElement {
   }
 
   private handleWheel(e: WheelEvent) {
-    // Only zoom when Ctrl/Meta is held so scrolling through chapters is never trapped
-    if (!e.ctrlKey && !e.metaKey) return;
+    // In inline reader view require Ctrl/Meta so chapter scrolling is never trapped;
+    // in fullscreen expanded mode allow plain wheel zooming immediately.
+    if (!this.expanded && !e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
     this.zoomBy(e.deltaY > 0 ? 0.88 : 1.14);
   }
@@ -223,7 +450,7 @@ export class AppMermaid extends LitElement {
     lines: string[],
     cx: number,
     cy: number,
-    lineHeight = 17,
+    lineHeight = 19,
     className = 'mm-node-label',
     fillOverride?: string
   ): SVGTemplateResult {
@@ -238,13 +465,18 @@ export class AppMermaid extends LitElement {
         fill="${fillOverride || nothing}"
       >
         ${lines.map(
-          (line, idx) => svg`<tspan x="${cx}" y="${startY + idx * lineHeight}">${line || ' '}</tspan>`
+          (line, idx) =>
+            svg`<tspan x="${cx}" y="${startY + idx * lineHeight}" dominant-baseline="central">${line || ' '}</tspan>`
         )}
       </text>
     `;
   }
 
-  private renderNoteBox(note: LaidOutStateNote | { x: number; y: number; width: number; height: number; lines: string[]; anchorX?: number; anchorY?: number }): SVGTemplateResult {
+  private renderNoteBox(
+    note:
+      | LaidOutStateNote
+      | { x: number; y: number; width: number; height: number; lines: string[]; anchorX?: number; anchorY?: number }
+  ): SVGTemplateResult {
     const { x, y, width: w, height: h, lines } = note;
     const fold = 8;
     const pts = `${x},${y} ${x + w - fold},${y} ${x + w},${y + fold} ${x + w},${y + h} ${x},${y + h}`;
@@ -265,7 +497,7 @@ export class AppMermaid extends LitElement {
           : nothing}
         <polygon points="${pts}" class="mm-note-box" />
         <polygon points="${foldPts}" class="mm-note-fold" />
-        ${this.renderCenteredLines(lines, x + w / 2, y + h / 2, 16, 'mm-note-text')}
+        ${this.renderCenteredLines(lines, x + w / 2, y + h / 2, 17, 'mm-note-text')}
       </g>
     `;
   }
@@ -276,7 +508,7 @@ export class AppMermaid extends LitElement {
     const cy = y + h / 2;
     const fill = style?.fill || nothing;
     const stroke = style?.stroke || nothing;
-    const textFill = style?.color || undefined;
+    const textFill = style?.color || contrastTextForFill(style?.fill) || undefined;
     const strokeW = style?.strokeWidth || nothing;
     const dash = style?.strokeDasharray || nothing;
 
@@ -308,7 +540,7 @@ export class AppMermaid extends LitElement {
     }
 
     if (stateRole === 'composite') {
-      const titleH = Math.max(26, lines.length * 18 + 12);
+      const titleH = Math.max(28, lines.length * 19 + 12);
       return svg`
         <g>
           <rect
@@ -323,7 +555,7 @@ export class AppMermaid extends LitElement {
             stroke="${stroke}"
           />
           <line x1="${x}" y1="${y + titleH}" x2="${x + w}" y2="${y + titleH}" class="mm-state-composite-sep" />
-          ${this.renderCenteredLines(lines, cx, y + titleH / 2, 17, 'mm-node-label', textFill)}
+          ${this.renderCenteredLines(lines, cx, y + titleH / 2, 19, 'mm-node-label', textFill)}
           ${(node.regions || []).map((region, idx) => this.renderStateRegion(region, idx > 0))}
           ${(node.notes || []).map((n) => this.renderNoteBox(n))}
         </g>
@@ -427,7 +659,7 @@ export class AppMermaid extends LitElement {
         ${shapeEl}
         ${stateRole === 'choice'
           ? nothing
-          : this.renderCenteredLines(lines, cx, cy, 17, 'mm-node-label', textFill)}
+          : this.renderCenteredLines(lines, cx, cy, 19, 'mm-node-label', textFill)}
         ${(node.notes || []).map((n) => this.renderNoteBox(n))}
       </g>
     `;
@@ -465,7 +697,7 @@ export class AppMermaid extends LitElement {
                   edge.lines,
                   edge.labelPos.x,
                   edge.labelPos.y,
-                  15,
+                  17,
                   'mm-edge-label-text'
                 )}
               </g>
@@ -493,13 +725,24 @@ export class AppMermaid extends LitElement {
     `;
   }
 
+  private svgPixelSize(layout: MermaidLayout): { width: number; height: number } {
+    return {
+      width: Math.max(1, Math.round(layout.width * this.zoom)),
+      height: Math.max(1, Math.round(layout.height * this.zoom)),
+    };
+  }
+
   private renderFlowchartSvg(layout: FlowchartLayout): SVGTemplateResult {
+    const { width, height } = this.svgPixelSize(layout);
     return svg`
       <svg
+        ${ref(this.svgRef)}
         class="mermaid-svg"
         viewBox="0 0 ${layout.width} ${layout.height}"
-        width="${layout.width}"
-        height="${layout.height}"
+        width="${width}"
+        height="${height}"
+        shape-rendering="geometricPrecision"
+        text-rendering="geometricPrecision"
         role="img"
         aria-label="${layout.title || 'Flowchart diagram'}"
       >
@@ -517,7 +760,7 @@ export class AppMermaid extends LitElement {
               fill="${sg.style?.fill || nothing}"
               stroke="${sg.style?.stroke || nothing}"
             />
-            <text x="${sg.x + 12}" y="${sg.y + 18}" class="mm-subgraph-title">${sg.title}</text>
+            <text x="${sg.x + 12}" y="${sg.y + 19}" class="mm-subgraph-title">${sg.title}</text>
           </g>
         `)}
         ${layout.edges.map((e) => this.renderFlowEdge(e))}
@@ -543,7 +786,7 @@ export class AppMermaid extends LitElement {
           <line x1="${x - 10}" y1="${shoulderY}" x2="${x + 10}" y2="${shoulderY}" class="mm-seq-actor" />
           <line x1="${x}" y1="${hipY}" x2="${x - 8}" y2="${feetY}" class="mm-seq-actor" />
           <line x1="${x}" y1="${hipY}" x2="${x + 8}" y2="${feetY}" class="mm-seq-actor" />
-          ${this.renderCenteredLines(lines, x, y + 48 + ((lines.length - 1) * 16) / 2, 16, 'mm-seq-participant-text')}
+          ${this.renderCenteredLines(lines, x, y + 48 + ((lines.length - 1) * 18) / 2, 18, 'mm-seq-participant-text')}
         </g>
       `;
     }
@@ -558,18 +801,22 @@ export class AppMermaid extends LitElement {
           ry="6"
           class="mm-seq-participant"
         />
-        ${this.renderCenteredLines(lines, x, y + h / 2, 17, 'mm-seq-participant-text')}
+        ${this.renderCenteredLines(lines, x, y + h / 2, 19, 'mm-seq-participant-text')}
       </g>
     `;
   }
 
   private renderSequenceSvg(layout: SequenceLayout): SVGTemplateResult {
+    const { width, height } = this.svgPixelSize(layout);
     return svg`
       <svg
+        ${ref(this.svgRef)}
         class="mermaid-svg"
         viewBox="0 0 ${layout.width} ${layout.height}"
-        width="${layout.width}"
-        height="${layout.height}"
+        width="${width}"
+        height="${height}"
+        shape-rendering="geometricPrecision"
+        text-rendering="geometricPrecision"
         role="img"
         aria-label="${layout.title || 'Sequence diagram'}"
       >
@@ -589,7 +836,7 @@ export class AppMermaid extends LitElement {
               fill="${b.color || nothing}"
             />
             ${b.label
-              ? svg`<text x="${b.x + b.width / 2}" y="${b.y + 15}" text-anchor="middle" class="mm-seq-box-label">${b.label}</text>`
+              ? svg`<text x="${b.x + b.width / 2}" y="${b.y + 16}" text-anchor="middle" class="mm-seq-box-label">${b.label}</text>`
               : nothing}
           </g>
         `)}
@@ -607,8 +854,8 @@ export class AppMermaid extends LitElement {
 
         <!-- Combined fragment blocks (loop / alt / opt / par / rect) -->
         ${layout.blocks.map((blk) => {
-          const badgeW = Math.max(46, blk.kind.length * 8 + 18);
-          const badgeH = 20;
+          const badgeW = Math.max(48, blk.kind.length * 8.5 + 20);
+          const badgeH = 22;
           const tagPts = `${blk.x},${blk.y} ${blk.x + badgeW},${blk.y} ${blk.x + badgeW},${blk.y + badgeH - 5} ${blk.x + badgeW - 6},${blk.y + badgeH} ${blk.x},${blk.y + badgeH}`;
           return svg`
             <g>
@@ -625,17 +872,17 @@ export class AppMermaid extends LitElement {
               ${blk.kind !== 'rect'
                 ? svg`
                     <polygon points="${tagPts}" class="mm-seq-block-tag" />
-                    <text x="${blk.x + 8}" y="${blk.y + 13.5}" class="mm-seq-block-kind">${blk.kind}</text>
+                    <text x="${blk.x + 8}" y="${blk.y + 14.5}" class="mm-seq-block-kind">${blk.kind}</text>
                   `
                 : nothing}
               ${blk.label
-                ? svg`<text x="${blk.x + badgeW + 10}" y="${blk.y + 14}" class="mm-seq-block-cond">[${blk.label}]</text>`
+                ? svg`<text x="${blk.x + badgeW + 10}" y="${blk.y + 15}" class="mm-seq-block-cond">[${blk.label}]</text>`
                 : nothing}
               ${blk.dividers.map((d) => svg`
                 <g>
                   <line x1="${blk.x}" y1="${d.y}" x2="${blk.x + blk.width}" y2="${d.y}" class="mm-seq-block-divider" />
                   ${d.label
-                    ? svg`<text x="${blk.x + 10}" y="${d.y + 15}" class="mm-seq-block-cond">[${d.label}]</text>`
+                    ? svg`<text x="${blk.x + 10}" y="${d.y + 16}" class="mm-seq-block-cond">[${d.label}]</text>`
                     : nothing}
                 </g>
               `)}
@@ -661,7 +908,7 @@ export class AppMermaid extends LitElement {
             : `M ${m.fromX} ${m.y} L ${m.toX} ${m.y}`;
 
           const numCx = m.isSelf
-            ? m.fromX + m.selfLoopWidth + 10
+            ? m.fromX + 12
             : m.fromX + (m.toX > m.fromX ? 14 : -14);
 
           return svg`
@@ -669,25 +916,26 @@ export class AppMermaid extends LitElement {
               <path d="${d}" class="${lineClass}" marker-end="${markerEnd}" />
               ${m.numberLabel
                 ? svg`
-                    <circle cx="${numCx}" cy="${m.y}" r="8" class="mm-seq-num-bg" />
+                    <circle cx="${numCx}" cy="${m.y}" r="8.5" class="mm-seq-num-bg" />
                     <text x="${numCx}" y="${m.y}" text-anchor="middle" dominant-baseline="central" class="mm-seq-num-text">${m.numberLabel}</text>
                   `
                 : nothing}
-              ${m.isSelf
+              ${m.lines.length > 0
                 ? svg`
-                    <text
-                      x="${m.labelX}"
-                      y="${m.labelY}"
-                      text-anchor="start"
-                      dominant-baseline="central"
-                      class="mm-seq-msg-label"
-                    >
-                      ${m.lines.map(
-                        (line, idx) => svg`<tspan x="${m.labelX}" y="${m.labelY + idx * 15}">${line}</tspan>`
-                      )}
-                    </text>
+                    <g>
+                      <rect
+                        x="${m.labelX - m.labelWidth / 2}"
+                        y="${m.labelY - m.labelHeight / 2}"
+                        width="${m.labelWidth}"
+                        height="${m.labelHeight}"
+                        rx="4"
+                        ry="4"
+                        class="mm-edge-label-bg"
+                      />
+                      ${this.renderCenteredLines(m.lines, m.labelX, m.labelY, 18, 'mm-seq-msg-label')}
+                    </g>
                   `
-                : this.renderCenteredLines(m.lines, m.labelX, m.labelY, 15, 'mm-seq-msg-label')}
+                : nothing}
             </g>
           `;
         })}
@@ -699,12 +947,16 @@ export class AppMermaid extends LitElement {
   }
 
   private renderStateSvg(layout: StateDiagramLayout): SVGTemplateResult {
+    const { width, height } = this.svgPixelSize(layout);
     return svg`
       <svg
+        ${ref(this.svgRef)}
         class="mermaid-svg"
         viewBox="0 0 ${layout.width} ${layout.height}"
-        width="${layout.width}"
-        height="${layout.height}"
+        width="${width}"
+        height="${height}"
+        shape-rendering="geometricPrecision"
+        text-rendering="geometricPrecision"
         role="img"
         aria-label="${layout.title || 'State diagram'}"
       >
@@ -733,7 +985,7 @@ export class AppMermaid extends LitElement {
     const headerTitle = result.title || kindText;
 
     return html`
-      <div class="mermaid-card">
+      <div class="mermaid-card ${this.expanded ? 'is-expanded' : ''}">
         <div class="mermaid-header">
           <div class="mermaid-title-wrap">
             <span class="mermaid-title-icon">${iconDiagram(15)}</span>
@@ -765,12 +1017,31 @@ export class AppMermaid extends LitElement {
                   <button
                     type="button"
                     class="mermaid-tool-btn"
+                    title="${t.fitView}"
+                    aria-label="${t.fitView}"
+                    @click="${() => this.fitView()}"
+                  >
+                    ${iconMinimize(14)}
+                    <span class="mermaid-tool-label">${t.fitShort}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="mermaid-tool-btn"
                     title="${t.resetView}"
                     aria-label="${t.resetView}"
                     @click="${() => this.resetView()}"
                   >
                     ${iconRotateCcw(14)}
                     <span class="mermaid-tool-label">${t.resetShort}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="mermaid-tool-btn"
+                    title="${t.downloadSvg}"
+                    aria-label="${t.downloadSvg}"
+                    @click="${() => this.downloadSvg()}"
+                  >
+                    ${iconDownload(14)}
                   </button>
                 `
               : nothing}
@@ -792,6 +1063,29 @@ export class AppMermaid extends LitElement {
             >
               ${this.copied ? iconCheck(14) : iconCopy(14)}
             </button>
+            ${!this.expanded
+              ? html`
+                  <button
+                    type="button"
+                    class="mermaid-tool-btn mermaid-expand-btn"
+                    title="${t.expand}"
+                    aria-label="${t.expand}"
+                    @click="${() => this.requestExpand()}"
+                  >
+                    ${iconMaximize(14)}
+                  </button>
+                `
+              : html`
+                  <button
+                    type="button"
+                    class="mermaid-tool-btn mermaid-close-btn"
+                    title="${t.collapse}"
+                    aria-label="${t.collapse}"
+                    @click="${() => this.requestClose()}"
+                  >
+                    ${iconX(15)}
+                  </button>
+                `}
           </div>
         </div>
 
@@ -800,18 +1094,19 @@ export class AppMermaid extends LitElement {
           : layout
             ? html`
                 <div
+                  ${ref(this.stageRef)}
                   class="mermaid-stage ${this.dragging ? 'is-dragging' : ''}"
-                  title="${t.interactionHint}"
+                  title="${this.expanded ? t.interactionHintExpanded : t.interactionHint}"
                   @pointerdown="${(e: PointerEvent) => this.handlePointerDown(e)}"
                   @pointermove="${(e: PointerEvent) => this.handlePointerMove(e)}"
                   @pointerup="${(e: PointerEvent) => this.handlePointerUp(e)}"
                   @pointercancel="${(e: PointerEvent) => this.handlePointerUp(e)}"
                   @wheel="${(e: WheelEvent) => this.handleWheel(e)}"
-                  @dblclick="${() => this.resetView()}"
+                  @dblclick="${() => this.fitView()}"
                 >
                   <div
                     class="mermaid-viewport"
-                    style="transform: translate(${this.panX}px, ${this.panY}px) scale(${this.zoom});"
+                    style="transform: translate(${this.panX}px, ${this.panY}px);"
                   >
                     ${layout.kind === 'flowchart'
                       ? this.renderFlowchartSvg(layout)

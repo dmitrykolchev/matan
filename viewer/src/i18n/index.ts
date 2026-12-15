@@ -708,10 +708,16 @@ export interface TranslationType {
     zoomOut: string;
     resetView: string;
     resetShort: string;
+    fitView: string;
+    fitShort: string;
+    expand: string;
+    collapse: string;
+    downloadSvg: string;
     toggleSource: string;
     copySource: string;
     copiedSource: string;
     interactionHint: string;
+    interactionHintExpanded: string;
     emptySpec: string;
   };
   scratchpad: {

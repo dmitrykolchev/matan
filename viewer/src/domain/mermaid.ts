@@ -134,6 +134,8 @@ export interface SequenceMessageLayout {
   selfLoopHeight: number;
   labelX: number;
   labelY: number;
+  labelWidth: number;
+  labelHeight: number;
 }
 
 export interface SequenceNoteLayout extends LayoutBox {
@@ -217,15 +219,16 @@ function splitLines(label: string): string[] {
 }
 
 function estimateCharWidth(ch: string, fontSize: number): number {
-  if (ch === ' ') return fontSize * 0.3;
-  if ('iIl1!|.,:;`\'"'.includes(ch)) return fontSize * 0.32;
-  if ('mwMW@#%&ЖШЩФЮжшщфю'.includes(ch)) return fontSize * 0.78;
-  if (ch >= 'A' && ch <= 'Z') return fontSize * 0.65;
-  if (ch >= 'А' && ch <= 'Я') return fontSize * 0.66;
-  return fontSize * 0.56;
+  if (ch === ' ') return fontSize * 0.34;
+  if ('iIl1!|.,:;`\'"'.includes(ch)) return fontSize * 0.36;
+  if ('mwMW@#%&ЖШЩФЮМДЛПТжшщфюмдлптбгкныъьэя'.includes(ch)) return fontSize * 0.78;
+  if (ch >= 'A' && ch <= 'Z') return fontSize * 0.68;
+  if (ch >= 'А' && ch <= 'Я') return fontSize * 0.7;
+  if (ch >= 'а' && ch <= 'я') return fontSize * 0.6;
+  return fontSize * 0.58;
 }
 
-export function estimateTextWidth(text: string, fontSize = 13): number {
+export function estimateTextWidth(text: string, fontSize = 14): number {
   let w = 0;
   for (let i = 0; i < text.length; i++) {
     w += estimateCharWidth(text[i], fontSize);
@@ -233,16 +236,47 @@ export function estimateTextWidth(text: string, fontSize = 13): number {
   return Math.ceil(w);
 }
 
-function measureLines(lines: string[], fontSize = 13, lineHeight = 18): { width: number; height: number } {
+function measureLines(lines: string[], fontSize = 14, lineHeight = 20): { width: number; height: number } {
   let maxW = 0;
   for (const line of lines) {
     const w = estimateTextWidth(line, fontSize);
     if (w > maxW) maxW = w;
   }
   return {
-    width: Math.max(24, maxW),
+    width: Math.max(28, maxW),
     height: Math.max(lineHeight, lines.length * lineHeight),
   };
+}
+
+export function contrastTextForFill(fillColor: string | undefined): string | undefined {
+  if (!fillColor) return undefined;
+  const trimmed = fillColor.trim();
+  let r: number;
+  let g: number;
+  let b: number;
+
+  const hex3 = /^#([0-9a-fA-F]{3})$/.exec(trimmed);
+  const hex6 = /^#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?$/.exec(trimmed);
+  const rgbM = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/.exec(trimmed);
+
+  if (hex3) {
+    r = parseInt(hex3[1][0] + hex3[1][0], 16);
+    g = parseInt(hex3[1][1] + hex3[1][1], 16);
+    b = parseInt(hex3[1][2] + hex3[1][2], 16);
+  } else if (hex6) {
+    r = parseInt(hex6[1].slice(0, 2), 16);
+    g = parseInt(hex6[1].slice(2, 4), 16);
+    b = parseInt(hex6[1].slice(4, 6), 16);
+  } else if (rgbM) {
+    r = Math.min(255, Number(rgbM[1]));
+    g = Math.min(255, Number(rgbM[2]));
+    b = Math.min(255, Number(rgbM[3]));
+  } else {
+    return undefined;
+  }
+
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  return lum > 0.56 ? '#0f172a' : '#f8fafc';
 }
 
 function sanitizeColor(value: string | undefined): string | undefined {
@@ -409,35 +443,35 @@ function measureFlowNodeBox(node: GenericGraphNode): { width: number; height: nu
   }
 
   const lines = splitLines(node.label || node.id);
-  const { width: textW, height: textH } = measureLines(lines, 13, 18);
+  const { width: textW, height: textH } = measureLines(lines, 14, 20);
 
   switch (node.shape) {
     case 'circle':
     case 'doublecircle': {
-      const diag = Math.ceil(Math.sqrt(textW * textW + textH * textH)) + 20;
-      const size = Math.max(46, diag);
+      const diag = Math.ceil(Math.sqrt(textW * textW + textH * textH)) + 26;
+      const size = Math.max(52, diag);
       return { width: size, height: size, lines };
     }
     case 'diamond': {
-      const w = Math.max(76, Math.ceil(textW * 1.45 + 34));
-      const h = Math.max(58, Math.ceil(textH * 1.45 + 32));
+      const w = Math.max(92, Math.ceil(textW * 1.65 + textH * 0.75 + 38));
+      const h = Math.max(68, Math.ceil(textH * 1.85 + 34));
       return { width: w, height: h, lines };
     }
     case 'hexagon':
-      return { width: Math.max(74, textW + 44), height: Math.max(40, textH + 20), lines };
+      return { width: Math.max(82, textW + 48), height: Math.max(44, textH + 22), lines };
     case 'cylinder':
-      return { width: Math.max(76, textW + 32), height: Math.max(52, textH + 28), lines };
+      return { width: Math.max(84, textW + 38), height: Math.max(56, textH + 30), lines };
     case 'stadium':
     case 'parallelogram':
     case 'parallelogram-alt':
     case 'trapezoid':
     case 'trapezoid-alt':
     case 'flag':
-      return { width: Math.max(76, textW + 40), height: Math.max(38, textH + 18), lines };
+      return { width: Math.max(84, textW + 44), height: Math.max(42, textH + 22), lines };
     case 'subroutine':
-      return { width: Math.max(84, textW + 42), height: Math.max(38, textH + 18), lines };
+      return { width: Math.max(90, textW + 48), height: Math.max(42, textH + 22), lines };
     default:
-      return { width: Math.max(70, textW + 30), height: Math.max(38, textH + 18), lines };
+      return { width: Math.max(78, textW + 36), height: Math.max(42, textH + 22), lines };
   }
 }
 
@@ -671,16 +705,16 @@ function layoutLayeredGraph(
     const lA = layerOf.get(e.from) ?? 0;
     const lB = layerOf.get(e.to) ?? 0;
     const lo = Math.min(lA, lB);
-    const labelMetrics = measureLines(splitLines(e.label), 12, 16);
-    const needed = horizontal ? labelMetrics.width + 38 : labelMetrics.height + 34;
+    const labelMetrics = measureLines(splitLines(e.label), 12.5, 17);
+    const needed = horizontal ? labelMetrics.width + 46 : labelMetrics.height + 40;
     if ((layerEdgeLabelGap.get(lo) ?? 0) < needed) {
       layerEdgeLabelGap.set(lo, needed);
     }
   }
 
-  const NODE_GAP_CROSS = horizontal ? 34 : 42;
-  const BASE_LAYER_GAP = horizontal ? 62 : 52;
-  const PADDING = 28;
+  const NODE_GAP_CROSS = horizontal ? 42 : 48;
+  const BASE_LAYER_GAP = horizontal ? 72 : 60;
+  const PADDING = 32;
 
   // Compute primary thickness of each layer & cross extent of each layer
   const layerPrimarySize: number[] = [];
@@ -911,12 +945,11 @@ function layoutLayeredGraph(
     if (!fromNode || !toNode) continue;
 
     const lines = e.label ? splitLines(e.label) : [];
-    const lm = e.label ? measureLines(lines, 12, 16) : null;
+    const lm = e.label ? measureLines(lines, 12.5, 17) : null;
 
     if (e.from === e.to) {
       // Self-loop on right (or bottom if LR) edge
-      const loopW = 36;
-      const loopH = Math.min(28, Math.max(16, fromNode.height * 0.42));
+      const loopW = 38;
       const sx = fromNode.x + fromNode.width;
       const sy = fromNode.y + fromNode.height * 0.35;
       const ex = fromNode.x + fromNode.width;
@@ -928,10 +961,10 @@ function layoutLayeredGraph(
       const path = `M ${r1(sx)} ${r1(sy)} C ${r1(cx1)} ${r1(cy1)}, ${r1(cx2)} ${r1(cy2)}, ${r1(ex)} ${r1(ey)}`;
       const labelPos = lm
         ? {
-            x: sx + loopW * 0.78 + lm.width / 2 + 8,
+            x: sx + loopW * 0.8 + lm.width / 2 + 10,
             y: (sy + ey) / 2,
-            width: lm.width + 12,
-            height: lm.height + 6,
+            width: lm.width + 16,
+            height: lm.height + 8,
           }
         : undefined;
       laidOutEdges.push({ ...e, lines, path, labelPos });
@@ -1011,8 +1044,8 @@ function layoutLayeredGraph(
         ? {
             x: labelPt.x,
             y: labelPt.y,
-            width: lm.width + 12,
-            height: lm.height + 6,
+            width: lm.width + 16,
+            height: lm.height + 8,
           }
         : undefined,
     });
@@ -1713,9 +1746,9 @@ function parseSequenceDiagram(lines: string[], headerTitle?: string): SequenceLa
   for (const pid of participantOrder) {
     const p = participants.get(pid)!;
     const linesArr = splitLines(p.alias);
-    const m = measureLines(linesArr, 13, 18);
-    const width = Math.max(88, m.width + 28);
-    const boxHeight = p.kind === 'actor' ? m.height + 46 : Math.max(38, m.height + 16);
+    const m = measureLines(linesArr, 14, 20);
+    const width = Math.max(96, m.width + 32);
+    const boxHeight = p.kind === 'actor' ? m.height + 48 : Math.max(42, m.height + 18);
     pMeta.set(pid, { width, boxHeight, lines: linesArr, kind: p.kind, alias: p.alias });
   }
 
@@ -1727,7 +1760,7 @@ function parseSequenceDiagram(lines: string[], headerTitle?: string): SequenceLa
   const minDist: number[] = Array.from({ length: Math.max(0, nP - 1) }, (_, idx) => {
     const wA = pMeta.get(participantOrder[idx])!.width;
     const wB = pMeta.get(participantOrder[idx + 1])!.width;
-    return wA / 2 + wB / 2 + 34;
+    return wA / 2 + wB / 2 + 44;
   });
 
   // Expand adjacent gaps so message & note labels never collide with participant lines
@@ -1735,24 +1768,25 @@ function parseSequenceDiagram(lines: string[], headerTitle?: string): SequenceLa
   for (const ev of events) {
     if (ev.type === 'message') {
       msgNum++;
-      const labelText = autonumber ? `${msgNum}. ${ev.label}` : ev.label;
-      const lm = measureLines(splitLines(labelText), 12, 16);
+      const labelText = ev.label;
+      const lm = measureLines(splitLines(labelText), 13, 18);
+      const numPad = autonumber ? 24 : 0;
       const iA = pIndex.get(ev.from) ?? 0;
       const iB = pIndex.get(ev.to) ?? 0;
       if (iA !== iB) {
         const lo = Math.min(iA, iB);
         const hi = Math.max(iA, iB);
         const spanCount = hi - lo;
-        const perSpan = Math.ceil((lm.width + 44) / spanCount);
+        const perSpan = Math.ceil((lm.width + 52 + numPad) / spanCount);
         for (let k = lo; k < hi; k++) {
           if (minDist[k] < perSpan) minDist[k] = perSpan;
         }
       } else if (iA < nP - 1) {
-        const selfNeed = lm.width + 72;
+        const selfNeed = lm.width + 82 + numPad;
         if (minDist[iA] < selfNeed) minDist[iA] = selfNeed;
       }
     } else if (ev.type === 'note') {
-      const lm = measureLines(splitLines(ev.text), 12, 16);
+      const lm = measureLines(splitLines(ev.text), 12.5, 17);
       const nw = Math.max(84, lm.width + 24);
       if (ev.placement === 'right' && ev.targets[0]) {
         const idx = pIndex.get(ev.targets[0]) ?? 0;
@@ -1949,12 +1983,16 @@ function parseSequenceDiagram(lines: string[], headerTitle?: string): SequenceLa
       const fromX = xOfParticipant.get(ev.from)!;
       const toX = xOfParticipant.get(ev.to)!;
       const isSelf = ev.from === ev.to;
-      const linesArr = splitLines(ev.label);
-      const lm = measureLines(linesArr, 12, 16);
-      const msgY = curY + Math.max(14, lm.height);
+      const linesArr = ev.label ? splitLines(ev.label) : [];
+      const lm = linesArr.length > 0 ? measureLines(linesArr, 13, 18) : { width: 0, height: 0 };
+      const labelH = linesArr.length > 0 ? lm.height + 8 : 0;
+      const labelW = linesArr.length > 0 ? lm.width + 16 : 0;
+      const msgY = curY + Math.max(18, labelH + 8);
 
-      const selfW = 44;
-      const selfH = 26;
+      const selfW = 46;
+      const selfH = Math.max(28, labelH + 6);
+      const labelX = isSelf ? fromX + selfW + 10 + labelW / 2 : (fromX + toX) / 2;
+      const labelY = isSelf ? msgY + selfH / 2 : msgY - labelH / 2 - 7;
 
       messagesOut.push({
         index: seqCounter,
@@ -1971,8 +2009,10 @@ function parseSequenceDiagram(lines: string[], headerTitle?: string): SequenceLa
         isSelf,
         selfLoopWidth: selfW,
         selfLoopHeight: selfH,
-        labelX: isSelf ? fromX + selfW + 10 : (fromX + toX) / 2,
-        labelY: isSelf ? msgY + selfH / 2 + 4 : msgY - 8 - (linesArr.length - 1) * 14,
+        labelX,
+        labelY,
+        labelWidth: labelW,
+        labelHeight: labelH,
       });
 
       if (ev.activateTo) {
@@ -1994,7 +2034,7 @@ function parseSequenceDiagram(lines: string[], headerTitle?: string): SequenceLa
         }
       }
 
-      curY = msgY + (isSelf ? selfH + 22 : 28);
+      curY = msgY + (isSelf ? selfH + 26 : 34);
     }
   }
 
