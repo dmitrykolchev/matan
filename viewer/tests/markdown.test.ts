@@ -215,3 +215,44 @@ describe('escaped dollar sign', () => {
     expect(text).not.toContain('math-inline')
   })
 })
+
+describe('mermaid markdown extension', () => {
+  it('parses ```mermaid blocks via the markdown fence extension', () => {
+    const src = [
+      '# Граф',
+      '',
+      '```mermaid',
+      'flowchart LR',
+      '  A[Вход] --> B[Выход]',
+      '```',
+      '',
+      'После диаграммы.',
+    ].join('\n')
+
+    const blocks = parseMarkdownBlocks(src)
+    expect(blocks.map((b) => b.type)).toEqual(['h1', 'mermaid', 'p'])
+    expect(blocks[1].startLine).toBe(3)
+    expect(blocks[1].mermaid?.ok).toBe(true)
+    expect(blocks[1].mermaid?.kind).toBe('flowchart')
+  })
+
+  it('parses sequenceDiagram and stateDiagram fences inside blockquotes too', () => {
+    const src = [
+      '> ```mermaid',
+      '> sequenceDiagram',
+      '>   A->>B: ping',
+      '> ```',
+      '',
+      '```mmd',
+      'stateDiagram-v2',
+      '  [*] --> Ready',
+      '```',
+    ].join('\n')
+
+    const blocks = parseMarkdownBlocks(src)
+    expect(blocks.map((b) => b.type)).toEqual(['quote', 'mermaid'])
+    expect(blocks[0].blocks?.[0].type).toBe('mermaid')
+    expect(blocks[0].blocks?.[0].mermaid?.kind).toBe('sequence')
+    expect(blocks[1].mermaid?.kind).toBe('state')
+  })
+})

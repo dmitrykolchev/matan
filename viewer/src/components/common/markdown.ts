@@ -2,6 +2,7 @@ import { html, TemplateResult } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { renderToString } from 'katex';
 import { findInlineRefs } from '../../domain/book-tools';
+import { parseMermaidDiagram, type MermaidParseResult } from '../../domain/mermaid';
 
 export interface MarkdownCell {
   text: string;
@@ -22,7 +23,7 @@ export interface MarkdownListItem {
 }
 
 export interface MarkdownBlock {
-  type: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'quote' | 'ul' | 'ol' | 'checklist' | 'code' | 'table' | 'math' | 'hr' | 'image' | 'footnote';
+  type: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'quote' | 'ul' | 'ol' | 'checklist' | 'code' | 'mermaid' | 'table' | 'math' | 'hr' | 'image' | 'footnote';
   /** 1-based source line where this block starts. */
   startLine?: number;
   /** a blank source line separates this block from the previous one: statement
@@ -30,6 +31,8 @@ export interface MarkdownBlock {
   blankBefore?: boolean;
   text?: string;
   lang?: string;
+  /** Parsed Mermaid diagram layout & diagnostics when `type === 'mermaid'`. */
+  mermaid?: MermaidParseResult;
   // image block: alt text (figcaption), text carries the src
   alt?: string;
   items?: MarkdownListItem[];
@@ -45,6 +48,43 @@ export interface MarkdownBlock {
    * reference jumps to. The definition content parses into `blocks` (like a
    * blockquote's); `text` stays empty. */
   label?: string;
+}
+
+export interface MarkdownFenceExtension {
+  id: string;
+  match: (lang: string, body: string) => boolean;
+  parse: (ctx: { lang: string; text: string; startLine: number }) => MarkdownBlock | null;
+}
+
+const fenceExtensions: MarkdownFenceExtension[] = [
+  {
+    id: 'mermaid',
+    match: (lang) => {
+      const norm = lang.trim().toLowerCase();
+      return norm === 'mermaid' || norm === 'mmd';
+    },
+    parse: ({ lang, text, startLine }) => ({
+      type: 'mermaid',
+      lang: lang || 'mermaid',
+      text,
+      startLine,
+      mermaid: parseMermaidDiagram(text),
+    }),
+  },
+];
+
+/**
+ * Register or replace a Markdown fenced-block extension (e.g. diagram languages).
+ */
+export function registerMarkdownFenceExtension(ext: MarkdownFenceExtension): void {
+  const idx = fenceExtensions.findIndex((item) => item.id === ext.id);
+  if (idx >= 0) fenceExtensions[idx] = ext;
+  else fenceExtensions.push(ext);
+  parsedBlocksCache.clear();
+}
+
+export function getMarkdownFenceExtensions(): readonly MarkdownFenceExtension[] {
+  return fenceExtensions;
 }
 
 /** List item line: bullet, numbered or checklist marker (after trim). */
@@ -283,7 +323,15 @@ function parseBlocks(lines: string[], offset: number, inQuote = false): Markdown
         i += 1;
       }
       i += 1;
-      push({ type: 'code', lang, text: codeLines.join('\n'), startLine });
+      const body = codeLines.join('\n');
+      let extBlock: MarkdownBlock | null = null;
+      for (const ext of fenceExtensions) {
+        if (ext.match(lang, body)) {
+          extBlock = ext.parse({ lang, text: body, startLine });
+          if (extBlock) break;
+        }
+      }
+      push(extBlock ?? { type: 'code', lang, text: body, startLine });
       continue;
     }
 

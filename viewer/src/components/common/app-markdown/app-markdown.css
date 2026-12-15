@@ -385,7 +385,8 @@ slot {
    NOT skipped: the outline scroll-spy measures heading positions. List items are
    NOT skipped either: Chromium does not paint the ::marker of a list item with
    content-visibility, so bullets and numbers would vanish. */
-.plot-block-wrap {
+.plot-block-wrap,
+.mermaid-block-wrap {
   width: 100%;
   min-width: 0;
 }
@@ -398,6 +399,7 @@ slot {
 .table-wrap,
 .code-block-wrap,
 .plot-block-wrap,
+.mermaid-block-wrap,
 .checklist-row {
   content-visibility: auto;
   contain-intrinsic-size: auto 120px;
@@ -476,6 +478,7 @@ slot {
   .table-wrap,
   .code-block-wrap,
   .plot-block-wrap,
+  .mermaid-block-wrap,
   .checklist-row {
     content-visibility: visible !important;
     contain-intrinsic-size: none !important;
@@ -789,10 +792,12 @@ slot {
 .prose-block.is-plot-block.is-annotatable,
 .prose-block.is-plot-block.has-anns {
   --plot-header-pad-right: 4rem;
+  --mermaid-header-pad-right: 4rem;
 }
 
 .prose-block.is-plot-block.is-annotatable.has-anns {
   --plot-header-pad-right: 5.6rem;
+  --mermaid-header-pad-right: 5.6rem;
 }
 
 .ann-block-actions {

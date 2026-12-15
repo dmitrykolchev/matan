@@ -697,6 +697,20 @@ export interface TranslationType {
     interactionHint: string;
     emptySpec: string;
   };
+  mermaid: {
+    kindFlowchart: string;
+    kindSequence: string;
+    kindState: string;
+    zoomIn: string;
+    zoomOut: string;
+    resetView: string;
+    resetShort: string;
+    toggleSource: string;
+    copySource: string;
+    copiedSource: string;
+    interactionHint: string;
+    emptySpec: string;
+  };
   scratchpad: {
     title: string;
     subtitle: string;

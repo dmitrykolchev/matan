@@ -1,0 +1,245 @@
+import { describe, expect, it } from 'vitest';
+import {
+  detectMermaidDiagramKind,
+  parseMermaidDiagram,
+  type FlowchartLayout,
+  type SequenceLayout,
+  type StateDiagramLayout,
+} from '../src/domain/mermaid';
+
+describe('Mermaid flowchart parser & layout', () => {
+  it('parses flowchart TD with all major shapes and edge types', () => {
+    const src = `---
+title: Доказательство теоремы
+---
+flowchart TD
+  %% Входные данные
+  A([Старт]) --> B[Читаем $f(x)$]
+  B --> C{Непрерывна?}
+  C -->|Да| D[(База знаний)]
+  C -.->|Нет| E((Стоп))
+  D ==> F[[Подпрограмма]]
+  F --> G{{Гексагон}}
+  G --> H[/Трапеция\\]
+  H --> I>Флаг]
+  I --- J(((Конец)))`;
+
+    const res = parseMermaidDiagram(src);
+    expect(res.ok).toBe(true);
+    expect(res.kind).toBe('flowchart');
+    expect(res.title).toBe('Доказательство теоремы');
+
+    const layout = res.layout as FlowchartLayout;
+    expect(layout.direction).toBe('TD');
+    expect(layout.nodes).toHaveLength(10);
+    expect(layout.edges).toHaveLength(9);
+
+    const byId = new Map(layout.nodes.map((n) => [n.id, n]));
+    expect(byId.get('A')?.shape).toBe('stadium');
+    expect(byId.get('B')?.shape).toBe('rect');
+    expect(byId.get('C')?.shape).toBe('diamond');
+    expect(byId.get('D')?.shape).toBe('cylinder');
+    expect(byId.get('E')?.shape).toBe('circle');
+    expect(byId.get('F')?.shape).toBe('subroutine');
+    expect(byId.get('G')?.shape).toBe('hexagon');
+    expect(byId.get('H')?.shape).toBe('trapezoid');
+    expect(byId.get('I')?.shape).toBe('flag');
+    expect(byId.get('J')?.shape).toBe('doublecircle');
+
+    // In TD direction, A should sit above B which sits above C
+    expect(byId.get('A')!.y).toBeLessThan(byId.get('B')!.y);
+    expect(byId.get('B')!.y).toBeLessThan(byId.get('C')!.y);
+
+    // Every edge must have a non-empty SVG path
+    for (const edge of layout.edges) {
+      expect(edge.path).toMatch(/^M\s+/);
+    }
+    expect(layout.edges[2].label).toBe('Да');
+    expect(layout.edges[3].lineStyle).toBe('dashed');
+    expect(layout.edges[4].lineStyle).toBe('thick');
+  });
+
+  it('supports LR/RL/BT directions, chained edges, and & fanout', () => {
+    const src = `flowchart LR
+      A & B --> C --> D
+      C -- обратно --> A`;
+
+    const res = parseMermaidDiagram(src);
+    expect(res.ok).toBe(true);
+    const layout = res.layout as FlowchartLayout;
+    expect(layout.direction).toBe('LR');
+    expect(layout.nodes.map((n) => n.id)).toEqual(['A', 'B', 'C', 'D']);
+    expect(layout.edges).toHaveLength(4);
+    expect(layout.edges[3].label).toBe('обратно');
+
+    const byId = new Map(layout.nodes.map((n) => [n.id, n]));
+    expect(byId.get('A')!.x).toBeLessThan(byId.get('C')!.x);
+    expect(byId.get('C')!.x).toBeLessThan(byId.get('D')!.x);
+  });
+
+  it('lays out nested subgraphs enclosing all child nodes', () => {
+    const src = `graph TB
+      subgraph outer [Внешний блок]
+        subgraph inner [Внутренний блок]
+          N1[Шаг 1] --> N2[Шаг 2]
+        end
+        N2 --> N3[Шаг 3]
+      end
+      N3 --> N4[Итог]`;
+
+    const res = parseMermaidDiagram(src);
+    expect(res.ok).toBe(true);
+    const layout = res.layout as FlowchartLayout;
+    expect(layout.subgraphs).toHaveLength(2);
+
+    const outer = layout.subgraphs.find((s) => s.id === 'outer')!;
+    const inner = layout.subgraphs.find((s) => s.id === 'inner')!;
+    const n1 = layout.nodes.find((n) => n.id === 'N1')!;
+    const n3 = layout.nodes.find((n) => n.id === 'N3')!;
+
+    expect(inner.x).toBeLessThanOrEqual(n1.x);
+    expect(inner.x + inner.width).toBeGreaterThanOrEqual(n1.x + n1.width);
+    expect(outer.x).toBeLessThanOrEqual(inner.x);
+    expect(outer.x + outer.width).toBeGreaterThanOrEqual(n3.x + n3.width);
+    expect(outer.y).toBeLessThanOrEqual(inner.y);
+  });
+
+  it('applies classDef, class, and ::: class styling safely', () => {
+    const src = `flowchart LR
+      classDef warn fill:#fef3c7,stroke:#d97706,color:#92400e
+      A[OK]:::warn --> B[Check]
+      class B warn`;
+
+    const res = parseMermaidDiagram(src);
+    expect(res.ok).toBe(true);
+    const layout = res.layout as FlowchartLayout;
+    expect(layout.nodes[0].style?.fill).toBe('#fef3c7');
+    expect(layout.nodes[1].style?.stroke).toBe('#d97706');
+  });
+});
+
+describe('Mermaid sequenceDiagram parser & layout', () => {
+  it('parses participants, actors, autonumber, activations, notes, and fragments', () => {
+    const src = `sequenceDiagram
+      autonumber
+      actor U as Пользователь
+      participant C as Клиент
+      participant S as Сервер API
+
+      U->>+C: Запрос главы
+      alt Кэш актуален
+        C-->>U: Ответ из кэша
+      else Нужно обновление
+        C->>+S: GET /chapter
+        Note right of S: Проверка версии
+        S-->>-C: Markdown payload
+        C-->>-U: Отрисовка текста
+      end
+      loop Синхронизация
+        C->>C: Индексация ссылок
+      end`;
+
+    const res = parseMermaidDiagram(src);
+    expect(res.ok).toBe(true);
+    expect(res.kind).toBe('sequence');
+
+    const layout = res.layout as SequenceLayout;
+    expect(layout.participants).toHaveLength(3);
+    expect(layout.participants[0].kind).toBe('actor');
+    expect(layout.participants[0].alias).toBe('Пользователь');
+    expect(layout.participants[0].x).toBeLessThan(layout.participants[1].x);
+    expect(layout.participants[1].x).toBeLessThan(layout.participants[2].x);
+
+    expect(layout.messages).toHaveLength(6);
+    expect(layout.messages[0].numberLabel).toBe('1');
+    expect(layout.messages[5].isSelf).toBe(true);
+    expect(layout.activations.length).toBeGreaterThanOrEqual(2);
+    expect(layout.notes).toHaveLength(1);
+    expect(layout.blocks.some((b) => b.kind === 'alt' && b.dividers.length === 1)).toBe(true);
+    expect(layout.blocks.some((b) => b.kind === 'loop')).toBe(true);
+    expect(layout.width).toBeGreaterThan(280);
+    expect(layout.height).toBeGreaterThan(200);
+  });
+
+  it('supports box grouping and Note over multiple participants', () => {
+    const src = `sequenceDiagram
+      box Backend Services
+        participant auth-svc as Auth
+        participant db-svc as DB
+      end
+      auth-svc->>db-svc: SELECT user
+      Note over auth-svc,db-svc: Внутри транзакции`;
+
+    const res = parseMermaidDiagram(src);
+    expect(res.ok).toBe(true);
+    const layout = res.layout as SequenceLayout;
+    expect(layout.boxes).toHaveLength(1);
+    expect(layout.boxes[0].label).toBe('Backend Services');
+    expect(layout.notes).toHaveLength(1);
+    expect(layout.notes[0].width).toBeGreaterThan(100);
+  });
+});
+
+describe('Mermaid stateDiagram parser & layout', () => {
+  it('parses stateDiagram-v2 with initial/final, composite states, concurrent regions, and notes', () => {
+    const src = `stateDiagram-v2
+      direction LR
+      [*] --> Idle
+      Idle --> Running : старт
+      state Running {
+        [*] --> Reading
+        Reading --> Verifying : готово
+        --
+        [*] --> Logging
+      }
+      state check <<choice>>
+      Running --> check
+      check --> Done : ok
+      check --> Idle : retry
+      Done --> [*]
+      note right of Idle : Ожидание ввода`;
+
+    const res = parseMermaidDiagram(src);
+    expect(res.ok).toBe(true);
+    expect(res.kind).toBe('state');
+
+    const layout = res.layout as StateDiagramLayout;
+    expect(layout.direction).toBe('LR');
+
+    const startNodes = layout.nodes.filter((n) => n.stateRole === 'start');
+    const endNodes = layout.nodes.filter((n) => n.stateRole === 'end');
+    expect(startNodes).toHaveLength(1);
+    expect(endNodes).toHaveLength(1);
+
+    const running = layout.nodes.find((n) => n.id === 'Running')!;
+    expect(running.stateRole).toBe('composite');
+    expect(running.regions).toHaveLength(2);
+    expect(running.regions![0].nodes.length).toBeGreaterThanOrEqual(2);
+    expect(running.regions![1].nodes.length).toBeGreaterThanOrEqual(1);
+
+    const choice = layout.nodes.find((n) => n.id === 'check')!;
+    expect(choice.stateRole).toBe('choice');
+    expect(choice.shape).toBe('diamond');
+
+    const idle = layout.nodes.find((n) => n.id === 'Idle')!;
+    expect(idle.notes).toHaveLength(1);
+    expect(idle.notes![0].side).toBe('right');
+  });
+});
+
+describe('Mermaid diagnostics & detection', () => {
+  it('detects supported kinds cleanly and reports errors for unsupported or empty inputs', () => {
+    expect(detectMermaidDiagramKind('flowchart LR\nA-->B')).toBe('flowchart');
+    expect(detectMermaidDiagramKind('sequenceDiagram\nA->>B: hi')).toBe('sequence');
+    expect(detectMermaidDiagramKind('stateDiagram-v2\n[*]-->A')).toBe('state');
+    expect(detectMermaidDiagramKind('pie\n"A": 10')).toBeNull();
+
+    const empty = parseMermaidDiagram('   ');
+    expect(empty.ok).toBe(false);
+    expect(empty.errors.length).toBeGreaterThan(0);
+
+    const unsupported = parseMermaidDiagram('pie\n"X": 50');
+    expect(unsupported.ok).toBe(false);
+    expect(unsupported.errors[0]).toContain('Unsupported');
+  });
+});

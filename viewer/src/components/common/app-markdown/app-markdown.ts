@@ -38,6 +38,7 @@ import {
 import '../app-button/app-button';
 import '../app-checkbox/app-checkbox';
 import '../app-plot/app-plot';
+import '../app-mermaid/app-mermaid';
 import styles from './app-markdown.css';
 import katexStyles from './katex.css';
 
@@ -1621,12 +1622,26 @@ export class AppMarkdown extends LitElement {
           </div>
         `;
       }
+      case 'mermaid': {
+        return html`
+          <div class="mermaid-block-wrap" data-line="${lineAttr}">
+            <app-mermaid .spec="${block.text || ''}" .preParsed="${block.mermaid ?? null}"></app-mermaid>
+          </div>
+        `;
+      }
       case 'code': {
         const lang = (block.lang || '').trim().toLowerCase();
         if (lang === 'plot' || lang === 'graph') {
           return html`
             <div class="plot-block-wrap" data-line="${lineAttr}">
               <app-plot .spec="${block.text || ''}"></app-plot>
+            </div>
+          `;
+        }
+        if (lang === 'mermaid' || lang === 'mmd') {
+          return html`
+            <div class="mermaid-block-wrap" data-line="${lineAttr}">
+              <app-mermaid .spec="${block.text || ''}"></app-mermaid>
             </div>
           `;
         }
@@ -1696,8 +1711,10 @@ export class AppMarkdown extends LitElement {
     }
 
     const isMath = block.type === 'math';
-    const isCode = block.type === 'code';
-    const isPlot = isCode && /^(plot|graph)$/i.test((block.lang || '').trim());
+    const isCode = block.type === 'code' || block.type === 'mermaid';
+    const isPlot =
+      block.type === 'mermaid' ||
+      (block.type === 'code' && /^(plot|graph|mermaid|mmd)$/i.test((block.lang || '').trim()));
     const isHeading = block.type.length === 2 && block.type.startsWith('h');
     const isList = block.type === 'ul' || block.type === 'ol' || block.type === 'checklist';
     const inner = this.renderInnerBlock(block, key, isMath);

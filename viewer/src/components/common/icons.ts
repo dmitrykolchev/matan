@@ -1435,3 +1435,17 @@ export function iconDashedLine(size: number | IconSize = 15): TemplateResult {
   `;
 }
 
+export function iconDiagram(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="6" height="5" rx="1"/>
+      <rect x="15" y="4" width="6" height="5" rx="1"/>
+      <rect x="9" y="16" width="6" height="5" rx="1"/>
+      <path d="M6 8v3a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9"/>
+      <line x1="12" y1="13" x2="12" y2="16"/>
+    </svg>
+  `;
+}
+
+
