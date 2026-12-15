@@ -1430,37 +1430,50 @@ function layoutSingleComponent(
       }
     }
 
-    // Floors: blocks with few edges between them share a horizontal floor
-    // (placed side by side); strongly connected blocks get floors of their
-    // own. Greedy over the flow order keeps floors contiguous downstream.
+    // Floors: only blocks at the same topological flow level may share a
+    // horizontal floor (side by side) and only when few edges run between
+    // them; different levels never share, so pure sources occupy the top
+    // floor and flow stays strictly top-to-bottom. Greedy within a level
+    // keeps floors contiguous.
     const crossCount = new Map<string, number>();
     for (const [fu, tu] of unitPairs) {
       const key = fu < tu ? `${fu}|${tu}` : `${tu}|${fu}`;
       crossCount.set(key, (crossCount.get(key) ?? 0) + 1);
     }
     const FLOOR_MAX_CROSS = 2;
-    const floors: string[][] = [];
-    let curFloor: string[] = [];
-    let curCross = 0;
+    const byLevel = new Map<number, string[]>();
     for (const u of unitIds) {
-      if (curFloor.length === 0) {
-        curFloor = [u];
-        curCross = 0;
-        floors.push(curFloor);
-        continue;
-      }
-      let add = 0;
-      for (const m of curFloor) {
-        const key = u < m ? `${u}|${m}` : `${m}|${u}`;
-        add += crossCount.get(key) ?? 0;
-      }
-      if (curCross + add <= FLOOR_MAX_CROSS) {
-        curFloor.push(u);
-        curCross += add;
-      } else {
-        curFloor = [u];
-        curCross = 0;
-        floors.push(curFloor);
+      const l = topoLayer.get(u) ?? 0;
+      const arr = byLevel.get(l);
+      if (arr) arr.push(u);
+      else byLevel.set(l, [u]);
+    }
+    const floors: string[][] = [];
+    for (const l of Array.from(byLevel.keys()).sort((a, b) => a - b)) {
+      // unitIds is already in flow order; keep it within the level
+      const ids = byLevel.get(l)!;
+      let curFloor: string[] = [];
+      let curCross = 0;
+      for (const u of ids) {
+        if (curFloor.length === 0) {
+          curFloor = [u];
+          curCross = 0;
+          floors.push(curFloor);
+          continue;
+        }
+        let add = 0;
+        for (const m of curFloor) {
+          const key = u < m ? `${u}|${m}` : `${m}|${u}`;
+          add += crossCount.get(key) ?? 0;
+        }
+        if (curCross + add <= FLOOR_MAX_CROSS) {
+          curFloor.push(u);
+          curCross += add;
+        } else {
+          curFloor = [u];
+          curCross = 0;
+          floors.push(curFloor);
+        }
       }
     }
 
