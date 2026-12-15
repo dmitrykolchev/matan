@@ -2260,7 +2260,13 @@ function layoutSingleComponent(
   // ('v' = vertical-first, 'h' = horizontal-first) so an edge leaves the
   // source and enters the target on the flow side (downwards in TB); inner
   // legs use the dominant axis.
-  const orthogonalizePts = (pts: Point2D[], firstAxis?: 'h' | 'v', lastAxis?: 'h' | 'v'): Point2D[] => {
+  const orthogonalizePts = (
+    pts: Point2D[],
+    firstAxis?: 'h' | 'v',
+    lastAxis?: 'h' | 'v',
+    firstStubDir = 1,
+    lastStubDir = 1
+  ): Point2D[] => {
     if (pts.length < 2) return [...pts];
     const out: Point2D[] = [pts[0]];
     for (let k = 1; k < pts.length; k++) {
@@ -2268,13 +2274,29 @@ function layoutSingleComponent(
       const b = pts[k];
       const dx = b.x - a.x;
       const dy = b.y - a.y;
-      const isLastLeg = k === pts.length - 2;
+      const isLastLeg = k === pts.length - 1;
       // Horizontal approach to a top/bottom port: finish with a vertical drop
       // (or rise for back edges) into the port midpoint
       const needStub = isLastLeg && lastAxis === 'v' && Math.abs(dy) < 1 && Math.abs(dx) >= 1;
       const target = needStub ? { x: b.x, y: b.y + (pts[0].y <= b.y ? -26 : 26) } : b;
       if (!needStub && (Math.abs(dx) < 1 || Math.abs(dy) < 1)) {
-        out.push(b);
+        // Aligned leg. If the port axis disagrees with the leg direction,
+        // insert a stub so the edge still leaves/enters perpendicular to the
+        // node border (no sideways jog right out of a bottom port, etc.)
+        const alignedH = Math.abs(dy) < 1 && Math.abs(dx) >= 1;
+        const alignedV = Math.abs(dx) < 1 && Math.abs(dy) >= 1;
+        if (k === 1 && firstAxis === 'v' && alignedH) {
+          const sy = a.y + 26 * firstStubDir;
+          out.push({ x: a.x, y: sy }, { x: b.x, y: sy }, b);
+        } else if (k === 1 && firstAxis === 'h' && alignedV) {
+          const sx = a.x + 26 * firstStubDir;
+          out.push({ x: sx, y: a.y }, { x: sx, y: b.y }, b);
+        } else if (isLastLeg && lastAxis === 'h' && alignedV) {
+          const sx = b.x + 26 * lastStubDir;
+          out.push({ x: sx, y: a.y }, { x: sx, y: b.y }, b);
+        } else {
+          out.push(b);
+        }
         continue;
       }
       const dyT = target.y - a.y;
@@ -2330,10 +2352,23 @@ function layoutSingleComponent(
   // corner is perpendicular. In the descending (TB) layout edges leave the
   // source downwards and enter the target from above; same-floor edges run
   // horizontally instead. Arrow heads point straight into the node.
-  const buildOrthogonalFromPoints = (pts: Point2D[], lateral?: boolean): string => {
+  const buildOrthogonalFromPoints = (
+    fromNode: LaidOutFlowNode,
+    toNode: LaidOutFlowNode,
+    pts: Point2D[],
+    lateral?: boolean
+  ): string => {
     const flowAxis: 'h' | 'v' = horizontal ? 'h' : 'v';
     const axis = lateral ? (horizontal ? 'v' : 'h') : flowAxis;
-    const op = orthogonalizePts(pts, axis, axis);
+    // Stub directions: away from the node through the port side the edge
+    // leaves/enters, so stubs never land inside a node box
+    const firstStubDir =
+      axis === 'v'
+        ? Math.sign(pts[0].y - (fromNode.y + fromNode.height / 2)) || 1
+        : Math.sign(pts[0].x - (fromNode.x + fromNode.width / 2)) || 1;
+    const lastStubDir =
+      axis === 'h' ? Math.sign(pts[pts.length - 1].x - (toNode.x + toNode.width / 2)) || 1 : 1;
+    const op = orthogonalizePts(pts, axis, axis, firstStubDir, lastStubDir);
     const parts: string[] = [`M ${r1(op[0].x)} ${r1(op[0].y)}`];
     for (let k = 1; k < op.length; k++) parts.push(`L ${r1(op[k].x)} ${r1(op[k].y)}`);
     return parts.join(' ');
@@ -2507,7 +2542,7 @@ function layoutSingleComponent(
         const pStart = flowPort(fromNode, routedWaypoints[0], sameLayer);
         const pEnd = flowPort(toNode, routedWaypoints[routedWaypoints.length - 1], sameLayer);
         const pts = [pStart, ...routedWaypoints, pEnd];
-        path = buildOrthogonalFromPoints(pts, sameLayer);
+        path = buildOrthogonalFromPoints(fromNode, toNode, pts, sameLayer);
         const segMids: Point2D[] = [];
         for (let k = 0; k < pts.length - 1; k++) {
           segMids.push({ x: (pts[k].x + pts[k + 1].x) / 2, y: (pts[k].y + pts[k + 1].y) / 2 });
@@ -2531,7 +2566,7 @@ function layoutSingleComponent(
         const pStart = flowPort(fromNode, routed[0], sameLayer);
         const pEnd = flowPort(toNode, routed[routed.length - 1], sameLayer);
         const pts = [pStart, ...routed, pEnd];
-        path = buildOrthogonalFromPoints(pts, sameLayer);
+        path = buildOrthogonalFromPoints(fromNode, toNode, pts, sameLayer);
         const segMids: Point2D[] = [];
         for (let k = 0; k < pts.length - 1; k++) {
           segMids.push({ x: (pts[k].x + pts[k + 1].x) / 2, y: (pts[k].y + pts[k + 1].y) / 2 });
@@ -2567,7 +2602,7 @@ function layoutSingleComponent(
           const pStart = flowPort(fromNode, routedObs[0], sameLayer);
           const pEnd = flowPort(toNode, routedObs[routedObs.length - 1], sameLayer);
           const pts = [pStart, ...routedObs, pEnd];
-          path = buildOrthogonalFromPoints(pts, sameLayer);
+          path = buildOrthogonalFromPoints(fromNode, toNode, pts, sameLayer);
           const segMids: Point2D[] = [];
           for (let k = 0; k < pts.length - 1; k++) {
             segMids.push({ x: (pts[k].x + pts[k + 1].x) / 2, y: (pts[k].y + pts[k + 1].y) / 2 });
@@ -2592,7 +2627,7 @@ function layoutSingleComponent(
         const pStart = flowPort(fromNode, routedObs[0], sameLayer);
         const pEnd = flowPort(toNode, routedObs[routedObs.length - 1], sameLayer);
         const pts = [pStart, ...routedObs, pEnd];
-        path = buildOrthogonalFromPoints(pts, sameLayer);
+        path = buildOrthogonalFromPoints(fromNode, toNode, pts, sameLayer);
         const segMids: Point2D[] = [];
         for (let k = 0; k < pts.length - 1; k++) {
           segMids.push({ x: (pts[k].x + pts[k + 1].x) / 2, y: (pts[k].y + pts[k + 1].y) / 2 });
@@ -2603,7 +2638,7 @@ function layoutSingleComponent(
       } else {
         const pStart = flowPort(fromNode, toCenter, sameLayer);
         const pEnd = flowPort(toNode, fromCenter, sameLayer);
-        path = buildOrthogonalFromPoints([pStart, pEnd], sameLayer);
+        path = buildOrthogonalFromPoints(fromNode, toNode, [pStart, pEnd], sameLayer);
         labelPt = { x: (pStart.x + pEnd.x) / 2, y: (pStart.y + pEnd.y) / 2 };
       }
     }
