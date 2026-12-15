@@ -226,6 +226,74 @@ describe('Mermaid stateDiagram parser & layout', () => {
     expect(idle.notes).toHaveLength(1);
     expect(idle.notes![0].side).toBe('right');
   });
+
+  it('keeps a composite-state chain compact with readable non-overlapping labels', () => {
+    const overlap = (
+      a: { x: number; y: number; width: number; height: number },
+      b: { x: number; y: number; width: number; height: number }
+    ) =>
+      !(
+        a.x + a.width <= b.x ||
+        b.x + b.width <= a.x ||
+        a.y + a.height <= b.y ||
+        b.y + b.height <= a.y
+      );
+
+    const parsed = parseMermaidDiagram(`stateDiagram-v2
+      [*] --> pending : "Bff/App: IAclTranslator.SerializeRequest()"
+      state pending {
+        [*] --> ready_for_send
+      }
+      pending --> in_flight : "AcquireLease (token++)"
+      state in_flight {
+        [*] --> executing_send : "Доступен ТОЛЬКО IAclSendGateway"
+      }
+      in_flight --> completed : "Accepted + MarkCompleted(token)"
+      in_flight --> pending : "TransientRejected (429/503) + ScheduleRetry(token)"
+      in_flight --> dead_letter : "PermanentRejected (400/422) + ParseErrorPayload()"
+      in_flight --> unknown : "GatewaySendOutcome.Unknown (Таймаут/обрыв)"
+      state unknown {
+        [*] --> probing : "Доступен ТОЛЬКО IAclProbeGateway (SendAsync запрещен)"
+      }
+      unknown --> unknown : "Inconclusive (сеть/429) или истечение lease (token++)"
+      unknown --> completed : "Probe: Exists == true + совпадение семантики"
+      unknown --> pending : "Probe: Exists == false (404 гарантирован внешней системой)"
+      unknown --> dead_letter : "Probe: Ошибка контракта / расхождение PayloadHash"
+      completed --> [*]
+      dead_letter --> [*] : "Эскалация на Уровень 2 (Человек)"`);
+    expect(parsed.ok).toBe(true);
+    const layout = parsed.layout as StateDiagramLayout;
+
+    // Compact portrait canvas, not a stretched one (regression guard for the
+    // shared compaction pass: ~1077x1231 for this diagram).
+    expect(layout.width).toBeLessThan(1200);
+    expect(layout.height).toBeLessThan(1400);
+
+    for (const node of layout.nodes) {
+      for (const region of node.regions ?? []) {
+        expect(region.x).toBeGreaterThanOrEqual(node.x);
+        expect(region.y).toBeGreaterThanOrEqual(node.y);
+        expect(region.x + region.width).toBeLessThanOrEqual(node.x + node.width);
+        expect(region.y + region.height).toBeLessThanOrEqual(node.y + node.height);
+      }
+    }
+
+    let labelled = 0;
+    for (const edge of layout.edges) {
+      if (!edge.labelPos) continue;
+      labelled++;
+      const box = {
+        x: edge.labelPos.x - edge.labelPos.width / 2,
+        y: edge.labelPos.y - edge.labelPos.height / 2,
+        width: edge.labelPos.width,
+        height: edge.labelPos.height,
+      };
+      for (const node of layout.nodes) {
+        expect(overlap(box, node), `label ${edge.from}->${edge.to} vs ${node.id}`).toBe(false);
+      }
+    }
+    expect(labelled).toBeGreaterThanOrEqual(10);
+  });
 });
 
 describe('Mermaid diagnostics & detection', () => {
