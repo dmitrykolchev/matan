@@ -33,6 +33,7 @@ import {
   iconPanelLeft,
   iconPanelRight,
   iconPlus,
+  iconPresentation,
   iconPrinter,
   iconRefreshCw,
   iconSave,
@@ -84,6 +85,7 @@ export interface CommandPaletteContext {
   outlineOpen: boolean;
   zenMode: boolean;
   scratchpadOpen: boolean;
+  whiteboardOpen: boolean;
   studyMode: boolean;
   readerScale: number;
   zoomScales: number[];
@@ -104,6 +106,7 @@ export interface CommandPaletteContext {
   toggleBookmark(): void;
   toggleStudyMode(): void;
   toggleScratchpad(): void;
+  toggleWhiteboard(): void;
   toggleChapterCompleted(file?: string): void;
   expandAllNotes(): void;
   collapseAllNotes(): void;
@@ -590,6 +593,16 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
   ];
 
   items.push(
+    {
+      id: 'toggle-whiteboard',
+      category: v.cmdCatView,
+      label: ctx.whiteboardOpen ? v.cmdWhiteboardHide : v.cmdWhiteboardShow,
+      shortcut: 'Alt+B',
+      keywords: 'whiteboard board slides latex draw geometry доска слайды рисование формулы',
+      icon: iconPresentation(15),
+      active: ctx.whiteboardOpen,
+      action: () => ctx.toggleWhiteboard(),
+    },
     {
       id: 'settings',
       category: v.cmdCatAppearance,

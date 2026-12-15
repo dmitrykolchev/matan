@@ -1448,4 +1448,74 @@ export function iconDiagram(size: number | IconSize = 15): TemplateResult {
   `;
 }
 
+export function iconPresentation(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 3h20"/>
+      <path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/>
+      <path d="m7 21 5-5 5 5"/>
+      <path d="M8 10.5c1.5-2 3-2 4.5 0s2.5 2 3.5-1"/>
+    </svg>
+  `;
+}
 
+export function iconMousePointer(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m4 4 7.07 17 2.51-7.39L21 11.07Z"/>
+      <path d="m13.5 13.5 5 5"/>
+    </svg>
+  `;
+}
+
+export function iconDoubleArrow(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="5" y1="19" x2="19" y2="5"/>
+      <polyline points="12 5 19 5 19 12"/>
+      <polyline points="12 19 5 19 5 12"/>
+    </svg>
+  `;
+}
+
+export function iconRightTriangle(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="4 4 4 20 20 20"/>
+      <path d="M4 15h5v5"/>
+    </svg>
+  `;
+}
+
+export function iconSigma(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 7V4H6l6 8-6 8h12v-3"/>
+    </svg>
+  `;
+}
+
+export function iconShapeAlign(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="8" cy="15" r="5"/>
+      <rect x="11" y="4" width="9" height="9" rx="1.5"/>
+    </svg>
+  `;
+}
+
+export function iconRotateCw(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+      <path d="M21 3v5h-5"/>
+    </svg>
+  `;
+}

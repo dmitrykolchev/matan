@@ -45,6 +45,7 @@ function makeCtx(overrides: Partial<CommandPaletteContext> = {}): CommandPalette
     outlineOpen: true,
     zenMode: false,
     scratchpadOpen: false,
+    whiteboardOpen: false,
     studyMode: false,
     readerScale: 100,
     zoomScales: [50, 100, 150],
@@ -64,6 +65,7 @@ function makeCtx(overrides: Partial<CommandPaletteContext> = {}): CommandPalette
     toggleBookmark: vi.fn(),
     toggleStudyMode: vi.fn(),
     toggleScratchpad: vi.fn(),
+    toggleWhiteboard: vi.fn(),
     toggleChapterCompleted: vi.fn(),
     expandAllNotes: vi.fn(),
     collapseAllNotes: vi.fn(),
@@ -156,7 +158,7 @@ describe('buildCommandPaletteItems', () => {
     for (const id of ['mode-view', 'history-back', 'contents', 'bookmark', 'close-book', 'print']) {
       expect(byId(items, id), id).toBeUndefined();
     }
-    for (const id of ['create-book', 'open-book', 'open-file', 'reload-window', 'settings', 'theme-dark']) {
+    for (const id of ['create-book', 'open-book', 'open-file', 'toggle-whiteboard', 'reload-window', 'settings', 'theme-dark']) {
       expect(byId(items, id), id).toBeDefined();
     }
   });
@@ -192,6 +194,8 @@ describe('buildCommandPaletteItems', () => {
     const chapterItem = byId(items, 'chapter-ch-2');
     chapterItem?.action();
     expect(ctx.openDoc).toHaveBeenCalledWith(TOC.parts[0].chapters[1]);
+    byId(items, 'toggle-whiteboard')?.action();
+    expect(ctx.toggleWhiteboard).toHaveBeenCalledTimes(1);
     byId(items, 'next-chapter')?.action();
     expect(ctx.navigateChapter).toHaveBeenCalledWith(ctx.adjacent.next);
   });

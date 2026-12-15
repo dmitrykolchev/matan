@@ -1,0 +1,1749 @@
+import { LitElement, html, nothing } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import { createRef, ref } from 'lit/directives/ref.js';
+import { getTranslation } from '../../../i18n';
+import { getLuminance, store } from '../../../state/store';
+import type { SupportedLang } from '../../../types';
+import { renderMath } from '../../common/markdown';
+import katexStyles from '../../common/app-markdown/katex.css';
+import {
+  type NormalizedPoint,
+  type ShapeElement,
+  clamp01,
+  snapPointToGrid,
+} from '../../../domain/scratchpad-draw';
+import {
+  type WhiteboardBackground,
+  type WhiteboardDeck,
+  type WhiteboardDrawElement,
+  type WhiteboardFormulaElement,
+  type WhiteboardGrid,
+  type WhiteboardSelectedTarget,
+  type WhiteboardShapeElement,
+  type WhiteboardShapeKind,
+  type WhiteboardSlide,
+  type WhiteboardStrokeElement,
+  type WhiteboardTool,
+  WHITEBOARD_GRID_STEP,
+  addSlideToDeck,
+  createWhiteboardId,
+  deleteSlideFromDeck,
+  duplicateSlideInDeck,
+  formatWhiteboardTelemetry,
+  hitTestWhiteboardShape,
+  isShapeDrawElement,
+  isWhiteboardShapeTool,
+  loadWhiteboardDeck,
+  recognizeFreehandPrimitive,
+  renameSlideInDeck,
+  renderWhiteboardForExport,
+  renderWhiteboardScene,
+  resolveWhiteboardPalette,
+  sanitizeSlideFilename,
+  saveWhiteboardDeck,
+  translateWhiteboardShape,
+} from '../../../domain/whiteboard';
+import {
+  iconArrowLeft,
+  iconArrowRight,
+  iconArrowUpRight,
+  iconAxes,
+  iconCheck,
+  iconCopy,
+  iconDashedLine,
+  iconDiamond,
+  iconDoubleArrow,
+  iconDownload,
+  iconEdit,
+  iconEllipse,
+  iconEraser,
+  iconLayers,
+  iconLineSegment,
+  iconMoon,
+  iconMousePointer,
+  iconPenTool,
+  iconPlus,
+  iconPresentation,
+  iconRightTriangle,
+  iconRotateCcw,
+  iconRotateCw,
+  iconShapeAlign,
+  iconSigma,
+  iconSnapGrid,
+  iconSquare,
+  iconSun,
+  iconTrash,
+  iconTriangle,
+  iconX,
+} from '../../common/icons';
+import styles from './viewer-whiteboard.css';
+
+interface SlideSnapshot {
+  elements: WhiteboardDrawElement[];
+  formulas: WhiteboardFormulaElement[];
+}
+
+interface FormulaComposerState {
+  editingId: string | null;
+  x: number;
+  y: number;
+  latex: string;
+  colorIndex: number;
+  scale: number;
+}
+
+const FORMULA_SNIPPETS = [
+  { label: '\\frac{a}{b}', prefix: '\\frac{', suffix: '}{b}', placeholder: 'a' },
+  { label: '\\sqrt{x}', prefix: '\\sqrt{', suffix: '}', placeholder: 'x' },
+  { label: '\\lim', prefix: '\\lim_{x \\to ', suffix: '} f(x)', placeholder: '0' },
+  { label: '\\sum', prefix: '\\sum_{n=1}^{\\infty} ', suffix: '', placeholder: 'a_n' },
+  { label: '\\int', prefix: '\\int_{a}^{b} ', suffix: '\\,dx', placeholder: 'f(x)' },
+  { label: '\\forall', prefix: '\\forall ', suffix: '', placeholder: '' },
+  { label: '\\exists', prefix: '\\exists ', suffix: '', placeholder: '' },
+  { label: 'ℝ', prefix: '\\mathbb{R}', suffix: '', placeholder: '' },
+  { label: '→', prefix: ' \\to ', suffix: '', placeholder: '' },
+];
+
+const FORMULA_SCALES = [0.85, 1, 1.25, 1.6, 2] as const;
+
+function cloneElements(els: readonly WhiteboardDrawElement[]): WhiteboardDrawElement[] {
+  return els.map((el) =>
+    el.kind === 'stroke'
+      ? { ...el, points: el.points.map((p) => ({ ...p })) }
+      : { ...el, start: { ...el.start }, end: { ...el.end } }
+  );
+}
+
+function cloneFormulas(list: readonly WhiteboardFormulaElement[]): WhiteboardFormulaElement[] {
+  return list.map((f) => ({ ...f }));
+}
+
+@customElement('viewer-whiteboard')
+export class ViewerWhiteboard extends LitElement {
+  static styles = [katexStyles, styles];
+
+  @property({ type: Boolean }) open = false;
+  @property() lang: SupportedLang = store.customization.language;
+
+  @state() private deck: WhiteboardDeck = loadWhiteboardDeck('Слайд');
+  @state() private drawerOpen = false;
+  @state() private tool: WhiteboardTool = 'pen';
+  @state() private inkIndex = 0;
+  @state() private strokeWidth = 2.5;
+  @state() private dashedLine = false;
+  @state() private snapToGrid = false;
+  @state() private autoAlign = false;
+  @state() private appIsDark = true;
+  @state() private selected: WhiteboardSelectedTarget | null = null;
+  @state() private formulaComposer: FormulaComposerState | null = null;
+  @state() private renamingSlideId: string | null = null;
+  @state() private renameDraft = '';
+  @state() private hudText = '';
+  @state() private undoVersion = 0;
+
+  private canvasRef = createRef<HTMLCanvasElement>();
+  private canvasWrapRef = createRef<HTMLDivElement>();
+  private formulaTextareaRef = createRef<HTMLTextAreaElement>();
+
+  private resizeObserver: ResizeObserver | null = null;
+  private unsubscribeStore?: () => void;
+  private drawRaf: number | null = null;
+  private hudTimer: number | null = null;
+
+  private canvasWidth = 1000;
+  private canvasHeight = 640;
+
+  private activePointerId: number | null = null;
+  private activeStroke: WhiteboardStrokeElement | null = null;
+  private activeShapePreview: WhiteboardShapeElement | null = null;
+  private lastShapePointer: NormalizedPoint | null = null;
+  private draggingShapeIdx: number | null = null;
+  private shapeDragMoved = false;
+
+  private draggingFormulaId: string | null = null;
+  private formulaDragPointerId: number | null = null;
+  private formulaDragStartClient = { x: 0, y: 0 };
+  private formulaDragStartNorm = { x: 0, y: 0 };
+  private formulaDragMoved = false;
+  private dragSnapshotPushed = false;
+
+  private undoStacks = new Map<string, SlideSnapshot[]>();
+  private redoStacks = new Map<string, SlideSnapshot[]>();
+
+  private syncAppDarkFlag() {
+    const colors = store.getEffectiveBaseColors();
+    this.appIsDark = getLuminance(colors.bgCanvas) < 0.5;
+  }
+
+  private get activeSlide(): WhiteboardSlide {
+    return (
+      this.deck.slides.find((s) => s.id === this.deck.activeSlideId) ??
+      this.deck.slides[0]
+    );
+  }
+
+  private get activeSlideIndex(): number {
+    const idx = this.deck.slides.findIndex((s) => s.id === this.deck.activeSlideId);
+    return idx >= 0 ? idx : 0;
+  }
+
+  private get undoStack(): SlideSnapshot[] {
+    const id = this.activeSlide.id;
+    let list = this.undoStacks.get(id);
+    if (!list) {
+      list = [];
+      this.undoStacks.set(id, list);
+    }
+    return list;
+  }
+
+  private get redoStack(): SlideSnapshot[] {
+    const id = this.activeSlide.id;
+    let list = this.redoStacks.get(id);
+    if (!list) {
+      list = [];
+      this.redoStacks.set(id, list);
+    }
+    return list;
+  }
+
+  private pushUndoSnapshot(clearRedo = true) {
+    const slide = this.activeSlide;
+    const stack = this.undoStack;
+    stack.push({
+      elements: cloneElements(slide.elements),
+      formulas: cloneFormulas(slide.formulas),
+    });
+    if (stack.length > 60) stack.shift();
+    if (clearRedo) {
+      this.redoStacks.set(slide.id, []);
+    }
+    this.undoVersion += 1;
+  }
+
+  private updateActiveSlide(updater: (slide: WhiteboardSlide) => WhiteboardSlide) {
+    const activeId = this.activeSlide.id;
+    const nextSlides = this.deck.slides.map((s) =>
+      s.id === activeId ? updater(s) : s
+    );
+    this.deck = { ...this.deck, slides: nextSlides };
+    saveWhiteboardDeck(this.deck);
+    this.scheduleRedraw();
+  }
+
+  private flashHud(text: string, autoHideMs = 0) {
+    if (this.hudTimer !== null) {
+      window.clearTimeout(this.hudTimer);
+      this.hudTimer = null;
+    }
+    this.hudText = text;
+    if (autoHideMs > 0) {
+      this.hudTimer = window.setTimeout(() => {
+        this.hudTimer = null;
+        this.hudText = '';
+      }, autoHideMs);
+    }
+  }
+
+  private readonly handleWindowKeyDown = (e: KeyboardEvent) => {
+    if (!this.open) return;
+
+    const target = (e.composedPath()[0] as HTMLElement | undefined) ?? null;
+    const inEditable =
+      target?.tagName === 'INPUT' ||
+      target?.tagName === 'TEXTAREA' ||
+      target?.tagName === 'SELECT' ||
+      target?.isContentEditable;
+
+    if (e.key === 'Escape') {
+      if (this.activeShapePreview || this.activeStroke) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.cancelActiveDrawing();
+        return;
+      }
+      if (this.formulaComposer) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.formulaComposer = null;
+        return;
+      }
+      if (this.renamingSlideId) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.renamingSlideId = null;
+        return;
+      }
+      if (this.selected) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.selected = null;
+        this.scheduleRedraw();
+        return;
+      }
+      if (this.drawerOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.drawerOpen = false;
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      this.emitClose();
+      return;
+    }
+
+    if (e.key === 'Alt' && this.activeShapePreview) {
+      e.preventDefault();
+    }
+    if (e.key === 'Shift' && this.activeShapePreview) {
+      this.syncShiftPreview(e);
+    }
+
+    if (inEditable) return;
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.shiftKey) this.redo();
+      else this.undo();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      e.stopPropagation();
+      this.redo();
+      return;
+    }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && this.selected) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.deleteSelected();
+      return;
+    }
+    if (e.key === 'PageUp') {
+      e.preventDefault();
+      this.stepSlide(-1);
+      return;
+    }
+    if (e.key === 'PageDown') {
+      e.preventDefault();
+      this.stepSlide(1);
+    }
+  };
+
+  private readonly handleWindowKeyUp = (e: KeyboardEvent) => {
+    if (!this.open) return;
+    if (e.key === 'Alt' && this.activeShapePreview) {
+      e.preventDefault();
+    }
+    if (e.key === 'Shift' && this.activeShapePreview) {
+      this.syncShiftPreview(e);
+    }
+  };
+
+  private syncShiftPreview(e: KeyboardEvent) {
+    if (!this.activeShapePreview) return;
+    if (this.activeShapePreview.constrain === e.shiftKey) return;
+    this.activeShapePreview = { ...this.activeShapePreview, constrain: e.shiftKey };
+    this.flashHud(formatWhiteboardTelemetry(this.activeShapePreview, this.canvasWidth, this.canvasHeight));
+    this.scheduleRedraw();
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.syncAppDarkFlag();
+    this.deck = loadWhiteboardDeck(getTranslation(this.lang).whiteboard.defaultSlidePrefix);
+    this.unsubscribeStore = store.subscribe(() => {
+      this.syncAppDarkFlag();
+      this.scheduleRedraw();
+    });
+    window.addEventListener('keydown', this.handleWindowKeyDown, { capture: true });
+    window.addEventListener('keyup', this.handleWindowKeyUp);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.unsubscribeStore?.();
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    window.removeEventListener('keydown', this.handleWindowKeyDown, { capture: true });
+    window.removeEventListener('keyup', this.handleWindowKeyUp);
+    if (this.drawRaf !== null) cancelAnimationFrame(this.drawRaf);
+    if (this.hudTimer !== null) window.clearTimeout(this.hudTimer);
+  }
+
+  protected updated(changed: Map<string, unknown>) {
+    if (changed.has('open')) {
+      if (this.open) {
+        this.syncAppDarkFlag();
+        this.bindCanvasObserver();
+        this.scheduleRedraw();
+      } else {
+        this.resizeObserver?.disconnect();
+        this.resizeObserver = null;
+        this.formulaComposer = null;
+      }
+    } else if (this.open && (changed.has('deck') || changed.has('drawerOpen') || changed.has('appIsDark') || changed.has('selected'))) {
+      this.scheduleRedraw();
+    }
+  }
+
+  private bindCanvasObserver() {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    const wrap = this.canvasWrapRef.value;
+    if (wrap && typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.scheduleRedraw());
+      this.resizeObserver.observe(wrap);
+    }
+  }
+
+  private emitClose() {
+    this.dispatchEvent(new CustomEvent('close', { bubbles: true, composed: true }));
+  }
+
+  private scheduleRedraw() {
+    if (!this.open || this.drawRaf !== null) return;
+    this.drawRaf = requestAnimationFrame(() => {
+      this.drawRaf = null;
+      this.drawCanvas();
+    });
+  }
+
+  private drawCanvas() {
+    const canvas = this.canvasRef.value;
+    const wrap = this.canvasWrapRef.value;
+    if (!canvas || !wrap) return;
+    const width = Math.max(240, Math.round(wrap.clientWidth));
+    const height = Math.max(200, Math.round(wrap.clientHeight));
+    this.canvasWidth = width;
+    this.canvasHeight = height;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(width * dpr);
+    const targetH = Math.round(height * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const slide = this.activeSlide;
+    const palette = resolveWhiteboardPalette(slide.background, this.appIsDark);
+    const accent = store.getEffectiveBaseColors().accentPrimary;
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    renderWhiteboardScene(ctx, {
+      width,
+      height,
+      palette,
+      grid: slide.grid,
+      elements: slide.elements,
+      previewElement: this.activeShapePreview,
+      selectedShapeIndex: this.selected?.kind === 'shape' ? this.selected.index : null,
+      accentColor: accent,
+    });
+    ctx.restore();
+  }
+
+  private pointerToNorm(e: PointerEvent): NormalizedPoint | null {
+    const canvas = this.canvasRef.value;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    this.canvasWidth = rect.width;
+    this.canvasHeight = rect.height;
+    return {
+      x: clamp01((e.clientX - rect.left) / rect.width),
+      y: clamp01((e.clientY - rect.top) / rect.height),
+    };
+  }
+
+  private resolvePoint(e: PointerEvent): NormalizedPoint | null {
+    const pt = this.pointerToNorm(e);
+    if (!pt) return null;
+    if (this.snapToGrid && isWhiteboardShapeTool(this.tool)) {
+      return snapPointToGrid(pt, this.canvasWidth, this.canvasHeight, WHITEBOARD_GRID_STEP);
+    }
+    return pt;
+  }
+
+  private cancelActiveDrawing() {
+    const canvas = this.canvasRef.value;
+    if (this.activePointerId !== null && canvas?.hasPointerCapture(this.activePointerId)) {
+      canvas.releasePointerCapture(this.activePointerId);
+    }
+    this.activePointerId = null;
+    this.lastShapePointer = null;
+    this.draggingShapeIdx = null;
+    this.shapeDragMoved = false;
+
+    if (this.activeShapePreview) {
+      this.activeShapePreview = null;
+      this.flashHud('');
+    }
+    if (this.activeStroke) {
+      const target = this.activeStroke;
+      this.activeStroke = null;
+      // Pop unused pre-stroke snapshot if stroke was cancelled
+      this.undoStack.pop();
+      this.undoVersion += 1;
+      this.updateActiveSlide((s) => ({
+        ...s,
+        elements: s.elements.filter((el) => el !== target),
+      }));
+    }
+    this.scheduleRedraw();
+  }
+
+  private handleCanvasPointerDown(e: PointerEvent) {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const rawPt = this.pointerToNorm(e);
+    const pt = this.resolvePoint(e);
+    const canvas = this.canvasRef.value;
+    if (!rawPt || !pt || !canvas) return;
+
+    if (this.tool === 'formula') {
+      this.openFormulaComposer({
+        editingId: null,
+        x: rawPt.x,
+        y: rawPt.y,
+        latex: '',
+        colorIndex: this.inkIndex,
+        scale: 1.15,
+      });
+      return;
+    }
+
+    canvas.setPointerCapture(e.pointerId);
+    this.activePointerId = e.pointerId;
+
+    if (this.tool === 'select') {
+      const idx = hitTestWhiteboardShape(
+        this.activeSlide.elements,
+        rawPt,
+        this.canvasWidth,
+        this.canvasHeight
+      );
+      if (idx >= 0) {
+        this.selected = { kind: 'shape', index: idx };
+        this.draggingShapeIdx = idx;
+        this.shapeDragMoved = false;
+        this.dragSnapshotPushed = false;
+        this.lastShapePointer = rawPt;
+      } else {
+        this.selected = null;
+        this.draggingShapeIdx = null;
+      }
+      this.scheduleRedraw();
+      return;
+    }
+
+    this.selected = null;
+
+    if (isWhiteboardShapeTool(this.tool)) {
+      this.lastShapePointer = rawPt;
+      const preview: WhiteboardShapeElement = {
+        kind: 'wb-shape',
+        id: createWhiteboardId('shp'),
+        shape: this.tool,
+        colorIndex: this.inkIndex,
+        width: this.strokeWidth,
+        start: pt,
+        end: pt,
+        constrain: e.shiftKey,
+        dashed: this.dashedLine,
+        baseOffset: 0,
+      };
+      this.activeShapePreview = preview;
+      this.flashHud(formatWhiteboardTelemetry(preview, this.canvasWidth, this.canvasHeight));
+      this.scheduleRedraw();
+      return;
+    }
+
+    this.pushUndoSnapshot();
+    const stroke: WhiteboardStrokeElement = {
+      kind: 'stroke',
+      id: createWhiteboardId('str'),
+      tool: this.tool === 'eraser' ? 'eraser' : 'pen',
+      colorIndex: this.inkIndex,
+      width: this.strokeWidth,
+      dashed: this.tool === 'pen' ? this.dashedLine : false,
+      points: [pt],
+    };
+    this.activeStroke = stroke;
+    this.updateActiveSlide((s) => ({
+      ...s,
+      updatedAt: Date.now(),
+      elements: [...s.elements, stroke],
+    }));
+  }
+
+  private handleCanvasPointerMove(e: PointerEvent) {
+    if (this.activePointerId !== e.pointerId) return;
+
+    if (this.tool === 'select' && this.draggingShapeIdx !== null) {
+      const rawPt = this.pointerToNorm(e);
+      if (!rawPt || !this.lastShapePointer) return;
+      const dx = rawPt.x - this.lastShapePointer.x;
+      const dy = rawPt.y - this.lastShapePointer.y;
+      if (!this.shapeDragMoved && Math.hypot(dx * this.canvasWidth, dy * this.canvasHeight) < 3) {
+        return;
+      }
+      if (!this.dragSnapshotPushed) {
+        this.pushUndoSnapshot();
+        this.dragSnapshotPushed = true;
+      }
+      this.shapeDragMoved = true;
+      this.lastShapePointer = rawPt;
+      const idx = this.draggingShapeIdx;
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        elements: s.elements.map((el, i) =>
+          i === idx && isShapeDrawElement(el)
+            ? translateWhiteboardShape(el, dx, dy)
+            : el
+        ),
+      }));
+      return;
+    }
+
+    if (this.activeShapePreview) {
+      const rawPt = this.pointerToNorm(e);
+      const pt = this.resolvePoint(e);
+      if (!rawPt || !pt) return;
+
+      const cur = this.activeShapePreview;
+      const spanPx = Math.abs(cur.end.x - cur.start.x) * this.canvasWidth;
+      const heightPx = Math.abs(cur.end.y - cur.start.y) * this.canvasHeight;
+      const canSlideTriangleBase =
+        cur.shape === 'triangle' &&
+        e.ctrlKey &&
+        (spanPx >= 6 || (Boolean(cur.constrain) && heightPx >= 6));
+
+      if (e.altKey) {
+        const dx = this.lastShapePointer ? rawPt.x - this.lastShapePointer.x : 0;
+        const dy = this.lastShapePointer ? rawPt.y - this.lastShapePointer.y : 0;
+        this.activeShapePreview = translateWhiteboardShape(
+          { ...cur, constrain: e.shiftKey },
+          dx,
+          dy
+        ) as WhiteboardShapeElement;
+      } else if (canSlideTriangleBase) {
+        const dx = this.lastShapePointer ? rawPt.x - this.lastShapePointer.x : 0;
+        this.activeShapePreview = {
+          ...cur,
+          constrain: e.shiftKey,
+          baseOffset: (cur.baseOffset ?? 0) + dx,
+        };
+      } else {
+        this.activeShapePreview = {
+          ...cur,
+          end: pt,
+          constrain: e.shiftKey,
+        };
+      }
+
+      this.lastShapePointer = rawPt;
+      this.flashHud(formatWhiteboardTelemetry(this.activeShapePreview, this.canvasWidth, this.canvasHeight));
+      this.scheduleRedraw();
+      return;
+    }
+
+    if (!this.activeStroke) return;
+    const pt = this.pointerToNorm(e);
+    if (!pt) return;
+    const last = this.activeStroke.points[this.activeStroke.points.length - 1];
+    if (last && Math.hypot(pt.x - last.x, pt.y - last.y) < 0.002) return;
+    this.activeStroke.points.push(pt);
+    this.scheduleRedraw();
+  }
+
+  private recognizedLabel(kind: WhiteboardShapeKind, constrained?: boolean): string {
+    const w = getTranslation(this.lang).whiteboard;
+    if (kind === 'line') return w.toolLine;
+    if (kind === 'rect') return constrained ? w.alignedSquare : w.toolRect;
+    if (kind === 'ellipse') return constrained ? w.alignedCircle : w.toolEllipse;
+    if (kind === 'diamond') return w.toolDiamond;
+    if (kind === 'triangle') return w.toolTriangle;
+    return kind;
+  }
+
+  private handleCanvasPointerUp(e: PointerEvent, cancelled = false) {
+    if (this.activePointerId !== e.pointerId) return;
+    const canvas = this.canvasRef.value;
+    if (canvas?.hasPointerCapture(e.pointerId)) {
+      canvas.releasePointerCapture(e.pointerId);
+    }
+    this.activePointerId = null;
+    this.lastShapePointer = null;
+
+    if (this.tool === 'select') {
+      this.draggingShapeIdx = null;
+      this.shapeDragMoved = false;
+      this.dragSnapshotPushed = false;
+      return;
+    }
+
+    if (this.activeShapePreview) {
+      const shape = this.activeShapePreview;
+      this.activeShapePreview = null;
+      this.flashHud('');
+      if (!cancelled) {
+        const dx = (shape.end.x - shape.start.x) * this.canvasWidth;
+        const dy = (shape.end.y - shape.start.y) * this.canvasHeight;
+        const pxDist = Math.hypot(dx, dy);
+        if (shape.shape === 'axes' || pxDist >= 4) {
+          this.pushUndoSnapshot();
+          this.updateActiveSlide((s) => ({
+            ...s,
+            updatedAt: Date.now(),
+            elements: [...s.elements, shape],
+          }));
+        }
+      }
+      this.scheduleRedraw();
+      return;
+    }
+
+    const stroke = this.activeStroke;
+    this.activeStroke = null;
+    if (!stroke) return;
+
+    if (cancelled) {
+      this.undoStack.pop();
+      this.undoVersion += 1;
+      this.updateActiveSlide((s) => ({
+        ...s,
+        elements: s.elements.filter((el) => el !== stroke),
+      }));
+      return;
+    }
+
+    if (this.autoAlign && stroke.tool === 'pen' && stroke.points.length >= 4) {
+      const recognized = recognizeFreehandPrimitive(
+        stroke.points,
+        this.canvasWidth,
+        this.canvasHeight,
+        stroke.colorIndex,
+        stroke.width,
+        Boolean(stroke.dashed)
+      );
+      if (recognized) {
+        // Keep raw stroke as intermediate undo step so Undo restores the original hand drawing first
+        this.pushUndoSnapshot(true);
+        this.updateActiveSlide((s) => ({
+          ...s,
+          updatedAt: Date.now(),
+          elements: s.elements.map((el) => (el === stroke ? recognized.shape : el)),
+        }));
+        const label = this.recognizedLabel(recognized.recognizedKind, recognized.shape.constrain);
+        this.flashHud(
+          getTranslation(this.lang).whiteboard.alignedNotice.replace('{shape}', label),
+          2000
+        );
+        return;
+      }
+    }
+
+    saveWhiteboardDeck(this.deck);
+    this.scheduleRedraw();
+  }
+
+  private handleFormulaPointerDown(e: PointerEvent, formula: WhiteboardFormulaElement) {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    e.stopPropagation();
+    const target = e.currentTarget as HTMLElement;
+    target.setPointerCapture(e.pointerId);
+
+    this.selected = { kind: 'formula', id: formula.id };
+    this.draggingFormulaId = formula.id;
+    this.formulaDragPointerId = e.pointerId;
+    this.formulaDragStartClient = { x: e.clientX, y: e.clientY };
+    this.formulaDragStartNorm = { x: formula.x, y: formula.y };
+    this.formulaDragMoved = false;
+    this.dragSnapshotPushed = false;
+    this.scheduleRedraw();
+  }
+
+  private handleFormulaPointerMove(e: PointerEvent) {
+    if (!this.draggingFormulaId || this.formulaDragPointerId !== e.pointerId) return;
+    const dxPx = e.clientX - this.formulaDragStartClient.x;
+    const dyPx = e.clientY - this.formulaDragStartClient.y;
+    if (!this.formulaDragMoved && Math.hypot(dxPx, dyPx) < 4) return;
+    if (!this.dragSnapshotPushed) {
+      this.pushUndoSnapshot();
+      this.dragSnapshotPushed = true;
+    }
+    this.formulaDragMoved = true;
+
+    const nextX = clamp01(this.formulaDragStartNorm.x + dxPx / Math.max(1, this.canvasWidth));
+    const nextY = clamp01(this.formulaDragStartNorm.y + dyPx / Math.max(1, this.canvasHeight));
+    const targetId = this.draggingFormulaId;
+    this.updateActiveSlide((s) => ({
+      ...s,
+      updatedAt: Date.now(),
+      formulas: s.formulas.map((f) =>
+        f.id === targetId ? { ...f, x: nextX, y: nextY } : f
+      ),
+    }));
+  }
+
+  private handleFormulaPointerUp(e: PointerEvent) {
+    if (this.formulaDragPointerId !== e.pointerId) return;
+    const target = e.currentTarget as HTMLElement;
+    if (target.hasPointerCapture(e.pointerId)) {
+      target.releasePointerCapture(e.pointerId);
+    }
+    this.draggingFormulaId = null;
+    this.formulaDragPointerId = null;
+    this.dragSnapshotPushed = false;
+    this.formulaDragMoved = false;
+  }
+
+  private openFormulaComposer(initial: FormulaComposerState) {
+    this.formulaComposer = initial;
+    void this.updateComplete.then(() => {
+      this.formulaTextareaRef.value?.focus();
+    });
+  }
+
+  private insertFormulaSnippet(prefix: string, suffix: string, placeholder: string) {
+    if (!this.formulaComposer) return;
+    const ta = this.formulaTextareaRef.value;
+    if (!ta) {
+      this.formulaComposer = {
+        ...this.formulaComposer,
+        latex: `${this.formulaComposer.latex}${prefix}${placeholder}${suffix}`,
+      };
+      return;
+    }
+    const start = ta.selectionStart ?? ta.value.length;
+    const end = ta.selectionEnd ?? ta.value.length;
+    const sel = ta.value.slice(start, end) || placeholder;
+    const next = `${ta.value.slice(0, start)}${prefix}${sel}${suffix}${ta.value.slice(end)}`;
+    this.formulaComposer = { ...this.formulaComposer, latex: next };
+    requestAnimationFrame(() => {
+      ta.focus();
+      const pos = start + prefix.length;
+      ta.setSelectionRange(pos, pos + sel.length);
+    });
+  }
+
+  private saveFormulaComposer() {
+    const c = this.formulaComposer;
+    if (!c) return;
+    const latex = c.latex.trim();
+    if (!latex) {
+      this.formulaComposer = null;
+      return;
+    }
+
+    this.pushUndoSnapshot();
+    if (c.editingId) {
+      const editId = c.editingId;
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        formulas: s.formulas.map((f) =>
+          f.id === editId
+            ? { ...f, latex, colorIndex: c.colorIndex, scale: c.scale }
+            : f
+        ),
+      }));
+      this.selected = { kind: 'formula', id: editId };
+    } else {
+      const created: WhiteboardFormulaElement = {
+        kind: 'formula',
+        id: createWhiteboardId('fml'),
+        x: c.x,
+        y: c.y,
+        latex,
+        colorIndex: c.colorIndex,
+        scale: c.scale,
+      };
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        formulas: [...s.formulas, created],
+      }));
+      this.selected = { kind: 'formula', id: created.id };
+      if (this.tool === 'formula') {
+        this.tool = 'select';
+      }
+    }
+    this.formulaComposer = null;
+  }
+
+  private adjustFormulaScale(id: string, delta: number) {
+    this.pushUndoSnapshot();
+    this.updateActiveSlide((s) => ({
+      ...s,
+      updatedAt: Date.now(),
+      formulas: s.formulas.map((f) =>
+        f.id === id
+          ? { ...f, scale: Math.min(2.4, Math.max(0.6, Math.round((f.scale + delta) * 100) / 100)) }
+          : f
+      ),
+    }));
+  }
+
+  private deleteSelected() {
+    if (!this.selected) return;
+    this.pushUndoSnapshot();
+    const sel = this.selected;
+    this.selected = null;
+    if (sel.kind === 'shape') {
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        elements: s.elements.filter((_, i) => i !== sel.index),
+      }));
+    } else {
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        formulas: s.formulas.filter((f) => f.id !== sel.id),
+      }));
+    }
+  }
+
+  private undo() {
+    const stack = this.undoStack;
+    if (stack.length === 0) return;
+    const slide = this.activeSlide;
+    const prev = stack.pop()!;
+    this.redoStack.push({
+      elements: cloneElements(slide.elements),
+      formulas: cloneFormulas(slide.formulas),
+    });
+    this.selected = null;
+    this.undoVersion += 1;
+    this.updateActiveSlide((s) => ({
+      ...s,
+      updatedAt: Date.now(),
+      elements: prev.elements,
+      formulas: prev.formulas,
+    }));
+  }
+
+  private redo() {
+    const stack = this.redoStack;
+    if (stack.length === 0) return;
+    const slide = this.activeSlide;
+    const next = stack.pop()!;
+    this.undoStack.push({
+      elements: cloneElements(slide.elements),
+      formulas: cloneFormulas(slide.formulas),
+    });
+    this.selected = null;
+    this.undoVersion += 1;
+    this.updateActiveSlide((s) => ({
+      ...s,
+      updatedAt: Date.now(),
+      elements: next.elements,
+      formulas: next.formulas,
+    }));
+  }
+
+  private clearActiveSlide() {
+    const slide = this.activeSlide;
+    if (slide.elements.length === 0 && slide.formulas.length === 0) return;
+    this.pushUndoSnapshot();
+    this.selected = null;
+    this.updateActiveSlide((s) => ({
+      ...s,
+      updatedAt: Date.now(),
+      elements: [],
+      formulas: [],
+    }));
+  }
+
+  private setBackground(bg: WhiteboardBackground) {
+    this.updateActiveSlide((s) => ({ ...s, background: bg, updatedAt: Date.now() }));
+  }
+
+  private setGrid(grid: WhiteboardGrid) {
+    this.updateActiveSlide((s) => ({ ...s, grid, updatedAt: Date.now() }));
+  }
+
+  private selectSlide(id: string) {
+    if (id === this.deck.activeSlideId) return;
+    this.selected = null;
+    this.formulaComposer = null;
+    this.deck = { ...this.deck, activeSlideId: id };
+    saveWhiteboardDeck(this.deck);
+  }
+
+  private stepSlide(delta: number) {
+    const idx = this.activeSlideIndex + delta;
+    if (idx < 0 || idx >= this.deck.slides.length) return;
+    this.selectSlide(this.deck.slides[idx].id);
+  }
+
+  private addSlide() {
+    const w = getTranslation(this.lang).whiteboard;
+    const title = `${w.defaultSlidePrefix} ${this.deck.slides.length + 1}`;
+    this.selected = null;
+    this.formulaComposer = null;
+    this.deck = addSlideToDeck(this.deck, title, this.activeSlide);
+    saveWhiteboardDeck(this.deck);
+  }
+
+  private duplicateSlide(id = this.activeSlide.id) {
+    const w = getTranslation(this.lang).whiteboard;
+    this.selected = null;
+    this.formulaComposer = null;
+    this.deck = duplicateSlideInDeck(this.deck, id, w.copySuffix);
+    saveWhiteboardDeck(this.deck);
+  }
+
+  private deleteSlide(id = this.activeSlide.id) {
+    const w = getTranslation(this.lang).whiteboard;
+    this.selected = null;
+    this.formulaComposer = null;
+    this.undoStacks.delete(id);
+    this.redoStacks.delete(id);
+    this.deck = deleteSlideFromDeck(this.deck, id, `${w.defaultSlidePrefix} 1`);
+    saveWhiteboardDeck(this.deck);
+  }
+
+  private startRenameSlide(slide: WhiteboardSlide) {
+    this.renamingSlideId = slide.id;
+    this.renameDraft = slide.title;
+  }
+
+  private commitRenameSlide() {
+    if (!this.renamingSlideId) return;
+    const id = this.renamingSlideId;
+    this.renamingSlideId = null;
+    this.deck = renameSlideInDeck(this.deck, id, this.renameDraft);
+    saveWhiteboardDeck(this.deck);
+  }
+
+  private exportPng() {
+    const slide = this.activeSlide;
+    const palette = resolveWhiteboardPalette(slide.background, this.appIsDark);
+    const w = Math.max(1280, this.canvasWidth * 2);
+    const h = Math.max(720, this.canvasHeight * 2);
+    const offscreen = document.createElement('canvas');
+    offscreen.width = w;
+    offscreen.height = h;
+    const ctx = offscreen.getContext('2d');
+    if (!ctx) return;
+
+    renderWhiteboardForExport(ctx, slide, palette, w, h);
+    const dataUrl = offscreen.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = sanitizeSlideFilename(slide.title);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  private applyColorToSelected(idx: number) {
+    this.inkIndex = idx;
+    if (this.tool === 'eraser') this.tool = 'pen';
+    if (!this.selected) return;
+
+    const sel = this.selected;
+    this.pushUndoSnapshot();
+    if (sel.kind === 'shape') {
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        elements: s.elements.map((el, i) => (i === sel.index ? { ...el, colorIndex: idx } : el)),
+      }));
+    } else {
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        formulas: s.formulas.map((f) => (f.id === sel.id ? { ...f, colorIndex: idx } : f)),
+      }));
+    }
+  }
+
+  private applyWidthToSelected(width: number) {
+    this.strokeWidth = width;
+    if (this.selected?.kind !== 'shape') return;
+    const idx = this.selected.index;
+    this.pushUndoSnapshot();
+    this.updateActiveSlide((s) => ({
+      ...s,
+      updatedAt: Date.now(),
+      elements: s.elements.map((el, i) => (i === idx ? { ...el, width } : el)),
+    }));
+  }
+
+  private toggleDashed() {
+    this.dashedLine = !this.dashedLine;
+    if (this.selected?.kind !== 'shape') return;
+    const idx = this.selected.index;
+    this.pushUndoSnapshot();
+    this.updateActiveSlide((s) => ({
+      ...s,
+      updatedAt: Date.now(),
+      elements: s.elements.map((el, i) =>
+        i === idx && isShapeDrawElement(el) ? { ...el, dashed: this.dashedLine } : el
+      ),
+    }));
+  }
+
+  render() {
+    if (!this.open) return nothing;
+    void this.undoVersion;
+
+    const tr = getTranslation(this.lang);
+    const w = tr.whiteboard;
+    const slide = this.activeSlide;
+    const slideIdx = this.activeSlideIndex;
+    const totalSlides = this.deck.slides.length;
+    const palette = resolveWhiteboardPalette(slide.background, this.appIsDark);
+    const canUndo = this.undoStack.length > 0;
+    const canRedo = this.redoStack.length > 0;
+    const hasContent = slide.elements.length > 0 || slide.formulas.length > 0;
+
+    const hostVars = [
+      `--wb-canvas: ${palette.bgCanvas}`,
+      `--wb-surface: ${palette.bgSurface}`,
+      `--wb-subtle: ${palette.bgSubtle}`,
+      `--wb-border: ${palette.borderSubtle}`,
+      `--wb-text: ${palette.textPrimary}`,
+      `--wb-muted: ${palette.textMuted}`,
+    ].join('; ');
+
+    const tools: ReadonlyArray<{
+      id: WhiteboardTool;
+      label: string;
+      icon: ReturnType<typeof iconPenTool>;
+    }> = [
+      { id: 'select', label: w.toolSelect, icon: iconMousePointer(15) },
+      { id: 'pen', label: w.toolPen, icon: iconPenTool(15) },
+      { id: 'eraser', label: w.toolEraser, icon: iconEraser(15) },
+      { id: 'line', label: w.toolLine, icon: iconLineSegment(15) },
+      { id: 'arrow', label: w.toolArrow, icon: iconArrowUpRight(15) },
+      { id: 'doubleArrow', label: w.toolDoubleArrow, icon: iconDoubleArrow(15) },
+      { id: 'rect', label: w.toolRect, icon: iconSquare(15) },
+      { id: 'diamond', label: w.toolDiamond, icon: iconDiamond(15) },
+      { id: 'ellipse', label: w.toolEllipse, icon: iconEllipse(15) },
+      { id: 'triangle', label: w.toolTriangle, icon: iconTriangle(15) },
+      { id: 'rightTriangle', label: w.toolRightTriangle, icon: iconRightTriangle(15) },
+      { id: 'axes', label: w.toolAxes, icon: iconAxes(15) },
+      { id: 'formula', label: w.toolFormula, icon: iconSigma(15) },
+    ];
+
+    const hintText =
+      this.tool === 'formula'
+        ? w.formulaPlaceHint
+        : this.tool === 'select'
+          ? w.selectHint
+          : this.tool === 'triangle'
+            ? tr.scratchpad.triangleHint
+            : this.tool === 'ellipse'
+              ? tr.scratchpad.ellipseHint
+              : isWhiteboardShapeTool(this.tool)
+                ? tr.scratchpad.shapeHint
+                : this.autoAlign && this.tool === 'pen'
+                  ? w.autoAlignHint
+                  : '';
+
+    return html`
+      <div
+        class="wb-shell"
+        style="${hostVars}"
+        role="dialog"
+        aria-modal="true"
+        aria-label="${w.title}"
+      >
+        <header class="wb-topbar">
+          <div class="wb-top-group">
+            <div class="wb-brand">
+              ${iconPresentation(17)}
+              <span>${w.title}</span>
+            </div>
+
+            <div class="wb-divider" aria-hidden="true"></div>
+
+            <button
+              type="button"
+              class="wb-slide-pill ${this.drawerOpen ? 'is-active' : ''}"
+              title="${w.slidesToggle}"
+              aria-label="${w.slidesToggle}"
+              @click="${() => (this.drawerOpen = !this.drawerOpen)}"
+            >
+              ${iconLayers(14)}
+              <span class="wb-slide-count">${slideIdx + 1}/${totalSlides}</span>
+              <span class="wb-slide-name">${slide.title}</span>
+            </button>
+
+            <button
+              type="button"
+              class="wb-btn"
+              title="${w.prevSlide}"
+              aria-label="${w.prevSlide}"
+              ?disabled="${slideIdx <= 0}"
+              @click="${() => this.stepSlide(-1)}"
+            >
+              ${iconArrowLeft(15)}
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              title="${w.nextSlide}"
+              aria-label="${w.nextSlide}"
+              ?disabled="${slideIdx >= totalSlides - 1}"
+              @click="${() => this.stepSlide(1)}"
+            >
+              ${iconArrowRight(15)}
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              title="${w.newSlide}"
+              aria-label="${w.newSlide}"
+              @click="${() => this.addSlide()}"
+            >
+              ${iconPlus(15)}
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              title="${w.duplicateSlide}"
+              aria-label="${w.duplicateSlide}"
+              @click="${() => this.duplicateSlide()}"
+            >
+              ${iconCopy(14)}
+            </button>
+            <button
+              type="button"
+              class="wb-btn is-danger"
+              title="${w.deleteSlide}"
+              aria-label="${w.deleteSlide}"
+              @click="${() => this.deleteSlide()}"
+            >
+              ${iconTrash(14)}
+            </button>
+          </div>
+
+          <div class="wb-top-group">
+            <div class="wb-seg" role="group" aria-label="${w.bgLabel}">
+              <button
+                type="button"
+                class="wb-seg-btn ${slide.background === 'auto' ? 'is-active' : ''}"
+                title="${w.bgAutoTip}"
+                @click="${() => this.setBackground('auto')}"
+              >
+                <span>${w.bgAuto}</span>
+              </button>
+              <button
+                type="button"
+                class="wb-seg-btn ${slide.background === 'light' ? 'is-active' : ''}"
+                title="${w.bgLight}"
+                aria-label="${w.bgLight}"
+                @click="${() => this.setBackground('light')}"
+              >
+                ${iconSun(13)}
+                <span>${w.bgLight}</span>
+              </button>
+              <button
+                type="button"
+                class="wb-seg-btn ${slide.background === 'dark' ? 'is-active' : ''}"
+                title="${w.bgDark}"
+                aria-label="${w.bgDark}"
+                @click="${() => this.setBackground('dark')}"
+              >
+                ${iconMoon(13)}
+                <span>${w.bgDark}</span>
+              </button>
+            </div>
+
+            <select
+              class="wb-select"
+              aria-label="${w.gridLabel}"
+              title="${w.gridLabel}"
+              .value="${slide.grid}"
+              @change="${(e: Event) => this.setGrid((e.target as HTMLSelectElement).value as WhiteboardGrid)}"
+            >
+              <option value="none">${w.gridNone}</option>
+              <option value="grid">${w.gridSquare}</option>
+              <option value="dots">${w.gridDots}</option>
+              <option value="ruled">${w.gridRuled}</option>
+              <option value="axes">${w.gridAxes}</option>
+            </select>
+
+            <button
+              type="button"
+              class="wb-btn ${this.snapToGrid ? 'is-active' : ''}"
+              title="${tr.scratchpad.snapToggle}"
+              aria-label="${tr.scratchpad.snapToggle}"
+              aria-pressed="${this.snapToGrid ? 'true' : 'false'}"
+              @click="${() => (this.snapToGrid = !this.snapToGrid)}"
+            >
+              ${iconSnapGrid(15)}
+            </button>
+
+            <button
+              type="button"
+              class="wb-btn ${this.autoAlign ? 'is-active' : ''}"
+              title="${w.autoAlignTip}"
+              aria-label="${w.autoAlign}"
+              aria-pressed="${this.autoAlign ? 'true' : 'false'}"
+              @click="${() => (this.autoAlign = !this.autoAlign)}"
+            >
+              ${iconShapeAlign(15)}
+              <span>${w.autoAlign}</span>
+            </button>
+          </div>
+
+          <div class="wb-top-group">
+            <button
+              type="button"
+              class="wb-btn"
+              title="${w.undo}"
+              aria-label="${w.undo}"
+              ?disabled="${!canUndo}"
+              @click="${() => this.undo()}"
+            >
+              ${iconRotateCcw(15)}
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              title="${w.redo}"
+              aria-label="${w.redo}"
+              ?disabled="${!canRedo}"
+              @click="${() => this.redo()}"
+            >
+              ${iconRotateCw(15)}
+            </button>
+            <button
+              type="button"
+              class="wb-btn is-danger"
+              title="${w.clearSlide}"
+              aria-label="${w.clearSlide}"
+              ?disabled="${!hasContent}"
+              @click="${() => this.clearActiveSlide()}"
+            >
+              ${iconTrash(15)}
+            </button>
+            <button
+              type="button"
+              class="wb-btn"
+              title="${w.exportPng}"
+              aria-label="${w.exportPng}"
+              @click="${() => this.exportPng()}"
+            >
+              ${iconDownload(15)}
+              <span>PNG</span>
+            </button>
+            <div class="wb-divider" aria-hidden="true"></div>
+            <button
+              type="button"
+              class="wb-btn"
+              title="${tr.common.close} (Esc)"
+              aria-label="${tr.common.close}"
+              @click="${() => this.emitClose()}"
+            >
+              ${iconX(16)}
+            </button>
+          </div>
+        </header>
+
+        <div class="wb-stage">
+          ${this.drawerOpen
+            ? html`
+                <aside class="wb-drawer" aria-label="${w.slidesList}">
+                  <div class="wb-drawer-head">
+                    <span>${w.slidesList} (${totalSlides})</span>
+                    <button
+                      type="button"
+                      class="wb-mini-btn"
+                      title="${w.newSlide}"
+                      aria-label="${w.newSlide}"
+                      @click="${() => this.addSlide()}"
+                    >
+                      ${iconPlus(14)}
+                    </button>
+                  </div>
+                  <div class="wb-drawer-list">
+                    ${this.deck.slides.map((item, idx) => {
+                      const isActive = item.id === slide.id;
+                      const objCount = item.elements.length + item.formulas.length;
+                      const bgText =
+                        item.background === 'light'
+                          ? w.bgLight
+                          : item.background === 'dark'
+                            ? w.bgDark
+                            : w.bgAuto;
+                      return html`
+                        <div
+                          class="wb-slide-card ${isActive ? 'is-active' : ''}"
+                          @click="${() => this.selectSlide(item.id)}"
+                        >
+                          <div class="wb-slide-card-row">
+                            <div class="wb-slide-card-title">
+                              <span class="wb-slide-idx">#${idx + 1}</span>
+                              ${this.renamingSlideId === item.id
+                                ? html`
+                                    <input
+                                      type="text"
+                                      class="wb-slide-rename-input"
+                                      .value="${this.renameDraft}"
+                                      @click="${(e: Event) => e.stopPropagation()}"
+                                      @input="${(e: InputEvent) =>
+                                        (this.renameDraft = (e.target as HTMLInputElement).value)}"
+                                      @blur="${() => this.commitRenameSlide()}"
+                                      @keydown="${(e: KeyboardEvent) => {
+                                        if (e.key === 'Enter') {
+                                          e.preventDefault();
+                                          this.commitRenameSlide();
+                                        } else if (e.key === 'Escape') {
+                                          e.stopPropagation();
+                                          this.renamingSlideId = null;
+                                        }
+                                      }}"
+                                    />
+                                  `
+                                : html`<span class="wb-slide-title-text">${item.title}</span>`}
+                            </div>
+                            <div class="wb-slide-card-actions" @click="${(e: Event) => e.stopPropagation()}">
+                              <button
+                                type="button"
+                                class="wb-mini-btn"
+                                title="${w.renameSlide}"
+                                aria-label="${w.renameSlide}"
+                                @click="${() => this.startRenameSlide(item)}"
+                              >
+                                ${iconEdit(12)}
+                              </button>
+                              <button
+                                type="button"
+                                class="wb-mini-btn"
+                                title="${w.duplicateSlide}"
+                                aria-label="${w.duplicateSlide}"
+                                @click="${() => this.duplicateSlide(item.id)}"
+                              >
+                                ${iconCopy(12)}
+                              </button>
+                              <button
+                                type="button"
+                                class="wb-mini-btn"
+                                title="${w.deleteSlide}"
+                                aria-label="${w.deleteSlide}"
+                                @click="${() => this.deleteSlide(item.id)}"
+                              >
+                                ${iconTrash(12)}
+                              </button>
+                            </div>
+                          </div>
+                          <div class="wb-slide-card-meta">
+                            <span>${bgText}</span>
+                            <span>${w.objectsCount.replace('{n}', String(objCount))}</span>
+                          </div>
+                        </div>
+                      `;
+                    })}
+                  </div>
+                </aside>
+              `
+            : nothing}
+
+          <div ${ref(this.canvasWrapRef)} class="wb-canvas-wrap">
+            <canvas
+              ${ref(this.canvasRef)}
+              class="wb-canvas ${this.tool === 'select' ? 'is-select' : this.tool === 'formula' ? 'is-formula' : ''}"
+              @pointerdown="${(e: PointerEvent) => this.handleCanvasPointerDown(e)}"
+              @pointermove="${(e: PointerEvent) => this.handleCanvasPointerMove(e)}"
+              @pointerup="${(e: PointerEvent) => this.handleCanvasPointerUp(e, false)}"
+              @pointercancel="${(e: PointerEvent) => this.handleCanvasPointerUp(e, true)}"
+            ></canvas>
+
+            <div class="wb-formula-layer">
+              ${slide.formulas.map((f) => {
+                const isSel = this.selected?.kind === 'formula' && this.selected.id === f.id;
+                const ink = palette.inks[f.colorIndex] ?? palette.inks[0];
+                return html`
+                  <div
+                    class="wb-formula-node ${isSel ? 'is-selected' : ''}"
+                    style="left: ${f.x * 100}%; top: ${f.y * 100}%; color: ${ink}; transform: translate(-50%, -50%) scale(${f.scale});"
+                    @pointerdown="${(e: PointerEvent) => this.handleFormulaPointerDown(e, f)}"
+                    @pointermove="${(e: PointerEvent) => this.handleFormulaPointerMove(e)}"
+                    @pointerup="${(e: PointerEvent) => this.handleFormulaPointerUp(e)}"
+                    @pointercancel="${(e: PointerEvent) => this.handleFormulaPointerUp(e)}"
+                    @dblclick="${(e: MouseEvent) => {
+                      e.stopPropagation();
+                      this.openFormulaComposer({
+                        editingId: f.id,
+                        x: f.x,
+                        y: f.y,
+                        latex: f.latex,
+                        colorIndex: f.colorIndex,
+                        scale: f.scale,
+                      });
+                    }}"
+                  >
+                    ${isSel
+                      ? html`
+                          <div class="wb-formula-actions" @pointerdown="${(e: Event) => e.stopPropagation()}">
+                            <button
+                              type="button"
+                              class="wb-mini-btn"
+                              title="${w.editFormula}"
+                              aria-label="${w.editFormula}"
+                              @click="${() =>
+                                this.openFormulaComposer({
+                                  editingId: f.id,
+                                  x: f.x,
+                                  y: f.y,
+                                  latex: f.latex,
+                                  colorIndex: f.colorIndex,
+                                  scale: f.scale,
+                                })}"
+                            >
+                              ${iconEdit(12)}
+                            </button>
+                            <button
+                              type="button"
+                              class="wb-mini-btn"
+                              title="${w.scaleDown}"
+                              aria-label="${w.scaleDown}"
+                              @click="${() => this.adjustFormulaScale(f.id, -0.15)}"
+                            >
+                              −
+                            </button>
+                            <button
+                              type="button"
+                              class="wb-mini-btn"
+                              title="${w.scaleUp}"
+                              aria-label="${w.scaleUp}"
+                              @click="${() => this.adjustFormulaScale(f.id, 0.15)}"
+                            >
+                              +
+                            </button>
+                            <button
+                              type="button"
+                              class="wb-mini-btn"
+                              title="${w.deleteSelected}"
+                              aria-label="${w.deleteSelected}"
+                              @click="${() => this.deleteSelected()}"
+                            >
+                              ${iconTrash(12)}
+                            </button>
+                          </div>
+                        `
+                      : nothing}
+                    <div class="wb-formula-rendered">${renderMath(f.latex, true)}</div>
+                  </div>
+                `;
+              })}
+            </div>
+
+            ${this.formulaComposer
+              ? html`
+                  <div
+                    class="wb-formula-modal"
+                    role="dialog"
+                    aria-label="${w.formulaModalTitle}"
+                    @pointerdown="${(e: Event) => e.stopPropagation()}"
+                  >
+                    <div class="wb-formula-modal-head">
+                      <span>${this.formulaComposer.editingId ? w.editFormula : w.addFormula}</span>
+                      <button
+                        type="button"
+                        class="wb-mini-btn"
+                        aria-label="${tr.common.close}"
+                        @click="${() => (this.formulaComposer = null)}"
+                      >
+                        ${iconX(14)}
+                      </button>
+                    </div>
+
+                    <div class="wb-snippets">
+                      ${FORMULA_SNIPPETS.map(
+                        (snip) => html`
+                          <button
+                            type="button"
+                            class="wb-snip-btn"
+                            @click="${() => this.insertFormulaSnippet(snip.prefix, snip.suffix, snip.placeholder)}"
+                          >
+                            ${snip.label}
+                          </button>
+                        `
+                      )}
+                    </div>
+
+                    <textarea
+                      ${ref(this.formulaTextareaRef)}
+                      class="wb-formula-input"
+                      .value="${this.formulaComposer.latex}"
+                      placeholder="${w.formulaPlaceholder}"
+                      @input="${(e: InputEvent) => {
+                        if (!this.formulaComposer) return;
+                        this.formulaComposer = {
+                          ...this.formulaComposer,
+                          latex: (e.target as HTMLTextAreaElement).value,
+                        };
+                      }}"
+                      @keydown="${(e: KeyboardEvent) => {
+                        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                          e.preventDefault();
+                          this.saveFormulaComposer();
+                        }
+                      }}"
+                    ></textarea>
+
+                    <div
+                      class="wb-formula-preview"
+                      style="color: ${palette.inks[this.formulaComposer.colorIndex] ?? palette.inks[0]};"
+                    >
+                      ${this.formulaComposer.latex.trim()
+                        ? renderMath(this.formulaComposer.latex, true)
+                        : html`<span class="wb-formula-preview-empty">${tr.scratchpad.previewEmpty}</span>`}
+                    </div>
+
+                    <div class="wb-formula-footer">
+                      <div class="wb-dock-group">
+                        ${FORMULA_SCALES.map(
+                          (sc) => html`
+                            <button
+                              type="button"
+                              class="wb-size-btn ${Math.abs((this.formulaComposer?.scale ?? 1) - sc) < 0.08 ? 'is-active' : ''}"
+                              @click="${() => {
+                                if (this.formulaComposer) {
+                                  this.formulaComposer = { ...this.formulaComposer, scale: sc };
+                                }
+                              }}"
+                            >
+                              ${sc}×
+                            </button>
+                          `
+                        )}
+                      </div>
+
+                      <div class="wb-dock-group">
+                        <button
+                          type="button"
+                          class="wb-btn"
+                          @click="${() => (this.formulaComposer = null)}"
+                        >
+                          ${tr.viewer.cancel}
+                        </button>
+                        <button
+                          type="button"
+                          class="wb-primary-btn"
+                          ?disabled="${!this.formulaComposer.latex.trim()}"
+                          @click="${() => this.saveFormulaComposer()}"
+                        >
+                          ${iconCheck(14)}
+                          <span>${w.insertFormula}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `
+              : nothing}
+
+            ${this.hudText
+              ? html`<div class="wb-hud" aria-live="polite">${this.hudText}</div>`
+              : nothing}
+
+            ${hintText ? html`<div class="wb-hint">${hintText}</div>` : nothing}
+
+            <div class="wb-dock" role="toolbar" aria-label="${w.toolsToolbar}">
+              <div class="wb-dock-group">
+                ${tools.map(
+                  (item) => html`
+                    <button
+                      type="button"
+                      class="wb-btn ${this.tool === item.id ? 'is-active' : ''}"
+                      title="${item.label}"
+                      aria-label="${item.label}"
+                      aria-pressed="${this.tool === item.id ? 'true' : 'false'}"
+                      @click="${() => {
+                        this.tool = item.id;
+                        if (item.id !== 'select') {
+                          this.selected = null;
+                          this.scheduleRedraw();
+                        }
+                      }}"
+                    >
+                      ${item.icon}
+                    </button>
+                  `
+                )}
+              </div>
+
+              <div class="wb-divider" aria-hidden="true"></div>
+
+              <div class="wb-dock-group">
+                ${palette.inks.map(
+                  (color, idx) => html`
+                    <button
+                      type="button"
+                      class="wb-color-dot ${this.tool !== 'eraser' && this.inkIndex === idx ? 'is-active' : ''}"
+                      style="background: ${color};"
+                      aria-label="${tr.scratchpad.inkColor} ${idx + 1}"
+                      title="${tr.scratchpad.inkColor} ${idx + 1}"
+                      @click="${() => this.applyColorToSelected(idx)}"
+                    ></button>
+                  `
+                )}
+              </div>
+
+              <div class="wb-divider" aria-hidden="true"></div>
+
+              <div class="wb-dock-group">
+                ${([
+                  { w: 1, label: 'S' },
+                  { w: 2.5, label: 'M' },
+                  { w: 5.5, label: 'L' },
+                ] as const).map(
+                  (sz) => html`
+                    <button
+                      type="button"
+                      class="wb-size-btn ${Math.abs(this.strokeWidth - sz.w) < 0.25 ? 'is-active' : ''}"
+                      @click="${() => this.applyWidthToSelected(sz.w)}"
+                    >
+                      ${sz.label}
+                    </button>
+                  `
+                )}
+                <button
+                  type="button"
+                  class="wb-btn ${this.dashedLine ? 'is-active' : ''}"
+                  title="${tr.scratchpad.dashedToggle}"
+                  aria-label="${tr.scratchpad.dashedToggle}"
+                  aria-pressed="${this.dashedLine ? 'true' : 'false'}"
+                  @click="${() => this.toggleDashed()}"
+                >
+                  ${iconDashedLine(15)}
+                </button>
+              </div>
+
+              ${this.selected
+                ? html`
+                    <div class="wb-divider" aria-hidden="true"></div>
+                    <button
+                      type="button"
+                      class="wb-btn is-danger"
+                      title="${w.deleteSelected} (Del)"
+                      aria-label="${w.deleteSelected}"
+                      @click="${() => this.deleteSelected()}"
+                    >
+                      ${iconTrash(15)}
+                    </button>
+                  `
+                : nothing}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+}

@@ -1,0 +1,1317 @@
+import {
+  type NormalizedPoint,
+  type PixelPoint,
+  type ShapeElement,
+  type ShapeKind,
+  clamp01,
+  computeAxesGeometry,
+  computeEllipseGeometry,
+  computeRectGeometry,
+  computeTriangleVertices,
+  snapAngleEndpoint,
+} from './scratchpad-draw';
+
+export type WhiteboardShapeKind =
+  | ShapeKind
+  | 'doubleArrow'
+  | 'diamond'
+  | 'rightTriangle';
+
+export type WhiteboardTool = 'select' | 'pen' | 'eraser' | WhiteboardShapeKind | 'formula';
+
+export type WhiteboardBackground = 'auto' | 'light' | 'dark';
+export type WhiteboardGrid = 'none' | 'grid' | 'dots' | 'ruled' | 'axes';
+
+export interface WhiteboardShapeElement {
+  kind: 'wb-shape';
+  id: string;
+  shape: WhiteboardShapeKind;
+  colorIndex: number;
+  width: number;
+  start: NormalizedPoint;
+  end: NormalizedPoint;
+  constrain?: boolean;
+  dashed?: boolean;
+  baseOffset?: number;
+}
+
+export interface WhiteboardStrokeElement {
+  kind: 'stroke';
+  id?: string;
+  tool: 'pen' | 'eraser';
+  colorIndex: number;
+  width: number;
+  dashed?: boolean;
+  points: NormalizedPoint[];
+}
+
+export type WhiteboardDrawElement =
+  | WhiteboardStrokeElement
+  | ShapeElement
+  | WhiteboardShapeElement;
+
+export interface WhiteboardFormulaElement {
+  kind: 'formula';
+  id: string;
+  x: number;
+  y: number;
+  latex: string;
+  colorIndex: number;
+  scale: number;
+}
+
+export type WhiteboardSelectedTarget =
+  | { kind: 'shape'; index: number }
+  | { kind: 'formula'; id: string };
+
+export interface WhiteboardSlide {
+  id: string;
+  title: string;
+  updatedAt: number;
+  background: WhiteboardBackground;
+  grid: WhiteboardGrid;
+  elements: WhiteboardDrawElement[];
+  formulas: WhiteboardFormulaElement[];
+}
+
+export interface WhiteboardDeck {
+  activeSlideId: string;
+  slides: WhiteboardSlide[];
+}
+
+export interface WhiteboardPalette {
+  mode: 'light' | 'dark';
+  bgCanvas: string;
+  bgSurface: string;
+  bgSubtle: string;
+  borderSubtle: string;
+  textPrimary: string;
+  textMuted: string;
+  gridColor: string;
+  inks: string[];
+}
+
+export const WHITEBOARD_STORAGE_KEY = 'matanviewer_whiteboard_deck_v1';
+export const WHITEBOARD_GRID_STEP = 26;
+
+const LIGHT_INKS = ['#0f172a', '#4f46e5', '#059669', '#d97706', '#dc2626', '#7c3aed'];
+const DARK_INKS = ['#f8fafc', '#818cf8', '#34d399', '#fbbf24', '#fb7185', '#c084fc'];
+
+export function createWhiteboardId(prefix = 'wb'): string {
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+export function createEmptySlide(title: string, background: WhiteboardBackground = 'auto', grid: WhiteboardGrid = 'grid'): WhiteboardSlide {
+  return {
+    id: createWhiteboardId('slide'),
+    title,
+    updatedAt: Date.now(),
+    background,
+    grid,
+    elements: [],
+    formulas: [],
+  };
+}
+
+export function createDefaultDeck(defaultTitlePrefix = 'Slide'): WhiteboardDeck {
+  const first = createEmptySlide(`${defaultTitlePrefix} 1`);
+  return {
+    activeSlideId: first.id,
+    slides: [first],
+  };
+}
+
+function normalizeSlide(raw: Partial<WhiteboardSlide>, fallbackTitle: string): WhiteboardSlide {
+  const bg: WhiteboardBackground =
+    raw.background === 'light' || raw.background === 'dark' || raw.background === 'auto'
+      ? raw.background
+      : 'auto';
+  const grid: WhiteboardGrid =
+    raw.grid === 'none' ||
+    raw.grid === 'grid' ||
+    raw.grid === 'dots' ||
+    raw.grid === 'ruled' ||
+    raw.grid === 'axes'
+      ? raw.grid
+      : 'grid';
+  const elements = Array.isArray(raw.elements) ? (raw.elements as WhiteboardDrawElement[]) : [];
+  const formulas = Array.isArray(raw.formulas)
+    ? (raw.formulas as WhiteboardFormulaElement[]).map((f) => ({
+        kind: 'formula' as const,
+        id: typeof f.id === 'string' && f.id ? f.id : createWhiteboardId('fml'),
+        x: clamp01(typeof f.x === 'number' ? f.x : 0.5),
+        y: clamp01(typeof f.y === 'number' ? f.y : 0.5),
+        latex: typeof f.latex === 'string' ? f.latex : '',
+        colorIndex: typeof f.colorIndex === 'number' && Number.isFinite(f.colorIndex) ? f.colorIndex : 0,
+        scale: typeof f.scale === 'number' && Number.isFinite(f.scale) ? Math.min(2.5, Math.max(0.6, f.scale)) : 1,
+      }))
+    : [];
+
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : createWhiteboardId('slide'),
+    title: typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim() : fallbackTitle,
+    updatedAt: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : Date.now(),
+    background: bg,
+    grid,
+    elements,
+    formulas,
+  };
+}
+
+export function loadWhiteboardDeck(defaultTitlePrefix = 'Slide'): WhiteboardDeck {
+  try {
+    const raw = localStorage.getItem(WHITEBOARD_STORAGE_KEY);
+    if (!raw) return createDefaultDeck(defaultTitlePrefix);
+    const parsed = JSON.parse(raw) as Partial<WhiteboardDeck>;
+    if (!Array.isArray(parsed.slides) || parsed.slides.length === 0) {
+      return createDefaultDeck(defaultTitlePrefix);
+    }
+    const slides = parsed.slides.map((s, idx) =>
+      normalizeSlide(s, `${defaultTitlePrefix} ${idx + 1}`)
+    );
+    const activeExists = slides.some((s) => s.id === parsed.activeSlideId);
+    return {
+      activeSlideId: activeExists ? (parsed.activeSlideId as string) : slides[0].id,
+      slides,
+    };
+  } catch {
+    return createDefaultDeck(defaultTitlePrefix);
+  }
+}
+
+export function saveWhiteboardDeck(deck: WhiteboardDeck): void {
+  try {
+    localStorage.setItem(WHITEBOARD_STORAGE_KEY, JSON.stringify(deck));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function addSlideToDeck(
+  deck: WhiteboardDeck,
+  title: string,
+  inheritFrom?: WhiteboardSlide
+): WhiteboardDeck {
+  const slide = createEmptySlide(
+    title,
+    inheritFrom?.background ?? 'auto',
+    inheritFrom?.grid ?? 'grid'
+  );
+  const slides = [...deck.slides, slide];
+  return { activeSlideId: slide.id, slides };
+}
+
+export function duplicateSlideInDeck(
+  deck: WhiteboardDeck,
+  slideId: string,
+  copySuffix = 'copy'
+): WhiteboardDeck {
+  const idx = deck.slides.findIndex((s) => s.id === slideId);
+  if (idx < 0) return deck;
+  const src = deck.slides[idx];
+  const clone: WhiteboardSlide = {
+    ...src,
+    id: createWhiteboardId('slide'),
+    title: `${src.title} (${copySuffix})`,
+    updatedAt: Date.now(),
+    elements: src.elements.map((el) =>
+      el.kind === 'stroke'
+        ? { ...el, points: el.points.map((p) => ({ ...p })) }
+        : { ...el, start: { ...el.start }, end: { ...el.end } }
+    ),
+    formulas: src.formulas.map((f) => ({ ...f, id: createWhiteboardId('fml') })),
+  };
+  const slides = [...deck.slides.slice(0, idx + 1), clone, ...deck.slides.slice(idx + 1)];
+  return { activeSlideId: clone.id, slides };
+}
+
+export function deleteSlideFromDeck(
+  deck: WhiteboardDeck,
+  slideId: string,
+  fallbackTitle = 'Slide 1'
+): WhiteboardDeck {
+  const idx = deck.slides.findIndex((s) => s.id === slideId);
+  if (idx < 0) return deck;
+  if (deck.slides.length <= 1) {
+    const fresh = createEmptySlide(fallbackTitle, deck.slides[0]?.background ?? 'auto', deck.slides[0]?.grid ?? 'grid');
+    return { activeSlideId: fresh.id, slides: [fresh] };
+  }
+  const slides = deck.slides.filter((s) => s.id !== slideId);
+  const nextActive =
+    deck.activeSlideId === slideId
+      ? slides[Math.min(idx, slides.length - 1)].id
+      : deck.activeSlideId;
+  return { activeSlideId: nextActive, slides };
+}
+
+export function renameSlideInDeck(
+  deck: WhiteboardDeck,
+  slideId: string,
+  nextTitle: string
+): WhiteboardDeck {
+  const trimmed = nextTitle.trim();
+  if (!trimmed) return deck;
+  return {
+    ...deck,
+    slides: deck.slides.map((s) =>
+      s.id === slideId ? { ...s, title: trimmed, updatedAt: Date.now() } : s
+    ),
+  };
+}
+
+export function resolveWhiteboardPalette(
+  background: WhiteboardBackground,
+  appIsDark: boolean
+): WhiteboardPalette {
+  const resolved: 'light' | 'dark' =
+    background === 'auto' ? (appIsDark ? 'dark' : 'light') : background;
+
+  if (resolved === 'light') {
+    return {
+      mode: 'light',
+      bgCanvas: '#ffffff',
+      bgSurface: '#f8fafc',
+      bgSubtle: '#f1f5f9',
+      borderSubtle: '#cbd5e1',
+      textPrimary: '#0f172a',
+      textMuted: '#475569',
+      gridColor: '#cbd5e1',
+      inks: [...LIGHT_INKS],
+    };
+  }
+
+  return {
+    mode: 'dark',
+    bgCanvas: '#0b1120',
+    bgSurface: '#111827',
+    bgSubtle: '#1e293b',
+    borderSubtle: '#334155',
+    textPrimary: '#f8fafc',
+    textMuted: '#94a3b8',
+    gridColor: '#334155',
+    inks: [...DARK_INKS],
+  };
+}
+
+export function isWhiteboardShapeTool(tool: WhiteboardTool): tool is WhiteboardShapeKind {
+  return tool !== 'select' && tool !== 'pen' && tool !== 'eraser' && tool !== 'formula';
+}
+
+export function isShapeDrawElement(
+  el: WhiteboardDrawElement
+): el is ShapeElement | WhiteboardShapeElement {
+  return el.kind === 'shape' || el.kind === 'wb-shape';
+}
+
+export function translateWhiteboardShape(
+  el: ShapeElement | WhiteboardShapeElement,
+  dx: number,
+  dy: number
+): ShapeElement | WhiteboardShapeElement {
+  const minX = Math.min(el.start.x, el.end.x);
+  const maxX = Math.max(el.start.x, el.end.x);
+  const minY = Math.min(el.start.y, el.end.y);
+  const maxY = Math.max(el.start.y, el.end.y);
+
+  const clampedDx = Math.max(-minX, Math.min(1 - maxX, dx));
+  const clampedDy = Math.max(-minY, Math.min(1 - maxY, dy));
+
+  return {
+    ...el,
+    start: { x: el.start.x + clampedDx, y: el.start.y + clampedDy },
+    end: { x: el.end.x + clampedDx, y: el.end.y + clampedDy },
+  };
+}
+
+export function computeDiamondVertices(
+  p1: PixelPoint,
+  p2: PixelPoint,
+  constrain = false
+): [PixelPoint, PixelPoint, PixelPoint, PixelPoint] {
+  const { x, y, w, h } = computeRectGeometry(p1, p2, constrain);
+  return [
+    { x: x + w / 2, y },
+    { x: x + w, y: y + h / 2 },
+    { x: x + w / 2, y: y + h },
+    { x, y: y + h / 2 },
+  ];
+}
+
+export function computeRightTriangleVertices(
+  p1: PixelPoint,
+  p2: PixelPoint,
+  constrain = false
+): [PixelPoint, PixelPoint, PixelPoint] {
+  const dx = p2.x - p1.x;
+  const dy = p2.y - p1.y;
+  let ex = p2.x;
+  let ey = p2.y;
+  if (constrain) {
+    const size = Math.max(Math.abs(dx), Math.abs(dy));
+    ex = p1.x + (dx >= 0 ? size : -size);
+    ey = p1.y + (dy >= 0 ? size : -size);
+  }
+  // Right angle anchored at horizontal/vertical corner (p1.x, ey)
+  return [
+    { x: p1.x, y: p1.y },
+    { x: p1.x, y: ey },
+    { x: ex, y: ey },
+  ];
+}
+
+export function getShapeBoundingBoxPx(
+  el: ShapeElement | WhiteboardShapeElement,
+  width: number,
+  height: number
+): { left: number; top: number; right: number; bottom: number } {
+  const p1: PixelPoint = { x: el.start.x * width, y: el.start.y * height };
+  let p2: PixelPoint = { x: el.end.x * width, y: el.end.y * height };
+
+  if (el.shape === 'line' || el.shape === 'arrow' || el.shape === 'doubleArrow') {
+    if (el.constrain) p2 = snapAngleEndpoint(p1, p2);
+    return {
+      left: Math.min(p1.x, p2.x),
+      top: Math.min(p1.y, p2.y),
+      right: Math.max(p1.x, p2.x),
+      bottom: Math.max(p1.y, p2.y),
+    };
+  }
+
+  if (el.shape === 'rect' || el.shape === 'ellipse' || el.shape === 'diamond') {
+    const { x, y, w, h } = computeRectGeometry(p1, p2, Boolean(el.constrain));
+    return { left: x, top: y, right: x + w, bottom: y + h };
+  }
+
+  if (el.shape === 'triangle') {
+    const verts = computeTriangleVertices(p1, p2, Boolean(el.constrain), (el.baseOffset ?? 0) * width);
+    return {
+      left: Math.min(...verts.map((v) => v.x)),
+      top: Math.min(...verts.map((v) => v.y)),
+      right: Math.max(...verts.map((v) => v.x)),
+      bottom: Math.max(...verts.map((v) => v.y)),
+    };
+  }
+
+  if (el.shape === 'rightTriangle') {
+    const verts = computeRightTriangleVertices(p1, p2, Boolean(el.constrain));
+    return {
+      left: Math.min(...verts.map((v) => v.x)),
+      top: Math.min(...verts.map((v) => v.y)),
+      right: Math.max(...verts.map((v) => v.x)),
+      bottom: Math.max(...verts.map((v) => v.y)),
+    };
+  }
+
+  const axes = computeAxesGeometry(p1, p2, width, height, Boolean(el.constrain));
+  return { left: axes.left, top: axes.top, right: axes.right, bottom: axes.bottom };
+}
+
+function pointToSegmentDist(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+  const vx = x2 - x1;
+  const vy = y2 - y1;
+  const lenSq = vx * vx + vy * vy;
+  if (lenSq < 1e-6) return Math.hypot(px - x1, py - y1);
+  const t = Math.max(0, Math.min(1, ((px - x1) * vx + (py - y1) * vy) / lenSq));
+  return Math.hypot(px - (x1 + t * vx), py - (y1 + t * vy));
+}
+
+export function hitTestWhiteboardShape(
+  elements: readonly WhiteboardDrawElement[],
+  pt: NormalizedPoint,
+  width: number,
+  height: number,
+  tolerancePx = 12
+): number {
+  const px = pt.x * width;
+  const py = pt.y * height;
+
+  for (let i = elements.length - 1; i >= 0; i--) {
+    const el = elements[i];
+    if (!isShapeDrawElement(el)) continue;
+    const p1 = { x: el.start.x * width, y: el.start.y * height };
+    let p2 = { x: el.end.x * width, y: el.end.y * height };
+
+    if (el.shape === 'line' || el.shape === 'arrow' || el.shape === 'doubleArrow') {
+      if (el.constrain) p2 = snapAngleEndpoint(p1, p2);
+      if (pointToSegmentDist(px, py, p1.x, p1.y, p2.x, p2.y) <= tolerancePx + el.width) {
+        return i;
+      }
+      continue;
+    }
+
+    const box = getShapeBoundingBoxPx(el, width, height);
+    if (
+      px >= box.left - tolerancePx &&
+      px <= box.right + tolerancePx &&
+      py >= box.top - tolerancePx &&
+      py <= box.bottom + tolerancePx
+    ) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+export function formatWhiteboardTelemetry(
+  el: ShapeElement | WhiteboardShapeElement,
+  width: number,
+  height: number
+): string {
+  const p1 = { x: el.start.x * width, y: el.start.y * height };
+  let p2 = { x: el.end.x * width, y: el.end.y * height };
+
+  if (el.shape === 'line' || el.shape === 'arrow' || el.shape === 'doubleArrow') {
+    if (el.constrain) p2 = snapAngleEndpoint(p1, p2);
+    const len = Math.round(Math.hypot(p2.x - p1.x, p2.y - p1.y));
+    let deg = Math.round((-Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180) / Math.PI);
+    if (Object.is(deg, -0)) deg = 0;
+    return `${len} px · ${deg}°`;
+  }
+
+  if (el.shape === 'rect' || el.shape === 'diamond') {
+    const { w, h } = computeRectGeometry(p1, p2, Boolean(el.constrain));
+    return `${Math.round(w)} × ${Math.round(h)}`;
+  }
+
+  if (el.shape === 'ellipse') {
+    const { rx, ry } = computeEllipseGeometry(p1, p2, Boolean(el.constrain));
+    if (el.constrain) return `r = ${Math.round(rx)}`;
+    return `${Math.round(rx * 2)} × ${Math.round(ry * 2)}`;
+  }
+
+  if (el.shape === 'rightTriangle') {
+    const [a, b, c] = computeRightTriangleVertices(p1, p2, Boolean(el.constrain));
+    return `${Math.round(Math.abs(c.x - b.x))} × ${Math.round(Math.abs(b.y - a.y))}`;
+  }
+
+  if (el.shape === 'triangle') {
+    const offsetPx = (el.baseOffset ?? 0) * width;
+    const [apex, bl, br] = computeTriangleVertices(p1, p2, Boolean(el.constrain), offsetPx);
+    const w = Math.round(Math.abs(br.x - bl.x));
+    const h = Math.round(Math.abs(bl.y - apex.y));
+    const shift = Math.round(offsetPx);
+    return shift !== 0 ? `${w} × ${h} · Δx ${shift > 0 ? '+' : ''}${shift}` : `${w} × ${h}`;
+  }
+
+  const axes = computeAxesGeometry(p1, p2, width, height, Boolean(el.constrain));
+  return `${Math.round(axes.right - axes.left)} × ${Math.round(axes.bottom - axes.top)}`;
+}
+
+// ============================================================================
+// Freehand Primitive Recognition / Alignment
+// ============================================================================
+
+function rdpSimplify(pts: readonly PixelPoint[], epsilon: number): PixelPoint[] {
+  if (pts.length <= 2) return pts.slice();
+  const first = pts[0];
+  const last = pts[pts.length - 1];
+  let maxDist = -1;
+  let index = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const d = pointToSegmentDist(pts[i].x, pts[i].y, first.x, first.y, last.x, last.y);
+    if (d > maxDist) {
+      maxDist = d;
+      index = i;
+    }
+  }
+  if (maxDist > epsilon) {
+    const left = rdpSimplify(pts.slice(0, index + 1), epsilon);
+    const right = rdpSimplify(pts.slice(index), epsilon);
+    return [...left.slice(0, -1), ...right];
+  }
+  return [first, last];
+}
+
+function pointToPolygonEdgeError(pts: readonly PixelPoint[], poly: readonly PixelPoint[]): number {
+  if (pts.length === 0 || poly.length < 3) return Infinity;
+  let sum = 0;
+  for (const p of pts) {
+    let best = Infinity;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % poly.length];
+      const d = pointToSegmentDist(p.x, p.y, a.x, a.y, b.x, b.y);
+      if (d < best) best = d;
+    }
+    sum += best;
+  }
+  return sum / pts.length;
+}
+
+export interface RecognitionResult {
+  shape: WhiteboardShapeElement;
+  recognizedKind: WhiteboardShapeKind;
+}
+
+/**
+ * Attempts to recognize a freehand pen stroke into an aligned geometric primitive
+ * (`line`, `rect`, `diamond`, `ellipse`, or `triangle`). Returns null if the stroke
+ * looks like freehand writing / complex curve that should remain unaltered.
+ */
+export function recognizeFreehandPrimitive(
+  points: readonly NormalizedPoint[],
+  width: number,
+  height: number,
+  colorIndex: number,
+  strokeWidth: number,
+  dashed = false
+): RecognitionResult | null {
+  if (points.length < 4 || width <= 0 || height <= 0) return null;
+
+  const pxPts: PixelPoint[] = points.map((p) => ({ x: p.x * width, y: p.y * height }));
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  let pathLength = 0;
+
+  for (let i = 0; i < pxPts.length; i++) {
+    const p = pxPts[i];
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+    if (i > 0) {
+      pathLength += Math.hypot(p.x - pxPts[i - 1].x, p.y - pxPts[i - 1].y);
+    }
+  }
+
+  const bboxW = maxX - minX;
+  const bboxH = maxY - minY;
+  const diag = Math.hypot(bboxW, bboxH);
+  if (diag < 22 || pathLength < 22) return null;
+
+  const first = pxPts[0];
+  const last = pxPts[pxPts.length - 1];
+  const chord = Math.hypot(last.x - first.x, last.y - first.y);
+  const closureThresh = Math.max(26, diag * 0.3);
+
+  // 1. Straight line check (open stroke with low perpendicular deviation)
+  if (chord > closureThresh && chord >= pathLength * 0.78) {
+    let maxDev = 0;
+    for (const p of pxPts) {
+      const d = pointToSegmentDist(p.x, p.y, first.x, first.y, last.x, last.y);
+      if (d > maxDev) maxDev = d;
+    }
+    if (maxDev <= Math.max(8, chord * 0.085)) {
+      const angle = Math.abs(Math.atan2(last.y - first.y, last.x - first.x));
+      const deg = (angle * 180) / Math.PI;
+      const nearAxis = deg < 5.5 || Math.abs(deg - 90) < 5.5 || Math.abs(deg - 180) < 5.5;
+      const snappedEnd = nearAxis ? snapAngleEndpoint(first, last) : last;
+      return {
+        recognizedKind: 'line',
+        shape: {
+          kind: 'wb-shape',
+          id: createWhiteboardId('shp'),
+          shape: 'line',
+          colorIndex,
+          width: strokeWidth,
+          start: { x: clamp01(first.x / width), y: clamp01(first.y / height) },
+          end: { x: clamp01(snappedEnd.x / width), y: clamp01(snappedEnd.y / height) },
+          constrain: nearAxis,
+          dashed,
+        },
+      };
+    }
+  }
+
+  // 2. Closed polygon / conic recognition
+  if (chord > closureThresh || bboxW < 14 || bboxH < 14) {
+    return null;
+  }
+
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  const rx = bboxW / 2;
+  const ry = bboxH / 2;
+
+  // Radial deviation from ideal axis-aligned ellipse
+  let radialErrSum = 0;
+  for (const p of pxPts) {
+    const nx = (p.x - cx) / Math.max(1, rx);
+    const ny = (p.y - cy) / Math.max(1, ry);
+    radialErrSum += Math.abs(Math.hypot(nx, ny) - 1);
+  }
+  const meanRadialErr = radialErrSum / pxPts.length;
+
+  // Normalized mean distance to rectangle vs diamond vs simplified polygon
+  const normFactor = Math.max(1, Math.min(bboxW, bboxH));
+  const rectPoly: PixelPoint[] = [
+    { x: minX, y: minY },
+    { x: maxX, y: minY },
+    { x: maxX, y: maxY },
+    { x: minX, y: maxY },
+  ];
+  const diamondPoly: PixelPoint[] = [
+    { x: cx, y: minY },
+    { x: maxX, y: cy },
+    { x: cx, y: maxY },
+    { x: minX, y: cy },
+  ];
+  const rectErr = pointToPolygonEdgeError(pxPts, rectPoly) / normFactor;
+  const diamondErr = pointToPolygonEdgeError(pxPts, diamondPoly) / normFactor;
+
+  // Check simplified corners (drop duplicate closing point)
+  const simplified = rdpSimplify(pxPts, Math.max(7, diag * 0.065));
+  const corners =
+    simplified.length > 2 &&
+    Math.hypot(
+      simplified[0].x - simplified[simplified.length - 1].x,
+      simplified[0].y - simplified[simplified.length - 1].y
+    ) < Math.max(20, diag * 0.22)
+      ? simplified.slice(0, -1)
+      : simplified;
+
+  // Triangle check: 3 clear corners and strong edge adherence
+  if (corners.length === 3) {
+    const triErr = pointToPolygonEdgeError(pxPts, corners) / normFactor;
+    if (triErr < 0.16) {
+      const sortedByY = [...corners].sort((a, b) => a.y - b.y);
+      const topGap = Math.abs(sortedByY[1].y - sortedByY[0].y);
+      const botGap = Math.abs(sortedByY[2].y - sortedByY[1].y);
+      const apexAtTop = topGap >= botGap;
+      const startNorm: NormalizedPoint = {
+        x: clamp01(minX / width),
+        y: clamp01((apexAtTop ? minY : maxY) / height),
+      };
+      const endNorm: NormalizedPoint = {
+        x: clamp01(maxX / width),
+        y: clamp01((apexAtTop ? maxY : minY) / height),
+      };
+      return {
+        recognizedKind: 'triangle',
+        shape: {
+          kind: 'wb-shape',
+          id: createWhiteboardId('shp'),
+          shape: 'triangle',
+          colorIndex,
+          width: strokeWidth,
+          start: startNorm,
+          end: endNorm,
+          dashed,
+          baseOffset: 0,
+        },
+      };
+    }
+  }
+
+  const squareAspect = Math.min(bboxW, bboxH) / Math.max(bboxW, bboxH) >= 0.85;
+
+  // Pick best fit among ellipse, diamond, and rect
+  if (meanRadialErr < 0.155 && meanRadialErr * 0.85 < Math.min(rectErr, diamondErr)) {
+    return {
+      recognizedKind: 'ellipse',
+      shape: {
+        kind: 'wb-shape',
+        id: createWhiteboardId('shp'),
+        shape: 'ellipse',
+        colorIndex,
+        width: strokeWidth,
+        start: { x: clamp01(minX / width), y: clamp01(minY / height) },
+        end: { x: clamp01(maxX / width), y: clamp01(maxY / height) },
+        constrain: squareAspect,
+        dashed,
+      },
+    };
+  }
+
+  if (diamondErr < 0.145 && diamondErr < rectErr * 0.82) {
+    return {
+      recognizedKind: 'diamond',
+      shape: {
+        kind: 'wb-shape',
+        id: createWhiteboardId('shp'),
+        shape: 'diamond',
+        colorIndex,
+        width: strokeWidth,
+        start: { x: clamp01(minX / width), y: clamp01(minY / height) },
+        end: { x: clamp01(maxX / width), y: clamp01(maxY / height) },
+        constrain: squareAspect,
+        dashed,
+      },
+    };
+  }
+
+  if (rectErr < 0.155) {
+    return {
+      recognizedKind: 'rect',
+      shape: {
+        kind: 'wb-shape',
+        id: createWhiteboardId('shp'),
+        shape: 'rect',
+        colorIndex,
+        width: strokeWidth,
+        start: { x: clamp01(minX / width), y: clamp01(minY / height) },
+        end: { x: clamp01(maxX / width), y: clamp01(maxY / height) },
+        constrain: squareAspect,
+        dashed,
+      },
+    };
+  }
+
+  if (meanRadialErr < 0.22) {
+    return {
+      recognizedKind: 'ellipse',
+      shape: {
+        kind: 'wb-shape',
+        id: createWhiteboardId('shp'),
+        shape: 'ellipse',
+        colorIndex,
+        width: strokeWidth,
+        start: { x: clamp01(minX / width), y: clamp01(minY / height) },
+        end: { x: clamp01(maxX / width), y: clamp01(maxY / height) },
+        constrain: squareAspect,
+        dashed,
+      },
+    };
+  }
+
+  return null;
+}
+
+// ============================================================================
+// Canvas Rendering
+// ============================================================================
+
+function applyDashPattern(
+  ctx: CanvasRenderingContext2D,
+  dashed: boolean | undefined,
+  width: number
+) {
+  if (dashed) {
+    const on = Math.max(6, width * 3);
+    const off = Math.max(4, width * 2.1);
+    ctx.setLineDash([on, off]);
+  } else {
+    ctx.setLineDash([]);
+  }
+}
+
+function drawArrowHead(
+  ctx: CanvasRenderingContext2D,
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+  headLen: number
+) {
+  const angle = Math.atan2(toY - fromY, toX - fromX);
+  const spread = 0.42;
+  ctx.beginPath();
+  ctx.moveTo(toX, toY);
+  ctx.lineTo(
+    toX - headLen * Math.cos(angle - spread),
+    toY - headLen * Math.sin(angle - spread)
+  );
+  ctx.lineTo(
+    toX - headLen * Math.cos(angle + spread),
+    toY - headLen * Math.sin(angle + spread)
+  );
+  ctx.closePath();
+  ctx.fill();
+}
+
+export function renderWhiteboardGrid(
+  ctx: CanvasRenderingContext2D,
+  grid: WhiteboardGrid,
+  width: number,
+  height: number,
+  gridColor: string,
+  textMuted: string
+) {
+  if (grid === 'none') return;
+  const step = WHITEBOARD_GRID_STEP;
+
+  ctx.save();
+  if (grid === 'grid' || grid === 'axes') {
+    ctx.strokeStyle = gridColor;
+    ctx.globalAlpha = grid === 'axes' ? 0.25 : 0.34;
+    ctx.lineWidth = 1;
+    const ox = Math.round(width / 2);
+    const oy = Math.round(height / 2);
+
+    if (grid === 'axes') {
+      for (let x = ox % step; x < width; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x + 0.5, 0);
+        ctx.lineTo(x + 0.5, height);
+        ctx.stroke();
+      }
+      for (let y = oy % step; y < height; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y + 0.5);
+        ctx.lineTo(width, y + 0.5);
+        ctx.stroke();
+      }
+      // Full-board central axes
+      ctx.globalAlpha = 0.72;
+      ctx.strokeStyle = textMuted;
+      ctx.fillStyle = textMuted;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(16, oy + 0.5);
+      ctx.lineTo(width - 16, oy + 0.5);
+      ctx.moveTo(ox + 0.5, height - 16);
+      ctx.lineTo(ox + 0.5, 16);
+      ctx.stroke();
+      drawArrowHead(ctx, 16, oy, width - 12, oy, 9);
+      drawArrowHead(ctx, ox, height - 16, ox, 12, 9);
+      ctx.font = '600 12px "Inter", system-ui, -apple-system, sans-serif';
+      ctx.fillText('x', width - 22, oy + 16);
+      ctx.fillText('y', ox + 10, 22);
+      ctx.fillText('O', ox - 14, oy + 15);
+    } else {
+      for (let x = step; x < width; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x + 0.5, 0);
+        ctx.lineTo(x + 0.5, height);
+        ctx.stroke();
+      }
+      for (let y = step; y < height; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y + 0.5);
+        ctx.lineTo(width, y + 0.5);
+        ctx.stroke();
+      }
+    }
+  } else if (grid === 'dots') {
+    ctx.fillStyle = gridColor;
+    ctx.globalAlpha = 0.55;
+    for (let x = step; x < width; x += step) {
+      for (let y = step; y < height; y += step) {
+        ctx.beginPath();
+        ctx.arc(x, y, 1.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else if (grid === 'ruled') {
+    ctx.strokeStyle = gridColor;
+    ctx.globalAlpha = 0.36;
+    ctx.lineWidth = 1;
+    for (let y = step; y < height; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, y + 0.5);
+      ctx.lineTo(width, y + 0.5);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function renderWhiteboardShape(
+  ctx: CanvasRenderingContext2D,
+  el: ShapeElement | WhiteboardShapeElement,
+  width: number,
+  height: number,
+  color: string,
+  isPreview: boolean
+) {
+  const p1: PixelPoint = { x: el.start.x * width, y: el.start.y * height };
+  let p2: PixelPoint = { x: el.end.x * width, y: el.end.y * height };
+
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = el.width;
+  ctx.lineCap = el.dashed ? 'butt' : 'round';
+  ctx.lineJoin = 'round';
+  applyDashPattern(ctx, el.dashed, el.width);
+
+  if (el.shape === 'line') {
+    if (el.constrain) p2 = snapAngleEndpoint(p1, p2);
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (el.shape === 'arrow' || el.shape === 'doubleArrow') {
+    if (el.constrain) p2 = snapAngleEndpoint(p1, p2);
+    const len = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    const headLen = Math.max(8, Math.min(20, el.width * 3.5));
+    if (len < 1) {
+      ctx.beginPath();
+      ctx.arc(p1.x, p1.y, Math.max(1, el.width / 2), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+    const trim = Math.min(len * 0.35, headLen * 0.72);
+    const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+    const startTrim = el.shape === 'doubleArrow' ? trim : 0;
+    ctx.beginPath();
+    ctx.moveTo(p1.x + Math.cos(angle) * startTrim, p1.y + Math.sin(angle) * startTrim);
+    ctx.lineTo(p2.x - Math.cos(angle) * trim, p2.y - Math.sin(angle) * trim);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    drawArrowHead(ctx, p1.x, p1.y, p2.x, p2.y, headLen);
+    if (el.shape === 'doubleArrow') {
+      drawArrowHead(ctx, p2.x, p2.y, p1.x, p1.y, headLen);
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (el.shape === 'rect') {
+    const { x, y, w, h } = computeRectGeometry(p1, p2, Boolean(el.constrain));
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (el.shape === 'diamond') {
+    const verts = computeDiamondVertices(p1, p2, Boolean(el.constrain));
+    ctx.beginPath();
+    ctx.moveTo(verts[0].x, verts[0].y);
+    ctx.lineTo(verts[1].x, verts[1].y);
+    ctx.lineTo(verts[2].x, verts[2].y);
+    ctx.lineTo(verts[3].x, verts[3].y);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (el.shape === 'ellipse') {
+    const { cx, cy, rx, ry } = computeEllipseGeometry(p1, p2, Boolean(el.constrain));
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (isPreview) {
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx - rx, cy);
+      ctx.lineTo(cx + rx, cy);
+      ctx.moveTo(cx, cy - ry);
+      ctx.lineTo(cx, cy + ry);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (el.shape === 'triangle') {
+    const [apex, bl, br] = computeTriangleVertices(
+      p1,
+      p2,
+      Boolean(el.constrain),
+      (el.baseOffset ?? 0) * width
+    );
+    ctx.beginPath();
+    ctx.moveTo(apex.x, apex.y);
+    ctx.lineTo(bl.x, bl.y);
+    ctx.lineTo(br.x, br.y);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (el.shape === 'rightTriangle') {
+    const [a, b, c] = computeRightTriangleVertices(p1, p2, Boolean(el.constrain));
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.lineTo(c.x, c.y);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Right-angle square marker
+    const spanX = Math.abs(c.x - b.x);
+    const spanY = Math.abs(b.y - a.y);
+    const sq = Math.min(12, Math.min(spanX, spanY) * 0.28);
+    if (sq >= 4) {
+      const sx = c.x >= b.x ? 1 : -1;
+      const sy = a.y >= b.y ? 1 : -1;
+      ctx.setLineDash([]);
+      ctx.lineWidth = Math.max(1, el.width * 0.7);
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y + sy * sq);
+      ctx.lineTo(b.x + sx * sq, b.y + sy * sq);
+      ctx.lineTo(b.x + sx * sq, b.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  // Coordinate axes
+  ctx.setLineDash([]);
+  ctx.lineCap = 'round';
+  const axes = computeAxesGeometry(p1, p2, width, height, Boolean(el.constrain));
+  const axisWidth = Math.max(1.25, Math.min(3, el.width * 0.78));
+  const headLen = Math.max(8, axisWidth * 4.2);
+  ctx.lineWidth = axisWidth;
+
+  ctx.beginPath();
+  ctx.moveTo(axes.left, axes.oy);
+  ctx.lineTo(Math.max(axes.left, axes.right - headLen * 0.65), axes.oy);
+  ctx.stroke();
+  drawArrowHead(ctx, axes.left, axes.oy, axes.right, axes.oy, headLen);
+
+  ctx.beginPath();
+  ctx.moveTo(axes.ox, axes.bottom);
+  ctx.lineTo(axes.ox, Math.min(axes.bottom, axes.top + headLen * 0.65));
+  ctx.stroke();
+  drawArrowHead(ctx, axes.ox, axes.bottom, axes.ox, axes.top, headLen);
+
+  const tickHalf = 3.5;
+  ctx.lineWidth = Math.max(1, axisWidth * 0.75);
+  for (let x = axes.ox + axes.tickStep; x <= axes.right - headLen - 4; x += axes.tickStep) {
+    ctx.beginPath();
+    ctx.moveTo(x, axes.oy - tickHalf);
+    ctx.lineTo(x, axes.oy + tickHalf);
+    ctx.stroke();
+  }
+  for (let x = axes.ox - axes.tickStep; x >= axes.left + 4; x -= axes.tickStep) {
+    ctx.beginPath();
+    ctx.moveTo(x, axes.oy - tickHalf);
+    ctx.lineTo(x, axes.oy + tickHalf);
+    ctx.stroke();
+  }
+  for (let y = axes.oy - axes.tickStep; y >= axes.top + headLen + 4; y -= axes.tickStep) {
+    ctx.beginPath();
+    ctx.moveTo(axes.ox - tickHalf, y);
+    ctx.lineTo(axes.ox + tickHalf, y);
+    ctx.stroke();
+  }
+  for (let y = axes.oy + axes.tickStep; y <= axes.bottom - 4; y += axes.tickStep) {
+    ctx.beginPath();
+    ctx.moveTo(axes.ox - tickHalf, y);
+    ctx.lineTo(axes.ox + tickHalf, y);
+    ctx.stroke();
+  }
+
+  ctx.beginPath();
+  ctx.arc(axes.ox, axes.oy, 2.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.font = '600 12px "Inter", system-ui, -apple-system, sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'right';
+  const xLabelY = axes.oy + 13 <= height - 8 ? axes.oy + 13 : axes.oy - 12;
+  ctx.fillText('x', Math.min(width - 6, axes.right - 2), xLabelY);
+
+  const yLabelLeft = axes.ox + 10 >= width - 10;
+  ctx.textAlign = yLabelLeft ? 'right' : 'left';
+  ctx.fillText('y', yLabelLeft ? axes.ox - 8 : axes.ox + 8, Math.max(9, axes.top + 8));
+
+  const oLeft = axes.ox - 7 >= 10;
+  const oBelow = axes.oy + 12 <= height - 8;
+  ctx.textAlign = oLeft ? 'right' : 'left';
+  ctx.fillText('O', oLeft ? axes.ox - 6 : axes.ox + 6, oBelow ? axes.oy + 11 : axes.oy - 11);
+
+  ctx.restore();
+}
+
+export interface RenderWhiteboardOptions {
+  width: number;
+  height: number;
+  palette: WhiteboardPalette;
+  grid: WhiteboardGrid;
+  elements: readonly WhiteboardDrawElement[];
+  previewElement?: ShapeElement | WhiteboardShapeElement | null;
+  selectedShapeIndex?: number | null;
+  accentColor?: string;
+}
+
+export function renderWhiteboardScene(
+  ctx: CanvasRenderingContext2D,
+  opts: RenderWhiteboardOptions
+) {
+  const { width, height, palette, grid, elements, previewElement, selectedShapeIndex, accentColor } = opts;
+
+  ctx.fillStyle = palette.bgCanvas;
+  ctx.fillRect(0, 0, width, height);
+
+  renderWhiteboardGrid(ctx, grid, width, height, palette.gridColor, palette.textMuted);
+
+  for (let i = 0; i < elements.length; i++) {
+    const el = elements[i];
+    if (el.kind === 'stroke') {
+      if (el.points.length === 0) continue;
+      ctx.save();
+      ctx.lineCap = el.dashed && el.tool !== 'eraser' ? 'butt' : 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle =
+        el.tool === 'eraser' ? palette.bgCanvas : palette.inks[el.colorIndex] ?? palette.inks[0];
+      ctx.lineWidth = el.tool === 'eraser' ? Math.max(10, el.width * 3.4) : el.width;
+      if (el.tool !== 'eraser') {
+        applyDashPattern(ctx, el.dashed, el.width);
+      }
+
+      if (el.points.length === 1) {
+        const p = el.points[0];
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.beginPath();
+        ctx.arc(p.x * width, p.y * height, ctx.lineWidth / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(el.points[0].x * width, el.points[0].y * height);
+        for (let k = 1; k < el.points.length; k++) {
+          ctx.lineTo(el.points[k].x * width, el.points[k].y * height);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else {
+      const color = palette.inks[el.colorIndex] ?? palette.inks[0];
+      renderWhiteboardShape(ctx, el, width, height, color, false);
+
+      if (selectedShapeIndex === i) {
+        const box = getShapeBoundingBoxPx(el, width, height);
+        ctx.save();
+        ctx.strokeStyle = accentColor || palette.inks[1] || '#6366f1';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeRect(box.left - 6, box.top - 6, box.right - box.left + 12, box.bottom - box.top + 12);
+        ctx.restore();
+      }
+    }
+  }
+
+  if (previewElement) {
+    const color = palette.inks[previewElement.colorIndex] ?? palette.inks[0];
+    renderWhiteboardShape(ctx, previewElement, width, height, color, true);
+  }
+}
+
+export function formatLatexForExport(latex: string): string {
+  const symbols: Record<string, string> = {
+    '\\alpha': 'α',
+    '\\beta': 'β',
+    '\\gamma': 'γ',
+    '\\delta': 'δ',
+    '\\varepsilon': 'ε',
+    '\\epsilon': 'ε',
+    '\\theta': 'θ',
+    '\\lambda': 'λ',
+    '\\mu': 'μ',
+    '\\pi': 'π',
+    '\\sigma': 'σ',
+    '\\varphi': 'φ',
+    '\\phi': 'φ',
+    '\\omega': 'ω',
+    '\\Delta': 'Δ',
+    '\\Sigma': 'Σ',
+    '\\Omega': 'Ω',
+    '\\infty': '∞',
+    '\\to': '→',
+    '\\rightarrow': '→',
+    '\\Rightarrow': '⇒',
+    '\\Leftrightarrow': '⇔',
+    '\\forall': '∀',
+    '\\exists': '∃',
+    '\\in': '∈',
+    '\\notin': '∉',
+    '\\subset': '⊂',
+    '\\subseteq': '⊆',
+    '\\cup': '∪',
+    '\\cap': '∩',
+    '\\leq': '≤',
+    '\\le': '≤',
+    '\\geq': '≥',
+    '\\ge': '≥',
+    '\\neq': '≠',
+    '\\ne': '≠',
+    '\\approx': '≈',
+    '\\cdot': '·',
+    '\\times': '×',
+    '\\pm': '±',
+    '\\partial': '∂',
+    '\\nabla': '∇',
+    '\\int': '∫',
+    '\\sum': '∑',
+    '\\prod': '∏',
+    '\\sqrt': '√',
+    '\\mathbb{R}': 'ℝ',
+    '\\mathbb{N}': 'ℕ',
+    '\\mathbb{Z}': 'ℤ',
+    '\\mathbb{Q}': 'ℚ',
+    '\\mathbb{C}': 'ℂ',
+  };
+  let out = latex.trim();
+  out = out
+    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '($1)/($2)')
+    .replace(/\\[a-zA-Z]+(?:\{[^}]*\})?/g, (cmd) => symbols[cmd] ?? cmd)
+    .replace(/\\lim/g, 'lim')
+    .replace(/\\(?:sin|cos|tan|ln|log|exp|sup|inf|max|min)(?![a-zA-Z])/g, (m) => m.slice(1))
+    .replace(/\\,|\\;|\\!/g, ' ')
+    .replace(/[{}]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return out || latex.trim();
+}
+
+export function renderWhiteboardForExport(
+  ctx: CanvasRenderingContext2D,
+  slide: WhiteboardSlide,
+  palette: WhiteboardPalette,
+  width: number,
+  height: number
+) {
+  renderWhiteboardScene(ctx, {
+    width,
+    height,
+    palette,
+    grid: slide.grid,
+    elements: slide.elements,
+  });
+
+  // Render formula boxes on top for crisp offline PNG export without canvas tainting
+  for (const f of slide.formulas) {
+    if (!f.latex.trim()) continue;
+    const x = f.x * width;
+    const y = f.y * height;
+    const fontSize = Math.round(18 * (f.scale || 1));
+    const text = formatLatexForExport(f.latex);
+    const color = palette.inks[f.colorIndex] ?? palette.inks[0];
+
+    ctx.save();
+    ctx.font = `600 ${fontSize}px "Cambria Math", "Times New Roman", serif`;
+    const metrics = ctx.measureText(text);
+    const padX = 14;
+    const padY = 9;
+    const boxW = metrics.width + padX * 2;
+    const boxH = fontSize * 1.4 + padY * 2;
+    const left = Math.min(Math.max(8, x - boxW / 2), width - boxW - 8);
+    const top = Math.min(Math.max(8, y - boxH / 2), height - boxH - 8);
+
+    ctx.fillStyle = palette.bgSurface;
+    ctx.strokeStyle = palette.borderSubtle;
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.roundRect(left, top, boxW, boxH, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, left + boxW / 2, top + boxH / 2);
+    ctx.restore();
+  }
+}
+
+export function sanitizeSlideFilename(title: string): string {
+  const clean = title
+    .trim()
+    .replace(/[\\/:*?"<>|]+/g, '-')
+    .replace(/\s+/g, '_')
+    .slice(0, 64);
+  return `${clean || 'whiteboard-slide'}.png`;
+}

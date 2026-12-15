@@ -28,6 +28,7 @@ import {
   iconPanelLeft,
   iconPanelRight,
   iconPlus,
+  iconPresentation,
   iconPrinter,
   iconSave,
   iconSearch,
@@ -65,6 +66,7 @@ export class ViewerMobileSheet extends LitElement {
   @property({ type: Boolean }) outlineOpen = false;
   @property({ type: Boolean }) catalogOpen = false;
   @property({ type: Boolean }) scratchpadOpen = false;
+  @property({ type: Boolean }) whiteboardOpen = false;
   @property({ type: Boolean }) studyMode = false;
   @property({ type: Boolean }) zenMode = false;
   @property() mode: 'view' | 'split' | 'edit' = 'view';
@@ -440,6 +442,14 @@ export class ViewerMobileSheet extends LitElement {
                     </button>
                   `
                 : ''}
+              <button
+                type="button"
+                class="mobile-sheet-btn ${this.whiteboardOpen ? 'is-active' : ''}"
+                @click="${() => this.emit('toggle-whiteboard')}"
+              >
+                ${iconPresentation(16)}
+                <span>${t.whiteboard.title}</span>
+              </button>
               <button
                 type="button"
                 class="mobile-sheet-btn"

@@ -26,6 +26,7 @@ import {
   iconNotebookPen,
   iconPanelLeft,
   iconPanelRight,
+  iconPresentation,
   iconPrinter,
   iconSave,
   iconSearch,
@@ -59,6 +60,7 @@ export class ViewerTopbar extends LitElement {
   @property({ type: Boolean }) showSidebar = false;
   @property({ type: Boolean }) showOutline = false;
   @property({ type: Boolean }) showScratchpad = false;
+  @property({ type: Boolean }) whiteboardOpen = false;
   @property({ type: Boolean }) hasDoc = false;
   @property({ type: Boolean }) zenMode = false;
   @property() mode: 'view' | 'split' | 'edit' = 'view';
@@ -201,6 +203,15 @@ export class ViewerTopbar extends LitElement {
                 </div>
                 <div class="doc-info is-mobile"></div>
                 <div class="actions is-mobile">
+                  <button
+                    type="button"
+                    class="mobile-icon-btn ${this.whiteboardOpen ? 'is-active' : ''}"
+                    aria-label="${t.viewer.toggleWhiteboard}"
+                    title="${t.viewer.toggleWhiteboard}"
+                    @click="${() => this.emit('toggle-whiteboard')}"
+                  >
+                    ${iconPresentation(18)}
+                  </button>
                   <button
                     type="button"
                     class="mobile-icon-btn"
@@ -602,6 +613,16 @@ export class ViewerTopbar extends LitElement {
                       </app-button>
                     `
                   : ''}
+                <app-button
+                  class="mode-btn ${this.whiteboardOpen ? 'is-active' : ''}"
+                  size="sm"
+                  variant="icon"
+                  aria-label="${t.viewer.toggleWhiteboard}"
+                  title="${t.viewer.toggleWhiteboard}"
+                  @click="${() => this.emit('toggle-whiteboard')}"
+                >
+                  <span slot="start">${iconPresentation(15)}</span>
+                </app-button>
                 <app-button
                   class="mode-btn ${this.commandPaletteOpen ? 'is-active' : ''}"
                   size="sm"

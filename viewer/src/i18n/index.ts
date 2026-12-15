@@ -220,6 +220,9 @@ export interface TranslationType {
     cmdScratchpadShow: string;
     cmdScratchpadHide: string;
     scratchpadSavedToast: string;
+    toggleWhiteboard: string;
+    cmdWhiteboardShow: string;
+    cmdWhiteboardHide: string;
     hoverOpenFull: string;
     // markdown editor toolbar (canonical BusinessUI blog editor set) and its tooltips
     editorToolbar: {
@@ -743,6 +746,65 @@ export interface TranslationType {
     saveToNotes: string;
     savedNotice: string;
     sketchAlt: string;
+  };
+  whiteboard: {
+    title: string;
+    defaultSlidePrefix: string;
+    copySuffix: string;
+    slidesToggle: string;
+    slidesList: string;
+    prevSlide: string;
+    nextSlide: string;
+    newSlide: string;
+    duplicateSlide: string;
+    deleteSlide: string;
+    renameSlide: string;
+    objectsCount: string;
+    bgLabel: string;
+    bgAuto: string;
+    bgAutoTip: string;
+    bgLight: string;
+    bgDark: string;
+    gridLabel: string;
+    gridNone: string;
+    gridSquare: string;
+    gridDots: string;
+    gridRuled: string;
+    gridAxes: string;
+    autoAlign: string;
+    autoAlignTip: string;
+    autoAlignHint: string;
+    alignedNotice: string;
+    alignedSquare: string;
+    alignedCircle: string;
+    undo: string;
+    redo: string;
+    clearSlide: string;
+    exportPng: string;
+    toolsToolbar: string;
+    toolSelect: string;
+    toolPen: string;
+    toolEraser: string;
+    toolLine: string;
+    toolArrow: string;
+    toolDoubleArrow: string;
+    toolRect: string;
+    toolDiamond: string;
+    toolEllipse: string;
+    toolTriangle: string;
+    toolRightTriangle: string;
+    toolAxes: string;
+    toolFormula: string;
+    selectHint: string;
+    formulaPlaceHint: string;
+    formulaModalTitle: string;
+    addFormula: string;
+    editFormula: string;
+    formulaPlaceholder: string;
+    insertFormula: string;
+    scaleUp: string;
+    scaleDown: string;
+    deleteSelected: string;
   };
   viewTexts: {
     settings: {

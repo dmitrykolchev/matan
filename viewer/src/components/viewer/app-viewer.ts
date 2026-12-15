@@ -195,6 +195,7 @@ import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
 import type { ScratchpadSaveDetail } from './viewer-scratchpad/viewer-scratchpad';
+import './viewer-whiteboard/viewer-whiteboard';
 import './viewer-sidebar';
 import './viewer-mobile-sheet';
 import './viewer-rail';
@@ -387,6 +388,7 @@ export class AppViewer extends LitElement {
   @state() private scratchpadDock: 'side' | 'bottom' = 'side';
   @state() private scratchpadTargets: ScratchpadTarget[] = [];
   @state() private scratchpadSuggestedLine: number | null = null;
+  @state() private whiteboardOpen = false;
   @state() private completedChapters: string[] = [];
   @state() private knownRefKeys: Set<string> = new Set();
   @state() private docAnnotations: TextAnnotation[] = [];
@@ -1008,6 +1010,12 @@ export class AppViewer extends LitElement {
     if (!this.scratchpadOpen) return;
     this.scratchpadOpen = false;
     if (!this.mobileViewport) this.saveLayout();
+  }
+
+  private toggleWhiteboard() {
+    if (this.mobileMenuOpen) this.mobileMenuOpen = false;
+    this.clearHoverPreview();
+    this.whiteboardOpen = !this.whiteboardOpen;
   }
 
   private toggleScratchpadDock() {
@@ -1960,6 +1968,7 @@ export class AppViewer extends LitElement {
     }
     const modalBusy =
       this.commandPaletteOpen ||
+      this.whiteboardOpen ||
       this.settingsOpen ||
       this.bookOpen ||
       this.createBookOpen ||
@@ -1971,6 +1980,30 @@ export class AppViewer extends LitElement {
       Boolean(this.refMissingKey) ||
       Boolean(this.lightbox) ||
       Boolean(this.annotationModal);
+
+    if (
+      e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.shiftKey &&
+      shortcutChar(e) === 'b' &&
+      !modalBusy
+    ) {
+      const target = (e.composedPath()[0] as HTMLElement | undefined) ?? null;
+      const inEditable =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable ||
+        Boolean(target?.closest?.('.monaco-editor'));
+      if (!inEditable) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!this.shellBindings.dedupeShortcut('toggle-whiteboard')) {
+          this.toggleWhiteboard();
+        }
+        return;
+      }
+    }
 
     if (this.screen === 'book' && !modalBusy) {
       const target = (e.composedPath()[0] as HTMLElement | undefined) ?? null;
@@ -3787,6 +3820,7 @@ export class AppViewer extends LitElement {
         .showSidebar="${this.showSidebar}"
         .showOutline="${this.showOutline}"
         .showScratchpad="${this.showScratchpad}"
+        .whiteboardOpen="${this.whiteboardOpen}"
         .hasDoc="${Boolean(this.doc)}"
         .zenMode="${this.zenMode}"
         .mode="${this.mode}"
@@ -3817,6 +3851,7 @@ export class AppViewer extends LitElement {
         @toggle-outline="${() => this.toggleOutline()}"
         @toggle-zen="${() => this.toggleZenMode()}"
         @toggle-scratchpad="${() => this.toggleScratchpad()}"
+        @toggle-whiteboard="${() => this.toggleWhiteboard()}"
         @toggle-catalog="${() => this.toggleCatalog()}"
         @toggle-study="${() => this.toggleStudyMode()}"
         @toggle-mobile-menu="${() => this.toggleMobileMenu()}"
@@ -4099,6 +4134,7 @@ export class AppViewer extends LitElement {
               .outlineOpen="${this.outlineOpen}"
               .catalogOpen="${this.catalogOpen}"
               .scratchpadOpen="${this.scratchpadOpen}"
+              .whiteboardOpen="${this.whiteboardOpen}"
               .studyMode="${this.studyMode}"
               .zenMode="${this.zenMode}"
               .mode="${this.mode}"
@@ -4143,6 +4179,7 @@ export class AppViewer extends LitElement {
               @mark-completed="${() => this.toggleChapterCompleted(this.doc!.file)}"
               @toggle-bookmark="${() => this.toggleBookmark()}"
               @toggle-scratchpad="${() => this.toggleScratchpad()}"
+              @toggle-whiteboard="${() => this.toggleWhiteboard()}"
               @export-notes="${() => {
                 this.mobileMenuOpen = false;
                 void this.exportStudyNotes();
@@ -4480,6 +4517,12 @@ export class AppViewer extends LitElement {
               @ref-click="${(e: CustomEvent<{ key: string }>) => void this.openRefModal(e.detail.key)}"
             ></viewer-ref-popover>`
         : nothing}
+
+      <viewer-whiteboard
+        .open="${this.whiteboardOpen}"
+        .lang="${this.currentLang}"
+        @close="${() => (this.whiteboardOpen = false)}"
+      ></viewer-whiteboard>
 
       <viewer-shell-overlays
         .lang="${this.currentLang}"
@@ -5035,6 +5078,7 @@ export class AppViewer extends LitElement {
       outlineOpen: this.outlineOpen,
       zenMode: this.zenMode,
       scratchpadOpen: this.scratchpadOpen,
+      whiteboardOpen: this.whiteboardOpen,
       studyMode: this.studyMode,
       readerScale: this.readerScale,
       zoomScales: ZOOM_SCALES,
@@ -5054,6 +5098,7 @@ export class AppViewer extends LitElement {
       toggleBookmark: () => this.toggleBookmark(),
       toggleStudyMode: () => this.toggleStudyMode(),
       toggleScratchpad: () => this.toggleScratchpad(),
+      toggleWhiteboard: () => this.toggleWhiteboard(),
       toggleChapterCompleted: (file) => this.toggleChapterCompleted(file),
       expandAllNotes: () => this.expandAllNotes(),
       collapseAllNotes: () => this.collapseAllNotes(),
