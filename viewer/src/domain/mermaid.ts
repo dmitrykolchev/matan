@@ -2196,7 +2196,7 @@ function layoutSingleComponent(
           : { x: fromNode.x + fromNode.width / 2, y: fromNode.y + fromNode.height / 2 },
         lateral
       );
-      const pts = orthogonalizePts([startPt, ...inner, endPt]);
+      const pts = orthogonalizePts([startPt, ...inner, endPt], undefined, undefined, 1, 1, obstacles);
 
       // First leg blocked by a node box
       let fixIdx = -1;
@@ -2265,13 +2265,37 @@ function layoutSingleComponent(
     firstAxis?: 'h' | 'v',
     lastAxis?: 'h' | 'v',
     firstStubDir = 1,
-    lastStubDir = 1
+    lastStubDir = 1,
+    obstacles?: LaidOutFlowNode[]
   ): Point2D[] => {
     if (pts.length < 2) return [...pts];
-    const out: Point2D[] = [pts[0]];
-    for (let k = 1; k < pts.length; k++) {
+    // Snap/drop the first/last inner waypoint relative to the ports: a waypoint
+    // right at a port column joins the straight approach into the port, and one
+    // sitting exactly at port level is dropped (the previous waypoint then
+    // approaches the port directly) — saves stub doglegs and bends
+    const snapped: Point2D[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      if (i > 0 && i < pts.length - 1) {
+        if (i === 1 && Math.abs(p.x - pts[0].x) <= 30 && Math.abs(p.y - pts[0].y) > 1) {
+          snapped.push({ x: pts[0].x, y: p.y });
+          continue;
+        }
+        const port = pts[pts.length - 1];
+        if (Math.abs(p.x - port.x) <= 30) {
+          if (Math.abs(p.y - port.y) <= 1) continue;
+          if (Math.abs(p.y - port.y) >= 26) {
+            snapped.push({ x: port.x, y: p.y });
+            continue;
+          }
+        }
+      }
+      snapped.push(p);
+    }
+    const out: Point2D[] = [snapped[0]];
+    for (let k = 1; k < snapped.length; k++) {
       const a = out[out.length - 1];
-      const b = pts[k];
+      const b = snapped[k];
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const isLastLeg = k === pts.length - 1;
@@ -2319,7 +2343,10 @@ function layoutSingleComponent(
       } else {
         let midY: number;
         if (isLastLeg) {
-          midY = needStub ? target.y : target.y - 20 * Math.sign(dyT || 1);
+          // Into a vertical-axis port: stub level when the approach is exactly
+          // at port level, otherwise run horizontally at the approach level and
+          // drop/rise straight into the port midpoint (one bend)
+          midY = needStub ? target.y : a.y;
         } else {
           const stub = Math.abs(dyT) >= 30 ? 20 * Math.sign(dyT) : dyT / 2;
           midY = k === 1 ? a.y + stub : (a.y + target.y) / 2;
@@ -2329,21 +2356,93 @@ function layoutSingleComponent(
       if (needStub) out.push(b);
     }
     // Merge duplicate and collinear points — fewer bends on the final path
-    const merged: Point2D[] = [];
-    for (const p of out) {
-      const n = merged.length;
-      if (n >= 2) {
-        const a = merged[n - 2];
-        const b = merged[n - 1];
-        if (
-          (Math.abs(a.x - b.x) < 0.01 && Math.abs(b.x - p.x) < 0.01) ||
-          (Math.abs(a.y - b.y) < 0.01 && Math.abs(b.y - p.y) < 0.01)
-        ) {
-          merged[n - 1] = p;
-          continue;
+    const mergeCollinear = (list: Point2D[]): Point2D[] => {
+      const res: Point2D[] = [];
+      for (const p of list) {
+        const n = res.length;
+        if (n >= 2) {
+          const a = res[n - 2];
+          const b = res[n - 1];
+          if (
+            (Math.abs(a.x - b.x) < 0.01 && Math.abs(b.x - p.x) < 0.01) ||
+            (Math.abs(a.y - b.y) < 0.01 && Math.abs(b.y - p.y) < 0.01)
+          ) {
+            res[n - 1] = p;
+            continue;
+          }
         }
+        res.push(p);
       }
-      merged.push(p);
+      return res;
+    };
+    let merged = mergeCollinear(out);
+    // Manhattan-style simplification: collapse short staircase steps (a short
+    // stub leg, a perpendicular run, then a parallel leg in the same direction)
+    // into one straight run along the corridor, when the substituted segments
+    // stay clear of every node box
+    if (obstacles && obstacles.length > 0) {
+      const padOf = (obs: LaidOutFlowNode): Box2D => {
+        const pad = obs.stateRole === 'composite' ? 6 : 3;
+        return {
+          x: obs.x - pad,
+          y: obs.y - pad,
+          width: Math.max(4, obs.width + pad * 2),
+          height: Math.max(4, obs.height + pad * 2),
+        };
+      };
+      const hit = (a: Point2D, b: Point2D): boolean =>
+        obstacles.some((obs) => segmentIntersectsBox(a, b, padOf(obs)));
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (let i = 1; i + 2 < merged.length; i++) {
+          const a = merged[i - 1];
+          const p = merged[i];
+          const q = merged[i + 1];
+          const c = merged[i + 2];
+          // Never collapse into the final port against its axis: the vertical
+          // collapse ends in a horizontal run (bad for top/bottom ports), the
+          // horizontal collapse ends in a vertical run (bad for side ports)
+          const cIsEnd = i + 2 === merged.length - 1;
+          const vertIn = Math.abs(p.x - a.x) < 0.01 && Math.abs(p.y - a.y) >= 0.01;
+          const horizMid = Math.abs(q.y - p.y) < 0.01 && Math.abs(q.x - p.x) >= 0.01;
+          const vertOut = Math.abs(c.x - q.x) < 0.01 && Math.abs(c.y - q.y) >= 0.01;
+          if (
+            !(cIsEnd && lastAxis === 'v') &&
+            vertIn &&
+            horizMid &&
+            vertOut &&
+            Math.abs(p.y - a.y) <= 34 &&
+            Math.sign(c.y - q.y) === Math.sign(p.y - a.y)
+          ) {
+            const P = { x: a.x, y: c.y };
+            if (!hit(a, P) && !hit(P, c)) {
+              merged.splice(i, 2, P);
+              changed = true;
+              break;
+            }
+          }
+          const horizIn = Math.abs(p.y - a.y) < 0.01 && Math.abs(p.x - a.x) >= 0.01;
+          const vertMid = Math.abs(q.x - p.x) < 0.01 && Math.abs(q.y - p.y) >= 0.01;
+          const horizOut = Math.abs(c.y - q.y) < 0.01 && Math.abs(c.x - q.x) >= 0.01;
+          if (
+            !(cIsEnd && lastAxis === 'h') &&
+            horizIn &&
+            vertMid &&
+            horizOut &&
+            Math.abs(p.x - a.x) <= 34 &&
+            Math.sign(c.x - q.x) === Math.sign(p.x - a.x)
+          ) {
+            const P = { x: c.x, y: a.y };
+            if (!hit(a, P) && !hit(P, c)) {
+              merged.splice(i, 2, P);
+              changed = true;
+              break;
+            }
+          }
+        }
+        if (changed) merged = mergeCollinear(merged);
+      }
     }
     return merged;
   };
@@ -2368,7 +2467,8 @@ function layoutSingleComponent(
         : Math.sign(pts[0].x - (fromNode.x + fromNode.width / 2)) || 1;
     const lastStubDir =
       axis === 'h' ? Math.sign(pts[pts.length - 1].x - (toNode.x + toNode.width / 2)) || 1 : 1;
-    const op = orthogonalizePts(pts, axis, axis, firstStubDir, lastStubDir);
+    const obstacles = laidOutNodes.filter((n) => n.id !== fromNode.id && n.id !== toNode.id);
+    const op = orthogonalizePts(pts, axis, axis, firstStubDir, lastStubDir, obstacles);
     const parts: string[] = [`M ${r1(op[0].x)} ${r1(op[0].y)}`];
     for (let k = 1; k < op.length; k++) parts.push(`L ${r1(op[k].x)} ${r1(op[k].y)}`);
     return parts.join(' ');
