@@ -510,44 +510,44 @@ describe('Mermaid diagnostics & detection', () => {
         FakeTime["FakeTimeProvider"]
       end
       subgraph Core ["Чистое ядро и контракты (Zero I/O)"]
-        ITrans["«interface» IAclTranslator"]
-        ISend["«interface» IAclSendGateway"]
-        IProbe["«interface» IAclProbeGateway"]
-        IRepo["«interface» IOutboxRepository"]
+        ITrans["«interface»<br/>IAclTranslator&lt;TReq, TRes&gt;"]
+        ISend["«interface»<br/>IAclSendGateway"]
+        IProbe["«interface»<br/>IAclProbeGateway"]
+        IRepo["«interface»<br/>IOutboxRepository"]
         Dispatcher["OutboxDispatcher"]
       end
       subgraph ACL ["ACL-модули (1С / BroadView / ФИПС)"]
-        Translator["ConcreteTranslator"]
-        SendGw["ConcreteGateway"]
+        Translator["ConcreteTranslator<br/>(Pure: Parse / Serialize)"]
+        SendGw["ConcreteGateway<br/>(Bulkhead HttpClient + RateLimiter)"]
       end
       subgraph Infra ["Инфраструктура (.NET 11 + PG)"]
         Worker["OutboxBackgroundWorker"]
-        PgRepo["PostgresOutboxRepository"]
+        PgRepo["PostgresOutboxRepository<br/>(fencing_token + lease_until)"]
         BffOrService["Bff / Domain Command Handler"]
       end
-      BffOrService --> ITrans
-      BffOrService --> IRepo
-      Worker --> IRepo
+      BffOrService -->|"1. SerializeRequest()"| ITrans
+      BffOrService -->|"2. EnqueueAsync(Envelope)"| IRepo
+      Worker -->|"AcquireLeaseAsync()"| IRepo
       Worker --> Dispatcher
-      Dispatcher --> ISend
-      Dispatcher --> IProbe
-      Dispatcher --> ITrans
-      Dispatcher --> IRepo
-      Translator -.-> ITrans
-      SendGw -.-> ISend
-      SendGw -.-> IProbe
-      PgRepo -.-> IRepo
-      FsCheck --> Translator
+      Dispatcher -->|"State == Pending"| ISend
+      Dispatcher -->|"State == Unknown"| IProbe
+      Dispatcher -->|"ParseResponse / ParseProbe / ParseError"| ITrans
+      Dispatcher -->|"Commit / Transition"| IRepo
+      Translator -.->|implements| ITrans
+      SendGw -.->|implements| ISend
+      SendGw -.->|implements| IProbe
+      PgRepo -.->|implements| IRepo
+      FsCheck -->|"Прямой fuzzing"| Translator
       FsCheck --> Dispatcher
-      Oracle -.-> ISend
-      Oracle -.-> IProbe
+      Oracle -.->|implements| ISend
+      Oracle -.->|implements| IProbe
       Oracle --> FakeTime
-      Worker --> FakeTime`);
+      Worker -->|"TimeProvider (UTC)"| FakeTime`);
     expect(parsed.ok).toBe(true);
     const layout = parsed.layout as FlowchartLayout;
     // Regression guard: neighbour-averaging used to strand boundary nodes
     // thousands of pixels away from their clusters (width ~5400 for this graph).
-    expect(layout.width).toBeLessThan(3000);
+    expect(layout.width).toBeLessThan(3200);
     expect(layout.height).toBeGreaterThan(300);
     const boxes = layout.subgraphs;
     for (let i = 0; i < boxes.length; i++) {

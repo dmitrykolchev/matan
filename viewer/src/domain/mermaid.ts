@@ -1193,32 +1193,39 @@ function layoutSingleComponent(
     return origin + (band - sizeP(id)) / 2;
   };
 
-  // Initial pack per layer
-  for (let l = 0; l < layers.length; l++) {
-    const ids = layers[l];
-    let c = crossStartBase;
-    ids.forEach((id, idx) => {
-      if (idx > 0) c += borderGapBetween(ids[idx - 1], id);
-      crossPos.set(id, c);
-      c += sizeC(id);
-    });
-  }
+  // Cluster-first placement is used whenever subgraphs exist (except state
+  // diagrams): top-level boxes get canvas slots first, members are packed
+  // inside their own slot, so boxes are disjoint by construction.
+  const useClusterSlots = subgraphs.size > 0 && !options?.isState;
 
-  // Center narrower layers gently around max cross span before neighbor alignment
-  let maxRowSpan = 0;
-  for (const ids of layers) {
-    if (ids.length === 0) continue;
-    const last = ids[ids.length - 1];
-    const span = (crossPos.get(last) ?? 0) + sizeC(last) - crossStartBase;
-    if (span > maxRowSpan) maxRowSpan = span;
-  }
-  for (const ids of layers) {
-    if (ids.length === 0) continue;
-    const last = ids[ids.length - 1];
-    const span = (crossPos.get(last) ?? 0) + sizeC(last) - crossStartBase;
-    const offset = Math.max(0, (maxRowSpan - span) / 2);
-    if (offset > 1) {
-      for (const id of ids) crossPos.set(id, (crossPos.get(id) ?? 0) + offset);
+  if (!useClusterSlots) {
+    // Initial pack per layer
+    for (let l = 0; l < layers.length; l++) {
+      const ids = layers[l];
+      let c = crossStartBase;
+      ids.forEach((id, idx) => {
+        if (idx > 0) c += borderGapBetween(ids[idx - 1], id);
+        crossPos.set(id, c);
+        c += sizeC(id);
+      });
+    }
+
+    // Center narrower layers gently around max cross span before neighbor alignment
+    let maxRowSpan = 0;
+    for (const ids of layers) {
+      if (ids.length === 0) continue;
+      const last = ids[ids.length - 1];
+      const span = (crossPos.get(last) ?? 0) + sizeC(last) - crossStartBase;
+      if (span > maxRowSpan) maxRowSpan = span;
+    }
+    for (const ids of layers) {
+      if (ids.length === 0) continue;
+      const last = ids[ids.length - 1];
+      const span = (crossPos.get(last) ?? 0) + sizeC(last) - crossStartBase;
+      const offset = Math.max(0, (maxRowSpan - span) / 2);
+      if (offset > 1) {
+        for (const id of ids) crossPos.set(id, (crossPos.get(id) ?? 0) + offset);
+      }
     }
   }
 
@@ -1259,27 +1266,187 @@ function layoutSingleComponent(
   };
 
   // Gentle alignment pass so single-parent/child branches line up cleanly
-  for (let iter = 0; iter < 2; iter++) {
-    for (const ids of layers) {
-      for (let i = 0; i < ids.length; i++) {
-        const id = ids[i];
-        const nbrs = allNbrs.get(id);
-        if (!nbrs || nbrs.length === 0) continue;
-        const avgCenter =
-          nbrs.reduce((sum, nb) => sum + (crossPos.get(nb) ?? 0) + sizeC(nb) / 2, 0) / nbrs.length;
-        const desired = avgCenter - sizeC(id) / 2;
-        const minAllowed =
-          i > 0
-            ? (crossPos.get(ids[i - 1]) ?? 0) + sizeC(ids[i - 1]) + borderGapBetween(ids[i - 1], id)
-            : crossStartBase;
-        const maxAllowed =
-          i < ids.length - 1
-            ? (crossPos.get(ids[i + 1]) ?? 0) - borderGapBetween(id, ids[i + 1]) - sizeC(id)
-            : desired;
-        const clamped = Math.max(minAllowed, Math.min(maxAllowed, desired));
-        crossPos.set(id, clamped);
+  if (!useClusterSlots) {
+    for (let iter = 0; iter < 2; iter++) {
+      for (const ids of layers) {
+        for (let i = 0; i < ids.length; i++) {
+          const id = ids[i];
+          const nbrs = allNbrs.get(id);
+          if (!nbrs || nbrs.length === 0) continue;
+          const avgCenter =
+            nbrs.reduce((sum, nb) => sum + (crossPos.get(nb) ?? 0) + sizeC(nb) / 2, 0) / nbrs.length;
+          const desired = avgCenter - sizeC(id) / 2;
+          const minAllowed =
+            i > 0
+              ? (crossPos.get(ids[i - 1]) ?? 0) + sizeC(ids[i - 1]) + borderGapBetween(ids[i - 1], id)
+              : crossStartBase;
+          const maxAllowed =
+            i < ids.length - 1
+              ? (crossPos.get(ids[i + 1]) ?? 0) - borderGapBetween(id, ids[i + 1]) - sizeC(id)
+              : desired;
+          const clamped = Math.max(minAllowed, Math.min(maxAllowed, desired));
+          crossPos.set(id, clamped);
+        }
+        enforceLayerGaps(ids);
       }
-      enforceLayerGaps(ids);
+    }
+  }
+
+  // Cluster-first placement: put the top-level subgraph boxes on the canvas
+  // first, then pack member nodes inside their own box slot. External nodes
+  // act as singleton blocks. Boxes stay disjoint by construction, the canvas
+  // width equals the sum of box widths (minimal for the given block order),
+  // and the block order follows neighbour averages to keep crossings low.
+  if (useClusterSlots) {
+    const CLUSTER_GAP = 88;
+    const normOf = new Map<string, number>();
+    for (const layer of layers) {
+      const len = Math.max(1, layer.length);
+      layer.forEach((id, idx) => normOf.set(id, (idx + 0.5) / len));
+    }
+
+    const unitOfId = (id: string): string => {
+      const sgId = dummySubgraph.has(id) ? dummySubgraph.get(id) : rawNodes.get(id)?.subgraphId;
+      const chain = subgraphAncestryChain(sgId, subgraphs);
+      return chain[0] ?? `__ext:${id}`;
+    };
+    const membersOfUnit = new Map<string, Set<string>>();
+    for (const id of [...nodeOrder, ...dummySubgraph.keys()]) {
+      const u = unitOfId(id);
+      const set = membersOfUnit.get(u) ?? new Set<string>();
+      set.add(id);
+      membersOfUnit.set(u, set);
+    }
+
+    // Dummies without a common subgraph (inter-cluster edges) join the unit
+    // whose block sits closest to their neighbourhood instead of claiming a
+    // canvas slot of their own.
+    const extUnits = Array.from(membersOfUnit.keys()).filter((u) => u.startsWith('__ext:'));
+    if (extUnits.length > 0) {
+      const realScores = new Map<string, number>();
+      for (const u of Array.from(membersOfUnit.keys())) {
+        if (u.startsWith('__ext:')) continue;
+        const members = membersOfUnit.get(u)!;
+        let sum = 0;
+        for (const m of members) sum += normOf.get(m) ?? 0.5;
+        realScores.set(u, sum / members.size);
+      }
+      for (const u of extUnits) {
+        const dummyId = Array.from(membersOfUnit.get(u)!)[0];
+        const votes = new Map<string, number>();
+        for (const nb of allNbrs.get(dummyId) ?? []) {
+          const nu = unitOfId(nb);
+          if (!nu.startsWith('__ext:')) votes.set(nu, (votes.get(nu) ?? 0) + 1);
+        }
+        let best = '';
+        let bestCount = -1;
+        let bestDist = Infinity;
+        const dn = normOf.get(dummyId) ?? 0.5;
+        for (const [ru, count] of votes) {
+          const dist = Math.abs((realScores.get(ru) ?? 0) - dn);
+          if (count > bestCount || (count === bestCount && dist < bestDist)) {
+            best = ru;
+            bestCount = count;
+            bestDist = dist;
+          }
+        }
+        if (best) {
+          membersOfUnit.get(best)!.add(dummyId);
+          membersOfUnit.delete(u);
+        }
+      }
+    }
+
+    const unitScore = (u: string): number => {
+      const members = membersOfUnit.get(u)!;
+      let sum = 0;
+      for (const m of members) sum += normOf.get(m) ?? 0.5;
+      return sum / members.size;
+    };
+    const unitIds = Array.from(membersOfUnit.keys()).sort((a, b) => {
+      const d = unitScore(a) - unitScore(b);
+      if (Math.abs(d) > 0.02) return d;
+      return a < b ? -1 : 1;
+    });
+
+    // Refine the block order with a local swap search that minimises the total
+    // span of inter-block edges — a direct proxy for crossings and elongation.
+    const interUnit: Array<[string, string]> = [];
+    for (const e of rawEdges) {
+      if (e.from === e.to) continue;
+      const fu = unitOfId(e.from);
+      const tu = unitOfId(e.to);
+      if (fu !== tu && !fu.startsWith('__ext:') && !tu.startsWith('__ext:')) {
+        interUnit.push([fu, tu]);
+      }
+    }
+    if (interUnit.length > 0) {
+      const pos = new Map<string, number>(unitIds.map((u, i) => [u, i] as const));
+      const cost = (): number => {
+        let sum = 0;
+        for (const [fu, tu] of interUnit) {
+          sum += Math.abs((pos.get(fu) ?? 0) - (pos.get(tu) ?? 0));
+        }
+        return sum;
+      };
+      let best = cost();
+      let improved = true;
+      let guard = 0;
+      while (improved && guard++ < 24) {
+        improved = false;
+        for (let i = 0; i < unitIds.length; i++) {
+          for (let j = i + 1; j < unitIds.length; j++) {
+            const a = unitIds[i];
+            const b = unitIds[j];
+            unitIds[i] = b;
+            unitIds[j] = a;
+            pos.set(a, j);
+            pos.set(b, i);
+            const c = cost();
+            if (c < best) {
+              best = c;
+              improved = true;
+            } else {
+              unitIds[i] = a;
+              unitIds[j] = b;
+              pos.set(a, i);
+              pos.set(b, j);
+            }
+          }
+        }
+      }
+    }
+
+    let cursor = crossStartBase;
+    for (const u of unitIds) {
+      const memberSet = membersOfUnit.get(u)!;
+      const perLayer: string[][] = [];
+      let boxW = 0;
+      for (let l = 0; l < layers.length; l++) {
+        const ids = layers[l].filter((id) => memberSet.has(id));
+        if (ids.length === 0) continue;
+        perLayer.push(ids);
+        let w = 0;
+        for (let i = 0; i < ids.length; i++) {
+          w += sizeC(ids[i]);
+          if (i > 0) w += borderGapBetween(ids[i - 1], ids[i]);
+        }
+        boxW = Math.max(boxW, w);
+      }
+      for (const ids of perLayer) {
+        let w = 0;
+        for (let i = 0; i < ids.length; i++) {
+          w += sizeC(ids[i]);
+          if (i > 0) w += borderGapBetween(ids[i - 1], ids[i]);
+        }
+        let c = cursor + (boxW - w) / 2;
+        for (let i = 0; i < ids.length; i++) {
+          if (i > 0) c += borderGapBetween(ids[i - 1], ids[i]);
+          crossPos.set(ids[i], c);
+          c += sizeC(ids[i]);
+        }
+      }
+      cursor += boxW + CLUSTER_GAP;
     }
   }
 
@@ -1485,79 +1652,81 @@ function layoutSingleComponent(
     return anyMoved;
   };
 
-  resolveSubgraphOverlaps(3);
+  if (!useClusterSlots) {
+    resolveSubgraphOverlaps(3);
 
-  // Compaction pass: neighbour-averaging alone lets boundary nodes of a layer
-  // (which have no outer clamp) fly towards distant neighbours and strand
-  // whole clusters far apart. Cap the per-iteration move, trim oversized
-  // gaps back towards their layer neighbour, and re-apply subgraph separation
-  // after every iteration so boxes stay disjoint.
-  const MAX_STEP = 240;
-  const TRIM_TARGET = 96;
-  for (let iter = 0; iter < 4; iter++) {
-    let moved = false;
-    for (const ids of layers) {
-      for (let i = 0; i < ids.length; i++) {
-        const id = ids[i];
-        const nbrs = allNbrs.get(id);
-        if (!nbrs || nbrs.length === 0) continue;
-        const avgCenter =
-          nbrs.reduce((sum, nb) => sum + (crossPos.get(nb) ?? 0) + sizeC(nb) / 2, 0) / nbrs.length;
-        const desired = avgCenter - sizeC(id) / 2;
-        const minAllowed =
-          i > 0
-            ? (crossPos.get(ids[i - 1]) ?? 0) + sizeC(ids[i - 1]) + borderGapBetween(ids[i - 1], id)
-            : crossStartBase;
-        const maxAllowed =
-          i < ids.length - 1
-            ? (crossPos.get(ids[i + 1]) ?? 0) - borderGapBetween(id, ids[i + 1]) - sizeC(id)
-            : desired;
-        const target = Math.max(minAllowed, Math.min(maxAllowed, desired));
-        const cur = crossPos.get(id) ?? 0;
-        const stepped = Math.max(cur - MAX_STEP, Math.min(cur + MAX_STEP, target));
-        if (Math.abs(stepped - cur) > 0.5) {
-          crossPos.set(id, stepped);
-          moved = true;
+    // Compaction pass: neighbour-averaging alone lets boundary nodes of a layer
+    // (which have no outer clamp) fly towards distant neighbours and strand
+    // whole clusters far apart. Cap the per-iteration move, trim oversized
+    // gaps back towards their layer neighbour, and re-apply subgraph separation
+    // after every iteration so boxes stay disjoint.
+    const MAX_STEP = 240;
+    const TRIM_TARGET = 96;
+    for (let iter = 0; iter < 4; iter++) {
+      let moved = false;
+      for (const ids of layers) {
+        for (let i = 0; i < ids.length; i++) {
+          const id = ids[i];
+          const nbrs = allNbrs.get(id);
+          if (!nbrs || nbrs.length === 0) continue;
+          const avgCenter =
+            nbrs.reduce((sum, nb) => sum + (crossPos.get(nb) ?? 0) + sizeC(nb) / 2, 0) / nbrs.length;
+          const desired = avgCenter - sizeC(id) / 2;
+          const minAllowed =
+            i > 0
+              ? (crossPos.get(ids[i - 1]) ?? 0) + sizeC(ids[i - 1]) + borderGapBetween(ids[i - 1], id)
+              : crossStartBase;
+          const maxAllowed =
+            i < ids.length - 1
+              ? (crossPos.get(ids[i + 1]) ?? 0) - borderGapBetween(id, ids[i + 1]) - sizeC(id)
+              : desired;
+          const target = Math.max(minAllowed, Math.min(maxAllowed, desired));
+          const cur = crossPos.get(id) ?? 0;
+          const stepped = Math.max(cur - MAX_STEP, Math.min(cur + MAX_STEP, target));
+          if (Math.abs(stepped - cur) > 0.5) {
+            crossPos.set(id, stepped);
+            moved = true;
+          }
+        }
+        enforceLayerGaps(ids);
+      }
+      for (const ids of layers) {
+        for (let i = 1; i < ids.length; i++) {
+          const prev = ids[i - 1];
+          const curr = ids[i];
+          const minC = (crossPos.get(prev) ?? 0) + sizeC(prev) + borderGapBetween(prev, curr);
+          const gap = (crossPos.get(curr) ?? 0) - minC;
+          if (gap > TRIM_TARGET) {
+            crossPos.set(curr, minC + TRIM_TARGET);
+            moved = true;
+          }
         }
       }
-      enforceLayerGaps(ids);
+      if (!moved) break;
+      resolveSubgraphOverlaps(2);
     }
-    for (const ids of layers) {
-      for (let i = 1; i < ids.length; i++) {
-        const prev = ids[i - 1];
-        const curr = ids[i];
-        const minC = (crossPos.get(prev) ?? 0) + sizeC(prev) + borderGapBetween(prev, curr);
-        const gap = (crossPos.get(curr) ?? 0) - minC;
-        if (gap > TRIM_TARGET) {
-          crossPos.set(curr, minC + TRIM_TARGET);
-          moved = true;
+
+    // Re-center narrower layers around the widest cross span after compaction
+    {
+      let maxRowSpan = 0;
+      for (const ids of layers) {
+        if (ids.length === 0) continue;
+        const last = ids[ids.length - 1];
+        const span = (crossPos.get(last) ?? 0) + sizeC(last) - crossStartBase;
+        if (span > maxRowSpan) maxRowSpan = span;
+      }
+      for (const ids of layers) {
+        if (ids.length === 0) continue;
+        const last = ids[ids.length - 1];
+        const span = (crossPos.get(last) ?? 0) + sizeC(last) - crossStartBase;
+        const offset = Math.max(0, (maxRowSpan - span) / 2);
+        if (offset > 1) {
+          for (const id of ids) crossPos.set(id, (crossPos.get(id) ?? 0) + offset);
         }
       }
     }
-    if (!moved) break;
     resolveSubgraphOverlaps(2);
   }
-
-  // Re-center narrower layers around the widest cross span after compaction
-  {
-    let maxRowSpan = 0;
-    for (const ids of layers) {
-      if (ids.length === 0) continue;
-      const last = ids[ids.length - 1];
-      const span = (crossPos.get(last) ?? 0) + sizeC(last) - crossStartBase;
-      if (span > maxRowSpan) maxRowSpan = span;
-    }
-    for (const ids of layers) {
-      if (ids.length === 0) continue;
-      const last = ids[ids.length - 1];
-      const span = (crossPos.get(last) ?? 0) + sizeC(last) - crossStartBase;
-      const offset = Math.max(0, (maxRowSpan - span) / 2);
-      if (offset > 1) {
-        for (const id of ids) crossPos.set(id, (crossPos.get(id) ?? 0) + offset);
-      }
-    }
-  }
-  resolveSubgraphOverlaps(2);
 
   // Reserve cross space for State diagram left/right notes so notes never overlap neighboring nodes
   if (options?.isState) {
