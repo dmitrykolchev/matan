@@ -122,7 +122,7 @@ function cloneFormulas(list: readonly WhiteboardFormulaElement[]): WhiteboardFor
 export class ViewerWhiteboard extends LitElement {
   static styles = [katexStyles, styles];
 
-  @property({ type: Boolean }) open = false;
+  @property({ type: Boolean, reflect: true }) open = false;
   @property() lang: SupportedLang = store.customization.language;
 
   @state() private deck: WhiteboardDeck = loadWhiteboardDeck('Слайд');
