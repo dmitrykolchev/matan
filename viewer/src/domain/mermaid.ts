@@ -706,54 +706,100 @@ function assignLayersAndOrder(
   const subgraphOrder = new Map<string, number>();
   let sgIdx = 0;
   for (const id of subgraphs.keys()) subgraphOrder.set(id, sgIdx++);
+  const sgGlobalRank = new Map<string, number>(subgraphOrder);
 
   const orderIndex = new Map<string, number>();
+  const normPos = new Map<string, number>();
   const rebuildIndex = () => {
     for (const layer of layers) {
-      layer.forEach((id, idx) => orderIndex.set(id, idx));
+      const len = Math.max(1, layer.length);
+      layer.forEach((id, idx) => {
+        orderIndex.set(id, idx);
+        normPos.set(id, (idx + 0.5) / len);
+      });
     }
   };
   rebuildIndex();
+
+  const isDummyId = (id: string) => id.startsWith('__dm_');
+  const bothNeighbors = (id: string): string[] => {
+    const p = parentsOf.get(id) ?? [];
+    const c = childrenOf.get(id) ?? [];
+    return p.length === 0 ? c : c.length === 0 ? p : [...p, ...c];
+  };
+
+  // Keep a consistent global left-to-right rank for sibling subgraphs across all layers
+  // so two subgraphs never flip order between layers and wrap around each other.
+  const refreshGlobalSubgraphRank = () => {
+    if (subgraphs.size <= 1) return;
+    const sum = new Map<string, number>();
+    const cnt = new Map<string, number>();
+    for (const layer of layers) {
+      for (const id of layer) {
+        const np = normPos.get(id) ?? 0.5;
+        for (const sgId of getChain(id)) {
+          sum.set(sgId, (sum.get(sgId) ?? 0) + np);
+          cnt.set(sgId, (cnt.get(sgId) ?? 0) + 1);
+        }
+      }
+    }
+    const ordered = Array.from(subgraphs.keys()).sort((a, b) => {
+      const avgA = (cnt.get(a) ?? 0) > 0 ? sum.get(a)! / cnt.get(a)! : (subgraphOrder.get(a) ?? 0) * 0.01;
+      const avgB = (cnt.get(b) ?? 0) > 0 ? sum.get(b)! / cnt.get(b)! : (subgraphOrder.get(b) ?? 0) * 0.01;
+      if (Math.abs(avgA - avgB) > 0.04) return avgA - avgB;
+      return (subgraphOrder.get(a) ?? 0) - (subgraphOrder.get(b) ?? 0);
+    });
+    ordered.forEach((sgId, rank) => sgGlobalRank.set(sgId, rank));
+  };
 
   // Strictly transitive, subgraph-contiguous sorting on a single layer
   const sortLayerWithSubgraphContiguity = (
     layerIds: string[],
     neighborLookup: Map<string, string[]>,
-    useExistingOrderFallback: boolean
+    useExistingOrderFallback: boolean,
+    useBothForDummies = false
   ) => {
     if (layerIds.length <= 1) return;
 
     const rawBary = new Map<string, number>();
+    const hasActiveNbr = new Map<string, boolean>();
     for (const id of layerIds) {
-      const nbrs = neighborLookup.get(id) ?? [];
+      const nbrs =
+        useBothForDummies && isDummyId(id) ? bothNeighbors(id) : (neighborLookup.get(id) ?? []);
       if (nbrs.length > 0) {
-        const avg = nbrs.reduce((s, n) => s + (orderIndex.get(n) ?? 0), 0) / nbrs.length;
+        const avg = nbrs.reduce((s, n) => s + (normPos.get(n) ?? 0.5), 0) / nbrs.length;
         rawBary.set(id, avg);
+        hasActiveNbr.set(id, true);
       } else {
         rawBary.set(
           id,
-          useExistingOrderFallback ? (orderIndex.get(id) ?? 0) : (initialIdx.get(id) ?? 0) * 0.01
+          useExistingOrderFallback ? (normPos.get(id) ?? 0.5) : (initialIdx.get(id) ?? 0) * 0.001
         );
+        hasActiveNbr.set(id, false);
       }
     }
 
-    // Aggregate average barycenter and min initialIdx per subgraph on this layer
+    // Aggregate average barycenter (ignoring dead-end zero-neighbor nodes) and min initialIdx per subgraph
     const sgBarySum = new Map<string, number>();
     const sgBaryCount = new Map<string, number>();
     const sgMinInit = new Map<string, number>();
     for (const id of layerIds) {
       const b = rawBary.get(id) ?? 0;
       const init = initialIdx.get(id) ?? 0;
+      const active = hasActiveNbr.get(id) === true;
       for (const sgId of getChain(id)) {
-        sgBarySum.set(sgId, (sgBarySum.get(sgId) ?? 0) + b);
-        sgBaryCount.set(sgId, (sgBaryCount.get(sgId) ?? 0) + 1);
+        if (active) {
+          sgBarySum.set(sgId, (sgBarySum.get(sgId) ?? 0) + b);
+          sgBaryCount.set(sgId, (sgBaryCount.get(sgId) ?? 0) + 1);
+        }
         sgMinInit.set(sgId, Math.min(sgMinInit.get(sgId) ?? init, init));
       }
     }
 
     const sgScore = (sgId: string): number => {
-      const cnt = sgBaryCount.get(sgId) ?? 1;
-      return (sgBarySum.get(sgId) ?? 0) / cnt;
+      const cnt = sgBaryCount.get(sgId) ?? 0;
+      if (cnt > 0) return (sgBarySum.get(sgId) ?? 0) / cnt;
+      return (sgMinInit.get(sgId) ?? subgraphOrder.get(sgId) ?? 0) * 0.001;
     };
 
     layerIds.sort((a, b) => {
@@ -765,9 +811,16 @@ function assignLayersAndOrder(
         const sB = cb[d];
         if (sA && sB && sA === sB) continue;
 
+        if (sA && sB) {
+          // Enforce consistent cross-layer sibling subgraph order
+          const rA = sgGlobalRank.get(sA) ?? subgraphOrder.get(sA) ?? 0;
+          const rB = sgGlobalRank.get(sB) ?? subgraphOrder.get(sB) ?? 0;
+          if (rA !== rB) return rA - rB;
+        }
+
         const scoreA = sA ? sgScore(sA) : (rawBary.get(a) ?? 0);
         const scoreB = sB ? sgScore(sB) : (rawBary.get(b) ?? 0);
-        if (Math.abs(scoreA - scoreB) > 0.05) return scoreA - scoreB;
+        if (Math.abs(scoreA - scoreB) > 0.01) return scoreA - scoreB;
 
         const ordA = sA ? (sgMinInit.get(sA) ?? subgraphOrder.get(sA) ?? 0) : (initialIdx.get(a) ?? 0);
         const ordB = sB ? (sgMinInit.get(sB) ?? subgraphOrder.get(sB) ?? 0) : (initialIdx.get(b) ?? 0);
@@ -784,22 +837,29 @@ function assignLayersAndOrder(
 
       const bA = rawBary.get(a) ?? 0;
       const bB = rawBary.get(b) ?? 0;
-      if (Math.abs(bA - bB) > 0.05) return bA - bB;
+      if (Math.abs(bA - bB) > 0.01) return bA - bB;
       return (initialIdx.get(a) ?? 0) - (initialIdx.get(b) ?? 0);
     });
     rebuildIndex();
   };
 
   for (let pass = 0; pass < 4; pass++) {
-    // Top-down pass (start at layer 0 on pass > 0 or initial grouping on pass 0)
-    sortLayerWithSubgraphContiguity(layers[0], pass === 0 ? childrenOf : childrenOf, pass > 0);
+    const bothDummies = pass >= 1;
+    // Top-down pass
+    sortLayerWithSubgraphContiguity(layers[0], childrenOf, pass > 0, bothDummies);
     for (let l = 1; l < layers.length; l++) {
-      sortLayerWithSubgraphContiguity(layers[l], parentsOf, false);
+      sortLayerWithSubgraphContiguity(layers[l], parentsOf, false, bothDummies);
     }
+    if (pass === 0) refreshGlobalSubgraphRank();
     // Bottom-up pass
     for (let l = layers.length - 2; l >= 0; l--) {
-      sortLayerWithSubgraphContiguity(layers[l], childrenOf, true);
+      sortLayerWithSubgraphContiguity(layers[l], childrenOf, true, bothDummies);
     }
+    refreshGlobalSubgraphRank();
+  }
+  // Final top-down sweep keeps dummy chains & children cleanly aligned below parents
+  for (let l = 1; l < layers.length; l++) {
+    sortLayerWithSubgraphContiguity(layers[l], parentsOf, true, true);
   }
 
   return { layers, layerOf, backEdges, dummySubgraph, edgeDummies };
@@ -1373,8 +1433,12 @@ function layoutSingleComponent(
             const minAllowedSgMin = uc + usc + SG_CLEARANCE + uExtraPad;
             if (bounds.minC < minAllowedSgMin) {
               const delta = minAllowedSgMin - bounds.minC;
-              for (const mId of members) {
-                shiftNodeRightOnLayer(mId, (crossPos.get(mId) ?? 0) + delta);
+              // Snapshot targets first because shiftNodeRightOnLayer mutates subsequent layer members in-place
+              const targets = Array.from(members).map(
+                (mId) => [mId, (crossPos.get(mId) ?? 0) + delta] as const
+              );
+              for (const [mId, targetC] of targets) {
+                shiftNodeRightOnLayer(mId, targetC);
               }
               moved = true;
             }
@@ -1384,32 +1448,36 @@ function layoutSingleComponent(
       if (!moved) break;
     }
 
-    // Re-center nodes inside their own subgraphs when safe (keeps single parents nicely centered above children)
-    for (const ids of layers) {
-      for (let i = 0; i < ids.length; i++) {
-        const id = ids[i];
-        const sgId = getChain(id).slice(-1)[0] ?? null;
-        const nbrs = (allNbrs.get(id) ?? []).filter((nb) => {
-          const nbSg = getChain(nb).slice(-1)[0] ?? null;
-          return nbSg === sgId;
-        });
-        if (nbrs.length === 0) continue;
-        const avgCenter =
-          nbrs.reduce((sum, nb) => sum + (crossPos.get(nb) ?? 0) + sizeC(nb) / 2, 0) / nbrs.length;
-        const desired = avgCenter - sizeC(id) / 2;
-        const minAllowed =
-          i > 0
-            ? (crossPos.get(ids[i - 1]) ?? 0) + sizeC(ids[i - 1]) + borderGapBetween(ids[i - 1], id)
-            : crossStartBase;
-        const maxAllowed =
-          i < ids.length - 1
-            ? (crossPos.get(ids[i + 1]) ?? 0) - borderGapBetween(id, ids[i + 1]) - sizeC(id)
-            : desired;
-        if (maxAllowed >= minAllowed) {
-          crossPos.set(id, Math.max(minAllowed, Math.min(maxAllowed, desired)));
+    // Re-center nodes inside their own subgraphs (and top-level nodes across subgraphs) when safe
+    for (let sweep = 0; sweep < 2; sweep++) {
+      const layerSeq = sweep === 0 ? layers : [...layers].reverse();
+      for (const ids of layerSeq) {
+        for (let i = 0; i < ids.length; i++) {
+          const id = ids[i];
+          const sgId = getChain(id).slice(-1)[0] ?? null;
+          const rawNbrs = allNbrs.get(id) ?? [];
+          const nbrs =
+            sgId === null
+              ? rawNbrs
+              : rawNbrs.filter((nb) => (getChain(nb).slice(-1)[0] ?? null) === sgId);
+          if (nbrs.length === 0) continue;
+          const avgCenter =
+            nbrs.reduce((sum, nb) => sum + (crossPos.get(nb) ?? 0) + sizeC(nb) / 2, 0) / nbrs.length;
+          const desired = avgCenter - sizeC(id) / 2;
+          const minAllowed =
+            i > 0
+              ? (crossPos.get(ids[i - 1]) ?? 0) + sizeC(ids[i - 1]) + borderGapBetween(ids[i - 1], id)
+              : crossStartBase;
+          const maxAllowed =
+            i < ids.length - 1
+              ? (crossPos.get(ids[i + 1]) ?? 0) - borderGapBetween(id, ids[i + 1]) - sizeC(id)
+              : desired;
+          if (maxAllowed >= minAllowed) {
+            crossPos.set(id, Math.max(minAllowed, Math.min(maxAllowed, desired)));
+          }
         }
+        enforceLayerGaps(ids);
       }
-      enforceLayerGaps(ids);
     }
   }
 
@@ -1647,17 +1715,26 @@ function layoutSingleComponent(
 
   const boxSkirtCount = new Map<string, number>();
 
-  // Route inner waypoints cleanly around any intermediate node box (especially tall composite states)
+  // Route inner waypoints cleanly around composite state boxes (and strict multi-layer node collisions)
   const routeInnerWaypointsAroundObstacles = (
     fromNode: LaidOutFlowNode,
     toNode: LaidOutFlowNode,
     initialInner: Point2D[]
   ): Point2D[] => {
+    const lFrom = layerOf.get(fromNode.id) ?? 0;
+    const lTo = layerOf.get(toNode.id) ?? 0;
+    const isAdjacentNormalFlow =
+      Math.abs(lFrom - lTo) <= 1 &&
+      initialInner.length === 0 &&
+      !laidOutNodes.some((n) => n.stateRole === 'composite');
+    if (isAdjacentNormalFlow) return initialInner;
+
     const obstacles = laidOutNodes.filter((n) => n.id !== fromNode.id && n.id !== toNode.id);
     if (obstacles.length === 0) return initialInner;
 
+    const edgeUsedLanes = new Map<string, number>();
     let inner = [...initialInner];
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 2; pass++) {
       const startPt = boundaryIntersection(
         fromNode,
         inner.length > 0 ? inner[0] : { x: toNode.x + toNode.width / 2, y: toNode.y + toNode.height / 2 }
@@ -1679,14 +1756,17 @@ function layoutSingleComponent(
           nextInner.push(a);
         }
 
-        // Find the first obstacle intersecting segment a -> b
+        // Find the first obstacle genuinely intersected by segment a -> b
         let hitObs: LaidOutFlowNode | null = null;
         for (const obs of obstacles) {
+          const isComp = obs.stateRole === 'composite';
+          // Normal adjacent-layer nodes are skipped unless composite; multi-layer checks tight box interior
+          const hitPad = isComp ? 8 : -2;
           const padBox: Box2D = {
-            x: obs.x - 8,
-            y: obs.y - 8,
-            width: obs.width + 16,
-            height: obs.height + 16,
+            x: obs.x - hitPad,
+            y: obs.y - hitPad,
+            width: Math.max(4, obs.width + hitPad * 2),
+            height: Math.max(4, obs.height + hitPad * 2),
           };
           if (segmentIntersectsBox(a, b, padBox)) {
             hitObs = obs;
@@ -1696,7 +1776,7 @@ function layoutSingleComponent(
 
         if (hitObs && nextInner.length < 10) {
           changed = true;
-          const pad = 16;
+          const pad = hitObs.stateRole === 'composite' ? 16 : 12;
           if (!horizontal) {
             const leftXBase = hitObs.x - pad;
             const rightXBase = hitObs.x + hitObs.width + pad;
@@ -1717,9 +1797,13 @@ function layoutSingleComponent(
             }
 
             const key = `${hitObs.id}:${useRight ? 'R' : 'L'}`;
-            const lane = boxSkirtCount.get(key) ?? 0;
-            boxSkirtCount.set(key, lane + 1);
-            const laneExtra = (lane % 4) * 14;
+            let lane = edgeUsedLanes.get(key);
+            if (lane === undefined) {
+              lane = boxSkirtCount.get(key) ?? 0;
+              boxSkirtCount.set(key, lane + 1);
+              edgeUsedLanes.set(key, lane);
+            }
+            const laneExtra = (lane % 3) * 10;
             const sideX = useRight
               ? Math.max(rightXBase + laneExtra, aOutsideRight ? a.x : bOutsideRight ? b.x : rightXBase + laneExtra)
               : Math.min(leftXBase - laneExtra, aOutsideLeft ? a.x : bOutsideLeft ? b.x : leftXBase - laneExtra);
@@ -1755,9 +1839,13 @@ function layoutSingleComponent(
             }
 
             const key = `${hitObs.id}:${useBottom ? 'B' : 'T'}`;
-            const lane = boxSkirtCount.get(key) ?? 0;
-            boxSkirtCount.set(key, lane + 1);
-            const laneExtra = (lane % 4) * 14;
+            let lane = edgeUsedLanes.get(key);
+            if (lane === undefined) {
+              lane = boxSkirtCount.get(key) ?? 0;
+              boxSkirtCount.set(key, lane + 1);
+              edgeUsedLanes.set(key, lane);
+            }
+            const laneExtra = (lane % 3) * 10;
             const sideY = useBottom
               ? Math.max(botYBase + laneExtra, aBelow ? a.y : bBelow ? b.y : botYBase + laneExtra)
               : Math.min(topYBase - laneExtra, aAbove ? a.y : bAbove ? b.y : topYBase - laneExtra);

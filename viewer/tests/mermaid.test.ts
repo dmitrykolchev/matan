@@ -403,4 +403,34 @@ describe('Mermaid diagnostics & detection', () => {
     }
     expect(labelBoxes.length).toBe(4);
   });
+
+  it('keeps cross-linked sibling subgraphs side-by-side without wrapping or stretching width', () => {
+    const overlap = (
+      a: { x: number; y: number; width: number; height: number },
+      b: { x: number; y: number; width: number; height: number }
+    ) =>
+      !(
+        a.x + a.width <= b.x ||
+        b.x + b.width <= a.x ||
+        a.y + a.height <= b.y ||
+        b.y + b.height <= a.y
+      );
+
+    const parsed = parseMermaidDiagram(`flowchart TD
+      subgraph S1 [Первый сервис]
+        A1[Получить] --> A2[Проверить] --> A3[Сохранить]
+      end
+      subgraph S2 [Второй сервис]
+        B1[Принять] --> B2[Обработать] --> B3[Отправить]
+      end
+      A1 --> B2
+      A2 --> B3
+      B1 --> A3`);
+    expect(parsed.ok).toBe(true);
+    const layout = parsed.layout as FlowchartLayout;
+    const s1 = layout.subgraphs.find((s) => s.id === 'S1')!;
+    const s2 = layout.subgraphs.find((s) => s.id === 'S2')!;
+    expect(overlap(s1, s2)).toBe(false);
+    expect(layout.width).toBeLessThan(650);
+  });
 });
