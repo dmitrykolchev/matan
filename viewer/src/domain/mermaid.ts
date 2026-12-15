@@ -1065,54 +1065,14 @@ function layoutSingleComponent(
   // Reserve extra gap when edges on a layer carry labels
   const layerEdgeLabelGap = new Map<number, number>();
   const layerLabelCount = new Map<number, number>();
-  for (const e of rawEdges) {
-    if (!e.label || e.from === e.to) continue;
-    const lA = layerOf.get(e.from) ?? 0;
-    const lB = layerOf.get(e.to) ?? 0;
-    const lo = Math.min(lA, lB);
-    const hi = Math.max(lA, lB);
-    const labelMetrics = measureLines(splitLines(e.label), 12.5, 17);
-    const targetGapIdx = hi - lo <= 1 ? lo : lo + Math.floor((hi - lo) / 2);
-    const cnt = (layerLabelCount.get(targetGapIdx) ?? 0) + 1;
-    layerLabelCount.set(targetGapIdx, cnt);
-    const multiExtra = cnt > 1 ? 22 : 0;
-    const needed = (horizontal ? labelMetrics.width + 48 : labelMetrics.height + 42) + multiExtra;
-    if ((layerEdgeLabelGap.get(targetGapIdx) ?? 0) < needed) {
-      layerEdgeLabelGap.set(targetGapIdx, needed);
-    }
-  }
 
   // Primary layer order and subgraph step bounds
-  const orderedLayerIndices = reversed
-    ? Array.from({ length: layers.length }, (_, i) => layers.length - 1 - i)
-    : Array.from({ length: layers.length }, (_, i) => i);
-
+  const orderedLayerIndices: number[] = [];
   const stepOfLayer = new Map<number, number>();
-  orderedLayerIndices.forEach((l, step) => stepOfLayer.set(l, step));
-
   const sgStepMin = new Map<string, number>();
   const sgStepMax = new Map<string, number>();
-  for (let step = 0; step < orderedLayerIndices.length; step++) {
-    const l = orderedLayerIndices[step];
-    for (const id of layers[l]) {
-      for (const sgId of getChain(id)) {
-        sgStepMin.set(sgId, Math.min(sgStepMin.get(sgId) ?? step, step));
-        sgStepMax.set(sgId, Math.max(sgStepMax.get(sgId) ?? step, step));
-      }
-    }
-  }
-
-  // Primary thickness of each layer & cross extent
   const layerPrimarySize: number[] = [];
-  for (let l = 0; l < layers.length; l++) {
-    let maxP = 0;
-    for (const id of layers[l]) {
-      const m = measured.get(id)!;
-      const p = horizontal ? m.width : m.height;
-      if (p > maxP) maxP = p;
-    }
-    layerPrimarySize.push(maxP);
-  }
+  const layerPrimaryOrigin = new Map<number, number>();
 
   // Extra top padding when subgraphs exist so outermost subgraph title clears top edge
   let maxDepthCount = 0;
@@ -1123,57 +1083,112 @@ function layoutSingleComponent(
   const padTop = maxDepthCount > 0 ? PADDING + maxDepthCount * SG_PAD_TOP : PADDING;
   const padLeft = maxDepthCount > 0 ? PADDING + maxDepthCount * SG_PAD_X : PADDING;
 
-  // Primary coordinate offsets for each layer, reserving space for subgraph borders opening/closing between layers
-  const layerPrimaryOrigin = new Map<number, number>();
-  let cursorP = horizontal ? padLeft : padTop;
-  for (let step = 0; step < orderedLayerIndices.length; step++) {
-    const l = orderedLayerIndices[step];
-    layerPrimaryOrigin.set(l, cursorP);
-    if (step < orderedLayerIndices.length - 1) {
-      const lNext = orderedLayerIndices[step + 1];
-      const gapKey = reversed ? lNext : l;
-      let closingCount = 0;
-      let openingCount = 0;
-      let maxTitleExtend = 0;
+  // (Re)compute every vertical-axis metric from the current `layers`/`layerOf`.
+  // The block-stacked path rebuilds `layers`, so this runs twice.
+  const refreshLayoutMetrics = () => {
+    layerEdgeLabelGap.clear();
+    layerLabelCount.clear();
+    for (const e of rawEdges) {
+      if (!e.label || e.from === e.to) continue;
+      const lA = layerOf.get(e.from) ?? 0;
+      const lB = layerOf.get(e.to) ?? 0;
+      const lo = Math.min(lA, lB);
+      const hi = Math.max(lA, lB);
+      const labelMetrics = measureLines(splitLines(e.label), 12.5, 17);
+      const targetGapIdx = hi - lo <= 1 ? lo : lo + Math.floor((hi - lo) / 2);
+      const cnt = (layerLabelCount.get(targetGapIdx) ?? 0) + 1;
+      layerLabelCount.set(targetGapIdx, cnt);
+      const multiExtra = cnt > 1 ? 22 : 0;
+      const needed = (horizontal ? labelMetrics.width + 48 : labelMetrics.height + 42) + multiExtra;
+      if ((layerEdgeLabelGap.get(targetGapIdx) ?? 0) < needed) {
+        layerEdgeLabelGap.set(targetGapIdx, needed);
+      }
+    }
 
-      for (const [sgId, sg] of subgraphs) {
-        const sMin = sgStepMin.get(sgId);
-        const sMax = sgStepMax.get(sgId);
-        if (sMax === step) {
-          closingCount++;
-          if (horizontal) {
-            // In LR/RL, a wide subgraph title extends rightwards along the primary X axis
-            const titleW = estimateTextWidth(sg.title, 12.5) + 32;
-            let innerSpan = 0;
-            for (let s = sMin ?? step; s <= step; s++) {
-              innerSpan += layerPrimarySize[orderedLayerIndices[s]];
-              if (s > (sMin ?? step)) innerSpan += BASE_LAYER_GAP;
-            }
-            if (titleW > innerSpan + SG_PAD_X * 2) {
-              maxTitleExtend = Math.max(maxTitleExtend, titleW - (innerSpan + SG_PAD_X * 2));
-            }
-          }
-        }
-        if (sMin === step + 1) {
-          openingCount++;
+    orderedLayerIndices.length = 0;
+    for (let i = 0; i < layers.length; i++) {
+      orderedLayerIndices.push(reversed ? layers.length - 1 - i : i);
+    }
+    stepOfLayer.clear();
+    orderedLayerIndices.forEach((l, step) => stepOfLayer.set(l, step));
+
+    sgStepMin.clear();
+    sgStepMax.clear();
+    for (let step = 0; step < orderedLayerIndices.length; step++) {
+      const l = orderedLayerIndices[step];
+      for (const id of layers[l]) {
+        for (const sgId of getChain(id)) {
+          sgStepMin.set(sgId, Math.min(sgStepMin.get(sgId) ?? step, step));
+          sgStepMax.set(sgId, Math.max(sgStepMax.get(sgId) ?? step, step));
         }
       }
-
-      const sgPrimaryGap =
-        closingCount === 0 && openingCount === 0
-          ? 0
-          : horizontal
-            ? (closingCount + openingCount) * SG_PAD_X + maxTitleExtend + 22
-            : closingCount * SG_PAD_BOTTOM + openingCount * SG_PAD_TOP + 20;
-
-      const extraGap = Math.max(
-        BASE_LAYER_GAP,
-        layerEdgeLabelGap.get(gapKey) ?? 0,
-        sgPrimaryGap
-      );
-      cursorP += layerPrimarySize[l] + extraGap;
     }
-  }
+
+    layerPrimarySize.length = 0;
+    for (let l = 0; l < layers.length; l++) {
+      let maxP = 0;
+      for (const id of layers[l]) {
+        const m = measured.get(id)!;
+        const p = horizontal ? m.width : m.height;
+        if (p > maxP) maxP = p;
+      }
+      layerPrimarySize.push(maxP);
+    }
+
+    // Primary coordinate offsets for each layer, reserving space for subgraph
+    // borders opening/closing between layers
+    layerPrimaryOrigin.clear();
+    let cursorP = horizontal ? padLeft : padTop;
+    for (let step = 0; step < orderedLayerIndices.length; step++) {
+      const l = orderedLayerIndices[step];
+      layerPrimaryOrigin.set(l, cursorP);
+      if (step < orderedLayerIndices.length - 1) {
+        const lNext = orderedLayerIndices[step + 1];
+        const gapKey = reversed ? lNext : l;
+        let closingCount = 0;
+        let openingCount = 0;
+        let maxTitleExtend = 0;
+
+        for (const [sgId, sg] of subgraphs) {
+          const sMin = sgStepMin.get(sgId);
+          const sMax = sgStepMax.get(sgId);
+          if (sMax === step) {
+            closingCount++;
+            if (horizontal) {
+              // In LR/RL, a wide subgraph title extends rightwards along the primary X axis
+              const titleW = estimateTextWidth(sg.title, 12.5) + 32;
+              let innerSpan = 0;
+              for (let s = sMin ?? step; s <= step; s++) {
+                innerSpan += layerPrimarySize[orderedLayerIndices[s]];
+                if (s > (sMin ?? step)) innerSpan += BASE_LAYER_GAP;
+              }
+              if (titleW > innerSpan + SG_PAD_X * 2) {
+                maxTitleExtend = Math.max(maxTitleExtend, titleW - (innerSpan + SG_PAD_X * 2));
+              }
+            }
+          }
+          if (sMin === step + 1) {
+            openingCount++;
+          }
+        }
+
+        const sgPrimaryGap =
+          closingCount === 0 && openingCount === 0
+            ? 0
+            : horizontal
+              ? (closingCount + openingCount) * SG_PAD_X + maxTitleExtend + 22
+              : closingCount * SG_PAD_BOTTOM + openingCount * SG_PAD_TOP + 20;
+
+        const extraGap = Math.max(
+          BASE_LAYER_GAP,
+          layerEdgeLabelGap.get(gapKey) ?? 0,
+          sgPrimaryGap
+        );
+        cursorP += layerPrimarySize[l] + extraGap;
+      }
+    }
+  };
+  refreshLayoutMetrics();
 
   // Assign cross coordinates (`x` when TD/BT, `y` when LR/RL) for ALL nodes (including dummies)
   const crossStartBase = horizontal ? padTop : padLeft;
@@ -1292,162 +1307,187 @@ function layoutSingleComponent(
     }
   }
 
-  // Cluster-first placement: put the top-level subgraph boxes on the canvas
-  // first, then pack member nodes inside their own box slot. External nodes
-  // act as singleton blocks. Boxes stay disjoint by construction, the canvas
-  // width equals the sum of box widths (minimal for the given block order),
-  // and the block order follows neighbour averages to keep crossings low.
+  // Block-stacked placement for graphs with subgraphs (except state diagrams):
+  // every top-level block gets a contiguous vertical band ordered top-to-bottom
+  // by downstream flow — blocks with mostly outgoing edges sit on top, mostly
+  // incoming ones at the bottom, intermediate ones in between. Member nodes are
+  // layered inside their band and centred on the canvas, so boxes stay disjoint
+  // by construction and the canvas stays narrow.
   if (useClusterSlots) {
-    const CLUSTER_GAP = 88;
-    const normOf = new Map<string, number>();
-    for (const layer of layers) {
-      const len = Math.max(1, layer.length);
-      layer.forEach((id, idx) => normOf.set(id, (idx + 0.5) / len));
-    }
-
     const unitOfId = (id: string): string => {
       const sgId = dummySubgraph.has(id) ? dummySubgraph.get(id) : rawNodes.get(id)?.subgraphId;
       const chain = subgraphAncestryChain(sgId, subgraphs);
       return chain[0] ?? `__ext:${id}`;
     };
     const membersOfUnit = new Map<string, Set<string>>();
-    for (const id of [...nodeOrder, ...dummySubgraph.keys()]) {
+    for (const id of nodeOrder) {
       const u = unitOfId(id);
       const set = membersOfUnit.get(u) ?? new Set<string>();
       set.add(id);
       membersOfUnit.set(u, set);
     }
+    const unitIds = Array.from(membersOfUnit.keys());
 
-    // Dummies without a common subgraph (inter-cluster edges) join the unit
-    // whose block sits closest to their neighbourhood instead of claiming a
-    // canvas slot of their own.
-    const extUnits = Array.from(membersOfUnit.keys()).filter((u) => u.startsWith('__ext:'));
-    if (extUnits.length > 0) {
-      const realScores = new Map<string, number>();
-      for (const u of Array.from(membersOfUnit.keys())) {
-        if (u.startsWith('__ext:')) continue;
-        const members = membersOfUnit.get(u)!;
-        let sum = 0;
-        for (const m of members) sum += normOf.get(m) ?? 0.5;
-        realScores.set(u, sum / members.size);
+    // Longest-path layering over directed pairs with DFS back-edge reversal
+    const longestPathLayers = (
+      ids: string[],
+      pairs: Array<[string, string]>
+    ): Map<string, number> => {
+      const adj = new Map<string, string[]>();
+      for (const id of ids) adj.set(id, []);
+      for (const [a, b] of pairs) adj.get(a)?.push(b);
+      const state = new Map<string, 0 | 1 | 2>();
+      const back = new Set<string>();
+      const dfs = (u: string) => {
+        state.set(u, 1);
+        for (const v of adj.get(u) ?? []) {
+          const s = state.get(v) ?? 0;
+          if (s === 1) back.add(`${u}->${v}`);
+          else if (s === 0) dfs(v);
+        }
+        state.set(u, 2);
+      };
+      for (const id of ids) {
+        if ((state.get(id) ?? 0) === 0) dfs(id);
       }
-      for (const u of extUnits) {
-        const dummyId = Array.from(membersOfUnit.get(u)!)[0];
-        const votes = new Map<string, number>();
-        for (const nb of allNbrs.get(dummyId) ?? []) {
-          const nu = unitOfId(nb);
-          if (!nu.startsWith('__ext:')) votes.set(nu, (votes.get(nu) ?? 0) + 1);
-        }
-        let best = '';
-        let bestCount = -1;
-        let bestDist = Infinity;
-        const dn = normOf.get(dummyId) ?? 0.5;
-        for (const [ru, count] of votes) {
-          const dist = Math.abs((realScores.get(ru) ?? 0) - dn);
-          if (count > bestCount || (count === bestCount && dist < bestDist)) {
-            best = ru;
-            bestCount = count;
-            bestDist = dist;
-          }
-        }
-        if (best) {
-          membersOfUnit.get(best)!.add(dummyId);
-          membersOfUnit.delete(u);
+      const out = new Map<string, string[]>();
+      const inDeg = new Map<string, number>();
+      for (const id of ids) {
+        out.set(id, []);
+        inDeg.set(id, 0);
+      }
+      for (const [a, b] of pairs) {
+        if (back.has(`${a}->${b}`)) continue;
+        out.get(a)?.push(b);
+        inDeg.set(b, (inDeg.get(b) ?? 0) + 1);
+      }
+      const layer = new Map<string, number>();
+      const queue: string[] = [];
+      for (const id of ids) {
+        layer.set(id, 0);
+        if ((inDeg.get(id) ?? 0) === 0) queue.push(id);
+      }
+      while (queue.length > 0) {
+        const u = queue.shift()!;
+        const lu = layer.get(u) ?? 0;
+        for (const v of out.get(u) ?? []) {
+          if ((layer.get(v) ?? 0) < lu + 1) layer.set(v, lu + 1);
+          const next = (inDeg.get(v) ?? 1) - 1;
+          inDeg.set(v, next);
+          if (next === 0) queue.push(v);
         }
       }
-    }
-
-    const unitScore = (u: string): number => {
-      const members = membersOfUnit.get(u)!;
-      let sum = 0;
-      for (const m of members) sum += normOf.get(m) ?? 0.5;
-      return sum / members.size;
+      for (const id of ids) {
+        if (!layer.has(id)) layer.set(id, 0);
+      }
+      return layer;
     };
-    const unitIds = Array.from(membersOfUnit.keys()).sort((a, b) => {
-      const d = unitScore(a) - unitScore(b);
-      if (Math.abs(d) > 0.02) return d;
-      return a < b ? -1 : 1;
-    });
 
-    // Refine the block order with a local swap search that minimises the total
-    // span of inter-block edges — a direct proxy for crossings and elongation.
-    const interUnit: Array<[string, string]> = [];
+    // Block graph: aggregate inter-block edges, then order blocks by downstream
+    // flow (height to sinks, descending) with upstream depth (topo, ascending)
+    // as tiebreak — outgoing-heavy blocks on top, incoming-heavy at the bottom.
+    const unitPairs: Array<[string, string]> = [];
     for (const e of rawEdges) {
       if (e.from === e.to) continue;
       const fu = unitOfId(e.from);
       const tu = unitOfId(e.to);
-      if (fu !== tu && !fu.startsWith('__ext:') && !tu.startsWith('__ext:')) {
-        interUnit.push([fu, tu]);
-      }
+      if (fu !== tu) unitPairs.push([fu, tu]);
     }
-    if (interUnit.length > 0) {
-      const pos = new Map<string, number>(unitIds.map((u, i) => [u, i] as const));
-      const cost = (): number => {
-        let sum = 0;
-        for (const [fu, tu] of interUnit) {
-          sum += Math.abs((pos.get(fu) ?? 0) - (pos.get(tu) ?? 0));
-        }
-        return sum;
-      };
-      let best = cost();
-      let improved = true;
-      let guard = 0;
-      while (improved && guard++ < 24) {
-        improved = false;
-        for (let i = 0; i < unitIds.length; i++) {
-          for (let j = i + 1; j < unitIds.length; j++) {
-            const a = unitIds[i];
-            const b = unitIds[j];
-            unitIds[i] = b;
-            unitIds[j] = a;
-            pos.set(a, j);
-            pos.set(b, i);
-            const c = cost();
-            if (c < best) {
-              best = c;
-              improved = true;
-            } else {
-              unitIds[i] = a;
-              unitIds[j] = b;
-              pos.set(a, i);
-              pos.set(b, j);
-            }
-          }
-        }
+    const topoLayer = longestPathLayers(unitIds, unitPairs);
+    const reversedPairs = unitPairs.map(([a, b]) => [b, a] as [string, string]);
+    const sinkHeight = longestPathLayers(unitIds, reversedPairs);
+    unitIds.sort((a, b) => {
+      const h = (sinkHeight.get(b) ?? 0) - (sinkHeight.get(a) ?? 0);
+      if (h !== 0) return h;
+      return (topoLayer.get(a) ?? 0) - (topoLayer.get(b) ?? 0);
+    });
+
+    // Local layering inside each block (outgoing-heavy members end up above)
+    const localLayerOf = new Map<string, number>();
+    for (const u of unitIds) {
+      const members = membersOfUnit.get(u)!;
+      const pairs: Array<[string, string]> = [];
+      for (const e of rawEdges) {
+        if (e.from === e.to) continue;
+        if (members.has(e.from) && members.has(e.to)) pairs.push([e.from, e.to]);
+      }
+      for (const [m, l] of longestPathLayers(Array.from(members), pairs)) {
+        localLayerOf.set(m, l);
       }
     }
 
-    let cursor = crossStartBase;
+    // Rebuild layers: each block occupies a contiguous band of its local layers
+    const newLayers: string[][] = [];
+    const newLayerOf = new Map<string, number>();
+    const bandStartOf = new Map<string, number>();
+    let bandCursor = 0;
     for (const u of unitIds) {
-      const memberSet = membersOfUnit.get(u)!;
-      const perLayer: string[][] = [];
-      let boxW = 0;
-      for (let l = 0; l < layers.length; l++) {
-        const ids = layers[l].filter((id) => memberSet.has(id));
-        if (ids.length === 0) continue;
-        perLayer.push(ids);
-        let w = 0;
-        for (let i = 0; i < ids.length; i++) {
-          w += sizeC(ids[i]);
-          if (i > 0) w += borderGapBetween(ids[i - 1], ids[i]);
-        }
-        boxW = Math.max(boxW, w);
-      }
-      for (const ids of perLayer) {
-        let w = 0;
-        for (let i = 0; i < ids.length; i++) {
-          w += sizeC(ids[i]);
-          if (i > 0) w += borderGapBetween(ids[i - 1], ids[i]);
-        }
-        let c = cursor + (boxW - w) / 2;
-        for (let i = 0; i < ids.length; i++) {
-          if (i > 0) c += borderGapBetween(ids[i - 1], ids[i]);
-          crossPos.set(ids[i], c);
-          c += sizeC(ids[i]);
-        }
-      }
-      cursor += boxW + CLUSTER_GAP;
+      const members = membersOfUnit.get(u)!;
+      let maxLocal = 0;
+      for (const m of members) maxLocal = Math.max(maxLocal, localLayerOf.get(m) ?? 0);
+      bandStartOf.set(u, bandCursor);
+      for (let ll = 0; ll <= maxLocal; ll++) newLayers.push([]);
+      bandCursor += maxLocal + 1;
     }
+    for (const layer of layers) {
+      for (const id of layer) {
+        if (dummySubgraph.has(id)) continue; // dummies repositioned below
+        const l = (bandStartOf.get(unitOfId(id)) ?? 0) + (localLayerOf.get(id) ?? 0);
+        newLayers[l]?.push(id);
+        newLayerOf.set(id, l);
+      }
+    }
+    // Reposition dummy waypoints between their edge endpoints' new bands
+    for (const e of rawEdges) {
+      const dummies = edgeDummies.get(e.id);
+      if (!dummies || dummies.length === 0) continue;
+      const isBack = backEdges.has(`${e.from}->${e.to}`);
+      const fromLayer = newLayerOf.get(isBack ? e.to : e.from);
+      const toLayer = newLayerOf.get(isBack ? e.from : e.to);
+      if (fromLayer === undefined || toLayer === undefined) continue;
+      const ordered = isBack ? [...dummies].reverse() : dummies;
+      const k = ordered.length;
+      if (toLayer - fromLayer <= 1) {
+        edgeDummies.set(e.id, []); // bands adjacent after stacking — route directly
+        continue;
+      }
+      for (let j = 0; j < k; j++) {
+        const d = ordered[j];
+        const l = Math.min(
+          toLayer - 1,
+          Math.max(fromLayer + 1, fromLayer + Math.round(((toLayer - fromLayer) * (j + 1)) / (k + 1)))
+        );
+        newLayers[l].push(d);
+        newLayerOf.set(d, l);
+      }
+    }
+    layers.length = 0;
+    for (const l of newLayers) layers.push(l);
+    layerOf.clear();
+    for (const [id, l] of newLayerOf) layerOf.set(id, l);
+    refreshLayoutMetrics();
+
+    // Centre every stacked layer on the canvas
+    const layerWidths: number[] = [];
+    let maxW = 0;
+    for (const ids of layers) {
+      let w = 0;
+      for (let i = 0; i < ids.length; i++) {
+        w += sizeC(ids[i]);
+        if (i > 0) w += borderGapBetween(ids[i - 1], ids[i]);
+      }
+      layerWidths.push(w);
+      maxW = Math.max(maxW, w);
+    }
+    layers.forEach((ids, li) => {
+      if (ids.length === 0) return;
+      let c = crossStartBase + (maxW - layerWidths[li]) / 2;
+      for (let i = 0; i < ids.length; i++) {
+        if (i > 0) c += borderGapBetween(ids[i - 1], ids[i]);
+        crossPos.set(ids[i], c);
+        c += sizeC(ids[i]);
+      }
+    });
   }
 
   // Subgraph depth & cross-layer non-overlap separation
