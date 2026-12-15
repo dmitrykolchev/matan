@@ -271,4 +271,80 @@ describe('Mermaid diagnostics & detection', () => {
     expect(sLayout.messages[0].labelHeight).toBeGreaterThan(20);
     expect(sLayout.messages[1].labelWidth).toBeGreaterThan(80);
   });
+
+  it('prevents overlapping between disconnected components, sibling subgraphs, and long edge labels', () => {
+    const overlap = (
+      a: { x: number; y: number; width: number; height: number },
+      b: { x: number; y: number; width: number; height: number }
+    ) =>
+      !(
+        a.x + a.width <= b.x ||
+        b.x + b.width <= a.x ||
+        a.y + a.height <= b.y ||
+        b.y + b.height <= a.y
+      );
+
+    // 1. Disconnected subgraphs with long titles & uneven depths
+    const disconnected = parseMermaidDiagram(`flowchart TD
+      subgraph sg1 [Первый длинный модуль]
+        A1[Вход] --> B1[Шаг 1]
+        A1 --> B2[Шаг 2]
+        A1 --> B3[Шаг 3]
+      end
+      subgraph sg2 [Второй модуль]
+        A2[Старт] --> B4[Финал]
+      end`);
+    expect(disconnected.ok).toBe(true);
+    const dLayout = disconnected.layout as FlowchartLayout;
+    expect(dLayout.subgraphs).toHaveLength(2);
+    expect(overlap(dLayout.subgraphs[0], dLayout.subgraphs[1])).toBe(false);
+    for (let i = 0; i < dLayout.nodes.length; i++) {
+      for (let j = i + 1; j < dLayout.nodes.length; j++) {
+        expect(overlap(dLayout.nodes[i], dLayout.nodes[j])).toBe(false);
+      }
+    }
+
+    // 2. Connected graph with uneven sibling subgraphs & long spanning edge
+    const connected = parseMermaidDiagram(`flowchart TD
+      Start([Начало]) --> A1[Ветвь 1]
+      Start --> A2[Ветвь 2]
+      subgraph left [Левый блок]
+        A1 --> B1[Узел 1]
+        A1 --> B2[Узел 2]
+        A1 --> B3[Узел 3]
+      end
+      subgraph right [Правый блок]
+        A2 --> B4[Узел 4]
+      end
+      B1 & B4 --> Finish([Итог])
+      Start -->|обходной путь| Finish`);
+    expect(connected.ok).toBe(true);
+    const cLayout = connected.layout as FlowchartLayout;
+    const sgLeft = cLayout.subgraphs.find((s) => s.id === 'left')!;
+    const sgRight = cLayout.subgraphs.find((s) => s.id === 'right')!;
+    expect(overlap(sgLeft, sgRight)).toBe(false);
+
+    // Every non-member node must sit strictly outside sgLeft & sgRight
+    const a2 = cLayout.nodes.find((n) => n.id === 'A2')!;
+    expect(overlap(a2, sgLeft)).toBe(false);
+
+    for (let i = 0; i < cLayout.nodes.length; i++) {
+      for (let j = i + 1; j < cLayout.nodes.length; j++) {
+        expect(overlap(cLayout.nodes[i], cLayout.nodes[j])).toBe(false);
+      }
+    }
+
+    // Edge label must not overlap any node box
+    const skipEdge = cLayout.edges.find((e) => e.label === 'обходной путь')!;
+    expect(skipEdge.labelPos).toBeDefined();
+    const lpBox = {
+      x: skipEdge.labelPos!.x - skipEdge.labelPos!.width / 2,
+      y: skipEdge.labelPos!.y - skipEdge.labelPos!.height / 2,
+      width: skipEdge.labelPos!.width,
+      height: skipEdge.labelPos!.height,
+    };
+    for (const node of cLayout.nodes) {
+      expect(overlap(lpBox, node)).toBe(false);
+    }
+  });
 });

@@ -507,12 +507,52 @@ function boundaryIntersection(node: LaidOutFlowNode, target: Point2D): Point2D {
   return { x: cx + dx * t, y: cy + dy * t };
 }
 
+function subgraphAncestryChain(
+  subgraphId: string | null | undefined,
+  subgraphs: Map<string, GenericSubgraph>
+): string[] {
+  const chain: string[] = [];
+  let cur = subgraphId ?? null;
+  const seen = new Set<string>();
+  while (cur && !seen.has(cur)) {
+    seen.add(cur);
+    const sg = subgraphs.get(cur);
+    if (!sg) break;
+    chain.push(cur);
+    cur = sg.parentId;
+  }
+  chain.reverse();
+  return chain;
+}
+
+function commonAncestorSubgraph(
+  a: string | null | undefined,
+  b: string | null | undefined,
+  subgraphs: Map<string, GenericSubgraph>
+): string | null {
+  const ca = subgraphAncestryChain(a, subgraphs);
+  const cb = subgraphAncestryChain(b, subgraphs);
+  let common: string | null = null;
+  const len = Math.min(ca.length, cb.length);
+  for (let i = 0; i < len; i++) {
+    if (ca[i] === cb[i]) common = ca[i];
+    else break;
+  }
+  return common;
+}
+
 function assignLayersAndOrder(
   nodeOrder: string[],
   edges: GenericGraphEdge[],
   subgraphs: Map<string, GenericSubgraph>,
   nodes: Map<string, GenericGraphNode>
-): { layers: string[][]; layerOf: Map<string, number>; backEdges: Set<string> } {
+): {
+  layers: string[][];
+  layerOf: Map<string, number>;
+  backEdges: Set<string>;
+  dummySubgraph: Map<string, string | null>;
+  edgeDummies: Map<string, string[]>;
+} {
   const adj = new Map<string, string[]>();
   for (const id of nodeOrder) adj.set(id, []);
   for (const e of edges) {
@@ -578,12 +618,10 @@ function assignLayersAndOrder(
     }
   }
 
-  // Safety for any disconnected/residual nodes
   for (const id of nodeOrder) {
     if (!topo.includes(id)) topo.push(id);
   }
 
-  // Group into layers
   let maxLayer = 0;
   for (const l of layerOf.values()) {
     if (l > maxLayer) maxLayer = l;
@@ -593,21 +631,81 @@ function assignLayersAndOrder(
     layers[layerOf.get(id) ?? 0].push(id);
   }
 
-  // Build undirected neighbor lookup for barycenter crossing minimization
+  // Insert virtual dummy waypoints on intermediate layers for multi-layer edges
+  // so long edges route cleanly around nodes and subgraphs instead of cutting through them.
+  const dummySubgraph = new Map<string, string | null>();
+  const edgeDummies = new Map<string, string[]>();
   const parentsOf = new Map<string, string[]>();
   const childrenOf = new Map<string, string[]>();
   for (const id of nodeOrder) {
     parentsOf.set(id, []);
     childrenOf.set(id, []);
   }
-  for (const e of edges) {
-    if (e.from === e.to) continue;
+
+  const addSeg = (u: string, v: string) => {
+    if (!parentsOf.has(v)) parentsOf.set(v, []);
+    if (!childrenOf.has(u)) childrenOf.set(u, []);
+    childrenOf.get(u)!.push(v);
+    parentsOf.get(v)!.push(u);
+  };
+
+  edges.forEach((e, eIdx) => {
+    if (e.from === e.to) return;
     const isBack = backEdges.has(`${e.from}->${e.to}`);
     const u = isBack ? e.to : e.from;
     const v = isBack ? e.from : e.to;
-    childrenOf.get(u)?.push(v);
-    parentsOf.get(v)?.push(u);
+    const lu = layerOf.get(u) ?? 0;
+    const lv = layerOf.get(v) ?? 0;
+
+    if (lv - lu <= 1) {
+      addSeg(u, v);
+      return;
+    }
+
+    const commonSg = commonAncestorSubgraph(
+      nodes.get(u)?.subgraphId,
+      nodes.get(v)?.subgraphId,
+      subgraphs
+    );
+    const chainIds: string[] = [];
+    let prev = u;
+    for (let l = lu + 1; l < lv; l++) {
+      const did = `__dm_${eIdx}_${l}`;
+      layerOf.set(did, l);
+      layers[l].push(did);
+      dummySubgraph.set(did, commonSg);
+      parentsOf.set(did, []);
+      childrenOf.set(did, []);
+      addSeg(prev, did);
+      chainIds.push(did);
+      prev = did;
+    }
+    addSeg(prev, v);
+    edgeDummies.set(e.id, isBack ? [...chainIds].reverse() : chainIds);
+  });
+
+  const chainCache = new Map<string, string[]>();
+  const getChain = (id: string): string[] => {
+    const hit = chainCache.get(id);
+    if (hit) return hit;
+    const sgId = dummySubgraph.has(id) ? dummySubgraph.get(id) : nodes.get(id)?.subgraphId;
+    const c = subgraphAncestryChain(sgId, subgraphs);
+    chainCache.set(id, c);
+    return c;
+  };
+
+  const initialIdx = new Map<string, number>();
+  let seqIdx = 0;
+  for (const id of nodeOrder) initialIdx.set(id, seqIdx++);
+  for (const l of layers) {
+    for (const id of l) {
+      if (!initialIdx.has(id)) initialIdx.set(id, seqIdx++);
+    }
   }
+
+  const subgraphOrder = new Map<string, number>();
+  let sgIdx = 0;
+  for (const id of subgraphs.keys()) subgraphOrder.set(id, sgIdx++);
 
   const orderIndex = new Map<string, number>();
   const rebuildIndex = () => {
@@ -617,60 +715,224 @@ function assignLayersAndOrder(
   };
   rebuildIndex();
 
-  const initialIdx = new Map<string, number>();
-  nodeOrder.forEach((id, idx) => initialIdx.set(id, idx));
+  // Strictly transitive, subgraph-contiguous sorting on a single layer
+  const sortLayerWithSubgraphContiguity = (
+    layerIds: string[],
+    neighborLookup: Map<string, string[]>,
+    useExistingOrderFallback: boolean
+  ) => {
+    if (layerIds.length <= 1) return;
 
-  const subgraphOrder = new Map<string, number>();
-  let sgIdx = 0;
-  for (const id of subgraphs.keys()) subgraphOrder.set(id, sgIdx++);
+    const rawBary = new Map<string, number>();
+    for (const id of layerIds) {
+      const nbrs = neighborLookup.get(id) ?? [];
+      if (nbrs.length > 0) {
+        const avg = nbrs.reduce((s, n) => s + (orderIndex.get(n) ?? 0), 0) / nbrs.length;
+        rawBary.set(id, avg);
+      } else {
+        rawBary.set(
+          id,
+          useExistingOrderFallback ? (orderIndex.get(id) ?? 0) : (initialIdx.get(id) ?? 0) * 0.01
+        );
+      }
+    }
+
+    // Aggregate average barycenter and min initialIdx per subgraph on this layer
+    const sgBarySum = new Map<string, number>();
+    const sgBaryCount = new Map<string, number>();
+    const sgMinInit = new Map<string, number>();
+    for (const id of layerIds) {
+      const b = rawBary.get(id) ?? 0;
+      const init = initialIdx.get(id) ?? 0;
+      for (const sgId of getChain(id)) {
+        sgBarySum.set(sgId, (sgBarySum.get(sgId) ?? 0) + b);
+        sgBaryCount.set(sgId, (sgBaryCount.get(sgId) ?? 0) + 1);
+        sgMinInit.set(sgId, Math.min(sgMinInit.get(sgId) ?? init, init));
+      }
+    }
+
+    const sgScore = (sgId: string): number => {
+      const cnt = sgBaryCount.get(sgId) ?? 1;
+      return (sgBarySum.get(sgId) ?? 0) / cnt;
+    };
+
+    layerIds.sort((a, b) => {
+      const ca = getChain(a);
+      const cb = getChain(b);
+      const maxD = Math.max(ca.length, cb.length);
+      for (let d = 0; d < maxD; d++) {
+        const sA = ca[d];
+        const sB = cb[d];
+        if (sA && sB && sA === sB) continue;
+
+        const scoreA = sA ? sgScore(sA) : (rawBary.get(a) ?? 0);
+        const scoreB = sB ? sgScore(sB) : (rawBary.get(b) ?? 0);
+        if (Math.abs(scoreA - scoreB) > 0.05) return scoreA - scoreB;
+
+        const ordA = sA ? (sgMinInit.get(sA) ?? subgraphOrder.get(sA) ?? 0) : (initialIdx.get(a) ?? 0);
+        const ordB = sB ? (sgMinInit.get(sB) ?? subgraphOrder.get(sB) ?? 0) : (initialIdx.get(b) ?? 0);
+        if (ordA !== ordB) return ordA - ordB;
+
+        if (sA && sB) {
+          const idOrdA = subgraphOrder.get(sA) ?? 0;
+          const idOrdB = subgraphOrder.get(sB) ?? 0;
+          if (idOrdA !== idOrdB) return idOrdA - idOrdB;
+        }
+        // Deterministic break if one is inside a child subgraph and one isn't at depth d
+        if (Boolean(sA) !== Boolean(sB)) return sA ? -1 : 1;
+      }
+
+      const bA = rawBary.get(a) ?? 0;
+      const bB = rawBary.get(b) ?? 0;
+      if (Math.abs(bA - bB) > 0.05) return bA - bB;
+      return (initialIdx.get(a) ?? 0) - (initialIdx.get(b) ?? 0);
+    });
+    rebuildIndex();
+  };
 
   for (let pass = 0; pass < 4; pass++) {
-    // Top-down pass
+    // Top-down pass (start at layer 0 on pass > 0 or initial grouping on pass 0)
+    sortLayerWithSubgraphContiguity(layers[0], pass === 0 ? childrenOf : childrenOf, pass > 0);
     for (let l = 1; l < layers.length; l++) {
-      layers[l].sort((a, b) => {
-        const sgA = nodes.get(a)?.subgraphId ?? null;
-        const sgB = nodes.get(b)?.subgraphId ?? null;
-        if (sgA !== sgB && (sgA || sgB)) {
-          // Keep subgraph siblings gently clustered
-          const oA = sgA ? (subgraphOrder.get(sgA) ?? 999) : 999;
-          const oB = sgB ? (subgraphOrder.get(sgB) ?? 999) : 999;
-          if (sgA && sgB && oA !== oB) return oA - oB;
-        }
-        const pa = parentsOf.get(a) ?? [];
-        const pb = parentsOf.get(b) ?? [];
-        const avgA = pa.length
-          ? pa.reduce((s, p) => s + (orderIndex.get(p) ?? 0), 0) / pa.length
-          : (initialIdx.get(a) ?? 0) * 0.01;
-        const avgB = pb.length
-          ? pb.reduce((s, p) => s + (orderIndex.get(p) ?? 0), 0) / pb.length
-          : (initialIdx.get(b) ?? 0) * 0.01;
-        if (Math.abs(avgA - avgB) > 0.05) return avgA - avgB;
-        return (initialIdx.get(a) ?? 0) - (initialIdx.get(b) ?? 0);
-      });
-      rebuildIndex();
+      sortLayerWithSubgraphContiguity(layers[l], parentsOf, false);
     }
     // Bottom-up pass
     for (let l = layers.length - 2; l >= 0; l--) {
-      layers[l].sort((a, b) => {
-        const ca = childrenOf.get(a) ?? [];
-        const cb = childrenOf.get(b) ?? [];
-        const avgA = ca.length
-          ? ca.reduce((s, c) => s + (orderIndex.get(c) ?? 0), 0) / ca.length
-          : (orderIndex.get(a) ?? 0);
-        const avgB = cb.length
-          ? cb.reduce((s, c) => s + (orderIndex.get(c) ?? 0), 0) / cb.length
-          : (orderIndex.get(b) ?? 0);
-        if (Math.abs(avgA - avgB) > 0.05) return avgA - avgB;
-        return (initialIdx.get(a) ?? 0) - (initialIdx.get(b) ?? 0);
-      });
-      rebuildIndex();
+      sortLayerWithSubgraphContiguity(layers[l], childrenOf, true);
     }
   }
 
-  return { layers, layerOf, backEdges };
+  return { layers, layerOf, backEdges, dummySubgraph, edgeDummies };
 }
 
-function layoutLayeredGraph(
+interface Box2D {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+function boxesOverlap(a: Box2D, b: Box2D, margin = 0): boolean {
+  return !(
+    a.x + a.width + margin <= b.x ||
+    b.x + b.width + margin <= a.x ||
+    a.y + a.height + margin <= b.y ||
+    b.y + b.height + margin <= a.y
+  );
+}
+
+function boxOverlapArea(a: Box2D, b: Box2D): number {
+  const ox = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x));
+  const oy = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+  return ox * oy;
+}
+
+function splitConnectedComponents(
+  rawNodes: Map<string, GenericGraphNode>,
+  nodeOrder: string[],
+  rawEdges: GenericGraphEdge[],
+  subgraphs: Map<string, GenericSubgraph>
+): Array<{
+  nodes: Map<string, GenericGraphNode>;
+  nodeOrder: string[];
+  edges: GenericGraphEdge[];
+  subgraphs: Map<string, GenericSubgraph>;
+}> {
+  const n = nodeOrder.length;
+  if (n <= 1) {
+    return [{ nodes: rawNodes, nodeOrder, edges: rawEdges, subgraphs }];
+  }
+
+  const idxOf = new Map<string, number>();
+  nodeOrder.forEach((id, i) => idxOf.set(id, i));
+  const parent = Array.from({ length: n }, (_, i) => i);
+  const find = (x: number): number => {
+    while (parent[x] !== x) {
+      parent[x] = parent[parent[x]];
+      x = parent[x];
+    }
+    return x;
+  };
+  const unite = (a: number | undefined, b: number | undefined) => {
+    if (a === undefined || b === undefined) return;
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent[rb] = ra;
+  };
+
+  for (const e of rawEdges) {
+    unite(idxOf.get(e.from), idxOf.get(e.to));
+  }
+
+  // Keep all nodes inside the same root subgraph in the same connected component
+  const rootRep = new Map<string, number>();
+  for (const id of nodeOrder) {
+    const chain = subgraphAncestryChain(rawNodes.get(id)?.subgraphId, subgraphs);
+    if (chain.length > 0) {
+      const rootSg = chain[0];
+      const idx = idxOf.get(id)!;
+      if (!rootRep.has(rootSg)) rootRep.set(rootSg, idx);
+      else unite(rootRep.get(rootSg), idx);
+    }
+  }
+
+  const groups = new Map<number, string[]>();
+  const groupOrder: number[] = [];
+  for (const id of nodeOrder) {
+    const r = find(idxOf.get(id)!);
+    if (!groups.has(r)) {
+      groups.set(r, []);
+      groupOrder.push(r);
+    }
+    groups.get(r)!.push(id);
+  }
+
+  if (groupOrder.length <= 1) {
+    return [{ nodes: rawNodes, nodeOrder, edges: rawEdges, subgraphs }];
+  }
+
+  return groupOrder.map((root, compIdx) => {
+    const compIds = groups.get(root)!;
+    const idSet = new Set(compIds);
+    const compNodes = new Map<string, GenericGraphNode>();
+    for (const id of compIds) compNodes.set(id, rawNodes.get(id)!);
+    const compEdges = rawEdges.filter((e) => idSet.has(e.from) && idSet.has(e.to));
+
+    // Only keep subgraphs belonging to this component (or non-empty ones; empty root subgraphs attach to comp 0)
+    const activeSgIds = new Set<string>();
+    for (const id of compIds) {
+      for (const sgId of subgraphAncestryChain(rawNodes.get(id)?.subgraphId, subgraphs)) {
+        activeSgIds.add(sgId);
+      }
+    }
+    if (compIdx === 0) {
+      for (const sg of subgraphs.values()) {
+        if (sg.nodeIds.length === 0 && sg.childSubgraphIds.length === 0 && !sg.parentId) {
+          activeSgIds.add(sg.id);
+        }
+      }
+    }
+    const compSubgraphs = new Map<string, GenericSubgraph>();
+    for (const [sgId, sg] of subgraphs) {
+      if (activeSgIds.has(sgId)) {
+        compSubgraphs.set(sgId, {
+          ...sg,
+          nodeIds: sg.nodeIds.filter((nid) => idSet.has(nid)),
+          childSubgraphIds: sg.childSubgraphIds.filter((cid) => activeSgIds.has(cid)),
+        });
+      }
+    }
+
+    return {
+      nodes: compNodes,
+      nodeOrder: compIds,
+      edges: compEdges,
+      subgraphs: compSubgraphs,
+    };
+  });
+}
+
+function layoutSingleComponent(
   rawNodes: Map<string, GenericGraphNode>,
   nodeOrder: string[],
   rawEdges: GenericGraphEdge[],
@@ -690,13 +952,55 @@ function layoutLayeredGraph(
 
   const horizontal = direction === 'LR' || direction === 'RL';
   const reversed = direction === 'BT' || direction === 'RL';
-  const { layers, layerOf, backEdges } = assignLayersAndOrder(nodeOrder, rawEdges, subgraphs, rawNodes);
+  const { layers, layerOf, backEdges, dummySubgraph, edgeDummies } = assignLayersAndOrder(
+    nodeOrder,
+    rawEdges,
+    subgraphs,
+    rawNodes
+  );
 
-  // Measure every node
-  const measured = new Map<string, { width: number; height: number; lines: string[] }>();
+  // Measure every real node and virtual dummy waypoint
+  const measured = new Map<string, { width: number; height: number; lines: string[]; isDummy?: boolean }>();
   for (const id of nodeOrder) {
     measured.set(id, measureFlowNodeBox(rawNodes.get(id)!));
   }
+  for (const did of dummySubgraph.keys()) {
+    measured.set(did, { width: 16, height: 16, lines: [], isDummy: true });
+  }
+
+  const NODE_GAP_CROSS = horizontal ? 44 : 50;
+  const DUMMY_GAP_CROSS = 24;
+  const BASE_LAYER_GAP = horizontal ? 72 : 62;
+  const PADDING = 32;
+  const SG_PAD_X = 16;
+  const SG_PAD_TOP = 28;
+  const SG_PAD_BOTTOM = 16;
+  const SG_CLEARANCE = 22;
+
+  const isDummy = (id: string) => measured.get(id)?.isDummy === true;
+  const getChain = (id: string): string[] => {
+    const sgId = dummySubgraph.has(id) ? dummySubgraph.get(id) : rawNodes.get(id)?.subgraphId;
+    return subgraphAncestryChain(sgId, subgraphs);
+  };
+
+  // Helper: extra border gap between two adjacent nodes in the same layer due to differing subgraph chains
+  const borderGapBetween = (a: string, b: string): number => {
+    const baseGap = isDummy(a) || isDummy(b) ? DUMMY_GAP_CROSS : NODE_GAP_CROSS;
+    if (subgraphs.size === 0) return baseGap;
+    const ca = getChain(a);
+    const cb = getChain(b);
+    let common = 0;
+    while (common < ca.length && common < cb.length && ca[common] === cb[common]) {
+      common++;
+    }
+    const exits = ca.length - common;
+    const enters = cb.length - common;
+    if (exits === 0 && enters === 0) return baseGap;
+    const borderSize = horizontal
+      ? exits * SG_PAD_BOTTOM + enters * SG_PAD_TOP
+      : (exits + enters) * SG_PAD_X;
+    return Math.max(baseGap, borderSize + 20);
+  };
 
   // Reserve extra gap when edges on a layer carry labels
   const layerEdgeLabelGap = new Map<number, number>();
@@ -705,77 +1009,456 @@ function layoutLayeredGraph(
     const lA = layerOf.get(e.from) ?? 0;
     const lB = layerOf.get(e.to) ?? 0;
     const lo = Math.min(lA, lB);
+    const hi = Math.max(lA, lB);
     const labelMetrics = measureLines(splitLines(e.label), 12.5, 17);
-    const needed = horizontal ? labelMetrics.width + 46 : labelMetrics.height + 40;
-    if ((layerEdgeLabelGap.get(lo) ?? 0) < needed) {
-      layerEdgeLabelGap.set(lo, needed);
+    const needed = horizontal ? labelMetrics.width + 48 : labelMetrics.height + 42;
+    const targetGapIdx = hi - lo <= 1 ? lo : lo + Math.floor((hi - lo) / 2);
+    if ((layerEdgeLabelGap.get(targetGapIdx) ?? 0) < needed) {
+      layerEdgeLabelGap.set(targetGapIdx, needed);
     }
   }
 
-  const NODE_GAP_CROSS = horizontal ? 42 : 48;
-  const BASE_LAYER_GAP = horizontal ? 72 : 60;
-  const PADDING = 32;
-
-  // Compute primary thickness of each layer & cross extent of each layer
-  const layerPrimarySize: number[] = [];
-  const layerCrossSize: number[] = [];
-  for (let l = 0; l < layers.length; l++) {
-    let maxP = 0;
-    let sumC = 0;
-    const ids = layers[l];
-    ids.forEach((id, idx) => {
-      const m = measured.get(id)!;
-      const p = horizontal ? m.width : m.height;
-      const c = horizontal ? m.height : m.width;
-      if (p > maxP) maxP = p;
-      sumC += c;
-      if (idx > 0) sumC += NODE_GAP_CROSS;
-    });
-    layerPrimarySize.push(maxP);
-    layerCrossSize.push(sumC);
-  }
-
-  const maxCross = Math.max(120, ...layerCrossSize);
-
-  // Extra top padding if subgraphs exist so subgraph titles fit comfortably
-  const hasSubgraphs = subgraphs.size > 0;
-  const padTop = hasSubgraphs ? PADDING + 22 : PADDING;
-  const padLeft = PADDING;
-
-  // Primary coordinate offsets for each layer
+  // Primary layer order and subgraph step bounds
   const orderedLayerIndices = reversed
     ? Array.from({ length: layers.length }, (_, i) => layers.length - 1 - i)
     : Array.from({ length: layers.length }, (_, i) => i);
 
+  const stepOfLayer = new Map<number, number>();
+  orderedLayerIndices.forEach((l, step) => stepOfLayer.set(l, step));
+
+  const sgStepMin = new Map<string, number>();
+  const sgStepMax = new Map<string, number>();
+  for (let step = 0; step < orderedLayerIndices.length; step++) {
+    const l = orderedLayerIndices[step];
+    for (const id of layers[l]) {
+      for (const sgId of getChain(id)) {
+        sgStepMin.set(sgId, Math.min(sgStepMin.get(sgId) ?? step, step));
+        sgStepMax.set(sgId, Math.max(sgStepMax.get(sgId) ?? step, step));
+      }
+    }
+  }
+
+  // Primary thickness of each layer & cross extent
+  const layerPrimarySize: number[] = [];
+  for (let l = 0; l < layers.length; l++) {
+    let maxP = 0;
+    for (const id of layers[l]) {
+      const m = measured.get(id)!;
+      const p = horizontal ? m.width : m.height;
+      if (p > maxP) maxP = p;
+    }
+    layerPrimarySize.push(maxP);
+  }
+
+  // Extra top padding when subgraphs exist so outermost subgraph title clears top edge
+  let maxDepthCount = 0;
+  for (const id of nodeOrder) {
+    const len = getChain(id).length;
+    if (len > maxDepthCount) maxDepthCount = len;
+  }
+  const padTop = maxDepthCount > 0 ? PADDING + maxDepthCount * SG_PAD_TOP : PADDING;
+  const padLeft = maxDepthCount > 0 ? PADDING + maxDepthCount * SG_PAD_X : PADDING;
+
+  // Primary coordinate offsets for each layer, reserving space for subgraph borders opening/closing between layers
   const layerPrimaryOrigin = new Map<number, number>();
   let cursorP = horizontal ? padLeft : padTop;
   for (let step = 0; step < orderedLayerIndices.length; step++) {
     const l = orderedLayerIndices[step];
     layerPrimaryOrigin.set(l, cursorP);
-    const gapKey = reversed ? Math.max(0, l - 1) : l;
-    const extraGap = step < orderedLayerIndices.length - 1 ? Math.max(BASE_LAYER_GAP, layerEdgeLabelGap.get(gapKey) ?? 0) : 0;
-    cursorP += layerPrimarySize[l] + extraGap;
+    if (step < orderedLayerIndices.length - 1) {
+      const lNext = orderedLayerIndices[step + 1];
+      const gapKey = reversed ? lNext : l;
+      let closingCount = 0;
+      let openingCount = 0;
+      let maxTitleExtend = 0;
+
+      for (const [sgId, sg] of subgraphs) {
+        const sMin = sgStepMin.get(sgId);
+        const sMax = sgStepMax.get(sgId);
+        if (sMax === step) {
+          closingCount++;
+          if (horizontal) {
+            // In LR/RL, a wide subgraph title extends rightwards along the primary X axis
+            const titleW = estimateTextWidth(sg.title, 12.5) + 32;
+            let innerSpan = 0;
+            for (let s = sMin ?? step; s <= step; s++) {
+              innerSpan += layerPrimarySize[orderedLayerIndices[s]];
+              if (s > (sMin ?? step)) innerSpan += BASE_LAYER_GAP;
+            }
+            if (titleW > innerSpan + SG_PAD_X * 2) {
+              maxTitleExtend = Math.max(maxTitleExtend, titleW - (innerSpan + SG_PAD_X * 2));
+            }
+          }
+        }
+        if (sMin === step + 1) {
+          openingCount++;
+        }
+      }
+
+      const sgPrimaryGap =
+        closingCount === 0 && openingCount === 0
+          ? 0
+          : horizontal
+            ? (closingCount + openingCount) * SG_PAD_X + maxTitleExtend + 22
+            : closingCount * SG_PAD_BOTTOM + openingCount * SG_PAD_TOP + 20;
+
+      const extraGap = Math.max(
+        BASE_LAYER_GAP,
+        layerEdgeLabelGap.get(gapKey) ?? 0,
+        sgPrimaryGap
+      );
+      cursorP += layerPrimarySize[l] + extraGap;
+    }
   }
 
-  const laidOutMap = new Map<string, LaidOutFlowNode>();
-  const laidOutNodes: LaidOutFlowNode[] = [];
+  // Assign cross coordinates (`x` when TD/BT, `y` when LR/RL) for ALL nodes (including dummies)
+  const crossStartBase = horizontal ? padTop : padLeft;
+  const crossPos = new Map<string, number>();
+  const sizeC = (id: string) => {
+    const m = measured.get(id)!;
+    return horizontal ? m.height : m.width;
+  };
+  const sizeP = (id: string) => {
+    const m = measured.get(id)!;
+    return horizontal ? m.width : m.height;
+  };
+  const primPos = (id: string) => {
+    const l = layerOf.get(id) ?? 0;
+    const origin = layerPrimaryOrigin.get(l) ?? PADDING;
+    const band = layerPrimarySize[l];
+    return origin + (band - sizeP(id)) / 2;
+  };
 
+  // Initial pack per layer
   for (let l = 0; l < layers.length; l++) {
     const ids = layers[l];
-    const primaryOrigin = layerPrimaryOrigin.get(l) ?? PADDING;
-    const primaryBand = layerPrimarySize[l];
-    const crossStart = (horizontal ? padTop : padLeft) + (maxCross - layerCrossSize[l]) / 2;
-    let cursorC = crossStart;
+    let c = crossStartBase;
+    ids.forEach((id, idx) => {
+      if (idx > 0) c += borderGapBetween(ids[idx - 1], id);
+      crossPos.set(id, c);
+      c += sizeC(id);
+    });
+  }
 
-    for (const id of ids) {
-      const raw = rawNodes.get(id)!;
+  // Center narrower layers gently around max cross span before neighbor alignment
+  let maxRowSpan = 0;
+  for (const ids of layers) {
+    if (ids.length === 0) continue;
+    const last = ids[ids.length - 1];
+    const span = (crossPos.get(last) ?? 0) + sizeC(last) - crossStartBase;
+    if (span > maxRowSpan) maxRowSpan = span;
+  }
+  for (const ids of layers) {
+    if (ids.length === 0) continue;
+    const last = ids[ids.length - 1];
+    const span = (crossPos.get(last) ?? 0) + sizeC(last) - crossStartBase;
+    const offset = Math.max(0, (maxRowSpan - span) / 2);
+    if (offset > 1) {
+      for (const id of ids) crossPos.set(id, (crossPos.get(id) ?? 0) + offset);
+    }
+  }
+
+  // Build neighbor lookup (including dummy chain links) for smooth parent/child cross alignment
+  const allNbrs = new Map<string, string[]>();
+  const addUndirected = (u: string, v: string) => {
+    if (!allNbrs.has(u)) allNbrs.set(u, []);
+    if (!allNbrs.has(v)) allNbrs.set(v, []);
+    allNbrs.get(u)!.push(v);
+    allNbrs.get(v)!.push(u);
+  };
+  for (const e of rawEdges) {
+    if (e.from === e.to) continue;
+    const dummies = edgeDummies.get(e.id);
+    if (!dummies || dummies.length === 0) {
+      addUndirected(e.from, e.to);
+    } else {
+      const isBack = backEdges.has(`${e.from}->${e.to}`);
+      const ordered = isBack ? [...dummies].reverse() : dummies;
+      let prev = e.from;
+      for (const d of ordered) {
+        addUndirected(prev, d);
+        prev = d;
+      }
+      addUndirected(prev, e.to);
+    }
+  }
+
+  const enforceLayerGaps = (ids: string[]) => {
+    for (let i = 1; i < ids.length; i++) {
+      const prev = ids[i - 1];
+      const curr = ids[i];
+      const minC = (crossPos.get(prev) ?? 0) + sizeC(prev) + borderGapBetween(prev, curr);
+      if ((crossPos.get(curr) ?? 0) < minC) {
+        crossPos.set(curr, minC);
+      }
+    }
+  };
+
+  // Gentle alignment pass so single-parent/child branches line up cleanly
+  for (let iter = 0; iter < 2; iter++) {
+    for (const ids of layers) {
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        const nbrs = allNbrs.get(id);
+        if (!nbrs || nbrs.length === 0) continue;
+        const avgCenter =
+          nbrs.reduce((sum, nb) => sum + (crossPos.get(nb) ?? 0) + sizeC(nb) / 2, 0) / nbrs.length;
+        const desired = avgCenter - sizeC(id) / 2;
+        const minAllowed =
+          i > 0
+            ? (crossPos.get(ids[i - 1]) ?? 0) + sizeC(ids[i - 1]) + borderGapBetween(ids[i - 1], id)
+            : crossStartBase;
+        const maxAllowed =
+          i < ids.length - 1
+            ? (crossPos.get(ids[i + 1]) ?? 0) - borderGapBetween(id, ids[i + 1]) - sizeC(id)
+            : desired;
+        const clamped = Math.max(minAllowed, Math.min(maxAllowed, desired));
+        crossPos.set(id, clamped);
+      }
+      enforceLayerGaps(ids);
+    }
+  }
+
+  // Subgraph depth & cross-layer non-overlap separation
+  const sgDepth = new Map<string, number>();
+  const computeDepth = (sgId: string): number => {
+    if (sgDepth.has(sgId)) return sgDepth.get(sgId)!;
+    const sg = subgraphs.get(sgId);
+    const d = sg?.parentId ? computeDepth(sg.parentId) + 1 : 0;
+    sgDepth.set(sgId, d);
+    return d;
+  };
+  for (const sgId of subgraphs.keys()) computeDepth(sgId);
+
+  const sgCrossPadSide = (sgId: string): { padBefore: number; padAfter: number } => {
+    // Nested subgraphs inherit padding from inner children
+    let maxChildDepth = 0;
+    const walkChildDepth = (cur: string): number => {
+      const sg = subgraphs.get(cur);
+      if (!sg || sg.childSubgraphIds.length === 0) return 0;
+      let best = 0;
+      for (const cid of sg.childSubgraphIds) {
+        best = Math.max(best, 1 + walkChildDepth(cid));
+      }
+      return best;
+    };
+    maxChildDepth = walkChildDepth(sgId);
+    const levels = maxChildDepth + 1;
+    return horizontal
+      ? { padBefore: levels * SG_PAD_TOP, padAfter: levels * SG_PAD_BOTTOM }
+      : { padBefore: levels * SG_PAD_X, padAfter: levels * SG_PAD_X };
+  };
+
+  // Precompute all member nodes (real + common-ancestor dummies) for each subgraph
+  const sgAllMembers = new Map<string, Set<string>>();
+  for (const sgId of subgraphs.keys()) sgAllMembers.set(sgId, new Set());
+  for (const id of [...nodeOrder, ...dummySubgraph.keys()]) {
+    for (const sgId of getChain(id)) {
+      sgAllMembers.get(sgId)?.add(id);
+    }
+  }
+
+  const computeSgCrossBounds = (sgId: string): { minC: number; maxC: number; minP: number; maxP: number } | null => {
+    const members = sgAllMembers.get(sgId);
+    if (!members || members.size === 0) return null;
+    let minC = Infinity;
+    let maxC = -Infinity;
+    let minP = Infinity;
+    let maxP = -Infinity;
+    for (const id of members) {
+      const c = crossPos.get(id) ?? 0;
+      const sc = sizeC(id);
+      const p = primPos(id);
+      const sp = sizeP(id);
+      minC = Math.min(minC, c);
+      maxC = Math.max(maxC, c + sc);
+      minP = Math.min(minP, p);
+      maxP = Math.max(maxP, p + sp);
+    }
+    const sg = subgraphs.get(sgId)!;
+    const { padBefore, padAfter } = sgCrossPadSide(sgId);
+    let boxMinC = minC - padBefore;
+    let boxMaxC = maxC + padAfter;
+    if (!horizontal) {
+      const titleW = estimateTextWidth(sg.title, 12.5) + 32;
+      boxMaxC = Math.max(boxMaxC, boxMinC + titleW);
+    }
+    const pPadBefore = horizontal ? SG_PAD_X : SG_PAD_TOP;
+    const pPadAfter = horizontal ? SG_PAD_X : SG_PAD_BOTTOM;
+    return {
+      minC: boxMinC,
+      maxC: boxMaxC,
+      minP: minP - pPadBefore,
+      maxP: maxP + pPadAfter,
+    };
+  };
+
+  // Helper: shift `id` and every subsequent node on its layer to maintain intra-layer gaps
+  const shiftNodeRightOnLayer = (id: string, targetCross: number) => {
+    const cur = crossPos.get(id) ?? 0;
+    if (targetCross <= cur) return;
+    crossPos.set(id, targetCross);
+    const l = layerOf.get(id) ?? 0;
+    const ids = layers[l];
+    const idx = ids.indexOf(id);
+    for (let i = idx + 1; i < ids.length; i++) {
+      const prev = ids[i - 1];
+      const curr = ids[i];
+      const minC = (crossPos.get(prev) ?? 0) + sizeC(prev) + borderGapBetween(prev, curr);
+      if ((crossPos.get(curr) ?? 0) < minC) {
+        crossPos.set(curr, minC);
+      } else {
+        break;
+      }
+    }
+  };
+
+  if (subgraphs.size > 0) {
+    const sgList = Array.from(subgraphs.values()).sort((a, b) => {
+      const da = sgDepth.get(a.id) ?? 0;
+      const db = sgDepth.get(b.id) ?? 0;
+      return da - db;
+    });
+    const allIds = [...nodeOrder, ...dummySubgraph.keys()];
+
+    for (let round = 0; round < 3; round++) {
+      let moved = false;
+      for (const sg of sgList) {
+        const bounds = computeSgCrossBounds(sg.id);
+        if (!bounds) continue;
+        const members = sgAllMembers.get(sg.id)!;
+        const sgCenter = (bounds.minC + bounds.maxC) / 2;
+
+        // Check every non-member node whose primary band overlaps this subgraph
+        for (const u of allIds) {
+          if (members.has(u)) continue;
+          const up = primPos(u);
+          const usp = sizeP(u);
+          if (up + usp + 6 <= bounds.minP || bounds.maxP + 6 <= up) continue;
+
+          // Determine relative order (left vs right) on shared layer or by center
+          const ul = layerOf.get(u) ?? 0;
+          const layerIds = layers[ul];
+          const uIdx = layerIds.indexOf(u);
+          let uIsRight = false;
+          let foundSiblingOnLayer = false;
+          for (let i = 0; i < layerIds.length; i++) {
+            if (members.has(layerIds[i])) {
+              foundSiblingOnLayer = true;
+              uIsRight = uIdx > i;
+              break;
+            }
+          }
+          if (!foundSiblingOnLayer) {
+            const uCenter = (crossPos.get(u) ?? 0) + sizeC(u) / 2;
+            uIsRight = uCenter >= sgCenter;
+          }
+
+          const uc = crossPos.get(u) ?? 0;
+          const usc = sizeC(u);
+          const uSgChain = getChain(u);
+          const uExtraPad = uSgChain.length > 0 ? SG_PAD_X : 0;
+
+          if (uIsRight) {
+            const minAllowedU = bounds.maxC + SG_CLEARANCE + uExtraPad;
+            if (uc < minAllowedU) {
+              shiftNodeRightOnLayer(u, minAllowedU);
+              moved = true;
+            }
+          } else {
+            const minAllowedSgMin = uc + usc + SG_CLEARANCE + uExtraPad;
+            if (bounds.minC < minAllowedSgMin) {
+              const delta = minAllowedSgMin - bounds.minC;
+              for (const mId of members) {
+                shiftNodeRightOnLayer(mId, (crossPos.get(mId) ?? 0) + delta);
+              }
+              moved = true;
+            }
+          }
+        }
+      }
+      if (!moved) break;
+    }
+
+    // Re-center nodes inside their own subgraphs when safe (keeps single parents nicely centered above children)
+    for (const ids of layers) {
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        const sgId = getChain(id).slice(-1)[0] ?? null;
+        const nbrs = (allNbrs.get(id) ?? []).filter((nb) => {
+          const nbSg = getChain(nb).slice(-1)[0] ?? null;
+          return nbSg === sgId;
+        });
+        if (nbrs.length === 0) continue;
+        const avgCenter =
+          nbrs.reduce((sum, nb) => sum + (crossPos.get(nb) ?? 0) + sizeC(nb) / 2, 0) / nbrs.length;
+        const desired = avgCenter - sizeC(id) / 2;
+        const minAllowed =
+          i > 0
+            ? (crossPos.get(ids[i - 1]) ?? 0) + sizeC(ids[i - 1]) + borderGapBetween(ids[i - 1], id)
+            : crossStartBase;
+        const maxAllowed =
+          i < ids.length - 1
+            ? (crossPos.get(ids[i + 1]) ?? 0) - borderGapBetween(id, ids[i + 1]) - sizeC(id)
+            : desired;
+        if (maxAllowed >= minAllowed) {
+          crossPos.set(id, Math.max(minAllowed, Math.min(maxAllowed, desired)));
+        }
+      }
+      enforceLayerGaps(ids);
+    }
+  }
+
+  // Reserve cross space for State diagram left/right notes so notes never overlap neighboring nodes
+  if (options?.isState) {
+    for (const l of layers) {
+      for (let i = 0; i < l.length; i++) {
+        const id = l[i];
+        const raw = rawNodes.get(id);
+        if (!raw?.notes?.length) continue;
+        let maxLeftW = 0;
+        let maxRightW = 0;
+        for (const n of raw.notes) {
+          const nm = measureLines(splitLines(n.text), 12, 16);
+          const nw = Math.max(78, nm.width + 20) + 24;
+          if (n.side === 'left') maxLeftW = Math.max(maxLeftW, nw);
+          else maxRightW = Math.max(maxRightW, nw);
+        }
+        if (!horizontal) {
+          if (maxLeftW > 0 && i > 0) {
+            const prev = l[i - 1];
+            const minCur = (crossPos.get(prev) ?? 0) + sizeC(prev) + maxLeftW + 18;
+            shiftNodeRightOnLayer(id, minCur);
+          }
+          if (maxRightW > 0 && i + 1 < l.length) {
+            const next = l[i + 1];
+            const minNext = (crossPos.get(id) ?? 0) + sizeC(id) + maxRightW + 18;
+            shiftNodeRightOnLayer(next, minNext);
+          }
+        }
+      }
+    }
+  }
+
+  // Materialize laidOutNodes (real nodes only) + waypoint map for dummy nodes
+  const laidOutMap = new Map<string, LaidOutFlowNode>();
+  const laidOutNodes: LaidOutFlowNode[] = [];
+  const dummyCenter = new Map<string, Point2D>();
+
+  for (let l = 0; l < layers.length; l++) {
+    for (const id of layers[l]) {
       const m = measured.get(id)!;
-      const nodeP = horizontal ? m.width : m.height;
-      const nodeC = horizontal ? m.height : m.width;
+      const p = primPos(id);
+      const c = crossPos.get(id) ?? crossStartBase;
+      const x = horizontal ? p : c;
+      const y = horizontal ? c : p;
 
-      const x = horizontal ? primaryOrigin + (primaryBand - nodeP) / 2 : cursorC;
-      const y = horizontal ? cursorC : primaryOrigin + (primaryBand - nodeP) / 2;
+      if (m.isDummy) {
+        dummyCenter.set(id, { x: x + m.width / 2, y: y + m.height / 2 });
+        continue;
+      }
 
+      const raw = rawNodes.get(id)!;
       const laid: LaidOutFlowNode = {
         id,
         label: raw.label,
@@ -789,7 +1472,6 @@ function layoutLayeredGraph(
         height: m.height,
       };
 
-      // If composite state, translate nested child regions into absolute coordinates
       if (raw.compositeRegions && raw.compositeRegions.length > 0) {
         const titleLines = splitLines(raw.label || raw.id);
         const titleMetrics = measureLines(titleLines, 13, 18);
@@ -815,11 +1497,10 @@ function layoutLayeredGraph(
 
       laidOutMap.set(id, laid);
       laidOutNodes.push(laid);
-      cursorC += nodeC + NODE_GAP_CROSS;
     }
   }
 
-  // Attach state notes cleanly outside/adjacent to nodes
+  // Attach state notes
   if (options?.isState) {
     for (const id of nodeOrder) {
       const raw = rawNodes.get(id)!;
@@ -861,16 +1542,6 @@ function layoutLayeredGraph(
   // Compute subgraph bounding boxes bottom-up (leaves before parents)
   const laidOutSubgraphs: LaidOutSubgraph[] = [];
   if (subgraphs.size > 0) {
-    const sgDepth = new Map<string, number>();
-    const computeDepth = (sgId: string): number => {
-      if (sgDepth.has(sgId)) return sgDepth.get(sgId)!;
-      const sg = subgraphs.get(sgId);
-      const d = sg?.parentId ? computeDepth(sg.parentId) + 1 : 0;
-      sgDepth.set(sgId, d);
-      return d;
-    };
-    for (const sgId of subgraphs.keys()) computeDepth(sgId);
-
     const byDepthDesc = Array.from(subgraphs.values()).sort(
       (a, b) => (sgDepth.get(b.id) ?? 0) - (sgDepth.get(a.id) ?? 0)
     );
@@ -890,6 +1561,18 @@ function layoutLayeredGraph(
         maxX = Math.max(maxX, n.x + n.width);
         maxY = Math.max(maxY, n.y + n.height);
       }
+      // Include internal dummy waypoints inside this subgraph so long edges stay inside the box
+      for (const [did, dSgId] of dummySubgraph) {
+        if (dSgId === sg.id) {
+          const dc = dummyCenter.get(did);
+          if (dc) {
+            minX = Math.min(minX, dc.x - 8);
+            maxX = Math.max(maxX, dc.x + 8);
+            minY = Math.min(minY, dc.y - 8);
+            maxY = Math.max(maxY, dc.y + 8);
+          }
+        }
+      }
       for (const childId of sg.childSubgraphIds) {
         const c = sgBoxMap.get(childId);
         if (!c) continue;
@@ -906,31 +1589,83 @@ function layoutLayeredGraph(
         maxY = PADDING + 60;
       }
 
-      const titleW = estimateTextWidth(sg.title, 12) + 28;
-      const padX = 16;
-      const padTopSg = 28;
-      const padBottomSg = 14;
-      const boxW = Math.max(maxX - minX + padX * 2, titleW);
+      const titleW = estimateTextWidth(sg.title, 12.5) + 32;
+      const boxW = Math.max(maxX - minX + SG_PAD_X * 2, titleW);
       const box: LaidOutSubgraph = {
         id: sg.id,
         title: sg.title,
         depth: sgDepth.get(sg.id) ?? 0,
         style: sg.style,
-        x: minX - padX,
-        y: minY - padTopSg,
+        x: minX - SG_PAD_X,
+        y: minY - SG_PAD_TOP,
         width: boxW,
-        height: maxY - minY + padTopSg + padBottomSg,
+        height: maxY - minY + SG_PAD_TOP + SG_PAD_BOTTOM,
       };
       sgBoxMap.set(sg.id, box);
     }
 
-    // Emit outer-to-inner so SVG painters order encloses cleanly
     for (const sg of Array.from(sgBoxMap.values()).sort((a, b) => a.depth - b.depth)) {
       laidOutSubgraphs.push(sg);
     }
   }
 
-  // Route edges cleanly, offsetting multi-edges and back-edges
+  // Build collision avoidance boxes for edge labels
+  const occupiedLabelBoxes: Box2D[] = [];
+  for (const n of laidOutNodes) {
+    occupiedLabelBoxes.push({ x: n.x - 4, y: n.y - 4, width: n.width + 8, height: n.height + 8 });
+    for (const nt of n.notes ?? []) {
+      occupiedLabelBoxes.push({ x: nt.x - 3, y: nt.y - 3, width: nt.width + 6, height: nt.height + 6 });
+    }
+  }
+  for (const sg of laidOutSubgraphs) {
+    occupiedLabelBoxes.push({ x: sg.x, y: sg.y, width: sg.width, height: 26 });
+  }
+
+  const placeEdgeLabel = (
+    basePt: Point2D,
+    tangent: Point2D,
+    normal: Point2D,
+    w: number,
+    h: number
+  ): { x: number; y: number; width: number; height: number } => {
+    const candidates: Point2D[] = [
+      basePt,
+      { x: basePt.x + normal.x * 20, y: basePt.y + normal.y * 20 },
+      { x: basePt.x - normal.x * 20, y: basePt.y - normal.y * 20 },
+      { x: basePt.x + tangent.x * 24, y: basePt.y + tangent.y * 24 },
+      { x: basePt.x - tangent.x * 24, y: basePt.y - tangent.y * 24 },
+      { x: basePt.x + normal.x * 38, y: basePt.y + normal.y * 38 },
+      { x: basePt.x - normal.x * 38, y: basePt.y - normal.y * 38 },
+      { x: basePt.x + normal.x * 22 + tangent.x * 26, y: basePt.y + normal.y * 22 + tangent.y * 26 },
+      { x: basePt.x - normal.x * 22 - tangent.x * 26, y: basePt.y - normal.y * 22 - tangent.y * 26 },
+    ];
+
+    let bestPt = basePt;
+    let bestScore = Infinity;
+
+    for (const cand of candidates) {
+      const box: Box2D = { x: cand.x - w / 2, y: cand.y - h / 2, width: w, height: h };
+      let overlap = 0;
+      for (const occ of occupiedLabelBoxes) {
+        if (boxesOverlap(box, occ, 3)) {
+          overlap += boxOverlapArea(box, occ) + 1;
+        }
+      }
+      if (overlap === 0) {
+        occupiedLabelBoxes.push(box);
+        return { x: cand.x, y: cand.y, width: w, height: h };
+      }
+      if (overlap < bestScore) {
+        bestScore = overlap;
+        bestPt = cand;
+      }
+    }
+
+    occupiedLabelBoxes.push({ x: bestPt.x - w / 2, y: bestPt.y - h / 2, width: w, height: h });
+    return { x: bestPt.x, y: bestPt.y, width: w, height: h };
+  };
+
+  // Route edges cleanly, using dummy waypoints for long edges and offsetting multi/back edges
   const pairCounter = new Map<string, number>();
   const pairTotal = new Map<string, number>();
   for (const e of rawEdges) {
@@ -948,7 +1683,6 @@ function layoutLayeredGraph(
     const lm = e.label ? measureLines(lines, 12.5, 17) : null;
 
     if (e.from === e.to) {
-      // Self-loop on right (or bottom if LR) edge
       const loopW = 38;
       const sx = fromNode.x + fromNode.width;
       const sy = fromNode.y + fromNode.height * 0.35;
@@ -960,12 +1694,13 @@ function layoutLayeredGraph(
       const cy2 = ey + 8;
       const path = `M ${r1(sx)} ${r1(sy)} C ${r1(cx1)} ${r1(cy1)}, ${r1(cx2)} ${r1(cy2)}, ${r1(ex)} ${r1(ey)}`;
       const labelPos = lm
-        ? {
-            x: sx + loopW * 0.8 + lm.width / 2 + 10,
-            y: (sy + ey) / 2,
-            width: lm.width + 16,
-            height: lm.height + 8,
-          }
+        ? placeEdgeLabel(
+            { x: sx + loopW * 0.8 + lm.width / 2 + 10, y: (sy + ey) / 2 },
+            { x: 0, y: 1 },
+            { x: 1, y: 0 },
+            lm.width + 16,
+            lm.height + 8
+          )
         : undefined;
       laidOutEdges.push({ ...e, lines, path, labelPos });
       continue;
@@ -983,24 +1718,59 @@ function layoutLayeredGraph(
     const vx = toCenter.x - fromCenter.x;
     const vy = toCenter.y - fromCenter.y;
     const len = Math.max(1, Math.hypot(vx, vy));
-    const nx = -vy / len;
-    const ny = vx / len;
+    const tx = vx / len;
+    const ty = vy / len;
+    const nx = -ty;
+    const ny = tx;
 
-    // Lateral curve offset for parallel multi-edges or back-edges
+    const dummies = edgeDummies.get(e.id);
     let curveOffset = 0;
     if (totalInPair > 1) {
       curveOffset = (idxInPair - (totalInPair - 1) / 2) * 28;
     }
-    if (isBackEdge) {
+    if (isBackEdge && (!dummies || dummies.length === 0)) {
       curveOffset += (horizontal ? 42 : 48) * (curveOffset >= 0 ? 1 : -1);
     }
 
     let path: string;
     let labelPt: Point2D;
 
-    if (Math.abs(curveOffset) > 1) {
-      const midX = (fromCenter.x + toCenter.x) / 2 + nx * curveOffset;
-      const midY = (fromCenter.y + toCenter.y) / 2 + ny * curveOffset;
+    if (dummies && dummies.length > 0 && Math.abs(curveOffset) <= 1) {
+      const waypoints = dummies.map((did) => dummyCenter.get(did)!).filter(Boolean);
+      if (waypoints.length > 0) {
+        const pStart = boundaryIntersection(fromNode, waypoints[0]);
+        const pEnd = boundaryIntersection(toNode, waypoints[waypoints.length - 1]);
+        const pts = [pStart, ...waypoints, pEnd];
+        // Smooth quadratic spline through intermediate midpoints
+        const parts: string[] = [`M ${r1(pts[0].x)} ${r1(pts[0].y)}`];
+        for (let k = 1; k < pts.length - 1; k++) {
+          const midX = (pts[k].x + pts[k + 1].x) / 2;
+          const midY = (pts[k].y + pts[k + 1].y) / 2;
+          parts.push(`Q ${r1(pts[k].x)} ${r1(pts[k].y)} ${r1(midX)} ${r1(midY)}`);
+        }
+        const last = pts[pts.length - 1];
+        parts.push(`L ${r1(last.x)} ${r1(last.y)}`);
+        path = parts.join(' ');
+        const midIdx = Math.floor(pts.length / 2);
+        labelPt = {
+          x: (pts[midIdx - 1].x + pts[midIdx].x) / 2,
+          y: (pts[midIdx - 1].y + pts[midIdx].y) / 2,
+        };
+      } else {
+        const pStart = boundaryIntersection(fromNode, toCenter);
+        const pEnd = boundaryIntersection(toNode, fromCenter);
+        path = `M ${r1(pStart.x)} ${r1(pStart.y)} L ${r1(pEnd.x)} ${r1(pEnd.y)}`;
+        labelPt = { x: (pStart.x + pEnd.x) / 2, y: (pStart.y + pEnd.y) / 2 };
+      }
+    } else if (Math.abs(curveOffset) > 1) {
+      const midDummy =
+        dummies && dummies.length > 0
+          ? dummyCenter.get(dummies[Math.floor(dummies.length / 2)])
+          : undefined;
+      const baseMidX = midDummy ? midDummy.x : (fromCenter.x + toCenter.x) / 2;
+      const baseMidY = midDummy ? midDummy.y : (fromCenter.y + toCenter.y) / 2;
+      const midX = baseMidX + nx * curveOffset;
+      const midY = baseMidY + ny * curveOffset;
       const pStart = boundaryIntersection(fromNode, { x: midX, y: midY });
       const pEnd = boundaryIntersection(toNode, { x: midX, y: midY });
       path = `M ${r1(pStart.x)} ${r1(pStart.y)} Q ${r1(midX)} ${r1(midY)} ${r1(pEnd.x)} ${r1(pEnd.y)}`;
@@ -1041,17 +1811,12 @@ function layoutLayeredGraph(
       lines,
       path,
       labelPos: lm
-        ? {
-            x: labelPt.x,
-            y: labelPt.y,
-            width: lm.width + 16,
-            height: lm.height + 8,
-          }
+        ? placeEdgeLabel(labelPt, { x: tx, y: ty }, { x: nx, y: ny }, lm.width + 16, lm.height + 8)
         : undefined,
     });
   }
 
-  // Normalize coordinates so everything fits with clean outer margin (including negative subgraph/back-edge extensions)
+  // Normalize coordinates so everything fits with clean outer margin
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -1076,7 +1841,6 @@ function layoutLayeredGraph(
       minY = Math.min(minY, e.labelPos.y - e.labelPos.height / 2);
       maxY = Math.max(maxY, e.labelPos.y + e.labelPos.height / 2);
     }
-    // Include path control points coarsely so back-edge arcs never clip
     for (const m of e.path.matchAll(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g)) {
       const px = Number(m[1]);
       const py = Number(m[2]);
@@ -1093,8 +1857,8 @@ function layoutLayeredGraph(
   const finalEdges = shiftStateEdges(laidOutEdges, shiftX, shiftY);
   const finalSubgraphs = laidOutSubgraphs.map((s) => ({ ...s, x: s.x + shiftX, y: s.y + shiftY }));
 
-  const totalW = Math.max(180, Math.ceil(maxX - minX + PADDING * 2));
-  const totalH = Math.max(100, Math.ceil(maxY - minY + PADDING * 2));
+  const totalW = Math.max(120, Math.ceil(maxX - minX + PADDING * 2));
+  const totalH = Math.max(90, Math.ceil(maxY - minY + PADDING * 2));
 
   return {
     width: totalW,
@@ -1102,6 +1866,113 @@ function layoutLayeredGraph(
     nodes: finalNodes,
     edges: finalEdges,
     subgraphs: finalSubgraphs,
+  };
+}
+
+function layoutLayeredGraph(
+  rawNodes: Map<string, GenericGraphNode>,
+  nodeOrder: string[],
+  rawEdges: GenericGraphEdge[],
+  subgraphs: Map<string, GenericSubgraph>,
+  direction: MermaidDirection,
+  options?: { isState?: boolean }
+): {
+  width: number;
+  height: number;
+  nodes: LaidOutFlowNode[];
+  edges: LaidOutFlowEdge[];
+  subgraphs: LaidOutSubgraph[];
+} {
+  if (nodeOrder.length === 0) {
+    return { width: 320, height: 120, nodes: [], edges: [], subgraphs: [] };
+  }
+
+  const components = splitConnectedComponents(rawNodes, nodeOrder, rawEdges, subgraphs);
+  if (components.length === 1) {
+    const single = layoutSingleComponent(
+      components[0].nodes,
+      components[0].nodeOrder,
+      components[0].edges,
+      components[0].subgraphs,
+      direction,
+      options
+    );
+    return {
+      ...single,
+      width: Math.max(180, single.width),
+      height: Math.max(100, single.height),
+    };
+  }
+
+  const horizontal = direction === 'LR' || direction === 'RL';
+  const COMP_GAP = 42;
+  const OUTER_PAD = 24;
+  const WRAP_LIMIT = horizontal ? 1050 : 1280;
+
+  const allNodes: LaidOutFlowNode[] = [];
+  const allEdges: LaidOutFlowEdge[] = [];
+  const allSubgraphs: LaidOutSubgraph[] = [];
+
+  let cursorX = OUTER_PAD;
+  let cursorY = OUTER_PAD;
+  let rowMaxH = 0;
+  let colMaxW = 0;
+  let maxX = OUTER_PAD;
+  let maxY = OUTER_PAD;
+
+  for (const comp of components) {
+    const laid = layoutSingleComponent(
+      comp.nodes,
+      comp.nodeOrder,
+      comp.edges,
+      comp.subgraphs,
+      direction,
+      options
+    );
+    const innerW = laid.width - OUTER_PAD * 2;
+    const innerH = laid.height - OUTER_PAD * 2;
+
+    if (!horizontal) {
+      if (cursorX > OUTER_PAD && cursorX + innerW > WRAP_LIMIT) {
+        cursorX = OUTER_PAD;
+        cursorY += rowMaxH + COMP_GAP;
+        rowMaxH = 0;
+      }
+      const dx = cursorX - OUTER_PAD;
+      const dy = cursorY - OUTER_PAD;
+      allNodes.push(...shiftStateNodes(laid.nodes, dx, dy));
+      allEdges.push(...shiftStateEdges(laid.edges, dx, dy));
+      allSubgraphs.push(...laid.subgraphs.map((s) => ({ ...s, x: s.x + dx, y: s.y + dy })));
+
+      maxX = Math.max(maxX, cursorX + innerW);
+      maxY = Math.max(maxY, cursorY + innerH);
+      rowMaxH = Math.max(rowMaxH, innerH);
+      cursorX += innerW + COMP_GAP;
+    } else {
+      if (cursorY > OUTER_PAD && cursorY + innerH > WRAP_LIMIT) {
+        cursorY = OUTER_PAD;
+        cursorX += colMaxW + COMP_GAP;
+        colMaxW = 0;
+      }
+      const dx = cursorX - OUTER_PAD;
+      const dy = cursorY - OUTER_PAD;
+      allNodes.push(...shiftStateNodes(laid.nodes, dx, dy));
+      allEdges.push(...shiftStateEdges(laid.edges, dx, dy));
+      allSubgraphs.push(...laid.subgraphs.map((s) => ({ ...s, x: s.x + dx, y: s.y + dy })));
+
+      maxX = Math.max(maxX, cursorX + innerW);
+      maxY = Math.max(maxY, cursorY + innerH);
+      colMaxW = Math.max(colMaxW, innerW);
+      cursorY += innerH + COMP_GAP;
+    }
+  }
+
+  return {
+    width: Math.max(180, Math.ceil(maxX + OUTER_PAD)),
+    height: Math.max(100, Math.ceil(maxY + OUTER_PAD)),
+    nodes: allNodes,
+    edges: allEdges,
+    subgraphs: allSubgraphs,
   };
 }
 
