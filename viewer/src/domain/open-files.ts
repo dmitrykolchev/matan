@@ -1,12 +1,100 @@
 import type { OpenFile } from './api';
 
+export function isDraftPath(filePath: string): boolean {
+  return /^draft:/i.test(filePath);
+}
+
+/**
+ * Normalizes a markdown file name, appending `.md` unless it already has a
+ * supported text/markdown extension.
+ */
+export function ensureMarkdownExtension(rawName: string, fallback = 'untitled.md'): string {
+  const cleaned = String(rawName || '')
+    .trim()
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, '')
+    .replace(/^\.+/, '')
+    .trim();
+  if (!cleaned) return fallback;
+  if (/\.(md|markdown|txt)$/i.test(cleaned)) return cleaned;
+  return `${cleaned.replace(/\.+$/, '') || fallback.replace(/\.[^.]+$/, '')}.md`;
+}
+
+/**
+ * Extracts a clean suggested filename from the first markdown heading if present.
+ */
+export function suggestMarkdownFileName(content: string, fallback = 'untitled.md'): string {
+  const match = String(content || '').match(/^\s{0,3}#{1,6}\s+(.+?)(?:\s+#+)?\s*$/m);
+  if (!match) return ensureMarkdownExtension(fallback);
+  const heading = match[1]
+    .replace(/[*_`~[\]]+/g, '')
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 64);
+  if (!heading) return ensureMarkdownExtension(fallback);
+  return ensureMarkdownExtension(heading, fallback);
+}
+
+/**
+ * Joins a directory path and filename using the directory's native separator.
+ */
+export function joinSavePath(directory: string, fileName: string): string {
+  const name = ensureMarkdownExtension(fileName);
+  const dir = String(directory || '').trim().replace(/[\\/]+$/, '');
+  if (!dir) return name;
+  const sep = dir.includes('\\') && !dir.includes('/') ? '\\' : '/';
+  return `${dir}${sep}${name}`;
+}
+
+/**
+ * Splits an arbitrary path into parent directory and base file name.
+ */
+export function splitSaveTarget(filePath: string, fallbackDir = ''): { directory: string; fileName: string } {
+  if (!filePath || /^(local-file|drop|draft):/i.test(filePath)) {
+    const rawName = filePath.replace(/^(local-file|drop|draft):/i, '');
+    return {
+      directory: fallbackDir,
+      fileName: ensureMarkdownExtension(rawName),
+    };
+  }
+  const lastSep = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));
+  if (lastSep < 0) {
+    return { directory: fallbackDir, fileName: ensureMarkdownExtension(filePath) };
+  }
+  const dir = filePath.slice(0, lastSep) || (filePath.startsWith('/') ? '/' : fallbackDir);
+  const name = filePath.slice(lastSep + 1);
+  return {
+    directory: dir,
+    fileName: ensureMarkdownExtension(name),
+  };
+}
+
+/**
+ * Generates a unique virtual key and display label for a new unsaved draft file.
+ */
+export function nextDraftEntry(existingPaths: string[], baseTitle = 'untitled'): { path: string; name: string } {
+  const used = new Set(existingPaths);
+  const cleanTitle = baseTitle.replace(/\.[^.]+$/, '').trim() || 'untitled';
+  for (let i = 1; i < 1000; i++) {
+    const suffix = i === 1 ? '' : `-${i}`;
+    const labelSuffix = i === 1 ? '' : ` ${i}`;
+    const virtualPath = `draft:untitled${suffix}.md`;
+    const name = `${cleanTitle}${labelSuffix}.md`;
+    if (!used.has(virtualPath)) {
+      return { path: virtualPath, name };
+    }
+  }
+  const ts = Date.now();
+  return { path: `draft:untitled-${ts}.md`, name: `${cleanTitle}-${ts}.md` };
+}
+
 /**
  * Formats an abbreviated parent folder path for display beneath an opened
  * file name so files with identical names from different directories remain
  * distinguishable without crowding the narrow sidebar.
  */
 export function formatParentDir(filePath: string, maxSegments = 2): string {
-  if (!filePath || /^(local-file|drop):/i.test(filePath)) return '';
+  if (!filePath || /^(local-file|drop|draft):/i.test(filePath)) return '';
   const normalized = filePath.replace(/\\/g, '/').replace(/\/+$/, '');
   const parts = normalized.split('/').filter(Boolean);
   if (parts.length <= 1) return '';

@@ -13,6 +13,7 @@ import {
   iconCopy,
   iconDownload,
   iconFeather,
+  iconFilePlus,
   iconFileText,
   iconGithub,
   iconInfo,
@@ -503,6 +504,10 @@ export class ViewerWebWelcome extends LitElement {
     this.dispatchEvent(new CustomEvent('open-library', { bubbles: true, composed: true }));
   }
 
+  private emitNewFile() {
+    this.dispatchEvent(new CustomEvent('new-file', { bubbles: true, composed: true }));
+  }
+
   private emitUploadZip(file: File | null | undefined) {
     if (!file) return;
     this.dispatchEvent(
@@ -567,6 +572,15 @@ export class ViewerWebWelcome extends LitElement {
             >
               ${iconBookOpen(16)}
               <span>${wl.openBookCta}</span>
+            </app-button>
+
+            <app-button
+              variant="outline"
+              size="lg"
+              @click="${() => this.emitNewFile()}"
+            >
+              ${iconFilePlus(16)}
+              <span>${this.t.viewer.newFile}</span>
             </app-button>
 
             <app-button
@@ -707,6 +721,14 @@ export class ViewerWebWelcome extends LitElement {
                 this.emitUploadZip(file);
               }}"
             />
+            <app-button
+              size="sm"
+              variant="outline"
+              @click="${() => this.emitNewFile()}"
+            >
+              ${iconFilePlus(14)}
+              <span>${t.viewer.newFile}</span>
+            </app-button>
             ${hasBooks
               ? html`
                   <app-button

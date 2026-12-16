@@ -1160,6 +1160,7 @@ export class AppCodeEditor extends LitElement {
   private internalValueSet = false;
   private suppressScrollEvent = false;
   private pendingRevealLine: number | null = null;
+  private pendingFocus = false;
   private pasteCleanup: (() => void) | null = null;
   // per-instance Monaco theme name (theme definitions are global in Monaco)
   private themeName = '';
@@ -1401,7 +1402,11 @@ export class AppCodeEditor extends LitElement {
     if (this.pendingRevealLine !== null) {
       const targetLine = this.pendingRevealLine;
       this.pendingRevealLine = null;
+      this.pendingFocus = false;
       requestAnimationFrame(() => this.revealLine(targetLine));
+    } else if (this.pendingFocus) {
+      this.pendingFocus = false;
+      requestAnimationFrame(() => this.editor?.focus());
     }
   }
 
@@ -1488,6 +1493,14 @@ export class AppCodeEditor extends LitElement {
     requestAnimationFrame(() => {
       this.suppressScrollEvent = false;
     });
+  }
+
+  public focusEditor(): void {
+    if (!this.editor) {
+      this.pendingFocus = true;
+      return;
+    }
+    this.editor.focus();
   }
 
   public revealLine(lineNumber: number): void {

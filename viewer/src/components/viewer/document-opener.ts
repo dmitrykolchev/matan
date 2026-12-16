@@ -20,13 +20,17 @@ import type { TocChapter } from '../../domain/toc';
 import type { WebNavSnapshot } from '../../domain/web-nav';
 import type { TextAnnotation } from '../../domain/annotations';
 
+import { isDraftPath, nextDraftEntry } from '../../domain/open-files';
+
 // the opened document: a book file (path relative to the book root) or a file the
-// reader picked outside the book (external, an absolute path)
+// reader picked outside the book (external, an absolute path) or a brand-new draft
 export interface OpenDoc {
   id: string;
   label: string;
   file: string;
   external?: boolean;
+  draft?: boolean;
+  localOnly?: boolean;
 }
 
 // the place a navigation points at, carried through the chains
@@ -56,6 +60,7 @@ export interface OpenPending {
   mdPath?: string;
   // open a shell-launched file in focus mode behind the unsaved-changes dialog
   mdZen?: boolean;
+  newFile?: boolean;
   close?: boolean;
   quit?: boolean;
   // taking the current book out of the list behind the unsaved-changes dialog
@@ -98,7 +103,10 @@ export interface DocumentOpenerContext {
   recordNavEntry(entry: NavHistoryEntry): void;
   syncOpenFilesList(action: 'add' | 'remove', path: string, name?: string): Promise<OpenFile[]>;
   lastKey(): string;
-  save(): Promise<void>;
+  save(): Promise<boolean>;
+  ensureEditModeForNewFile(): void;
+  ensureViewModeForReadOnly(): void;
+  focusNewFileEditor(): void;
   restoreHistoryIndex(targetIndex: number): Promise<void>;
   cancelPendingSpy(): void;
   unmutePush(): void;
@@ -196,6 +204,7 @@ export class DocumentOpener {
       });
       this.ctx.saveScrollPos();
       this.ctx.setDoc({ id: 'contents', label, file: this.ctx.getContentsFile() });
+      this.ctx.ensureViewModeForReadOnly();
       this.ctx.setActiveChapterId('contents');
       this.ctx.loadDocAnnotations();
       const res = await readFile(this.ctx.getContentsFile());
@@ -253,6 +262,7 @@ export class DocumentOpener {
       this.ctx.saveScrollPos();
       const res = await readFile(chapter.file);
       this.ctx.setDoc({ id: chapter.id, label: chapter.label, file: chapter.file });
+      this.ctx.ensureViewModeForReadOnly();
       this.ctx.loadDocAnnotations();
       await this.ctx.fileContentAndPreview(res.content ?? '', !res.ok);
       this.ctx.setActiveChapterId(chapter.id);
@@ -311,6 +321,7 @@ export class DocumentOpener {
       this.ctx.saveScrollPos();
       const res = await readFile(file);
       this.ctx.setDoc({ id: `file:${file}`, label: file, file });
+      this.ctx.ensureViewModeForReadOnly();
       this.ctx.loadDocAnnotations();
       await this.ctx.fileContentAndPreview(res.content ?? '', !res.ok);
       this.ctx.setActiveChapterId(`file:${file}`);
@@ -368,6 +379,56 @@ export class DocumentOpener {
     void this.doOpenMd(path, zen);
   }
 
+  /** Create a brand-new untitled Markdown draft and switch straight into editing. */
+  createNewFile() {
+    if (this.ctx.getMobileViewport()) this.ctx.closeMobileOverlays();
+    if (this.ctx.isDirty()) {
+      this.setPending({ chapter: null, newFile: true });
+      this.ctx.setConfirmOpen(true);
+      return;
+    }
+    void this.doCreateNewFile();
+  }
+
+  async doCreateNewFile() {
+    this.ctx.captureDepartureScroll(true, true);
+    this.ctx.cancelPendingSpy();
+    this.ctx.beginProgrammaticScroll();
+    try {
+      this.ctx.saveScrollPos();
+      this.ctx.setZenMode(false);
+      const t = getTranslation(this.ctx.getCurrentLang());
+      const existingPaths = [
+        ...this.ctx.getBrowserLocalFiles().keys(),
+        ...this.ctx.getOpenFiles().map((f) => f.path),
+      ];
+      const { path, name } = nextDraftEntry(existingPaths, t.viewer.newFileUntitled);
+      this.ctx.getBrowserLocalFiles().set(path, { name, content: '' });
+      const id = `md:${path}`;
+      this.ctx.recordNavEntry({
+        kind: 'external',
+        file: path,
+        label: name,
+        targetLabel: name,
+        source: 'open',
+      });
+      this.ctx.setCatalogOpen(false);
+      this.ctx.setSearchOpen(false);
+      this.ctx.setScreen('book');
+      this.ctx.setDoc({ id, label: name, file: path, external: true, draft: true, localOnly: true });
+      this.ctx.loadDocAnnotations();
+      this.ctx.ensureEditModeForNewFile();
+      await this.ctx.fileContentAndPreview('', false);
+      this.ctx.setActiveChapterId(id);
+      this.ctx.setActiveHeadingIndex(0);
+      this.ctx.setOpenFiles(await this.ctx.syncOpenFilesList('add', path, name));
+      await this.ctx.scrollAfterLoad();
+      this.ctx.focusNewFileEditor();
+    } finally {
+      this.ctx.endProgrammaticScroll(500);
+    }
+  }
+
   async doOpenMd(path: string, zen = false) {
     this.ctx.captureDepartureScroll(true, true);
     this.ctx.cancelPendingSpy();
@@ -379,6 +440,8 @@ export class DocumentOpener {
       const localEntry = this.ctx.getBrowserLocalFiles().get(path);
       const label = localEntry?.name ?? path.split(/[\\/]/).filter(Boolean).pop() ?? path;
       const id = `md:${path}`;
+      const isDraft = isDraftPath(path);
+      const isLocalOnly = isDraft || /^(local-file|drop):/i.test(path);
       this.ctx.recordNavEntry({
         kind: 'external',
         file: path,
@@ -390,7 +453,12 @@ export class DocumentOpener {
       this.ctx.setCatalogOpen(false);
       this.ctx.setSearchOpen(false);
       this.ctx.setScreen('book');
-      this.ctx.setDoc({ id, label, file: path, external: true });
+      this.ctx.setDoc({ id, label, file: path, external: true, draft: isDraft, localOnly: isLocalOnly });
+      if (isDraft) {
+        this.ctx.ensureEditModeForNewFile();
+      } else {
+        this.ctx.ensureViewModeForReadOnly();
+      }
       if (!res.ok) {
         // the missing file opens as an empty missing document: the topbar status chip
         // («Файл не найден») is the feedback, no sidebar line
@@ -432,8 +500,8 @@ export class DocumentOpener {
     const pending = this.pendingEntry;
     this.pendingEntry = null;
     if (action === 'save') {
-      await this.ctx.save();
-      if (this.ctx.isDirty() && pending?.quit) return;
+      const saved = await this.ctx.save();
+      if (!saved && this.ctx.isDirty()) return;
     }
     // «Отменить изменения» returns the file content from disk
     if (!pending) {
@@ -445,7 +513,9 @@ export class DocumentOpener {
       await confirmWindowClose();
       return;
     }
-    if (typeof pending.historyTargetIndex === 'number') {
+    if (pending.newFile) {
+      void this.doCreateNewFile();
+    } else if (typeof pending.historyTargetIndex === 'number') {
       void this.ctx.restoreHistoryIndex(pending.historyTargetIndex);
     } else if (pending.close) {
       this.ctx.saveScrollPos();

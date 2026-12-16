@@ -1326,6 +1326,59 @@ async fn save_text_dialog(
     Ok(true)
 }
 
+#[tauri::command]
+async fn save_md_as(
+    app: AppHandle,
+    default_name: String,
+    content: String,
+) -> Result<Option<String>, String> {
+    let cleaned = sanitize_name(&default_name);
+    let file_name = if cleaned.is_empty() {
+        "untitled.md".to_string()
+    } else {
+        let ext = PathBuf::from(&cleaned)
+            .extension()
+            .map(|e| e.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        if EDIT_EXT.contains(&ext.as_str()) {
+            cleaned
+        } else {
+            format!("{cleaned}.md")
+        }
+    };
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter("Markdown", &["md", "markdown"])
+        .add_filter("Text", &["txt"])
+        .set_title("Сохранить Markdown-файл")
+        .set_file_name(&file_name)
+        .blocking_save_file();
+    let Some(chosen) = picked else {
+        return Ok(None);
+    };
+    let mut target = chosen.into_path().map_err(|e| e.to_string())?;
+    let ext = target
+        .extension()
+        .map(|e| e.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    if ext.is_empty() {
+        target.set_extension("md");
+    }
+    let write_target = target.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Some(parent) = write_target.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        std::fs::write(&write_target, content).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    let path_str = target.display().to_string();
+    remember_open_file(&app, &path_str);
+    Ok(Some(path_str))
+}
+
 // write a downloaded book into the library: books/<name>/<file> — the layout the
 // renderer's paths expect, so a downloaded book is the whole bundle: the markdown,
 // the cover and the images the markdown links to. Relative paths are validated by
@@ -1468,6 +1521,7 @@ pub fn run() {
             save_book,
             save_book_image,
             save_text_dialog,
+            save_md_as,
             reveal_book_dir,
             inspect_dropped_path
         ])

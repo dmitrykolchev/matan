@@ -8,6 +8,7 @@ import {
   iconCheck,
   iconChevronDown,
   iconChevronRight,
+  iconFilePlus,
   iconFileText,
   iconLayers,
   iconMessageSquare,
@@ -86,6 +87,15 @@ export class ViewerSidebar extends LitElement {
                   <app-button
                     size="xs"
                     variant="icon"
+                    aria-label="${t.viewer.newFile}"
+                    title="${t.viewer.newFile} (Ctrl+N)"
+                    @click="${() => this.emit('new-file')}"
+                  >
+                    <span slot="start">${iconFilePlus(14)}</span>
+                  </app-button>
+                  <app-button
+                    size="xs"
+                    variant="icon"
                     aria-label="${t.viewer.openFile}"
                     title="${t.viewer.openFile}"
                     @click="${() => this.emit('open-file')}"
@@ -136,6 +146,15 @@ export class ViewerSidebar extends LitElement {
                             ? html`<span class="files-count">${this.openFiles.length}</span>`
                             : ''}
                         </button>
+                        <app-button
+                          size="xs"
+                          variant="icon"
+                          aria-label="${t.viewer.newFile}"
+                          title="${t.viewer.newFile} (Ctrl+N)"
+                          @click="${() => this.emit('new-file')}"
+                        >
+                          <span slot="start">${iconFilePlus(14)}</span>
+                        </app-button>
                         <app-button
                           size="xs"
                           variant="icon"
@@ -194,6 +213,13 @@ export class ViewerSidebar extends LitElement {
                           <span>${t.viewer.noOpenFiles}</span>
                           ${this.externalDoc
                             ? html`
+                                <button
+                                  type="button"
+                                  class="files-empty-btn"
+                                  @click="${() => this.emit('new-file')}"
+                                >
+                                  ${t.viewer.newFile}
+                                </button>
                                 <button
                                   type="button"
                                   class="files-empty-btn"

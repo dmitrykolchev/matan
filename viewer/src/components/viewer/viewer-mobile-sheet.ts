@@ -16,6 +16,7 @@ import {
   iconDownload,
   iconEdit,
   iconEye,
+  iconFilePlus,
   iconFileText,
   iconFolder,
   iconFolderOpen,
@@ -73,9 +74,11 @@ export class ViewerMobileSheet extends LitElement {
   @property({ type: Number }) readerScale = 100;
   @property({ type: Boolean }) dirty = false;
   @property({ type: Boolean }) externalDoc = false;
+  @property({ type: Boolean }) isDraft = false;
   @property({ type: Boolean }) canBrowseBook = false;
   @property({ type: Boolean }) hasActiveBook = false;
   @property({ type: Boolean }) webLibrary = false;
+  @property({ type: Boolean }) canEdit = false;
   @property() rootPath = '';
 
   static styles = [baseStyles, styles];
@@ -255,7 +258,7 @@ export class ViewerMobileSheet extends LitElement {
                       </button>
                     </div>
                   </div>
-                  ${this.webLibrary
+                  ${!this.canEdit
                     ? ''
                     : html`
                         <div class="mobile-mode-group" role="group" aria-label="${t.viewer.viewMode}">
@@ -348,17 +351,26 @@ export class ViewerMobileSheet extends LitElement {
                       ${iconDownload(16)}
                       <span>${t.viewer.exportNotes}</span>
                     </button>
-                    ${this.webLibrary
+                    ${!this.canEdit
                       ? ''
                       : html`
                           <button
                             type="button"
                             class="mobile-sheet-btn"
-                            ?disabled="${!this.dirty}"
+                            ?disabled="${!this.dirty && !this.isDraft}"
                             @click="${() => this.emit('save')}"
                           >
                             ${iconSave(16)}
                             <span>${t.viewer.save}</span>
+                          </button>
+                          <button
+                            type="button"
+                            class="mobile-sheet-btn"
+                            ?disabled="${!this.hasDoc}"
+                            @click="${() => this.emit('save-as')}"
+                          >
+                            ${iconSave(16)}
+                            <span>${t.viewer.saveAs}</span>
                           </button>
                         `}
                     <button
@@ -410,6 +422,14 @@ export class ViewerMobileSheet extends LitElement {
                     </button>
                   `
                 : ''}
+              <button
+                type="button"
+                class="mobile-sheet-btn"
+                @click="${() => this.emit('new-file')}"
+              >
+                ${iconFilePlus(16)}
+                <span>${t.viewer.newFile}</span>
+              </button>
               <button
                 type="button"
                 class="mobile-sheet-btn"

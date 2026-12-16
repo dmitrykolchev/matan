@@ -19,6 +19,7 @@ import {
   iconDownload,
   iconEdit,
   iconEye,
+  iconFilePlus,
   iconFileText,
   iconFolder,
   iconFolderOpen,
@@ -58,6 +59,8 @@ export interface PaletteDoc {
   label: string;
   file: string;
   external?: boolean;
+  draft?: boolean;
+  localOnly?: boolean;
 }
 
 export interface CommandPaletteContext {
@@ -68,6 +71,7 @@ export interface CommandPaletteContext {
   missing: boolean;
   dirty: boolean;
   webLibrary: boolean;
+  canEdit?: boolean;
   isExternalDoc: boolean;
   rootPath: string;
   toc: Toc | null;
@@ -97,6 +101,7 @@ export interface CommandPaletteContext {
   // actions
   setMode(mode: 'view' | 'split' | 'edit'): void;
   save(): void;
+  saveAs?: () => void;
   goHistory(dir: 'back' | 'forward'): void;
   openContents(): void;
   navigateChapter(target: NavTarget): void;
@@ -123,6 +128,7 @@ export interface CommandPaletteContext {
   toggleEditorOption(option: 'lineNumbers' | 'wordWrap'): void;
   openCreateBook(): void;
   openBookDialog(): void;
+  createNewFile?: () => void;
   pickMdFile(): void;
   pickBooksDir(): void;
   revealBookDir(): void;
@@ -140,13 +146,14 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
   const s = t.settings;
   const items: CommandPaletteItem[] = [];
   const onBook = ctx.screen === 'book';
+  const canEdit = ctx.canEdit ?? !ctx.webLibrary;
   const canMarkChapter = Boolean(onBook && ctx.doc && !ctx.doc.external && ctx.doc.id !== 'contents');
   const isCompleted = canMarkChapter && ctx.completedChapters.includes(ctx.doc!.file);
   const isBookmarked = Boolean(onBook && ctx.doc && !ctx.doc.external && ctx.isCurrentBookmarked);
   const { prev, next } = ctx.adjacent;
 
   if (onBook) {
-    if (!ctx.webLibrary) {
+    if (canEdit) {
       items.push(
         {
           id: 'mode-view',
@@ -182,8 +189,18 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
           shortcut: 'Ctrl+S',
           keywords: 'save write сохранить запись',
           icon: iconSave(15),
-          disabled: !ctx.doc || !ctx.dirty,
+          disabled: !ctx.doc || (!ctx.dirty && !ctx.doc.draft),
           action: () => void ctx.save(),
+        },
+        {
+          id: 'save-as',
+          category: v.cmdCatFile,
+          label: v.saveAs,
+          shortcut: 'Ctrl+Shift+S',
+          keywords: 'save as export location path сохранить как путь',
+          icon: iconSave(15),
+          disabled: !ctx.doc,
+          action: () => void ctx.saveAs?.(),
         }
       );
     }
@@ -515,6 +532,16 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
     keywords: 'open book library открыть книгу',
     icon: iconFolder(15),
     action: () => void ctx.openBookDialog(),
+  });
+
+  items.push({
+    id: 'new-file',
+    category: v.cmdCatFile,
+    label: v.newFile,
+    shortcut: 'Ctrl+N',
+    keywords: 'new create markdown note file создать новый файл заметка',
+    icon: iconFilePlus(15),
+    action: () => void ctx.createNewFile?.(),
   });
 
   items.push({

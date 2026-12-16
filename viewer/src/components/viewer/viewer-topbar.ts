@@ -15,6 +15,7 @@ import {
   iconEdit,
   iconEye,
   iconFileCheck,
+  iconFilePlus,
   iconFileText,
   iconFolder,
   iconFolderOpen,
@@ -68,10 +69,12 @@ export class ViewerTopbar extends LitElement {
   @property({ type: Boolean }) catalogOpen = false;
   @property({ type: Boolean }) commandPaletteOpen = false;
   @property({ type: Boolean }) webLibrary = false;
+  @property({ type: Boolean }) canEdit = false;
   @property() booksDir = '';
   @property() rootPath = '';
   @property() bookTitle = '';
   @property({ type: Boolean }) externalDoc = false;
+  @property({ type: Boolean }) isDraft = false;
   @property() docLabel = '';
   @property() docFile = '';
   @property({ type: Boolean }) missing = false;
@@ -215,6 +218,15 @@ export class ViewerTopbar extends LitElement {
                   <button
                     type="button"
                     class="mobile-icon-btn"
+                    aria-label="${t.viewer.newFile}"
+                    title="${t.viewer.newFile} (Ctrl+N)"
+                    @click="${() => this.emit('new-file')}"
+                  >
+                    ${iconFilePlus(18)}
+                  </button>
+                  <button
+                    type="button"
+                    class="mobile-icon-btn"
                     aria-label="${t.viewer.openFile}"
                     title="${t.viewer.openFile}"
                     @click="${() => this.emit('open-file')}"
@@ -289,7 +301,7 @@ export class ViewerTopbar extends LitElement {
                   ? html`
                       <div class="doc-info">
                         <span class="doc-title" title="${this.docLabel}">${this.docLabel}</span>
-                        <span class="file-path mono">${this.docFile}</span>
+                        <span class="file-path mono">${this.isDraft ? t.viewer.draftBadge : this.docFile}</span>
                         ${this.missing
                           ? html`
                               <span
@@ -462,7 +474,7 @@ export class ViewerTopbar extends LitElement {
                       `
                     : ''}
                 </div>
-                ${this.webLibrary
+                ${!this.canEdit
                   ? ''
                   : html`
                       <div class="mode-switch">
@@ -504,8 +516,8 @@ export class ViewerTopbar extends LitElement {
                         size="sm"
                         variant="icon"
                         aria-label="${t.viewer.save}"
-                        title="${t.viewer.save}"
-                        ?disabled="${!this.dirty}"
+                        title="${t.viewer.save} (Ctrl+S)"
+                        ?disabled="${!this.dirty && !this.isDraft}"
                         @click="${() => this.emit('save')}"
                       >
                         <span slot="start">${iconSave(15)}</span>
@@ -567,6 +579,15 @@ export class ViewerTopbar extends LitElement {
                   : ''}
                 <!-- opening a book or an independent file lives on the topbar of both
                      screens so the reader can switch or open standalone notes from anywhere -->
+                <app-button
+                  size="sm"
+                  variant="icon"
+                  aria-label="${t.viewer.newFile}"
+                  title="${t.viewer.newFile} (Ctrl+N)"
+                  @click="${() => this.emit('new-file')}"
+                >
+                  <span slot="start">${iconFilePlus(15)}</span>
+                </app-button>
                 <app-button
                   size="sm"
                   variant="icon"

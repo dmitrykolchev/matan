@@ -7,6 +7,7 @@ import type { BookTile, LibrarySort } from '../../domain/library-tiles';
 import { hasMeta } from '../../domain/library-tiles';
 import {
   iconEdit,
+  iconFilePlus,
   iconFileText,
   iconFolder,
   iconFolderOpen,
@@ -93,6 +94,10 @@ export class ViewerLibraryShelf extends LitElement {
                   `;
                 })}
               </div>
+              <app-button size="sm" variant="secondary" @click="${() => this.emit('new-file')}">
+                <span slot="start">${iconFilePlus(14)}</span>
+                <span>${t.viewer.newFile}</span>
+              </app-button>
               <app-button size="sm" variant="secondary" @click="${() => this.emit('pick-file')}">
                 <span slot="start">${iconFileText(14)}</span>
                 <span>${t.viewer.openFile}</span>
@@ -207,6 +212,11 @@ export class ViewerLibraryShelf extends LitElement {
           <span class="tile-cover">${iconFolder(28)}</span>
           <span class="tile-title">${t.library.open}</span>
           <span class="tile-meta">${t.library.openHint}</span>
+        </button>
+        <button type="button" class="tile tile-action" @click="${() => this.emit('new-file')}">
+          <span class="tile-cover">${iconFilePlus(28)}</span>
+          <span class="tile-title">${t.viewer.newFile}</span>
+          <span class="tile-meta">${t.viewer.newFileHint}</span>
         </button>
         <button type="button" class="tile tile-action" @click="${() => this.emit('pick-file')}">
           <span class="tile-cover">${iconFileText(28)}</span>

@@ -892,7 +892,8 @@ export function startServer({
               return;
             }
             try {
-              fs.writeFileSync(file, (body && body.content) || '');
+              fs.mkdirSync(path.dirname(file), { recursive: true });
+              fs.writeFileSync(file, (body && body.content) || '', 'utf-8');
               const st = fs.statSync(file);
               json(res, 200, { ok: true, size: st.size, mtimeMs: st.mtimeMs });
             } catch {

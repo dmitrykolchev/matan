@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { formatParentDir, pickNextAfterClose, sidebarHeaderKind } from '../src/domain/open-files';
+import {
+  ensureMarkdownExtension,
+  formatParentDir,
+  isDraftPath,
+  joinSavePath,
+  nextDraftEntry,
+  pickNextAfterClose,
+  sidebarHeaderKind,
+  splitSaveTarget,
+  suggestMarkdownFileName,
+} from '../src/domain/open-files';
 
 describe('formatParentDir', () => {
   it('returns empty string for bare file names and browser local-file keys', () => {
     expect(formatParentDir('lecture_01.md')).toBe('');
     expect(formatParentDir('local-file:notes.md')).toBe('');
     expect(formatParentDir('drop:draft.md')).toBe('');
+    expect(formatParentDir('draft:untitled.md')).toBe('');
   });
 
   it('keeps short Unix paths readable', () => {
@@ -20,6 +31,58 @@ describe('formatParentDir', () => {
 
   it('handles short Windows paths', () => {
     expect(formatParentDir('D:\\notes\\readme.md')).toBe('D:/notes');
+  });
+});
+
+describe('draft and save path helpers', () => {
+  it('detects draft paths case-insensitively', () => {
+    expect(isDraftPath('draft:untitled.md')).toBe(true);
+    expect(isDraftPath('DRAFT:untitled-2.md')).toBe(true);
+    expect(isDraftPath('/tmp/notes.md')).toBe(false);
+    expect(isDraftPath('local-file:notes.md')).toBe(false);
+  });
+
+  it('normalizes markdown extensions and strips invalid filename characters', () => {
+    expect(ensureMarkdownExtension('notes')).toBe('notes.md');
+    expect(ensureMarkdownExtension('notes.markdown')).toBe('notes.markdown');
+    expect(ensureMarkdownExtension('notes.txt')).toBe('notes.txt');
+    expect(ensureMarkdownExtension('  bad/name:test? ')).toBe('badnametest.md');
+    expect(ensureMarkdownExtension('   ', 'fallback.md')).toBe('fallback.md');
+  });
+
+  it('suggests file names from the first heading when available', () => {
+    expect(suggestMarkdownFileName('# Lecture 1: Limits\n\nBody text')).toBe('Lecture 1 Limits.md');
+    expect(suggestMarkdownFileName('No heading yet', 'draft.md')).toBe('draft.md');
+  });
+
+  it('joins and splits Unix and Windows paths cleanly', () => {
+    expect(joinSavePath('/Users/alice/notes', 'intro')).toBe('/Users/alice/notes/intro.md');
+    expect(joinSavePath('C:\\Users\\alice\\notes\\', 'intro.md')).toBe('C:\\Users\\alice\\notes\\intro.md');
+    expect(joinSavePath('', 'intro')).toBe('intro.md');
+
+    expect(splitSaveTarget('/Users/alice/notes/intro.md')).toEqual({
+      directory: '/Users/alice/notes',
+      fileName: 'intro.md',
+    });
+    expect(splitSaveTarget('C:\\notes\\intro.md')).toEqual({
+      directory: 'C:\\notes',
+      fileName: 'intro.md',
+    });
+    expect(splitSaveTarget('draft:untitled.md', '/Users/alice/books')).toEqual({
+      directory: '/Users/alice/books',
+      fileName: 'untitled.md',
+    });
+  });
+
+  it('generates sequential unique draft entries', () => {
+    expect(nextDraftEntry([], 'Без названия')).toEqual({
+      path: 'draft:untitled.md',
+      name: 'Без названия.md',
+    });
+    expect(nextDraftEntry(['draft:untitled.md', 'draft:untitled-2.md'], 'Untitled')).toEqual({
+      path: 'draft:untitled-3.md',
+      name: 'Untitled 3.md',
+    });
   });
 });
 

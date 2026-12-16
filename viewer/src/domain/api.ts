@@ -633,6 +633,82 @@ export async function saveBookImage(
   return res.json().catch(() => ({ ok: false }));
 }
 
+export async function saveMdFileAs(defaultName: string, content: string): Promise<string | null> {
+  if (!isTauri()) return null;
+  try {
+    return await invoke<string | null>('save_md_as', { defaultName, content });
+  } catch {
+    return null;
+  }
+}
+
+export interface BrowserFileHandleLike {
+  name?: string;
+  createWritable: () => Promise<{
+    write: (data: string) => Promise<void>;
+    close: () => Promise<void>;
+  }>;
+}
+
+export function supportsBrowserSavePicker(): boolean {
+  if (isTauri() || typeof window === 'undefined') return false;
+  const w = window as unknown as { showSaveFilePicker?: unknown };
+  if (typeof w.showSaveFilePicker !== 'function') return false;
+  try {
+    // Embedded cross-origin iframes reject showSaveFilePicker with SecurityError
+    if (window.self !== window.top) return false;
+  } catch {
+    return false;
+  }
+  return true;
+}
+
+export async function saveWithBrowserPicker(
+  defaultName: string,
+  content: string
+): Promise<{ status: 'saved'; name: string; handle: BrowserFileHandleLike } | { status: 'cancelled' } | { status: 'unsupported' }> {
+  const w = window as unknown as {
+    showSaveFilePicker?: (options?: Record<string, unknown>) => Promise<BrowserFileHandleLike>;
+  };
+  if (typeof w.showSaveFilePicker !== 'function') {
+    return { status: 'unsupported' };
+  }
+  try {
+    const handle = await w.showSaveFilePicker({
+      suggestedName: defaultName,
+      types: [
+        {
+          description: 'Markdown',
+          accept: {
+            'text/markdown': ['.md', '.markdown'],
+            'text/plain': ['.txt'],
+          },
+        },
+      ],
+    });
+    const writable = await handle.createWritable();
+    await writable.write(content);
+    await writable.close();
+    return { status: 'saved', name: handle.name || defaultName, handle };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return { status: 'cancelled' };
+    }
+    return { status: 'unsupported' };
+  }
+}
+
+export async function writeBrowserHandle(handle: BrowserFileHandleLike, content: string): Promise<boolean> {
+  try {
+    const writable = await handle.createWritable();
+    await writable.write(content);
+    await writable.close();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function saveTextFile(defaultName: string, content: string): Promise<boolean> {
   if (isTauri()) {
     try {

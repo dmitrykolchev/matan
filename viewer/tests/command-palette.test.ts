@@ -56,6 +56,7 @@ function makeCtx(overrides: Partial<CommandPaletteContext> = {}): CommandPalette
     isTauri: false,
     setMode: vi.fn(),
     save: vi.fn(),
+    saveAs: vi.fn(),
     goHistory: vi.fn(),
     openContents: vi.fn(),
     navigateChapter: vi.fn(),
@@ -82,6 +83,7 @@ function makeCtx(overrides: Partial<CommandPaletteContext> = {}): CommandPalette
     toggleEditorOption: vi.fn(),
     openCreateBook: vi.fn(),
     openBookDialog: vi.fn(),
+    createNewFile: vi.fn(),
     pickMdFile: vi.fn(),
     pickBooksDir: vi.fn(),
     revealBookDir: vi.fn(),
@@ -114,6 +116,7 @@ describe('buildCommandPaletteItems', () => {
       'mode-split',
       'mode-edit',
       'save',
+      'save-as',
       'history-back',
       'history-forward',
       'contents',
@@ -136,6 +139,7 @@ describe('buildCommandPaletteItems', () => {
       'zoom-reset',
       'create-book',
       'open-book',
+      'new-file',
       'open-file',
       'choose-books-dir',
       'close-book',
@@ -155,21 +159,35 @@ describe('buildCommandPaletteItems', () => {
 
   it('drops the book items on the start screen', () => {
     const { items } = build({ screen: 'start', doc: null });
-    for (const id of ['mode-view', 'history-back', 'contents', 'bookmark', 'close-book', 'print']) {
+    for (const id of ['mode-view', 'history-back', 'contents', 'bookmark', 'close-book', 'print', 'save-as']) {
       expect(byId(items, id), id).toBeUndefined();
     }
-    for (const id of ['create-book', 'open-book', 'open-file', 'toggle-whiteboard', 'reload-window', 'settings', 'theme-dark']) {
+    for (const id of ['create-book', 'open-book', 'new-file', 'open-file', 'toggle-whiteboard', 'reload-window', 'settings', 'theme-dark']) {
       expect(byId(items, id), id).toBeDefined();
     }
   });
 
   it('hides the desktop-only items in the web library', () => {
     const { items } = build({ webLibrary: true });
-    for (const id of ['mode-view', 'save', 'create-book', 'choose-books-dir', 'book-builder']) {
+    for (const id of ['mode-view', 'save', 'save-as', 'create-book', 'choose-books-dir', 'book-builder']) {
       expect(byId(items, id), id).toBeUndefined();
     }
     expect(byId(items, 'open-book')).toBeDefined();
+    expect(byId(items, 'new-file')).toBeDefined();
     expect(byId(items, 'open-file')).toBeDefined();
+  });
+
+  it('keeps editor and save actions available for drafts even in web library mode', () => {
+    const { items } = build({
+      webLibrary: true,
+      canEdit: true,
+      mode: 'split',
+      doc: { id: 'md:draft:untitled.md', label: 'Untitled.md', file: 'draft:untitled.md', external: true, draft: true, localOnly: true },
+      isExternalDoc: true,
+    });
+    expect(byId(items, 'mode-split')).toBeDefined();
+    expect(byId(items, 'save')?.disabled).toBe(false);
+    expect(byId(items, 'save-as')?.disabled).toBe(false);
   });
 
   it('adds reveal and quit in the Tauri shell', () => {
@@ -198,6 +216,10 @@ describe('buildCommandPaletteItems', () => {
     expect(ctx.toggleWhiteboard).toHaveBeenCalledTimes(1);
     byId(items, 'next-chapter')?.action();
     expect(ctx.navigateChapter).toHaveBeenCalledWith(ctx.adjacent.next);
+    byId(items, 'new-file')?.action();
+    expect(ctx.createNewFile).toHaveBeenCalledTimes(1);
+    byId(items, 'save-as')?.action();
+    expect(ctx.saveAs).toHaveBeenCalledTimes(1);
   });
 
   it('shows the editor items only outside the view mode', () => {

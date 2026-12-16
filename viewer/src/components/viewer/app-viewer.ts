@@ -63,17 +63,21 @@ import {
   removeBook,
   revealBookDir,
   saveBookImage,
+  saveMdFileAs,
   saveTextFile,
+  saveWithBrowserPicker,
   setBooksDir,
   setDemoAsked,
   setDirtyState,
   setUpdateCheck,
   startupFile,
+  supportsBrowserSavePicker,
   writeAny,
   writeBookFile,
+  writeBrowserHandle,
   writeFile,
 } from '../../domain/api';
-import type { BookEntry, OpenFile } from '../../domain/api';
+import type { BookEntry, BrowserFileHandleLike, OpenFile } from '../../domain/api';
 import { clearBookImageCache, coverUrl, resolveImages } from '../../domain/book-images';
 import { emptyMeta, parseBookMeta, serializeBookMeta } from '../../domain/book-meta';
 import type { BookMeta } from '../../domain/book-meta';
@@ -105,7 +109,14 @@ import {
   type WebNavSnapshot,
 } from '../../domain/web-nav';
 import { isWebLibraryRoot } from '../../domain/web-library-storage';
-import { pickNextAfterClose } from '../../domain/open-files';
+import {
+  ensureMarkdownExtension,
+  isDraftPath,
+  joinSavePath,
+  pickNextAfterClose,
+  splitSaveTarget,
+  suggestMarkdownFileName,
+} from '../../domain/open-files';
 import {
   buildScratchpadDraftKey,
   extractDocumentTargets,
@@ -182,6 +193,7 @@ import type {
 import './viewer-unsaved-modal';
 import type { UnsavedAction } from './viewer-unsaved-modal';
 import './viewer-path-modal';
+import './viewer-save-modal';
 import './viewer-remove-modal';
 import './viewer-demo-modal';
 import './viewer-update-modal';
@@ -357,6 +369,13 @@ export class AppViewer extends LitElement {
   // the path dialog of the browser dev mode: there is no system file picker
   @state() private pathOpen = false;
   @state() private pathValue = '';
+  // Save As modal for browser environments when creating or renaming external files
+  @state() private saveModalOpen = false;
+  @state() private saveModalFileName = '';
+  @state() private saveModalDirectory = '';
+  @state() private saveModalBusy = false;
+  private saveModalResolve: ((saved: boolean) => void) | null = null;
+  private lastSaveDirectory = '';
   @state() private showBackToTop = false;
   @state() private tocFilter = '';
   @state() private collapsedParts: string[] = [];
@@ -416,6 +435,7 @@ export class AppViewer extends LitElement {
   private builderModalRef = createRef<ViewerBookBuilderModal>();
   private catalogRef = createRef<ViewerBookCatalog>();
   private browserLocalFiles = new Map<string, { name: string; content: string }>();
+  private browserSaveHandles = new Map<string, BrowserFileHandleLike>();
 
   private currentLang = store.customization.language;
   private contentsFile = 'contents.md';
@@ -537,6 +557,22 @@ export class AppViewer extends LitElement {
     syncOpenFilesList: (action, path, name) => this.syncOpenFilesList(action, path, name),
     lastKey: () => this.lastKey(),
     save: () => this.save(),
+    ensureEditModeForNewFile: () => {
+      if (this.mode === 'view') {
+        this.mode = this.mobileViewport ? 'edit' : 'split';
+        if (!this.webLibrary) this.saveLayout();
+      }
+    },
+    ensureViewModeForReadOnly: () => {
+      if (!this.canEditDoc && this.mode !== 'view') {
+        this.mode = 'view';
+      }
+    },
+    focusNewFileEditor: () => {
+      void this.updateComplete.then(() => {
+        requestAnimationFrame(() => this.editorEl()?.focusEditor());
+      });
+    },
     restoreHistoryIndex: (targetIndex) => this.restoreHistoryIndex(targetIndex),
     cancelPendingSpy: () => this.navCoordinator.cancelPendingSpy(),
     unmutePush: () => this.navCoordinator.unmutePush(),
@@ -852,12 +888,17 @@ export class AppViewer extends LitElement {
     this.resizeCleanup = null;
     this.headingObserver?.disconnect();
     this.headingObserver = null;
+    if (this.saveModalResolve) this.resolveSaveModal(false);
   }
 
   // native menu items: save, contents, zoom, settings, folder picker, textbook tools
   private handleShortcut = (name: string) => {
     if (name === 'save') {
-      if (!this.webLibrary) void this.save();
+      if (this.canEditDoc) void this.save();
+    } else if (name === 'save-as') {
+      if (this.canEditDoc) void this.saveAs();
+    } else if (name === 'new-file') {
+      this.documentOpener.createNewFile();
     } else if (name === 'zoom-in') this.zoomStep(1);
     else if (name === 'zoom-out') this.zoomStep(-1);
     else if (name === 'zoom-reset') this.zoomTo(100);
@@ -870,9 +911,9 @@ export class AppViewer extends LitElement {
     else if (name === 'choose-books-dir') {
       if (!this.webLibrary) void this.pickBooksDir();
     } else if (name === 'undo') {
-      if (!this.webLibrary) this.editorCommand('undo');
+      if (this.canEditDoc) this.editorCommand('undo');
     } else if (name === 'redo') {
-      if (!this.webLibrary) this.editorCommand('redo');
+      if (this.canEditDoc) this.editorCommand('redo');
     } else if (name === 'book-search') {
       if (this.screen === 'book' && !this.shellBindings.dedupeShortcut('book-search')) void this.openBookSearch();
     } else if (name === 'toggle-bookmark') {
@@ -929,6 +970,10 @@ export class AppViewer extends LitElement {
     return Boolean(this.doc?.external);
   }
 
+  private get canEditDoc(): boolean {
+    return Boolean(this.doc && (!this.webLibrary || this.doc.draft || this.doc.localOnly));
+  }
+
   private get hasActiveBook(): boolean {
     return Boolean(this.toc && this.rootPath);
   }
@@ -960,11 +1005,11 @@ export class AppViewer extends LitElement {
   }
 
   private setMode(mode: 'view' | 'split' | 'edit') {
-    const targetMode = this.webLibrary ? 'view' : mode;
+    const targetMode = !this.canEditDoc ? 'view' : mode;
     if (this.mode === targetMode) return;
     if (this.mode !== 'edit') this.saveScrollPos();
     this.mode = targetMode;
-    this.saveLayout();
+    if (!this.webLibrary) this.saveLayout();
   }
 
   private toggleSidebar() {
@@ -1466,12 +1511,21 @@ export class AppViewer extends LitElement {
 
       if (entry.kind === 'external') {
         const res = await this.documentOpener.readExternalContent(entry.file);
+        const draft = isDraftPath(entry.file);
+        const localOnly = draft || /^(local-file|drop):/i.test(entry.file);
         this.doc = {
           id: `md:${entry.file}`,
           label: entry.label,
           file: entry.file,
           external: true,
+          draft,
+          localOnly,
         };
+        if (draft && this.mode === 'view') {
+          this.mode = this.mobileViewport ? 'edit' : 'split';
+        } else if (!this.canEditDoc && this.mode !== 'view') {
+          this.mode = 'view';
+        }
         this.catalogOpen = false;
         this.searchOpen = false;
         this.loadDocAnnotations();
@@ -1984,6 +2038,7 @@ export class AppViewer extends LitElement {
       this.createBookOpen ||
       this.bookBuilderOpen ||
       this.pathOpen ||
+      this.saveModalOpen ||
       this.confirmOpen ||
       this.searchOpen ||
       Boolean(this.refEntry) ||
@@ -2081,6 +2136,14 @@ export class AppViewer extends LitElement {
       }
       return;
     }
+    if (k === 's' && e.shiftKey) {
+      if (this.canEditDoc && !modalBusy) {
+        e.preventDefault();
+        e.stopPropagation();
+        void this.saveAs();
+      }
+      return;
+    }
     if ((k === 'o' && e.shiftKey) || (k === 'g' && e.shiftKey) || k === 'w') {
       e.preventDefault();
       e.stopPropagation();
@@ -2100,6 +2163,12 @@ export class AppViewer extends LitElement {
       e.preventDefault();
       e.stopPropagation();
       this.settingsOpen = true;
+    } else if (k === 'n') {
+      if (!modalBusy) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.documentOpener.createNewFile();
+      }
     } else if (k === 'o') {
       if (this.screen === 'book') {
         e.preventDefault();
@@ -2137,7 +2206,7 @@ export class AppViewer extends LitElement {
         void this.printDocument();
       }
     } else if (k === 's') {
-      if (!this.webLibrary) {
+      if (this.canEditDoc && !modalBusy) {
         e.preventDefault();
         e.stopPropagation();
         void this.save();
@@ -3053,6 +3122,7 @@ export class AppViewer extends LitElement {
     if (this.webLibrary || this.browserLocalFiles.has(path)) {
       if (action === 'remove') {
         this.browserLocalFiles.delete(path);
+        this.browserSaveHandles.delete(path);
         return this.openFiles.filter((f) => f.path !== path);
       }
       const entryName =
@@ -3062,7 +3132,12 @@ export class AppViewer extends LitElement {
         path;
       return [{ path, name: entryName, missing: false }, ...this.openFiles.filter((f) => f.path !== path)];
     }
-    return changeOpenFile(path, action);
+    const virtualEntries = this.openFiles.filter(
+      (f) => f.path !== path && this.browserLocalFiles.has(f.path)
+    );
+    const serverList = await changeOpenFile(path, action);
+    const serverPaths = new Set(serverList.map((f) => f.path));
+    return [...serverList, ...virtualEntries.filter((f) => !serverPaths.has(f.path))];
   }
 
   private returnToActiveBook() {
@@ -3177,19 +3252,42 @@ export class AppViewer extends LitElement {
     }, 250);
   }
 
-  private async save() {
-    if (this.webLibrary || !this.doc || !this.dirty) return;
-    // a browser-dropped file has only a basename and no disk path: download it instead
-    const isDropOnly = Boolean(this.doc.external && this.doc.id.startsWith('drop:'));
-    if (isDropOnly) {
-      const saved = await saveTextFile(this.doc.file, this.editorValue);
-      if (saved) {
-        await this.fileContentAndPreview(this.editorValue, false);
-        this.flashJustSaved();
-        this.requestUpdate();
-      }
-      return;
+  private defaultSaveName(): string {
+    if (!this.doc) return 'untitled.md';
+    if (this.doc.draft) {
+      return suggestMarkdownFileName(this.editorValue, 'untitled.md');
     }
+    return splitSaveTarget(this.doc.file).fileName;
+  }
+
+  private defaultSaveDirectory(): string {
+    const fallback = this.lastSaveDirectory || this.rootPath || this.booksDir || '';
+    if (!this.doc) return fallback;
+    return splitSaveTarget(this.doc.file, fallback).directory;
+  }
+
+  private async save(): Promise<boolean> {
+    if (!this.canEditDoc || !this.doc) return false;
+    if (!this.dirty && !this.doc.draft) return true;
+
+    // A draft or browser-opened copy chooses target location/name via Save As unless
+    // already linked to a writable File System Access API handle.
+    if (this.doc.draft || this.doc.localOnly) {
+      const handle = this.browserSaveHandles.get(this.doc.file);
+      if (handle) {
+        const ok = await writeBrowserHandle(handle, this.editorValue);
+        if (ok) {
+          this.browserLocalFiles.set(this.doc.file, { name: this.doc.label, content: this.editorValue });
+          await this.fileContentAndPreview(this.editorValue, false);
+          this.flashJustSaved();
+          this.requestUpdate();
+          return true;
+        }
+        this.browserSaveHandles.delete(this.doc.file);
+      }
+      return this.saveAs();
+    }
+
     // a book file is written through the root-restricted API, a picked file is
     // written by its absolute path
     const res = this.doc.external
@@ -3214,8 +3312,170 @@ export class AppViewer extends LitElement {
       await this.fileContentAndPreview(this.editorValue, false);
       this.flashJustSaved();
       this.requestUpdate();
-    } else {
-      this.showNotice(getTranslation(this.currentLang).viewer.saveFailed);
+      return true;
+    }
+    this.showNotice(getTranslation(this.currentLang).viewer.saveFailed);
+    return false;
+  }
+
+  private async saveAs(): Promise<boolean> {
+    if (!this.canEditDoc || !this.doc) return false;
+    const t = getTranslation(this.currentLang).viewer;
+    const suggestedName = this.defaultSaveName();
+
+    if (isTauri()) {
+      const chosenPath = await saveMdFileAs(suggestedName, this.editorValue);
+      if (!chosenPath) return false;
+      await this.promoteSavedExternalFile(chosenPath, this.editorValue);
+      this.flashJustSaved();
+      this.showNotice(t.fileSaved);
+      this.requestUpdate();
+      return true;
+    }
+
+    this.saveModalFileName = suggestedName;
+    this.saveModalDirectory = this.webLibrary ? '' : this.defaultSaveDirectory();
+    this.saveModalBusy = false;
+    this.saveModalOpen = true;
+    return new Promise<boolean>((resolve) => {
+      this.saveModalResolve?.(false);
+      this.saveModalResolve = resolve;
+    });
+  }
+
+  private resolveSaveModal(result: boolean) {
+    this.saveModalOpen = false;
+    this.saveModalBusy = false;
+    const resolve = this.saveModalResolve;
+    this.saveModalResolve = null;
+    resolve?.(result);
+  }
+
+  private async promoteSavedExternalFile(savedPath: string, content: string) {
+    const oldPath = this.doc?.file ?? '';
+    const { fileName } = splitSaveTarget(savedPath);
+    const nextId = `md:${savedPath}`;
+    if (oldPath && oldPath !== savedPath && /^(local-file|drop|draft):/i.test(oldPath)) {
+      this.browserLocalFiles.delete(oldPath);
+      this.browserSaveHandles.delete(oldPath);
+      this.openFiles = this.openFiles.filter((f) => f.path !== oldPath);
+    }
+    this.doc = {
+      id: nextId,
+      label: fileName,
+      file: savedPath,
+      external: true,
+      draft: false,
+      localOnly: false,
+    };
+    this.activeChapterId = nextId;
+    this.loadDocAnnotations();
+    await this.fileContentAndPreview(content, false);
+    this.openFiles = await this.syncOpenFilesList('add', savedPath, fileName);
+  }
+
+  private async promoteSavedBrowserFile(
+    fileName: string,
+    content: string,
+    handle?: BrowserFileHandleLike
+  ) {
+    const cleanName = ensureMarkdownExtension(fileName);
+    const key = `local-file:${cleanName}`;
+    const oldPath = this.doc?.file ?? '';
+    if (oldPath && oldPath !== key && /^(local-file|drop|draft):/i.test(oldPath)) {
+      this.browserLocalFiles.delete(oldPath);
+      this.browserSaveHandles.delete(oldPath);
+      this.openFiles = this.openFiles.filter((f) => f.path !== oldPath);
+    }
+    this.browserLocalFiles.set(key, { name: cleanName, content });
+    if (handle) {
+      this.browserSaveHandles.set(key, handle);
+    }
+    const nextId = `md:${key}`;
+    this.doc = {
+      id: nextId,
+      label: cleanName,
+      file: key,
+      external: true,
+      draft: false,
+      localOnly: true,
+    };
+    this.activeChapterId = nextId;
+    this.loadDocAnnotations();
+    await this.fileContentAndPreview(content, false);
+    this.openFiles = await this.syncOpenFilesList('add', key, cleanName);
+  }
+
+  private async handleSaveToPath(directory: string, fileName: string) {
+    if (!this.doc || this.saveModalBusy) return;
+    const targetPath = joinSavePath(directory, fileName);
+    if (!targetPath) return;
+    const t = getTranslation(this.currentLang).viewer;
+    this.saveModalBusy = true;
+    try {
+      const res = await writeAny(targetPath, this.editorValue);
+      if (!res.ok) {
+        this.saveModalBusy = false;
+        this.showNotice(t.saveFailed);
+        return;
+      }
+      const { directory: savedDir } = splitSaveTarget(targetPath);
+      if (savedDir) this.lastSaveDirectory = savedDir;
+      await this.promoteSavedExternalFile(targetPath, this.editorValue);
+      this.flashJustSaved();
+      this.showNotice(t.fileSaved);
+      this.resolveSaveModal(true);
+    } catch {
+      this.saveModalBusy = false;
+      this.showNotice(t.saveFailed);
+    }
+  }
+
+  private async handleSavePickLocation(fileName: string) {
+    if (!this.doc || this.saveModalBusy) return;
+    const t = getTranslation(this.currentLang).viewer;
+    const cleanName = ensureMarkdownExtension(fileName);
+    this.saveModalBusy = true;
+    try {
+      const picked = await saveWithBrowserPicker(cleanName, this.editorValue);
+      if (picked.status === 'saved') {
+        await this.promoteSavedBrowserFile(picked.name, this.editorValue, picked.handle);
+        this.flashJustSaved();
+        this.showNotice(t.fileSaved);
+        this.resolveSaveModal(true);
+        return;
+      }
+      if (picked.status === 'cancelled') {
+        this.saveModalBusy = false;
+        return;
+      }
+      this.saveModalBusy = false;
+      await this.handleSaveDownload(cleanName);
+    } catch {
+      this.saveModalBusy = false;
+      this.showNotice(t.saveFailed);
+    }
+  }
+
+  private async handleSaveDownload(fileName: string) {
+    if (!this.doc || this.saveModalBusy) return;
+    const t = getTranslation(this.currentLang).viewer;
+    const cleanName = ensureMarkdownExtension(fileName);
+    this.saveModalBusy = true;
+    try {
+      const ok = await saveTextFile(cleanName, this.editorValue);
+      if (!ok) {
+        this.saveModalBusy = false;
+        this.showNotice(t.saveFailed);
+        return;
+      }
+      await this.promoteSavedBrowserFile(cleanName, this.editorValue);
+      this.flashJustSaved();
+      this.showNotice(t.fileSaved);
+      this.resolveSaveModal(true);
+    } catch {
+      this.saveModalBusy = false;
+      this.showNotice(t.saveFailed);
     }
   }
 
@@ -3729,7 +3989,7 @@ export class AppViewer extends LitElement {
   }
 
   private handleChecklistToggle(line: number, checked: boolean) {
-    if (this.webLibrary || !this.doc || this.missing) return;
+    if (!this.canEditDoc || !this.doc || this.missing) return;
     const eol = this.editorValue.includes('\r\n') ? '\r\n' : '\n';
     const lines = this.editorValue.split(/\r?\n/);
     const current = lines[line];
@@ -3839,6 +4099,8 @@ export class AppViewer extends LitElement {
         .catalogOpen="${this.catalogOpen}"
         .commandPaletteOpen="${this.commandPaletteOpen}"
         .webLibrary="${this.webLibrary}"
+        .canEdit="${this.canEditDoc}"
+        .isDraft="${Boolean(this.doc?.draft)}"
         .booksDir="${this.booksDir}"
         .rootPath="${this.rootPath}"
         .bookTitle="${this.toc?.title ?? ''}"
@@ -3871,6 +4133,7 @@ export class AppViewer extends LitElement {
         @save="${() => void this.save()}"
         @go-back="${() => this.goHistory('back')}"
         @go-forward="${() => this.goHistory('forward')}"
+        @new-file="${() => this.documentOpener.createNewFile()}"
         @open-file="${() => void this.pickMdFile()}"
         @open-book="${() => void this.openBookDialog()}"
         @reveal-book="${() => void revealBookDir()}"
@@ -3932,6 +4195,7 @@ export class AppViewer extends LitElement {
           .docFile="${this.doc?.file ?? ''}"
           .hasActiveBook="${this.hasActiveBook}"
           .mobile="${this.mobileViewport}"
+          @new-file="${() => this.documentOpener.createNewFile()}"
           @open-file="${() => void this.pickMdFile()}"
           @close-mobile="${() => this.closeMobileOverlays()}"
           @toggle-files="${() => this.toggleFilesCollapsed()}"
@@ -4059,6 +4323,7 @@ export class AppViewer extends LitElement {
                         .categories="${this.libraryCategories()}"
                         .appVersion="${this.appVersion}"
                         @open-library="${() => void this.openBookDialog()}"
+                        @new-file="${() => this.documentOpener.createNewFile()}"
                         @upload-zip="${(e: CustomEvent<{ file: File }>) => void this.handleWebZipFile(e.detail.file)}"
                         @open-book="${(e: CustomEvent<{ root: string }>) => this.documentOpener.openBook(e.detail.root)}"
                         @remove-tile="${(e: CustomEvent<{ tile: WelcomeBookTile }>) => {
@@ -4099,6 +4364,7 @@ export class AppViewer extends LitElement {
                         @remove-tile="${(e: CustomEvent<{ tile: BookTile }>) => this.removeTile(e.detail.tile)}"
                         @open-meta="${(e: CustomEvent<{ tile: BookTile }>) => this.openMeta(e.detail.tile)}"
                         @reveal-folder="${(e: CustomEvent<{ root: string }>) => void revealBookDir(e.detail.root)}"
+                        @new-file="${() => this.documentOpener.createNewFile()}"
                         @pick-file="${() => void this.pickMdFile()}"
                         @open-dialog="${() => void this.openBookDialog()}"
                         @create-book="${() => void this.openCreateBook()}"
@@ -4155,6 +4421,8 @@ export class AppViewer extends LitElement {
               .canBrowseBook="${this.canBrowseBook}"
               .hasActiveBook="${this.hasActiveBook}"
               .webLibrary="${this.webLibrary}"
+              .canEdit="${this.canEditDoc}"
+              .isDraft="${Boolean(this.doc?.draft)}"
               .rootPath="${this.rootPath}"
               @close="${() => (this.mobileMenuOpen = false)}"
               @go-back="${() => {
@@ -4199,6 +4467,10 @@ export class AppViewer extends LitElement {
                 this.mobileMenuOpen = false;
                 void this.save();
               }}"
+              @save-as="${() => {
+                this.mobileMenuOpen = false;
+                void this.saveAs();
+              }}"
               @print="${() => {
                 this.mobileMenuOpen = false;
                 void this.printDocument();
@@ -4211,6 +4483,10 @@ export class AppViewer extends LitElement {
               @open-builder="${() => {
                 this.mobileMenuOpen = false;
                 void this.openBookBuilder('toc');
+              }}"
+              @new-file="${() => {
+                this.mobileMenuOpen = false;
+                this.documentOpener.createNewFile();
               }}"
               @open-file="${() => {
                 this.mobileMenuOpen = false;
@@ -4349,6 +4625,25 @@ export class AppViewer extends LitElement {
           this.documentOpener.openMdFile(e.detail.path);
         }}"
       ></viewer-path-modal>
+
+      <viewer-save-modal
+        .lang="${this.currentLang}"
+        .open="${this.saveModalOpen}"
+        .fileName="${this.saveModalFileName}"
+        .directory="${this.saveModalDirectory}"
+        .webLibrary="${this.webLibrary}"
+        .canPickLocation="${supportsBrowserSavePicker()}"
+        .busy="${this.saveModalBusy}"
+        @save-close="${() => this.resolveSaveModal(false)}"
+        @save-file-name="${(e: CustomEvent<{ value: string }>) => (this.saveModalFileName = e.detail.value)}"
+        @save-directory="${(e: CustomEvent<{ value: string }>) => (this.saveModalDirectory = e.detail.value)}"
+        @save-to-path="${(e: CustomEvent<{ directory: string; fileName: string }>) =>
+          void this.handleSaveToPath(e.detail.directory, e.detail.fileName)}"
+        @save-pick-location="${(e: CustomEvent<{ fileName: string }>) =>
+          void this.handleSavePickLocation(e.detail.fileName)}"
+        @save-download="${(e: CustomEvent<{ fileName: string }>) =>
+          void this.handleSaveDownload(e.detail.fileName)}"
+      ></viewer-save-modal>
 
       <!-- the metadata card: inspect or edit book.yaml fields and jump to folder -->
       <viewer-meta-modal
@@ -4569,7 +4864,7 @@ export class AppViewer extends LitElement {
           <app-markdown
             .content="${this.previewContent}"
             .scale="${this.readerScale / 100}"
-            .editable="${Boolean(this.doc && !this.missing && !this.webLibrary)}"
+            .editable="${Boolean(this.doc && !this.missing && this.canEditDoc)}"
             .annotatable="${Boolean(this.doc && !this.missing)}"
             .annotations="${this.docAnnotations}"
             .studyMode="${this.studyMode}"
@@ -5090,6 +5385,7 @@ export class AppViewer extends LitElement {
       missing: this.missing,
       dirty: this.dirty,
       webLibrary: this.webLibrary,
+      canEdit: this.canEditDoc,
       isExternalDoc: this.isExternalDoc,
       rootPath: this.rootPath,
       toc: this.toc,
@@ -5118,6 +5414,7 @@ export class AppViewer extends LitElement {
       isTauri: isTauri(),
       setMode: (mode) => this.setMode(mode),
       save: () => void this.save(),
+      saveAs: () => void this.saveAs(),
       goHistory: (dir) => this.goHistory(dir),
       openContents: () => this.documentOpener.openContents(),
       navigateChapter: (target) => this.navigateChapter(target),
@@ -5144,6 +5441,7 @@ export class AppViewer extends LitElement {
       toggleEditorOption: (option) => this.toggleEditorOption(option),
       openCreateBook: () => void this.openCreateBook(),
       openBookDialog: () => void this.openBookDialog(),
+      createNewFile: () => this.documentOpener.createNewFile(),
       pickMdFile: () => void this.pickMdFile(),
       pickBooksDir: () => void this.pickBooksDir(),
       revealBookDir: () => void revealBookDir(),
