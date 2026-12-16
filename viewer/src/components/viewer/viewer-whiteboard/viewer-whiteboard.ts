@@ -384,14 +384,18 @@ export class ViewerWhiteboard extends LitElement {
   protected updated(changed: Map<string, unknown>) {
     if (changed.has('open')) {
       if (this.open) {
-        this.syncAppDarkFlag();
+        // Reactive writes are deferred out of the update cycle so the write
+        // does not schedule another update while one is in progress
+        queueMicrotask(() => this.syncAppDarkFlag());
         this.bindCanvasObserver();
         this.syncCanvasSize();
         this.scheduleRedraw();
       } else {
         this.resizeObserver?.disconnect();
         this.resizeObserver = null;
-        this.formulaComposer = null;
+        queueMicrotask(() => {
+          this.formulaComposer = null;
+        });
       }
     } else if (this.open && (changed.has('deck') || changed.has('drawerOpen') || changed.has('appIsDark') || changed.has('selected'))) {
       this.scheduleRedraw();
