@@ -4286,6 +4286,7 @@ export class AppViewer extends LitElement {
         .books="${this.books}"
         .webLibrary="${this.webLibrary}"
         ${ref(this.openModalRef)}
+        @book-close="${() => (this.bookOpen = false)}"
         @book-imported="${(e: CustomEvent<BookImportDetail>) => this.openFromDialog(e.detail.root)}"
         @book-opened="${(e: CustomEvent<BookOpenDetail>) => this.openFromDialog(e.detail.root)}"
       ></viewer-open-book-modal>
