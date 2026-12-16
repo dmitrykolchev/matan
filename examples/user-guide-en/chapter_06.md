@@ -59,9 +59,13 @@ as a full-screen layer over the app (`Alt+B`, the button in the top bar,
 the mobile menu, the palette command «Open interactive whiteboard»); `Esc`
 or the close button in the whiteboard header returns to the book.
 
+![The interactive whiteboard: shapes, an arrow and a LaTeX formula](images/gs-whiteboard.png)
+
 The slides are managed in the side drawer «Slides»: create, duplicate,
 rename, delete. The deck is stored in the app storage and survives
 restarts.
+
+![The «Slides» drawer: the deck's slide list](images/gs-whiteboard-slides.png)
 
 The bottom toolbar holds the tools: select and move (`V`), pen, eraser,
 line segment, arrow, double arrow, rectangle, diamond, ellipse/circle,
