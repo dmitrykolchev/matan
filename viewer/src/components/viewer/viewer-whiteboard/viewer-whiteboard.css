@@ -224,13 +224,18 @@
 }
 
 .wb-drawer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
   width: 264px;
-  flex-shrink: 0;
+  z-index: 5;
   display: flex;
   flex-direction: column;
   border-right: 1px solid var(--wb-border);
   background: var(--wb-surface);
   min-height: 0;
+  box-shadow: 4px 0 18px rgba(0, 0, 0, 0.25);
 }
 
 .wb-drawer-head {
