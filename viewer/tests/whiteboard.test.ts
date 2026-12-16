@@ -6,11 +6,14 @@ import {
   addSlideToDeck,
   computeDiamondVertices,
   computeRightTriangleVertices,
+  computeWhiteboardViewport,
   createDefaultDeck,
   deleteSlideFromDeck,
   duplicateSlideInDeck,
   formatLatexForExport,
   formatWhiteboardTelemetry,
+  getShapeBoundingBoxPx,
+  getWhiteboardVisibleBounds,
   hitTestWhiteboardShape,
   loadWhiteboardDeck,
   recognizeFreehandPrimitive,
@@ -18,7 +21,10 @@ import {
   resolveWhiteboardPalette,
   sanitizeSlideFilename,
   saveWhiteboardDeck,
+  snapWhiteboardPointToGrid,
   translateWhiteboardShape,
+  whiteboardNormToScreen,
+  whiteboardScreenToNorm,
 } from '../src/domain/whiteboard';
 
 function makeMemoryStorage(): Storage {
@@ -276,3 +282,144 @@ describe('whiteboard export helpers', () => {
     expect(createDefaultDeck('Slide').slides[0].title).toBe('Slide 1');
   });
 });
+
+describe('whiteboard resize-invariant viewport & coordinate mapping', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', makeMemoryStorage());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps relative proportions and gaps invariant across wide and tall viewports', () => {
+    const circle: WhiteboardShapeElement = {
+      kind: 'wb-shape',
+      id: 'c1',
+      shape: 'ellipse',
+      colorIndex: 1,
+      width: 2.5,
+      start: { x: 0.2, y: 0.3 },
+      end: { x: 0.4, y: 0.35 },
+      constrain: true,
+    };
+    const rect: WhiteboardShapeElement = {
+      kind: 'wb-shape',
+      id: 'r1',
+      shape: 'rect',
+      colorIndex: 2,
+      width: 2.5,
+      start: { x: 0.5, y: 0.3 },
+      end: { x: 0.7, y: 0.6 },
+      constrain: false,
+    };
+    const arrow45: WhiteboardShapeElement = {
+      kind: 'wb-shape',
+      id: 'a1',
+      shape: 'arrow',
+      colorIndex: 0,
+      width: 2.5,
+      start: { x: 0.2, y: 0.3 },
+      end: { x: 0.5, y: 0.52 },
+      constrain: true,
+    };
+
+    const viewports = [
+      { w: 1200, h: 750 },
+      { w: 1920, h: 700 },
+      { w: 680, h: 1050 },
+      { w: 940, h: 720 },
+    ];
+
+    const ratios = viewports.map(({ w, h }) => {
+      const vp = computeWhiteboardViewport(w, h);
+      const cBox = getShapeBoundingBoxPx(circle, w, h);
+      const rBox = getShapeBoundingBoxPx(rect, w, h);
+      const aBox = getShapeBoundingBoxPx(arrow45, w, h);
+
+      const cWidthPx = cBox.right - cBox.left;
+      const cHeightPx = cBox.bottom - cBox.top;
+      // Constrained circle must remain circular (1:1 aspect) on all viewports
+      expect(cWidthPx / cHeightPx).toBeCloseTo(1, 5);
+
+      const gapX = rBox.left - cBox.right;
+      const rWidthPx = rBox.right - rBox.left;
+      const aSpanX = aBox.right - aBox.left;
+      const aSpanY = aBox.bottom - aBox.top;
+
+      return {
+        cToRWidth: cWidthPx / rWidthPx,
+        gapToRWidth: gapX / rWidthPx,
+        arrowRatio: aSpanX / aSpanY,
+        stageScaleCheck: cWidthPx / vp.scale,
+      };
+    });
+
+    for (const r of ratios.slice(1)) {
+      expect(r.cToRWidth).toBeCloseTo(ratios[0].cToRWidth, 5);
+      expect(r.gapToRWidth).toBeCloseTo(ratios[0].gapToRWidth, 5);
+      expect(r.arrowRatio).toBeCloseTo(ratios[0].arrowRatio, 5);
+      expect(r.stageScaleCheck).toBeCloseTo(ratios[0].stageScaleCheck, 5);
+    }
+  });
+
+  it('round-trips screen/norm coordinates including wide/tall margins and hit-tests consistently', () => {
+    const circle: WhiteboardShapeElement = {
+      kind: 'wb-shape',
+      id: 'c2',
+      shape: 'ellipse',
+      colorIndex: 0,
+      width: 2,
+      start: { x: 0.2, y: 0.25 },
+      end: { x: 0.45, y: 0.3 },
+      constrain: true,
+    };
+
+    for (const [w, h] of [
+      [1800, 750],
+      [600, 960],
+    ]) {
+      const box = getShapeBoundingBoxPx(circle, w, h);
+      const centerPx = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+      const normCenter = whiteboardScreenToNorm(centerPx, w, h);
+      const backPx = whiteboardNormToScreen(normCenter, w, h);
+      expect(backPx.x).toBeCloseTo(centerPx.x, 5);
+      expect(backPx.y).toBeCloseTo(centerPx.y, 5);
+      expect(hitTestWhiteboardShape([circle], normCenter, w, h)).toBe(0);
+    }
+
+    // Margin round-trip on ultra-wide screen (x outside [0, 1])
+    const wideMarginPx = { x: 24, y: 400 };
+    const marginNorm = whiteboardScreenToNorm(wideMarginPx, 1920, 750);
+    expect(marginNorm.x).toBeLessThan(0);
+    const backMargin = whiteboardNormToScreen(marginNorm, 1920, 750);
+    expect(backMargin.x).toBeCloseTo(wideMarginPx.x, 5);
+    expect(backMargin.y).toBeCloseTo(wideMarginPx.y, 5);
+
+    const bounds = getWhiteboardVisibleBounds(1920, 750);
+    const movedIntoMargin = translateWhiteboardShape(circle, -0.35, 0, bounds);
+    expect(movedIntoMargin.start.x).toBeLessThan(0);
+    expect(movedIntoMargin.start.x).toBeGreaterThanOrEqual(bounds.minX - 1e-6);
+
+    // Persisting a formula placed in margin preserves coordinates across reload
+    const deck = createDefaultDeck('Slide');
+    deck.slides[0].formulas.push({
+      kind: 'formula',
+      id: 'f_margin',
+      x: marginNorm.x,
+      y: marginNorm.y,
+      latex: 'x^2',
+      colorIndex: 0,
+      scale: 1,
+    });
+    saveWhiteboardDeck(deck);
+    const reloaded = loadWhiteboardDeck('Slide');
+    expect(reloaded.slides[0].formulas[0].x).toBeCloseTo(marginNorm.x, 5);
+
+    // Grid snapping stays anchored to logical center
+    const snapped = snapWhiteboardPointToGrid({ x: 0.502, y: 0.498 });
+    expect(snapped.x).toBeCloseTo(0.5, 5);
+    expect(snapped.y).toBeCloseTo(0.5, 5);
+  });
+});
+

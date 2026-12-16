@@ -3,7 +3,6 @@ import {
   type PixelPoint,
   type ShapeElement,
   type ShapeKind,
-  clamp01,
   computeAxesGeometry,
   computeEllipseGeometry,
   computeRectGeometry,
@@ -93,6 +92,101 @@ export interface WhiteboardPalette {
 
 export const WHITEBOARD_STORAGE_KEY = 'matanviewer_whiteboard_deck_v1';
 export const WHITEBOARD_GRID_STEP = 26;
+export const WHITEBOARD_LOGICAL_WIDTH = 1200;
+export const WHITEBOARD_LOGICAL_HEIGHT = 750;
+
+export interface WhiteboardViewport {
+  width: number;
+  height: number;
+  scale: number;
+  offsetX: number;
+  offsetY: number;
+  stageWidth: number;
+  stageHeight: number;
+}
+
+export interface WhiteboardBounds {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+}
+
+function clampWorldCoord(value: number, fallback = 0.5): number {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(3, Math.max(-2, value));
+}
+
+export function computeWhiteboardViewport(width: number, height: number): WhiteboardViewport {
+  const safeW = Math.max(1, width);
+  const safeH = Math.max(1, height);
+  const scale = Math.min(
+    safeW / WHITEBOARD_LOGICAL_WIDTH,
+    safeH / WHITEBOARD_LOGICAL_HEIGHT
+  );
+  const stageWidth = WHITEBOARD_LOGICAL_WIDTH * scale;
+  const stageHeight = WHITEBOARD_LOGICAL_HEIGHT * scale;
+  const offsetX = (safeW - stageWidth) / 2;
+  const offsetY = (safeH - stageHeight) / 2;
+  return {
+    width: safeW,
+    height: safeH,
+    scale,
+    offsetX,
+    offsetY,
+    stageWidth,
+    stageHeight,
+  };
+}
+
+export function getWhiteboardVisibleBounds(width: number, height: number): WhiteboardBounds {
+  const vp = computeWhiteboardViewport(width, height);
+  return {
+    minX: -vp.offsetX / vp.stageWidth,
+    maxX: (vp.width - vp.offsetX) / vp.stageWidth,
+    minY: -vp.offsetY / vp.stageHeight,
+    maxY: (vp.height - vp.offsetY) / vp.stageHeight,
+  };
+}
+
+export function whiteboardNormToScreen(
+  pt: NormalizedPoint,
+  width: number,
+  height: number
+): PixelPoint {
+  const vp = computeWhiteboardViewport(width, height);
+  return {
+    x: vp.offsetX + pt.x * vp.stageWidth,
+    y: vp.offsetY + pt.y * vp.stageHeight,
+  };
+}
+
+export function whiteboardScreenToNorm(
+  px: PixelPoint,
+  width: number,
+  height: number
+): NormalizedPoint {
+  const vp = computeWhiteboardViewport(width, height);
+  return {
+    x: (px.x - vp.offsetX) / vp.stageWidth,
+    y: (px.y - vp.offsetY) / vp.stageHeight,
+  };
+}
+
+export function snapWhiteboardPointToGrid(
+  pt: NormalizedPoint,
+  step = WHITEBOARD_GRID_STEP
+): NormalizedPoint {
+  if (step <= 0) return { x: pt.x, y: pt.y };
+  const cx = WHITEBOARD_LOGICAL_WIDTH / 2;
+  const cy = WHITEBOARD_LOGICAL_HEIGHT / 2;
+  const lx = pt.x * WHITEBOARD_LOGICAL_WIDTH;
+  const ly = pt.y * WHITEBOARD_LOGICAL_HEIGHT;
+  return {
+    x: (cx + Math.round((lx - cx) / step) * step) / WHITEBOARD_LOGICAL_WIDTH,
+    y: (cy + Math.round((ly - cy) / step) * step) / WHITEBOARD_LOGICAL_HEIGHT,
+  };
+}
 
 const LIGHT_INKS = ['#0f172a', '#4f46e5', '#059669', '#d97706', '#dc2626', '#7c3aed'];
 const DARK_INKS = ['#f8fafc', '#818cf8', '#34d399', '#fbbf24', '#fb7185', '#c084fc'];
@@ -139,8 +233,8 @@ function normalizeSlide(raw: Partial<WhiteboardSlide>, fallbackTitle: string): W
     ? (raw.formulas as WhiteboardFormulaElement[]).map((f) => ({
         kind: 'formula' as const,
         id: typeof f.id === 'string' && f.id ? f.id : createWhiteboardId('fml'),
-        x: clamp01(typeof f.x === 'number' ? f.x : 0.5),
-        y: clamp01(typeof f.y === 'number' ? f.y : 0.5),
+        x: clampWorldCoord(typeof f.x === 'number' ? f.x : 0.5),
+        y: clampWorldCoord(typeof f.y === 'number' ? f.y : 0.5),
         latex: typeof f.latex === 'string' ? f.latex : '',
         colorIndex: typeof f.colorIndex === 'number' && Number.isFinite(f.colorIndex) ? f.colorIndex : 0,
         scale: typeof f.scale === 'number' && Number.isFinite(f.scale) ? Math.min(2.5, Math.max(0.6, f.scale)) : 1,
@@ -306,15 +400,31 @@ export function isShapeDrawElement(
 export function translateWhiteboardShape(
   el: ShapeElement | WhiteboardShapeElement,
   dx: number,
-  dy: number
+  dy: number,
+  bounds: WhiteboardBounds = { minX: 0, maxX: 1, minY: 0, maxY: 1 }
 ): ShapeElement | WhiteboardShapeElement {
   const minX = Math.min(el.start.x, el.end.x);
   const maxX = Math.max(el.start.x, el.end.x);
   const minY = Math.min(el.start.y, el.end.y);
   const maxY = Math.max(el.start.y, el.end.y);
 
-  const clampedDx = Math.max(-minX, Math.min(1 - maxX, dx));
-  const clampedDy = Math.max(-minY, Math.min(1 - maxY, dy));
+  const lowDx = bounds.minX - minX;
+  const highDx = bounds.maxX - maxX;
+  const lowDy = bounds.minY - minY;
+  const highDy = bounds.maxY - maxY;
+
+  const clampedDx =
+    lowDx <= highDx
+      ? Math.max(lowDx, Math.min(highDx, dx))
+      : dx < 0
+        ? Math.max(lowDx, dx)
+        : Math.min(highDx, dx);
+  const clampedDy =
+    lowDy <= highDy
+      ? Math.max(lowDy, Math.min(highDy, dy))
+      : dy < 0
+        ? Math.max(lowDy, dy)
+        : Math.min(highDy, dy);
 
   return {
     ...el,
@@ -359,13 +469,13 @@ export function computeRightTriangleVertices(
   ];
 }
 
-export function getShapeBoundingBoxPx(
-  el: ShapeElement | WhiteboardShapeElement,
-  width: number,
-  height: number
+export function getShapeBoundingBoxLogical(
+  el: ShapeElement | WhiteboardShapeElement
 ): { left: number; top: number; right: number; bottom: number } {
-  const p1: PixelPoint = { x: el.start.x * width, y: el.start.y * height };
-  let p2: PixelPoint = { x: el.end.x * width, y: el.end.y * height };
+  const W = WHITEBOARD_LOGICAL_WIDTH;
+  const H = WHITEBOARD_LOGICAL_HEIGHT;
+  const p1: PixelPoint = { x: el.start.x * W, y: el.start.y * H };
+  let p2: PixelPoint = { x: el.end.x * W, y: el.end.y * H };
 
   if (el.shape === 'line' || el.shape === 'arrow' || el.shape === 'doubleArrow') {
     if (el.constrain) p2 = snapAngleEndpoint(p1, p2);
@@ -383,7 +493,7 @@ export function getShapeBoundingBoxPx(
   }
 
   if (el.shape === 'triangle') {
-    const verts = computeTriangleVertices(p1, p2, Boolean(el.constrain), (el.baseOffset ?? 0) * width);
+    const verts = computeTriangleVertices(p1, p2, Boolean(el.constrain), (el.baseOffset ?? 0) * W);
     return {
       left: Math.min(...verts.map((v) => v.x)),
       top: Math.min(...verts.map((v) => v.y)),
@@ -402,8 +512,23 @@ export function getShapeBoundingBoxPx(
     };
   }
 
-  const axes = computeAxesGeometry(p1, p2, width, height, Boolean(el.constrain));
+  const axes = computeAxesGeometry(p1, p2, W, H, Boolean(el.constrain));
   return { left: axes.left, top: axes.top, right: axes.right, bottom: axes.bottom };
+}
+
+export function getShapeBoundingBoxPx(
+  el: ShapeElement | WhiteboardShapeElement,
+  width: number,
+  height: number
+): { left: number; top: number; right: number; bottom: number } {
+  const vp = computeWhiteboardViewport(width, height);
+  const box = getShapeBoundingBoxLogical(el);
+  return {
+    left: vp.offsetX + box.left * vp.scale,
+    top: vp.offsetY + box.top * vp.scale,
+    right: vp.offsetX + box.right * vp.scale,
+    bottom: vp.offsetY + box.bottom * vp.scale,
+  };
 }
 
 function pointToSegmentDist(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
@@ -422,29 +547,33 @@ export function hitTestWhiteboardShape(
   height: number,
   tolerancePx = 12
 ): number {
-  const px = pt.x * width;
-  const py = pt.y * height;
+  const vp = computeWhiteboardViewport(width, height);
+  const tolLogical = tolerancePx / vp.scale;
+  const W = WHITEBOARD_LOGICAL_WIDTH;
+  const H = WHITEBOARD_LOGICAL_HEIGHT;
+  const lx = pt.x * W;
+  const ly = pt.y * H;
 
   for (let i = elements.length - 1; i >= 0; i--) {
     const el = elements[i];
     if (!isShapeDrawElement(el)) continue;
-    const p1 = { x: el.start.x * width, y: el.start.y * height };
-    let p2 = { x: el.end.x * width, y: el.end.y * height };
+    const p1 = { x: el.start.x * W, y: el.start.y * H };
+    let p2 = { x: el.end.x * W, y: el.end.y * H };
 
     if (el.shape === 'line' || el.shape === 'arrow' || el.shape === 'doubleArrow') {
       if (el.constrain) p2 = snapAngleEndpoint(p1, p2);
-      if (pointToSegmentDist(px, py, p1.x, p1.y, p2.x, p2.y) <= tolerancePx + el.width) {
+      if (pointToSegmentDist(lx, ly, p1.x, p1.y, p2.x, p2.y) <= tolLogical + el.width) {
         return i;
       }
       continue;
     }
 
-    const box = getShapeBoundingBoxPx(el, width, height);
+    const box = getShapeBoundingBoxLogical(el);
     if (
-      px >= box.left - tolerancePx &&
-      px <= box.right + tolerancePx &&
-      py >= box.top - tolerancePx &&
-      py <= box.bottom + tolerancePx
+      lx >= box.left - tolLogical &&
+      lx <= box.right + tolLogical &&
+      ly >= box.top - tolLogical &&
+      ly <= box.bottom + tolLogical
     ) {
       return i;
     }
@@ -606,8 +735,8 @@ export function recognizeFreehandPrimitive(
           shape: 'line',
           colorIndex,
           width: strokeWidth,
-          start: { x: clamp01(first.x / width), y: clamp01(first.y / height) },
-          end: { x: clamp01(snappedEnd.x / width), y: clamp01(snappedEnd.y / height) },
+          start: { x: clampWorldCoord(first.x / width), y: clampWorldCoord(first.y / height) },
+          end: { x: clampWorldCoord(snappedEnd.x / width), y: clampWorldCoord(snappedEnd.y / height) },
           constrain: nearAxis,
           dashed,
         },
@@ -671,12 +800,12 @@ export function recognizeFreehandPrimitive(
       const botGap = Math.abs(sortedByY[2].y - sortedByY[1].y);
       const apexAtTop = topGap >= botGap;
       const startNorm: NormalizedPoint = {
-        x: clamp01(minX / width),
-        y: clamp01((apexAtTop ? minY : maxY) / height),
+        x: clampWorldCoord(minX / width),
+        y: clampWorldCoord((apexAtTop ? minY : maxY) / height),
       };
       const endNorm: NormalizedPoint = {
-        x: clamp01(maxX / width),
-        y: clamp01((apexAtTop ? maxY : minY) / height),
+        x: clampWorldCoord(maxX / width),
+        y: clampWorldCoord((apexAtTop ? maxY : minY) / height),
       };
       return {
         recognizedKind: 'triangle',
@@ -707,8 +836,8 @@ export function recognizeFreehandPrimitive(
         shape: 'ellipse',
         colorIndex,
         width: strokeWidth,
-        start: { x: clamp01(minX / width), y: clamp01(minY / height) },
-        end: { x: clamp01(maxX / width), y: clamp01(maxY / height) },
+        start: { x: clampWorldCoord(minX / width), y: clampWorldCoord(minY / height) },
+        end: { x: clampWorldCoord(maxX / width), y: clampWorldCoord(maxY / height) },
         constrain: squareAspect,
         dashed,
       },
@@ -724,8 +853,8 @@ export function recognizeFreehandPrimitive(
         shape: 'diamond',
         colorIndex,
         width: strokeWidth,
-        start: { x: clamp01(minX / width), y: clamp01(minY / height) },
-        end: { x: clamp01(maxX / width), y: clamp01(maxY / height) },
+        start: { x: clampWorldCoord(minX / width), y: clampWorldCoord(minY / height) },
+        end: { x: clampWorldCoord(maxX / width), y: clampWorldCoord(maxY / height) },
         constrain: squareAspect,
         dashed,
       },
@@ -741,8 +870,8 @@ export function recognizeFreehandPrimitive(
         shape: 'rect',
         colorIndex,
         width: strokeWidth,
-        start: { x: clamp01(minX / width), y: clamp01(minY / height) },
-        end: { x: clamp01(maxX / width), y: clamp01(maxY / height) },
+        start: { x: clampWorldCoord(minX / width), y: clampWorldCoord(minY / height) },
+        end: { x: clampWorldCoord(maxX / width), y: clampWorldCoord(maxY / height) },
         constrain: squareAspect,
         dashed,
       },
@@ -758,8 +887,8 @@ export function recognizeFreehandPrimitive(
         shape: 'ellipse',
         colorIndex,
         width: strokeWidth,
-        start: { x: clamp01(minX / width), y: clamp01(minY / height) },
-        end: { x: clamp01(maxX / width), y: clamp01(maxY / height) },
+        start: { x: clampWorldCoord(minX / width), y: clampWorldCoord(minY / height) },
+        end: { x: clampWorldCoord(maxX / width), y: clampWorldCoord(maxY / height) },
         constrain: squareAspect,
         dashed,
       },
@@ -820,39 +949,47 @@ export function renderWhiteboardGrid(
   textMuted: string
 ) {
   if (grid === 'none') return;
-  const step = WHITEBOARD_GRID_STEP;
+  const vp = computeWhiteboardViewport(width, height);
+  const step = Math.max(8, WHITEBOARD_GRID_STEP * vp.scale);
+  const ox = vp.offsetX + vp.stageWidth / 2;
+  const oy = vp.offsetY + vp.stageHeight / 2;
+  const startX = ox - Math.floor(ox / step) * step;
+  const startY = oy - Math.floor(oy / step) * step;
 
   ctx.save();
   if (grid === 'grid' || grid === 'axes') {
     ctx.strokeStyle = gridColor;
     ctx.globalAlpha = grid === 'axes' ? 0.25 : 0.34;
     ctx.lineWidth = 1;
-    const ox = Math.round(width / 2);
-    const oy = Math.round(height / 2);
+
+    for (let x = startX; x < width; x += step) {
+      const rx = Math.round(x) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(rx, 0);
+      ctx.lineTo(rx, height);
+      ctx.stroke();
+    }
+    for (let y = startY; y < height; y += step) {
+      const ry = Math.round(y) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, ry);
+      ctx.lineTo(width, ry);
+      ctx.stroke();
+    }
 
     if (grid === 'axes') {
-      for (let x = ox % step; x < width; x += step) {
-        ctx.beginPath();
-        ctx.moveTo(x + 0.5, 0);
-        ctx.lineTo(x + 0.5, height);
-        ctx.stroke();
-      }
-      for (let y = oy % step; y < height; y += step) {
-        ctx.beginPath();
-        ctx.moveTo(0, y + 0.5);
-        ctx.lineTo(width, y + 0.5);
-        ctx.stroke();
-      }
+      const rx0 = Math.round(ox) + 0.5;
+      const ry0 = Math.round(oy) + 0.5;
       // Full-board central axes
       ctx.globalAlpha = 0.72;
       ctx.strokeStyle = textMuted;
       ctx.fillStyle = textMuted;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(16, oy + 0.5);
-      ctx.lineTo(width - 16, oy + 0.5);
-      ctx.moveTo(ox + 0.5, height - 16);
-      ctx.lineTo(ox + 0.5, 16);
+      ctx.moveTo(16, ry0);
+      ctx.lineTo(width - 16, ry0);
+      ctx.moveTo(rx0, height - 16);
+      ctx.lineTo(rx0, 16);
       ctx.stroke();
       drawArrowHead(ctx, 16, oy, width - 12, oy, 9);
       drawArrowHead(ctx, ox, height - 16, ox, 12, 9);
@@ -860,27 +997,15 @@ export function renderWhiteboardGrid(
       ctx.fillText('x', width - 22, oy + 16);
       ctx.fillText('y', ox + 10, 22);
       ctx.fillText('O', ox - 14, oy + 15);
-    } else {
-      for (let x = step; x < width; x += step) {
-        ctx.beginPath();
-        ctx.moveTo(x + 0.5, 0);
-        ctx.lineTo(x + 0.5, height);
-        ctx.stroke();
-      }
-      for (let y = step; y < height; y += step) {
-        ctx.beginPath();
-        ctx.moveTo(0, y + 0.5);
-        ctx.lineTo(width, y + 0.5);
-        ctx.stroke();
-      }
     }
   } else if (grid === 'dots') {
     ctx.fillStyle = gridColor;
     ctx.globalAlpha = 0.55;
-    for (let x = step; x < width; x += step) {
-      for (let y = step; y < height; y += step) {
+    const dotRadius = Math.max(0.85, 1.25 * vp.scale);
+    for (let x = startX; x < width; x += step) {
+      for (let y = startY; y < height; y += step) {
         ctx.beginPath();
-        ctx.arc(x, y, 1.25, 0, Math.PI * 2);
+        ctx.arc(x, y, dotRadius, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -888,10 +1013,11 @@ export function renderWhiteboardGrid(
     ctx.strokeStyle = gridColor;
     ctx.globalAlpha = 0.36;
     ctx.lineWidth = 1;
-    for (let y = step; y < height; y += step) {
+    for (let y = startY; y < height; y += step) {
+      const ry = Math.round(y) + 0.5;
       ctx.beginPath();
-      ctx.moveTo(0, y + 0.5);
-      ctx.lineTo(width, y + 0.5);
+      ctx.moveTo(0, ry);
+      ctx.lineTo(width, ry);
       ctx.stroke();
     }
   }
@@ -1133,11 +1259,18 @@ export function renderWhiteboardScene(
   opts: RenderWhiteboardOptions
 ) {
   const { width, height, palette, grid, elements, previewElement, selectedShapeIndex, accentColor } = opts;
+  const vp = computeWhiteboardViewport(width, height);
+  const W = WHITEBOARD_LOGICAL_WIDTH;
+  const H = WHITEBOARD_LOGICAL_HEIGHT;
 
   ctx.fillStyle = palette.bgCanvas;
   ctx.fillRect(0, 0, width, height);
 
   renderWhiteboardGrid(ctx, grid, width, height, palette.gridColor, palette.textMuted);
+
+  ctx.save();
+  ctx.translate(vp.offsetX, vp.offsetY);
+  ctx.scale(vp.scale, vp.scale);
 
   for (let i = 0; i < elements.length; i++) {
     const el = elements[i];
@@ -1157,23 +1290,23 @@ export function renderWhiteboardScene(
         const p = el.points[0];
         ctx.fillStyle = ctx.strokeStyle;
         ctx.beginPath();
-        ctx.arc(p.x * width, p.y * height, ctx.lineWidth / 2, 0, Math.PI * 2);
+        ctx.arc(p.x * W, p.y * H, ctx.lineWidth / 2, 0, Math.PI * 2);
         ctx.fill();
       } else {
         ctx.beginPath();
-        ctx.moveTo(el.points[0].x * width, el.points[0].y * height);
+        ctx.moveTo(el.points[0].x * W, el.points[0].y * H);
         for (let k = 1; k < el.points.length; k++) {
-          ctx.lineTo(el.points[k].x * width, el.points[k].y * height);
+          ctx.lineTo(el.points[k].x * W, el.points[k].y * H);
         }
         ctx.stroke();
       }
       ctx.restore();
     } else {
       const color = palette.inks[el.colorIndex] ?? palette.inks[0];
-      renderWhiteboardShape(ctx, el, width, height, color, false);
+      renderWhiteboardShape(ctx, el, W, H, color, false);
 
       if (selectedShapeIndex === i) {
-        const box = getShapeBoundingBoxPx(el, width, height);
+        const box = getShapeBoundingBoxLogical(el);
         ctx.save();
         ctx.strokeStyle = accentColor || palette.inks[1] || '#6366f1';
         ctx.lineWidth = 1.5;
@@ -1186,8 +1319,10 @@ export function renderWhiteboardScene(
 
   if (previewElement) {
     const color = palette.inks[previewElement.colorIndex] ?? palette.inks[0];
-    renderWhiteboardShape(ctx, previewElement, width, height, color, true);
+    renderWhiteboardShape(ctx, previewElement, W, H, color, true);
   }
+
+  ctx.restore();
 }
 
 export function formatLatexForExport(latex: string): string {
@@ -1264,6 +1399,8 @@ export function renderWhiteboardForExport(
   width: number,
   height: number
 ) {
+  const vp = computeWhiteboardViewport(width, height);
+
   renderWhiteboardScene(ctx, {
     width,
     height,
@@ -1275,17 +1412,17 @@ export function renderWhiteboardForExport(
   // Render formula boxes on top for crisp offline PNG export without canvas tainting
   for (const f of slide.formulas) {
     if (!f.latex.trim()) continue;
-    const x = f.x * width;
-    const y = f.y * height;
-    const fontSize = Math.round(18 * (f.scale || 1));
+    const x = vp.offsetX + f.x * vp.stageWidth;
+    const y = vp.offsetY + f.y * vp.stageHeight;
+    const fontSize = Math.max(8, Math.round(18 * (f.scale || 1) * vp.scale));
     const text = formatLatexForExport(f.latex);
     const color = palette.inks[f.colorIndex] ?? palette.inks[0];
 
     ctx.save();
     ctx.font = `600 ${fontSize}px "Cambria Math", "Times New Roman", serif`;
     const metrics = ctx.measureText(text);
-    const padX = 14;
-    const padY = 9;
+    const padX = 14 * vp.scale;
+    const padY = 9 * vp.scale;
     const boxW = metrics.width + padX * 2;
     const boxH = fontSize * 1.4 + padY * 2;
     const left = Math.min(Math.max(8, x - boxW / 2), width - boxW - 8);
@@ -1293,9 +1430,9 @@ export function renderWhiteboardForExport(
 
     ctx.fillStyle = palette.bgSurface;
     ctx.strokeStyle = palette.borderSubtle;
-    ctx.lineWidth = 1.25;
+    ctx.lineWidth = Math.max(1, 1.25 * vp.scale);
     ctx.beginPath();
-    ctx.roundRect(left, top, boxW, boxH, 8);
+    ctx.roundRect(left, top, boxW, boxH, Math.max(4, 8 * vp.scale));
     ctx.fill();
     ctx.stroke();
 

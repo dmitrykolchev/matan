@@ -6,12 +6,7 @@ import { getLuminance, store } from '../../../state/store';
 import type { SupportedLang } from '../../../types';
 import { renderMath } from '../../common/markdown';
 import katexStyles from '../../common/app-markdown/katex.css';
-import {
-  type NormalizedPoint,
-  type ShapeElement,
-  clamp01,
-  snapPointToGrid,
-} from '../../../domain/scratchpad-draw';
+import { type NormalizedPoint } from '../../../domain/scratchpad-draw';
 import {
   type WhiteboardBackground,
   type WhiteboardDeck,
@@ -25,11 +20,15 @@ import {
   type WhiteboardStrokeElement,
   type WhiteboardTool,
   WHITEBOARD_GRID_STEP,
+  WHITEBOARD_LOGICAL_HEIGHT,
+  WHITEBOARD_LOGICAL_WIDTH,
   addSlideToDeck,
+  computeWhiteboardViewport,
   createWhiteboardId,
   deleteSlideFromDeck,
   duplicateSlideInDeck,
   formatWhiteboardTelemetry,
+  getWhiteboardVisibleBounds,
   hitTestWhiteboardShape,
   isShapeDrawElement,
   isWhiteboardShapeTool,
@@ -41,6 +40,7 @@ import {
   resolveWhiteboardPalette,
   sanitizeSlideFilename,
   saveWhiteboardDeck,
+  snapWhiteboardPointToGrid,
   translateWhiteboardShape,
 } from '../../../domain/whiteboard';
 import {
@@ -140,6 +140,8 @@ export class ViewerWhiteboard extends LitElement {
   @state() private renameDraft = '';
   @state() private hudText = '';
   @state() private undoVersion = 0;
+  @state() private canvasWidth = WHITEBOARD_LOGICAL_WIDTH;
+  @state() private canvasHeight = WHITEBOARD_LOGICAL_HEIGHT;
 
   private canvasRef = createRef<HTMLCanvasElement>();
   private canvasWrapRef = createRef<HTMLDivElement>();
@@ -149,9 +151,6 @@ export class ViewerWhiteboard extends LitElement {
   private unsubscribeStore?: () => void;
   private drawRaf: number | null = null;
   private hudTimer: number | null = null;
-
-  private canvasWidth = 1000;
-  private canvasHeight = 640;
 
   private activePointerId: number | null = null;
   private activeStroke: WhiteboardStrokeElement | null = null;
@@ -346,9 +345,16 @@ export class ViewerWhiteboard extends LitElement {
     if (!this.activeShapePreview) return;
     if (this.activeShapePreview.constrain === e.shiftKey) return;
     this.activeShapePreview = { ...this.activeShapePreview, constrain: e.shiftKey };
-    this.flashHud(formatWhiteboardTelemetry(this.activeShapePreview, this.canvasWidth, this.canvasHeight));
+    const vp = computeWhiteboardViewport(this.canvasWidth, this.canvasHeight);
+    this.flashHud(formatWhiteboardTelemetry(this.activeShapePreview, vp.stageWidth, vp.stageHeight));
     this.scheduleRedraw();
   }
+
+  private readonly handleWindowResize = () => {
+    if (!this.open) return;
+    this.syncCanvasSize();
+    this.scheduleRedraw();
+  };
 
   connectedCallback() {
     super.connectedCallback();
@@ -360,6 +366,7 @@ export class ViewerWhiteboard extends LitElement {
     });
     window.addEventListener('keydown', this.handleWindowKeyDown, { capture: true });
     window.addEventListener('keyup', this.handleWindowKeyUp);
+    window.addEventListener('resize', this.handleWindowResize);
   }
 
   disconnectedCallback() {
@@ -369,6 +376,7 @@ export class ViewerWhiteboard extends LitElement {
     this.resizeObserver = null;
     window.removeEventListener('keydown', this.handleWindowKeyDown, { capture: true });
     window.removeEventListener('keyup', this.handleWindowKeyUp);
+    window.removeEventListener('resize', this.handleWindowResize);
     if (this.drawRaf !== null) cancelAnimationFrame(this.drawRaf);
     if (this.hudTimer !== null) window.clearTimeout(this.hudTimer);
   }
@@ -378,6 +386,7 @@ export class ViewerWhiteboard extends LitElement {
       if (this.open) {
         this.syncAppDarkFlag();
         this.bindCanvasObserver();
+        this.syncCanvasSize();
         this.scheduleRedraw();
       } else {
         this.resizeObserver?.disconnect();
@@ -389,12 +398,33 @@ export class ViewerWhiteboard extends LitElement {
     }
   }
 
+  private syncCanvasSize(explicitWidth?: number, explicitHeight?: number): { width: number; height: number } {
+    const wrap = this.canvasWrapRef.value;
+    const rawW = explicitWidth ?? wrap?.clientWidth ?? this.canvasWidth;
+    const rawH = explicitHeight ?? wrap?.clientHeight ?? this.canvasHeight;
+    const width = Math.max(240, Math.round(rawW));
+    const height = Math.max(200, Math.round(rawH));
+    if (wrap && (wrap.clientWidth > 0 || explicitWidth !== undefined)) {
+      if (width !== this.canvasWidth) this.canvasWidth = width;
+      if (height !== this.canvasHeight) this.canvasHeight = height;
+    }
+    return { width, height };
+  }
+
   private bindCanvasObserver() {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     const wrap = this.canvasWrapRef.value;
     if (wrap && typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver(() => this.scheduleRedraw());
+      this.resizeObserver = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (entry) {
+          this.syncCanvasSize(entry.contentRect.width, entry.contentRect.height);
+        } else {
+          this.syncCanvasSize();
+        }
+        this.scheduleRedraw();
+      });
       this.resizeObserver.observe(wrap);
     }
   }
@@ -415,10 +445,7 @@ export class ViewerWhiteboard extends LitElement {
     const canvas = this.canvasRef.value;
     const wrap = this.canvasWrapRef.value;
     if (!canvas || !wrap) return;
-    const width = Math.max(240, Math.round(wrap.clientWidth));
-    const height = Math.max(200, Math.round(wrap.clientHeight));
-    this.canvasWidth = width;
-    this.canvasHeight = height;
+    const { width, height } = this.syncCanvasSize(wrap.clientWidth, wrap.clientHeight);
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const targetW = Math.round(width * dpr);
@@ -455,11 +482,16 @@ export class ViewerWhiteboard extends LitElement {
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
-    this.canvasWidth = rect.width;
-    this.canvasHeight = rect.height;
+    const width = Math.max(240, Math.round(rect.width));
+    const height = Math.max(200, Math.round(rect.height));
+    if (width !== this.canvasWidth) this.canvasWidth = width;
+    if (height !== this.canvasHeight) this.canvasHeight = height;
+    const px = Math.min(rect.width, Math.max(0, e.clientX - rect.left));
+    const py = Math.min(rect.height, Math.max(0, e.clientY - rect.top));
+    const vp = computeWhiteboardViewport(rect.width, rect.height);
     return {
-      x: clamp01((e.clientX - rect.left) / rect.width),
-      y: clamp01((e.clientY - rect.top) / rect.height),
+      x: (px - vp.offsetX) / vp.stageWidth,
+      y: (py - vp.offsetY) / vp.stageHeight,
     };
   }
 
@@ -467,7 +499,7 @@ export class ViewerWhiteboard extends LitElement {
     const pt = this.pointerToNorm(e);
     if (!pt) return null;
     if (this.snapToGrid && isWhiteboardShapeTool(this.tool)) {
-      return snapPointToGrid(pt, this.canvasWidth, this.canvasHeight, WHITEBOARD_GRID_STEP);
+      return snapWhiteboardPointToGrid(pt, WHITEBOARD_GRID_STEP);
     }
     return pt;
   }
@@ -560,7 +592,8 @@ export class ViewerWhiteboard extends LitElement {
         baseOffset: 0,
       };
       this.activeShapePreview = preview;
-      this.flashHud(formatWhiteboardTelemetry(preview, this.canvasWidth, this.canvasHeight));
+      const vp = computeWhiteboardViewport(this.canvasWidth, this.canvasHeight);
+      this.flashHud(formatWhiteboardTelemetry(preview, vp.stageWidth, vp.stageHeight));
       this.scheduleRedraw();
       return;
     }
@@ -585,13 +618,14 @@ export class ViewerWhiteboard extends LitElement {
 
   private handleCanvasPointerMove(e: PointerEvent) {
     if (this.activePointerId !== e.pointerId) return;
+    const vp = computeWhiteboardViewport(this.canvasWidth, this.canvasHeight);
 
     if (this.tool === 'select' && this.draggingShapeIdx !== null) {
       const rawPt = this.pointerToNorm(e);
       if (!rawPt || !this.lastShapePointer) return;
       const dx = rawPt.x - this.lastShapePointer.x;
       const dy = rawPt.y - this.lastShapePointer.y;
-      if (!this.shapeDragMoved && Math.hypot(dx * this.canvasWidth, dy * this.canvasHeight) < 3) {
+      if (!this.shapeDragMoved && Math.hypot(dx * vp.stageWidth, dy * vp.stageHeight) < 3) {
         return;
       }
       if (!this.dragSnapshotPushed) {
@@ -601,12 +635,13 @@ export class ViewerWhiteboard extends LitElement {
       this.shapeDragMoved = true;
       this.lastShapePointer = rawPt;
       const idx = this.draggingShapeIdx;
+      const bounds = getWhiteboardVisibleBounds(this.canvasWidth, this.canvasHeight);
       this.updateActiveSlide((s) => ({
         ...s,
         updatedAt: Date.now(),
         elements: s.elements.map((el, i) =>
           i === idx && isShapeDrawElement(el)
-            ? translateWhiteboardShape(el, dx, dy)
+            ? translateWhiteboardShape(el, dx, dy, bounds)
             : el
         ),
       }));
@@ -619,8 +654,8 @@ export class ViewerWhiteboard extends LitElement {
       if (!rawPt || !pt) return;
 
       const cur = this.activeShapePreview;
-      const spanPx = Math.abs(cur.end.x - cur.start.x) * this.canvasWidth;
-      const heightPx = Math.abs(cur.end.y - cur.start.y) * this.canvasHeight;
+      const spanPx = Math.abs(cur.end.x - cur.start.x) * vp.stageWidth;
+      const heightPx = Math.abs(cur.end.y - cur.start.y) * vp.stageHeight;
       const canSlideTriangleBase =
         cur.shape === 'triangle' &&
         e.ctrlKey &&
@@ -629,10 +664,12 @@ export class ViewerWhiteboard extends LitElement {
       if (e.altKey) {
         const dx = this.lastShapePointer ? rawPt.x - this.lastShapePointer.x : 0;
         const dy = this.lastShapePointer ? rawPt.y - this.lastShapePointer.y : 0;
+        const bounds = getWhiteboardVisibleBounds(this.canvasWidth, this.canvasHeight);
         this.activeShapePreview = translateWhiteboardShape(
           { ...cur, constrain: e.shiftKey },
           dx,
-          dy
+          dy,
+          bounds
         ) as WhiteboardShapeElement;
       } else if (canSlideTriangleBase) {
         const dx = this.lastShapePointer ? rawPt.x - this.lastShapePointer.x : 0;
@@ -650,7 +687,7 @@ export class ViewerWhiteboard extends LitElement {
       }
 
       this.lastShapePointer = rawPt;
-      this.flashHud(formatWhiteboardTelemetry(this.activeShapePreview, this.canvasWidth, this.canvasHeight));
+      this.flashHud(formatWhiteboardTelemetry(this.activeShapePreview, vp.stageWidth, vp.stageHeight));
       this.scheduleRedraw();
       return;
     }
@@ -659,7 +696,7 @@ export class ViewerWhiteboard extends LitElement {
     const pt = this.pointerToNorm(e);
     if (!pt) return;
     const last = this.activeStroke.points[this.activeStroke.points.length - 1];
-    if (last && Math.hypot(pt.x - last.x, pt.y - last.y) < 0.002) return;
+    if (last && Math.hypot((pt.x - last.x) * vp.stageWidth, (pt.y - last.y) * vp.stageHeight) < 2) return;
     this.activeStroke.points.push(pt);
     this.scheduleRedraw();
   }
@@ -690,13 +727,15 @@ export class ViewerWhiteboard extends LitElement {
       return;
     }
 
+    const vp = computeWhiteboardViewport(this.canvasWidth, this.canvasHeight);
+
     if (this.activeShapePreview) {
       const shape = this.activeShapePreview;
       this.activeShapePreview = null;
       this.flashHud('');
       if (!cancelled) {
-        const dx = (shape.end.x - shape.start.x) * this.canvasWidth;
-        const dy = (shape.end.y - shape.start.y) * this.canvasHeight;
+        const dx = (shape.end.x - shape.start.x) * vp.stageWidth;
+        const dy = (shape.end.y - shape.start.y) * vp.stageHeight;
         const pxDist = Math.hypot(dx, dy);
         if (shape.shape === 'axes' || pxDist >= 4) {
           this.pushUndoSnapshot();
@@ -728,8 +767,8 @@ export class ViewerWhiteboard extends LitElement {
     if (this.autoAlign && stroke.tool === 'pen' && stroke.points.length >= 4) {
       const recognized = recognizeFreehandPrimitive(
         stroke.points,
-        this.canvasWidth,
-        this.canvasHeight,
+        vp.stageWidth,
+        vp.stageHeight,
         stroke.colorIndex,
         stroke.width,
         Boolean(stroke.dashed)
@@ -782,8 +821,10 @@ export class ViewerWhiteboard extends LitElement {
     }
     this.formulaDragMoved = true;
 
-    const nextX = clamp01(this.formulaDragStartNorm.x + dxPx / Math.max(1, this.canvasWidth));
-    const nextY = clamp01(this.formulaDragStartNorm.y + dyPx / Math.max(1, this.canvasHeight));
+    const vp = computeWhiteboardViewport(this.canvasWidth, this.canvasHeight);
+    const bounds = getWhiteboardVisibleBounds(this.canvasWidth, this.canvasHeight);
+    const nextX = Math.min(bounds.maxX, Math.max(bounds.minX, this.formulaDragStartNorm.x + dxPx / vp.stageWidth));
+    const nextY = Math.min(bounds.maxY, Math.max(bounds.minY, this.formulaDragStartNorm.y + dyPx / vp.stageHeight));
     const targetId = this.draggingFormulaId;
     this.updateActiveSlide((s) => ({
       ...s,
@@ -1105,6 +1146,7 @@ export class ViewerWhiteboard extends LitElement {
     const slideIdx = this.activeSlideIndex;
     const totalSlides = this.deck.slides.length;
     const palette = resolveWhiteboardPalette(slide.background, this.appIsDark);
+    const vp = computeWhiteboardViewport(this.canvasWidth, this.canvasHeight);
     const canUndo = this.undoStack.length > 0;
     const canRedo = this.redoStack.length > 0;
     const hasContent = slide.elements.length > 0 || slide.formulas.length > 0;
@@ -1468,10 +1510,13 @@ export class ViewerWhiteboard extends LitElement {
               ${slide.formulas.map((f) => {
                 const isSel = this.selected?.kind === 'formula' && this.selected.id === f.id;
                 const ink = palette.inks[f.colorIndex] ?? palette.inks[0];
+                const pxX = vp.offsetX + f.x * vp.stageWidth;
+                const pxY = vp.offsetY + f.y * vp.stageHeight;
+                const effectiveScale = f.scale * vp.scale;
                 return html`
                   <div
                     class="wb-formula-node ${isSel ? 'is-selected' : ''}"
-                    style="left: ${f.x * 100}%; top: ${f.y * 100}%; color: ${ink}; transform: translate(-50%, -50%) scale(${f.scale});"
+                    style="left: ${pxX}px; top: ${pxY}px; color: ${ink}; transform: translate(-50%, -50%) scale(${effectiveScale});"
                     @pointerdown="${(e: PointerEvent) => this.handleFormulaPointerDown(e, f)}"
                     @pointermove="${(e: PointerEvent) => this.handleFormulaPointerMove(e)}"
                     @pointerup="${(e: PointerEvent) => this.handleFormulaPointerUp(e)}"

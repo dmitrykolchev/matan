@@ -32,6 +32,41 @@
   color: var(--wb-text);
 }
 
+.wb-topbar,
+.wb-drawer-list,
+.wb-dock,
+.wb-formula-input,
+.wb-formula-preview {
+  scrollbar-width: thin;
+  scrollbar-color: var(--wb-border) transparent;
+}
+
+.wb-topbar::-webkit-scrollbar,
+.wb-drawer-list::-webkit-scrollbar,
+.wb-dock::-webkit-scrollbar,
+.wb-formula-input::-webkit-scrollbar,
+.wb-formula-preview::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.wb-topbar::-webkit-scrollbar-track,
+.wb-drawer-list::-webkit-scrollbar-track,
+.wb-dock::-webkit-scrollbar-track,
+.wb-formula-input::-webkit-scrollbar-track,
+.wb-formula-preview::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.wb-topbar::-webkit-scrollbar-thumb,
+.wb-drawer-list::-webkit-scrollbar-thumb,
+.wb-dock::-webkit-scrollbar-thumb,
+.wb-formula-input::-webkit-scrollbar-thumb,
+.wb-formula-preview::-webkit-scrollbar-thumb {
+  background: var(--wb-border);
+  border-radius: 999px;
+}
+
 /* Top bar */
 .wb-topbar {
   display: flex;
@@ -402,7 +437,7 @@
   cursor: grab;
   user-select: none;
   touch-action: none;
-  max-width: min(70vw, 720px);
+  max-width: 720px;
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
