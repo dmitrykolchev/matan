@@ -704,6 +704,9 @@ export interface TranslationType {
     kindFlowchart: string;
     kindSequence: string;
     kindState: string;
+    kindClass: string;
+    kindEr: string;
+    kindXychart: string;
     zoomIn: string;
     zoomOut: string;
     resetView: string;
