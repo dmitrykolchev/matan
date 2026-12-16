@@ -50,3 +50,31 @@ block» field; the block can also be picked by hand. The «Save to problem
 notes» button files the draft into a note — the category is your choice:
 «Note», «Important / exam» or «Question / unclear». The work text goes into
 the annotation, the sketch — as an image (chapter 7).
+
+## 6.2. Interactive whiteboard
+
+The **Interactive whiteboard** is a deck of slides for working through
+material by hand: diagrams, formulas and constructions on a grid. It opens
+as a full-screen layer over the app (`Alt+B`, the button in the top bar,
+the mobile menu, the palette command «Open interactive whiteboard»); `Esc`
+or the close button in the whiteboard header returns to the book.
+
+The slides are managed in the side drawer «Slides»: create, duplicate,
+rename, delete. The deck is stored in the app storage and survives
+restarts.
+
+The bottom toolbar holds the tools: select and move (`V`), pen, eraser,
+line segment, arrow, double arrow, rectangle, diamond, ellipse/circle,
+triangle, right triangle, coordinate axes and a LaTeX formula. Next to them
+are the ink-colour palette (light and dark themes), the stroke widths S/M/L
+and the dashed line. A LaTeX formula: click anywhere on the board, type it
+in the window with a live preview and snippets, pick the size, place it;
+double-click a placed formula to edit it.
+
+Hand-drawn primitives auto-align: draw a line, circle, rectangle, diamond
+or triangle in one stroke and the shape straightens (`Ctrl+Z` brings the
+original stroke back). Board marking: none, grid, dots, ruled lines,
+coordinate axes; the background is auto (follows the app theme), light or
+dark. `Ctrl+Z` / `Ctrl+Y` undo and redo, `Del` deletes the selection,
+«Clear slide» wipes the slide, «Export PNG» saves the current slide as an
+image.

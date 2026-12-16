@@ -35,6 +35,23 @@ read, edited, saved. Close a document — `Ctrl+W`; with unsaved changes the
 app asks: «Save and open», «Discard changes» or «Cancel» — the last option
 keeps you in the document.
 
+The «New file» button (`Ctrl+N` / `Cmd+N`; it also lives in the top bar, on
+the start screen, in the opened-files list, in the mobile menu and in the
+command palette) creates a blank Markdown document and opens it right away
+in editor mode with the cursor in the text. Such a document is a draft: the
+opened-files list marks it with the «Draft» badge, and it has no path on
+disk yet.
+
+Saving a draft — `Ctrl+S` or the «Save as…» command (`Ctrl+Shift+S`, works
+for a regular file too): the desktop app opens the system dialog for the
+folder and the file name, the web app opens the save window with the file
+name, the folder and a target-path preview (in the web library — «Choose
+location…» through the browser file API, or «Download (.md)»). The name is
+suggested from the document's first heading. After the save the draft is
+bound to the chosen file: the «Draft» badge disappears, the file updates in
+the opened documents, and further edits save silently — with the same
+`Ctrl+S`.
+
 ## 12.2. Images from the clipboard
 
 `Ctrl+V` in the editor pastes an image from the clipboard: the app saves it
@@ -87,13 +104,16 @@ settings works the same day: it also marks the day as checked.
 
 * `Ctrl+Shift+G` — the «Open a book» dialog;
 * `Ctrl+Shift+O` — open a Markdown or text file;
+* `Ctrl+N` — new file (draft);
+* `Ctrl+Shift+S` — «Save as…» for the open file;
 * `Ctrl+Shift+F` — search across the whole book;
 * `Ctrl+W` — close the book or document;
+* `Alt+B` — the interactive whiteboard (chapter 6);
 * `Ctrl+B` — the table-of-contents panel;
 * `F11` / `Esc` — focus mode;
 * `Alt+→`, `Alt+←` — chapters;
 * `Ctrl+=`, `Ctrl+-`, `Ctrl+0` — text zoom;
-* `Ctrl+S` — save; `Ctrl+P` — print;
+* `Ctrl+S` — save (a draft opens «Save as…»); `Ctrl+P` — print;
 * `Ctrl+D` — bookmark and remove bookmark (chapter 7);
 * `Ctrl+V` — paste an image from the clipboard in the editor (chapter 12);
 * `Ctrl+,` — settings;
@@ -156,7 +176,9 @@ Callouts are recognized by their first words:
   continuation paragraph is indented by four spaces, and the label can
   be any word without spaces (`[^source]`);
 * function graphics: code blocks with the language `plot` (or `graph`)
-  build interactive 2D plots — details in section 12.7.
+  build interactive 2D plots — details in section 12.7;
+* mermaid diagrams: code blocks with the language `mermaid` build
+  interactive diagrams — details in section 12.8.
 
 A book can be sent as an archive (the structure is that of the folder,
 chapter 2) or placed in a GitHub repository: the app finds it both in the
@@ -257,6 +279,22 @@ toolbar. Reset — the reset button or a double-click on the canvas. Hovering
 shows the crosshair coordinates (x, y) and the f(x) values; the grid can be
 toggled in the toolbar, and clicking a legend item shows or hides the
 matching curve, tangent, area or point.
+
+## 12.8. Mermaid diagrams
+
+Code blocks with the language `mermaid` render as interactive diagrams. All
+types beautiful-mermaid draws are supported: flowcharts (`graph`,
+`flowchart`), sequence diagrams (`sequenceDiagram`), state diagrams
+(`stateDiagram-v2`), class diagrams (`classDiagram`), ER diagrams
+(`erDiagram`) and `xychart-beta` charts (bars, lines, combinations). The
+syntax is plain Mermaid; the diagram colours inherit the app theme.
+
+The diagram lives in a card: the title comes from the block's frontmatter
+or the diagram kind, and the card toolbar has zoom in/out, «Fit», «100%»,
+SVG download, and showing/copying the source code. Dragging pans, `Ctrl` +
+wheel or `+` / `−` zoom, a double-click fits to the screen; the expand
+button opens the diagram in the full viewer (`Esc` returns). If the code
+does not parse, the card shows the error message.
 
 > **Tip.** Start your own notes book: a folder, `toc.yaml`, chapters with
 > definitions and problems. The app becomes a working notebook: checklists,

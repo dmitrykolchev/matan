@@ -38,6 +38,8 @@
       items:
         - name: "6.1. Scratchpad"
           href: chapter_06.md#61-scratchpad
+        - name: "6.2. Interactive whiteboard"
+          href: chapter_06.md#62-interactive-whiteboard
     - name: "Chapter 7. Annotations"
       href: chapter_07.md
 - name: "Part IV. Foundations of analysis"
@@ -69,6 +71,8 @@
           href: chapter_12.md#126-book-format
         - name: "12.7. Interactive function plots"
           href: chapter_12.md#127-interactive-function-plots
+        - name: "12.8. Mermaid diagrams"
+          href: chapter_12.md#128-mermaid-diagrams
     - name: "Chapter 13. Creating a book"
       href: chapter_13.md
       items:

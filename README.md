@@ -249,6 +249,27 @@ A `plot` / `graph` block whose content starts with `{` is parsed as JSON:
   crosshair coordinates, toggle the grid in the toolbar, and click items in the
   legend to show/hide individual curves, tangents, areas, or points.
 
+### Mermaid diagrams (`mermaid` blocks)
+
+Fenced code blocks with the language tag `mermaid` render as interactive SVG
+diagrams (beautiful-mermaid): flowcharts (`graph` / `flowchart`), sequence,
+state (`stateDiagram-v2`), class and ER diagrams, and `xychart-beta` charts
+(bars, lines, combinations). The colours inherit the app theme. The card
+toolbar zooms, fits, resets, downloads the SVG and shows/copies the source;
+dragging pans, `Ctrl` + wheel zooms, a double-click fits, and the expand
+button opens the diagram in the full viewer (`Esc` returns); unparsable code
+shows the error message.
+
+### Interactive whiteboard (`Alt+B`)
+
+The whiteboard is a full-screen deck of slides for hand work over the book:
+pen, eraser, line, arrow, rectangle, diamond, ellipse, triangle, axes and
+LaTeX formulas (live-preview composer with snippets), on a grid (none,
+square, dots, ruled, axes) with an auto/light/dark background. Hand-drawn
+primitives auto-align; undo/redo `Ctrl+Z` / `Ctrl+Y`, «Clear slide» and PNG
+export. The slide list (create, duplicate, rename, delete) is a side drawer;
+the deck persists in `localStorage` (`matanviewer_whiteboard_deck_v1`).
+
 ### Example book: examples/cover-book
 
 A mini-book of two chapters that shows the optional parts — metadata, the
@@ -507,6 +528,17 @@ screen width without horizontal scrolling (the mobile reader, user guide 4.4).
 - Moving to another file with unsaved changes gives a dialog: “Save and
   open”, “Discard changes”, “Cancel”.
 - A missing file (a chapter without a file) is saved and creates the file.
+- **New file** (`Ctrl+N` / `Cmd+N`, the top-bar button, the start-screen
+  tile, the opened-files list, the mobile menu, the palette) creates a
+  blank Markdown draft and opens it in the editor with focus; the draft
+  carries the “Draft” badge and has no disk path until saved.
+- Saving a draft, or “Save as…” (`Ctrl+Shift+S`) for any file, picks the
+  target: in Tauri — the native save dialog (`save_md_as`, the name
+  suggested from the first heading); in the browser — the save modal (file
+  name, folder, target-path preview; in the web library — “Choose
+  location…” through the File System Access handle, or “Download (.md)”).
+  After the save the draft is bound to the chosen file and updates in the
+  opened documents; later saves write silently.
 
 ### Opened files
 
@@ -517,7 +549,9 @@ screen width without horizontal scrolling (the mobile reader, user guide 4.4).
   its own absolute path.
 - The **“Opened files”** panel sits in the sidebar above the book contents:
   a framed, collapsible block (the chevron collapses and expands it, the
-  state survives restarts) with a counter of the open files in its header.
+  state survives restarts) with a counter of the open files in its header
+  and a “New file” button (`Ctrl+N`) that creates a blank draft; a draft
+  row carries the “Draft” badge until it is saved to disk.
   A row per file, the active one highlighted, a click opens the file again,
   the × button removes the row from the list; under the file name is the
   abbreviated parent folder (the full path is in the tooltip), so files
