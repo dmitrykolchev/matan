@@ -12,8 +12,8 @@
         { "url": "https://codeload.github.com/**" },
         { "url": "https://api.github.com/**" },
         { "url": "https://raw.githubusercontent.com/**" },
-        { "url": "http://*" },
-        { "url": "https://*" }
+        { "url": "http://*:*" },
+        { "url": "https://*:*" }
       ]
     }
   ]
