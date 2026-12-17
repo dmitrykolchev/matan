@@ -1,8 +1,9 @@
 # Chapter 6. Study mode
 
 A book is learned by working with it, not by rereading it. **Study mode** is
-switched on by a button in the reader header and saved between launches. In
-it, the book separates what you must remember from what you must check.
+switched on by an item of the «Study & tools» menu in the header and saved
+between launches. In it, the book separates what you must remember from what
+you must check.
 
 Proofs of theorems and problem solutions fold into expandable blocks:
 «Proof.» and «Solution.» appear as buttons, the content is hidden. You state
@@ -12,8 +13,10 @@ answer button — the same trick: think first, then check.
 ![Study mode: folded proofs and progress](images/gs-study.png)
 
 Reading progress is kept per chapter: in the table of contents a chapter you
-marked as read gets a checkmark, and the header shows «Completed: N of M».
-Marking a chapter is a button in the contents row; the same touch removes it.
+marked as read gets a checkmark, and the contents panel shows the
+«Completed: N of M» line with the percent. Marking a chapter is a button in
+the contents row (and an item of the «Study & tools» menu); the same touch
+removes it.
 
 How to work in study mode:
 
@@ -30,8 +33,8 @@ How to work in study mode:
 ## 6.1. Scratchpad
 
 Scratch work should not crowd the margins of the book. The **Scratchpad** is
-a working panel next to the text: it opens with the button in the reader
-header or the palette command «Open scratchpad panel». On desktop it can be
+a working panel next to the text: it opens with the «Study & tools» menu
+item or the palette command «Open scratchpad panel». On desktop it can be
 docked to the right or to the bottom (the dock button in the panel header);
 on a phone it opens as a bottom sheet; whether it is open and where it is
 docked is remembered between launches.
@@ -55,9 +58,9 @@ the annotation, the sketch — as an image (chapter 7).
 
 The **Interactive whiteboard** is a deck of slides for working through
 material by hand: diagrams, formulas and constructions on a grid. It opens
-as a full-screen layer over the app (`Alt+B`, the button in the top bar,
-the mobile menu, the palette command «Open interactive whiteboard»); `Esc`
-or the close button in the whiteboard header returns to the book.
+as a full-screen layer over the app (`Alt+B`, the «Study & tools» menu
+item, the mobile menu, the palette command «Open interactive whiteboard»);
+`Esc` or the close button in the whiteboard header returns to the book.
 
 ![The interactive whiteboard: shapes, an arrow and a LaTeX formula](images/gs-whiteboard.png)
 

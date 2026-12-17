@@ -7,6 +7,15 @@ The mode switchers in the header: view, split (reader and editor side by
 side), and editor. In split mode the chapter text is typed on the left and
 read on the right; the divider is dragged.
 
+The top bar became compact: the scattered buttons are joined into logical
+groups with separators, and the rarer ones are gathered into three themed
+menus with hotkey hints — «Text size» (zoom), «Study & tools» (catalog,
+study mode, mark chapter, bookmark, scratchpad, whiteboard, focus mode,
+palette, print) and «Files & book» (new file, open file, «Save as…», open
+book, book folder, close book). The main actions of the book screen stay
+one click away: the side panels, search, the mode switch, save, the AI
+assistant (chapter 4) and settings.
+
 ![Split mode: reader and editor](images/gs-split.png)
 
 The editor is a full Monaco editor with Markdown highlighting: lines, line
@@ -35,22 +44,31 @@ read, edited, saved. Close a document — `Ctrl+W`; with unsaved changes the
 app asks: «Save and open», «Discard changes» or «Cancel» — the last option
 keeps you in the document.
 
-The «New file» button (`Ctrl+N` / `Cmd+N`; it also lives in the top bar, on
-the start screen, in the opened-files list, in the mobile menu and in the
-command palette) creates a blank Markdown document and opens it right away
-in editor mode with the cursor in the text. Such a document is a draft: the
-opened-files list marks it with the «Draft» badge, and it has no path on
-disk yet.
+The «New file» button (it also lives in the mobile menu and in the command
+palette; `Ctrl+N` in the desktop app, `Alt+N` in the browser) creates a
+blank Markdown document and opens it right away in editor mode with the
+focus on the text. An empty draft offers three ready templates on the
+right: «Lecture notes», «Theorem & proof» and «Problem solution». Such a
+document is a draft: the opened-files list marks it with the «Draft»
+badge, and it has no path on disk yet; its name follows the first `#`
+heading as you type.
+
+Switching between chapters, opened documents, or creating another file
+never loses work: an unsaved draft (or a browser-storage file) is saved in
+memory automatically and comes back in place when you return — without the
+unsaved-changes dialog. A still-empty draft shows the «Save as…» button in
+the header instead of the «Saved» check.
 
 Saving a draft — `Ctrl+S` or the «Save as…» command (`Ctrl+Shift+S`, works
 for a regular file too): the desktop app opens the system dialog for the
-folder and the file name, the web app opens the save window with the file
-name, the folder and a target-path preview (in the web library — «Choose
-location…» through the browser file API, or «Download (.md)»). The name is
-suggested from the document's first heading. After the save the draft is
-bound to the chosen file: the «Draft» badge disappears, the file updates in
-the opened documents, and further edits save silently — with the same
-`Ctrl+S`.
+folder and the file name, the web app opens the save window: the file name
+is selected up to the extension, the last folder is remembered, there are
+quick folder buttons («Current book», «Library folder», «Recent folder»)
+and a target-path preview (in the web library — «Choose location…» through
+the browser file API, or «Download (.md)»). The name is suggested from the
+document's first heading. After the save the draft is bound to the chosen
+file: the «Draft» badge disappears, the file updates in the opened
+documents, and further edits save silently — with the same `Ctrl+S`.
 
 ## 12.2. Images from the clipboard
 
@@ -100,15 +118,22 @@ page, where the installer for your system lies; the app cannot replace
 itself, the installer must be downloaded by hand. A manual check from the
 settings works the same day: it also marks the day as checked.
 
+The «AI provider» row configures the AI assistant (chapter 4): the provider
+presets, the base URL, the model, the response style, the context size, the
+server-key status, and the «Test connection» and «Reset AI» buttons. The
+«Starter library books» row — the «Check book updates» button: comparing the
+installed repository books with the new versions (chapter 1).
+
 ## 12.5. Hotkeys
 
 * `Ctrl+Shift+G` — the «Open a book» dialog;
 * `Ctrl+Shift+O` — open a Markdown or text file;
-* `Ctrl+N` — new file (draft);
+* `Ctrl+N` (desktop) / `Alt+N` (browser) — new file (draft);
 * `Ctrl+Shift+S` — «Save as…» for the open file;
 * `Ctrl+Shift+F` — search across the whole book;
 * `Ctrl+W` — close the book or document;
 * `Alt+B` — the interactive whiteboard (chapter 6);
+* `Alt+A` — the AI assistant (chapter 4);
 * `Ctrl+B` — the table-of-contents panel;
 * `F11` / `Esc` — focus mode;
 * `Alt+→`, `Alt+←` — chapters;
@@ -124,18 +149,21 @@ settings works the same day: it also marks the day as checked.
 
 The command palette (`Ctrl+K` or the header button) collects every app
 action: modes, opening a book or file, jumping to a chapter, book search,
-zoom, editor settings, themes, language, and quit. Type a couple of
+zoom, editor settings, themes, language, quit, the AI assistant commands
+(the «AI» category: open the assistant, summarize, explain, configure the
+provider) and «Update starter books…». Type a couple of
 characters — the palette keeps the matching commands; the arrows pick a
 command, `Enter` runs it, `Esc` closes the palette. While the palette is
 open, the other viewer hotkeys do not act. The mode switches only through
 the header buttons, the palette, or hotkeys: double-clicking the text does
 not change the mode.
 
-The save indicator lives in the editor header. While there are unsaved
-edits it shows an amber «Unsaved» button — clicking it saves the file
-right away (`Ctrl+S` works too). After a save, a green «Saved» confirmation
-shows for a couple of seconds, then a quiet document icon with a check is
-left.
+The save indicator lives in the header next to the document title. While
+there are unsaved edits it shows an amber «Unsaved» button — clicking it
+saves the file right away (`Ctrl+S` works too). After a save, a green
+«Saved» confirmation shows for a couple of seconds, then a quiet document
+icon with a check is left. A draft that is not saved yet shows the
+«Save as…» button in place of the indicator.
 
 ## 12.6. Book format
 

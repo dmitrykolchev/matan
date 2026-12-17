@@ -273,6 +273,17 @@ npm run dev     # vite dev-server на http://127.0.0.1:3101, проксируе
 конфигурационный каталог). Системный диалог выбора папки в браузере недоступен
 — папка книг вводится в поле настроек.
 
+Здесь же работает ИИ-прокси помощника: `/api/ai/status`, `/api/ai/test`,
+`/api/ai/chat` (`domain/ai.ts`, `viewer-ai-drawer`). Ключ удалённого
+провайдера читается сервером из окружения — `MATAN_AI_API_KEY` (или
+`OPENAI_API_KEY`); `.env` подхватывается автоматически (образец —
+`.env.example` в корне репозитория), в браузер ключ не передаётся. Прокси
+проверяет адрес провайдера: внешним нужен `https://`, `http://` разрешён
+только для localhost; редиректы, учётные данные в URL и приватные /
+метаданные-адреса отклоняются, размер истории ограничен, сообщения об
+ошибках очищаются от токенов. Помощник доступен только в веб-режиме: в
+Tauri панель сообщает, что прокси недоступен.
+
 ## Скрипты
 
 | Команда        | Что делает                                              |
@@ -300,6 +311,7 @@ viewer/
                     /api/books, /api/bookroot, /api/book, /api/booksdir,
                     /api/bookfile, /api/bookbinary, /api/bookimage, /api/zip,
                     /api/openfiles, /api/library* (веб-режим библиотеки),
+                    /api/ai* (прокси ИИ-помощника, ключ из окружения),
                     /api/anyfile, /api/anybinary (только loopback)
   scripts/          gen-toc.mjs (toc.yaml из contents.md), check-toc.mts
   src/
@@ -311,7 +323,8 @@ viewer/
                        app-plot, app-command-palette, icons.ts)
                        + viewer/ (app-viewer, панель настроек, диалоги open-book /
                        create-book / book-builder / remove-book / unsaved, каталог
-                       утверждений и задач, листок-черновик, web-welcome)
+                       утверждений и задач, листок-черновик, viewer-ai-drawer
+                       (ИИ-помощник), web-welcome)
     state/store.ts     тема-конвейер BusinessUI (applyThemeAndCustomization, пресеты, overrides)
     domain/            toc.ts, toc-yaml.ts (оглавление), book-meta.ts (book.yaml),
                        github.ts (parseRepoTarget, репозиторий, ветки, Contents API,
@@ -319,7 +332,7 @@ viewer/
                        base64 → data: URL, кэш), book-zip.ts (импорт .zip: bookFromZip,
                        zipBookName), book-storage.ts, book-tools.ts, book-authoring.ts,
                        annotations.ts, bookmarks.ts, plot-math.ts (графики функций),
-                       scratchpad.ts, nav-history.ts, open-files.ts, demo-books.ts,
+                       scratchpad.ts, nav-history.ts, open-files.ts, demo-books.ts, ai.ts (провайдер и готовность),
                        update.ts, api.ts (Tauri-команды или HTTP)
     i18n/              ru/en (паритет ключей проверяет scripts/gates/i18n-parity.mjs)
     styles/base.css, index.css   токены тем, шрифты (Manrope, JetBrains Mono, KaTeX, codicon)
@@ -377,10 +390,11 @@ $env:MATAN_ROOT = "D:\книги\matan"   # папка, содержащая toc
 
 ## Примечания
 
-- Настройки (тема/фон/density/язык) хранятся в localStorage WebView
+- Настройки (тема/фон/density/язык, AI-провайдер) хранятся в localStorage WebView
   (`matanviewer_customization_v1`), масштаб чтения — в `matanviewer_zoom`,
   выбранная папка книги — в `settings.json` конфигурационного каталога
-  приложения (`%APPDATA%/com.matan.viewer` и т.п.).
+  приложения (`%APPDATA%/com.matan.viewer` и т.п.); API-ключ ИИ — только в
+  окружении сервера (`MATAN_AI_API_KEY` / `OPENAI_API_KEY`).
 - Файловые команды Rust ограничены корнем книги: абсолютные пути и выходы
   через `..` отклоняются.
 - Компоненты, чьи стили импортируются как `*.css`, обрабатываются плагином

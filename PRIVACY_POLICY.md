@@ -30,19 +30,28 @@ None of this is sent to the developer or to any server. Uninstalling the app
 
 ### Internet, only when you ask
 
-The app is fully usable offline. It contacts the internet only for the two
+The app is fully usable offline. It contacts the internet only for the
 actions you start yourself:
 
 1. **Downloading a book from GitHub** — you enter a repository URL, the app
    downloads the book's files from GitHub (`api.github.com`,
-   `raw.githubusercontent.com`, `codeload.github.com`).
-2. **Checking for updates** — a button in the settings asks the GitHub API for
-   the latest release version.
+   `raw.githubusercontent.com`, `codeload.github.com`). The same hosts serve
+   the once-a-day check of the starter book updates (the «Book updates»
+   dialog and its button in the settings).
+2. **Checking for updates** — the app asks the GitHub API for the latest
+   release version (automatically at launch, no more than once a day, and
+   with the button in the settings).
+3. **The AI assistant** — when you ask a question or run an AI action, the
+   app sends the text of the open document or selected fragment and your
+   question to the AI provider you configured: a local Ollama / LM Studio on
+   your own computer, or a remote OpenAI-compatible API chosen in the
+   settings. Only that provider sees the text; the developer of Matan Viewer
+   receives nothing, and the API key stays on your local server.
 
-These are ordinary web requests to GitHub, a third-party service: GitHub sees
-the standard request data your browser sends (IP address, user agent). The
-developer of Matan Viewer receives nothing. No identifiers, no book titles, no
-notes, and no settings are transmitted.
+These are ordinary web requests to the services you chose: GitHub and your
+AI provider see the standard request data your browser sends (IP address,
+user agent). The developer of Matan Viewer receives nothing. No identifiers,
+no book titles, no notes, and no settings are transmitted to the developer.
 
 ### Open source
 
@@ -77,19 +86,29 @@ Markdown. У него нет аккаунта, профиля пользоват
 
 ### Интернет — только по вашей просьбе
 
-Приложение полностью работает офлайн. Оно выходит в сеть только ради двух
+Приложение полностью работает офлайн. Оно выходит в сеть только ради
 действий, которые начинаете вы сами:
 
 1. **Загрузка книги с GitHub** — вы вводите URL репозитория, приложение
    скачивает файлы книги с GitHub (`api.github.com`,
-   `raw.githubusercontent.com`, `codeload.github.com`).
-2. **Проверка обновлений** — кнопка в настройках запрашивает у GitHub API
-   версию последнего релиза.
+   `raw.githubusercontent.com`, `codeload.github.com`). Те же хосты
+   обслуживают ежедневную проверку обновлений базовых книг (диалог
+   «Обновить книги» и его кнопка в настройках).
+2. **Проверка обновлений** — приложение спрашивает у GitHub API версию
+   последнего релиза (автоматически при запуске не чаще раза в день и по
+   кнопке в настройках).
+3. **ИИ-помощник** — когда вы задаёте вопрос или запускаете действие ИИ,
+   приложение отправляет текст открытого документа или выделенного фрагмента
+   и ваш вопрос тому ИИ-провайдеру, который настроили: локальным Ollama /
+   LM Studio на вашем компьютере или удалённым OpenAI-совместимым API из
+   настроек. Этот текст видит только настроенный провайдер; разработчик
+   Matan Viewer ничего не получает, а API-ключ остаётся на вашем локальном
+   сервере.
 
-Это обычные веб-запросы к GitHub, стороннему сервису: GitHub видит стандартные
-данные запроса вашего браузера (IP-адрес, user agent). Разработчик Matan Viewer
-ничего не получает. Идентификаторы, названия книг, заметки и настройки не
-передаются.
+Это обычные веб-запросы к выбранным вам сервисам: GitHub и ваш ИИ-провайдер
+видят стандартные данные запроса вашего браузера (IP-адрес, user agent).
+Разработчик Matan Viewer ничего не получает. Идентификаторы, названия книг,
+заметки и настройки разработчику не передаются.
 
 ### Открытый код
 

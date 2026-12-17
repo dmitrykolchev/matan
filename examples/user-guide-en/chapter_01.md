@@ -30,10 +30,10 @@ The first launch asks one question:
 ![First launch: the offer to load demo books](images/gs-demo.png)
 
 The app offers to load the demo books of the `dmitrykolchev/matan` repository
-(the `examples` folder). Accept if you want four books right away: the
-mathematical analysis textbook, this guide, its Russian version, and a
-mini-book with a cover and images that demonstrates the book format. The
-«Not now» button declines
+(the `examples` folder). Accept if you want all the repository books right
+away: the mathematical analysis textbook, this guide, its Russian version,
+the courses, and a mini-book with a cover and images that demonstrates the
+book format. The «Not now» button declines
 politely: the app never returns to this question, and you can load the demo
 books later by hand at any time (chapter 2).
 
@@ -41,6 +41,19 @@ The library folder defaults to `~/Documents/MatanBooks` (on Windows
 `%USERPROFILE%\Documents\MatanBooks`) and is created on first launch; you can
 change it in the settings (chapter 12). The answer about demo books is stored
 in the settings, so the dialog appears exactly once.
+
+The starter books can be updated. The «Book updates» button on the
+start-screen shelf (an empty library shows «Get starter books…»), the
+«Starter library books» row in the settings and the palette command
+«Update starter books…» open the same dialog: it compares the installed
+books' `book.yaml` versions and dates with the repository and marks each
+row with a status — «Update», «New» or «Up to date» — so untouched books
+are not rewritten. The books are picked by checkboxes («Select all»,
+«Updates only»), and the chosen ones download into the library. At launch
+the check runs no more than once a day and again right after an app
+update; when updates are found, the dialog opens by itself. An updated
+book that is open reloads with the new content — if it has no unsaved
+edits (otherwise the app asks to save them first).
 
 ## 1.2. The start screen
 

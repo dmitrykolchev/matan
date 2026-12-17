@@ -402,9 +402,9 @@ the environment variable `MATAN_ROOT`.
   gets the hint “Drop an .md file, a book .zip archive, or a book folder”.
 - **Demo books on first launch**: the “Demo books” dialog offers to load the
   books of the `examples` folder of this repository (`dmitrykolchev/matan`).
-  Every subfolder with a book marker is downloaded: the textbook `analysis`,
-  the guides `user-guide` (Russian) and `user-guide-en` (English),
-  `cover-book`. The branch archive is downloaded from
+  Every subfolder with a book marker is downloaded — the textbook, the
+  guides, the courses and the other demo books. The branch archive is
+  downloaded from
   `codeload.github.com` in one request — this host sends no
   `Access-Control-Allow-Origin` for the app origin, so the download goes
   through the shell: in Tauri via `tauri-plugin-http` (the capabilities allow
@@ -412,6 +412,18 @@ the environment variable `MATAN_ROOT`.
   server. The answer (“Not now” or “Download the demo books”) is stored in
   the `demoAsked` key of the settings, the dialog appears once; if the books
   folder is empty, its selection is asked for first.
+- **Starter book updates**: the «Book updates» button on the start-screen
+  shelf (an empty library shows «Get starter books…»), the «Starter library
+  books» row of the settings («Check book updates») and the palette command
+  «Update starter books…» open the same manager. It lists the repository
+  `examples/` books with a status — «Update», «New» or «Up to date» —
+  comparing the `book.yaml` versions and updated dates, so untouched books
+  are not rewritten; the books are picked by hand («Select all», «Updates
+  only») and the chosen ones download into the library. At launch the check
+  runs no more than once a day and again right after an app update; when
+  updates are found the manager opens by itself. An updated book that is
+  open reloads with the new content when it has no unsaved edits (otherwise
+  the dialog warns to save them first).
 - **New version check**: at launch the app asks GitHub for the latest release
   of `dmitrykolchev/matan` — no more than once a day, the check time is
   stored in the `updateCheckAt` key of the settings, so a day sends one
@@ -444,7 +456,18 @@ the environment variable `MATAN_ROOT`.
 
 ### Modes
 
-The header buttons have icons only (tooltips on hover):
+The top bar is compact: the actions stand in logical groups separated by
+dividers, and the rarer ones live in three dropdown menus with hotkey hints —
+«Text size» (zoom in/out/reset and the presets), «Study & tools» (catalog,
+study mode, mark chapter as completed, bookmark, scratchpad, whiteboard,
+focus mode, command palette, print) and «Files & book» (new file, open file,
+save as…, open book, reveal the book folder, close book). On the book screen
+the main actions stay one click away: the side panels, the book search, the
+«View / Split / Editor» mode switch, save, the AI assistant and settings.
+The mobile header keeps only the essentials (the document title, the AI
+assistant and «Menu & tools»), freeing room for the document name.
+
+The mode switchers:
 
 - **View** (the eye icon) — formatted Markdown preview (KaTeX, code blocks
   with a copy button, book images, GitHub-style footnotes `[^1]`, interactive
@@ -472,12 +495,13 @@ The header buttons have icons only (tooltips on hover):
   reading time and formulas and checks the balance of `$`, `$$`, `\[`, `\]`
   and braces; on a problem it names the line and the reason, and clicking it
   moves the cursor to the next problem (`diagIndex`).
-- **Open book…** (the folder icon) — a dialog with one field: a GitHub
-  repository URL, a book folder path or a `.zip` archive; **Close the book**
-  (the exit icon) — a return to the start screen; **Settings** (the gear) —
-  themes, colors, density, language, the book library and updates. The view,
-  editor, save and zoom buttons stand on the book screen only: the start
-  screen needs no document.
+- **Split** — reader and editor side by side, the divider is dragged;
+- **Open book…**, **Close the book** and **Save as…** stand in the «Files &
+  book» menu (and the palette); **Settings** (the gear, `Ctrl+,`) — themes,
+  colors, density, language, the book library, the AI provider and updates.
+  The mode switch, save and zoom stand on the book screen only: the start
+  screen needs no document; it has its own row — new file, open file, open
+  book, AI assistant, whiteboard, command palette and settings.
 
 The layout is responsive: on a narrow screen the header becomes compact, the
 extra actions move into the drawers and the bottom “Menu & tools” bar, the
@@ -520,6 +544,43 @@ screen width without horizontal scrolling (the mobile reader, user guide 4.4).
   into a note of that problem (“Save to problem notes”, the category is
   chosen): the text goes into the annotation, the sketch as an image.
 
+### AI assistant (OpenAI-compatible provider)
+
+The **AI assistant** is a side drawer for working with readable texts:
+**summarize**, extract **key concepts and formulas**, **explain** a hard
+fragment in simpler words, generate **self-check questions**, or **chat**
+about the open chapter or the selected excerpt; any answer can be filed into
+the book’s **notes** («Save to notes») or copied. It opens from the sparkle
+button in the top bar (on the start screen and in the book), the mobile menu,
+the palette commands of the «AI» category (toggle, summarize, explain,
+configure provider), the `Alt+A` hotkey and the «Ask AI» button that appears
+over a text selection. The drawer docks to the right or the bottom, switches
+the context between «Full document» and «Selected excerpt» (the selection can
+be reset), and without an open document it still answers general questions.
+Answers render through the standard safe markdown renderer (formulas
+included, no raw HTML).
+
+The provider is configured in **Settings → «AI provider (OpenAI-compatible
+API)»**: presets «OpenAI API», «OpenRouter», «Ollama (local)»
+(`localhost:11434`, no key), «LM Studio (local)» (`localhost:1234`) and a
+custom `/v1` URL, plus the model name, the response style (temperature
+0.1 / 0.3 / 0.7) and the document context limit (8k / 16k / 32k characters);
+«Test connection» checks the endpoint and lists the models. Until a provider
+or the server key is set, the drawer shows a friendly status panel with a
+step-by-step hint and a jump into the settings.
+
+The API key is **server-side only**: the proxy reads `MATAN_AI_API_KEY` (or
+`OPENAI_API_KEY`) from the server environment (`.env`, see `.env.example`);
+it is never entered or kept in the browser, and local Ollama / LM Studio work
+without a key. `MATAN_AI_BASE_URL` and `MATAN_AI_MODEL` prefill the settings
+defaults. The proxy endpoints (`/api/ai/status`, `/api/ai/test`,
+`/api/ai/chat`) validate the provider address — external `http://` URLs,
+redirects, credentials in the URL and private / link-local / cloud-metadata
+hosts are rejected — limit the message history and scrub error messages of
+possible tokens. The requests run through the local Matan server (web mode);
+the desktop app reports the proxy as unavailable and the panel explains how
+to enable it.
+
 ### Saving
 
 - `Ctrl+S` (the command palette, the disk icon in the header) writes the
@@ -528,17 +589,27 @@ screen width without horizontal scrolling (the mobile reader, user guide 4.4).
 - Moving to another file with unsaved changes gives a dialog: “Save and
   open”, “Discard changes”, “Cancel”.
 - A missing file (a chapter without a file) is saved and creates the file.
-- **New file** (`Ctrl+N` / `Cmd+N`, the top-bar button, the start-screen
-  tile, the opened-files list, the mobile menu, the palette) creates a
-  blank Markdown draft and opens it in the editor with focus; the draft
-  carries the “Draft” badge and has no disk path until saved.
+- **New file** (the top-bar button, the start screen, the opened-files list,
+  the mobile menu, the palette; `Ctrl+N` in the desktop app, `Alt+N` in the
+  browser) creates a blank Markdown draft and opens it in the editor with
+  focus; the draft carries the «Draft» badge and has no disk path until
+  saved. An empty draft offers three starter templates on the right
+  («Lecture notes», «Theorem & proof», «Problem solution»), and its name
+  follows the first `#` heading as you type.
+- Switching between chapters, opened documents or creating another draft
+  never loses work: an unsaved draft (or a browser-local file) is stashed in
+  memory and restored when you come back, without the unsaved-changes
+  dialog; a still-empty draft shows a «Save as…» button in the top bar
+  instead of the saved check.
 - Saving a draft, or “Save as…” (`Ctrl+Shift+S`) for any file, picks the
   target: in Tauri — the native save dialog (`save_md_as`, the name
   suggested from the first heading); in the browser — the save modal (file
-  name, folder, target-path preview; in the web library — “Choose
-  location…” through the File System Access handle, or “Download (.md)”).
-  After the save the draft is bound to the chosen file and updates in the
-  opened documents; later saves write silently.
+  name with the extension unselected, the last folder remembered, quick
+  folder buttons «Current book» / «Library folder» / «Recent folder»,
+  target-path preview; in the web library — “Choose location…” through the
+  File System Access handle, or “Download (.md)”). After the save the draft
+  is bound to the chosen file and updates in the opened documents; later
+  saves write silently.
 
 ### Opened files
 
@@ -618,6 +689,11 @@ full BusinessUI theme system:
 - the “Updates” row — the app version, the date of the last check and its
   result, the “Check for updates” button (at launch GitHub is asked no more
   than once a day);
+- the “AI provider” row — the presets, base URL, model, temperature and
+  context limit of the assistant, the server-key status, “Test connection”
+  and “Reset AI” (the key lives only in the server environment);
+- the “Starter library books” row — “Check book updates” for the installed
+  books of the repository;
 - the Monaco editor inherits the light/dark base palette of the active theme.
 
 Settings and zoom are stored in the app localStorage; “Reset to defaults”

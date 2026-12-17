@@ -24,6 +24,9 @@
       href: chapter_03.md
     - name: "Глава 4. Читатель"
       href: chapter_04.md
+      items:
+        - name: "4.5. ИИ-помощник"
+          href: chapter_04.md#45-ии-помощник
     - name: "Глава 5. Поиск, перекрёстные ссылки и каталог"
       href: chapter_05.md
       items:

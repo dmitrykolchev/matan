@@ -17,11 +17,13 @@ names the line). The right panel highlights the heading you have read to.
 
 ## 4.1. Zoom and focus mode
 
-Text zoom is changed by the magnifier buttons in the header; the keys
+Text zoom is changed by the «Text size» menu in the header: it shows the
+current percent, the zoom in/out buttons and the presets; the keys
 `Ctrl+=`, `Ctrl+-` and `Ctrl+0` do the same, and the choice is saved between
 launches. When everything extra gets in the way, switch on **focus mode**:
-`F11` (or `Esc` to exit). The table of contents and panels are removed, and
-only a clean strip of text remains.
+`F11` (or `Esc` to exit; it also lives in the «Study & tools» menu). The
+table of contents and panels are removed, and only a clean strip of text
+remains.
 
 ![Focus mode](images/gs-zen.png)
 
@@ -64,11 +66,12 @@ into expandable buttons.
 
 ## 4.4. Reading on a phone
 
-The reader interface is optimized for narrow screens: the header becomes
-compact, and the extra actions move into sliding panels and the bottom
-«Menu & tools» menu — no function is lost. In reading mode and in focus
-mode the document itself scrolls: the browser address bar hides, and more
-text stays on screen.
+The reader interface is optimized for narrow screens: the header is light
+down to the essentials — the document title, the AI assistant and «Menu &
+tools» — and the extra actions move into sliding panels and the bottom menu:
+no function is lost, and the chapter name gets more room. In reading mode
+and in focus mode the document itself scrolls: the browser address bar
+hides, and more text stays on screen.
 
 ![Reading on a phone: the bottom menu with reading tools](images/gs-mobile.png)
 
@@ -77,3 +80,31 @@ are fixed, and formulas and tables are constrained to the screen width —
 there is no horizontal scrolling. On the book screen the header shows the
 chapter title; the book can be closed from the bottom menu — the
 «Close the book» button.
+
+## 4.5. AI assistant
+
+Next to the reader lives the **AI assistant** — a side panel for working
+through what you have read. It opens with the sparkle button in the header
+(on the start screen and in the book), from the mobile menu, with the
+palette commands of the «AI» category and the `Alt+A` key; the «Ask AI»
+button appears right over a text selection too. The assistant has four
+ready actions — «Summarize» (a concise summary and the main ideas), «Key
+concepts» (definitions, theorems, notations), «Explain clearly» (the logic
+and the intuition) and «Self-check» (questions on the reading) — and a free
+chat: the context switches between «Full document» and «Selected excerpt»,
+and the excerpt can be reset. The panel docks to the right or to the bottom,
+answers general questions even without an open document, and any answer can
+be filed into the book's notes with «Save to notes» (chapter 7) or copied.
+Answers render through the safe markdown renderer together with the
+formulas.
+
+The connection is configured in «Settings → AI Provider»: the ready
+presets OpenAI API and OpenRouter, the local Ollama (no key) and LM Studio,
+the `/v1` address, the model name, the response style and the context size;
+the «Test connection» button shows right away whether everything is ready.
+The API key of a remote provider is stored only on the server
+(`MATAN_AI_API_KEY` in `.env`) and is never entered in the browser. The
+requests run through the local Matan Viewer server (`/api/ai/*`) — in the
+web mode; the desktop app reports that the proxy is unavailable and hints
+how to start it. Until a provider is configured, the panel calmly explains
+what is missing and leads to the settings.
