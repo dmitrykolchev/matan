@@ -883,7 +883,7 @@ slot {
 }
 
 .is-cat-important {
-  --ann-color: var(--accent-primary, #6366f1);
+  --ann-color: var(--color-danger, #dc2626);
 }
 
 .is-cat-question {
@@ -898,9 +898,8 @@ slot {
   font-weight: 600;
 }
 
-.ann-indicator-btn.is-cat-important,
-.ann-indicator-btn.is-cat-question {
-  --ann-color: var(--accent-primary, #6366f1);
+.ann-indicator-btn.is-cat-important {
+  --ann-color: var(--color-danger, #dc2626);
 }
 
 .ann-indicator-btn.is-cat-question {
@@ -931,7 +930,7 @@ mark.prose-ann-mark {
 }
 
 mark.prose-ann-mark.is-cat-important {
-  --ann-color: var(--accent-primary, #6366f1);
+  --ann-color: var(--color-danger, #dc2626);
 }
 
 mark.prose-ann-mark.is-cat-question {
@@ -952,7 +951,7 @@ mark.prose-ann-mark.is-active {
 }
 
 .katex.is-ann-highlighted.is-cat-important {
-  --ann-color: var(--accent-primary, #6366f1);
+  --ann-color: var(--color-danger, #dc2626);
 }
 
 .katex.is-ann-highlighted.is-cat-question {
@@ -982,7 +981,7 @@ mark.prose-ann-mark.is-active {
 }
 
 .prose-ann-inline-btn.is-cat-important {
-  --ann-color: var(--accent-primary, #6366f1);
+  --ann-color: var(--color-danger, #dc2626);
 }
 
 .prose-ann-inline-btn.is-cat-question {
@@ -1017,7 +1016,7 @@ mark.prose-ann-mark.is-active {
 }
 
 .ann-card.is-cat-important {
-  --ann-color: var(--accent-primary, #6366f1);
+  --ann-color: var(--color-danger, #dc2626);
 }
 
 .ann-card.is-cat-question {
@@ -1060,7 +1059,7 @@ mark.prose-ann-mark.is-active {
 }
 
 .ann-card-cat.is-cat-important {
-  --ann-color: var(--accent-primary, #6366f1);
+  --ann-color: var(--color-danger, #dc2626);
 }
 
 .ann-card-cat.is-cat-question {

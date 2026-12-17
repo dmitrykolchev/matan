@@ -337,7 +337,7 @@
 }
 
 .notes-filter-btn.is-cat-important {
-  --cat-color: var(--accent-primary, #6366f1);
+  --cat-color: var(--color-danger, #dc2626);
 }
 
 .notes-filter-btn.is-cat-question {
@@ -433,7 +433,7 @@
 }
 
 .notes-rail-item.is-cat-important {
-  --cat-color: var(--accent-primary, #6366f1);
+  --cat-color: var(--color-danger, #dc2626);
 }
 
 .notes-rail-item.is-cat-question {
@@ -481,7 +481,7 @@
 }
 
 .notes-rail-cat.is-cat-important {
-  --cat-color: var(--accent-primary, #6366f1);
+  --cat-color: var(--color-danger, #dc2626);
 }
 
 .notes-rail-cat.is-cat-question {

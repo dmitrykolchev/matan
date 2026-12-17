@@ -76,7 +76,7 @@
 }
 
 .ann-cat-btn.is-cat-important {
-  --cat-color: var(--accent-primary, #6366f1);
+  --cat-color: var(--color-danger, #dc2626);
 }
 
 .ann-cat-btn.is-cat-question {
