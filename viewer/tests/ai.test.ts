@@ -21,6 +21,7 @@ function makeConfig(overrides: Partial<AiProviderConfig> = {}): AiProviderConfig
     model: '',
     temperature: 0.3,
     maxContextChars: 12000,
+    maxTokens: 4096,
     ...overrides,
   };
 }
@@ -60,7 +61,11 @@ describe('AI domain helpers', () => {
     expect(eff.model).toBe('openai/gpt-4o-mini');
     expect(eff.temperature).toBe(0.7);
     expect(eff.maxContextChars).toBe(24000);
+    expect(eff.maxTokens).toBe(4096);
     expect(eff.isLocal).toBe(false);
+    // out-of-range token caps are clamped to the 256..8192 window
+    expect(resolveEffectiveAiConfig(makeConfig({ maxTokens: 1 })).maxTokens).toBe(256);
+    expect(resolveEffectiveAiConfig(makeConfig({ maxTokens: 99999 })).maxTokens).toBe(8192);
   });
 
   it('computes accurate friendly readiness states', () => {

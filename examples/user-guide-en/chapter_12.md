@@ -120,7 +120,8 @@ settings works the same day: it also marks the day as checked.
 
 The «AI provider» row configures the AI assistant (chapter 4): the provider
 presets, the base URL, the model, the response style, the context size, the
-server-key status, and the «Test connection» and «Reset AI» buttons. The
+response length, the server-key status, and the «Test connection» and
+«Reset AI» buttons. The
 «Starter library books» row — the «Check book updates» button: comparing the
 installed repository books with the new versions (chapter 1).
 

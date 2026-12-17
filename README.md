@@ -564,7 +564,8 @@ The provider is configured in **Settings → «AI provider (OpenAI-compatible
 API)»**: presets «OpenAI API», «OpenRouter», «Ollama (local)»
 (`localhost:11434`, no key), «LM Studio (local)» (`localhost:1234`) and a
 custom `/v1` URL, plus the model name, the response style (temperature
-0.1 / 0.3 / 0.7) and the document context limit (8k / 16k / 32k characters);
+0.1 / 0.3 / 0.7), the document context limit (8k / 16k / 32k characters) and
+the response length (1,024–8,192 tokens);
 «Test connection» checks the endpoint and lists the available models — the
 models come back as one-click chips, so the model name does not have to be
 typed by hand. Until a provider or the key is set, the drawer shows a
@@ -693,9 +694,10 @@ full BusinessUI theme system:
 - the “Updates” row — the app version, the date of the last check and its
   result, the “Check for updates” button (at launch GitHub is asked no more
   than once a day);
-- the “AI provider” row — the presets, base URL, model, temperature and
-  context limit of the assistant, the server-key status, “Test connection”
-  and “Reset AI” (the key lives only in the server environment);
+- the “AI provider” row — the presets, base URL, model, temperature, context
+  limit and response length of the assistant, the server-key status,
+  “Test connection” and “Reset AI” (the key lives only in the server
+  environment);
 - the “Starter library books” row — “Check book updates” for the installed
   books of the repository;
 - the Monaco editor inherits the light/dark base palette of the active theme.

@@ -120,6 +120,7 @@ export interface EffectiveAiConfig {
   model: string;
   temperature: number;
   maxContextChars: number;
+  maxTokens: number;
   isLocal: boolean;
 }
 
@@ -135,11 +136,15 @@ export function resolveEffectiveAiConfig(
   const maxContextChars = Number.isFinite(config.maxContextChars)
     ? Math.max(2000, Math.min(64000, Math.round(config.maxContextChars)))
     : 16000;
+  const maxTokens = Number.isFinite(config.maxTokens)
+    ? Math.max(256, Math.min(8192, Math.round(config.maxTokens)))
+    : 4096;
   return {
     baseUrl,
     model,
     temperature,
     maxContextChars,
+    maxTokens,
     isLocal: isLocalAiEndpoint(baseUrl),
   };
 }

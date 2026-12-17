@@ -904,6 +904,11 @@ export interface TranslationType {
     contextShort: string;
     contextMedium: string;
     contextLong: string;
+    maxTokensLabel: string;
+    tokensShort: string;
+    tokensStandard: string;
+    tokensLong: string;
+    tokensMax: string;
     serverKeyTitle: string;
     serverKeySet: string;
     serverKeyMissing: string;

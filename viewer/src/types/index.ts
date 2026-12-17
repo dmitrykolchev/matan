@@ -23,6 +23,7 @@ export interface AiProviderConfig {
   model: string;
   temperature: number;
   maxContextChars: number;
+  maxTokens: number;
 }
 
 export interface ThemeBaseColors {

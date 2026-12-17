@@ -546,6 +546,12 @@ export class ViewerSettingsPanel extends LitElement {
       { value: 16000, label: t.ai.contextMedium },
       { value: 32000, label: t.ai.contextLong },
     ];
+    const maxTokensOptions = [
+      { value: 1024, label: t.ai.tokensShort },
+      { value: 2048, label: t.ai.tokensStandard },
+      { value: 4096, label: t.ai.tokensLong },
+      { value: 8192, label: t.ai.tokensMax },
+    ];
 
     const keyMessage = eff.isLocal
       ? t.ai.serverKeyLocal
@@ -669,6 +675,23 @@ export class ViewerSettingsPanel extends LitElement {
                     type="button"
                     class="ai-segment-btn ${(aiCfg.maxContextChars ?? 16000) === opt.value ? 'is-active' : ''}"
                     @click="${() => store.setAiConfig({ maxContextChars: opt.value })}"
+                  >
+                    ${opt.label}
+                  </button>
+                `
+              )}
+            </div>
+          </div>
+
+          <div class="ai-tuning-group">
+            <div class="ai-sub-label">${t.ai.maxTokensLabel}</div>
+            <div class="ai-segment-row">
+              ${maxTokensOptions.map(
+                (opt) => html`
+                  <button
+                    type="button"
+                    class="ai-segment-btn ${(aiCfg.maxTokens ?? 4096) === opt.value ? 'is-active' : ''}"
+                    @click="${() => store.setAiConfig({ maxTokens: opt.value })}"
                   >
                     ${opt.label}
                   </button>

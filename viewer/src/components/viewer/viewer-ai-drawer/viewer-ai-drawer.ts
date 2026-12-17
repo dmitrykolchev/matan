@@ -251,6 +251,7 @@ export class ViewerAiDrawer extends LitElement {
         baseUrl: eff.baseUrl,
         model: eff.model,
         temperature: eff.temperature,
+        maxTokens: eff.maxTokens,
         messages: [{ role: 'system', content: systemPrompt }, ...history],
       });
 

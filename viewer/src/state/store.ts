@@ -50,6 +50,7 @@ export const DEFAULT_AI_CONFIG: AiProviderConfig = {
   model: '',
   temperature: 0.3,
   maxContextChars: 16000,
+  maxTokens: 4096,
 };
 
 const defaultCustomization: UserCustomization = {
@@ -824,6 +825,9 @@ class ViewerStore {
       maxContextChars: Number.isFinite(partial.maxContextChars)
         ? Math.min(48000, Math.max(2000, Math.round(Number(partial.maxContextChars))))
         : prev.maxContextChars,
+      maxTokens: Number.isFinite(partial.maxTokens)
+        ? Math.min(8192, Math.max(256, Math.round(Number(partial.maxTokens))))
+        : prev.maxTokens,
     };
     this.customization.ai = next;
     this.saveCustomization();
