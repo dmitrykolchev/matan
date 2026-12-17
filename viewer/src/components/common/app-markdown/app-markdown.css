@@ -891,10 +891,11 @@ slot {
 }
 
 .ann-indicator-btn {
-  --ann-color: var(--text-secondary, #94a3b8);
+  --ann-color: color-mix(in srgb, var(--text-primary, #f8fafc) 45%, var(--text-secondary, #94a3b8));
   color: var(--ann-color);
-  border-color: color-mix(in srgb, var(--ann-color) 42%, var(--border-subtle, #334155));
-  background: color-mix(in srgb, var(--ann-color) 12%, var(--bg-surface, #111827));
+  border-color: color-mix(in srgb, var(--ann-color) 70%, var(--border-subtle, #334155));
+  background: color-mix(in srgb, var(--ann-color) 24%, var(--bg-surface, #111827));
+  font-weight: 600;
 }
 
 .ann-indicator-btn.is-cat-important,
@@ -910,7 +911,7 @@ slot {
 .ann-indicator-btn.is-open {
   color: var(--text-primary, #f8fafc);
   border-color: var(--ann-color);
-  background: color-mix(in srgb, var(--ann-color) 24%, var(--bg-surface, #111827));
+  background: color-mix(in srgb, var(--ann-color) 34%, var(--bg-surface, #111827));
 }
 
 .ann-indicator-count {
@@ -960,7 +961,7 @@ mark.prose-ann-mark.is-active {
 
 /* Inline indicator button directly after highlighted phrase */
 .prose-ann-inline-btn {
-  --ann-color: var(--text-secondary, #94a3b8);
+  --ann-color: color-mix(in srgb, var(--text-primary, #f8fafc) 45%, var(--text-secondary, #94a3b8));
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -970,8 +971,8 @@ mark.prose-ann-mark.is-active {
   padding: 0;
   vertical-align: middle;
   border-radius: 4px;
-  border: 1px solid color-mix(in srgb, var(--ann-color) 48%, transparent);
-  background: color-mix(in srgb, var(--ann-color) 14%, var(--bg-surface, #111827));
+  border: 1px solid color-mix(in srgb, var(--ann-color) 70%, transparent);
+  background: color-mix(in srgb, var(--ann-color) 26%, var(--bg-surface, #111827));
   color: var(--ann-color);
   cursor: pointer;
   transition: background var(--transition-fast, 150ms ease),
