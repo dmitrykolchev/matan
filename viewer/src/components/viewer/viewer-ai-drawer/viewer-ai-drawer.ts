@@ -311,7 +311,7 @@ export class ViewerAiDrawer extends LitElement {
   }
 
   private saveMessageToNotes(msg: AiChatMessage) {
-    this.emit('ai-save-to-notes', {
+    this.emit('save-to-notes', {
       markdown: msg.content,
       targetLine: this.selectedLine,
       snippet: this.selectedExcerpt.trim() || this.documentTitle,
@@ -423,7 +423,7 @@ export class ViewerAiDrawer extends LitElement {
                   class="ai-icon-btn"
                   title="${this.dock === 'side' ? t.ai.dockBottom : t.ai.dockSide}"
                   aria-label="${this.dock === 'side' ? t.ai.dockBottom : t.ai.dockSide}"
-                  @click="${() => this.emit('ai-toggle-dock')}"
+                  @click="${() => this.emit('toggle-dock')}"
                 >
                   ${this.dock === 'side' ? iconDockBottom(15) : iconPanelRight(15)}
                 </button>
@@ -443,7 +443,7 @@ export class ViewerAiDrawer extends LitElement {
             class="ai-icon-btn"
             title="${t.common.close}"
             aria-label="${t.common.close}"
-            @click="${() => this.emit('ai-close')}"
+            @click="${() => this.emit('close')}"
           >
             ${iconX(15)}
           </button>
@@ -483,7 +483,7 @@ export class ViewerAiDrawer extends LitElement {
                         title="${t.ai.clearSelection}"
                         @click="${() => {
                           this.scope = 'document';
-                          this.emit('ai-clear-selection');
+                          this.emit('clear-selection');
                         }}"
                       >
                         ${iconX(12)}
