@@ -91,13 +91,6 @@
   background: var(--bg-surface, #111827);
 }
 
-.library-sort-label {
-  padding: 0 0.45rem;
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--text-muted, #94a3b8);
-}
-
 .library-sort-btn {
   padding: 0.28rem 0.62rem;
   border: none;

@@ -79,7 +79,6 @@ export class ViewerLibraryShelf extends LitElement {
                   : ''}
               </div>
               <div class="library-sort" role="group" aria-label="${t.library.sortLabel}">
-                <span class="library-sort-label">${t.library.sortLabel}:</span>
                 ${(['recent', 'title', 'progress'] as const).map((sortKey) => {
                   const label =
                     sortKey === 'recent'
@@ -125,7 +124,6 @@ export class ViewerLibraryShelf extends LitElement {
             ${this.categories.length >= 2
               ? html`
                   <div class="library-categories" role="group" aria-label="${t.library.categoriesLabel}">
-                    <span class="library-sort-label">${t.library.categoriesLabel}:</span>
                     <button
                       type="button"
                       class="library-cat-btn ${this.libraryCategory === '' ? 'is-active' : ''}"
@@ -227,16 +225,6 @@ export class ViewerLibraryShelf extends LitElement {
           <span class="tile-cover">${iconFolder(28)}</span>
           <span class="tile-title">${t.library.open}</span>
           <span class="tile-meta">${t.library.openHint}</span>
-        </button>
-        <button type="button" class="tile tile-action" @click="${() => this.emit('new-file')}">
-          <span class="tile-cover">${iconFilePlus(28)}</span>
-          <span class="tile-title">${t.viewer.newFile}</span>
-          <span class="tile-meta">${t.viewer.newFileHint}</span>
-        </button>
-        <button type="button" class="tile tile-action" @click="${() => this.emit('pick-file')}">
-          <span class="tile-cover">${iconFileText(28)}</span>
-          <span class="tile-title">${t.viewer.openFile}</span>
-          <span class="tile-meta">${t.viewer.openFileHint}</span>
         </button>
       </div>
       ${this.tileCount === 0

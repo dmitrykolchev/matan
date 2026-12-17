@@ -35,7 +35,7 @@ in-document search and the gear with the editor settings (line numbers,
 wrapping): icon only, without a label, with a tooltip.
 
 A separate Markdown or text file opens right from the running viewer: the
-button in the top bar, the tile on the start screen, the palette command
+button in the top bar, the palette command
 (`Ctrl+Shift+O`), the mobile menu, or by dragging a `.md`, `.markdown` or
 `.txt` file into the app window; the browser mode also has the
 «Choose from computer…» button, and double-clicking a `.md` file (when the
