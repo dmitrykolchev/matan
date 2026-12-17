@@ -565,21 +565,25 @@ API)»**: presets «OpenAI API», «OpenRouter», «Ollama (local)»
 (`localhost:11434`, no key), «LM Studio (local)» (`localhost:1234`) and a
 custom `/v1` URL, plus the model name, the response style (temperature
 0.1 / 0.3 / 0.7) and the document context limit (8k / 16k / 32k characters);
-«Test connection» checks the endpoint and lists the models. Until a provider
-or the server key is set, the drawer shows a friendly status panel with a
-step-by-step hint and a jump into the settings.
+«Test connection» checks the endpoint and lists the available models — the
+models come back as one-click chips, so the model name does not have to be
+typed by hand. Until a provider or the key is set, the drawer shows a
+friendly status panel with a step-by-step hint and a jump into the settings.
 
-The API key is **server-side only**: the proxy reads `MATAN_AI_API_KEY` (or
-`OPENAI_API_KEY`) from the server environment (`.env`, see `.env.example`);
-it is never entered or kept in the browser, and local Ollama / LM Studio work
-without a key. `MATAN_AI_BASE_URL` and `MATAN_AI_MODEL` prefill the settings
-defaults. The proxy endpoints (`/api/ai/status`, `/api/ai/test`,
-`/api/ai/chat`) validate the provider address — external `http://` URLs,
-redirects, credentials in the URL and private / link-local / cloud-metadata
-hosts are rejected — limit the message history and scrub error messages of
-possible tokens. The requests run through the local Matan server (web mode);
-the desktop app reports the proxy as unavailable and the panel explains how
-to enable it.
+The key never meets the interface: the web proxy reads `MATAN_AI_API_KEY` (or
+`OPENAI_API_KEY`) from the server environment (`.env`, see `.env.example`),
+the desktop app reads the same variables through a shell command; local
+Ollama / LM Studio work without a key. `MATAN_AI_BASE_URL` and
+`MATAN_AI_MODEL` prefill the settings defaults. Both modes validate the
+provider address the same way — external `http://` URLs, credentials in the
+URL and cloud-metadata hosts are rejected (the web proxy additionally
+rejects redirects and private ranges) — limit the message history and scrub
+error messages of possible tokens. The web mode sends the requests through
+the local Matan server (`/api/ai/status`, `/api/ai/test`, `/api/ai/chat`);
+the desktop app talks to the provider through its built-in HTTP client.
+Localhost providers (Ollama, LM Studio) work in both modes; on a web-library
+server published to the network a localhost URL is accepted only for
+requests that come from the server machine itself.
 
 ### Saving
 

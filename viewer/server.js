@@ -681,7 +681,10 @@ export function startServer({
           const srv = resolveAiServerConfig();
           const requestedUrl = String(body.baseUrl || srv.defaultBaseUrl || '').trim();
           const requestedModel = String(body.model || srv.defaultModel || '').trim();
-          const allowPrivateAndLoopback = !isWebLibrary && isLoopback(req);
+          // loopback AI endpoints are allowed for requests that come from the
+          // server machine itself (the owner's own Ollama / LM Studio), also in
+          // the web library mode; remote requesters stay blocked from loopback
+          const allowPrivateAndLoopback = isLoopback(req);
           const check = await validateAiUpstreamBaseUrl(requestedUrl, { allowPrivateAndLoopback });
           if (!check.ok) {
             json(res, check.code === 'unreachable' ? 502 : 400, {
@@ -788,7 +791,10 @@ export function startServer({
           const srv = resolveAiServerConfig();
           const requestedUrl = String(body.baseUrl || srv.defaultBaseUrl || '').trim();
           const requestedModel = String(body.model || srv.defaultModel || '').trim();
-          const allowPrivateAndLoopback = !isWebLibrary && isLoopback(req);
+          // loopback AI endpoints are allowed for requests that come from the
+          // server machine itself (the owner's own Ollama / LM Studio), also in
+          // the web library mode; remote requesters stay blocked from loopback
+          const allowPrivateAndLoopback = isLoopback(req);
           const check = await validateAiUpstreamBaseUrl(requestedUrl, { allowPrivateAndLoopback });
           if (!check.ok) {
             json(res, check.code === 'unreachable' ? 502 : 400, {

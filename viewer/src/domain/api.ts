@@ -7,6 +7,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { emptyMeta, parseBookMeta } from './book-meta';
 import type { BookMeta } from './book-meta';
 import { bookFromZip, zipBookName } from './book-zip';
+import { isLocalAiEndpoint, normalizeAiBaseUrl } from './ai';
 import { bookTitle } from './toc';
 import {
   getStoredWebLibraryCurrentRoot,
@@ -729,6 +730,87 @@ export async function saveTextFile(defaultName: string, content: string): Promis
   return true;
 }
 
+// the AI assistant on the desktop: the same provider contract as the web
+// proxy, over the Tauri HTTP plugin. The key comes from the app environment
+// (get_ai_env_config reads MATAN_AI_API_KEY / OPENAI_API_KEY, MATAN_AI_BASE_URL,
+// MATAN_AI_MODEL) and is attached only as the Bearer token of the provider the
+// user configured; http:// is allowed for loopback hosts only, like the proxy
+interface AiEnvConfig {
+  apiKey: string;
+  defaultBaseUrl: string;
+  defaultModel: string;
+}
+
+interface DesktopAiUrlCheck {
+  ok: boolean;
+  baseUrl?: string;
+  isLocal?: boolean;
+  code?: string;
+  message?: string;
+}
+
+function validateDesktopAiBaseUrl(rawUrl: string): DesktopAiUrlCheck {
+  const normalized = normalizeAiBaseUrl(rawUrl);
+  if (!normalized) {
+    return { ok: false, code: 'missing_url', message: 'Base URL is not configured' };
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(normalized);
+  } catch {
+    return { ok: false, code: 'invalid_url', message: 'Invalid URL format' };
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return { ok: false, code: 'invalid_url', message: 'Only http:// and https:// URLs are allowed' };
+  }
+  if (parsed.username || parsed.password) {
+    return { ok: false, code: 'invalid_url', message: 'Credentials embedded in URL are not allowed' };
+  }
+  const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (!hostname) {
+    return { ok: false, code: 'invalid_url', message: 'Hostname is missing' };
+  }
+  if (
+    hostname === 'metadata.google.internal' ||
+    hostname === 'metadata.goog' ||
+    hostname === '169.254.169.254' ||
+    hostname === '0.0.0.0' ||
+    hostname === '::'
+  ) {
+    return { ok: false, code: 'invalid_url', message: 'Disallowed upstream host' };
+  }
+  const isLocal = isLocalAiEndpoint(normalized);
+  if (parsed.protocol === 'http:' && !isLocal) {
+    return { ok: false, code: 'invalid_url', message: 'Remote AI providers must use https://' };
+  }
+  return { ok: true, baseUrl: normalized, isLocal };
+}
+
+function sanitizeDesktopAiErrorText(raw: unknown): string {
+  return String(raw || '')
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [redacted]')
+    .replace(/sk-[A-Za-z0-9_-]{8,}/g, '[redacted-key]')
+    .slice(0, 320);
+}
+
+function extractDesktopAiChatContent(data: unknown): string {
+  const record = data as { choices?: Array<{ message?: { content?: unknown } }> } | null;
+  const content = record && Array.isArray(record.choices) ? record.choices[0]?.message?.content : null;
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => (typeof part === 'string' ? part : typeof (part as { text?: unknown })?.text === 'string' ? (part as { text: string }).text : ''))
+      .join('')
+      .trim();
+  }
+  return '';
+}
+
+async function tauriAiFetch(url: string, init: RequestInit): Promise<Response> {
+  const { fetch: tauriFetch } = await import('@tauri-apps/plugin-http');
+  return tauriFetch(url, init);
+}
+
 export interface AiStatusResult {
   checked: boolean;
   proxyAvailable: boolean;
@@ -760,13 +842,24 @@ export interface AiChatResult {
 
 export async function fetchAiStatus(): Promise<AiStatusResult> {
   if (isTauri()) {
-    return {
-      checked: true,
-      proxyAvailable: false,
-      hasServerKey: false,
-      defaultBaseUrl: '',
-      defaultModel: '',
-    };
+    try {
+      const env = await invoke<AiEnvConfig>('get_ai_env_config');
+      return {
+        checked: true,
+        proxyAvailable: true,
+        hasServerKey: Boolean(env.apiKey),
+        defaultBaseUrl: env.defaultBaseUrl || '',
+        defaultModel: env.defaultModel || '',
+      };
+    } catch {
+      return {
+        checked: true,
+        proxyAvailable: false,
+        hasServerKey: false,
+        defaultBaseUrl: '',
+        defaultModel: '',
+      };
+    }
   }
   try {
     const res = await fetch('/api/ai/status');
@@ -812,7 +905,61 @@ export async function testAiConnection(params: {
   model: string;
 }): Promise<AiTestResult> {
   if (isTauri()) {
-    return { ok: false, code: 'proxy_unavailable', message: 'AI proxy is available in server/web mode' };
+    const check = validateDesktopAiBaseUrl(params.baseUrl);
+    if (!check.ok) {
+      return { ok: false, code: check.code, message: check.message };
+    }
+    try {
+      const env = await invoke<AiEnvConfig>('get_ai_env_config');
+      const headers: Record<string, string> = { Accept: 'application/json' };
+      if (env.apiKey && (check.baseUrl!.startsWith('https:') || check.isLocal)) {
+        headers.Authorization = `Bearer ${env.apiKey}`;
+      }
+      const startedAt = Date.now();
+      const res = await tauriAiFetch(`${check.baseUrl}/models`, {
+        method: 'GET',
+        headers,
+        signal: AbortSignal.timeout(10000),
+      });
+      const latencyMs = Date.now() - startedAt;
+      const meta = { latencyMs, hasServerKey: Boolean(env.apiKey), isLocal: check.isLocal };
+      if (res.status === 401 || res.status === 403) {
+        return { ok: false, code: 'auth_error', message: `Provider rejected credentials (HTTP ${res.status})`, ...meta };
+      }
+      if (!res.ok) {
+        return { ok: false, code: 'upstream_error', message: `Provider responded with HTTP ${res.status}`, ...meta };
+      }
+      const contentType = String(res.headers.get('content-type') || '');
+      if (!contentType.includes('json')) {
+        return {
+          ok: false,
+          code: 'invalid_response',
+          message: 'Provider did not return JSON (check the /v1 path in Base URL)',
+          ...meta,
+        };
+      }
+      const data = (await res.json().catch(() => null)) as {
+        data?: unknown;
+        models?: unknown;
+      } | null;
+      const rawList = Array.isArray(data?.data) ? data.data : Array.isArray(data?.models) ? data.models : [];
+      const models = (rawList as unknown[])
+        .map((m) => {
+          const entry = m as { id?: unknown; name?: unknown };
+          return typeof entry?.id === 'string' ? entry.id : typeof entry?.name === 'string' ? entry.name : '';
+        })
+        .filter(Boolean)
+        .slice(0, 30) as string[];
+      const modelFound = !params.model || models.length === 0 || models.includes(params.model);
+      return { ok: true, modelsCount: rawList.length, models, modelFound, ...meta };
+    } catch (err) {
+      const isTimeout = (err as Error)?.name === 'TimeoutError' || (err as Error)?.name === 'AbortError';
+      return {
+        ok: false,
+        code: isTimeout ? 'timeout' : 'unreachable',
+        message: isTimeout ? 'AI provider request timed out' : 'Could not reach AI provider',
+      };
+    }
   }
   try {
     const res = await fetch('/api/ai/test', {
@@ -838,7 +985,96 @@ export async function sendAiChat(params: {
   messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
 }): Promise<AiChatResult> {
   if (isTauri()) {
-    return { ok: false, code: 'proxy_unavailable', message: 'AI proxy is available in server/web mode' };
+    const check = validateDesktopAiBaseUrl(params.baseUrl);
+    if (!check.ok) {
+      return { ok: false, code: check.code, message: check.message };
+    }
+    const model = String(params.model || '').trim();
+    if (!model) {
+      return { ok: false, code: 'missing_model', message: 'Model name is not configured' };
+    }
+    try {
+      const env = await invoke<AiEnvConfig>('get_ai_env_config');
+      if (!check.isLocal && !env.apiKey) {
+        return { ok: false, code: 'missing_key', message: 'MATAN_AI_API_KEY is not set' };
+      }
+      const messages = (Array.isArray(params.messages) ? params.messages : [])
+        .slice(-40)
+        .filter(
+          (m) =>
+            m &&
+            (m.role === 'system' || m.role === 'user' || m.role === 'assistant') &&
+            typeof m.content === 'string' &&
+            m.content.trim().length > 0
+        )
+        .map((m) => ({
+          role: m.role,
+          content: m.content.slice(0, 64000),
+        }));
+      if (!messages.length) {
+        return { ok: false, code: 'invalid_request', message: 'Messages array is empty' };
+      }
+      const rawTemp = Number(params.temperature);
+      const temperature = Number.isFinite(rawTemp) ? Math.max(0, Math.min(1.5, rawTemp)) : 0.3;
+      const rawMaxTokens = Number(params.maxTokens);
+      const maxTokens = Number.isFinite(rawMaxTokens) ? Math.max(64, Math.min(4096, Math.round(rawMaxTokens))) : 1600;
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      };
+      if (env.apiKey && (check.baseUrl!.startsWith('https:') || check.isLocal)) {
+        headers.Authorization = `Bearer ${env.apiKey}`;
+      }
+      const res = await tauriAiFetch(`${check.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ model, messages, temperature, max_tokens: maxTokens }),
+        signal: AbortSignal.timeout(45000),
+      });
+      const contentType = String(res.headers.get('content-type') || '');
+      if (res.status === 401 || res.status === 403) {
+        return { ok: false, code: 'auth_error', message: `Provider rejected credentials (HTTP ${res.status})` };
+      }
+      if (res.status === 429) {
+        return { ok: false, code: 'rate_limited', message: 'Provider rate limit exceeded' };
+      }
+      if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        if (contentType.includes('json')) {
+          const errData = (await res.json().catch(() => null)) as {
+            error?: { message?: unknown };
+            message?: unknown;
+          } | null;
+          const msg = errData?.error?.message || errData?.message;
+          if (typeof msg === 'string' && msg.trim()) detail = sanitizeDesktopAiErrorText(msg);
+        }
+        return { ok: false, code: res.status === 404 ? 'not_found' : 'upstream_error', message: detail };
+      }
+      if (!contentType.includes('json')) {
+        return { ok: false, code: 'invalid_response', message: 'Provider returned non-JSON response (check Base URL)' };
+      }
+      const data = (await res.json().catch(() => null)) as {
+        model?: unknown;
+        usage?: Record<string, unknown> | null;
+      } | null;
+      const content = extractDesktopAiChatContent(data);
+      if (!content) {
+        return { ok: false, code: 'empty_response', message: 'Provider returned an empty response' };
+      }
+      return {
+        ok: true,
+        content,
+        model: typeof data?.model === 'string' && data.model ? data.model : model,
+        usage: data?.usage ?? null,
+      };
+    } catch (err) {
+      const isTimeout = (err as Error)?.name === 'TimeoutError' || (err as Error)?.name === 'AbortError';
+      return {
+        ok: false,
+        code: isTimeout ? 'timeout' : 'unreachable',
+        message: isTimeout ? 'AI provider request timed out' : sanitizeDesktopAiErrorText((err as Error)?.message),
+      };
+    }
   }
   try {
     const res = await fetch('/api/ai/chat', {

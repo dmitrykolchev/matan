@@ -100,11 +100,14 @@ formulas.
 
 The connection is configured in «Settings → AI Provider»: the ready
 presets OpenAI API and OpenRouter, the local Ollama (no key) and LM Studio,
-the `/v1` address, the model name, the response style and the context size;
-the «Test connection» button shows right away whether everything is ready.
-The API key of a remote provider is stored only on the server
-(`MATAN_AI_API_KEY` in `.env`) and is never entered in the browser. The
-requests run through the local Matan Viewer server (`/api/ai/*`) — in the
-web mode; the desktop app reports that the proxy is unavailable and hints
-how to start it. Until a provider is configured, the panel calmly explains
-what is missing and leads to the settings.
+the `/v1` address, the response style and the context size. The model name
+does not have to be typed by hand: the «Test connection» button lists the
+available models and the wanted one is picked with a single click. The API
+key of a remote provider is never entered in the interface: the web mode
+reads it from the server environment (`MATAN_AI_API_KEY` in `.env`), the
+desktop app from its own environment variables; the local Ollama and LM
+Studio work without a key. The requests run through the local Matan Viewer
+server (`/api/ai/*`) in the web mode and through the built-in HTTP client
+in the desktop app; localhost addresses work in both modes. Until a
+provider is configured, the panel calmly explains what is missing and leads
+to the settings.

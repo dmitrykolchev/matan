@@ -704,7 +704,7 @@ export class ViewerSettingsPanel extends LitElement {
         ${this.aiTestResult?.ok && this.aiTestResult.models && this.aiTestResult.models.length > 0
           ? html`
               <div class="ai-models-list">
-                ${this.aiTestResult.models.slice(0, 12).map(
+                ${this.aiTestResult.models.slice(0, 30).map(
                   (modelId) => html`
                     <button
                       type="button"

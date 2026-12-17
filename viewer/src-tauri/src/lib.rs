@@ -1022,6 +1022,34 @@ fn get_app_version(app: AppHandle) -> String {
     app.package_info().version.to_string()
 }
 
+// the AI assistant settings on the desktop: the same environment variables the
+// web server reads (MATAN_AI_API_KEY / OPENAI_API_KEY, MATAN_AI_BASE_URL,
+// MATAN_AI_MODEL). The key goes to the renderer only when set and is used
+// solely as the Bearer token of the provider the user configured
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AiEnvConfig {
+    api_key: String,
+    default_base_url: String,
+    default_model: String,
+}
+
+#[tauri::command]
+fn get_ai_env_config() -> AiEnvConfig {
+    let env = |name: &str| std::env::var(name).unwrap_or_default();
+    let primary = env("MATAN_AI_API_KEY");
+    let api_key = if primary.trim().is_empty() {
+        env("OPENAI_API_KEY")
+    } else {
+        primary
+    };
+    AiEnvConfig {
+        api_key: api_key.trim().to_string(),
+        default_base_url: env("MATAN_AI_BASE_URL").trim().to_string(),
+        default_model: env("MATAN_AI_MODEL").trim().to_string(),
+    }
+}
+
 // the release page of the repository: the app asks the operating system to open it
 // in the system browser, because the app's own webview is not a browser and the
 // installer of the platform is downloaded there; the standard opener of each
@@ -1515,6 +1543,7 @@ pub fn run() {
             get_update_check,
             set_update_check,
             get_app_version,
+            get_ai_env_config,
             open_releases,
             choose_books_dir,
             remove_book,

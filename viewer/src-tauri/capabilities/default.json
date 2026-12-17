@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: app commands, dialogs, events, window controls and the GitHub fetches",
+  "description": "Main window: app commands, dialogs, events, window controls, the GitHub fetches and the AI provider calls",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -11,7 +11,9 @@
       "allow": [
         { "url": "https://codeload.github.com/**" },
         { "url": "https://api.github.com/**" },
-        { "url": "https://raw.githubusercontent.com/**" }
+        { "url": "https://raw.githubusercontent.com/**" },
+        { "url": "http://*" },
+        { "url": "https://*" }
       ]
     }
   ]

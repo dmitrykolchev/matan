@@ -46,7 +46,8 @@ actions you start yourself:
    question to the AI provider you configured: a local Ollama / LM Studio on
    your own computer, or a remote OpenAI-compatible API chosen in the
    settings. Only that provider sees the text; the developer of Matan Viewer
-   receives nothing, and the API key stays on your local server.
+   receives nothing, and the API key stays on your machine (the local server's
+   environment or the app's environment variables).
 
 These are ordinary web requests to the services you chose: GitHub and your
 AI provider see the standard request data your browser sends (IP address,
@@ -102,8 +103,8 @@ Markdown. У него нет аккаунта, профиля пользоват
    и ваш вопрос тому ИИ-провайдеру, который настроили: локальным Ollama /
    LM Studio на вашем компьютере или удалённым OpenAI-совместимым API из
    настроек. Этот текст видит только настроенный провайдер; разработчик
-   Matan Viewer ничего не получает, а API-ключ остаётся на вашем локальном
-   сервере.
+   Matan Viewer ничего не получает, а API-ключ остаётся на вашей машине (в
+   окружении локального сервера или приложения).
 
 Это обычные веб-запросы к выбранным вам сервисам: GitHub и ваш ИИ-провайдер
 видят стандартные данные запроса вашего браузера (IP-адрес, user agent).
