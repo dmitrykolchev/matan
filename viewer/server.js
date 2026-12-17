@@ -1,5 +1,7 @@
+import dns from 'node:dns/promises';
 import fs from 'fs';
 import http from 'http';
+import net from 'node:net';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { unzipSync } from 'fflate';
@@ -43,6 +45,197 @@ const COVER_EXTENSIONS = new Map([
 function json(res, status, obj) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(obj));
+}
+
+function loadLocalEnvFiles() {
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [path.resolve(dir, '..', '.env'), path.resolve(dir, '.env')];
+  for (const envPath of candidates) {
+    if (!fs.existsSync(envPath)) continue;
+    try {
+      const raw = fs.readFileSync(envPath, 'utf8');
+      for (const line of raw.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) continue;
+        const eqIdx = trimmed.indexOf('=');
+        if (eqIdx <= 0) continue;
+        const key = trimmed.slice(0, eqIdx).trim();
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
+        if (Object.prototype.hasOwnProperty.call(process.env, key) && process.env[key]) continue;
+        let val = trimmed.slice(eqIdx + 1).trim();
+        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+          val = val.slice(1, -1);
+        }
+        process.env[key] = val;
+      }
+    } catch {
+      // ignore unreadable .env file
+    }
+  }
+}
+
+loadLocalEnvFiles();
+
+function resolveAiServerConfig() {
+  const apiKey = String(process.env.MATAN_AI_API_KEY || process.env.OPENAI_API_KEY || '').trim();
+  const defaultBaseUrl = normalizeAiBaseUrl(String(process.env.MATAN_AI_BASE_URL || ''));
+  const defaultModel = String(process.env.MATAN_AI_MODEL || '').trim();
+  return { apiKey, defaultBaseUrl, defaultModel };
+}
+
+export function normalizeAiBaseUrl(rawUrl) {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return '';
+  let out = trimmed.replace(/\/+$/, '');
+  out = out.replace(/\/chat\/completions$/i, '');
+  out = out.replace(/\/models$/i, '');
+  return out.replace(/\/+$/, '');
+}
+
+function isLoopbackHostName(host) {
+  const clean = String(host || '').toLowerCase().replace(/^\[|\]$/g, '');
+  return clean === 'localhost' || clean === '127.0.0.1' || clean === '::1';
+}
+
+function ipv4ToInt(ip) {
+  const parts = ip.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return null;
+  return ((parts[0] << 24) >>> 0) + (parts[1] << 16) + (parts[2] << 8) + parts[3];
+}
+
+function isForbiddenIpv4(ip, allowLoopback) {
+  const n = ipv4ToInt(ip);
+  if (n === null) return true;
+  const b0 = (n >>> 24) & 255;
+  const b1 = (n >>> 16) & 255;
+  // 0.0.0.0/8 unspecified
+  if (b0 === 0) return true;
+  // 169.254.0.0/16 link-local & cloud metadata
+  if (b0 === 169 && b1 === 254) return true;
+  // 127.0.0.0/8 loopback
+  if (b0 === 127) return !allowLoopback;
+  // 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 private RFC1918
+  if (b0 === 10) return true;
+  if (b0 === 172 && b1 >= 16 && b1 <= 31) return true;
+  if (b0 === 192 && b1 === 168) return true;
+  // 100.64.0.0/10 CGNAT
+  if (b0 === 100 && b1 >= 64 && b1 <= 127) return true;
+  // multicast / reserved >= 224.0.0.0
+  if (b0 >= 224) return true;
+  return false;
+}
+
+export function isForbiddenIp(rawIp, { allowLoopback = false } = {}) {
+  const ip = String(rawIp || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  const version = net.isIP(ip);
+  if (version === 4) {
+    return isForbiddenIpv4(ip, allowLoopback);
+  }
+  if (version === 6) {
+    if (ip === '::' || ip === '0:0:0:0:0:0:0:0') return true;
+    if (ip === '::1' || ip === '0:0:0:0:0:0:0:1') return !allowLoopback;
+    if (ip.startsWith('::ffff:')) {
+      return isForbiddenIpv4(ip.slice(7), allowLoopback);
+    }
+    // fe80::/10 link-local, fc00::/7 ULA, ff00::/8 multicast, fd00:ec2::254 AWS metadata
+    const head = ip.split(':')[0] || '';
+    const first = parseInt(head || '0', 16);
+    if (!Number.isFinite(first)) return true;
+    if ((first & 0xffc0) === 0xfe80) return true;
+    if ((first & 0xfe00) === 0xfc00) return true;
+    if ((first & 0xff00) === 0xff00) return true;
+    return false;
+  }
+  return true;
+}
+
+export async function validateAiUpstreamBaseUrl(rawUrl, { allowPrivateAndLoopback = false } = {}) {
+  const normalized = normalizeAiBaseUrl(rawUrl);
+  if (!normalized) {
+    return { ok: false, code: 'missing_url', message: 'Base URL is not configured' };
+  }
+  let parsed;
+  try {
+    parsed = new URL(normalized);
+  } catch {
+    return { ok: false, code: 'invalid_url', message: 'Invalid URL format' };
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return { ok: false, code: 'invalid_url', message: 'Only http:// and https:// URLs are allowed' };
+  }
+  if (parsed.username || parsed.password) {
+    return { ok: false, code: 'invalid_url', message: 'Credentials embedded in URL are not allowed' };
+  }
+  const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (!hostname) {
+    return { ok: false, code: 'invalid_url', message: 'Hostname is missing' };
+  }
+  if (
+    hostname === 'metadata.google.internal' ||
+    hostname === 'metadata.goog' ||
+    hostname === '169.254.169.254' ||
+    hostname === '0.0.0.0' ||
+    hostname === '::'
+  ) {
+    return { ok: false, code: 'invalid_url', message: 'Disallowed upstream host' };
+  }
+
+  const isLocal = isLoopbackHostName(hostname);
+  if (parsed.protocol === 'http:' && !(isLocal && allowPrivateAndLoopback)) {
+    return {
+      ok: false,
+      code: 'invalid_url',
+      message: isLocal
+        ? 'Local HTTP endpoints are disabled in this server mode'
+        : 'Remote AI providers must use https://',
+    };
+  }
+  if (isLocal && !allowPrivateAndLoopback) {
+    return { ok: false, code: 'invalid_url', message: 'Loopback AI endpoints are disabled in this server mode' };
+  }
+
+  const ipVer = net.isIP(hostname);
+  if (ipVer !== 0) {
+    if (isForbiddenIp(hostname, { allowLoopback: isLocal && allowPrivateAndLoopback })) {
+      return { ok: false, code: 'invalid_url', message: 'Disallowed IP address range' };
+    }
+  } else {
+    try {
+      const records = await dns.lookup(hostname, { all: true });
+      if (!records || records.length === 0) {
+        return { ok: false, code: 'unreachable', message: 'Could not resolve AI provider hostname' };
+      }
+      for (const rec of records) {
+        if (isForbiddenIp(rec.address, { allowLoopback: isLocal && allowPrivateAndLoopback })) {
+          return { ok: false, code: 'invalid_url', message: 'Upstream host resolves to a restricted network range' };
+        }
+      }
+    } catch {
+      return { ok: false, code: 'unreachable', message: 'Could not resolve AI provider hostname' };
+    }
+  }
+
+  return { ok: true, baseUrl: normalized, isLocal, protocol: parsed.protocol };
+}
+
+function sanitizeAiErrorText(raw) {
+  return String(raw || '')
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [redacted]')
+    .replace(/sk-[A-Za-z0-9_-]{8,}/g, '[redacted-key]')
+    .slice(0, 320);
+}
+
+function extractChatContent(data) {
+  const choice = data && Array.isArray(data.choices) ? data.choices[0] : null;
+  const content = choice?.message?.content;
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => (typeof part === 'string' ? part : typeof part?.text === 'string' ? part.text : ''))
+      .join('')
+      .trim();
+  }
+  return '';
 }
 
 // the version of the app in dev mode: the version field of package.json next to
@@ -464,6 +657,272 @@ export function startServer({
         return;
       }
 
+      const isLoopback = (r) =>
+        ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(r.socket.remoteAddress ?? '');
+
+      if (url.pathname === '/api/ai/status' && req.method === 'GET') {
+        const srv = resolveAiServerConfig();
+        json(res, 200, {
+          ok: true,
+          proxyAvailable: true,
+          hasServerKey: Boolean(srv.apiKey),
+          defaultBaseUrl: srv.defaultBaseUrl,
+          defaultModel: srv.defaultModel,
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/ai/test' && req.method === 'POST') {
+        readJson(req, DEFAULT_JSON_LIMIT).then(async (body) => {
+          if (!body || body.__tooLarge) {
+            json(res, body?.__tooLarge ? 413 : 400, { ok: false, code: 'invalid_request', message: 'Invalid request body' });
+            return;
+          }
+          const srv = resolveAiServerConfig();
+          const requestedUrl = String(body.baseUrl || srv.defaultBaseUrl || '').trim();
+          const requestedModel = String(body.model || srv.defaultModel || '').trim();
+          const allowPrivateAndLoopback = !isWebLibrary && isLoopback(req);
+          const check = await validateAiUpstreamBaseUrl(requestedUrl, { allowPrivateAndLoopback });
+          if (!check.ok) {
+            json(res, check.code === 'unreachable' ? 502 : 400, {
+              ok: false,
+              code: check.code,
+              message: check.message,
+              hasServerKey: Boolean(srv.apiKey),
+            });
+            return;
+          }
+          if (!check.isLocal && !srv.apiKey) {
+            json(res, 400, {
+              ok: false,
+              code: 'missing_key',
+              message: 'MATAN_AI_API_KEY is not set on the server',
+              hasServerKey: false,
+              isLocal: false,
+            });
+            return;
+          }
+
+          const headers = { Accept: 'application/json' };
+          if (srv.apiKey && (check.protocol === 'https:' || check.isLocal)) {
+            headers.Authorization = `Bearer ${srv.apiKey}`;
+          }
+          const startedAt = Date.now();
+          try {
+            const upstream = await fetch(`${check.baseUrl}/models`, {
+              method: 'GET',
+              headers,
+              redirect: 'manual',
+              signal: AbortSignal.timeout(10000),
+            });
+            const latencyMs = Date.now() - startedAt;
+            const contentType = String(upstream.headers.get('content-type') || '');
+            if (upstream.status === 401 || upstream.status === 403) {
+              json(res, 200, {
+                ok: false,
+                code: 'auth_error',
+                message: `Provider rejected credentials (HTTP ${upstream.status})`,
+                latencyMs,
+                hasServerKey: Boolean(srv.apiKey),
+                isLocal: check.isLocal,
+              });
+              return;
+            }
+            if (!upstream.ok) {
+              json(res, 200, {
+                ok: false,
+                code: 'upstream_error',
+                message: `Provider responded with HTTP ${upstream.status}`,
+                latencyMs,
+                hasServerKey: Boolean(srv.apiKey),
+                isLocal: check.isLocal,
+              });
+              return;
+            }
+            if (!contentType.includes('json')) {
+              json(res, 200, {
+                ok: false,
+                code: 'invalid_response',
+                message: 'Provider did not return JSON (check the /v1 path in Base URL)',
+                latencyMs,
+                hasServerKey: Boolean(srv.apiKey),
+                isLocal: check.isLocal,
+              });
+              return;
+            }
+            const data = await upstream.json().catch(() => null);
+            const rawList = Array.isArray(data?.data) ? data.data : Array.isArray(data?.models) ? data.models : [];
+            const models = rawList
+              .map((m) => (typeof m?.id === 'string' ? m.id : typeof m?.name === 'string' ? m.name : ''))
+              .filter(Boolean)
+              .slice(0, 30);
+            const modelFound = !requestedModel || models.length === 0 || models.includes(requestedModel);
+            json(res, 200, {
+              ok: true,
+              latencyMs,
+              modelsCount: rawList.length,
+              models,
+              modelFound,
+              hasServerKey: Boolean(srv.apiKey),
+              isLocal: check.isLocal,
+            });
+          } catch (err) {
+            json(res, 200, {
+              ok: false,
+              code: 'unreachable',
+              message: sanitizeAiErrorText(err?.message || 'Could not reach AI provider'),
+              hasServerKey: Boolean(srv.apiKey),
+              isLocal: check.isLocal,
+            });
+          }
+        });
+        return;
+      }
+
+      if (url.pathname === '/api/ai/chat' && req.method === 'POST') {
+        readJson(req, DEFAULT_JSON_LIMIT).then(async (body) => {
+          if (!body || body.__tooLarge) {
+            json(res, body?.__tooLarge ? 413 : 400, { ok: false, code: 'invalid_request', message: 'Invalid request body' });
+            return;
+          }
+          const srv = resolveAiServerConfig();
+          const requestedUrl = String(body.baseUrl || srv.defaultBaseUrl || '').trim();
+          const requestedModel = String(body.model || srv.defaultModel || '').trim();
+          const allowPrivateAndLoopback = !isWebLibrary && isLoopback(req);
+          const check = await validateAiUpstreamBaseUrl(requestedUrl, { allowPrivateAndLoopback });
+          if (!check.ok) {
+            json(res, check.code === 'unreachable' ? 502 : 400, {
+              ok: false,
+              code: check.code,
+              message: check.message,
+            });
+            return;
+          }
+          if (!requestedModel) {
+            json(res, 400, { ok: false, code: 'missing_model', message: 'Model name is not configured' });
+            return;
+          }
+          if (!check.isLocal && !srv.apiKey) {
+            json(res, 400, {
+              ok: false,
+              code: 'missing_key',
+              message: 'MATAN_AI_API_KEY is not set on the server',
+            });
+            return;
+          }
+
+          const rawMessages = Array.isArray(body.messages) ? body.messages : [];
+          const messages = rawMessages
+            .slice(-40)
+            .filter(
+              (m) =>
+                m &&
+                (m.role === 'system' || m.role === 'user' || m.role === 'assistant') &&
+                typeof m.content === 'string' &&
+                m.content.trim().length > 0
+            )
+            .map((m) => ({
+              role: m.role,
+              content: m.content.slice(0, 64000),
+            }));
+          if (!messages.length) {
+            json(res, 400, { ok: false, code: 'invalid_request', message: 'Messages array is empty' });
+            return;
+          }
+
+          const rawTemp = Number(body.temperature);
+          const temperature = Number.isFinite(rawTemp) ? Math.max(0, Math.min(1.5, rawTemp)) : 0.3;
+          const rawMaxTokens = Number(body.maxTokens);
+          const maxTokens = Number.isFinite(rawMaxTokens) ? Math.max(64, Math.min(4096, Math.round(rawMaxTokens))) : 1600;
+
+          const headers = {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          };
+          if (srv.apiKey && (check.protocol === 'https:' || check.isLocal)) {
+            headers.Authorization = `Bearer ${srv.apiKey}`;
+          }
+
+          try {
+            const upstream = await fetch(`${check.baseUrl}/chat/completions`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({
+                model: requestedModel,
+                messages,
+                temperature,
+                max_tokens: maxTokens,
+              }),
+              redirect: 'manual',
+              signal: AbortSignal.timeout(45000),
+            });
+            const contentType = String(upstream.headers.get('content-type') || '');
+            if (upstream.status === 401 || upstream.status === 403) {
+              json(res, 502, {
+                ok: false,
+                code: 'auth_error',
+                message: `Provider rejected credentials (HTTP ${upstream.status})`,
+              });
+              return;
+            }
+            if (upstream.status === 429) {
+              json(res, 429, {
+                ok: false,
+                code: 'rate_limited',
+                message: 'Provider rate limit exceeded',
+              });
+              return;
+            }
+            if (!upstream.ok) {
+              let detail = `HTTP ${upstream.status}`;
+              if (contentType.includes('json')) {
+                const errData = await upstream.json().catch(() => null);
+                const msg = errData?.error?.message || errData?.message;
+                if (typeof msg === 'string' && msg.trim()) detail = sanitizeAiErrorText(msg);
+              }
+              json(res, 502, {
+                ok: false,
+                code: upstream.status === 404 ? 'not_found' : 'upstream_error',
+                message: detail,
+              });
+              return;
+            }
+            if (!contentType.includes('json')) {
+              json(res, 502, {
+                ok: false,
+                code: 'invalid_response',
+                message: 'Provider returned non-JSON response (check Base URL)',
+              });
+              return;
+            }
+            const data = await upstream.json().catch(() => null);
+            const content = extractChatContent(data);
+            if (!content) {
+              json(res, 502, {
+                ok: false,
+                code: 'empty_response',
+                message: 'Provider returned an empty response',
+              });
+              return;
+            }
+            json(res, 200, {
+              ok: true,
+              content,
+              model: typeof data?.model === 'string' && data.model ? data.model : requestedModel,
+              usage: data?.usage ?? null,
+            });
+          } catch (err) {
+            const isTimeout = err && (err.name === 'TimeoutError' || err.name === 'AbortError');
+            json(res, 502, {
+              ok: false,
+              code: isTimeout ? 'timeout' : 'unreachable',
+              message: isTimeout ? 'AI provider request timed out' : sanitizeAiErrorText(err?.message || 'Could not reach AI provider'),
+            });
+          }
+        });
+        return;
+      }
+
       if (url.pathname === '/api/library' && req.method === 'GET') {
         if (!isWebLibrary) {
           json(res, 404, { ok: false, message: 'web library mode is not active' });
@@ -553,8 +1012,6 @@ export function startServer({
       // the by-absolute-path endpoints read and write anywhere on the disk: they
       // answer loopback clients only. The server binds 127.0.0.1 by default, but
       // a forwarded/proxied port must not turn them into a network file API
-      const isLoopback = (r) =>
-        ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(r.socket.remoteAddress ?? '');
       if ((url.pathname === '/api/anyfile' || url.pathname === '/api/anybinary') && !isLoopback(req)) {
         json(res, 403, { ok: false });
         return;

@@ -34,6 +34,7 @@ import {
   iconSave,
   iconSearch,
   iconSettings,
+  iconSparkles,
   iconX,
   iconZoomIn,
   iconZoomOut,
@@ -68,6 +69,7 @@ export class ViewerMobileSheet extends LitElement {
   @property({ type: Boolean }) catalogOpen = false;
   @property({ type: Boolean }) scratchpadOpen = false;
   @property({ type: Boolean }) whiteboardOpen = false;
+  @property({ type: Boolean }) aiOpen = false;
   @property({ type: Boolean }) studyMode = false;
   @property({ type: Boolean }) zenMode = false;
   @property() mode: 'view' | 'split' | 'edit' = 'view';
@@ -462,6 +464,14 @@ export class ViewerMobileSheet extends LitElement {
                     </button>
                   `
                 : ''}
+              <button
+                type="button"
+                class="mobile-sheet-btn ${this.aiOpen ? 'is-active' : ''}"
+                @click="${() => this.emit('toggle-ai')}"
+              >
+                ${iconSparkles(16)}
+                <span>${t.ai.title}</span>
+              </button>
               <button
                 type="button"
                 class="mobile-sheet-btn ${this.whiteboardOpen ? 'is-active' : ''}"

@@ -31,6 +31,14 @@ export class ViewerSettingsModal extends LitElement {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
   }
 
+  public scrollToAiSection() {
+    void this.updateComplete.then(() => {
+      const panel = this.querySelector('viewer-settings-panel') as { scrollToAiSection?: () => void } | null;
+      const srPanel = this.shadowRoot?.querySelector('viewer-settings-panel') as { scrollToAiSection?: () => void } | null;
+      (panel ?? srPanel)?.scrollToAiSection?.();
+    });
+  }
+
   render() {
     const t = getTranslation(this.lang);
     return html`

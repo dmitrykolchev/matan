@@ -46,6 +46,7 @@ function makeCtx(overrides: Partial<CommandPaletteContext> = {}): CommandPalette
     zenMode: false,
     scratchpadOpen: false,
     whiteboardOpen: false,
+    aiOpen: false,
     studyMode: false,
     readerScale: 100,
     zoomScales: [50, 100, 150],
@@ -67,6 +68,9 @@ function makeCtx(overrides: Partial<CommandPaletteContext> = {}): CommandPalette
     toggleStudyMode: vi.fn(),
     toggleScratchpad: vi.fn(),
     toggleWhiteboard: vi.fn(),
+    toggleAi: vi.fn(),
+    runAiAction: vi.fn(),
+    openAiSettings: vi.fn(),
     toggleChapterCompleted: vi.fn(),
     expandAllNotes: vi.fn(),
     collapseAllNotes: vi.fn(),
@@ -214,6 +218,14 @@ describe('buildCommandPaletteItems', () => {
     expect(ctx.openDoc).toHaveBeenCalledWith(TOC.parts[0].chapters[1]);
     byId(items, 'toggle-whiteboard')?.action();
     expect(ctx.toggleWhiteboard).toHaveBeenCalledTimes(1);
+    byId(items, 'toggle-ai')?.action();
+    expect(ctx.toggleAi).toHaveBeenCalledTimes(1);
+    byId(items, 'ai-summarize')?.action();
+    expect(ctx.runAiAction).toHaveBeenCalledWith('summarize');
+    byId(items, 'ai-explain')?.action();
+    expect(ctx.runAiAction).toHaveBeenCalledWith('explain');
+    byId(items, 'ai-settings')?.action();
+    expect(ctx.openAiSettings).toHaveBeenCalledTimes(1);
     byId(items, 'next-chapter')?.action();
     expect(ctx.navigateChapter).toHaveBeenCalledWith(ctx.adjacent.next);
     byId(items, 'new-file')?.action();

@@ -32,6 +32,7 @@ import {
   iconSave,
   iconSearch,
   iconSettings,
+  iconSparkles,
   iconZoomIn,
   iconZoomOut,
 } from '../common/icons';
@@ -62,6 +63,8 @@ export class ViewerTopbar extends LitElement {
   @property({ type: Boolean }) showOutline = false;
   @property({ type: Boolean }) showScratchpad = false;
   @property({ type: Boolean }) whiteboardOpen = false;
+  @property({ type: Boolean }) aiOpen = false;
+  @property({ type: Boolean }) aiReady = false;
   @property({ type: Boolean }) hasDoc = false;
   @property({ type: Boolean }) zenMode = false;
   @property() mode: 'view' | 'split' | 'edit' = 'view';
@@ -189,6 +192,15 @@ export class ViewerTopbar extends LitElement {
                     : ''}
                   <button
                     type="button"
+                    class="mobile-icon-btn ${this.aiOpen ? 'is-active' : ''}"
+                    aria-label="${t.ai.openLabel}"
+                    title="${t.ai.openLabel} (Alt+A)"
+                    @click="${() => this.emit('toggle-ai')}"
+                  >
+                    ${iconSparkles(18)}
+                  </button>
+                  <button
+                    type="button"
                     class="mobile-icon-btn ${this.mobileMenuOpen ? 'is-active' : ''}"
                     aria-label="${t.viewer.mobileMenu}"
                     title="${t.viewer.mobileMenu}"
@@ -206,6 +218,15 @@ export class ViewerTopbar extends LitElement {
                 </div>
                 <div class="doc-info is-mobile"></div>
                 <div class="actions is-mobile">
+                  <button
+                    type="button"
+                    class="mobile-icon-btn ${this.aiOpen ? 'is-active' : ''}"
+                    aria-label="${t.ai.openLabel}"
+                    title="${t.ai.openLabel} (Alt+A)"
+                    @click="${() => this.emit('toggle-ai')}"
+                  >
+                    ${iconSparkles(18)}
+                  </button>
                   <button
                     type="button"
                     class="mobile-icon-btn ${this.whiteboardOpen ? 'is-active' : ''}"
@@ -634,6 +655,16 @@ export class ViewerTopbar extends LitElement {
                       </app-button>
                     `
                   : ''}
+                <app-button
+                  class="mode-btn ${this.aiOpen ? 'is-active' : ''} ${this.aiReady ? 'is-ai-ready' : ''}"
+                  size="sm"
+                  variant="icon"
+                  aria-label="${t.ai.openLabel}"
+                  title="${t.ai.openLabel} (Alt+A)"
+                  @click="${() => this.emit('toggle-ai')}"
+                >
+                  <span slot="start">${iconSparkles(15)}</span>
+                </app-button>
                 <app-button
                   class="mode-btn ${this.whiteboardOpen ? 'is-active' : ''}"
                   size="sm"

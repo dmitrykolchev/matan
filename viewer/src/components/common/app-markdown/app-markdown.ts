@@ -22,6 +22,7 @@ import {
   iconHelpCircle,
   iconMessageSquare,
   iconPlus,
+  iconSparkles,
   iconStar,
   iconTrash,
 } from '../icons';
@@ -2137,6 +2138,30 @@ export class AppMarkdown extends LitElement {
               >
                 ${iconMessageSquare(13)}
                 <span>${t.markdown.addPhraseNote}</span>
+              </button>
+              <button
+                type="button"
+                class="ann-selection-btn is-ai"
+                @mousedown="${(e: MouseEvent) => e.preventDefault()}"
+                @click="${() => {
+                  const anchor = this.selectionBar?.anchor;
+                  if (!anchor) return;
+                  this.selectionBar = null;
+                  this.clearActiveSelection();
+                  this.dispatchEvent(
+                    new CustomEvent('ai-ask-selection', {
+                      detail: {
+                        text: anchor.phrase || anchor.blockSnippet || '',
+                        blockLine: anchor.blockLine,
+                      },
+                      bubbles: true,
+                      composed: true,
+                    }),
+                  );
+                }}"
+              >
+                ${iconSparkles(13)}
+                <span>${t.ai.askAboutSelection}</span>
               </button>
             </div>
           `

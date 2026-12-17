@@ -729,4 +729,131 @@ export async function saveTextFile(defaultName: string, content: string): Promis
   return true;
 }
 
+export interface AiStatusResult {
+  checked: boolean;
+  proxyAvailable: boolean;
+  hasServerKey: boolean;
+  defaultBaseUrl: string;
+  defaultModel: string;
+}
+
+export interface AiTestResult {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  latencyMs?: number;
+  modelsCount?: number;
+  models?: string[];
+  modelFound?: boolean;
+  hasServerKey?: boolean;
+  isLocal?: boolean;
+}
+
+export interface AiChatResult {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  content?: string;
+  model?: string;
+  usage?: Record<string, unknown> | null;
+}
+
+export async function fetchAiStatus(): Promise<AiStatusResult> {
+  if (isTauri()) {
+    return {
+      checked: true,
+      proxyAvailable: false,
+      hasServerKey: false,
+      defaultBaseUrl: '',
+      defaultModel: '',
+    };
+  }
+  try {
+    const res = await fetch('/api/ai/status');
+    if (!res.ok) {
+      return {
+        checked: true,
+        proxyAvailable: false,
+        hasServerKey: false,
+        defaultBaseUrl: '',
+        defaultModel: '',
+      };
+    }
+    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!body || body.proxyAvailable !== true) {
+      return {
+        checked: true,
+        proxyAvailable: false,
+        hasServerKey: false,
+        defaultBaseUrl: '',
+        defaultModel: '',
+      };
+    }
+    return {
+      checked: true,
+      proxyAvailable: true,
+      hasServerKey: body.hasServerKey === true,
+      defaultBaseUrl: typeof body.defaultBaseUrl === 'string' ? body.defaultBaseUrl : '',
+      defaultModel: typeof body.defaultModel === 'string' ? body.defaultModel : '',
+    };
+  } catch {
+    return {
+      checked: true,
+      proxyAvailable: false,
+      hasServerKey: false,
+      defaultBaseUrl: '',
+      defaultModel: '',
+    };
+  }
+}
+
+export async function testAiConnection(params: {
+  baseUrl: string;
+  model: string;
+}): Promise<AiTestResult> {
+  if (isTauri()) {
+    return { ok: false, code: 'proxy_unavailable', message: 'AI proxy is available in server/web mode' };
+  }
+  try {
+    const res = await fetch('/api/ai/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    const body = (await res.json().catch(() => null)) as AiTestResult | null;
+    if (!body || typeof body !== 'object') {
+      return { ok: false, code: 'upstream_error', message: `HTTP ${res.status}` };
+    }
+    return body;
+  } catch {
+    return { ok: false, code: 'proxy_unavailable', message: 'Could not reach AI proxy' };
+  }
+}
+
+export async function sendAiChat(params: {
+  baseUrl: string;
+  model: string;
+  temperature: number;
+  maxTokens?: number;
+  messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
+}): Promise<AiChatResult> {
+  if (isTauri()) {
+    return { ok: false, code: 'proxy_unavailable', message: 'AI proxy is available in server/web mode' };
+  }
+  try {
+    const res = await fetch('/api/ai/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    const body = (await res.json().catch(() => null)) as AiChatResult | null;
+    if (!body || typeof body !== 'object') {
+      return { ok: false, code: 'upstream_error', message: `HTTP ${res.status}` };
+    }
+    return body;
+  } catch {
+    return { ok: false, code: 'proxy_unavailable', message: 'Could not reach AI proxy' };
+  }
+}
+
 

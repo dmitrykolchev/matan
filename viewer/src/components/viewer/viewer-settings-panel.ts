@@ -2,7 +2,17 @@ import { LitElement, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { store, CURATED_BASE_PALETTES } from '../../state/store';
 import { getTranslation, TranslationType } from '../../i18n';
-import { AccentColor, BackgroundPreset, ThemeBaseColors, ThemeMode } from '../../types';
+import { AccentColor, AiProviderPreset, BackgroundPreset, ThemeBaseColors, ThemeMode } from '../../types';
+import {
+  AI_PROVIDER_PRESETS,
+  EMPTY_AI_SERVER_STATUS,
+  getAiReadiness,
+  getPresetDefinition,
+  resolveEffectiveAiConfig,
+  type AiServerStatus,
+} from '../../domain/ai';
+import { fetchAiStatus, testAiConnection, type AiTestResult } from '../../domain/api';
+import { iconAlertTriangle, iconCheckCircle, iconKey, iconSparkles } from '../common/icons';
 import type { InputChangeDetail } from '../common/app-input/app-input';
 import '../common/app-section-card/app-section-card';
 import '../common/app-button/app-button';
@@ -77,6 +87,9 @@ const PRESET_SWATCHES: Record<ThemeMode, Record<Exclude<BackgroundPreset, 'custo
 @customElement('viewer-settings-panel')
 export class ViewerSettingsPanel extends LitElement {
   @state() private custom = { ...store.customization };
+  @state() private aiStatus: AiServerStatus = { ...EMPTY_AI_SERVER_STATUS };
+  @state() private aiTesting = false;
+  @state() private aiTestResult: AiTestResult | null = null;
 
   // the books library: only the books folder setting lives here, the folder picker
   // and the books list are in app-viewer (the start screen shows the books)
@@ -93,11 +106,57 @@ export class ViewerSettingsPanel extends LitElement {
     this.unsubscribe = store.subscribe(() => {
       this.custom = { ...store.customization };
     });
+    void this.refreshAiStatus();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this.unsubscribe) this.unsubscribe();
+  }
+
+  private async refreshAiStatus() {
+    this.aiStatus = await fetchAiStatus();
+  }
+
+  public scrollToAiSection() {
+    void this.refreshAiStatus();
+    void this.updateComplete.then(() => {
+      const target = this.shadowRoot?.getElementById('ai-provider-section');
+      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  private selectAiPreset(presetId: AiProviderPreset) {
+    const def = getPresetDefinition(presetId);
+    const current = store.getAiConfig();
+    this.aiTestResult = null;
+    if (presetId === 'custom') {
+      store.setAiConfig({ preset: 'custom' });
+      return;
+    }
+    const prevDef = getPresetDefinition(current.preset);
+    const shouldReplaceModel = !current.model || current.model === prevDef.defaultModel;
+    store.setAiConfig({
+      preset: presetId,
+      baseUrl: def.defaultBaseUrl,
+      model: shouldReplaceModel ? def.defaultModel : current.model,
+    });
+  }
+
+  private async runAiTest() {
+    if (this.aiTesting) return;
+    const aiCfg = store.getAiConfig();
+    const eff = resolveEffectiveAiConfig(aiCfg, this.aiStatus);
+    this.aiTesting = true;
+    this.aiTestResult = null;
+    try {
+      const status = await fetchAiStatus();
+      this.aiStatus = status;
+      const result = await testAiConnection({ baseUrl: eff.baseUrl, model: eff.model });
+      this.aiTestResult = result;
+    } finally {
+      this.aiTesting = false;
+    }
   }
 
   render() {
@@ -441,6 +500,9 @@ export class ViewerSettingsPanel extends LitElement {
               </app-section-card>
             `}
 
+        <!-- AI Provider Configuration -->
+        ${this.renderAiSection(t)}
+
         <!-- Reset Actions -->
         <div class="actions-footer">
           <app-button variant="outline" @click="${() => store.resetCustomization()}">
@@ -449,6 +511,254 @@ export class ViewerSettingsPanel extends LitElement {
         </div>
       </div>
     `;
+  }
+
+  private renderAiSection(t: TranslationType) {
+    const aiCfg = store.getAiConfig();
+    const eff = resolveEffectiveAiConfig(aiCfg, this.aiStatus);
+    const readiness = getAiReadiness(aiCfg, this.aiStatus);
+    const hasCustomAi = Boolean(aiCfg.baseUrl || aiCfg.model || aiCfg.preset !== 'openai');
+
+    const statusMeta: Record<string, { label: string; kind: 'ok' | 'warn' | 'muted' }> = {
+      ready: { label: t.ai.statusReady, kind: 'ok' },
+      unconfigured: { label: t.ai.statusUnconfigured, kind: 'muted' },
+      'missing-key': { label: t.ai.statusMissingKey, kind: 'warn' },
+      'invalid-url': { label: t.ai.statusInvalidUrl, kind: 'warn' },
+      'proxy-unavailable': { label: t.ai.statusProxyUnavailable, kind: 'warn' },
+    };
+    const st = statusMeta[readiness] ?? statusMeta.unconfigured;
+
+    const presetCards: Array<{ id: AiProviderPreset; label: string; desc: string }> = [
+      { id: 'openai', label: t.ai.presetOpenAi, desc: t.ai.presetOpenAiDesc },
+      { id: 'openrouter', label: t.ai.presetOpenRouter, desc: t.ai.presetOpenRouterDesc },
+      { id: 'ollama', label: t.ai.presetOllama, desc: t.ai.presetOllamaDesc },
+      { id: 'lmstudio', label: t.ai.presetLmStudio, desc: t.ai.presetLmStudioDesc },
+      { id: 'custom', label: t.ai.presetCustom, desc: t.ai.presetCustomDesc },
+    ];
+
+    const tempOptions = [
+      { value: 0.1, label: t.ai.tempPrecise },
+      { value: 0.3, label: t.ai.tempBalanced },
+      { value: 0.7, label: t.ai.tempCreative },
+    ];
+    const contextOptions = [
+      { value: 8000, label: t.ai.contextShort },
+      { value: 16000, label: t.ai.contextMedium },
+      { value: 32000, label: t.ai.contextLong },
+    ];
+
+    const keyMessage = eff.isLocal
+      ? t.ai.serverKeyLocal
+      : this.aiStatus.hasServerKey
+        ? t.ai.serverKeySet
+        : t.ai.serverKeyMissing;
+    const keyIsWarning = !eff.isLocal && this.aiStatus.checked && !this.aiStatus.hasServerKey;
+
+    const testFeedback = formatAiTestFeedback(this.aiTestResult, eff.model, t);
+
+    return html`
+      <app-section-card id="ai-provider-section" variant="panel" caption="${t.ai.settingsTitle}">
+        <div slot="actions" class="ai-header-actions">
+          <span class="ai-status-badge is-${st.kind}">
+            ${st.kind === 'ok' ? iconCheckCircle(13) : st.kind === 'warn' ? iconAlertTriangle(13) : iconSparkles(13)}
+            <span>${st.label}</span>
+          </span>
+          ${hasCustomAi
+            ? html`
+                <app-button
+                  size="sm"
+                  variant="outline"
+                  @click="${() => {
+                    this.aiTestResult = null;
+                    store.resetAiConfig();
+                  }}"
+                >
+                  ${t.ai.resetAiBtn}
+                </app-button>
+              `
+            : ''}
+        </div>
+
+        <p class="section-desc">${t.ai.settingsDesc}</p>
+
+        <div class="ai-preset-block">
+          <div class="ai-sub-label">${t.ai.presetLabel}</div>
+          <div class="ai-presets-grid">
+            ${presetCards.map((card) => {
+              const def = AI_PROVIDER_PRESETS.find((p) => p.id === card.id);
+              const active = aiCfg.preset === card.id;
+              return html`
+                <button
+                  type="button"
+                  class="ai-preset-card ${active ? 'is-active' : ''}"
+                  @click="${() => this.selectAiPreset(card.id)}"
+                >
+                  <div class="ai-preset-top">
+                    <span>${card.label}</span>
+                    ${active ? html`<span class="ai-check">✓</span>` : ''}
+                  </div>
+                  <div class="ai-preset-desc">${card.desc}</div>
+                  ${def?.defaultBaseUrl ? html`<div class="ai-preset-url">${def.defaultBaseUrl}</div>` : ''}
+                </button>
+              `;
+            })}
+          </div>
+        </div>
+
+        <div class="ai-fields-grid">
+          <app-input
+            label="${t.ai.baseUrlLabel}"
+            .value="${aiCfg.baseUrl}"
+            placeholder="${this.aiStatus.defaultBaseUrl || t.ai.baseUrlPlaceholder}"
+            helper="${t.ai.baseUrlHelper}"
+            ?clearable="${true}"
+            @input="${(e: CustomEvent<InputChangeDetail>) => {
+              this.aiTestResult = null;
+              store.setAiConfig({ baseUrl: e.detail.value });
+            }}"
+            @change="${(e: CustomEvent<InputChangeDetail>) => {
+              this.aiTestResult = null;
+              store.setAiConfig({ baseUrl: e.detail.value.trim() });
+            }}"
+          ></app-input>
+
+          <app-input
+            label="${t.ai.modelLabel}"
+            .value="${aiCfg.model}"
+            placeholder="${this.aiStatus.defaultModel || t.ai.modelPlaceholder}"
+            ?clearable="${true}"
+            @input="${(e: CustomEvent<InputChangeDetail>) => {
+              this.aiTestResult = null;
+              store.setAiConfig({ model: e.detail.value });
+            }}"
+            @change="${(e: CustomEvent<InputChangeDetail>) => {
+              this.aiTestResult = null;
+              store.setAiConfig({ model: e.detail.value.trim() });
+            }}"
+          ></app-input>
+        </div>
+
+        ${this.aiStatus.defaultBaseUrl && !aiCfg.baseUrl
+          ? html`<div class="ai-env-hint">${t.ai.envDefaultsHint}</div>`
+          : ''}
+
+        <div class="ai-tuning-grid">
+          <div class="ai-tuning-group">
+            <div class="ai-sub-label">${t.ai.temperatureLabel}</div>
+            <div class="ai-segment-row">
+              ${tempOptions.map(
+                (opt) => html`
+                  <button
+                    type="button"
+                    class="ai-segment-btn ${Math.abs((aiCfg.temperature ?? 0.3) - opt.value) < 0.05 ? 'is-active' : ''}"
+                    @click="${() => store.setAiConfig({ temperature: opt.value })}"
+                  >
+                    ${opt.label}
+                  </button>
+                `
+              )}
+            </div>
+          </div>
+
+          <div class="ai-tuning-group">
+            <div class="ai-sub-label">${t.ai.contextLabel}</div>
+            <div class="ai-segment-row">
+              ${contextOptions.map(
+                (opt) => html`
+                  <button
+                    type="button"
+                    class="ai-segment-btn ${(aiCfg.maxContextChars ?? 16000) === opt.value ? 'is-active' : ''}"
+                    @click="${() => store.setAiConfig({ maxContextChars: opt.value })}"
+                  >
+                    ${opt.label}
+                  </button>
+                `
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div class="ai-key-box ${keyIsWarning ? 'is-warn' : ''}">
+          <span class="ai-key-icon">${keyIsWarning ? iconAlertTriangle(16) : iconKey(16)}</span>
+          <div class="ai-key-copy">
+            <div class="ai-key-title">${t.ai.serverKeyTitle}</div>
+            <div class="ai-key-desc">${keyMessage}</div>
+          </div>
+        </div>
+
+        <div class="ai-test-row">
+          <app-button
+            size="sm"
+            variant="secondary"
+            ?disabled="${this.aiTesting}"
+            @click="${() => this.runAiTest()}"
+          >
+            ${this.aiTesting ? t.ai.testingBtn : t.ai.testBtn}
+          </app-button>
+
+          ${testFeedback
+            ? html`<div class="ai-test-feedback is-${testFeedback.kind}">${testFeedback.text}</div>`
+            : ''}
+        </div>
+
+        ${this.aiTestResult?.ok && this.aiTestResult.models && this.aiTestResult.models.length > 0
+          ? html`
+              <div class="ai-models-list">
+                ${this.aiTestResult.models.slice(0, 12).map(
+                  (modelId) => html`
+                    <button
+                      type="button"
+                      class="ai-model-chip ${eff.model === modelId ? 'is-active' : ''}"
+                      @click="${() => store.setAiConfig({ model: modelId })}"
+                    >
+                      ${modelId}
+                    </button>
+                  `
+                )}
+              </div>
+            `
+          : ''}
+      </app-section-card>
+    `;
+  }
+}
+
+function formatAiTestFeedback(
+  result: AiTestResult | null,
+  requestedModel: string,
+  t: TranslationType
+): { kind: 'ok' | 'warn' | 'err'; text: string } | null {
+  if (!result) return null;
+  if (result.ok) {
+    const ms = String(result.latencyMs ?? 0);
+    const count = String(result.modelsCount ?? result.models?.length ?? 0);
+    if (result.modelFound === false && requestedModel) {
+      return {
+        kind: 'warn',
+        text: t.ai.testSuccessModelMissing.replace('{ms}', ms).replace('{m}', requestedModel),
+      };
+    }
+    return {
+      kind: 'ok',
+      text: t.ai.testSuccess.replace('{ms}', ms).replace('{n}', count),
+    };
+  }
+  switch (result.code) {
+    case 'missing_key':
+      return { kind: 'warn', text: t.ai.serverKeyMissing };
+    case 'auth_error':
+      return { kind: 'err', text: t.ai.testAuthError };
+    case 'unreachable':
+      return { kind: 'err', text: t.ai.testUnreachable };
+    case 'invalid_response':
+      return { kind: 'warn', text: t.ai.testInvalidResponse };
+    case 'invalid_url':
+    case 'missing_url':
+      return { kind: 'warn', text: t.ai.friendlyInvalidUrlBody };
+    case 'proxy_unavailable':
+      return { kind: 'warn', text: t.ai.friendlyProxyBody };
+    default:
+      return { kind: 'err', text: result.message || t.ai.testUnreachable };
   }
 }
 

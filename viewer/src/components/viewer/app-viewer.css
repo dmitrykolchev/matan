@@ -433,6 +433,45 @@
   min-height: 0;
 }
 
+/* AI reading assistant drawer (side / bottom dock + floating on start screen) */
+.ai-panel {
+  flex-shrink: 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface, #111827);
+  overflow: hidden;
+}
+
+.ai-panel.is-side {
+  width: clamp(340px, 30vw, 460px);
+  border-left: 1px solid var(--border-subtle, #334155);
+}
+
+.ai-panel.is-bottom {
+  height: clamp(260px, 36vh, 410px);
+  border-top: 1px solid var(--border-subtle, #334155);
+}
+
+.ai-panel.is-floating {
+  position: fixed;
+  top: calc(56px + 0.75rem);
+  right: 1rem;
+  bottom: 1rem;
+  width: min(440px, calc(100vw - 2rem));
+  z-index: 38;
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-lg, 14px);
+  box-shadow: var(--shadow-lg, 0 18px 40px rgba(2, 6, 23, 0.55));
+}
+
+.ai-panel viewer-ai-drawer {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
 
 @media print {
   :host {
@@ -468,6 +507,7 @@
   .editor-pane,
   .catalog-panel,
   .scratchpad-panel,
+  .ai-panel,
   .read-progress-track,
   .back-to-top,
   .mobile-backdrop,
@@ -619,15 +659,20 @@
 
   .scratchpad-panel,
   .scratchpad-panel.is-side,
-  .scratchpad-panel.is-bottom {
+  .scratchpad-panel.is-bottom,
+  .ai-panel,
+  .ai-panel.is-side,
+  .ai-panel.is-bottom,
+  .ai-panel.is-floating {
     position: fixed;
+    top: auto;
     left: 0;
     right: 0;
     bottom: 0;
     width: 100%;
-    height: min(76dvh, 560px);
+    height: min(78dvh, 600px);
     z-index: 46;
-    border-left: none;
+    border: none;
     border-top: 1px solid var(--border-subtle, #334155);
     border-radius: var(--radius-lg, 14px) var(--radius-lg, 14px) 0 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);

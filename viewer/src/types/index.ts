@@ -15,6 +15,16 @@ export type ReaderWidth = 'narrow' | 'standard' | 'wide';
 
 export type ReaderFont = 'sans' | 'serif' | 'mono';
 
+export type AiProviderPreset = 'openai' | 'openrouter' | 'ollama' | 'lmstudio' | 'custom';
+
+export interface AiProviderConfig {
+  preset: AiProviderPreset;
+  baseUrl: string;
+  model: string;
+  temperature: number;
+  maxContextChars: number;
+}
+
 export interface ThemeBaseColors {
   bgCanvas: string;
   bgSurface: string;
@@ -42,4 +52,6 @@ export interface UserCustomization {
   languagePinned?: boolean;
   readerWidth?: ReaderWidth;
   readerFont?: ReaderFont;
+  ai?: AiProviderConfig;
 }
+

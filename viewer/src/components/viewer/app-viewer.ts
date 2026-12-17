@@ -46,6 +46,7 @@ import {
   chooseMdFile,
   confirmWindowClose,
   fetchAppVersion,
+  fetchAiStatus,
   fetchBooks,
   fetchConfig,
   fetchDemoAsked,
@@ -123,6 +124,12 @@ import {
   pickNearestTargetLine,
   type ScratchpadTarget,
 } from '../../domain/scratchpad';
+import {
+  EMPTY_AI_SERVER_STATUS,
+  getAiReadiness,
+  type AiQuickActionId,
+  type AiServerStatus,
+} from '../../domain/ai';
 import type { BookImportDetail, BookOpenDetail } from './viewer-open-book-dialog';
 import type { BookCreatedDetail, CreateBookStateDetail } from './viewer-create-book-dialog/viewer-create-book-dialog';
 import type {
@@ -178,6 +185,7 @@ import '../common/app-command-palette/app-command-palette';
 import type { CommandPaletteItem } from '../common/app-command-palette/app-command-palette';
 import { buildCommandPaletteItems as buildPaletteItems, type NavTarget } from '../../domain/command-palette';
 import './viewer-settings-modal';
+import type { ViewerSettingsModal } from './viewer-settings-modal';
 import './viewer-open-book-modal';
 import type { ViewerOpenBookModal } from './viewer-open-book-modal';
 import './viewer-create-book-modal';
@@ -207,6 +215,8 @@ import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
 import type { ScratchpadSaveDetail } from './viewer-scratchpad/viewer-scratchpad';
+import './viewer-ai-drawer/viewer-ai-drawer';
+import type { AiSaveToNotesDetail, ViewerAiDrawer } from './viewer-ai-drawer/viewer-ai-drawer';
 import './viewer-whiteboard/viewer-whiteboard';
 import './viewer-diagram-modal/viewer-diagram-modal';
 import type { MermaidExpandDetail } from '../common/app-mermaid/app-mermaid';
@@ -410,6 +420,12 @@ export class AppViewer extends LitElement {
   @state() private scratchpadDock: 'side' | 'bottom' = 'side';
   @state() private scratchpadTargets: ScratchpadTarget[] = [];
   @state() private scratchpadSuggestedLine: number | null = null;
+  @state() private aiOpen = false;
+  @state() private aiDock: 'side' | 'bottom' = 'side';
+  @state() private aiServerStatus: AiServerStatus = { ...EMPTY_AI_SERVER_STATUS };
+  @state() private aiSelectedExcerpt = '';
+  @state() private aiSelectedLine: number | null = null;
+  @state() private aiPendingAction: AiQuickActionId | '' = '';
   @state() private whiteboardOpen = false;
   @state() private completedChapters: string[] = [];
   @state() private knownRefKeys: Set<string> = new Set();
@@ -428,6 +444,8 @@ export class AppViewer extends LitElement {
   @state() private navForwardLabel = '';
   @state() private annotationModal: AnnotationModalState | null = null;
   private annModalRef = createRef<ViewerAnnotationModal>();
+  private aiDrawerRef = createRef<ViewerAiDrawer>();
+  private settingsModalRef = createRef<ViewerSettingsModal>();
   private imageInputRef = createRef<HTMLInputElement>();
   private mdFileInputRef = createRef<HTMLInputElement>();
   private openModalRef = createRef<ViewerOpenBookModal>();
@@ -632,6 +650,7 @@ export class AppViewer extends LitElement {
     const hasMobileDrawer =
       this.mobileViewport &&
       (this.mobileMenuOpen ||
+        this.aiOpen ||
         (this.screen === 'book' &&
           !this.zenMode &&
           (this.sidebarOpen || this.outlineOpen || this.catalogOpen || this.scratchpadOpen)));
@@ -666,6 +685,7 @@ export class AppViewer extends LitElement {
       this.outlineOpen = false;
       this.catalogOpen = false;
       this.scratchpadOpen = false;
+      this.aiOpen = false;
       this.mobileMenuOpen = false;
       this.clearHoverPreview();
     } else {
@@ -676,12 +696,16 @@ export class AppViewer extends LitElement {
           outlineOpen?: boolean;
           scratchpadOpen?: boolean;
           scratchpadDock?: string;
+          aiDock?: string;
         };
         this.sidebarOpen = typeof layout.sidebarOpen === 'boolean' ? layout.sidebarOpen : true;
         this.outlineOpen = typeof layout.outlineOpen === 'boolean' ? layout.outlineOpen : true;
         this.scratchpadOpen = typeof layout.scratchpadOpen === 'boolean' ? layout.scratchpadOpen : false;
         if (layout.scratchpadDock === 'side' || layout.scratchpadDock === 'bottom') {
           this.scratchpadDock = layout.scratchpadDock;
+        }
+        if (layout.aiDock === 'side' || layout.aiDock === 'bottom') {
+          this.aiDock = layout.aiDock;
         }
       } catch {
         this.sidebarOpen = true;
@@ -706,6 +730,7 @@ export class AppViewer extends LitElement {
     this.outlineOpen = false;
     this.catalogOpen = false;
     this.scratchpadOpen = false;
+    this.aiOpen = false;
     this.mobileMenuOpen = false;
   }
 
@@ -716,6 +741,7 @@ export class AppViewer extends LitElement {
       this.outlineOpen = false;
       this.catalogOpen = false;
       this.scratchpadOpen = false;
+      this.aiOpen = false;
     }
     this.mobileMenuOpen = next;
   }
@@ -749,6 +775,9 @@ export class AppViewer extends LitElement {
     if (changed.has('doc') || changed.has('screen')) {
       this.clearHoverPreview();
       this.scratchpadSuggestedLine = null;
+      this.aiSelectedExcerpt = '';
+      this.aiSelectedLine = null;
+      this.aiPendingAction = '';
     }
   }
 
@@ -816,6 +845,7 @@ export class AppViewer extends LitElement {
         mode?: string;
         scratchpadOpen?: boolean;
         scratchpadDock?: string;
+        aiDock?: string;
       };
       if (typeof layout.sidebarOpen === 'boolean') this.sidebarOpen = layout.sidebarOpen;
       if (typeof layout.outlineOpen === 'boolean') this.outlineOpen = layout.outlineOpen;
@@ -823,6 +853,9 @@ export class AppViewer extends LitElement {
       if (typeof layout.scratchpadOpen === 'boolean') this.scratchpadOpen = layout.scratchpadOpen;
       if (layout.scratchpadDock === 'side' || layout.scratchpadDock === 'bottom') {
         this.scratchpadDock = layout.scratchpadDock;
+      }
+      if (layout.aiDock === 'side' || layout.aiDock === 'bottom') {
+        this.aiDock = layout.aiDock;
       }
       if (typeof layout.sidebarWidth === 'number' && Number.isFinite(layout.sidebarWidth)) {
         this.sidebarWidth = Math.min(520, Math.max(220, layout.sidebarWidth));
@@ -846,6 +879,7 @@ export class AppViewer extends LitElement {
       this.outlineOpen = false;
       this.catalogOpen = false;
       this.scratchpadOpen = false;
+      this.aiOpen = false;
       this.mobileMenuOpen = false;
     }
     this.mobileMediaQuery.addEventListener('change', this.handleMobileMediaChange);
@@ -997,6 +1031,7 @@ export class AppViewer extends LitElement {
           mode: this.mode,
           scratchpadOpen: this.scratchpadOpen,
           scratchpadDock: this.scratchpadDock,
+          aiDock: this.aiDock,
         })
       );
     } catch {
@@ -1019,6 +1054,7 @@ export class AppViewer extends LitElement {
       this.outlineOpen = false;
       this.catalogOpen = false;
       this.scratchpadOpen = false;
+      this.aiOpen = false;
       this.mobileMenuOpen = false;
     }
     this.sidebarOpen = next;
@@ -1032,6 +1068,7 @@ export class AppViewer extends LitElement {
       this.sidebarOpen = false;
       this.catalogOpen = false;
       this.scratchpadOpen = false;
+      this.aiOpen = false;
       this.mobileMenuOpen = false;
     }
     this.outlineOpen = next;
@@ -1045,6 +1082,7 @@ export class AppViewer extends LitElement {
       this.sidebarOpen = false;
       this.outlineOpen = false;
       this.catalogOpen = false;
+      this.aiOpen = false;
       this.mobileMenuOpen = false;
     }
     this.scratchpadOpen = next;
@@ -1058,6 +1096,113 @@ export class AppViewer extends LitElement {
     if (!this.scratchpadOpen) return;
     this.scratchpadOpen = false;
     if (!this.mobileViewport) this.saveLayout();
+  }
+
+  private async refreshAiStatus() {
+    try {
+      this.aiServerStatus = await fetchAiStatus();
+    } catch {
+      this.aiServerStatus = { ...EMPTY_AI_SERVER_STATUS };
+    }
+  }
+
+  private toggleAi() {
+    if (this.screen === 'book' && this.zenMode) this.zenMode = false;
+    const next = !this.aiOpen;
+    if (this.mobileViewport && next) {
+      this.sidebarOpen = false;
+      this.outlineOpen = false;
+      this.catalogOpen = false;
+      this.scratchpadOpen = false;
+      this.mobileMenuOpen = false;
+    } else if (this.mobileMenuOpen) {
+      this.mobileMenuOpen = false;
+    }
+    this.aiOpen = next;
+    if (next) {
+      void this.refreshAiStatus();
+      void this.updateComplete.then(() => {
+        if (!this.mobileViewport) this.aiDrawerRef.value?.focusInput();
+      });
+    }
+  }
+
+  private closeAi() {
+    this.aiOpen = false;
+  }
+
+  private toggleAiDock() {
+    if (this.mobileViewport || this.screen !== 'book') return;
+    this.aiDock = this.aiDock === 'side' ? 'bottom' : 'side';
+    this.saveLayout();
+  }
+
+  private openAiSettings() {
+    this.settingsOpen = true;
+    void this.updateComplete.then(() => {
+      this.settingsModalRef.value?.scrollToAiSection();
+    });
+  }
+
+  private openAiWithSelection(detail: { text: string; blockLine?: number }) {
+    this.aiSelectedExcerpt = detail.text.trim();
+    this.aiSelectedLine = typeof detail.blockLine === 'number' && detail.blockLine > 0 ? detail.blockLine : null;
+    if (this.screen === 'book' && this.zenMode) this.zenMode = false;
+    if (this.mobileViewport) {
+      this.sidebarOpen = false;
+      this.outlineOpen = false;
+      this.catalogOpen = false;
+      this.scratchpadOpen = false;
+      this.mobileMenuOpen = false;
+    }
+    this.aiOpen = true;
+    void this.refreshAiStatus();
+    void this.updateComplete.then(() => this.aiDrawerRef.value?.focusInput());
+  }
+
+  private runAiQuickAction(action: AiQuickActionId) {
+    if (this.screen === 'book' && this.zenMode) this.zenMode = false;
+    if (this.mobileViewport) {
+      this.sidebarOpen = false;
+      this.outlineOpen = false;
+      this.catalogOpen = false;
+      this.scratchpadOpen = false;
+      this.mobileMenuOpen = false;
+    }
+    const alreadyOpen = this.aiOpen;
+    this.aiOpen = true;
+    void this.refreshAiStatus();
+    if (alreadyOpen && this.aiDrawerRef.value) {
+      void this.aiDrawerRef.value.triggerQuickAction(action);
+    } else {
+      this.aiPendingAction = action;
+    }
+  }
+
+  private async handleAiSaveToNotes(detail: AiSaveToNotesDetail) {
+    if (!this.doc || this.missing) return;
+    const tr = getTranslation(this.currentLang);
+    const targetLine =
+      (detail.targetLine && detail.targetLine > 0 ? detail.targetLine : null) ??
+      this.scratchpadSuggestedLine ??
+      this.scratchpadTargets[0]?.blockLine ??
+      1;
+    const now = Date.now();
+    const id = createAnnotationId();
+    const created: TextAnnotation = {
+      id,
+      targetType: 'paragraph',
+      category: 'note',
+      blockLine: targetLine,
+      blockSnippet: detail.snippet || this.doc.label,
+      markdown: detail.markdown,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.persistDocAnnotations([...this.docAnnotations, created]);
+    await this.updateComplete;
+    this.markdownEl()?.expandAnnotation(id);
+    this.showNotice(tr.ai.savedToNotes);
   }
 
   private toggleWhiteboard() {
@@ -1135,6 +1280,7 @@ export class AppViewer extends LitElement {
       this.outlineOpen = false;
       this.catalogOpen = false;
       this.scratchpadOpen = false;
+      this.aiOpen = false;
     }
     if (this.screen === 'book' && this.mode === 'view' && prevTop > 0) {
       void this.updateComplete.then(() => {
@@ -1973,7 +2119,7 @@ export class AppViewer extends LitElement {
     if (
       e.key === 'Escape' &&
       this.mobileViewport &&
-      (this.mobileMenuOpen || this.sidebarOpen || this.outlineOpen || this.catalogOpen || this.scratchpadOpen) &&
+      (this.mobileMenuOpen || this.sidebarOpen || this.outlineOpen || this.catalogOpen || this.scratchpadOpen || this.aiOpen) &&
       !this.commandPaletteOpen &&
       !this.settingsOpen &&
       !this.bookOpen &&
@@ -2046,6 +2192,30 @@ export class AppViewer extends LitElement {
       Boolean(this.lightbox) ||
       Boolean(this.expandedDiagram) ||
       Boolean(this.annotationModal);
+
+    if (
+      e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.shiftKey &&
+      shortcutChar(e) === 'a' &&
+      !modalBusy
+    ) {
+      const target = (e.composedPath()[0] as HTMLElement | undefined) ?? null;
+      const inEditable =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable ||
+        Boolean(target?.closest?.('.monaco-editor'));
+      if (!inEditable) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!this.shellBindings.dedupeShortcut('toggle-ai')) {
+          this.toggleAi();
+        }
+        return;
+      }
+    }
 
     if (
       e.altKey &&
@@ -2275,6 +2445,7 @@ export class AppViewer extends LitElement {
       // server unavailable: the start screen stays empty
     }
     void this.refreshBooks();
+    void this.refreshAiStatus();
     this.appVersion = await fetchAppVersion().catch(() => '0.0.0');
     if (!this.webLibrary) {
       await this.openMdListenerReady;
@@ -3573,6 +3744,7 @@ export class AppViewer extends LitElement {
       this.sidebarOpen = false;
       this.outlineOpen = false;
       this.scratchpadOpen = false;
+      this.aiOpen = false;
       this.mobileMenuOpen = false;
     }
     this.catalogOpen = true;
@@ -4092,6 +4264,8 @@ export class AppViewer extends LitElement {
         .showOutline="${this.showOutline}"
         .showScratchpad="${this.showScratchpad}"
         .whiteboardOpen="${this.whiteboardOpen}"
+        .aiOpen="${this.aiOpen}"
+        .aiReady="${getAiReadiness(store.getAiConfig(), this.aiServerStatus) === 'ready'}"
         .hasDoc="${Boolean(this.doc)}"
         .zenMode="${this.zenMode}"
         .mode="${this.mode}"
@@ -4124,6 +4298,7 @@ export class AppViewer extends LitElement {
         @toggle-outline="${() => this.toggleOutline()}"
         @toggle-zen="${() => this.toggleZenMode()}"
         @toggle-scratchpad="${() => this.toggleScratchpad()}"
+        @toggle-ai="${() => this.toggleAi()}"
         @toggle-whiteboard="${() => this.toggleWhiteboard()}"
         @toggle-catalog="${() => this.toggleCatalog()}"
         @toggle-study="${() => this.toggleStudyMode()}"
@@ -4245,9 +4420,15 @@ export class AppViewer extends LitElement {
             ${this.showScratchpad && this.scratchpadDock === 'bottom' && !this.mobileViewport
               ? this.renderScratchpadDrawer(t)
               : ''}
+            ${this.aiOpen && !this.zenMode && this.aiDock === 'bottom' && !this.mobileViewport
+              ? this.renderAiDrawer(t, 'bottom')
+              : ''}
           </div>
           ${this.showScratchpad && (this.scratchpadDock === 'side' || this.mobileViewport)
             ? this.renderScratchpadDrawer(t)
+            : ''}
+          ${this.aiOpen && (!this.zenMode || this.mobileViewport) && (this.aiDock === 'side' || this.mobileViewport)
+            ? this.renderAiDrawer(t, this.mobileViewport ? 'bottom' : 'side')
             : ''}
           ${this.showOutline
             ? html`
@@ -4371,6 +4552,7 @@ export class AppViewer extends LitElement {
                       ></viewer-library-shelf>
                     `}
               </div>
+              ${this.aiOpen ? this.renderAiDrawer(t, this.mobileViewport ? 'bottom' : 'floating') : ''}
             `}
       </div>
     `;
@@ -4382,6 +4564,7 @@ export class AppViewer extends LitElement {
     const hasMobileOverlay =
       this.mobileViewport &&
       (this.mobileMenuOpen ||
+        this.aiOpen ||
         (this.screen === 'book' &&
           !this.zenMode &&
           (this.showSidebar || this.showOutline || this.catalogOpen || this.showScratchpad)));
@@ -4412,6 +4595,7 @@ export class AppViewer extends LitElement {
               .catalogOpen="${this.catalogOpen}"
               .scratchpadOpen="${this.scratchpadOpen}"
               .whiteboardOpen="${this.whiteboardOpen}"
+              .aiOpen="${this.aiOpen}"
               .studyMode="${this.studyMode}"
               .zenMode="${this.zenMode}"
               .mode="${this.mode}"
@@ -4458,6 +4642,7 @@ export class AppViewer extends LitElement {
               @mark-completed="${() => this.toggleChapterCompleted(this.doc!.file)}"
               @toggle-bookmark="${() => this.toggleBookmark()}"
               @toggle-scratchpad="${() => this.toggleScratchpad()}"
+              @toggle-ai="${() => this.toggleAi()}"
               @toggle-whiteboard="${() => this.toggleWhiteboard()}"
               @export-notes="${() => {
                 this.mobileMenuOpen = false;
@@ -4541,6 +4726,7 @@ export class AppViewer extends LitElement {
   private renderModals(t: TranslationType) {
     return html`
       <viewer-settings-modal
+        ${ref(this.settingsModalRef)}
         .lang="${this.currentLang}"
         .open="${this.settingsOpen}"
         .booksDir="${this.booksDir}"
@@ -4549,7 +4735,10 @@ export class AppViewer extends LitElement {
         .updateCheckedAt="${this.updateCheckedAt}"
         .updateState="${this.updateState}"
         .latestVersion="${this.latestVersion}"
-        @settings-close="${() => (this.settingsOpen = false)}"
+        @settings-close="${() => {
+          this.settingsOpen = false;
+          void this.refreshAiStatus();
+        }}"
         @settings-save-dir="${(e: CustomEvent<{ value: string }>) => void this.saveBooksDir(e.detail.value)}"
         @settings-choose-dir="${() => void this.pickBooksDir()}"
         @settings-check-update="${() => void this.checkForUpdate()}"
@@ -4893,6 +5082,8 @@ export class AppViewer extends LitElement {
             @annotation-edit="${(e: CustomEvent<{ annotation: TextAnnotation }>) =>
               void this.openAnnotationEditor(e.detail.annotation)}"
             @annotation-delete="${(e: CustomEvent<{ id: string }>) => this.deleteAnnotation(e.detail.id)}"
+            @ai-ask-selection="${(e: CustomEvent<{ text: string; blockLine?: number }>) =>
+              this.openAiWithSelection(e.detail)}"
             @render-complete="${() => {
               this.observeHeadings();
               this.updateReadingProgress();
@@ -4937,6 +5128,43 @@ export class AppViewer extends LitElement {
           @toggle-dock="${() => this.toggleScratchpadDock()}"
           @save-to-notes="${(e: CustomEvent<ScratchpadSaveDetail>) => void this.handleScratchpadSave(e.detail)}"
         ></viewer-scratchpad>
+      </aside>
+    `;
+  }
+
+  private renderAiDrawer(t: TranslationType, panelMode: 'side' | 'bottom' | 'floating') {
+    const drawerDock: 'side' | 'bottom' = panelMode === 'bottom' ? 'bottom' : 'side';
+    const hasDoc = Boolean(this.screen === 'book' && this.doc && !this.missing);
+    const docKey = hasDoc && this.doc ? buildScratchpadDraftKey(this.bookKey, this.doc) : null;
+    const documentText = hasDoc ? (this.mode === 'edit' ? this.editorValue : this.previewContent) : '';
+    const documentTitle = hasDoc && this.doc ? this.doc.label : '';
+    return html`
+      <aside
+        class="ai-panel is-${panelMode}"
+        aria-label="${t.ai.title}"
+      >
+        <viewer-ai-drawer
+          ${ref(this.aiDrawerRef)}
+          .open="${this.aiOpen}"
+          .dock="${drawerDock}"
+          .mobile="${this.mobileViewport || this.screen === 'start'}"
+          .docKey="${docKey}"
+          .documentTitle="${documentTitle}"
+          .documentText="${documentText}"
+          .selectedExcerpt="${this.aiSelectedExcerpt}"
+          .selectedLine="${this.aiSelectedLine}"
+          .serverStatus="${this.aiServerStatus}"
+          .pendingAction="${this.aiPendingAction}"
+          @close="${() => this.closeAi()}"
+          @toggle-dock="${() => this.toggleAiDock()}"
+          @open-settings="${() => this.openAiSettings()}"
+          @refresh-ai-status="${() => void this.refreshAiStatus()}"
+          @clear-selection="${() => {
+            this.aiSelectedExcerpt = '';
+            this.aiSelectedLine = null;
+          }}"
+          @save-to-notes="${(e: CustomEvent<AiSaveToNotesDetail>) => void this.handleAiSaveToNotes(e.detail)}"
+        ></viewer-ai-drawer>
       </aside>
     `;
   }
@@ -5404,6 +5632,7 @@ export class AppViewer extends LitElement {
       zenMode: this.zenMode,
       scratchpadOpen: this.scratchpadOpen,
       whiteboardOpen: this.whiteboardOpen,
+      aiOpen: this.aiOpen,
       studyMode: this.studyMode,
       readerScale: this.readerScale,
       zoomScales: ZOOM_SCALES,
@@ -5425,6 +5654,9 @@ export class AppViewer extends LitElement {
       toggleStudyMode: () => this.toggleStudyMode(),
       toggleScratchpad: () => this.toggleScratchpad(),
       toggleWhiteboard: () => this.toggleWhiteboard(),
+      toggleAi: () => this.toggleAi(),
+      runAiAction: (action) => this.runAiQuickAction(action),
+      openAiSettings: () => this.openAiSettings(),
       toggleChapterCompleted: (file) => this.toggleChapterCompleted(file),
       expandAllNotes: () => this.expandAllNotes(),
       collapseAllNotes: () => this.collapseAllNotes(),

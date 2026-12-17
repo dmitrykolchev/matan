@@ -1,5 +1,6 @@
 import {
   AccentColor,
+  AiProviderConfig,
   BackgroundPreset,
   DensityMode,
   ReaderFont,
@@ -43,6 +44,14 @@ function systemColorScheme(): 'dark' | 'light' {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
+export const DEFAULT_AI_CONFIG: AiProviderConfig = {
+  preset: 'openai',
+  baseUrl: '',
+  model: '',
+  temperature: 0.3,
+  maxContextChars: 16000,
+};
+
 const defaultCustomization: UserCustomization = {
   theme: 'light',
   density: 'comfortable',
@@ -53,6 +62,7 @@ const defaultCustomization: UserCustomization = {
   language: 'en',
   readerWidth: 'standard',
   readerFont: 'sans',
+  ai: { ...DEFAULT_AI_CONFIG },
 };
 
 export const THEME_DEFAULT_BASE_COLORS: Record<ThemeMode, ThemeBaseColors> = {
@@ -317,10 +327,17 @@ class ViewerStore {
       const stored = localStorage.getItem(STORAGE_KEY_CUSTOMIZATION);
       if (stored) {
         const parsed = JSON.parse(stored) as Partial<UserCustomization>;
-        this.customization = { ...defaultCustomization, ...parsed };
+        this.customization = {
+          ...defaultCustomization,
+          ...parsed,
+          ai: {
+            ...DEFAULT_AI_CONFIG,
+            ...(parsed.ai ?? {}),
+          },
+        };
       }
     } catch {
-      this.customization = { ...defaultCustomization };
+      this.customization = { ...defaultCustomization, ai: { ...DEFAULT_AI_CONFIG } };
     }
     // Without an explicit user choice the language follows the OS locale:
     // Russian for a Russian primary locale, English everywhere else.
@@ -685,7 +702,7 @@ class ViewerStore {
   }
 
   public resetCustomization(): void {
-    this.customization = { ...defaultCustomization };
+    this.customization = { ...defaultCustomization, ai: { ...DEFAULT_AI_CONFIG } };
     // the reset state carries no pin: the theme goes back to the OS appearance
     this.customization.theme = systemColorScheme();
     this.applyThemeAndCustomization();
@@ -785,6 +802,36 @@ class ViewerStore {
   public setReaderFont(font: ReaderFont): void {
     this.customization.readerFont = font;
     this.applyThemeAndCustomization();
+    this.saveCustomization();
+    this.notify();
+  }
+
+  public getAiConfig(): AiProviderConfig {
+    return {
+      ...DEFAULT_AI_CONFIG,
+      ...(this.customization.ai ?? {}),
+    };
+  }
+
+  public setAiConfig(partial: Partial<AiProviderConfig>): void {
+    const prev = this.getAiConfig();
+    const next: AiProviderConfig = {
+      ...prev,
+      ...partial,
+      temperature: Number.isFinite(partial.temperature)
+        ? Math.min(1.5, Math.max(0, Number(partial.temperature)))
+        : prev.temperature,
+      maxContextChars: Number.isFinite(partial.maxContextChars)
+        ? Math.min(48000, Math.max(2000, Math.round(Number(partial.maxContextChars))))
+        : prev.maxContextChars,
+    };
+    this.customization.ai = next;
+    this.saveCustomization();
+    this.notify();
+  }
+
+  public resetAiConfig(): void {
+    this.customization.ai = { ...DEFAULT_AI_CONFIG };
     this.saveCustomization();
     this.notify();
   }

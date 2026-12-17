@@ -40,6 +40,7 @@ import {
   iconSave,
   iconSearch,
   iconSettings,
+  iconSparkles,
   iconWrapText,
   iconZoomIn,
   iconZoomOut,
@@ -90,6 +91,7 @@ export interface CommandPaletteContext {
   zenMode: boolean;
   scratchpadOpen: boolean;
   whiteboardOpen: boolean;
+  aiOpen?: boolean;
   studyMode: boolean;
   readerScale: number;
   zoomScales: number[];
@@ -112,6 +114,9 @@ export interface CommandPaletteContext {
   toggleStudyMode(): void;
   toggleScratchpad(): void;
   toggleWhiteboard(): void;
+  toggleAi?: () => void;
+  runAiAction?: (action: 'summarize' | 'explain') => void;
+  openAiSettings?: () => void;
   toggleChapterCompleted(file?: string): void;
   expandAllNotes(): void;
   collapseAllNotes(): void;
@@ -620,6 +625,46 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
   ];
 
   items.push(
+    {
+      id: 'toggle-ai',
+      category: t.ai.cmdCategory,
+      label: t.ai.cmdToggle,
+      shortcut: 'Alt+A',
+      keywords: 'ai assistant chat summarize explain ИИ помощник саммари пересказ',
+      icon: iconSparkles(15),
+      active: Boolean(ctx.aiOpen),
+      action: () => ctx.toggleAi?.(),
+    },
+    ...(onBook
+      ? [
+          {
+            id: 'ai-summarize',
+            category: t.ai.cmdCategory,
+            label: t.ai.cmdSummarize,
+            keywords: 'ai summarize summary tldr ИИ саммаризация пересказ резюме',
+            icon: iconSparkles(15),
+            disabled: !ctx.doc || ctx.missing,
+            action: () => ctx.runAiAction?.('summarize'),
+          },
+          {
+            id: 'ai-explain',
+            category: t.ai.cmdCategory,
+            label: t.ai.cmdExplain,
+            keywords: 'ai explain simplify clarity ИИ объяснить проще пояснить',
+            icon: iconSparkles(15),
+            disabled: !ctx.doc || ctx.missing,
+            action: () => ctx.runAiAction?.('explain'),
+          },
+        ]
+      : []),
+    {
+      id: 'ai-settings',
+      category: t.ai.cmdCategory,
+      label: t.ai.cmdSettings,
+      keywords: 'ai provider settings endpoint model openai ollama ИИ настройки модель провайдер',
+      icon: iconSettings(15),
+      action: () => ctx.openAiSettings?.(),
+    },
     {
       id: 'toggle-whiteboard',
       category: v.cmdCatView,
