@@ -1,9 +1,5 @@
-/* The first-launch demo books modal: the question, the download progress and
-   the result line, colored by the result kind. The app-modal portal copies this
-   component's styles into the portal. The box-sizing reset replaces the
-   base.css reset (the component deliberately does not include baseStyles — see
-   viewer-meta-modal.css). The .demo-* rules are shared with viewer-update-modal
-   (duplicated there with a note). */
+/* Starter / demo books modal: first-launch prompt, update check progress, and
+   selectable book list with version diffs and custom themed scrollbars. */
 
 *,
 *::before,
@@ -14,13 +10,183 @@
 .demo-body {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.75rem;
 }
 
 .demo-text {
   margin: 0;
   color: var(--text-primary, #f8fafc);
   font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.demo-checking-bar {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-subtle, #334155);
+  overflow: hidden;
+}
+
+.demo-checking-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  border-radius: 2px;
+  background: var(--accent-primary, #6366f1);
+  animation: demo-indeterminate 1.2s ease-in-out infinite;
+}
+
+@keyframes demo-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.demo-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.demo-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.demo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: min(48vh, 340px);
+  overflow-y: auto;
+  padding-right: 0.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong, #475569) transparent;
+}
+
+.demo-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.demo-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.demo-list::-webkit-scrollbar-thumb {
+  background: var(--border-strong, #475569);
+  border-radius: 3px;
+}
+
+.demo-list::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted, #94a3b8);
+}
+
+.demo-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-subtle, rgba(255, 255, 255, 0.02));
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.demo-item:hover {
+  border-color: var(--border-strong, #475569);
+  background: var(--bg-hover, rgba(255, 255, 255, 0.04));
+}
+
+.demo-item.is-selected {
+  border-color: color-mix(in srgb, var(--accent-primary, #6366f1) 55%, var(--border-subtle, #334155));
+  background: color-mix(in srgb, var(--accent-primary, #6366f1) 8%, transparent);
+}
+
+.demo-item-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.demo-item-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.demo-item-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.demo-item-warn {
+  display: inline-flex;
+  color: var(--color-warning, #f59e0b);
+  flex-shrink: 0;
+}
+
+.demo-item-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  color: var(--text-secondary, #94a3b8);
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-item-folder {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  color: var(--text-muted, #94a3b8);
+}
+
+.demo-item-sep {
+  opacity: 0.6;
+}
+
+.demo-badge {
+  flex-shrink: 0;
+  padding: 0.16rem 0.48rem;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-badge.is-update {
+  color: var(--accent-primary, #818cf8);
+  background: color-mix(in srgb, var(--accent-primary, #6366f1) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent-primary, #6366f1) 35%, transparent);
+}
+
+.demo-badge.is-new {
+  color: var(--color-info, #38bdf8);
+  background: color-mix(in srgb, var(--color-info, #38bdf8) 12%, transparent);
+  border-color: color-mix(in srgb, var(--color-info, #38bdf8) 32%, transparent);
+}
+
+.demo-badge.is-current {
+  color: var(--color-success, #10b981);
+  background: color-mix(in srgb, var(--color-success, #10b981) 10%, transparent);
+  border-color: color-mix(in srgb, var(--color-success, #10b981) 28%, transparent);
 }
 
 .demo-status {

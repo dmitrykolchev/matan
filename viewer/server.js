@@ -1192,6 +1192,11 @@ export function startServer({
             fs.writeFileSync(target, bytes);
             written += 1;
           }
+          const settings = readSettings();
+          if (Array.isArray(settings.removedBooks) && settings.removedBooks.includes(base)) {
+            settings.removedBooks = settings.removedBooks.filter((dir) => dir !== base);
+            writeSettings(settings);
+          }
           json(res, 200, { ok: true, root: base, name, written });
         });
         return;

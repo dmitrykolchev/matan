@@ -24,6 +24,7 @@ export class ViewerSettingsModal extends LitElement {
   @property({ type: Number }) updateCheckedAt = 0;
   @property() updateState: 'idle' | 'latest' | 'new' | 'fail' = 'idle';
   @property() latestVersion = '';
+  @property({ type: Number }) demoUpdatesCount = 0;
 
   static styles = styles;
 
@@ -89,6 +90,22 @@ export class ViewerSettingsModal extends LitElement {
                   @click="${() => this.emit('settings-check-update')}"
                 >
                   ${t.library.updatesCheck}
+                </app-button>
+              </div>
+              <div class="updates-row">
+                <div class="updates-info">
+                  <div class="updates-title">${t.library.demoUpdatesSettingsTitle}</div>
+                  <div class="updates-current">${t.library.demoUpdatesSettingsDesc}</div>
+                  ${this.demoUpdatesCount > 0
+                    ? html`<div class="updates-new">${t.library.demoUpdatesText.replace('{n}', String(this.demoUpdatesCount))}</div>`
+                    : ''}
+                </div>
+                <app-button
+                  size="sm"
+                  variant="${this.demoUpdatesCount > 0 ? 'primary' : 'secondary'}"
+                  @click="${() => this.emit('settings-update-books')}"
+                >
+                  ${t.library.demoUpdatesSettingsAction}
                 </app-button>
               </div>
             `}

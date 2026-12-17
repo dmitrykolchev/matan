@@ -133,6 +133,7 @@ export interface CommandPaletteContext {
   toggleEditorOption(option: 'lineNumbers' | 'wordWrap'): void;
   openCreateBook(): void;
   openBookDialog(): void;
+  checkDemoUpdates?: () => void;
   createNewFile?: () => void;
   pickMdFile(): void;
   pickBooksDir(): void;
@@ -560,14 +561,24 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
   });
 
   if (!ctx.webLibrary) {
-    items.push({
-      id: 'choose-books-dir',
-      category: v.cmdCatFile,
-      label: t.library.chooseFolder,
-      keywords: 'books folder папка книг',
-      icon: iconFolderOpen(15),
-      action: () => void ctx.pickBooksDir(),
-    });
+    items.push(
+      {
+        id: 'choose-books-dir',
+        category: v.cmdCatFile,
+        label: t.library.chooseFolder,
+        keywords: 'books folder папка книг',
+        icon: iconFolderOpen(15),
+        action: () => void ctx.pickBooksDir(),
+      },
+      {
+        id: 'check-demo-updates',
+        category: v.cmdCatFile,
+        label: t.library.cmdUpdateDemoBooks,
+        keywords: 'update starter demo guide books обновить книги руководство базовые',
+        icon: iconDownload(15),
+        action: () => void ctx.checkDemoUpdates?.(),
+      }
+    );
   }
 
   if (ctx.isTauri && ctx.rootPath) {

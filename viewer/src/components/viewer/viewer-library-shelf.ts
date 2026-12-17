@@ -6,6 +6,7 @@ import { isTauri } from '../../domain/api';
 import type { BookTile, LibrarySort } from '../../domain/library-tiles';
 import { hasMeta } from '../../domain/library-tiles';
 import {
+  iconDownload,
   iconEdit,
   iconFilePlus,
   iconFileText,
@@ -13,6 +14,7 @@ import {
   iconFolderOpen,
   iconInfo,
   iconPlus,
+  iconRefreshCw,
   iconSearch,
   iconX,
 } from '../common/icons';
@@ -38,6 +40,8 @@ export class ViewerLibraryShelf extends LitElement {
   @property() libraryFilter = '';
   @property() librarySort: LibrarySort = 'recent';
   @property() libraryCategory = '';
+  @property({ type: Number }) demoUpdatesCount = 0;
+  @property({ type: Boolean }) demoChecking = false;
 
   static styles = [baseStyles, styles];
 
@@ -94,6 +98,17 @@ export class ViewerLibraryShelf extends LitElement {
                   `;
                 })}
               </div>
+              <app-button
+                size="sm"
+                variant="${this.demoUpdatesCount > 0 ? 'primary' : 'secondary'}"
+                ?disabled="${this.demoChecking}"
+                @click="${() => this.emit('check-demo-updates')}"
+              >
+                <span slot="start">${iconRefreshCw(14)}</span>
+                <span>${this.demoUpdatesCount > 0
+                  ? t.library.demoCheckBtnCount.replace('{n}', String(this.demoUpdatesCount))
+                  : t.library.demoCheckBtn}</span>
+              </app-button>
               <app-button size="sm" variant="secondary" @click="${() => this.emit('new-file')}">
                 <span slot="start">${iconFilePlus(14)}</span>
                 <span>${t.viewer.newFile}</span>
@@ -225,7 +240,20 @@ export class ViewerLibraryShelf extends LitElement {
         </button>
       </div>
       ${this.tileCount === 0
-        ? html`<div class="start-empty">${t.library.noBooks}</div>`
+        ? html`
+            <div class="start-empty">${t.library.noBooks}</div>
+            <div class="start-empty-actions">
+              <app-button
+                size="sm"
+                variant="secondary"
+                ?disabled="${this.demoChecking}"
+                @click="${() => this.emit('check-demo-updates')}"
+              >
+                <span slot="start">${iconDownload(14)}</span>
+                <span>${t.library.demoInstallEmptyBtn}</span>
+              </app-button>
+            </div>
+          `
         : this.tiles.length === 0
           ? html`<div class="start-empty">${this.libraryCategory ? t.library.categoryEmpty : t.library.searchEmpty}</div>`
           : ''}
