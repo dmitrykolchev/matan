@@ -682,13 +682,7 @@ API)»: пресеты «OpenAI API», «OpenRouter», «Ollama (локальн�
   сертификата Apple и нотификации), первый запуск открывается правым кликом →
   «Открыть» (Gatekeeper).
 
-Подпись Windows идёт через SignPath Foundation (бесплатный сертификат для
-open-source): `viewer/src-tauri/signpath-sign.ps1` — это `bundle.windows.signCommand`
-в `tauri.conf.json`, релизный workflow передаёт секреты SignPath
-(`SIGNPATH_API_TOKEN`, `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`,
-`SIGNPATH_SIGNING_POLICY_SLUG`); каждый `.exe` и `.msi` отправляется в SignPath,
-подписывается и заменяется. Без секретов сборка Windows остаётся неподписанной,
-конвейер работает как раньше. Сборки macOS подписаны ad-hoc, сборки Linux
+Сборки Windows неподписаны, сборки macOS подписаны ad-hoc, сборки Linux
 неподписаны.
 
 Каждый релизный ассет получает ещё GitHub artifact attestation (SLSA build
