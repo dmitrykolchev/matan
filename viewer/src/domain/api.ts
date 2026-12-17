@@ -1017,7 +1017,9 @@ export async function sendAiChat(params: {
       const rawTemp = Number(params.temperature);
       const temperature = Number.isFinite(rawTemp) ? Math.max(0, Math.min(1.5, rawTemp)) : 0.3;
       const rawMaxTokens = Number(params.maxTokens);
-      const maxTokens = Number.isFinite(rawMaxTokens) ? Math.max(64, Math.min(4096, Math.round(rawMaxTokens))) : 1600;
+      // the default is generous: reasoning models burn completion tokens on
+      // thinking, and a low cap truncates the answer mid-sentence
+      const maxTokens = Number.isFinite(rawMaxTokens) ? Math.max(64, Math.min(8192, Math.round(rawMaxTokens))) : 4096;
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
         Accept: 'application/json',
@@ -1029,7 +1031,7 @@ export async function sendAiChat(params: {
         method: 'POST',
         headers,
         body: JSON.stringify({ model, messages, temperature, max_tokens: maxTokens }),
-        signal: AbortSignal.timeout(45000),
+        signal: AbortSignal.timeout(120000),
       });
       const contentType = String(res.headers.get('content-type') || '');
       if (res.status === 401 || res.status === 403) {
