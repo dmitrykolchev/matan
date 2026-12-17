@@ -43,6 +43,23 @@ export class AppInput extends LitElement {
     if (this.unsubscribe) this.unsubscribe();
   }
 
+  focusAndSelect(stemOnly = false) {
+    const input = this.shadowRoot?.querySelector('input') as HTMLInputElement | null;
+    if (!input) return;
+    input.focus();
+    if (!stemOnly) {
+      input.select();
+      return;
+    }
+    const val = input.value || '';
+    const dot = val.lastIndexOf('.');
+    if (dot > 0) {
+      input.setSelectionRange(0, dot);
+    } else {
+      input.select();
+    }
+  }
+
   render() {
     const commonT = getTranslation(this.currentLang).common;
     return html`

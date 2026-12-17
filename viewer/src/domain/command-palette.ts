@@ -543,7 +543,7 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
     id: 'new-file',
     category: v.cmdCatFile,
     label: v.newFile,
-    shortcut: 'Ctrl+N',
+    shortcut: ctx.isTauri ? 'Ctrl+N' : 'Alt+N',
     keywords: 'new create markdown note file создать новый файл заметка',
     icon: iconFilePlus(15),
     action: () => void ctx.createNewFile?.(),

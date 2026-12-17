@@ -137,3 +137,40 @@ export function pickNextAfterClose(options: {
   if (hasActiveBook) return { kind: 'return-to-book' };
   return { kind: 'start-screen' };
 }
+
+export interface QuickSaveDir {
+  path: string;
+  label: string;
+}
+
+/**
+ * Builds a deduplicated list of quick-pick destination directories for the
+ * Save As dialog (recent save folder, active book folder, library folder).
+ */
+export function buildQuickSaveDirs(options: {
+  lastSaveDir?: string;
+  bookDir?: string;
+  libraryDir?: string;
+  lastLabel: string;
+  bookLabel: string;
+  libraryLabel: string;
+}): QuickSaveDir[] {
+  const candidates: Array<{ raw?: string; label: string }> = [
+    { raw: options.lastSaveDir, label: options.lastLabel },
+    { raw: options.bookDir, label: options.bookLabel },
+    { raw: options.libraryDir, label: options.libraryLabel },
+  ];
+  const seen = new Set<string>();
+  const result: QuickSaveDir[] = [];
+  for (const item of candidates) {
+    const trimmed = String(item.raw || '').trim().replace(/[\\/]+$/, '');
+    if (!trimmed) continue;
+    const key = /^[A-Za-z]:/.test(trimmed) || trimmed.includes('\\')
+      ? trimmed.replace(/\//g, '\\').toLowerCase()
+      : trimmed;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push({ path: trimmed, label: item.label });
+  }
+  return result;
+}

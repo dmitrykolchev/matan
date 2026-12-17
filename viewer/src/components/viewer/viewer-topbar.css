@@ -280,6 +280,21 @@ button.save-indicator.is-dirty:focus-visible {
   outline-offset: 2px;
 }
 
+button.save-indicator.is-draft-action {
+  cursor: pointer;
+  color: var(--accent-primary, #818cf8);
+  font-weight: 600;
+}
+
+button.save-indicator.is-draft-action:hover {
+  background: var(--accent-soft, rgba(99, 102, 241, 0.14));
+}
+
+button.save-indicator.is-draft-action:focus-visible {
+  outline: 2px solid var(--accent-primary, #6366f1);
+  outline-offset: 2px;
+}
+
 .save-dot {
   width: 7px;
   height: 7px;

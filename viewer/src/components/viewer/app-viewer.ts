@@ -111,6 +111,7 @@ import {
 } from '../../domain/web-nav';
 import { isWebLibraryRoot } from '../../domain/web-library-storage';
 import {
+  buildQuickSaveDirs,
   ensureMarkdownExtension,
   isDraftPath,
   joinSavePath,
@@ -210,7 +211,7 @@ import './viewer-shell-overlays';
 import { ScrollMemoryController } from './scroll-memory-controller';
 import { NavCoordinator } from './nav-coordinator';
 import { ShellBindings } from './shell-bindings';
-import { DocumentOpener, type NavMeta, type OpenDoc } from './document-opener';
+import { DocumentOpener, type BrowserLocalFile, type NavMeta, type OpenDoc } from './document-opener';
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
@@ -255,6 +256,7 @@ const LIBRARY_SORT_KEY = 'matanviewer_library_sort_v1';
 // editor view options (line numbers / word wrap) toggle from the editor toolbar
 // settings menu; they persist like the reader zoom
 const MDOPTS_KEY = 'matanviewer_mdopts';
+const LAST_SAVE_DIR_KEY = 'matanviewer_last_save_dir_v1';
 
 function computeBookKey(
   metaTitle: string,
@@ -452,7 +454,7 @@ export class AppViewer extends LitElement {
   private createBookModalRef = createRef<ViewerCreateBookModal>();
   private builderModalRef = createRef<ViewerBookBuilderModal>();
   private catalogRef = createRef<ViewerBookCatalog>();
-  private browserLocalFiles = new Map<string, { name: string; content: string }>();
+  private browserLocalFiles = new Map<string, BrowserLocalFile>();
   private browserSaveHandles = new Map<string, BrowserFileHandleLike>();
 
   private currentLang = store.customization.language;
@@ -518,10 +520,13 @@ export class AppViewer extends LitElement {
   private documentOpener = new DocumentOpener({
     getCurrentLang: () => this.currentLang,
     isDirty: () => this.dirty,
+    canStashActiveDoc: () => this.canStashActiveDoc(),
+    stashActiveDoc: () => this.stashActiveDoc(),
     getDoc: () => this.doc,
     setDoc: (doc) => {
       this.doc = doc;
     },
+    getEditorValue: () => this.editorValue,
     getRootPath: () => this.rootPath,
     setRootPath: (path) => {
       this.rootPath = path;
@@ -563,7 +568,8 @@ export class AppViewer extends LitElement {
     loadBook: (openFirstChapter, target) => this.loadBook(openFirstChapter, target),
     refreshBooks: () => this.refreshBooks(),
     loadDocAnnotations: () => this.loadDocAnnotations(),
-    fileContentAndPreview: (content, missing) => this.fileContentAndPreview(content, missing),
+    fileContentAndPreview: (content, missing, savedContentOverride) =>
+      this.fileContentAndPreview(content, missing, savedContentOverride),
     scrollAfterLoad: (anchor, line, scrollTop) => this.scrollAfterLoad(anchor, line, scrollTop),
     doJumpInCurrentFile: (line, anchor, navMeta) => this.doJumpInCurrentFile(line, anchor, navMeta),
     scrollToTop: () => this.scrollToTop(),
@@ -586,11 +592,7 @@ export class AppViewer extends LitElement {
         this.mode = 'view';
       }
     },
-    focusNewFileEditor: () => {
-      void this.updateComplete.then(() => {
-        requestAnimationFrame(() => this.editorEl()?.focusEditor());
-      });
-    },
+    focusNewFileEditor: () => this.focusNewFileEditor(),
     restoreHistoryIndex: (targetIndex) => this.restoreHistoryIndex(targetIndex),
     cancelPendingSpy: () => this.navCoordinator.cancelPendingSpy(),
     unmutePush: () => this.navCoordinator.unmutePush(),
@@ -833,6 +835,11 @@ export class AppViewer extends LitElement {
     const storedSort = localStorage.getItem(LIBRARY_SORT_KEY);
     if (storedSort === 'recent' || storedSort === 'title' || storedSort === 'progress') {
       this.librarySort = storedSort;
+    }
+    try {
+      this.lastSaveDirectory = localStorage.getItem(LAST_SAVE_DIR_KEY) ?? '';
+    } catch {
+      this.lastSaveDirectory = '';
     }
     try {
       const layout = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}') as {
@@ -1482,13 +1489,15 @@ export class AppViewer extends LitElement {
       // browser history to it
       if (snapshot.kind === 'external') {
         if (!this.webLibrary || this.browserLocalFiles.has(snapshot.file)) {
-          if (this.dirty) this.navCoordinator.muteNextPush();
+          if (this.dirty && !this.canStashActiveDoc()) this.navCoordinator.muteNextPush();
           this.documentOpener.openMdFile(snapshot.file);
         }
         return;
       }
       if (snapshot.root && snapshot.root !== this.rootPath) {
-        if (this.dirty) {
+        if (this.canStashActiveDoc()) {
+          this.stashActiveDoc();
+        } else if (this.dirty) {
           this.documentOpener.setPending({ chapter: null, bookRoot: snapshot.root, webNavTarget: snapshot });
           this.confirmOpen = true;
           return;
@@ -1632,10 +1641,14 @@ export class AppViewer extends LitElement {
       : null;
     const sameFile = Boolean(this.doc && curKind === entry.kind && this.doc.file === entry.file);
 
-    if (!sameFile && this.dirty) {
-      this.documentOpener.setPending({ chapter: null, historyTargetIndex: targetIndex });
-      this.confirmOpen = true;
-      return;
+    if (!sameFile) {
+      if (this.canStashActiveDoc()) {
+        this.stashActiveDoc();
+      } else if (this.dirty) {
+        this.documentOpener.setPending({ chapter: null, historyTargetIndex: targetIndex });
+        this.confirmOpen = true;
+        return;
+      }
     }
 
     this.captureDepartureScroll(true, false);
@@ -1656,12 +1669,14 @@ export class AppViewer extends LitElement {
       this.screen = 'book';
 
       if (entry.kind === 'external') {
+        const localEntry = this.browserLocalFiles.get(entry.file);
         const res = await this.documentOpener.readExternalContent(entry.file);
         const draft = isDraftPath(entry.file);
         const localOnly = draft || /^(local-file|drop):/i.test(entry.file);
+        const label = localEntry?.name ?? entry.label;
         this.doc = {
           id: `md:${entry.file}`,
-          label: entry.label,
+          label,
           file: entry.file,
           external: true,
           draft,
@@ -1675,10 +1690,11 @@ export class AppViewer extends LitElement {
         this.catalogOpen = false;
         this.searchOpen = false;
         this.loadDocAnnotations();
-        await this.fileContentAndPreview(res.content ?? '', !res.ok);
+        const savedBaseline = localEntry ? (localEntry.savedContent ?? localEntry.content) : undefined;
+        await this.fileContentAndPreview(res.content ?? '', !res.ok, savedBaseline);
         this.activeChapterId = this.doc.id;
         this.activeHeadingIndex = 0;
-        this.openFiles = await this.syncOpenFilesList('add', entry.file, entry.label);
+        this.openFiles = await this.syncOpenFilesList('add', entry.file, label);
       } else if (entry.file === this.contentsFile) {
         const res = await readFile(this.contentsFile);
         this.doc = {
@@ -2212,6 +2228,30 @@ export class AppViewer extends LitElement {
         e.stopPropagation();
         if (!this.shellBindings.dedupeShortcut('toggle-ai')) {
           this.toggleAi();
+        }
+        return;
+      }
+    }
+
+    if (
+      e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.shiftKey &&
+      shortcutChar(e) === 'n' &&
+      !modalBusy
+    ) {
+      const target = (e.composedPath()[0] as HTMLElement | undefined) ?? null;
+      const inEditable =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable ||
+        Boolean(target?.closest?.('.monaco-editor'));
+      if (!inEditable) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!this.shellBindings.dedupeShortcut('new-file')) {
+          this.documentOpener.createNewFile();
         }
         return;
       }
@@ -2815,7 +2855,9 @@ export class AppViewer extends LitElement {
   // so the tile list marks the book the reader left and the switcher keeps it
   private closeBook() {
     if (this.screen === 'start') return;
-    if (this.dirty) {
+    if (this.canStashActiveDoc()) {
+      this.stashActiveDoc();
+    } else if (this.dirty) {
       this.documentOpener.setPending({ chapter: null, close: true });
       this.confirmOpen = true;
       return;
@@ -3232,8 +3274,70 @@ export class AppViewer extends LitElement {
     });
   }
 
-  private async fileContentAndPreview(content: string, missing: boolean) {
-    this.savedContent = content;
+  private canStashActiveDoc(): boolean {
+    return Boolean(this.doc && (this.doc.draft || this.doc.localOnly));
+  }
+
+  private stashActiveDoc() {
+    if (!this.doc || (!this.doc.draft && !this.doc.localOnly)) return;
+    const prev = this.browserLocalFiles.get(this.doc.file);
+    this.browserLocalFiles.set(this.doc.file, {
+      name: this.doc.label,
+      defaultName: prev?.defaultName ?? (this.doc.draft ? this.doc.label : undefined),
+      content: this.editorValue,
+      savedContent: this.savedContent,
+      dirty: this.dirty,
+    });
+  }
+
+  private syncDraftMetadata(content: string) {
+    if (!this.doc?.draft) return;
+    const existing = this.browserLocalFiles.get(this.doc.file);
+    const defaultName = existing?.defaultName ?? this.doc.label;
+    const suggested = suggestMarkdownFileName(content, defaultName);
+    const dirty = content !== this.savedContent;
+    this.browserLocalFiles.set(this.doc.file, {
+      name: suggested,
+      defaultName,
+      content,
+      savedContent: this.savedContent,
+      dirty,
+    });
+    if (suggested === this.doc.label) return;
+    const docFile = this.doc.file;
+    this.doc = { ...this.doc, label: suggested };
+    this.openFiles = this.openFiles.map((f) => (f.path === docFile ? { ...f, name: suggested } : f));
+  }
+
+  private applyDraftTemplate(body: string) {
+    if (!this.doc) return;
+    const monaco = this.editorEl()?.getEditor();
+    const model = monaco?.getModel();
+    if (monaco && model) {
+      const range = model.getFullModelRange();
+      monaco.executeEdits('draft-template', [{ range, text: body, forceMoveMarkers: true }]);
+      const lastLine = model.getLineCount();
+      const lastCol = model.getLineMaxColumn(lastLine);
+      monaco.setPosition({ lineNumber: lastLine, column: lastCol });
+      monaco.focus();
+      return;
+    }
+    this.editorValue = body;
+    this.setDirty(body !== this.savedContent);
+    this.syncDraftMetadata(body);
+    void this.setPreview(body);
+    this.focusNewFileEditor();
+  }
+
+  private focusNewFileEditor() {
+    void this.updateComplete.then(() => {
+      requestAnimationFrame(() => this.editorEl()?.focusEditor());
+    });
+  }
+
+  private async fileContentAndPreview(content: string, missing: boolean, savedContentOverride?: string) {
+    const baseline = typeof savedContentOverride === 'string' ? savedContentOverride : content;
+    this.savedContent = baseline;
     this.editorValue = content;
     this.missing = missing;
     this.justSaved = false;
@@ -3241,7 +3345,7 @@ export class AppViewer extends LitElement {
       window.clearTimeout(this.justSavedTimer);
       this.justSavedTimer = null;
     }
-    this.setDirty(false);
+    this.setDirty(content !== baseline);
     // the editor keeps the raw markdown, the preview gets the pictures: a
     // relative image path is read through the file API as a data: URL
     await this.setPreview(content);
@@ -3448,7 +3552,12 @@ export class AppViewer extends LitElement {
       if (handle) {
         const ok = await writeBrowserHandle(handle, this.editorValue);
         if (ok) {
-          this.browserLocalFiles.set(this.doc.file, { name: this.doc.label, content: this.editorValue });
+          this.browserLocalFiles.set(this.doc.file, {
+            name: this.doc.label,
+            content: this.editorValue,
+            savedContent: this.editorValue,
+            dirty: false,
+          });
           await this.fileContentAndPreview(this.editorValue, false);
           this.flashJustSaved();
           this.requestUpdate();
@@ -3591,7 +3700,14 @@ export class AppViewer extends LitElement {
         return;
       }
       const { directory: savedDir } = splitSaveTarget(targetPath);
-      if (savedDir) this.lastSaveDirectory = savedDir;
+      if (savedDir) {
+        this.lastSaveDirectory = savedDir;
+        try {
+          localStorage.setItem(LAST_SAVE_DIR_KEY, savedDir);
+        } catch {
+          // ignore storage errors
+        }
+      }
       await this.promoteSavedExternalFile(targetPath, this.editorValue);
       this.flashJustSaved();
       this.showNotice(t.fileSaved);
@@ -4821,6 +4937,16 @@ export class AppViewer extends LitElement {
         .open="${this.saveModalOpen}"
         .fileName="${this.saveModalFileName}"
         .directory="${this.saveModalDirectory}"
+        .quickDirs="${this.webLibrary
+          ? []
+          : buildQuickSaveDirs({
+              lastSaveDir: this.lastSaveDirectory,
+              bookDir: this.rootPath,
+              libraryDir: this.booksDir,
+              lastLabel: t.viewer.saveFolderRecent,
+              bookLabel: t.viewer.saveFolderBook,
+              libraryLabel: t.viewer.saveFolderLibrary,
+            })}"
         .webLibrary="${this.webLibrary}"
         .canPickLocation="${supportsBrowserSavePicker()}"
         .busy="${this.saveModalBusy}"
@@ -5044,53 +5170,100 @@ export class AppViewer extends LitElement {
   }
 
 
+  private renderDraftEmptyState(t: TranslationType) {
+    const v = t.viewer;
+    const templates = [
+      { title: v.draftTplOutlineTitle, desc: v.draftTplOutlineDesc, body: v.draftTplOutlineBody },
+      { title: v.draftTplNotesTitle, desc: v.draftTplNotesDesc, body: v.draftTplNotesBody },
+      { title: v.draftTplProblemTitle, desc: v.draftTplProblemDesc, body: v.draftTplProblemBody },
+    ];
+    return html`
+      <div class="draft-empty-state">
+        <div class="draft-empty-header">
+          <div class="draft-empty-icon" aria-hidden="true">${iconFileText(22)}</div>
+          <div>
+            <h2 class="draft-empty-title">${v.draftReadyTitle}</h2>
+            <p class="draft-empty-hint">${v.draftReadyHint}</p>
+          </div>
+        </div>
+        <div class="draft-tpl-section">
+          <div class="draft-tpl-heading">${v.draftTemplatesLabel}</div>
+          <div class="draft-tpl-grid">
+            ${templates.map(
+              (tpl) => html`
+                <button
+                  type="button"
+                  class="draft-tpl-card"
+                  @click="${() => this.applyDraftTemplate(tpl.body)}"
+                >
+                  <span class="draft-tpl-title">${tpl.title}</span>
+                  <span class="draft-tpl-desc">${tpl.desc}</span>
+                </button>
+              `
+            )}
+          </div>
+        </div>
+        <div class="draft-empty-actions">
+          <app-button size="sm" variant="secondary" @click="${() => void this.saveAs()}">
+            ${v.saveAs}
+          </app-button>
+        </div>
+      </div>
+    `;
+  }
+
   private renderPreviewShell(t: TranslationType) {
+    const isBlankDraft = Boolean(this.doc?.draft && !this.editorValue.trim());
     return html`
       <div class="preview-shell">
         <div class="read-progress-track" aria-hidden="true">
           <div class="read-progress-fill"></div>
         </div>
         <div class="preview-pane">
-          <app-markdown
-            .content="${this.previewContent}"
-            .scale="${this.readerScale / 100}"
-            .editable="${Boolean(this.doc && !this.missing && this.canEditDoc)}"
-            .annotatable="${Boolean(this.doc && !this.missing)}"
-            .annotations="${this.docAnnotations}"
-            .studyMode="${this.studyMode}"
-            .knownRefs="${this.knownRefKeys}"
-            @doc-link="${(e: CustomEvent<{ href: string }>) => this.handleDocLink(e.detail.href)}"
-            @prose-anchor-click="${(e: CustomEvent<{ anchor: string }>) =>
-              this.handleProseAnchorClick(e.detail.anchor)}"
-            @ref-click="${(e: CustomEvent<{ key: string }>) => void this.openRefModal(e.detail.key)}"
-            @ref-hover="${(
-              e: CustomEvent<{
-                key: string;
-                fromFocus: boolean;
-                rect: { left: number; top: number; right: number; bottom: number };
-              }>
-            ) => this.handleRefHover(e.detail)}"
-            @ref-hover-leave="${() => this.handleRefHoverLeave()}"
-            @checklist-toggle="${(e: CustomEvent<{ line: number; checked: boolean }>) =>
-              this.handleChecklistToggle(e.detail.line, e.detail.checked)}"
-            @image-click="${(e: CustomEvent<{ src: string; alt: string }>) => (this.lightbox = e.detail)}"
-            @mermaid-expand="${(e: CustomEvent<MermaidExpandDetail>) => {
-              e.preventDefault();
-              this.expandedDiagram = e.detail;
-            }}"
-            @annotation-request="${(e: CustomEvent<AnnotationAnchorRequest>) =>
-              void this.openAnnotationComposer(e.detail)}"
-            @annotation-edit="${(e: CustomEvent<{ annotation: TextAnnotation }>) =>
-              void this.openAnnotationEditor(e.detail.annotation)}"
-            @annotation-delete="${(e: CustomEvent<{ id: string }>) => this.deleteAnnotation(e.detail.id)}"
-            @ai-ask-selection="${(e: CustomEvent<{ text: string; blockLine?: number }>) =>
-              this.openAiWithSelection(e.detail)}"
-            @render-complete="${() => {
-              this.observeHeadings();
-              this.updateReadingProgress();
-            }}"
-          ></app-markdown>
-          ${this.renderChapterNav(t)}
+          ${isBlankDraft
+            ? this.renderDraftEmptyState(t)
+            : html`
+                <app-markdown
+                  .content="${this.previewContent}"
+                  .scale="${this.readerScale / 100}"
+                  .editable="${Boolean(this.doc && !this.missing && this.canEditDoc)}"
+                  .annotatable="${Boolean(this.doc && !this.missing)}"
+                  .annotations="${this.docAnnotations}"
+                  .studyMode="${this.studyMode}"
+                  .knownRefs="${this.knownRefKeys}"
+                  @doc-link="${(e: CustomEvent<{ href: string }>) => this.handleDocLink(e.detail.href)}"
+                  @prose-anchor-click="${(e: CustomEvent<{ anchor: string }>) =>
+                    this.handleProseAnchorClick(e.detail.anchor)}"
+                  @ref-click="${(e: CustomEvent<{ key: string }>) => void this.openRefModal(e.detail.key)}"
+                  @ref-hover="${(
+                    e: CustomEvent<{
+                      key: string;
+                      fromFocus: boolean;
+                      rect: { left: number; top: number; right: number; bottom: number };
+                    }>
+                  ) => this.handleRefHover(e.detail)}"
+                  @ref-hover-leave="${() => this.handleRefHoverLeave()}"
+                  @checklist-toggle="${(e: CustomEvent<{ line: number; checked: boolean }>) =>
+                    this.handleChecklistToggle(e.detail.line, e.detail.checked)}"
+                  @image-click="${(e: CustomEvent<{ src: string; alt: string }>) => (this.lightbox = e.detail)}"
+                  @mermaid-expand="${(e: CustomEvent<MermaidExpandDetail>) => {
+                    e.preventDefault();
+                    this.expandedDiagram = e.detail;
+                  }}"
+                  @annotation-request="${(e: CustomEvent<AnnotationAnchorRequest>) =>
+                    void this.openAnnotationComposer(e.detail)}"
+                  @annotation-edit="${(e: CustomEvent<{ annotation: TextAnnotation }>) =>
+                    void this.openAnnotationEditor(e.detail.annotation)}"
+                  @annotation-delete="${(e: CustomEvent<{ id: string }>) => this.deleteAnnotation(e.detail.id)}"
+                  @ai-ask-selection="${(e: CustomEvent<{ text: string; blockLine?: number }>) =>
+                    this.openAiWithSelection(e.detail)}"
+                  @render-complete="${() => {
+                    this.observeHeadings();
+                    this.updateReadingProgress();
+                  }}"
+                ></app-markdown>
+                ${this.renderChapterNav(t)}
+              `}
         </div>
         ${this.showBackToTop
           ? html`
@@ -5289,6 +5462,7 @@ export class AppViewer extends LitElement {
         @change="${(e: CustomEvent<{ value: string }>) => {
           this.editorValue = e.detail.value;
           this.setDirty(e.detail.value !== this.savedContent);
+          this.syncDraftMetadata(e.detail.value);
           this.schedulePreview();
         }}"
       ></app-code-editor>

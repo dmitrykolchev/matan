@@ -67,11 +67,22 @@ export interface OpenPending {
   removeRoot?: string;
 }
 
+export interface BrowserLocalFile {
+  name: string;
+  defaultName?: string;
+  content: string;
+  savedContent?: string;
+  dirty?: boolean;
+}
+
 export interface DocumentOpenerContext {
   getCurrentLang(): SupportedLang;
   isDirty(): boolean;
+  canStashActiveDoc(): boolean;
+  stashActiveDoc(): void;
   getDoc(): OpenDoc | null;
   setDoc(doc: OpenDoc | null): void;
+  getEditorValue(): string;
   getRootPath(): string;
   setRootPath(path: string): void;
   setConfirmOpen(open: boolean): void;
@@ -87,13 +98,13 @@ export interface DocumentOpenerContext {
   getOpenFiles(): OpenFile[];
   setOpenFiles(files: OpenFile[]): void;
   setDocAnnotations(annotations: TextAnnotation[]): void;
-  getBrowserLocalFiles(): Map<string, { name: string; content: string }>;
+  getBrowserLocalFiles(): Map<string, BrowserLocalFile>;
   saveScrollPos(): void;
   showNotice(message: string): void;
   loadBook(openFirstChapter?: boolean, target?: { file: string; anchor?: string; line?: number }): Promise<void>;
   refreshBooks(): Promise<void>;
   loadDocAnnotations(): void;
-  fileContentAndPreview(content: string, missing: boolean): Promise<void>;
+  fileContentAndPreview(content: string, missing: boolean, savedContentOverride?: string): Promise<void>;
   scrollAfterLoad(anchor?: string, line?: number, scrollTop?: number): Promise<void>;
   doJumpInCurrentFile(line?: number, anchor?: string, navMeta?: NavMeta): Promise<void>;
   scrollToTop(): void;
@@ -130,10 +141,20 @@ export class DocumentOpener {
     this.pendingEntry = pending;
   }
 
+  /** Returns true when leaving the current document requires user confirmation;
+   * in-memory drafts and browser local files are stashed transparently instead. */
+  private shouldPromptBeforeSwitch(): boolean {
+    if (this.ctx.canStashActiveDoc()) {
+      this.ctx.stashActiveDoc();
+      return false;
+    }
+    return this.ctx.isDirty();
+  }
+
   /** switch the app to a book of the library; unsaved changes are confirmed the
    * same way as a chapter switch */
   openBook(root: string) {
-    if (this.ctx.isDirty()) {
+    if (this.shouldPromptBeforeSwitch()) {
       this.setPending({ chapter: null, bookRoot: root });
       this.ctx.setConfirmOpen(true);
       return;
@@ -171,7 +192,7 @@ export class DocumentOpener {
       }
       return;
     }
-    if (this.ctx.isDirty()) {
+    if (this.shouldPromptBeforeSwitch()) {
       this.setPending({
         chapter: null,
         anchor,
@@ -224,7 +245,7 @@ export class DocumentOpener {
     navMeta?: NavMeta
   ) {
     if (this.ctx.getMobileViewport()) this.ctx.closeMobileOverlays();
-    if (this.ctx.isDirty()) {
+    if (this.shouldPromptBeforeSwitch()) {
       this.setPending({
         chapter,
         anchor,
@@ -282,7 +303,7 @@ export class DocumentOpener {
     navMeta?: NavMeta
   ) {
     if (this.ctx.getMobileViewport()) this.ctx.closeMobileOverlays();
-    if (this.ctx.isDirty()) {
+    if (this.shouldPromptBeforeSwitch()) {
       this.setPending({
         chapter: null,
         bookFile: file,
@@ -349,7 +370,7 @@ export class DocumentOpener {
     );
     const localFiles = this.ctx.getBrowserLocalFiles();
     for (const item of loaded) {
-      localFiles.set(item.key, { name: item.name, content: item.content });
+      localFiles.set(item.key, { name: item.name, content: item.content, savedContent: item.content, dirty: false });
     }
     let nextOpenFiles = this.ctx.getOpenFiles();
     for (let i = loaded.length - 1; i >= 0; i--) {
@@ -371,7 +392,14 @@ export class DocumentOpener {
   openMdFile(path: string, zen = false) {
     if (this.ctx.getWebLibrary() && !this.ctx.getBrowserLocalFiles().has(path)) return;
     if (this.ctx.getMobileViewport()) this.ctx.closeMobileOverlays();
-    if (this.ctx.isDirty()) {
+    if (this.ctx.getDoc()?.file === path && !zen) {
+      if (isDraftPath(path)) {
+        this.ctx.ensureEditModeForNewFile();
+        this.ctx.focusNewFileEditor();
+      }
+      return;
+    }
+    if (this.shouldPromptBeforeSwitch()) {
       this.setPending({ chapter: null, mdPath: path, mdZen: zen });
       this.ctx.setConfirmOpen(true);
       return;
@@ -382,7 +410,17 @@ export class DocumentOpener {
   /** Create a brand-new untitled Markdown draft and switch straight into editing. */
   createNewFile() {
     if (this.ctx.getMobileViewport()) this.ctx.closeMobileOverlays();
-    if (this.ctx.isDirty()) {
+    const current = this.ctx.getDoc();
+    if (current?.draft && this.ctx.getEditorValue().length === 0) {
+      this.ctx.setCatalogOpen(false);
+      this.ctx.setSearchOpen(false);
+      this.ctx.setScreen('book');
+      this.ctx.setZenMode(false);
+      this.ctx.ensureEditModeForNewFile();
+      this.ctx.focusNewFileEditor();
+      return;
+    }
+    if (this.shouldPromptBeforeSwitch()) {
       this.setPending({ chapter: null, newFile: true });
       this.ctx.setConfirmOpen(true);
       return;
@@ -403,7 +441,13 @@ export class DocumentOpener {
         ...this.ctx.getOpenFiles().map((f) => f.path),
       ];
       const { path, name } = nextDraftEntry(existingPaths, t.viewer.newFileUntitled);
-      this.ctx.getBrowserLocalFiles().set(path, { name, content: '' });
+      this.ctx.getBrowserLocalFiles().set(path, {
+        name,
+        defaultName: name,
+        content: '',
+        savedContent: '',
+        dirty: false,
+      });
       const id = `md:${path}`;
       this.ctx.recordNavEntry({
         kind: 'external',
@@ -418,7 +462,7 @@ export class DocumentOpener {
       this.ctx.setDoc({ id, label: name, file: path, external: true, draft: true, localOnly: true });
       this.ctx.loadDocAnnotations();
       this.ctx.ensureEditModeForNewFile();
-      await this.ctx.fileContentAndPreview('', false);
+      await this.ctx.fileContentAndPreview('', false, '');
       this.ctx.setActiveChapterId(id);
       this.ctx.setActiveHeadingIndex(0);
       this.ctx.setOpenFiles(await this.ctx.syncOpenFilesList('add', path, name));
@@ -470,11 +514,13 @@ export class DocumentOpener {
         return;
       }
       this.ctx.loadDocAnnotations();
-      await this.ctx.fileContentAndPreview(res.content ?? '', false);
+      const savedBaseline = localEntry ? (localEntry.savedContent ?? localEntry.content) : undefined;
+      await this.ctx.fileContentAndPreview(res.content ?? '', false, savedBaseline);
       this.ctx.setActiveChapterId(id);
       this.ctx.setActiveHeadingIndex(0);
       this.ctx.setOpenFiles(await this.ctx.syncOpenFilesList('add', path, label));
       await this.ctx.scrollAfterLoad();
+      if (isDraft) this.ctx.focusNewFileEditor();
     } finally {
       this.ctx.endProgrammaticScroll(1000);
     }

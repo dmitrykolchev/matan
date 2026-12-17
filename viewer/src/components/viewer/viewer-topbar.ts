@@ -258,7 +258,19 @@ export class ViewerTopbar extends LitElement {
                                   <span class="save-dot" aria-hidden="true"></span>
                                 </button>
                               `
-                            : ''}
+                            : this.isDraft
+                              ? html`
+                                  <button
+                                    type="button"
+                                    class="save-indicator is-draft-action is-compact"
+                                    title="${t.viewer.saveAs}"
+                                    aria-label="${t.viewer.saveAs}"
+                                    @click="${() => this.emit('save-as')}"
+                                  >
+                                    ${iconSave(14)}
+                                  </button>
+                                `
+                              : ''}
                       </div>
                     `
                   : html`<div class="doc-info is-mobile"><span class="doc-placeholder">${t.viewer.noDocument}</span></div>`}
@@ -305,7 +317,7 @@ export class ViewerTopbar extends LitElement {
                     type="button"
                     class="mobile-icon-btn"
                     aria-label="${t.viewer.newFile}"
-                    title="${t.viewer.newFile} (Ctrl+N)"
+                    title="${t.viewer.newFile} (${isTauri() ? 'Ctrl+N' : 'Alt+N'})"
                     @click="${() => this.emit('new-file')}"
                   >
                     ${iconFilePlus(18)}
@@ -411,15 +423,27 @@ export class ViewerTopbar extends LitElement {
                                     <span>${t.viewer.saved}</span>
                                   </span>
                                 `
-                              : html`
-                                  <span
-                                    class="save-indicator is-saved"
-                                    title="${t.viewer.savedHint}"
-                                    aria-label="${t.viewer.savedHint}"
-                                  >
-                                    ${iconFileCheck(15)}
-                                  </span>
-                                `}
+                              : this.isDraft
+                                ? html`
+                                    <button
+                                      type="button"
+                                      class="save-indicator is-draft-action"
+                                      title="${t.viewer.saveAs}"
+                                      aria-label="${t.viewer.saveAs}"
+                                      @click="${() => this.emit('save-as')}"
+                                    >
+                                      <span>${t.viewer.saveAs}</span>
+                                    </button>
+                                  `
+                                : html`
+                                    <span
+                                      class="save-indicator is-saved"
+                                      title="${t.viewer.savedHint}"
+                                      aria-label="${t.viewer.savedHint}"
+                                    >
+                                      ${iconFileCheck(15)}
+                                    </span>
+                                  `}
                       </div>
                     `
                   : html`<div class="doc-info"><span class="doc-placeholder">${t.viewer.noDocument}</span></div>`
@@ -671,6 +695,15 @@ export class ViewerTopbar extends LitElement {
                       </app-button>
 
                       <span class="topbar-sep" aria-hidden="true"></span>
+                      <app-button
+                        size="sm"
+                        variant="icon"
+                        aria-label="${t.viewer.newFile}"
+                        title="${t.viewer.newFile} (${isTauri() ? 'Ctrl+N' : 'Alt+N'})"
+                        @click="${() => this.emit('new-file')}"
+                      >
+                        <span slot="start">${iconFilePlus(15)}</span>
+                      </app-button>
                       <app-toolbar size="sm" appearance="bare" class="topbar-dropdowns">
                         <app-toolbar-button
                           class="topbar-menu-btn"
@@ -684,7 +717,7 @@ export class ViewerTopbar extends LitElement {
                             value="new-file"
                             .icon="${iconFilePlus(14)}"
                             label="${t.viewer.newFile}"
-                            shortcut="Ctrl+N"
+                            shortcut="${isTauri() ? 'Ctrl+N' : 'Alt+N'}"
                           ></app-menu-item>
                           <app-menu-item
                             value="open-file"
@@ -733,7 +766,7 @@ export class ViewerTopbar extends LitElement {
                           size="sm"
                           variant="icon"
                           aria-label="${t.viewer.newFile}"
-                          title="${t.viewer.newFile} (Ctrl+N)"
+                          title="${t.viewer.newFile} (${isTauri() ? 'Ctrl+N' : 'Alt+N'})"
                           @click="${() => this.emit('new-file')}"
                         >
                           <span slot="start">${iconFilePlus(15)}</span>

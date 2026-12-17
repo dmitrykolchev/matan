@@ -2,6 +2,7 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { getTranslation, type TranslationType } from '../../i18n';
 import type { SupportedLang } from '../../types';
+import { isTauri } from '../../domain/api';
 import {
   iconAlertTriangle,
   iconBookOpen,
@@ -88,7 +89,7 @@ export class ViewerSidebar extends LitElement {
                     size="xs"
                     variant="icon"
                     aria-label="${t.viewer.newFile}"
-                    title="${t.viewer.newFile} (Ctrl+N)"
+                    title="${t.viewer.newFile} (${isTauri() ? 'Ctrl+N' : 'Alt+N'})"
                     @click="${() => this.emit('new-file')}"
                   >
                     <span slot="start">${iconFilePlus(14)}</span>
@@ -150,7 +151,7 @@ export class ViewerSidebar extends LitElement {
                           size="xs"
                           variant="icon"
                           aria-label="${t.viewer.newFile}"
-                          title="${t.viewer.newFile} (Ctrl+N)"
+                          title="${t.viewer.newFile} (${isTauri() ? 'Ctrl+N' : 'Alt+N'})"
                           @click="${() => this.emit('new-file')}"
                         >
                           <span slot="start">${iconFilePlus(14)}</span>

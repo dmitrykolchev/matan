@@ -378,6 +378,14 @@ export class ViewerMobileSheet extends LitElement {
                     <button
                       type="button"
                       class="mobile-sheet-btn"
+                      @click="${() => this.emit('new-file')}"
+                    >
+                      ${iconFilePlus(16)}
+                      <span>${t.viewer.newFile}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn"
                       ?disabled="${!this.hasDoc || this.mode === 'edit'}"
                       @click="${() => this.emit('print')}"
                     >
@@ -424,14 +432,18 @@ export class ViewerMobileSheet extends LitElement {
                     </button>
                   `
                 : ''}
-              <button
-                type="button"
-                class="mobile-sheet-btn"
-                @click="${() => this.emit('new-file')}"
-              >
-                ${iconFilePlus(16)}
-                <span>${t.viewer.newFile}</span>
-              </button>
+              ${this.screen === 'start'
+                ? html`
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn"
+                      @click="${() => this.emit('new-file')}"
+                    >
+                      ${iconFilePlus(16)}
+                      <span>${t.viewer.newFile}</span>
+                    </button>
+                  `
+                : ''}
               <button
                 type="button"
                 class="mobile-sheet-btn"

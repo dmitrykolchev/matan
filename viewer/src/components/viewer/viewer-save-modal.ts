@@ -1,9 +1,11 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { createRef, ref } from 'lit/directives/ref.js';
 import { getTranslation } from '../../i18n';
 import type { SupportedLang } from '../../types';
-import { ensureMarkdownExtension, joinSavePath } from '../../domain/open-files';
-import type { InputChangeDetail } from '../common/app-input/app-input';
+import { ensureMarkdownExtension, joinSavePath, type QuickSaveDir } from '../../domain/open-files';
+import type { AppInput, InputChangeDetail } from '../common/app-input/app-input';
+import { iconFolder } from '../common/icons';
 import '../common/app-button/app-button';
 import '../common/app-input/app-input';
 import '../common/app-modal/app-modal';
@@ -15,11 +17,24 @@ export class ViewerSaveModal extends LitElement {
   @property({ type: Boolean }) open = false;
   @property() fileName = '';
   @property() directory = '';
+  @property({ attribute: false }) quickDirs: QuickSaveDir[] = [];
   @property({ type: Boolean }) webLibrary = false;
   @property({ type: Boolean }) canPickLocation = false;
   @property({ type: Boolean }) busy = false;
 
+  private fileNameInputRef = createRef<AppInput>();
+
   static styles = styles;
+
+  protected updated(changed: Map<string, unknown>) {
+    if (changed.has('open') && this.open) {
+      void this.updateComplete.then(() => {
+        requestAnimationFrame(() => {
+          this.fileNameInputRef.value?.focusAndSelect(true);
+        });
+      });
+    }
+  }
 
   private emit(name: string, detail?: unknown) {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
@@ -27,6 +42,16 @@ export class ViewerSaveModal extends LitElement {
 
   private normalizedFileName(): string {
     return ensureMarkdownExtension(this.fileName, 'untitled.md');
+  }
+
+  private isSameDir(a: string, b: string): boolean {
+    const cleanA = String(a || '').trim().replace(/[\\/]+$/, '');
+    const cleanB = String(b || '').trim().replace(/[\\/]+$/, '');
+    if (!cleanA || !cleanB) return false;
+    if (/^[A-Za-z]:/.test(cleanA) || cleanA.includes('\\')) {
+      return cleanA.replace(/\//g, '\\').toLowerCase() === cleanB.replace(/\//g, '\\').toLowerCase();
+    }
+    return cleanA === cleanB;
   }
 
   private handlePrimarySubmit() {
@@ -68,6 +93,7 @@ export class ViewerSaveModal extends LitElement {
       >
         <div class="save-form" @keydown="${(e: KeyboardEvent) => this.handleKeyDown(e)}">
           <app-input
+            ${ref(this.fileNameInputRef)}
             label="${v.saveFileNameLabel}"
             .value="${this.fileName}"
             placeholder="${v.saveFileNamePlaceholder}"
@@ -91,6 +117,30 @@ export class ViewerSaveModal extends LitElement {
                   @change="${(e: CustomEvent<InputChangeDetail>) =>
                     this.emit('save-directory', { value: e.detail.value })}"
                 ></app-input>
+                ${this.quickDirs.length > 0
+                  ? html`
+                      <div class="save-quick-dirs" aria-label="${v.saveQuickFolders}">
+                        <span class="save-quick-label">${v.saveQuickFolders}</span>
+                        <div class="save-quick-list">
+                          ${this.quickDirs.map((item) => {
+                            const active = this.isSameDir(item.path, this.directory);
+                            return html`
+                              <button
+                                type="button"
+                                class="save-quick-btn ${active ? 'is-active' : ''}"
+                                title="${item.path}"
+                                ?disabled="${this.busy}"
+                                @click="${() => this.emit('save-directory', { value: item.path })}"
+                              >
+                                ${iconFolder(13)}
+                                <span class="save-quick-name">${item.label}</span>
+                              </button>
+                            `;
+                          })}
+                        </div>
+                      </div>
+                    `
+                  : nothing}
                 <div class="save-preview">
                   <span class="save-preview-label">${v.savePreviewPath}</span>
                   <span class="save-preview-path">${targetPath}</span>

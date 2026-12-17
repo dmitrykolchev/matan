@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildQuickSaveDirs,
   ensureMarkdownExtension,
   formatParentDir,
   isDraftPath,
@@ -83,6 +84,36 @@ describe('draft and save path helpers', () => {
       path: 'draft:untitled-3.md',
       name: 'Untitled 3.md',
     });
+  });
+
+  it('builds deduplicated quick save folders preserving priority order', () => {
+    expect(
+      buildQuickSaveDirs({
+        lastSaveDir: 'C:\\Books\\Analysis\\',
+        bookDir: 'c:\\books\\analysis',
+        libraryDir: 'C:\\Books',
+        lastLabel: 'Recent',
+        bookLabel: 'Current book',
+        libraryLabel: 'Library',
+      })
+    ).toEqual([
+      { path: 'C:\\Books\\Analysis', label: 'Recent' },
+      { path: 'C:\\Books', label: 'Library' },
+    ]);
+
+    expect(
+      buildQuickSaveDirs({
+        lastSaveDir: '',
+        bookDir: '/docs/book/',
+        libraryDir: '/docs',
+        lastLabel: 'Recent',
+        bookLabel: 'Current book',
+        libraryLabel: 'Library',
+      })
+    ).toEqual([
+      { path: '/docs/book', label: 'Current book' },
+      { path: '/docs', label: 'Library' },
+    ]);
   });
 });
 
