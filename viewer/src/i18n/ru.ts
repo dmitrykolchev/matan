@@ -963,6 +963,7 @@ export const ru: TranslationType = {
     emptyThreadDesc: 'Нажмите на одну из быстрых кнопок выше или задайте любой вопрос по текущему материалу.',
     inputPlaceholder: 'Задайте вопрос по прочитанному тексту… (Enter — отправить, Shift+Enter — перенос)',
     sendBtn: 'Спросить',
+    stopBtn: 'Остановить',
     thinking: 'Думаем над ответом…',
     clearChat: 'Очистить диалог',
     copyAnswer: 'Копировать ответ',

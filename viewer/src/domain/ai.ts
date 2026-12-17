@@ -1,5 +1,34 @@
 import type { AiProviderConfig, AiProviderPreset, SupportedLang } from '../types';
 
+export interface AiStreamChunk {
+  delta?: string;
+  reasoning?: string;
+  model?: string;
+}
+
+// one `data:` payload of an OpenAI-style chat stream: the delta tokens of the
+// first choice plus the model echo; a malformed payload parses to null
+export function parseAiStreamPayload(raw: string): AiStreamChunk | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!value || typeof value !== 'object') return null;
+  const obj = value as { model?: unknown; choices?: unknown };
+  const choices = Array.isArray(obj.choices) ? obj.choices : [];
+  const first = choices[0] as { delta?: unknown } | undefined;
+  const delta = first && typeof first.delta === 'object' && first.delta !== null
+    ? (first.delta as Record<string, unknown>)
+    : null;
+  return {
+    delta: typeof delta?.content === 'string' ? delta.content : '',
+    reasoning: typeof delta?.reasoning_content === 'string' ? delta.reasoning_content : '',
+    model: typeof obj.model === 'string' ? obj.model : '',
+  };
+}
+
 export interface AiPresetDefinition {
   id: AiProviderPreset;
   defaultBaseUrl: string;

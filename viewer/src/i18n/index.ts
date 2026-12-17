@@ -956,6 +956,7 @@ export interface TranslationType {
     emptyThreadDesc: string;
     inputPlaceholder: string;
     sendBtn: string;
+    stopBtn: string;
     thinking: string;
     clearChat: string;
     copyAnswer: string;

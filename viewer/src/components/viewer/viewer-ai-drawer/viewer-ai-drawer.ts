@@ -16,7 +16,7 @@ import {
   type AiReadinessState,
   type AiServerStatus,
 } from '../../../domain/ai';
-import { sendAiChat } from '../../../domain/api';
+import { streamAiChat, type AiChatStream } from '../../../domain/api';
 import {
   iconAlertTriangle,
   iconBookOpen,
@@ -30,6 +30,7 @@ import {
   iconSend,
   iconSettings,
   iconSparkles,
+  iconSquare,
   iconTrash,
   iconX,
 } from '../../common/icons';
@@ -66,6 +67,7 @@ export class ViewerAiDrawer extends LitElement {
   @state() private messages: AiChatMessage[] = [];
   @state() private draftQuestion = '';
   @state() private loading = false;
+  @state() private streamingId: string | null = null;
   @state() private copiedId: string | null = null;
   @state() private savedId: string | null = null;
 
@@ -75,6 +77,7 @@ export class ViewerAiDrawer extends LitElement {
   private unsubscribeStore?: () => void;
   private copyTimer: number | null = null;
   private saveTimer: number | null = null;
+  private activeStream: AiChatStream | null = null;
 
   connectedCallback() {
     super.connectedCallback();
@@ -99,6 +102,7 @@ export class ViewerAiDrawer extends LitElement {
     if (this.unsubscribeStore) this.unsubscribeStore();
     if (this.copyTimer) window.clearTimeout(this.copyTimer);
     if (this.saveTimer) window.clearTimeout(this.saveTimer);
+    this.activeStream?.cancel();
   }
 
   protected updated(changed: Map<string, unknown>) {
@@ -117,7 +121,9 @@ export class ViewerAiDrawer extends LitElement {
       void this.runQuickAction(action);
     }
     if (changed.has('messages') || changed.has('loading')) {
-      this.scrollThreadToBottom();
+      // during a stream the thread follows the growing answer without smooth
+      // animation, which would lag behind the tokens
+      this.scrollThreadToBottom(!this.loading);
     }
   }
 
@@ -148,11 +154,11 @@ export class ViewerAiDrawer extends LitElement {
     this.threadByDoc.set(this.threadKey(this.docKey), next);
   }
 
-  private scrollThreadToBottom() {
+  private scrollThreadToBottom(smooth = true) {
     window.requestAnimationFrame(() => {
       const el = this.messagesEndRef.value;
       if (el && typeof el.scrollIntoView === 'function') {
-        el.scrollIntoView({ block: 'end', behavior: 'smooth' });
+        el.scrollIntoView({ block: 'end', behavior: smooth ? 'smooth' : 'auto' });
       }
     });
   }
@@ -246,14 +252,53 @@ export class ViewerAiDrawer extends LitElement {
       .map((m) => ({ role: m.role, content: m.content }));
 
     this.loading = true;
+    const replyId = `ai-reply-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    let acc = '';
+    let flushPending = false;
+    // tokens arrive in bursts; the message list re-renders once per frame
+    const flushDelta = () => {
+      flushPending = false;
+      if (!acc) return;
+      this.streamingId = replyId;
+      const existing = this.messages.find((m) => m.id === replyId);
+      const next = existing
+        ? this.messages.map((m) => (m.id === replyId ? { ...m, content: acc } : m))
+        : [
+            ...this.messages,
+            {
+              id: replyId,
+              role: 'assistant' as const,
+              content: acc,
+              action,
+              scope: activeScope,
+              createdAt: Date.now(),
+            },
+          ];
+      this.commitMessages(next);
+    };
+    const stream = streamAiChat({
+      baseUrl: eff.baseUrl,
+      model: eff.model,
+      temperature: eff.temperature,
+      maxTokens: eff.maxTokens,
+      messages: [{ role: 'system', content: systemPrompt }, ...history],
+      onDelta: (text) => {
+        acc += text;
+        if (!flushPending) {
+          flushPending = true;
+          window.requestAnimationFrame(flushDelta);
+        }
+      },
+    });
+    this.activeStream = stream;
     try {
-      const res = await sendAiChat({
-        baseUrl: eff.baseUrl,
-        model: eff.model,
-        temperature: eff.temperature,
-        maxTokens: eff.maxTokens,
-        messages: [{ role: 'system', content: systemPrompt }, ...history],
-      });
+      const res = await stream.result;
+
+      if (res.code === 'canceled') {
+        // the stop button: keep whatever text has already arrived
+        flushDelta();
+        return;
+      }
 
       if (!res.ok || !res.content) {
         if (res.code === 'missing_key') {
@@ -281,23 +326,42 @@ export class ViewerAiDrawer extends LitElement {
               : res.code === 'auth_error'
                 ? t.ai.testAuthError
                 : t.ai.errorGeneric.replace('{msg}', res.message || 'HTTP error');
-        this.appendNotice(errMsg);
+        if (acc) {
+          // a broken stream keeps the partial answer and explains the failure
+          flushDelta();
+          this.appendNotice(errMsg);
+        } else {
+          this.appendNotice(errMsg);
+        }
         return;
       }
 
+      flushDelta();
+      const finalContent = res.content || acc;
+      const existing = this.messages.find((m) => m.id === replyId);
       const replyMsg: AiChatMessage = {
-        id: `ai-reply-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        id: replyId,
         role: 'assistant',
-        content: res.content,
+        content: finalContent,
         action,
         scope: activeScope,
         model: res.model || eff.model,
-        createdAt: Date.now(),
+        createdAt: existing?.createdAt ?? Date.now(),
       };
-      this.commitMessages([...this.messages, replyMsg]);
+      this.commitMessages(
+        existing
+          ? this.messages.map((m) => (m.id === replyId ? replyMsg : m))
+          : [...this.messages, replyMsg]
+      );
     } finally {
       this.loading = false;
+      this.streamingId = null;
+      this.activeStream = null;
     }
+  }
+
+  private stopStreaming() {
+    this.activeStream?.cancel();
   }
 
   private copyMessage(msg: AiChatMessage) {
@@ -325,6 +389,7 @@ export class ViewerAiDrawer extends LitElement {
   }
 
   private clearConversation() {
+    this.activeStream?.cancel();
     this.commitMessages([]);
   }
 
@@ -587,7 +652,7 @@ export class ViewerAiDrawer extends LitElement {
                         </div>
                       `
                 )}
-                ${this.loading
+                ${this.loading && !this.streamingId
                   ? html`
                       <div class="ai-msg is-assistant is-loading">
                         <div class="ai-msg-bubble">${t.ai.thinking}</div>
@@ -623,21 +688,30 @@ export class ViewerAiDrawer extends LitElement {
           <button
             type="button"
             class="ai-clear-btn"
-            ?disabled="${this.messages.length === 0 || this.loading}"
+            ?disabled="${this.messages.length === 0}"
             @click="${() => this.clearConversation()}"
           >
             ${iconTrash(13)}
             <span>${t.ai.clearChat}</span>
           </button>
-          <button
-            type="button"
-            class="ai-send-btn"
-            ?disabled="${!this.draftQuestion.trim() || this.loading}"
-            @click="${() => void this.submitQuestion()}"
-          >
-            ${iconSend(14)}
-            <span>${t.ai.sendBtn}</span>
-          </button>
+          ${this.loading
+            ? html`
+                <button type="button" class="ai-send-btn is-stop" @click="${() => this.stopStreaming()}">
+                  ${iconSquare(11)}
+                  <span>${t.ai.stopBtn}</span>
+                </button>
+              `
+            : html`
+                <button
+                  type="button"
+                  class="ai-send-btn"
+                  ?disabled="${!this.draftQuestion.trim()}"
+                  @click="${() => void this.submitQuestion()}"
+                >
+                  ${iconSend(14)}
+                  <span>${t.ai.sendBtn}</span>
+                </button>
+              `}
         </div>
       </footer>
     `;

@@ -558,7 +558,9 @@ over a text selection. The drawer docks to the right or the bottom, switches
 the context between «Full document» and «Selected excerpt» (the selection can
 be reset), and without an open document it still answers general questions.
 Answers render through the standard safe markdown renderer (formulas
-included, no raw HTML).
+included, no raw HTML) and stream in as the model writes them: the text
+grows live in the panel and the «Stop» button interrupts the generation,
+keeping whatever has already arrived.
 
 The provider is configured in **Settings → «AI provider (OpenAI-compatible
 API)»**: presets «OpenAI API», «OpenRouter», «Ollama (local)»

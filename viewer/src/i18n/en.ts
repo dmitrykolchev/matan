@@ -963,6 +963,7 @@ export const en: TranslationType = {
     emptyThreadDesc: 'Pick one of the quick actions above or ask any question about the current reading.',
     inputPlaceholder: 'Ask a question about the text… (Enter to send, Shift+Enter for new line)',
     sendBtn: 'Ask',
+    stopBtn: 'Stop',
     thinking: 'Thinking…',
     clearChat: 'Clear chat',
     copyAnswer: 'Copy answer',

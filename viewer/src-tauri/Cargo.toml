@@ -22,6 +22,11 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # the binary file API (covers, images) transfers base64 text through the commands
 base64 = "0.22"
+# the AI assistant streams provider answers: the SSE body is read as a byte
+# stream and forwarded to the renderer as events (plugin-http buffers the
+# whole response, so streaming needs a direct client here)
+reqwest = { version = "0.12", features = ["json", "stream"] }
+futures-util = "0.3"
 
 [lib]
 name = "matan_viewer_lib"

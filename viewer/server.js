@@ -843,15 +843,25 @@ export function startServer({
           // thinking, and a low cap truncates the answer mid-sentence
           const maxTokens = Number.isFinite(rawMaxTokens) ? Math.max(64, Math.min(8192, Math.round(rawMaxTokens))) : 4096;
 
+          const wantsStream = body.stream === true;
           const headers = {
             'Content-Type': 'application/json',
-            Accept: 'application/json',
+            Accept: wantsStream ? 'text/event-stream' : 'application/json',
           };
           if (srv.apiKey && (check.protocol === 'https:' || check.isLocal)) {
             headers.Authorization = `Bearer ${srv.apiKey}`;
           }
 
           try {
+            // streaming: the upstream SSE body is piped through as it arrives;
+            // a client disconnect aborts the upstream generation, and a missing
+            // response head within 30s counts as a timeout
+            const upstreamController = new AbortController();
+            const connectTimer = setTimeout(() => upstreamController.abort(), 30000);
+            res.on('close', () => {
+              clearTimeout(connectTimer);
+              if (!res.writableFinished) upstreamController.abort();
+            });
             const upstream = await fetch(`${check.baseUrl}/chat/completions`, {
               method: 'POST',
               headers,
@@ -860,10 +870,12 @@ export function startServer({
                 messages,
                 temperature,
                 max_tokens: maxTokens,
+                ...(wantsStream ? { stream: true } : {}),
               }),
               redirect: 'manual',
-              signal: AbortSignal.timeout(120000),
+              signal: wantsStream ? upstreamController.signal : AbortSignal.timeout(120000),
             });
+            clearTimeout(connectTimer);
             const contentType = String(upstream.headers.get('content-type') || '');
             if (upstream.status === 401 || upstream.status === 403) {
               json(res, 502, {
@@ -893,6 +905,24 @@ export function startServer({
                 code: upstream.status === 404 ? 'not_found' : 'upstream_error',
                 message: detail,
               });
+              return;
+            }
+            if (wantsStream && !contentType.includes('json')) {
+              // SSE passthrough: the OpenAI-style stream is forwarded byte for
+              // byte; the renderer parses the data lines itself
+              res.writeHead(200, {
+                'Content-Type': 'text/event-stream; charset=utf-8',
+                'Cache-Control': 'no-cache, no-transform',
+                Connection: 'keep-alive',
+              });
+              try {
+                for await (const chunk of upstream.body) {
+                  res.write(chunk);
+                }
+              } catch {
+                // the client went away or the upstream broke mid-stream
+              }
+              res.end();
               return;
             }
             if (!contentType.includes('json')) {

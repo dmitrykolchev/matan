@@ -570,6 +570,11 @@
   cursor: default;
 }
 
+.ai-send-btn.is-stop {
+  border-color: var(--danger, #ef4444);
+  background: var(--danger, #ef4444);
+}
+
 @media (max-width: 900px) {
   .ai-actions-strip,
   :host([dock='bottom']) .ai-actions-strip {

@@ -92,7 +92,10 @@ ready actions — «Summarize» (a concise summary and the main ideas), «Key
 concepts» (definitions, theorems, notations), «Explain clearly» (the logic
 and the intuition) and «Self-check» (questions on the reading) — and a free
 chat: the context switches between «Full document» and «Selected excerpt»,
-and the excerpt can be reset. The panel docks to the right or to the bottom,
+and the excerpt can be reset. The answer streams in as the model writes it:
+the text grows live in the panel, and the «Stop» button interrupts the
+generation, keeping whatever has already arrived. The panel docks to the
+right or to the bottom,
 answers general questions even without an open document, and any answer can
 be filed into the book's notes with «Save to notes» (chapter 7) or copied.
 Answers render through the safe markdown renderer together with the

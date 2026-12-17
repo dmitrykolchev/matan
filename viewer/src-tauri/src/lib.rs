@@ -1034,8 +1034,7 @@ struct AiEnvConfig {
     default_model: String,
 }
 
-#[tauri::command]
-fn get_ai_env_config() -> AiEnvConfig {
+fn ai_api_key() -> String {
     let env = |name: &str| std::env::var(name).unwrap_or_default();
     let primary = env("MATAN_AI_API_KEY");
     let api_key = if primary.trim().is_empty() {
@@ -1043,10 +1042,371 @@ fn get_ai_env_config() -> AiEnvConfig {
     } else {
         primary
     };
+    api_key.trim().to_string()
+}
+
+#[tauri::command]
+fn get_ai_env_config() -> AiEnvConfig {
+    let env = |name: &str| std::env::var(name).unwrap_or_default();
     AiEnvConfig {
-        api_key: api_key.trim().to_string(),
+        api_key: ai_api_key(),
         default_base_url: env("MATAN_AI_BASE_URL").trim().to_string(),
         default_model: env("MATAN_AI_MODEL").trim().to_string(),
+    }
+}
+
+// the AI assistant streams answers: the provider's SSE response is forwarded
+// to the renderer as events (ai-stream-delta / ai-stream-done / ai-stream-error)
+// so the answer grows while the model generates it. The URL rules mirror the
+// web proxy and the renderer: https for remote providers, http only for
+// loopback, no credentials in the URL, no redirects; the key is attached only
+// as the Bearer token of the configured provider and never leaves the shell
+// inside error texts (they are sanitized like the web proxy does).
+
+fn starts_with_ci(chars: &[char], at: usize, word: &str) -> bool {
+    let w: Vec<char> = word.chars().collect();
+    if at + w.len() > chars.len() {
+        return false;
+    }
+    chars[at..at + w.len()].iter().zip(w.iter()).all(|(a, b)| a.eq_ignore_ascii_case(b))
+}
+
+fn sanitize_ai_error_text(raw: &str) -> String {
+    let chars: Vec<char> = raw.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < chars.len() {
+        if starts_with_ci(&chars, i, "bearer") {
+            out.push_str("Bearer [redacted]");
+            i += "bearer".chars().count();
+            while i < chars.len() && !chars[i].is_whitespace() {
+                i += 1;
+            }
+            continue;
+        }
+        if chars[i] == 's' && starts_with_ci(&chars, i, "sk-") {
+            let mut j = i + 3;
+            while j < chars.len() && (chars[j].is_alphanumeric() || chars[j] == '_' || chars[j] == '-') {
+                j += 1;
+            }
+            if j - (i + 3) >= 8 {
+                out.push_str("[redacted-key]");
+                i = j;
+                continue;
+            }
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out.chars().take(320).collect()
+}
+
+fn normalize_ai_base_url(raw: &str) -> String {
+    let mut out = raw.trim().trim_end_matches('/').to_string();
+    for suffix in ["/chat/completions", "/models"] {
+        if out.len() > suffix.len() && out.ends_with(suffix) {
+            out.truncate(out.len() - suffix.len());
+        }
+    }
+    out.trim_end_matches('/').to_string()
+}
+
+// returns (baseUrl, isLocal) or the error code the renderer maps to guidance
+fn validate_ai_stream_url(raw: &str) -> Result<(String, bool), String> {
+    let normalized = normalize_ai_base_url(raw);
+    if normalized.is_empty() {
+        return Err("missing_url".to_string());
+    }
+    let parsed = reqwest::Url::parse(&normalized).map_err(|_| "invalid_url".to_string())?;
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err("invalid_url".to_string());
+    }
+    let host = parsed.host_str().unwrap_or("").to_lowercase();
+    let is_local = host == "localhost" || host == "127.0.0.1" || host == "::1";
+    match parsed.scheme() {
+        "https" => {}
+        "http" if is_local => {}
+        _ => return Err("invalid_url".to_string()),
+    }
+    if host == "169.254.169.254" || host.starts_with("169.254.") {
+        return Err("invalid_url".to_string());
+    }
+    Ok((parsed.as_str().trim_end_matches('/').to_string(), is_local))
+}
+
+fn ai_streams() -> &'static Mutex<std::collections::HashMap<String, tauri::async_runtime::JoinHandle<()>>> {
+    static STREAMS: std::sync::OnceLock<
+        Mutex<std::collections::HashMap<String, tauri::async_runtime::JoinHandle<()>>>,
+    > = std::sync::OnceLock::new();
+    STREAMS.get_or_init(Default::default)
+}
+
+#[tauri::command]
+fn ai_chat_stop(request_id: String) {
+    if let Ok(mut guard) = ai_streams().lock() {
+        if let Some(handle) = guard.remove(&request_id) {
+            handle.abort();
+        }
+    }
+}
+
+#[tauri::command]
+async fn ai_chat_stream(app: AppHandle, request: serde_json::Value) -> Result<(), String> {
+    let request_id = request
+        .get("requestId")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if request_id.is_empty() {
+        return Err("invalid_request".to_string());
+    }
+    let (base_url, is_local) =
+        validate_ai_stream_url(request.get("baseUrl").and_then(|v| v.as_str()).unwrap_or(""))?;
+    let model = request
+        .get("model")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if model.is_empty() {
+        return Err("missing_model".to_string());
+    }
+    let api_key = ai_api_key();
+    if !is_local && api_key.is_empty() {
+        return Err("missing_key".to_string());
+    }
+
+    let mut messages: Vec<serde_json::Value> = Vec::new();
+    if let Some(arr) = request.get("messages").and_then(|v| v.as_array()) {
+        for m in arr.iter().rev().take(40) {
+            let role = m.get("role").and_then(|v| v.as_str()).unwrap_or("");
+            let content = m.get("content").and_then(|v| v.as_str()).unwrap_or("");
+            if (role == "system" || role == "user" || role == "assistant") && !content.trim().is_empty() {
+                messages.push(json!({
+                    "role": role,
+                    "content": content.chars().take(64000).collect::<String>(),
+                }));
+            }
+        }
+    }
+    messages.reverse();
+    if messages.is_empty() {
+        return Err("invalid_request".to_string());
+    }
+
+    let temperature = request
+        .get("temperature")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.3)
+        .clamp(0.0, 1.5);
+    let max_tokens = request
+        .get("maxTokens")
+        .and_then(|v| v.as_i64())
+        .map(|v| v.clamp(64, 8192))
+        .unwrap_or(4096);
+
+    let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .connect_timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let mut req_builder = client
+        .post(format!("{base_url}/chat/completions"))
+        .header("Accept", "text/event-stream")
+        .json(&json!({
+            "model": model,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "stream": true,
+        }));
+    if !api_key.is_empty() && (is_local || base_url.starts_with("https:")) {
+        req_builder = req_builder.bearer_auth(api_key);
+    }
+
+    let handle = tauri::async_runtime::spawn(run_ai_stream(app, request_id.clone(), model, req_builder));
+    if let Ok(mut guard) = ai_streams().lock() {
+        guard.insert(request_id, handle);
+    }
+    Ok(())
+}
+
+async fn run_ai_stream(app: AppHandle, request_id: String, requested_model: String, req_builder: reqwest::RequestBuilder) {
+    use futures_util::StreamExt;
+
+    let mut content = String::new();
+    let mut reasoning = String::new();
+    let mut model_seen = String::new();
+    let mut error: Option<(String, String)> = None;
+    let mut stream_done = false;
+
+    let response = match req_builder.send().await {
+        Ok(res) => Some(res),
+        Err(e) => {
+            let code = if e.is_timeout() { "timeout" } else { "unreachable" };
+            error = Some((code.to_string(), sanitize_ai_error_text(&e.to_string())));
+            None
+        }
+    };
+
+    if let Some(res) = response {
+        let status = res.status();
+        if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::FORBIDDEN {
+            error = Some((
+                "auth_error".to_string(),
+                format!("Provider rejected credentials (HTTP {})", status.as_u16()),
+            ));
+        } else if status == reqwest::StatusCode::TOO_MANY_REQUESTS {
+            error = Some(("rate_limited".to_string(), "Provider rate limit exceeded".to_string()));
+        } else if !status.is_success() {
+            let mut detail = format!("HTTP {}", status.as_u16());
+            if let Ok(text) = res.text().await {
+                if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&text) {
+                    let msg = parsed
+                        .pointer("/error/message")
+                        .and_then(|v| v.as_str())
+                        .or_else(|| parsed.get("message").and_then(|v| v.as_str()));
+                    if let Some(m) = msg {
+                        detail = sanitize_ai_error_text(m);
+                    }
+                }
+            }
+            let code = if status == reqwest::StatusCode::NOT_FOUND {
+                "not_found"
+            } else {
+                "upstream_error"
+            };
+            error = Some((code.to_string(), detail));
+        } else {
+            let content_type = res
+                .headers()
+                .get(reqwest::header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or("")
+                .to_lowercase();
+            if content_type.contains("json") {
+                // the provider ignored the stream flag: one full JSON answer
+                match res.json::<serde_json::Value>().await {
+                    Ok(data) => {
+                        if let Some(m) = data.get("model").and_then(|v| v.as_str()) {
+                            model_seen = m.to_string();
+                        }
+                        if let Some(part) = data
+                            .pointer("/choices/0/message/content")
+                            .and_then(|v| v.as_str())
+                        {
+                            content.push_str(part);
+                        }
+                        if !content.is_empty() {
+                            let _ = app.emit(
+                                "ai-stream-delta",
+                                json!({ "requestId": request_id, "delta": content.clone() }),
+                            );
+                        }
+                    }
+                    Err(_) => {
+                        error = Some((
+                            "invalid_response".to_string(),
+                            "Provider did not return OpenAI JSON".to_string(),
+                        ));
+                    }
+                }
+            } else {
+                // SSE: forward the delta tokens as they arrive
+                let mut buffer = String::new();
+                let mut byte_stream = res.bytes_stream();
+                while !stream_done {
+                    match byte_stream.next().await {
+                        None => break,
+                        Some(Err(e)) => {
+                            error = Some(("unreachable".to_string(), sanitize_ai_error_text(&e.to_string())));
+                            break;
+                        }
+                        Some(Ok(chunk)) => {
+                            buffer.push_str(&String::from_utf8_lossy(&chunk));
+                            while let Some(pos) = buffer.find('\n') {
+                                let line: String = buffer.drain(..=pos).collect();
+                                let line = line.trim_end_matches(['\r', '\n']);
+                                let Some(payload) = line.strip_prefix("data:") else {
+                                    continue;
+                                };
+                                let payload = payload.trim();
+                                if payload.is_empty() {
+                                    continue;
+                                }
+                                if payload == "[DONE]" {
+                                    stream_done = true;
+                                    break;
+                                }
+                                let Ok(value) = serde_json::from_str::<serde_json::Value>(payload) else {
+                                    continue;
+                                };
+                                if model_seen.is_empty() {
+                                    if let Some(m) = value.get("model").and_then(|v| v.as_str()) {
+                                        model_seen = m.to_string();
+                                    }
+                                }
+                                let delta = value
+                                    .pointer("/choices/0/delta/content")
+                                    .and_then(|v| v.as_str())
+                                    .unwrap_or("");
+                                let reason = value
+                                    .pointer("/choices/0/delta/reasoning_content")
+                                    .and_then(|v| v.as_str())
+                                    .unwrap_or("");
+                                if !delta.is_empty() && content.len() < 800_000 {
+                                    content.push_str(delta);
+                                    let _ = app.emit(
+                                        "ai-stream-delta",
+                                        json!({ "requestId": request_id, "delta": delta }),
+                                    );
+                                }
+                                if !reason.is_empty() && reasoning.len() < 800_000 {
+                                    reasoning.push_str(reason);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // thinking models that never fill `content`: show the reasoning instead
+    if content.trim().is_empty() && !reasoning.trim().is_empty() {
+        content = reasoning.clone();
+        let _ = app.emit(
+            "ai-stream-delta",
+            json!({ "requestId": request_id, "delta": reasoning.clone() }),
+        );
+    }
+
+    let done_model = if model_seen.is_empty() {
+        requested_model
+    } else {
+        model_seen
+    };
+    match error {
+        Some((code, message)) => {
+            let _ = app.emit(
+                "ai-stream-error",
+                json!({ "requestId": request_id, "code": code, "message": message }),
+            );
+        }
+        None => {
+            let _ = app.emit(
+                "ai-stream-done",
+                json!({
+                    "requestId": request_id,
+                    "model": done_model,
+                    "content": content,
+                }),
+            );
+        }
+    }
+    if let Ok(mut guard) = ai_streams().lock() {
+        guard.remove(&request_id);
     }
 }
 
@@ -1544,6 +1904,8 @@ pub fn run() {
             set_update_check,
             get_app_version,
             get_ai_env_config,
+            ai_chat_stream,
+            ai_chat_stop,
             open_releases,
             choose_books_dir,
             remove_book,

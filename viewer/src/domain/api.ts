@@ -7,7 +7,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { emptyMeta, parseBookMeta } from './book-meta';
 import type { BookMeta } from './book-meta';
 import { bookFromZip, zipBookName } from './book-zip';
-import { isLocalAiEndpoint, normalizeAiBaseUrl } from './ai';
+import { isLocalAiEndpoint, normalizeAiBaseUrl, parseAiStreamPayload } from './ai';
 import { bookTitle } from './toc';
 import {
   getStoredWebLibraryCurrentRoot,
@@ -1092,6 +1092,213 @@ export async function sendAiChat(params: {
   } catch {
     return { ok: false, code: 'proxy_unavailable', message: 'Could not reach AI proxy' };
   }
+}
+
+// a running streaming chat: `result` settles when the answer is complete (or
+// failed / canceled), `cancel()` stops the generation and keeps whatever text
+// has already arrived
+export interface AiChatStream {
+  readonly result: Promise<AiChatResult>;
+  cancel(): void;
+}
+
+interface AiChatStreamParams {
+  baseUrl: string;
+  model: string;
+  temperature: number;
+  maxTokens?: number;
+  messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
+  onDelta: (text: string) => void;
+}
+
+// streaming chat in both modes: the desktop shell reads the provider SSE with
+// a direct reqwest client and forwards the tokens as Tauri events, the web
+// mode reads the SSE the local proxy pipes through from the provider
+export function streamAiChat(params: AiChatStreamParams): AiChatStream {
+  if (isTauri()) {
+    return tauriAiChatStream(params);
+  }
+  return webAiChatStream(params);
+}
+
+function tauriAiChatStream(params: AiChatStreamParams): AiChatStream {
+  const requestId = `ai-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  let settled = false;
+  let resolveResult!: (r: AiChatResult) => void;
+  const result = new Promise<AiChatResult>((resolve) => {
+    resolveResult = resolve;
+  });
+  const cleanups: Array<() => void> = [];
+  const finish = (r: AiChatResult) => {
+    if (settled) return;
+    settled = true;
+    for (const off of cleanups) off();
+    resolveResult(r);
+  };
+
+  void (async () => {
+    const { listen } = await import('@tauri-apps/api/event');
+    const offDelta = await listen<{ requestId: string; delta: string }>('ai-stream-delta', (e) => {
+      if (!settled && e.payload.requestId === requestId && e.payload.delta) {
+        params.onDelta(e.payload.delta);
+      }
+    });
+    const offDone = await listen<{ requestId: string; model?: string; content?: string }>(
+      'ai-stream-done',
+      (e) => {
+        if (e.payload.requestId !== requestId) return;
+        const content = e.payload.content || '';
+        finish(
+          content
+            ? { ok: true, content, model: e.payload.model }
+            : { ok: false, code: 'empty_response', message: 'Provider returned an empty response' }
+        );
+      }
+    );
+    const offError = await listen<{ requestId: string; code?: string; message?: string }>(
+      'ai-stream-error',
+      (e) => {
+        if (e.payload.requestId !== requestId) return;
+        finish({ ok: false, code: e.payload.code || 'upstream_error', message: e.payload.message });
+      }
+    );
+    cleanups.push(offDelta, offDone, offError);
+    try {
+      await invoke('ai_chat_stream', {
+        request: {
+          requestId,
+          baseUrl: params.baseUrl,
+          model: params.model,
+          temperature: params.temperature,
+          maxTokens: params.maxTokens,
+          messages: params.messages,
+        },
+      });
+    } catch (err) {
+      const code = String((err as Error)?.message || '').trim();
+      const known = ['missing_url', 'invalid_url', 'missing_model', 'missing_key', 'invalid_request'];
+      finish(
+        known.includes(code)
+          ? { ok: false, code, message: code }
+          : { ok: false, code: 'unreachable', message: code || 'Stream failed to start' }
+      );
+    }
+  })();
+
+  return {
+    result,
+    cancel: () => {
+      void invoke('ai_chat_stop', { requestId });
+      finish({ ok: false, code: 'canceled', message: 'Cancelled' });
+    },
+  };
+}
+
+function webAiChatStream(params: AiChatStreamParams): AiChatStream {
+  const ac = new AbortController();
+  let settled = false;
+  let resolveResult!: (r: AiChatResult) => void;
+  const result = new Promise<AiChatResult>((resolve) => {
+    resolveResult = resolve;
+  });
+  const finish = (r: AiChatResult) => {
+    if (settled) return;
+    settled = true;
+    resolveResult(r);
+  };
+
+  void (async () => {
+    const { onDelta, ...rest } = params;
+    let res: Response;
+    try {
+      res = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...rest, stream: true }),
+        signal: ac.signal,
+      });
+    } catch {
+      finish(
+        ac.signal.aborted
+          ? { ok: false, code: 'canceled', message: 'Cancelled' }
+          : { ok: false, code: 'proxy_unavailable', message: 'Could not reach AI proxy' }
+      );
+      return;
+    }
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as AiChatResult | null;
+      finish(
+        body && typeof body === 'object'
+          ? body
+          : { ok: false, code: 'upstream_error', message: `HTTP ${res.status}` }
+      );
+      return;
+    }
+    const contentType = String(res.headers.get('content-type') || '');
+    if (contentType.includes('json')) {
+      // the provider ignored the stream flag: the proxy answered with plain JSON
+      const body = (await res.json().catch(() => null)) as AiChatResult | null;
+      finish(
+        body && typeof body === 'object'
+          ? body
+          : { ok: false, code: 'invalid_response', message: 'Provider did not return JSON' }
+      );
+      return;
+    }
+    if (!res.body) {
+      finish({ ok: false, code: 'invalid_response', message: 'Empty stream' });
+      return;
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let content = '';
+    let reasoning = '';
+    let model = '';
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let nl: number;
+        while ((nl = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, nl).replace(/\r$/, '');
+          buffer = buffer.slice(nl + 1);
+          if (!line.startsWith('data:')) continue;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === '[DONE]') continue;
+          const chunk = parseAiStreamPayload(payload);
+          if (!chunk) continue;
+          if (chunk.model) model = chunk.model;
+          if (chunk.delta) {
+            content += chunk.delta;
+            onDelta(chunk.delta);
+          }
+          if (chunk.reasoning) reasoning += chunk.reasoning;
+        }
+      }
+    } catch {
+      if (ac.signal.aborted) {
+        finish({ ok: false, code: 'canceled', message: 'Cancelled' });
+        return;
+      }
+      // a broken stream keeps the partial answer instead of losing it
+    }
+    if (!content.trim() && reasoning.trim()) {
+      content = reasoning;
+      onDelta(reasoning);
+    }
+    finish(
+      content
+        ? { ok: true, content, model: model || params.model }
+        : { ok: false, code: 'empty_response', message: 'Provider returned an empty response' }
+    );
+  })();
+
+  return {
+    result,
+    cancel: () => ac.abort(),
+  };
 }
 
 

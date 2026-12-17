@@ -8,6 +8,7 @@ import {
   isLocalAiEndpoint,
   isValidAiEndpointFormat,
   normalizeAiBaseUrl,
+  parseAiStreamPayload,
   resolveEffectiveAiConfig,
   truncateContextText,
 } from '../src/domain/ai';
@@ -66,6 +67,26 @@ describe('AI domain helpers', () => {
     // out-of-range token caps are clamped to the 256..8192 window
     expect(resolveEffectiveAiConfig(makeConfig({ maxTokens: 1 })).maxTokens).toBe(256);
     expect(resolveEffectiveAiConfig(makeConfig({ maxTokens: 99999 })).maxTokens).toBe(8192);
+  });
+
+  it('parses OpenAI stream payloads', () => {
+    expect(parseAiStreamPayload('{"model":"m1","choices":[{"delta":{"content":"hi"}}]}')).toEqual({
+      delta: 'hi',
+      reasoning: '',
+      model: 'm1',
+    });
+    expect(parseAiStreamPayload('{"choices":[{"delta":{"reasoning_content":"think"}}]}')).toEqual({
+      delta: '',
+      reasoning: 'think',
+      model: '',
+    });
+    expect(parseAiStreamPayload('{"choices":[{"delta":{}}]}')).toEqual({
+      delta: '',
+      reasoning: '',
+      model: '',
+    });
+    expect(parseAiStreamPayload('not json')).toBe(null);
+    expect(parseAiStreamPayload('{"choices":"nope"}')).toEqual({ delta: '', reasoning: '', model: '' });
   });
 
   it('computes accurate friendly readiness states', () => {
