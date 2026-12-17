@@ -83,6 +83,9 @@ interface SelectionBarState {
   y: number;
   below: boolean;
   anchor: AnnotationAnchorRequest;
+  // the raw markdown of the selected block (LaTeX stays as source), used by
+  // the «Ask AI» action; the rendered phrase text loses the formula sources
+  rawText: string;
 }
 
 const STATEMENT_KIND_TO_PREFIX: Record<string, string> = {
@@ -1008,7 +1011,23 @@ export class AppMarkdown extends LitElement {
         phrasePrefix,
         phraseSuffix,
       },
+      rawText: this.rawMarkdownForLine(blockLine),
     };
+  }
+
+  /** The raw markdown of the logical block containing `line`: callouts and
+   *  Study Mode spoilers contribute all their blocks, joined like paragraphs. */
+  private rawMarkdownForLine(line: number): string {
+    if (!line) return '';
+    const unit = this.renderUnits.find((u) => line >= u.startLine && line <= u.endLine);
+    if (!unit) return '';
+    const parts =
+      unit.kind === 'block'
+        ? [unit.block.text || '']
+        : unit.kind === 'callout'
+          ? unit.blocks.slice(unit.start, unit.end + 1).map((b) => b.text || '')
+          : unit.group.map((b) => b.text || '');
+    return parts.join('\n\n').trim();
   }
 
   private cleanupPhraseDom() {
@@ -2146,12 +2165,13 @@ export class AppMarkdown extends LitElement {
                 @click="${() => {
                   const anchor = this.selectionBar?.anchor;
                   if (!anchor) return;
+                  const rawText = this.selectionBar?.rawText || '';
                   this.selectionBar = null;
                   this.clearActiveSelection();
                   this.dispatchEvent(
                     new CustomEvent('ai-ask-selection', {
                       detail: {
-                        text: anchor.phrase || anchor.blockSnippet || '',
+                        text: rawText || anchor.phrase || anchor.blockSnippet || '',
                         blockLine: anchor.blockLine,
                       },
                       bubbles: true,
