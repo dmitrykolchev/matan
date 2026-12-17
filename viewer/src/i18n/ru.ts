@@ -74,6 +74,8 @@ export const ru: TranslationType = {
     imageAltDefault: 'изображение',
     mobileMenu: 'Меню и инструменты',
     mobileToolsTitle: 'Инструменты чтения',
+    studyToolsMenu: 'Учёба и инструменты',
+    filesMenu: 'Файлы и книга',
     mobileNavGroup: 'Навигация и панели',
     mobileViewGroup: 'Отображение и масштаб',
     mobileStudyGroup: 'Учёба и документ',

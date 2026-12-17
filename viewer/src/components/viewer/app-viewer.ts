@@ -4306,6 +4306,7 @@ export class AppViewer extends LitElement {
         @toggle-command-palette="${() => (this.commandPaletteOpen = !this.commandPaletteOpen)}"
         @set-mode="${(e: CustomEvent<{ mode: 'view' | 'split' | 'edit' }>) => this.setMode(e.detail.mode)}"
         @save="${() => void this.save()}"
+        @save-as="${() => void this.saveAs()}"
         @go-back="${() => this.goHistory('back')}"
         @go-forward="${() => this.goHistory('forward')}"
         @new-file="${() => this.documentOpener.createNewFile()}"

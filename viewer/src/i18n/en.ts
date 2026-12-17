@@ -74,6 +74,8 @@ export const en: TranslationType = {
     imageAltDefault: 'image',
     mobileMenu: 'Menu & tools',
     mobileToolsTitle: 'Reading tools',
+    studyToolsMenu: 'Study & tools',
+    filesMenu: 'Files & book',
     mobileNavGroup: 'Navigation & panels',
     mobileViewGroup: 'View & scale',
     mobileStudyGroup: 'Study & document',

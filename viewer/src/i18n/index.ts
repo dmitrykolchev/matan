@@ -78,6 +78,8 @@ export interface TranslationType {
     imageAltDefault: string;
     mobileMenu: string;
     mobileToolsTitle: string;
+    studyToolsMenu: string;
+    filesMenu: string;
     mobileNavGroup: string;
     mobileViewGroup: string;
     mobileStudyGroup: string;

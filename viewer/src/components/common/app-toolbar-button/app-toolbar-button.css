@@ -13,9 +13,9 @@ button {
   font-family: var(--tb-font-family, var(--font-sans, inherit));
   font-weight: 600;
   border-radius: var(--tb-btn-radius, var(--radius-sm, 6px));
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-secondary, #94a3b8);
+  border: 1px solid var(--tb-btn-border, transparent);
+  background: var(--tb-btn-bg, transparent);
+  color: var(--tb-btn-color, var(--text-secondary, #94a3b8));
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
@@ -49,8 +49,8 @@ button {
 }
 
 :host([size="sm"]) button {
-  height: 28px;
-  min-width: 28px;
+  height: var(--tb-btn-height, 28px);
+  min-width: var(--tb-btn-height, 28px);
   font-size: 0.74rem;
   padding: 0 0.5rem;
   --mi-icon: 14px;
@@ -86,9 +86,9 @@ button {
    than the row background, and the strong border token keeps the box outline
    visible on every theme */
 button:hover:not(:disabled) {
-  background: var(--bg-hover, #223049);
-  border-color: var(--border-strong, #334155);
-  color: var(--text-primary, #f8fafc);
+  background: var(--tb-btn-hover-bg, var(--bg-hover, #223049));
+  border-color: var(--tb-btn-hover-border, var(--border-strong, #334155));
+  color: var(--tb-btn-hover-color, var(--text-primary, #f8fafc));
 }
 
 /* toggle pressed state — canonical accent treatment */

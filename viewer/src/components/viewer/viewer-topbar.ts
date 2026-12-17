@@ -39,6 +39,7 @@ import {
 import '../common/app-button/app-button';
 import '../common/app-toolbar/app-toolbar';
 import '../common/app-toolbar-button/app-toolbar-button';
+import '../common/app-menu-divider/app-menu-divider';
 import '../common/app-menu-header/app-menu-header';
 import '../common/app-menu-item/app-menu-item';
 import baseStyles from '../../styles/base.css';
@@ -100,6 +101,85 @@ export class ViewerTopbar extends LitElement {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
   }
 
+  private cleanLabel(label: string): string {
+    return label.replace(/\s*\([^)]*\)$/, '');
+  }
+
+  private handleZoomMenuSelect(e: CustomEvent<{ value: string }>) {
+    const val = e.detail.value;
+    if (val === 'zoom-in') {
+      this.emit('zoom-step', { delta: 1 });
+      return;
+    }
+    if (val === 'zoom-out') {
+      this.emit('zoom-step', { delta: -1 });
+      return;
+    }
+    if (val === 'zoom-reset') {
+      this.emit('zoom-set', { pct: 100 });
+      return;
+    }
+    const pct = Number(val);
+    if (ZOOM_SCALES.includes(pct)) {
+      this.emit('zoom-set', { pct });
+    }
+  }
+
+  private handleStudyMenuSelect(e: CustomEvent<{ value: string }>) {
+    switch (e.detail.value) {
+      case 'catalog':
+        this.emit('toggle-catalog');
+        break;
+      case 'study':
+        this.emit('toggle-study');
+        break;
+      case 'completed':
+        this.emit('mark-completed');
+        break;
+      case 'bookmark':
+        this.emit('toggle-bookmark');
+        break;
+      case 'scratchpad':
+        this.emit('toggle-scratchpad');
+        break;
+      case 'whiteboard':
+        this.emit('toggle-whiteboard');
+        break;
+      case 'zen':
+        this.emit('toggle-zen');
+        break;
+      case 'palette':
+        this.emit('toggle-command-palette');
+        break;
+      case 'print':
+        this.emit('print');
+        break;
+    }
+  }
+
+  private handleFilesMenuSelect(e: CustomEvent<{ value: string }>) {
+    switch (e.detail.value) {
+      case 'new-file':
+        this.emit('new-file');
+        break;
+      case 'open-file':
+        this.emit('open-file');
+        break;
+      case 'save-as':
+        this.emit('save-as');
+        break;
+      case 'open-book':
+        this.emit('open-book');
+        break;
+      case 'reveal-book':
+        this.emit('reveal-book');
+        break;
+      case 'close-book':
+        this.emit('close-book');
+        break;
+    }
+  }
+
   render() {
     const t = getTranslation(this.lang);
     // the brand subtitle is the book being read, opened files for standalone docs,
@@ -118,6 +198,12 @@ export class ViewerTopbar extends LitElement {
     const forwardTooltip = this.navForwardLabel
       ? t.viewer.navForwardHint.replace('{target}', this.navForwardLabel)
       : t.viewer.navForward;
+    const anyStudyToolActive =
+      this.studyMode ||
+      (this.catalogOpen && !this.zenMode) ||
+      this.showScratchpad ||
+      this.whiteboardOpen ||
+      this.zenMode;
 
     return html`
       <header class="topbar ${this.mobile ? 'is-mobile' : ''}">
@@ -177,22 +263,9 @@ export class ViewerTopbar extends LitElement {
                     `
                   : html`<div class="doc-info is-mobile"><span class="doc-placeholder">${t.viewer.noDocument}</span></div>`}
                 <div class="actions is-mobile">
-                  ${this.hasDoc
-                    ? html`
-                        <button
-                          type="button"
-                          class="mobile-icon-btn ${this.showOutline ? 'is-active' : ''}"
-                          aria-label="${t.viewer.toggleOutline}"
-                          title="${t.viewer.toggleOutline}"
-                          @click="${() => this.emit('toggle-outline')}"
-                        >
-                          ${iconPanelRight(18)}
-                        </button>
-                      `
-                    : ''}
                   <button
                     type="button"
-                    class="mobile-icon-btn ${this.aiOpen ? 'is-active' : ''}"
+                    class="mobile-icon-btn ${this.aiOpen ? 'is-active' : ''} ${this.aiReady ? 'is-ai-ready' : ''}"
                     aria-label="${t.ai.openLabel}"
                     title="${t.ai.openLabel} (Alt+A)"
                     @click="${() => this.emit('toggle-ai')}"
@@ -214,46 +287,11 @@ export class ViewerTopbar extends LitElement {
             : html`
                 <div class="brand" @click="${() => this.emit('close-book')}">
                   <span class="brand-name">Матан</span>
-                  <span class="book-title">${brandSub}</span>
+                  ${brandSub
+                    ? html`<span class="brand-sep" aria-hidden="true">/</span><span class="book-title">${brandSub}</span>`
+                    : ''}
                 </div>
-                <div class="doc-info is-mobile"></div>
                 <div class="actions is-mobile">
-                  <button
-                    type="button"
-                    class="mobile-icon-btn ${this.aiOpen ? 'is-active' : ''}"
-                    aria-label="${t.ai.openLabel}"
-                    title="${t.ai.openLabel} (Alt+A)"
-                    @click="${() => this.emit('toggle-ai')}"
-                  >
-                    ${iconSparkles(18)}
-                  </button>
-                  <button
-                    type="button"
-                    class="mobile-icon-btn ${this.whiteboardOpen ? 'is-active' : ''}"
-                    aria-label="${t.viewer.toggleWhiteboard}"
-                    title="${t.viewer.toggleWhiteboard}"
-                    @click="${() => this.emit('toggle-whiteboard')}"
-                  >
-                    ${iconPresentation(18)}
-                  </button>
-                  <button
-                    type="button"
-                    class="mobile-icon-btn"
-                    aria-label="${t.viewer.newFile}"
-                    title="${t.viewer.newFile} (Ctrl+N)"
-                    @click="${() => this.emit('new-file')}"
-                  >
-                    ${iconFilePlus(18)}
-                  </button>
-                  <button
-                    type="button"
-                    class="mobile-icon-btn"
-                    aria-label="${t.viewer.openFile}"
-                    title="${t.viewer.openFile}"
-                    @click="${() => this.emit('open-file')}"
-                  >
-                    ${iconFileText(18)}
-                  </button>
                   <button
                     type="button"
                     class="mobile-icon-btn"
@@ -266,11 +304,20 @@ export class ViewerTopbar extends LitElement {
                   <button
                     type="button"
                     class="mobile-icon-btn"
-                    aria-label="${t.viewer.settings}"
-                    title="${t.viewer.settings}"
-                    @click="${() => this.emit('open-settings')}"
+                    aria-label="${t.viewer.newFile}"
+                    title="${t.viewer.newFile} (Ctrl+N)"
+                    @click="${() => this.emit('new-file')}"
                   >
-                    ${iconSettings(18)}
+                    ${iconFilePlus(18)}
+                  </button>
+                  <button
+                    type="button"
+                    class="mobile-icon-btn ${this.aiOpen ? 'is-active' : ''} ${this.aiReady ? 'is-ai-ready' : ''}"
+                    aria-label="${t.ai.openLabel}"
+                    title="${t.ai.openLabel} (Alt+A)"
+                    @click="${() => this.emit('toggle-ai')}"
+                  >
+                    ${iconSparkles(18)}
                   </button>
                   <button
                     type="button"
@@ -288,11 +335,13 @@ export class ViewerTopbar extends LitElement {
               <!-- clicking the brand returns to the start screen, like «Закрыть книгу» -->
               <div class="brand" @click="${() => this.emit('close-book')}">
                 <span class="brand-name">Матан</span>
-                <span class="book-title">${brandSub}</span>
+                ${brandSub
+                  ? html`<span class="brand-sep" aria-hidden="true">/</span><span class="book-title" title="${brandSub}">${brandSub}</span>`
+                  : ''}
               </div>
               ${this.screen === 'book'
                 ? html`
-                    <div class="nav-history-controls">
+                    <div class="segmented-group nav-history-controls" role="group" aria-label="${t.viewer.cmdCatNavigation}">
                       <app-button
                         size="sm"
                         variant="icon"
@@ -301,7 +350,7 @@ export class ViewerTopbar extends LitElement {
                         ?disabled="${!this.navCanBack}"
                         @click="${() => this.emit('go-back')}"
                       >
-                        <span slot="start">${iconArrowLeft(15)}</span>
+                        <span slot="start">${iconArrowLeft(14)}</span>
                       </app-button>
                       <app-button
                         size="sm"
@@ -311,7 +360,7 @@ export class ViewerTopbar extends LitElement {
                         ?disabled="${!this.navCanForward}"
                         @click="${() => this.emit('go-forward')}"
                       >
-                        <span slot="start">${iconArrowRight(15)}</span>
+                        <span slot="start">${iconArrowRight(14)}</span>
                       </app-button>
                     </div>
                   `
@@ -322,7 +371,9 @@ export class ViewerTopbar extends LitElement {
                   ? html`
                       <div class="doc-info">
                         <span class="doc-title" title="${this.docLabel}">${this.docLabel}</span>
-                        <span class="file-path mono">${this.isDraft ? t.viewer.draftBadge : this.docFile}</span>
+                        ${this.isDraft
+                          ? html`<span class="draft-badge">${t.viewer.draftBadge}</span>`
+                          : html`<span class="file-path mono" title="${this.docFile}">${this.docFile}</span>`}
                         ${this.missing
                           ? html`
                               <span
@@ -374,317 +425,371 @@ export class ViewerTopbar extends LitElement {
                   : html`<div class="doc-info"><span class="doc-placeholder">${t.viewer.noDocument}</span></div>`
                 : html`
                     <div class="doc-info">
-                      ${this.webLibrary
+                      ${this.webLibrary || !this.booksDir
                         ? ''
                         : html`<span class="file-path mono" title="${this.booksDir}">${this.booksDir}</span>`}
                     </div>
                   `}
               <div class="actions">
-                <!-- the reading controls belong to the book screen: the start screen has
-                     no document, no mode, no zoom and no chapter to save -->
                 ${this.screen === 'book'
                   ? html`
-                <div class="panel-controls">
-                  <app-button
-                    class="mode-btn ${this.showSidebar ? 'is-active' : ''}"
-                    size="sm"
-                    variant="icon"
-                    aria-label="${t.viewer.toggleSidebar}"
-                    title="${t.viewer.toggleSidebar}"
-                    @click="${() => this.emit('toggle-sidebar')}"
-                  >
-                    <span slot="start">${iconPanelLeft(15)}</span>
-                  </app-button>
-                  ${this.hasDoc
-                    ? html`
+                      <div class="panel-controls">
                         <app-button
-                          class="mode-btn ${this.showOutline ? 'is-active' : ''}"
+                          class="mode-btn ${this.showSidebar ? 'is-active' : ''}"
                           size="sm"
                           variant="icon"
-                          aria-label="${t.viewer.toggleOutline}"
-                          title="${t.viewer.toggleOutline}"
-                          @click="${() => this.emit('toggle-outline')}"
+                          aria-label="${t.viewer.toggleSidebar}"
+                          title="${t.viewer.toggleSidebar}"
+                          @click="${() => this.emit('toggle-sidebar')}"
                         >
-                          <span slot="start">${iconPanelRight(15)}</span>
+                          <span slot="start">${iconPanelLeft(15)}</span>
                         </app-button>
-                      `
-                    : ''}
-                  <app-button
-                    class="mode-btn ${this.zenMode ? 'is-active' : ''}"
-                    size="sm"
-                    variant="icon"
-                    aria-label="${this.zenMode ? t.viewer.exitZenMode : t.viewer.zenMode}"
-                    title="${this.zenMode ? t.viewer.exitZenMode : t.viewer.zenMode}"
-                    @click="${() => this.emit('toggle-zen')}"
-                  >
-                    <span slot="start">${this.zenMode ? iconMinimize(15) : iconMaximize(15)}</span>
-                  </app-button>
-                  ${this.canBrowseBook
-                    ? html`
-                        <app-button
-                          size="sm"
-                          variant="icon"
-                          aria-label="${t.viewer.bookSearch}"
-                          title="${t.viewer.bookSearch}"
-                          @click="${() => this.emit('book-search')}"
+                        ${this.hasDoc
+                          ? html`
+                              <app-button
+                                class="mode-btn ${this.showOutline ? 'is-active' : ''}"
+                                size="sm"
+                                variant="icon"
+                                aria-label="${t.viewer.toggleOutline}"
+                                title="${t.viewer.toggleOutline}"
+                                @click="${() => this.emit('toggle-outline')}"
+                              >
+                                <span slot="start">${iconPanelRight(15)}</span>
+                              </app-button>
+                            `
+                          : ''}
+                        ${this.canBrowseBook
+                          ? html`
+                              <app-button
+                                size="sm"
+                                variant="icon"
+                                aria-label="${t.viewer.bookSearch}"
+                                title="${t.viewer.bookSearch}"
+                                @click="${() => this.emit('book-search')}"
+                              >
+                                <span slot="start">${iconSearch(15)}</span>
+                              </app-button>
+                            `
+                          : ''}
+                      </div>
+
+                      ${this.canEdit
+                        ? html`
+                            <span class="topbar-sep" aria-hidden="true"></span>
+                            <div class="segmented-group mode-switch" role="group" aria-label="${t.viewer.cmdCatMode}">
+                              <app-button
+                                class="mode-btn ${this.mode === 'view' ? 'is-active' : ''}"
+                                size="sm"
+                                variant="icon"
+                                aria-label="${t.viewer.viewMode}"
+                                title="${t.viewer.viewMode}"
+                                @click="${() => this.emit('set-mode', { mode: 'view' })}"
+                              >
+                                <span slot="start">${iconEye(14)}</span>
+                              </app-button>
+                              <app-button
+                                class="mode-btn ${this.mode === 'split' ? 'is-active' : ''}"
+                                size="sm"
+                                variant="icon"
+                                aria-label="${t.viewer.splitMode}"
+                                title="${t.viewer.splitMode}"
+                                @click="${() => this.emit('set-mode', { mode: 'split' })}"
+                              >
+                                <span slot="start">${iconColumns(14)}</span>
+                              </app-button>
+                              <app-button
+                                class="mode-btn ${this.mode === 'edit' ? 'is-active' : ''}"
+                                size="sm"
+                                variant="icon"
+                                aria-label="${t.viewer.editMode}"
+                                title="${t.viewer.editMode}"
+                                @click="${() => this.emit('set-mode', { mode: 'edit' })}"
+                              >
+                                <span slot="start">${iconEdit(14)}</span>
+                              </app-button>
+                            </div>
+                            <app-button
+                              class="mode-btn ${this.dirty || this.isDraft ? 'is-save-pending' : ''}"
+                              size="sm"
+                              variant="icon"
+                              aria-label="${t.viewer.save}"
+                              title="${t.viewer.save} (Ctrl+S)"
+                              ?disabled="${!this.dirty && !this.isDraft}"
+                              @click="${() => this.emit('save')}"
+                            >
+                              <span slot="start">${iconSave(15)}</span>
+                            </app-button>
+                          `
+                        : ''}
+
+                      <span class="topbar-sep" aria-hidden="true"></span>
+                      <app-toolbar size="sm" appearance="bare" class="topbar-dropdowns">
+                        <app-toolbar-button
+                          class="topbar-menu-btn is-zoom"
+                          aria-label="${t.viewer.textSize}"
+                          title="${t.viewer.textSize}"
+                          @select="${(e: CustomEvent<{ value: string }>) => this.handleZoomMenuSelect(e)}"
                         >
-                          <span slot="start">${iconSearch(15)}</span>
-                        </app-button>
-                        <app-button
-                          class="mode-btn ${this.catalogOpen && !this.zenMode ? 'is-active' : ''}"
-                          size="sm"
-                          variant="icon"
-                          aria-label="${t.catalog.openTooltip}"
-                          title="${t.catalog.openTooltip} (Ctrl+Shift+L)"
-                          @click="${() => this.emit('toggle-catalog')}"
+                          <span class="zoom-label">${this.readerScale}%</span>
+                          <app-menu-item
+                            value="zoom-out"
+                            .icon="${iconZoomOut(14)}"
+                            label="${t.viewer.zoomOut}"
+                            shortcut="Ctrl+-"
+                            ?disabled="${this.readerScale <= ZOOM_SCALES[0]}"
+                          ></app-menu-item>
+                          <app-menu-item
+                            value="zoom-in"
+                            .icon="${iconZoomIn(14)}"
+                            label="${t.viewer.zoomIn}"
+                            shortcut="Ctrl++"
+                            ?disabled="${this.readerScale >= ZOOM_SCALES[ZOOM_SCALES.length - 1]}"
+                          ></app-menu-item>
+                          <app-menu-item
+                            value="zoom-reset"
+                            label="${t.viewer.cmdZoomReset}"
+                            shortcut="Ctrl+0"
+                            ?disabled="${this.readerScale === 100}"
+                          ></app-menu-item>
+                          <app-menu-divider></app-menu-divider>
+                          <app-menu-header label="${t.viewer.textSize}"></app-menu-header>
+                          ${ZOOM_SCALES.map(
+                            (pct) => html`
+                              <app-menu-item
+                                value="${pct}"
+                                checkable
+                                .checked="${this.readerScale === pct}"
+                                label="${pct}%"
+                              ></app-menu-item>
+                            `
+                          )}
+                        </app-toolbar-button>
+
+                        <app-toolbar-button
+                          class="topbar-menu-btn ${anyStudyToolActive ? 'is-active' : ''}"
+                          aria-label="${t.viewer.studyToolsMenu}"
+                          title="${t.viewer.studyToolsMenu}"
+                          @select="${(e: CustomEvent<{ value: string }>) => this.handleStudyMenuSelect(e)}"
                         >
-                          <span slot="start">${iconCatalog(15)}</span>
-                        </app-button>
-                      `
-                    : ''}
-                  <app-button
-                    class="mode-btn ${this.studyMode ? 'is-active' : ''}"
-                    size="sm"
-                    variant="icon"
-                    aria-label="${this.studyMode ? t.viewer.studyModeActive : t.viewer.studyMode}"
-                    title="${this.studyMode ? t.viewer.studyModeActive : t.viewer.studyMode}"
-                    @click="${() => this.emit('toggle-study')}"
-                  >
-                    <span slot="start">${iconGraduationCap(15)}</span>
-                  </app-button>
-                  ${this.canMarkChapter
-                    ? html`
-                        <app-button
-                          class="mode-btn ${this.isCurrentCompleted ? 'is-completed-btn' : ''}"
-                          size="sm"
-                          variant="icon"
-                          aria-label="${this.isCurrentCompleted ? t.viewer.completed : t.viewer.markCompleted}"
-                          title="${this.isCurrentCompleted ? t.viewer.completed : t.viewer.markCompleted}"
-                          @click="${() => this.emit('mark-completed')}"
+                          <span slot="start">${iconGraduationCap(15)}</span>
+                          <app-menu-header label="${t.viewer.mobileStudyGroup}"></app-menu-header>
+                          ${this.canBrowseBook
+                            ? html`
+                                <app-menu-item
+                                  value="catalog"
+                                  .icon="${iconCatalog(14)}"
+                                  label="${t.catalog.title}"
+                                  shortcut="Ctrl+Shift+L"
+                                  checkable
+                                  .checked="${this.catalogOpen && !this.zenMode}"
+                                ></app-menu-item>
+                              `
+                            : ''}
+                          <app-menu-item
+                            value="study"
+                            .icon="${iconGraduationCap(14)}"
+                            label="${this.studyMode ? t.viewer.studyModeActive : this.cleanLabel(t.viewer.studyMode)}"
+                            checkable
+                            .checked="${this.studyMode}"
+                          ></app-menu-item>
+                          ${this.canMarkChapter
+                            ? html`
+                                <app-menu-item
+                                  value="completed"
+                                  .icon="${iconCheckCircle(14, this.isCurrentCompleted)}"
+                                  label="${this.isCurrentCompleted ? t.viewer.completed : t.viewer.markCompleted}"
+                                  checkable
+                                  .checked="${this.isCurrentCompleted}"
+                                ></app-menu-item>
+                              `
+                            : ''}
+                          ${this.canBookmark
+                            ? html`
+                                <app-menu-item
+                                  value="bookmark"
+                                  .icon="${iconBookmark(14, this.isBookmarked)}"
+                                  label="${this.cleanLabel(this.isBookmarked ? t.viewer.bookmarkRemove : t.viewer.bookmarkAdd)}"
+                                  shortcut="Ctrl+D"
+                                  checkable
+                                  .checked="${this.isBookmarked}"
+                                ></app-menu-item>
+                              `
+                            : ''}
+                          ${this.hasDoc
+                            ? html`
+                                <app-menu-item
+                                  value="scratchpad"
+                                  .icon="${iconNotebookPen(14)}"
+                                  label="${t.scratchpad.title}"
+                                  checkable
+                                  .checked="${this.showScratchpad}"
+                                ></app-menu-item>
+                              `
+                            : ''}
+                          <app-menu-item
+                            value="whiteboard"
+                            .icon="${iconPresentation(14)}"
+                            label="${this.cleanLabel(t.viewer.toggleWhiteboard)}"
+                            shortcut="Alt+B"
+                            checkable
+                            .checked="${this.whiteboardOpen}"
+                          ></app-menu-item>
+                          <app-menu-divider></app-menu-divider>
+                          <app-menu-item
+                            value="zen"
+                            .icon="${this.zenMode ? iconMinimize(14) : iconMaximize(14)}"
+                            label="${this.cleanLabel(this.zenMode ? t.viewer.exitZenMode : t.viewer.zenMode)}"
+                            shortcut="F11"
+                            checkable
+                            .checked="${this.zenMode}"
+                          ></app-menu-item>
+                          <app-menu-item
+                            value="palette"
+                            .icon="${iconCommand(14)}"
+                            label="${this.cleanLabel(t.viewer.commandPalette)}"
+                            shortcut="Ctrl+K"
+                          ></app-menu-item>
+                          <app-menu-item
+                            value="print"
+                            .icon="${iconPrinter(14)}"
+                            label="${this.cleanLabel(t.viewer.printDoc)}"
+                            shortcut="Ctrl+P"
+                            ?disabled="${!this.hasDoc || this.mode === 'edit'}"
+                          ></app-menu-item>
+                        </app-toolbar-button>
+                      </app-toolbar>
+
+                      <app-button
+                        class="mode-btn ai-btn ${this.aiOpen ? 'is-active' : ''} ${this.aiReady ? 'is-ai-ready' : ''}"
+                        size="sm"
+                        variant="icon"
+                        aria-label="${t.ai.openLabel}"
+                        title="${t.ai.openLabel} (Alt+A)"
+                        @click="${() => this.emit('toggle-ai')}"
+                      >
+                        <span slot="start">${iconSparkles(15)}</span>
+                      </app-button>
+
+                      <span class="topbar-sep" aria-hidden="true"></span>
+                      <app-toolbar size="sm" appearance="bare" class="topbar-dropdowns">
+                        <app-toolbar-button
+                          class="topbar-menu-btn"
+                          aria-label="${t.viewer.filesMenu}"
+                          title="${t.viewer.filesMenu}"
+                          @select="${(e: CustomEvent<{ value: string }>) => this.handleFilesMenuSelect(e)}"
                         >
-                          <span slot="start">${iconCheckCircle(15, this.isCurrentCompleted)}</span>
-                        </app-button>
-                      `
-                    : ''}
-                  ${this.canBookmark
-                    ? html`
-                        <app-button
-                          class="mode-btn ${this.isBookmarked ? 'is-active' : ''}"
-                          size="sm"
-                          variant="icon"
-                          aria-label="${this.isBookmarked ? t.viewer.bookmarkRemove : t.viewer.bookmarkAdd}"
-                          title="${this.isBookmarked ? t.viewer.bookmarkRemove : t.viewer.bookmarkAdd}"
-                          @click="${() => this.emit('toggle-bookmark')}"
-                        >
-                          <span slot="start">${iconBookmark(15, this.isBookmarked)}</span>
-                        </app-button>
-                      `
-                    : ''}
-                  ${this.hasDoc
-                    ? html`
-                        <app-button
-                          class="mode-btn ${this.showScratchpad ? 'is-active' : ''}"
-                          size="sm"
-                          variant="icon"
-                          aria-label="${t.viewer.toggleScratchpad}"
-                          title="${t.viewer.toggleScratchpad}"
-                          @click="${() => this.emit('toggle-scratchpad')}"
-                        >
-                          <span slot="start">${iconNotebookPen(15)}</span>
-                        </app-button>
-                      `
-                    : ''}
-                </div>
-                ${!this.canEdit
-                  ? ''
+                          <span slot="start">${iconFolder(15)}</span>
+                          <app-menu-header label="${t.viewer.cmdCatFile}"></app-menu-header>
+                          <app-menu-item
+                            value="new-file"
+                            .icon="${iconFilePlus(14)}"
+                            label="${t.viewer.newFile}"
+                            shortcut="Ctrl+N"
+                          ></app-menu-item>
+                          <app-menu-item
+                            value="open-file"
+                            .icon="${iconFileText(14)}"
+                            label="${t.viewer.openFile}"
+                            shortcut="Ctrl+Shift+O"
+                          ></app-menu-item>
+                          ${this.canEdit
+                            ? html`
+                                <app-menu-item
+                                  value="save-as"
+                                  .icon="${iconSave(14)}"
+                                  label="${t.viewer.saveAs}"
+                                  ?disabled="${!this.hasDoc}"
+                                ></app-menu-item>
+                              `
+                            : ''}
+                          <app-menu-divider></app-menu-divider>
+                          <app-menu-item
+                            value="open-book"
+                            .icon="${iconFolder(14)}"
+                            label="${t.library.open}"
+                            shortcut="Ctrl+Shift+G"
+                          ></app-menu-item>
+                          ${isTauri() && this.rootPath
+                            ? html`
+                                <app-menu-item
+                                  value="reveal-book"
+                                  .icon="${iconFolderOpen(14)}"
+                                  label="${t.viewer.revealBookFolder}"
+                                ></app-menu-item>
+                              `
+                            : ''}
+                          <app-menu-item
+                            value="close-book"
+                            .icon="${iconLogOut(14)}"
+                            label="${this.cleanLabel(t.viewer.closeBook)}"
+                            shortcut="Ctrl+W"
+                          ></app-menu-item>
+                        </app-toolbar-button>
+                      </app-toolbar>
+                    `
                   : html`
-                      <div class="mode-switch">
-                        <!-- icon-only mode buttons in the canonical icon-button style, the same
-                             geometry as the settings control; the active mode is marked through
-                             the canonical --icon-btn-* custom properties -->
+                      <div class="segmented-group" role="group" aria-label="${t.viewer.cmdCatFile}">
                         <app-button
-                          class="mode-btn ${this.mode === 'view' ? 'is-active' : ''}"
                           size="sm"
                           variant="icon"
-                          aria-label="${t.viewer.viewMode}"
-                          title="${t.viewer.viewMode}"
-                          @click="${() => this.emit('set-mode', { mode: 'view' })}"
+                          aria-label="${t.viewer.newFile}"
+                          title="${t.viewer.newFile} (Ctrl+N)"
+                          @click="${() => this.emit('new-file')}"
                         >
-                          <span slot="start">${iconEye(15)}</span>
+                          <span slot="start">${iconFilePlus(15)}</span>
                         </app-button>
                         <app-button
-                          class="mode-btn ${this.mode === 'split' ? 'is-active' : ''}"
                           size="sm"
                           variant="icon"
-                          aria-label="${t.viewer.splitMode}"
-                          title="${t.viewer.splitMode}"
-                          @click="${() => this.emit('set-mode', { mode: 'split' })}"
+                          aria-label="${t.viewer.openFile}"
+                          title="${t.viewer.openFile} (Ctrl+Shift+O)"
+                          @click="${() => this.emit('open-file')}"
                         >
-                          <span slot="start">${iconColumns(15)}</span>
+                          <span slot="start">${iconFileText(15)}</span>
                         </app-button>
                         <app-button
-                          class="mode-btn ${this.mode === 'edit' ? 'is-active' : ''}"
                           size="sm"
                           variant="icon"
-                          aria-label="${t.viewer.editMode}"
-                          title="${t.viewer.editMode}"
-                          @click="${() => this.emit('set-mode', { mode: 'edit' })}"
+                          aria-label="${t.library.open}"
+                          title="${t.library.open} (Ctrl+Shift+G)"
+                          @click="${() => this.emit('open-book')}"
                         >
-                          <span slot="start">${iconEdit(15)}</span>
+                          <span slot="start">${iconFolder(15)}</span>
                         </app-button>
                       </div>
+                      <span class="topbar-sep" aria-hidden="true"></span>
                       <app-button
+                        class="mode-btn ai-btn ${this.aiOpen ? 'is-active' : ''} ${this.aiReady ? 'is-ai-ready' : ''}"
                         size="sm"
                         variant="icon"
-                        aria-label="${t.viewer.save}"
-                        title="${t.viewer.save} (Ctrl+S)"
-                        ?disabled="${!this.dirty && !this.isDraft}"
-                        @click="${() => this.emit('save')}"
+                        aria-label="${t.ai.openLabel}"
+                        title="${t.ai.openLabel} (Alt+A)"
+                        @click="${() => this.emit('toggle-ai')}"
                       >
-                        <span slot="start">${iconSave(15)}</span>
+                        <span slot="start">${iconSparkles(15)}</span>
+                      </app-button>
+                      <app-button
+                        class="mode-btn ${this.whiteboardOpen ? 'is-active' : ''}"
+                        size="sm"
+                        variant="icon"
+                        aria-label="${t.viewer.toggleWhiteboard}"
+                        title="${t.viewer.toggleWhiteboard}"
+                        @click="${() => this.emit('toggle-whiteboard')}"
+                      >
+                        <span slot="start">${iconPresentation(15)}</span>
+                      </app-button>
+                      <span class="topbar-sep" aria-hidden="true"></span>
+                      <app-button
+                        class="mode-btn ${this.commandPaletteOpen ? 'is-active' : ''}"
+                        size="sm"
+                        variant="icon"
+                        aria-label="${t.viewer.commandPalette}"
+                        title="${t.viewer.commandPalette}"
+                        @click="${() => this.emit('toggle-command-palette')}"
+                      >
+                        <span slot="start">${iconCommand(15)}</span>
                       </app-button>
                     `}
-                <!-- text zoom for the prose only: icon-only step buttons moving the
-                     scale by 5% plus a menu of the fixed preset factors, as in the
-                     BusinessUI blog reader -->
-                <app-toolbar size="sm" appearance="bare" class="reader-zoom">
-                  <app-toolbar-button
-                    aria-label="${t.viewer.zoomOut}"
-                    title="${t.viewer.zoomOut}"
-                    ?disabled="${this.readerScale <= ZOOM_SCALES[0]}"
-                    @click="${() => this.emit('zoom-step', { delta: -1 })}"
-                  >
-                    <span slot="start">${iconZoomOut(15)}</span>
-                  </app-toolbar-button>
-                  <app-toolbar-button
-                    aria-label="${t.viewer.textSize}"
-                    title="${t.viewer.textSize}"
-                    @select="${(e: CustomEvent<{ value: string }>) => {
-                      const pct = Number(e.detail.value);
-                      if (ZOOM_SCALES.includes(pct)) this.emit('zoom-set', { pct });
-                    }}"
-                  >
-                    <span>${this.readerScale}%</span>
-                    <app-menu-header label="${t.viewer.textSize}"></app-menu-header>
-                    ${ZOOM_SCALES.map(
-                      (pct) => html`
-                        <app-menu-item
-                          value="${pct}"
-                          checkable
-                          .checked="${this.readerScale === pct}"
-                          label="${pct}%"
-                        ></app-menu-item>
-                      `
-                    )}
-                  </app-toolbar-button>
-                  <app-toolbar-button
-                    aria-label="${t.viewer.zoomIn}"
-                    title="${t.viewer.zoomIn}"
-                    ?disabled="${this.readerScale >= ZOOM_SCALES[ZOOM_SCALES.length - 1]}"
-                    @click="${() => this.emit('zoom-step', { delta: 1 })}"
-                  >
-                    <span slot="start">${iconZoomIn(15)}</span>
-                  </app-toolbar-button>
-                </app-toolbar>
-                <app-button
-                  size="sm"
-                  variant="icon"
-                  aria-label="${t.viewer.printDoc}"
-                  title="${t.viewer.printDoc}"
-                  ?disabled="${!this.hasDoc || this.mode === 'edit'}"
-                  @click="${() => this.emit('print')}"
-                >
-                  <span slot="start">${iconPrinter(15)}</span>
-                </app-button>
-                `
-                  : ''}
-                <!-- opening a book or an independent file lives on the topbar of both
-                     screens so the reader can switch or open standalone notes from anywhere -->
-                <app-button
-                  size="sm"
-                  variant="icon"
-                  aria-label="${t.viewer.newFile}"
-                  title="${t.viewer.newFile} (Ctrl+N)"
-                  @click="${() => this.emit('new-file')}"
-                >
-                  <span slot="start">${iconFilePlus(15)}</span>
-                </app-button>
-                <app-button
-                  size="sm"
-                  variant="icon"
-                  aria-label="${t.viewer.openFile}"
-                  title="${t.viewer.openFile} (Ctrl+Shift+O)"
-                  @click="${() => this.emit('open-file')}"
-                >
-                  <span slot="start">${iconFileText(15)}</span>
-                </app-button>
-                <app-button
-                  size="sm"
-                  variant="icon"
-                  aria-label="${t.library.open}"
-                  title="${t.library.open}"
-                  @click="${() => this.emit('open-book')}"
-                >
-                  <span slot="start">${iconFolder(15)}</span>
-                </app-button>
-                ${isTauri() && this.rootPath
-                  ? html`
-                      <app-button
-                        size="sm"
-                        variant="icon"
-                        aria-label="${t.viewer.revealBookFolder}"
-                        title="${t.viewer.revealBookFolder}"
-                        @click="${() => this.emit('reveal-book')}"
-                      >
-                        <span slot="start">${iconFolderOpen(15)}</span>
-                      </app-button>
-                    `
-                  : ''}
-                <!-- closing the book returns to the start screen (the menu item and
-                     Ctrl+W do the same), so it lives only on the book screen -->
-                ${this.screen === 'book'
-                  ? html`
-                      <app-button
-                        size="sm"
-                        variant="icon"
-                        aria-label="${t.viewer.closeBook}"
-                        title="${t.viewer.closeBook}"
-                        @click="${() => this.emit('close-book')}"
-                      >
-                        <span slot="start">${iconLogOut(15)}</span>
-                      </app-button>
-                    `
-                  : ''}
-                <app-button
-                  class="mode-btn ${this.aiOpen ? 'is-active' : ''} ${this.aiReady ? 'is-ai-ready' : ''}"
-                  size="sm"
-                  variant="icon"
-                  aria-label="${t.ai.openLabel}"
-                  title="${t.ai.openLabel} (Alt+A)"
-                  @click="${() => this.emit('toggle-ai')}"
-                >
-                  <span slot="start">${iconSparkles(15)}</span>
-                </app-button>
-                <app-button
-                  class="mode-btn ${this.whiteboardOpen ? 'is-active' : ''}"
-                  size="sm"
-                  variant="icon"
-                  aria-label="${t.viewer.toggleWhiteboard}"
-                  title="${t.viewer.toggleWhiteboard}"
-                  @click="${() => this.emit('toggle-whiteboard')}"
-                >
-                  <span slot="start">${iconPresentation(15)}</span>
-                </app-button>
-                <app-button
-                  class="mode-btn ${this.commandPaletteOpen ? 'is-active' : ''}"
-                  size="sm"
-                  variant="icon"
-                  aria-label="${t.viewer.commandPalette}"
-                  title="${t.viewer.commandPalette}"
-                  @click="${() => this.emit('toggle-command-palette')}"
-                >
-                  <span slot="start">${iconCommand(15)}</span>
-                </app-button>
                 <app-button
                   size="sm"
                   variant="icon"
