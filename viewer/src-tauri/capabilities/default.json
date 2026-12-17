@@ -1,10 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: app commands, dialogs, events, window controls, the GitHub fetches and the AI provider calls",
-  "windows": ["main"],
+  "description": "App windows: app commands, dialogs, events, window controls, the GitHub fetches, the AI provider calls and creating further windows",
   "permissions": [
     "core:default",
+    "core:webview:allow-create-webview-window",
     "dialog:default",
     {
       "identifier": "http:default",

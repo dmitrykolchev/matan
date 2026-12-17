@@ -97,6 +97,8 @@ export const ru: TranslationType = {
     newFile: 'Новый файл',
     newFileHint: 'Создать новый документ Markdown и сразу перейти к редактированию',
     newFileUntitled: 'Безымянный',
+    duplicateWindow: 'Дублировать окно',
+    duplicateWindowHint: 'Открыть текущее место в новом окне (Ctrl+Shift+D)',
     draftBadge: 'Черновик',
     draftReadyTitle: 'Новый документ готов к работе',
     draftReadyHint: 'Печатайте в редакторе слева — имя файла и папку вы выберете позже при сохранении.',

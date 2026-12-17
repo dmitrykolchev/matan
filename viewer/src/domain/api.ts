@@ -572,6 +572,33 @@ export async function quitApp(): Promise<void> {
   await invoke('quit_app');
 }
 
+// a second app window: Tauri creates a real window on the given place (the
+// web-nav hash, empty for the start screen); the web build opens the same URL
+// in a new browser tab/window, which is its own multi-window mechanism
+let viewerWindowSeq = 0;
+export function openViewerWindow(hash = ''): void {
+  if (!isTauri()) {
+    window.open(`${location.pathname}${location.search}${hash}`, '_blank');
+    return;
+  }
+  viewerWindowSeq += 1;
+  const seq = viewerWindowSeq;
+  void import('@tauri-apps/api/webviewWindow')
+    .then(({ WebviewWindow }) => {
+      const win = new WebviewWindow(`window-${Date.now()}-${seq}`, {
+        url: `index.html${hash}`,
+        title: 'Matan Viewer',
+        width: 1400,
+        height: 900,
+        minWidth: 1000,
+        minHeight: 640,
+        center: true,
+      });
+      win.once('tauri://error', (e) => console.error('window create failed', e));
+    })
+    .catch((e) => console.error('window create failed', e));
+}
+
 export function onCloseRequested(handler: () => void): void {
   if (!isTauri()) return;
   void import('@tauri-apps/api/event').then(({ listen }) => {

@@ -92,6 +92,7 @@ function makeCtx(overrides: Partial<CommandPaletteContext> = {}): CommandPalette
     pickBooksDir: vi.fn(),
     revealBookDir: vi.fn(),
     closeBook: vi.fn(),
+    duplicateWindow: vi.fn(),
     reloadWindow: vi.fn(),
     quitApp: vi.fn(),
     openSettings: vi.fn(),
@@ -230,6 +231,9 @@ describe('buildCommandPaletteItems', () => {
     expect(ctx.navigateChapter).toHaveBeenCalledWith(ctx.adjacent.next);
     byId(items, 'new-file')?.action();
     expect(ctx.createNewFile).toHaveBeenCalledTimes(1);
+    byId(items, 'duplicate-window')?.action();
+    expect(ctx.duplicateWindow).toHaveBeenCalledTimes(1);
+    expect(byId(items, 'duplicate-window')?.shortcut).toBe('Ctrl+Shift+D');
     byId(items, 'save-as')?.action();
     expect(ctx.saveAs).toHaveBeenCalledTimes(1);
   });

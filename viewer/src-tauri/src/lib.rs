@@ -633,6 +633,30 @@ fn focus_main_window(app: &AppHandle) {
     });
 }
 
+// a shell launch with --new-window (or -n) asks the running app for a fresh
+// window instead of delivering its arguments to the window already on screen
+fn wants_new_window(args: &[String]) -> bool {
+    args.iter().any(|arg| arg == "--new-window" || arg == "-n")
+}
+
+fn spawn_new_window(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let millis = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        // labels must stay unique: the timestamp plus the window count is enough
+        let label = format!("window-{}-{}", millis, handle.webview_windows().len());
+        let _ = tauri::WebviewWindowBuilder::new(&handle, label, tauri::WebviewUrl::App("index.html".into()))
+            .title("Matan Viewer")
+            .inner_size(1400.0, 900.0)
+            .min_inner_size(1000.0, 640.0)
+            .center()
+            .build();
+    });
+}
+
 fn deliver_md_file(app: &AppHandle, path: String) {
     let Some(state) = app.try_state::<AppState>() else {
         *EARLY_STARTUP_MD.lock().unwrap_or_else(|e| e.into_inner()) = Some(path);
@@ -1832,12 +1856,13 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, args, _env| {
             // a second instance does not start: the arguments of the new launch go to
             // the running one, so a double-clicked markdown file opens in the window
-            // that is already on screen
-            if let Some(path) = args
-                .iter()
-                .skip(1)
-                .find_map(|arg| md_path(&PathBuf::from(arg)))
-            {
+            // that is already on screen; --new-window (or -n) opens a fresh window
+            let launch: Vec<String> = args.iter().skip(1).cloned().collect();
+            if wants_new_window(&launch) {
+                spawn_new_window(app);
+                return;
+            }
+            if let Some(path) = launch.iter().find_map(|arg| md_path(&PathBuf::from(arg))) {
                 deliver_md_file(app, path);
             }
         }))

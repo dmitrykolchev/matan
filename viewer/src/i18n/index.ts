@@ -101,6 +101,8 @@ export interface TranslationType {
     newFile: string;
     newFileHint: string;
     newFileUntitled: string;
+    duplicateWindow: string;
+    duplicateWindowHint: string;
     draftBadge: string;
     draftReadyTitle: string;
     draftReadyHint: string;

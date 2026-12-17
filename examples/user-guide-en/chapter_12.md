@@ -129,6 +129,7 @@ installed repository books with the new versions (chapter 1).
 
 * `Ctrl+Shift+G` — the «Open a book» dialog;
 * `Ctrl+Shift+O` — open a Markdown or text file;
+* `Ctrl+Shift+D` — duplicate the current place in a new window;
 * `Ctrl+N` (desktop) / `Alt+N` (browser) — new file (draft);
 * `Ctrl+Shift+S` — «Save as…» for the open file;
 * `Ctrl+Shift+F` — search across the whole book;
@@ -147,6 +148,13 @@ installed repository books with the new versions (chapter 1).
 * `Ctrl+Shift+L` — the statements and problems catalog (chapter 5);
 * `Alt+[`, `Alt+]`, `Ctrl+Alt+←`, `Ctrl+Alt+→` — the navigation history
   (chapter 3).
+
+Several windows open at once: `Ctrl+Shift+D` or the «Duplicate window»
+button next to «New file» in the header gives the new window the current
+place; from the shell, launching the app with `--new-window` (or `-n`)
+creates another window in the running instance. The windows keep their
+places independently, while notes, bookmarks and settings are shared: they
+live on the device. Unsaved edits stay in the window they were made in.
 
 The command palette (`Ctrl+K` or the header button) collects every app
 action: modes, opening a book or file, jumping to a chapter, book search,

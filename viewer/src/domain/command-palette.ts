@@ -16,6 +16,7 @@ import {
   iconColumns,
   iconCornerUpLeft,
   iconContrast,
+  iconCopy,
   iconDownload,
   iconEdit,
   iconEye,
@@ -139,6 +140,7 @@ export interface CommandPaletteContext {
   pickBooksDir(): void;
   revealBookDir(): void;
   closeBook(): void;
+  duplicateWindow(): void;
   reloadWindow(): void;
   quitApp(): void;
   openSettings(): void;
@@ -603,6 +605,16 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
       action: () => ctx.closeBook(),
     });
   }
+
+  items.push({
+    id: 'duplicate-window',
+    category: v.cmdCatFile,
+    label: v.duplicateWindow,
+    shortcut: 'Ctrl+Shift+D',
+    keywords: 'window duplicate new open окно дублировать новое',
+    icon: iconCopy(15),
+    action: () => ctx.duplicateWindow(),
+  });
 
   items.push({
     id: 'reload-window',

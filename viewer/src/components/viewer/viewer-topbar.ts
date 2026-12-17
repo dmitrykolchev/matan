@@ -12,6 +12,7 @@ import {
   iconCheckCircle,
   iconColumns,
   iconCommand,
+  iconCopy,
   iconEdit,
   iconEye,
   iconFileCheck,
@@ -161,6 +162,9 @@ export class ViewerTopbar extends LitElement {
     switch (e.detail.value) {
       case 'new-file':
         this.emit('new-file');
+        break;
+      case 'duplicate-window':
+        this.emit('duplicate-window');
         break;
       case 'open-file':
         this.emit('open-file');
@@ -704,6 +708,15 @@ export class ViewerTopbar extends LitElement {
                       >
                         <span slot="start">${iconFilePlus(15)}</span>
                       </app-button>
+                      <app-button
+                        size="sm"
+                        variant="icon"
+                        aria-label="${t.viewer.duplicateWindow}"
+                        title="${t.viewer.duplicateWindowHint}"
+                        @click="${() => this.emit('duplicate-window')}"
+                      >
+                        <span slot="start">${iconCopy(15)}</span>
+                      </app-button>
                       <app-toolbar size="sm" appearance="bare" class="topbar-dropdowns">
                         <app-toolbar-button
                           class="topbar-menu-btn"
@@ -718,6 +731,12 @@ export class ViewerTopbar extends LitElement {
                             .icon="${iconFilePlus(14)}"
                             label="${t.viewer.newFile}"
                             shortcut="${isTauri() ? 'Ctrl+N' : 'Alt+N'}"
+                          ></app-menu-item>
+                          <app-menu-item
+                            value="duplicate-window"
+                            .icon="${iconCopy(14)}"
+                            label="${t.viewer.duplicateWindow}"
+                            shortcut="Ctrl+Shift+D"
                           ></app-menu-item>
                           <app-menu-item
                             value="open-file"

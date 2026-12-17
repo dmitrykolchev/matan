@@ -56,6 +56,7 @@ import {
   inspectDroppedPath,
   isTauri,
   openReleases,
+  openViewerWindow,
   quitApp,
   readBookFile,
   readBookMeta,
@@ -113,7 +114,9 @@ import { compareVersions, DAY_MS, fetchLatestRelease } from '../../domain/update
 import { type NavEntrySource, type NavHistoryEntry, isSameNavLocation, NavHistoryStack } from '../../domain/nav-history';
 import {
   decodeWebNavHash,
+  encodeWebNavHash,
   isWebNavSnapshot,
+  webNavSnapshotFromEntry,
   webNavStateNavIndex,
   type WebNavSnapshot,
 } from '../../domain/web-nav';
@@ -2385,6 +2388,12 @@ export class AppViewer extends LitElement {
       this.closeBook();
       return;
     }
+    if (k === 'd' && e.shiftKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!this.shellBindings.dedupeShortcut('duplicate-window')) this.duplicateWindow();
+      return;
+    }
     if (e.shiftKey) return;
     if (k === ',') {
       e.preventDefault();
@@ -2461,6 +2470,15 @@ export class AppViewer extends LitElement {
     window.location.reload();
   }
 
+  // the current place in a second window: the place travels as the web-nav hash
+  // (Tauri opens a real window, the web build a browser tab); unsaved edits stay
+  // in the window they were made in, the new one reads the file from disk
+  private duplicateWindow() {
+    const cur = this.navHistory.current();
+    const hash = cur ? encodeWebNavHash(webNavSnapshotFromEntry(cur, this.rootPath)) : '';
+    openViewerWindow(hash);
+  }
+
   private zoomStep(delta: number) {
     // Zoom In / Out move by ZOOM_STEP percent, clamped at the preset bounds;
     // the dropdown menu items stay the fixed preset set (app-blog behavior)
@@ -2529,14 +2547,15 @@ export class AppViewer extends LitElement {
         void this.checkForUpdate();
       }
     }
-    // the web build keeps its place in the browser history: a URL that carries a
-    // place (a shared link or the reload of the current one) opens that place,
-    // taking precedence over the start-up file
-    const webSnap = isTauri() ? null : decodeWebNavHash(location.hash);
+    // a URL that carries a place (a shared link, a duplicated window or the
+    // reload of the current one) opens that place, taking precedence over the
+    // start-up file; the web build keeps the place in the browser history
+    const webSnap = decodeWebNavHash(location.hash);
     if (webSnap) {
       this.navCoordinator.markInitialNav();
-      if (webSnap.kind === 'external' && (!this.webLibrary || this.browserLocalFiles.has(webSnap.file))) void this.documentOpener.openMdFile(webSnap.file);
-      else if (webSnap.root && (!this.webLibrary || isWebLibraryRoot(webSnap.root))) {
+      const externalKnown = isTauri() || !this.webLibrary || this.browserLocalFiles.has(webSnap.file);
+      if (webSnap.kind === 'external' && externalKnown) void this.documentOpener.openMdFile(webSnap.file);
+      else if (webSnap.root && (isTauri() || !this.webLibrary || isWebLibraryRoot(webSnap.root))) {
         void this.documentOpener.doOpenBook(webSnap.root, { target: webSnap });
       } else {
         this.navCoordinator.clearInitialNav();
@@ -4615,6 +4634,7 @@ export class AppViewer extends LitElement {
         @go-back="${() => this.goHistory('back')}"
         @go-forward="${() => this.goHistory('forward')}"
         @new-file="${() => this.documentOpener.createNewFile()}"
+        @duplicate-window="${() => this.duplicateWindow()}"
         @open-file="${() => void this.pickMdFile()}"
         @open-book="${() => void this.openBookDialog()}"
         @reveal-book="${() => void revealBookDir()}"
@@ -6058,6 +6078,7 @@ export class AppViewer extends LitElement {
       pickBooksDir: () => void this.pickBooksDir(),
       revealBookDir: () => void revealBookDir(),
       closeBook: () => this.closeBook(),
+      duplicateWindow: () => this.duplicateWindow(),
       reloadWindow: () => this.reloadWindow(),
       quitApp: () => void quitApp(),
       openSettings: () => {
