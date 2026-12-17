@@ -99,6 +99,7 @@ export const en: TranslationType = {
     newFileUntitled: 'Untitled',
     duplicateWindow: 'Duplicate window',
     duplicateWindowHint: 'Open the current place in a new window (Ctrl+Shift+D)',
+    duplicateWindowFailed: 'Could not open the new window',
     draftBadge: 'Draft',
     draftReadyTitle: 'New document ready',
     draftReadyHint: 'Start typing in the editor on the left — choose file name and folder only when you save.',

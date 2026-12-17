@@ -99,6 +99,7 @@ export const ru: TranslationType = {
     newFileUntitled: 'Безымянный',
     duplicateWindow: 'Дублировать окно',
     duplicateWindowHint: 'Открыть текущее место в новом окне (Ctrl+Shift+D)',
+    duplicateWindowFailed: 'Не удалось открыть новое окно',
     draftBadge: 'Черновик',
     draftReadyTitle: 'Новый документ готов к работе',
     draftReadyHint: 'Печатайте в редакторе слева — имя файла и папку вы выберете позже при сохранении.',

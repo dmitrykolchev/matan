@@ -2,6 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "App windows: app commands, dialogs, events, window controls, the GitHub fetches, the AI provider calls and creating further windows",
+  "windows": ["*"],
   "permissions": [
     "core:default",
     "core:webview:allow-create-webview-window",

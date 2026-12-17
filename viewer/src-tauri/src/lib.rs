@@ -1,5 +1,5 @@
+use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, RwLock};
 
 use serde::{Deserialize, Serialize};
@@ -25,18 +25,13 @@ const REMOVED_BOOKS_KEY: &str = "removedBooks";
 
 struct AppState {
     root: RwLock<PathBuf>,
-    // the markdown file the operating system handed to the app: the file association
-    // starts the app with the file as its argument (Windows, Linux), macOS delivers an
-    // Opened event (often before the webview finishes loading); the renderer takes the
-    // start file once and opens it
+    // the markdown file the operating system handed to the app on a cold start: the
+    // file association starts the app with the file as its argument (Windows, Linux);
+    // the renderer takes the start file once and opens it
     startup: Mutex<Option<String>>,
-    // becomes true once the renderer has attached its open-md-file listener and polled
-    // startup_file(); before that, OS file-open events queue into `startup` instead of
-    // emitting an event that would be lost while the webview is still booting
-    renderer_ready: AtomicBool,
-    // dirty state mirrored from the renderer so closing the window warns about unsaved edits
-    dirty: AtomicBool,
-    force_close: AtomicBool,
+    // per-window dirty state mirrored from the renderers, so closing a window warns
+    // about its own unsaved edits (several windows can be open at once)
+    dirty: Mutex<HashMap<String, bool>>,
 }
 
 #[derive(Serialize)]
@@ -376,30 +371,34 @@ fn get_config(app: AppHandle, state: State<'_, AppState>) -> Config {
     }
 }
 
+// the dirty flag belongs to the calling window, so one window with unsaved edits
+// never blocks the close of another one
 #[tauri::command]
-fn set_dirty(state: State<'_, AppState>, dirty: bool) {
-    state.dirty.store(dirty, Ordering::SeqCst);
+fn set_dirty(window: tauri::Window, state: State<'_, AppState>, dirty: bool) {
+    state
+        .dirty
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(window.label().to_string(), dirty);
 }
 
 #[tauri::command]
-fn confirm_close(app: AppHandle, state: State<'_, AppState>) {
-    state.dirty.store(false, Ordering::SeqCst);
-    state.force_close.store(true, Ordering::SeqCst);
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.close();
-    } else {
-        app.exit(0);
-    }
+fn confirm_close(window: tauri::Window, state: State<'_, AppState>) {
+    state
+        .dirty
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&window.label().to_string());
+    let _ = window.close();
 }
 
 #[tauri::command]
-fn quit_app(app: AppHandle, state: State<'_, AppState>) {
-    if !state.force_close.load(Ordering::SeqCst) && state.dirty.load(Ordering::SeqCst) {
-        let _ = app.emit("close-requested", ());
-    } else if let Some(window) = app.get_webview_window("main") {
-        let _ = window.close();
-    } else {
-        app.exit(0);
+fn quit_app(app: AppHandle) {
+    // every window gets the close-requested event: the ones without unsaved edits
+    // confirm and close themselves, the dirty ones prompt; the process exits once
+    // the last window is gone
+    for (_, window) in app.webview_windows() {
+        let _ = window.emit("close-requested", ());
     }
 }
 
@@ -606,30 +605,41 @@ fn md_arg() -> Option<String> {
     std::env::args().skip(1).find_map(|arg| md_path(&PathBuf::from(arg)))
 }
 
-// fallback buffer if an OS file-open event ever arrives before AppState is managed
-static EARLY_STARTUP_MD: Mutex<Option<String>> = Mutex::new(None);
-
-// the renderer takes the start file once, so opening it again is not repeated;
-// flipping renderer_ready under the same mutex ensures no RunEvent::Opened falls
-// into the gap between checking the flag and storing the startup path
+// the renderer takes the start file once, so opening it again is not repeated
 #[tauri::command]
 fn startup_file(state: State<'_, AppState>) -> Option<String> {
-    let mut guard = state.startup.lock().unwrap_or_else(|e| e.into_inner());
-    state.renderer_ready.store(true, Ordering::SeqCst);
-    let early = EARLY_STARTUP_MD.lock().unwrap_or_else(|e| e.into_inner()).take();
-    guard.take().or(early)
+    state.startup.lock().unwrap_or_else(|e| e.into_inner()).take()
 }
 
-fn focus_main_window(app: &AppHandle) {
+// percent-encode everything outside the unreserved set, so a Windows path with
+// backslashes and colons survives the hash round trip (URLSearchParams decodes it)
+fn pct_encode(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(byte as char),
+            _ => out.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    out
+}
+
+// a fresh window on the app URL, optionally carrying a place in its hash
+fn spawn_app_window(app: &AppHandle, url: String) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
-        if let Some(window) = handle.get_webview_window("main") {
-            if window.is_minimized().unwrap_or(false) {
-                let _ = window.unminimize();
-            }
-            let _ = window.show();
-            let _ = window.set_focus();
-        }
+        let millis = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        // labels must stay unique: the timestamp plus the window count is enough
+        let label = format!("window-{}-{}", millis, handle.webview_windows().len());
+        let _ = tauri::WebviewWindowBuilder::new(&handle, label, tauri::WebviewUrl::App(url.into()))
+            .title("Matan Viewer")
+            .inner_size(1400.0, 900.0)
+            .min_inner_size(1000.0, 640.0)
+            .center()
+            .build();
     });
 }
 
@@ -639,38 +649,14 @@ fn wants_new_window(args: &[String]) -> bool {
     args.iter().any(|arg| arg == "--new-window" || arg == "-n")
 }
 
-fn spawn_new_window(app: &AppHandle) {
-    let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
-        let millis = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_millis())
-            .unwrap_or(0);
-        // labels must stay unique: the timestamp plus the window count is enough
-        let label = format!("window-{}-{}", millis, handle.webview_windows().len());
-        let _ = tauri::WebviewWindowBuilder::new(&handle, label, tauri::WebviewUrl::App("index.html".into()))
-            .title("Matan Viewer")
-            .inner_size(1400.0, 900.0)
-            .min_inner_size(1000.0, 640.0)
-            .center()
-            .build();
-    });
+// the shell (or the file association) opened a markdown file while the app runs:
+// it gets its own window, the place travels as the web-nav hash the startup
+// decode honours
+fn spawn_file_window(app: &AppHandle, path: String) {
+    spawn_app_window(app, format!("index.html#kind=external&file={}&zen=1", pct_encode(&path)));
 }
 
-fn deliver_md_file(app: &AppHandle, path: String) {
-    let Some(state) = app.try_state::<AppState>() else {
-        *EARLY_STARTUP_MD.lock().unwrap_or_else(|e| e.into_inner()) = Some(path);
-        return;
-    };
-    let mut guard = state.startup.lock().unwrap_or_else(|e| e.into_inner());
-    if state.renderer_ready.load(Ordering::SeqCst) {
-        drop(guard);
-        focus_main_window(app);
-        let _ = app.emit("open-md-file", path);
-    } else {
-        *guard = Some(path);
-    }
-}
+
 
 // a file the reader picked with the system dialog lives outside the book root, so
 // it is read and written by its absolute path; writing is limited to the text
@@ -1842,28 +1828,24 @@ async fn save_book(app: AppHandle, name: String, files: Vec<BookFile>) -> Result
 
 pub fn run() {
     let app = tauri::Builder::default()
-        // register AppState before .build()/.run() so early macOS RunEvent::Opened
-        // callbacks firing before setup() never panic on unmanaged state
         .manage(AppState {
             root: RwLock::new(PathBuf::new()),
             startup: Mutex::new(md_arg()),
-            renderer_ready: AtomicBool::new(false),
-            dirty: AtomicBool::new(false),
-            force_close: AtomicBool::new(false),
+            dirty: Mutex::new(HashMap::new()),
         })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_single_instance::init(|app, args, _env| {
             // a second instance does not start: the arguments of the new launch go to
-            // the running one, so a double-clicked markdown file opens in the window
-            // that is already on screen; --new-window (or -n) opens a fresh window
+            // the running one; --new-window (or -n) opens an empty window, a markdown
+            // file opens in its own window
             let launch: Vec<String> = args.iter().skip(1).cloned().collect();
             if wants_new_window(&launch) {
-                spawn_new_window(app);
+                spawn_app_window(app, "index.html".to_string());
                 return;
             }
             if let Some(path) = launch.iter().find_map(|arg| md_path(&PathBuf::from(arg))) {
-                deliver_md_file(app, path);
+                spawn_file_window(app, path);
             }
         }))
         .setup(|app| {
@@ -1882,10 +1864,24 @@ pub fn run() {
             match event {
                 WindowEvent::CloseRequested { api, .. } => {
                     let state = window.state::<AppState>();
-                    if !state.force_close.load(Ordering::SeqCst) && state.dirty.load(Ordering::SeqCst) {
+                    let label = window.label().to_string();
+                    let dirty = state
+                        .dirty
+                        .lock()
+                        .map(|map| map.get(&label).copied().unwrap_or(false))
+                        .unwrap_or(false);
+                    if dirty {
                         api.prevent_close();
                         let _ = window.emit("close-requested", ());
                     }
+                }
+                WindowEvent::Destroyed => {
+                    let state = window.state::<AppState>();
+                    state
+                        .dirty
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .remove(&window.label().to_string());
                 }
                 WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => {
                     let list: Vec<String> = paths
@@ -1944,16 +1940,16 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while running Matan Viewer");
     app.run(|app_handle, event| {
-        // macOS delivers a double-clicked markdown file via AppleEvent (RunEvent::Opened);
-        // on cold start this arrives before the webview loads, so deliver_md_file stores
-        // it in startup until startup_file() signals the renderer is ready
+        // macOS delivers a double-clicked markdown file via AppleEvent
+        // (RunEvent::Opened): like the Windows launch, the file opens in its own
+        // window, cold or warm
         #[cfg(target_os = "macos")]
         if let tauri::RunEvent::Opened { urls } = event {
             if let Some(path) = urls
                 .iter()
                 .find_map(|url| url.to_file_path().ok().and_then(|file| md_path(&file)))
             {
-                deliver_md_file(app_handle, path);
+                spawn_file_window(app_handle, path);
             }
         }
         #[cfg(not(target_os = "macos"))]

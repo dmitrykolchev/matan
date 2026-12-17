@@ -38,8 +38,8 @@ A separate Markdown or text file opens right from the running viewer: the
 button in the top bar, the tile on the start screen, the palette command
 (`Ctrl+Shift+O`), the mobile menu, or by dragging a `.md`, `.markdown` or
 `.txt` file into the app window; the browser mode also has the
-«Choose from computer…» button, and double-clicking a `.md` file works when
-the app is assigned to Markdown. Such files live in the same modes: they are
+«Choose from computer…» button, and double-clicking a `.md` file (when the
+app is assigned to Markdown) opens it in its own window. Such files live in the same modes: they are
 read, edited, saved. Close a document — `Ctrl+W`; with unsaved changes the
 app asks: «Save and open», «Discard changes» or «Cancel» — the last option
 keeps you in the document.
@@ -152,7 +152,8 @@ installed repository books with the new versions (chapter 1).
 Several windows open at once: `Ctrl+Shift+D` or the «Duplicate window»
 button next to «New file» in the header gives the new window the current
 place; from the shell, launching the app with `--new-window` (or `-n`)
-creates another window in the running instance. The windows keep their
+creates another window in the running instance, and double-clicking a
+`.md` while the app runs opens it in its own window. The windows keep their
 places independently, while notes, bookmarks and settings are shared: they
 live on the device. Unsaved edits stay in the window they were made in.
 

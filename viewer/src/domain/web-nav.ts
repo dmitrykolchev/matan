@@ -14,6 +14,8 @@ export interface WebNavSnapshot {
   line?: number;
   annId?: string;
   source?: NavEntrySource;
+  /** the OS opened the file itself: it opens in focus mode */
+  zen?: boolean;
 }
 
 export function webNavSnapshotFromEntry(entry: NavHistoryEntry, root?: string): WebNavSnapshot {
@@ -62,6 +64,7 @@ export function encodeWebNavHash(snapshot: WebNavSnapshot): string {
   if (snapshot.line) params.set('line', String(snapshot.line));
   if (snapshot.annId) params.set('ann', snapshot.annId);
   if (snapshot.source) params.set('src', snapshot.source);
+  if (snapshot.zen) params.set('zen', '1');
   return `#${params.toString()}`;
 }
 
@@ -90,5 +93,6 @@ export function decodeWebNavHash(hash: string): WebNavSnapshot | null {
   // with an unknown source falls back to the plain anchor comparison
   const src = params.get('src');
   if (src) snapshot.source = src as NavEntrySource;
+  if (params.get('zen') === '1') snapshot.zen = true;
   return snapshot;
 }

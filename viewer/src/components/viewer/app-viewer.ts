@@ -2476,7 +2476,7 @@ export class AppViewer extends LitElement {
   private duplicateWindow() {
     const cur = this.navHistory.current();
     const hash = cur ? encodeWebNavHash(webNavSnapshotFromEntry(cur, this.rootPath)) : '';
-    openViewerWindow(hash);
+    openViewerWindow(hash, () => this.showNotice(getTranslation(this.currentLang).viewer.duplicateWindowFailed));
   }
 
   private zoomStep(delta: number) {
@@ -2554,7 +2554,7 @@ export class AppViewer extends LitElement {
     if (webSnap) {
       this.navCoordinator.markInitialNav();
       const externalKnown = isTauri() || !this.webLibrary || this.browserLocalFiles.has(webSnap.file);
-      if (webSnap.kind === 'external' && externalKnown) void this.documentOpener.openMdFile(webSnap.file);
+      if (webSnap.kind === 'external' && externalKnown) void this.documentOpener.openMdFile(webSnap.file, Boolean(webSnap.zen));
       else if (webSnap.root && (isTauri() || !this.webLibrary || isWebLibraryRoot(webSnap.root))) {
         void this.documentOpener.doOpenBook(webSnap.root, { target: webSnap });
       } else {

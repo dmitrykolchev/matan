@@ -576,13 +576,17 @@ export async function quitApp(): Promise<void> {
 // web-nav hash, empty for the start screen); the web build opens the same URL
 // in a new browser tab/window, which is its own multi-window mechanism
 let viewerWindowSeq = 0;
-export function openViewerWindow(hash = ''): void {
+export function openViewerWindow(hash = '', onError?: (message: string) => void): void {
   if (!isTauri()) {
     window.open(`${location.pathname}${location.search}${hash}`, '_blank');
     return;
   }
   viewerWindowSeq += 1;
   const seq = viewerWindowSeq;
+  const fail = (e: unknown) => {
+    console.error('window create failed', e);
+    onError?.(typeof e === 'string' ? e : 'window create failed');
+  };
   void import('@tauri-apps/api/webviewWindow')
     .then(({ WebviewWindow }) => {
       const win = new WebviewWindow(`window-${Date.now()}-${seq}`, {
@@ -594,9 +598,9 @@ export function openViewerWindow(hash = ''): void {
         minHeight: 640,
         center: true,
       });
-      win.once('tauri://error', (e) => console.error('window create failed', e));
+      win.once('tauri://error', (e) => fail(e));
     })
-    .catch((e) => console.error('window create failed', e));
+    .catch(fail);
 }
 
 export function onCloseRequested(handler: () => void): void {
