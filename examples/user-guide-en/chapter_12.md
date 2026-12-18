@@ -33,7 +33,8 @@ limits, sums, integrals, fractions, cases). The rarer elements — «Quote»,
 «More» dropdown so the toolbar does not sprawl. Next to them is the «AI»
 menu («AI writing helper»): «Continue writing», «Rewrite & polish»,
 «Format Markdown / LaTeX», «Draft section / example», «Check rigor &
-formulas» and «Ask AI about selection» (chapter 4). Then the in-document
+formulas», «Improve / rewrite (Diff)» and «Ask AI about selection»
+(chapter 4). Then the in-document
 search and the gear with the editor settings (line numbers,
 wrapping): icon only, without a label, with a tooltip.
 
@@ -165,7 +166,8 @@ live on the device. Unsaved edits stay in the window they were made in.
 
 The command palette (`Ctrl+K` or the header button) collects every app
 action: modes, opening a book or file, jumping to a chapter, book search,
-zoom and column width, editor settings, themes, language, quit, the AI assistant commands
+zoom and column width, editor settings, themes, language, quit, the AI
+assistant commands, including «improve fragment (Diff)»
 (the «AI» category: open the assistant, summarize, explain, configure the
 provider) and «Update starter books…». Type a couple of
 characters — the palette keeps the matching commands; the arrows pick a

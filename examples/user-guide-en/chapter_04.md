@@ -106,10 +106,24 @@ In the editor mode the assistant works as a co-author: the actions get
 the «Write» and «Analyze» tabs, and «Write» offers «Continue» (write the
 next paragraph or proof step), «Polish text» (clarity and rigor
 editing), «Format LaTeX» (rough formulas into neat Markdown + KaTeX),
-«Draft block» (example, theorem or section) and «Verify proof». The
-assistant sees the live editor text; the same actions and «Ask AI about
-selection» are duplicated in the «AI» menu of the editor toolbar and in
-the selection context menu.
+«Draft block» (example, theorem or section), «Verify proof» and
+«Improve / rewrite (Diff)» (a live comparison of the revision against
+the text). The assistant sees the live editor text; the same actions and
+«Ask AI about selection» are duplicated in the «AI» menu of the editor
+toolbar and in the selection context menu.
+
+«Improve / rewrite (Diff)» launches from the editor toolbar «AI» menu,
+the selection context menu, the palette («AI: improve fragment (Diff
+preview)») and the «Compare (Diff)» button under an assistant answer; in
+view mode it switches the screen to split on its own. The goal is the
+selected fragment or the paragraph at the cursor (the dialog shows the
+lines), the goal presets are «Style & clarity», «Format LaTeX», «Check &
+fix proof» and «Make concise», with a custom-hint field and
+«Regenerate». The preview streams live and has three views — unified
+«Diff», «Before / After» and rendered «LaTeX» — with a «+added /
+-removed» counter. «Accept» (or Ctrl/Cmd+Enter, kept as an undo step)
+inserts the revision into the document, «Reject» (Esc) closes the dialog
+without changes.
 
 The answer arrives as the model writes it: the reply card shows the phase
 «Connecting to model…», «Reasoning…» or «Writing answer…» with a live
@@ -124,8 +138,9 @@ web mode and on the desktop.
 Under each answer there are the model name and the generation time and a
 set of buttons: «Copy answer», «Regenerate» (regenerate the answer to the
 same question), «Save to notes» of the book (chapter 7), «To scratchpad»
-(the scratchpad, chapter 6) and «Insert in doc» — pasted straight into
-the open file; in the editor mode the answer lands at the editor cursor,
+(the scratchpad, chapter 6), «Insert in doc» — pasted straight into
+the open file and «Compare (Diff)» — a diff dialog improving this answer;
+in the editor mode the answer lands at the editor cursor,
 and with an editor selection «Replace selection» is available too. On a
 failure there is a «Retry request» button. The dialogue is stored on the
 device per document (up to twenty of the latest) and survives a restart.

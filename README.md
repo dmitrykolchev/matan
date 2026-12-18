@@ -556,14 +556,16 @@ chapter or the selected excerpt. The reply card streams the work live —
 «reasoning» models (DeepSeek R1, for example) show their thinking process
 in a collapsible panel while and after generating. Under each answer there
 are the model name and the generation time plus the buttons «Copy answer»,
-«Regenerate», «Save to notes», «To scratchpad» and «Insert in doc» (into
-the open file in the editor mode); a failed reply offers «Retry request».
+«Regenerate», «Save to notes», «To scratchpad», «Insert in doc» (into
+the open file in the editor mode) and «Compare (Diff)» (a diff dialog
+improving the answer); a failed reply offers «Retry request».
 The dialogue is stored on the device per document (up to twenty of the
 latest) and survives a restart. It opens from the sparkle button in the top
 bar (on the start screen and in the book), the mobile menu, the palette
-commands of the «AI» category (toggle, summarize, explain, configure
-provider), the `Alt+A` hotkey and the «Ask AI» button that appears over a
-text selection. The drawer docks to the right or the bottom, switches the
+commands of the «AI» category (toggle, summarize, explain, improve
+fragment with a Diff preview, configure provider), the `Alt+A` hotkey and
+the «Ask AI» button that appears over a text selection. The drawer docks
+to the right or the bottom, switches the
 context between «Full document» and «Selected excerpt» (the selection can
 be reset), shows the approximate context size in tokens with a «trimmed»
 badge and a quick context expansion, and the model-name pill opens a
@@ -578,6 +580,15 @@ switch to the «Write» tab («Continue», «Polish text», «Format LaTeX»,
 buffer, the editor toolbar carries the same «AI» menu with «Ask AI about
 selection», and an answer can be inserted at the editor cursor or replace
 the editor selection («Replace selection»).
+
+«Improve / rewrite (Diff)» (editor toolbar «AI» menu, selection context
+menu, the «AI» palette command or «Compare (Diff)» under an answer) opens
+a diff dialog: the goal is the selection or the paragraph at the cursor,
+goal presets «Style & clarity», «Format LaTeX», «Check & fix proof» and
+«Make concise» plus a custom hint and «Regenerate»; the streaming preview
+has three views — unified Diff, Before / After and rendered LaTeX — and
+the revision is accepted with «Accept» (Ctrl/Cmd+Enter, kept as an undo
+step) or rejected with «Reject» (Esc).
 
 The provider is configured in **Settings → «AI provider (OpenAI-compatible
 API)»**: presets «OpenAI API», «OpenRouter», «DeepSeek» (V3/R1 with a live
