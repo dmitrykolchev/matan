@@ -3,13 +3,17 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { createRef, ref } from 'lit/directives/ref.js';
 import { store } from '../../../state/store';
 import { getTranslation, TranslationType } from '../../../i18n';
-import type { SupportedLang } from '../../../types';
+import type { AiReasoningEffort, SupportedLang } from '../../../types';
 import {
   EMPTY_AI_SERVER_STATUS,
   buildAiQuickActionPrompt,
   buildAiSystemPrompt,
+  estimateAiContextStats,
   getAiReadiness,
+  getPresetDefinition,
+  loadStoredAiThread,
   resolveEffectiveAiConfig,
+  saveStoredAiThread,
   type AiChatMessage,
   type AiContextScope,
   type AiQuickActionId,
@@ -21,14 +25,21 @@ import {
   iconAlertTriangle,
   iconBookOpen,
   iconCheck,
+  iconChevronDown,
+  iconChevronUp,
   iconCopy,
+  iconCpu,
   iconDockBottom,
+  iconEdit,
   iconHelpCircle,
   iconNotebookPen,
   iconPanelRight,
+  iconPenTool,
   iconRefreshCw,
+  iconRotateCw,
   iconSend,
   iconSettings,
+  iconShieldCheck,
   iconSparkles,
   iconSquare,
   iconTrash,
@@ -43,6 +54,12 @@ export interface AiSaveToNotesDetail {
   snippet: string;
 }
 
+export interface AiTextTransferDetail {
+  markdown: string;
+}
+
+type StreamingPhase = 'idle' | 'connecting' | 'thinking' | 'answering';
+
 @customElement('viewer-ai-drawer')
 export class ViewerAiDrawer extends LitElement {
   static styles = styles;
@@ -50,6 +67,7 @@ export class ViewerAiDrawer extends LitElement {
   @property({ type: Boolean }) open = false;
   @property({ type: String, reflect: true }) dock: 'side' | 'bottom' = 'side';
   @property({ type: Boolean }) mobile = false;
+  @property({ type: Boolean }) canEdit = false;
   @property({ attribute: false }) docKey: string | null = null;
   @property({ type: String }) documentTitle = '';
   @property({ type: String }) documentText = '';
@@ -68,15 +86,25 @@ export class ViewerAiDrawer extends LitElement {
   @state() private draftQuestion = '';
   @state() private loading = false;
   @state() private streamingId: string | null = null;
+  @state() private streamingPhase: StreamingPhase = 'idle';
+  @state() private elapsedMs = 0;
+  @state() private openThinkingIds: string[] = [];
+  @state() private quickMenuOpen = false;
   @state() private copiedId: string | null = null;
   @state() private savedId: string | null = null;
+  @state() private scratchSentId: string | null = null;
+  @state() private insertedId: string | null = null;
 
   private threadByDoc = new Map<string, AiChatMessage[]>();
+  private userCollapsedThinking = new Set<string>();
   private messagesEndRef = createRef<HTMLDivElement>();
   private inputRef = createRef<HTMLTextAreaElement>();
   private unsubscribeStore?: () => void;
   private copyTimer: number | null = null;
   private saveTimer: number | null = null;
+  private scratchTimer: number | null = null;
+  private insertTimer: number | null = null;
+  private elapsedTimer: number | null = null;
   private activeStream: AiChatStream | null = null;
 
   connectedCallback() {
@@ -102,6 +130,9 @@ export class ViewerAiDrawer extends LitElement {
     if (this.unsubscribeStore) this.unsubscribeStore();
     if (this.copyTimer) window.clearTimeout(this.copyTimer);
     if (this.saveTimer) window.clearTimeout(this.saveTimer);
+    if (this.scratchTimer) window.clearTimeout(this.scratchTimer);
+    if (this.insertTimer) window.clearTimeout(this.insertTimer);
+    this.stopElapsedTimer();
     this.activeStream?.cancel();
   }
 
@@ -121,9 +152,15 @@ export class ViewerAiDrawer extends LitElement {
       void this.runQuickAction(action);
     }
     if (changed.has('messages') || changed.has('loading')) {
-      // during a stream the thread follows the growing answer without smooth
-      // animation, which would lag behind the tokens
       this.scrollThreadToBottom(!this.loading);
+      if (this.streamingId && this.streamingPhase === 'thinking') {
+        const liveThink = this.shadowRoot?.querySelector<HTMLElement>(
+          `.ai-thinking-body[data-live-think="${this.streamingId}"]`
+        );
+        if (liveThink) {
+          liveThink.scrollTop = liveThink.scrollHeight;
+        }
+      }
     }
   }
 
@@ -145,13 +182,39 @@ export class ViewerAiDrawer extends LitElement {
   }
 
   private loadThreadForDoc(key: string | null) {
-    const saved = this.threadByDoc.get(this.threadKey(key));
-    this.messages = saved ? [...saved] : [];
+    const tk = this.threadKey(key);
+    const inMemory = this.threadByDoc.get(tk);
+    if (inMemory) {
+      this.messages = [...inMemory];
+      return;
+    }
+    const persisted = loadStoredAiThread(tk);
+    this.threadByDoc.set(tk, persisted);
+    this.messages = [...persisted];
   }
 
-  private commitMessages(next: AiChatMessage[]) {
+  private commitMessages(next: AiChatMessage[], persist = true) {
+    const tk = this.threadKey(this.docKey);
     this.messages = next;
-    this.threadByDoc.set(this.threadKey(this.docKey), next);
+    this.threadByDoc.set(tk, next);
+    if (persist && !this.initialMessages) {
+      saveStoredAiThread(tk, next);
+    }
+  }
+
+  private startElapsedTimer(startedAt: number) {
+    this.stopElapsedTimer();
+    this.elapsedMs = 0;
+    this.elapsedTimer = window.setInterval(() => {
+      this.elapsedMs = Date.now() - startedAt;
+    }, 100);
+  }
+
+  private stopElapsedTimer() {
+    if (this.elapsedTimer !== null) {
+      window.clearInterval(this.elapsedTimer);
+      this.elapsedTimer = null;
+    }
   }
 
   private scrollThreadToBottom(smooth = true) {
@@ -190,7 +253,26 @@ export class ViewerAiDrawer extends LitElement {
       isNotice: true,
       createdAt: Date.now(),
     };
-    this.commitMessages([...this.messages, noticeMsg]);
+    this.commitMessages([...this.messages, noticeMsg], false);
+  }
+
+  private isThinkingExpanded(msg: AiChatMessage): boolean {
+    if (this.userCollapsedThinking.has(msg.id)) {
+      return this.openThinkingIds.includes(msg.id);
+    }
+    if (this.streamingId === msg.id && this.streamingPhase === 'thinking') {
+      return true;
+    }
+    return this.openThinkingIds.includes(msg.id);
+  }
+
+  private toggleThinkingBox(msgId: string) {
+    this.userCollapsedThinking.add(msgId);
+    if (this.openThinkingIds.includes(msgId)) {
+      this.openThinkingIds = this.openThinkingIds.filter((id) => id !== msgId);
+    } else {
+      this.openThinkingIds = [...this.openThinkingIds, msgId];
+    }
   }
 
   private async runQuickAction(action: AiQuickActionId) {
@@ -210,8 +292,34 @@ export class ViewerAiDrawer extends LitElement {
     await this.submitPrompt(q);
   }
 
+  private async regenerateFrom(targetMsg: AiChatMessage) {
+    if (this.loading) return;
+    const idx = this.messages.findIndex((m) => m.id === targetMsg.id);
+    if (idx < 0) return;
+
+    let userIdx = -1;
+    for (let i = idx - 1; i >= 0; i--) {
+      if (this.messages[i].role === 'user') {
+        userIdx = i;
+        break;
+      }
+    }
+    if (userIdx < 0) return;
+
+    const userMsg = this.messages[userIdx];
+    if (userMsg.scope === 'selection' && this.selectedExcerpt.trim()) {
+      this.scope = 'selection';
+    } else if (userMsg.scope === 'document') {
+      this.scope = 'document';
+    }
+    const truncated = this.messages.slice(0, userIdx);
+    this.commitMessages(truncated, true);
+    await this.submitPrompt(userMsg.content, userMsg.action);
+  }
+
   private async submitPrompt(promptText: string, action?: AiQuickActionId) {
     if (this.loading) return;
+    this.quickMenuOpen = false;
     const t = getTranslation(this.currentLang);
     const readiness = getAiReadiness(this.aiConfig, this.serverStatus);
     const activeScope: AiContextScope =
@@ -225,7 +333,7 @@ export class ViewerAiDrawer extends LitElement {
       scope: activeScope,
       createdAt: Date.now(),
     };
-    this.commitMessages([...this.messages, userMsg]);
+    this.commitMessages([...this.messages, userMsg], true);
 
     if (readiness !== 'ready') {
       this.appendNotice(this.friendlyGuidanceNotice(readiness, t));
@@ -244,50 +352,81 @@ export class ViewerAiDrawer extends LitElement {
       scope: activeScope,
       contextText,
       maxContextChars: eff.maxContextChars,
+      extraInstructions: eff.systemPromptExtra,
     });
 
     const history = this.messages
-      .filter((m) => !m.isNotice)
+      .filter((m) => !m.isNotice && (m.content.trim() || m.role === 'user'))
       .slice(-10)
       .map((m) => ({ role: m.role, content: m.content }));
 
+    const startedAt = Date.now();
     this.loading = true;
-    const replyId = `ai-reply-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    let acc = '';
+    const replyId = `ai-reply-${startedAt}-${Math.random().toString(36).slice(2, 7)}`;
+    this.streamingId = replyId;
+    this.streamingPhase = 'connecting';
+    this.startElapsedTimer(startedAt);
+
+    // Insert immediate streaming placeholder so the assistant never looks frozen
+    const placeholder: AiChatMessage = {
+      id: replyId,
+      role: 'assistant',
+      content: '',
+      reasoning: '',
+      action,
+      scope: activeScope,
+      model: eff.model,
+      createdAt: startedAt,
+    };
+    this.commitMessages([...this.messages, placeholder], false);
+
+    let accContent = '';
+    let accReasoning = '';
     let flushPending = false;
-    // tokens arrive in bursts; the message list re-renders once per frame
-    const flushDelta = () => {
+
+    const applyStreamState = (persist = false) => {
       flushPending = false;
-      if (!acc) return;
-      this.streamingId = replyId;
-      const existing = this.messages.find((m) => m.id === replyId);
-      const next = existing
-        ? this.messages.map((m) => (m.id === replyId ? { ...m, content: acc } : m))
+      const exists = this.messages.some((m) => m.id === replyId);
+      const next = exists
+        ? this.messages.map((m) =>
+            m.id === replyId ? { ...m, content: accContent, reasoning: accReasoning || undefined } : m
+          )
         : [
             ...this.messages,
             {
-              id: replyId,
-              role: 'assistant' as const,
-              content: acc,
-              action,
-              scope: activeScope,
-              createdAt: Date.now(),
+              ...placeholder,
+              content: accContent,
+              reasoning: accReasoning || undefined,
             },
           ];
-      this.commitMessages(next);
+      this.commitMessages(next, persist);
     };
+
+    const scheduleFlush = () => {
+      if (!flushPending) {
+        flushPending = true;
+        window.requestAnimationFrame(() => applyStreamState(false));
+      }
+    };
+
     const stream = streamAiChat({
       baseUrl: eff.baseUrl,
       model: eff.model,
       temperature: eff.temperature,
       maxTokens: eff.maxTokens,
+      reasoningEffort: eff.reasoningEffort,
       messages: [{ role: 'system', content: systemPrompt }, ...history],
-      onDelta: (text) => {
-        acc += text;
-        if (!flushPending) {
-          flushPending = true;
-          window.requestAnimationFrame(flushDelta);
+      onReasoning: (chunk) => {
+        accReasoning += chunk;
+        if (!accContent) {
+          this.streamingPhase = 'thinking';
         }
+        scheduleFlush();
+      },
+      onDelta: (text) => {
+        accContent += text;
+        this.streamingPhase = 'answering';
+        scheduleFlush();
       },
     });
     this.activeStream = stream;
@@ -295,12 +434,22 @@ export class ViewerAiDrawer extends LitElement {
       const res = await stream.result;
 
       if (res.code === 'canceled') {
-        // the stop button: keep whatever text has already arrived
-        flushDelta();
+        if (accContent.trim() || accReasoning.trim()) {
+          applyStreamState(true);
+        } else {
+          this.commitMessages(this.messages.filter((m) => m.id !== replyId), false);
+        }
         return;
       }
 
       if (!res.ok || !res.content) {
+        // Remove empty placeholder before appending notice
+        if (!accContent.trim() && !accReasoning.trim()) {
+          this.commitMessages(this.messages.filter((m) => m.id !== replyId), false);
+        } else {
+          applyStreamState(true);
+        }
+
         if (res.code === 'missing_key') {
           this.emit('refresh-ai-status');
           this.appendNotice(this.friendlyGuidanceNotice('missing-key', t));
@@ -326,36 +475,35 @@ export class ViewerAiDrawer extends LitElement {
               : res.code === 'auth_error'
                 ? t.ai.testAuthError
                 : t.ai.errorGeneric.replace('{msg}', res.message || 'HTTP error');
-        if (acc) {
-          // a broken stream keeps the partial answer and explains the failure
-          flushDelta();
-          this.appendNotice(errMsg);
-        } else {
-          this.appendNotice(errMsg);
-        }
+        this.appendNotice(errMsg);
         return;
       }
 
-      flushDelta();
-      const finalContent = res.content || acc;
-      const existing = this.messages.find((m) => m.id === replyId);
+      const finalContent = res.content || accContent;
+      const finalReasoning = (res.reasoning || accReasoning).trim();
+      const durationMs = res.durationMs ?? Date.now() - startedAt;
       const replyMsg: AiChatMessage = {
         id: replyId,
         role: 'assistant',
         content: finalContent,
+        ...(finalReasoning ? { reasoning: finalReasoning } : {}),
+        durationMs,
         action,
         scope: activeScope,
         model: res.model || eff.model,
-        createdAt: existing?.createdAt ?? Date.now(),
+        createdAt: startedAt,
       };
       this.commitMessages(
-        existing
+        this.messages.some((m) => m.id === replyId)
           ? this.messages.map((m) => (m.id === replyId ? replyMsg : m))
-          : [...this.messages, replyMsg]
+          : [...this.messages, replyMsg],
+        true
       );
     } finally {
+      this.stopElapsedTimer();
       this.loading = false;
       this.streamingId = null;
+      this.streamingPhase = 'idle';
       this.activeStream = null;
     }
   }
@@ -388,9 +536,32 @@ export class ViewerAiDrawer extends LitElement {
     }, 1800);
   }
 
+  private sendToScratchpad(msg: AiChatMessage) {
+    this.emit('send-to-scratchpad', { markdown: msg.content } satisfies AiTextTransferDetail);
+    this.scratchSentId = msg.id;
+    if (this.scratchTimer) window.clearTimeout(this.scratchTimer);
+    this.scratchTimer = window.setTimeout(() => {
+      this.scratchSentId = null;
+    }, 1800);
+  }
+
+  private insertIntoDocument(msg: AiChatMessage) {
+    this.emit('insert-into-doc', { markdown: msg.content } satisfies AiTextTransferDetail);
+    this.insertedId = msg.id;
+    if (this.insertTimer) window.clearTimeout(this.insertTimer);
+    this.insertTimer = window.setTimeout(() => {
+      this.insertedId = null;
+    }, 1800);
+  }
+
   private clearConversation() {
     this.activeStream?.cancel();
-    this.commitMessages([]);
+    this.commitMessages([], true);
+  }
+
+  private formatDuration(ms: number): string {
+    const sec = Math.max(0.1, ms / 1000);
+    return `${sec.toFixed(1)} ${this.currentLang === 'en' ? 's' : 'с'}`;
   }
 
   private renderReadinessBanner(readiness: AiReadinessState, t: TranslationType) {
@@ -445,12 +616,309 @@ export class ViewerAiDrawer extends LitElement {
     `;
   }
 
+  private renderQuickPopover(t: TranslationType) {
+    if (!this.quickMenuOpen) return nothing;
+    const aiCfg = this.aiConfig;
+    const eff = resolveEffectiveAiConfig(aiCfg, this.serverStatus);
+    const profiles = aiCfg.profiles ?? [];
+    const presetDef = getPresetDefinition(aiCfg.preset);
+    const effortOptions: Array<{ value: AiReasoningEffort; label: string }> = [
+      { value: 'auto', label: t.ai.effortAuto },
+      { value: 'low', label: t.ai.effortLow },
+      { value: 'medium', label: t.ai.effortMedium },
+      { value: 'high', label: t.ai.effortHigh },
+    ];
+
+    return html`
+      <div class="ai-popover-backdrop" @click="${() => (this.quickMenuOpen = false)}"></div>
+      <div class="ai-quick-popover" role="dialog" aria-label="${t.ai.quickSwitchTitle}">
+        <div class="ai-pop-head">
+          <span class="ai-pop-title">${t.ai.quickSwitchTitle}</span>
+          <button
+            type="button"
+            class="ai-pop-link"
+            @click="${() => {
+              this.quickMenuOpen = false;
+              this.emit('open-settings', { section: 'ai' });
+            }}"
+          >
+            ${iconSettings(12)}
+            <span>${t.ai.allSettingsLink}</span>
+          </button>
+        </div>
+
+        ${profiles.length > 0
+          ? html`
+              <div class="ai-pop-group">
+                <div class="ai-pop-label">${t.ai.profilesTitle}</div>
+                <div class="ai-pop-chips">
+                  ${profiles.map(
+                    (prof) => html`
+                      <button
+                        type="button"
+                        class="ai-pop-chip ${aiCfg.activeProfileId === prof.id ? 'is-active' : ''}"
+                        @click="${() => {
+                          store.applyAiProfile(prof.id);
+                          this.quickMenuOpen = false;
+                        }}"
+                      >
+                        <span>${prof.name}</span>
+                      </button>
+                    `
+                  )}
+                </div>
+              </div>
+            `
+          : nothing}
+
+        ${presetDef.suggestedModels.length > 0
+          ? html`
+              <div class="ai-pop-group">
+                <div class="ai-pop-label">${t.ai.modelLabel} (${presetDef.id})</div>
+                <div class="ai-pop-chips">
+                  ${presetDef.suggestedModels.map(
+                    (modelId) => html`
+                      <button
+                        type="button"
+                        class="ai-pop-chip is-mono ${eff.model === modelId ? 'is-active' : ''}"
+                        @click="${() => store.setAiConfig({ model: modelId })}"
+                      >
+                        ${modelId}
+                      </button>
+                    `
+                  )}
+                </div>
+              </div>
+            `
+          : nothing}
+
+        <div class="ai-pop-group">
+          <div class="ai-pop-row-head">
+            <span class="ai-pop-label">${t.ai.temperatureLabel}</span>
+            <span class="ai-pop-val">${eff.temperature.toFixed(2)}</span>
+          </div>
+          <input
+            type="range"
+            class="ai-pop-range"
+            min="0"
+            max="1.5"
+            step="0.05"
+            .value="${String(eff.temperature)}"
+            @input="${(e: Event) =>
+              store.setAiConfig({ temperature: Number((e.target as HTMLInputElement).value) })}"
+          />
+        </div>
+
+        <div class="ai-pop-group">
+          <div class="ai-pop-label">${t.ai.reasoningEffortLabel}</div>
+          <div class="ai-pop-chips">
+            ${effortOptions.map(
+              (opt) => html`
+                <button
+                  type="button"
+                  class="ai-pop-chip ${eff.reasoningEffort === opt.value ? 'is-active' : ''}"
+                  @click="${() => store.setAiConfig({ reasoningEffort: opt.value })}"
+                >
+                  ${opt.label}
+                </button>
+              `
+            )}
+          </div>
+        </div>
+
+        <label class="ai-pop-toggle">
+          <input
+            type="checkbox"
+            .checked="${eff.showThinking}"
+            @change="${(e: Event) =>
+              store.setAiConfig({ showThinking: (e.target as HTMLInputElement).checked })}"
+          />
+          <span>${t.ai.showThinkingLabel}</span>
+        </label>
+      </div>
+    `;
+  }
+
+  private renderAssistantMessage(msg: AiChatMessage, t: TranslationType, showThinking: boolean) {
+    const isLive = this.loading && this.streamingId === msg.id;
+    const hasReasoning = Boolean(msg.reasoning && msg.reasoning.trim());
+    const expanded = hasReasoning && showThinking && this.isThinkingExpanded(msg);
+    const liveSeconds = this.formatDuration(this.elapsedMs);
+
+    if (msg.isNotice) {
+      const canRetryNotice = this.messages.some((m) => m.role === 'user');
+      return html`
+        <div class="ai-msg is-assistant is-notice">
+          <div class="ai-msg-bubble">
+            <div class="ai-notice-text">${msg.content}</div>
+            <div class="ai-notice-actions">
+              <button
+                type="button"
+                class="ai-inline-settings-btn"
+                @click="${() => this.emit('open-settings', { section: 'ai' })}"
+              >
+                ${iconSettings(13)}
+                <span>${t.ai.openSettings}</span>
+              </button>
+              ${canRetryNotice
+                ? html`
+                    <button
+                      type="button"
+                      class="ai-tool-btn"
+                      ?disabled="${this.loading}"
+                      @click="${() => void this.regenerateFrom(msg)}"
+                    >
+                      ${iconRotateCw(12)}
+                      <span>${t.ai.retryBtn}</span>
+                    </button>
+                  `
+                : nothing}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const phaseLabel =
+      this.streamingPhase === 'connecting'
+        ? t.ai.phaseConnecting
+        : this.streamingPhase === 'thinking'
+          ? t.ai.phaseThinking
+          : t.ai.phaseAnswering;
+
+    return html`
+      <div class="ai-msg is-assistant ${isLive ? 'is-streaming' : ''}">
+        <div class="ai-msg-bubble">
+          ${isLive
+            ? html`
+                <div class="ai-live-status is-${this.streamingPhase}">
+                  <span class="ai-live-icon">${iconCpu(13)}</span>
+                  <span class="ai-live-text">${phaseLabel}</span>
+                  <span class="ai-live-timer">${liveSeconds}</span>
+                </div>
+              `
+            : nothing}
+
+          ${hasReasoning && showThinking
+            ? html`
+                <div class="ai-thinking-card ${expanded ? 'is-open' : ''}">
+                  <button
+                    type="button"
+                    class="ai-thinking-toggle"
+                    @click="${() => this.toggleThinkingBox(msg.id)}"
+                  >
+                    <span class="ai-thinking-left">
+                      ${iconCpu(13)}
+                      <span>
+                        ${isLive && this.streamingPhase === 'thinking'
+                          ? t.ai.thinkingLiveTitle
+                          : msg.durationMs
+                            ? t.ai.thinkingDoneTitle.replace('{t}', this.formatDuration(msg.durationMs))
+                            : t.ai.thinkingSectionTitle}
+                      </span>
+                    </span>
+                    <span class="ai-thinking-chevron">
+                      ${expanded ? iconChevronUp(13) : iconChevronDown(13)}
+                    </span>
+                  </button>
+                  ${expanded
+                    ? html`
+                        <div
+                          class="ai-thinking-body"
+                          data-live-think="${isLive ? msg.id : ''}"
+                        >${msg.reasoning}</div>
+                      `
+                    : nothing}
+                </div>
+              `
+            : nothing}
+
+          ${msg.content.trim()
+            ? html`<app-markdown .content="${msg.content}"></app-markdown>`
+            : isLive
+              ? html`<div class="ai-live-placeholder">${t.ai.waitingOutputHint}</div>`
+              : nothing}
+        </div>
+
+        ${!isLive
+          ? html`
+              <div class="ai-msg-footer">
+                <span class="ai-msg-model">
+                  ${msg.model || ''}${msg.durationMs ? ` · ${this.formatDuration(msg.durationMs)}` : ''}
+                </span>
+                <div class="ai-msg-tools">
+                  <button
+                    type="button"
+                    class="ai-tool-btn"
+                    title="${t.ai.copyAnswer}"
+                    @click="${() => this.copyMessage(msg)}"
+                  >
+                    ${this.copiedId === msg.id ? iconCheck(12) : iconCopy(12)}
+                    <span>${this.copiedId === msg.id ? t.ai.copiedAnswer : t.ai.copyAnswer}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="ai-tool-btn"
+                    title="${t.ai.regenerateBtn}"
+                    ?disabled="${this.loading}"
+                    @click="${() => void this.regenerateFrom(msg)}"
+                  >
+                    ${iconRotateCw(12)}
+                    <span>${t.ai.regenerateBtn}</span>
+                  </button>
+                  ${this.docKey
+                    ? html`
+                        <button
+                          type="button"
+                          class="ai-tool-btn"
+                          title="${t.ai.saveToNotes}"
+                          @click="${() => this.saveMessageToNotes(msg)}"
+                        >
+                          ${this.savedId === msg.id ? iconCheck(12) : iconNotebookPen(12)}
+                          <span>${this.savedId === msg.id ? t.ai.savedToNotes : t.ai.saveToNotes}</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="ai-tool-btn"
+                          title="${t.ai.sendToScratchpad}"
+                          @click="${() => this.sendToScratchpad(msg)}"
+                        >
+                          ${this.scratchSentId === msg.id ? iconCheck(12) : iconPenTool(12)}
+                          <span>${this.scratchSentId === msg.id ? t.ai.sentToScratchpad : t.ai.sendToScratchpad}</span>
+                        </button>
+                      `
+                    : nothing}
+                  ${this.canEdit
+                    ? html`
+                        <button
+                          type="button"
+                          class="ai-tool-btn"
+                          title="${t.ai.insertIntoDoc}"
+                          @click="${() => this.insertIntoDocument(msg)}"
+                        >
+                          ${this.insertedId === msg.id ? iconCheck(12) : iconEdit(12)}
+                          <span>${this.insertedId === msg.id ? t.ai.insertedIntoDoc : t.ai.insertIntoDoc}</span>
+                        </button>
+                      `
+                    : nothing}
+                </div>
+              </div>
+            `
+          : nothing}
+      </div>
+    `;
+  }
+
   render() {
     const t = getTranslation(this.currentLang);
     const eff = resolveEffectiveAiConfig(this.aiConfig, this.serverStatus);
     const readiness = getAiReadiness(this.aiConfig, this.serverStatus);
     const hasSelection = Boolean(this.selectedExcerpt.trim());
     const hasDoc = Boolean(this.documentText.trim());
+    const activeContextSource =
+      this.scope === 'selection' && hasSelection ? this.selectedExcerpt : this.documentText;
+    const contextStats = estimateAiContextStats(activeContextSource, eff.maxContextChars);
+
     const statusLabel =
       readiness === 'ready'
         ? eff.model
@@ -462,11 +930,12 @@ export class ViewerAiDrawer extends LitElement {
               ? t.ai.statusProxyUnavailable
               : t.ai.statusUnconfigured;
 
-    const quickActions: Array<{ id: AiQuickActionId; label: string; desc: string }> = [
+    const quickActions: Array<{ id: AiQuickActionId; label: string; desc: string; wide?: boolean }> = [
       { id: 'summarize', label: t.ai.actionSummarize, desc: t.ai.actionSummarizeDesc },
       { id: 'concepts', label: t.ai.actionConcepts, desc: t.ai.actionConceptsDesc },
       { id: 'explain', label: t.ai.actionExplain, desc: t.ai.actionExplainDesc },
       { id: 'questions', label: t.ai.actionQuestions, desc: t.ai.actionQuestionsDesc },
+      { id: 'verify', label: t.ai.actionVerify, desc: t.ai.actionVerifyDesc, wide: true },
     ];
 
     return html`
@@ -475,9 +944,17 @@ export class ViewerAiDrawer extends LitElement {
           <div class="ai-title-row">
             ${iconSparkles(16)}
             <span>${t.ai.title}</span>
-            <span class="ai-pill ${readiness === 'ready' ? 'is-ready' : 'is-warn'}" title="${eff.baseUrl || statusLabel}">
-              ${statusLabel}
-            </span>
+            <button
+              type="button"
+              class="ai-pill ${readiness === 'ready' ? 'is-ready' : 'is-warn'} ${this.quickMenuOpen ? 'is-open' : ''}"
+              title="${t.ai.quickSwitchHint}"
+              @click="${() => {
+                this.quickMenuOpen = !this.quickMenuOpen;
+              }}"
+            >
+              <span class="ai-pill-label">${statusLabel}</span>
+              ${iconChevronDown(11)}
+            </button>
           </div>
           <p class="ai-subtitle">${t.ai.subtitle}</p>
         </div>
@@ -515,6 +992,8 @@ export class ViewerAiDrawer extends LitElement {
           </button>
         </div>
       </header>
+
+      ${this.renderQuickPopover(t)}
 
       <div class="ai-context-bar">
         ${hasDoc || hasSelection
@@ -556,6 +1035,29 @@ export class ViewerAiDrawer extends LitElement {
                       </button>
                     `
                   : nothing}
+                ${contextStats.rawChars > 0
+                  ? html`
+                      <span class="ai-ctx-stat ${contextStats.truncated ? 'is-truncated' : ''}">
+                        ${contextStats.truncated
+                          ? t.ai.contextTruncatedBadge
+                              .replace('{used}', contextStats.usedChars.toLocaleString())
+                              .replace('{raw}', contextStats.rawChars.toLocaleString())
+                          : `~${contextStats.approxTokens.toLocaleString()}t`}
+                      </span>
+                    `
+                  : nothing}
+                ${contextStats.truncated && eff.maxContextChars < 128000
+                  ? html`
+                      <button
+                        type="button"
+                        class="ai-ctx-expand-btn"
+                        @click="${() =>
+                          store.setAiConfig({ maxContextChars: eff.maxContextChars < 64000 ? 64000 : 128000 })}"
+                      >
+                        ${eff.maxContextChars < 64000 ? '→ 64K' : '→ 128K'}
+                      </button>
+                    `
+                  : nothing}
               </div>
               ${this.scope === 'selection' && hasSelection
                 ? html`<div class="ai-excerpt-preview">«${this.selectedExcerpt.trim().slice(0, 140)}${this.selectedExcerpt.trim().length > 140 ? '…' : ''}»</div>`
@@ -571,12 +1073,15 @@ export class ViewerAiDrawer extends LitElement {
           (act) => html`
             <button
               type="button"
-              class="ai-quick-btn"
+              class="ai-quick-btn ${act.wide ? 'is-wide' : ''}"
               title="${act.desc}"
               ?disabled="${this.loading}"
               @click="${() => void this.runQuickAction(act.id)}"
             >
-              <span class="ai-quick-title">${act.label}</span>
+              <span class="ai-quick-title">
+                ${act.id === 'verify' ? iconShieldCheck(12) : nothing}
+                <span>${act.label}</span>
+              </span>
               <span class="ai-quick-desc">${act.desc}</span>
             </button>
           `
@@ -603,62 +1108,8 @@ export class ViewerAiDrawer extends LitElement {
                           <div class="ai-msg-bubble">${msg.content}</div>
                         </div>
                       `
-                    : html`
-                        <div class="ai-msg is-assistant ${msg.isNotice ? 'is-notice' : ''}">
-                          <div class="ai-msg-bubble">
-                            ${msg.isNotice
-                              ? html`
-                                  <div class="ai-notice-text">${msg.content}</div>
-                                  <button
-                                    type="button"
-                                    class="ai-inline-settings-btn"
-                                    @click="${() => this.emit('open-settings', { section: 'ai' })}"
-                                  >
-                                    ${iconSettings(13)}
-                                    <span>${t.ai.openSettings}</span>
-                                  </button>
-                                `
-                              : html`<app-markdown .content="${msg.content}"></app-markdown>`}
-                          </div>
-                          ${!msg.isNotice
-                            ? html`
-                                <div class="ai-msg-footer">
-                                  ${msg.model ? html`<span class="ai-msg-model">${msg.model}</span>` : nothing}
-                                  <div class="ai-msg-tools">
-                                    <button
-                                      type="button"
-                                      class="ai-tool-btn"
-                                      @click="${() => this.copyMessage(msg)}"
-                                    >
-                                      ${this.copiedId === msg.id ? iconCheck(12) : iconCopy(12)}
-                                      <span>${this.copiedId === msg.id ? t.ai.copiedAnswer : t.ai.copyAnswer}</span>
-                                    </button>
-                                    ${this.docKey
-                                      ? html`
-                                          <button
-                                            type="button"
-                                            class="ai-tool-btn"
-                                            @click="${() => this.saveMessageToNotes(msg)}"
-                                          >
-                                            ${this.savedId === msg.id ? iconCheck(12) : iconNotebookPen(12)}
-                                            <span>${this.savedId === msg.id ? t.ai.savedToNotes : t.ai.saveToNotes}</span>
-                                          </button>
-                                        `
-                                      : nothing}
-                                  </div>
-                                </div>
-                              `
-                            : nothing}
-                        </div>
-                      `
+                    : this.renderAssistantMessage(msg, t, eff.showThinking)
                 )}
-                ${this.loading && !this.streamingId
-                  ? html`
-                      <div class="ai-msg is-assistant is-loading">
-                        <div class="ai-msg-bubble">${t.ai.thinking}</div>
-                      </div>
-                    `
-                  : nothing}
               </div>
             `}
         <div ${ref(this.messagesEndRef)}></div>

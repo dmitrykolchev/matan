@@ -1,15 +1,22 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  AI_MAX_CONTEXT_MAX,
+  AI_MAX_TOKENS_MAX,
   AI_PROVIDER_PRESETS,
   EMPTY_AI_SERVER_STATUS,
+  ThinkingTagStreamParser,
   buildAiQuickActionPrompt,
   buildAiSystemPrompt,
+  estimateAiContextStats,
   getAiReadiness,
   isLocalAiEndpoint,
   isValidAiEndpointFormat,
+  loadStoredAiThread,
   normalizeAiBaseUrl,
   parseAiStreamPayload,
   resolveEffectiveAiConfig,
+  saveStoredAiThread,
+  splitThinkingTags,
   truncateContextText,
 } from '../src/domain/ai';
 import { isForbiddenIp, normalizeAiBaseUrl as serverNormalizeBaseUrl, validateAiUpstreamBaseUrl } from '../server.js';
@@ -21,8 +28,11 @@ function makeConfig(overrides: Partial<AiProviderConfig> = {}): AiProviderConfig
     baseUrl: '',
     model: '',
     temperature: 0.3,
-    maxContextChars: 12000,
+    maxContextChars: 24000,
     maxTokens: 4096,
+    reasoningEffort: 'auto',
+    showThinking: true,
+    systemPromptExtra: '',
     ...overrides,
   };
 }
@@ -50,7 +60,15 @@ describe('AI domain helpers', () => {
 
   it('resolves effective config from user settings falling back to server defaults', () => {
     const eff = resolveEffectiveAiConfig(
-      makeConfig({ baseUrl: '', model: '', temperature: 0.7, maxContextChars: 24000 }),
+      makeConfig({
+        baseUrl: '',
+        model: '',
+        temperature: 0.7,
+        maxContextChars: 64000,
+        reasoningEffort: 'high',
+        showThinking: false,
+        systemPromptExtra: 'Always double check edge cases.',
+      }),
       {
         proxyAvailable: true,
         hasServerKey: true,
@@ -61,15 +79,20 @@ describe('AI domain helpers', () => {
     expect(eff.baseUrl).toBe('https://openrouter.ai/api/v1');
     expect(eff.model).toBe('openai/gpt-4o-mini');
     expect(eff.temperature).toBe(0.7);
-    expect(eff.maxContextChars).toBe(24000);
+    expect(eff.maxContextChars).toBe(64000);
     expect(eff.maxTokens).toBe(4096);
+    expect(eff.reasoningEffort).toBe('high');
+    expect(eff.showThinking).toBe(false);
+    expect(eff.systemPromptExtra).toBe('Always double check edge cases.');
     expect(eff.isLocal).toBe(false);
-    // out-of-range token caps are clamped to the 256..8192 window
+    // 0 means Auto (let provider decide); positive out-of-range caps clamp to 256..32768
+    expect(resolveEffectiveAiConfig(makeConfig({ maxTokens: 0 })).maxTokens).toBe(0);
     expect(resolveEffectiveAiConfig(makeConfig({ maxTokens: 1 })).maxTokens).toBe(256);
-    expect(resolveEffectiveAiConfig(makeConfig({ maxTokens: 99999 })).maxTokens).toBe(8192);
+    expect(resolveEffectiveAiConfig(makeConfig({ maxTokens: 99999 })).maxTokens).toBe(AI_MAX_TOKENS_MAX);
+    expect(resolveEffectiveAiConfig(makeConfig({ maxContextChars: 999999 })).maxContextChars).toBe(AI_MAX_CONTEXT_MAX);
   });
 
-  it('parses OpenAI stream payloads', () => {
+  it('parses OpenAI stream payloads including reasoning variants', () => {
     expect(parseAiStreamPayload('{"model":"m1","choices":[{"delta":{"content":"hi"}}]}')).toEqual({
       delta: 'hi',
       reasoning: '',
@@ -80,6 +103,21 @@ describe('AI domain helpers', () => {
       reasoning: 'think',
       model: '',
     });
+    expect(parseAiStreamPayload('{"choices":[{"delta":{"reasoning":"step 1"}}]}')).toEqual({
+      delta: '',
+      reasoning: 'step 1',
+      model: '',
+    });
+    expect(parseAiStreamPayload('{"choices":[{"delta":{"thinking":"chain"}}]}')).toEqual({
+      delta: '',
+      reasoning: 'chain',
+      model: '',
+    });
+    expect(parseAiStreamPayload('{"choices":[{"delta":{"reasoning_details":[{"text":"a"},{"summary":"b"}]}}]}')).toEqual({
+      delta: '',
+      reasoning: 'ab',
+      model: '',
+    });
     expect(parseAiStreamPayload('{"choices":[{"delta":{}}]}')).toEqual({
       delta: '',
       reasoning: '',
@@ -87,6 +125,34 @@ describe('AI domain helpers', () => {
     });
     expect(parseAiStreamPayload('not json')).toBe(null);
     expect(parseAiStreamPayload('{"choices":"nope"}')).toEqual({ delta: '', reasoning: '', model: '' });
+  });
+
+  it('splits inline <think> and <thinking> tags across streamed chunk boundaries', () => {
+    const parser = new ThinkingTagStreamParser();
+    const parts = [
+      '<thi',
+      'nk>Check $x > 0$ first.',
+      ' Done.</th',
+      'ink>\nAnswer: **true**.',
+    ];
+    let reasoning = '';
+    let content = '';
+    for (const part of parts) {
+      const parsed = parser.push(part);
+      reasoning += parsed.reasoning;
+      content += parsed.content;
+    }
+    const tail = parser.flush();
+    reasoning += tail.reasoning;
+    content += tail.content;
+
+    expect(reasoning).toBe('Check $x > 0$ first. Done.');
+    expect(content).toBe('\nAnswer: **true**.');
+
+    expect(splitThinkingTags('<thinking>Reason here</thinking>Final result')).toEqual({
+      reasoning: 'Reason here',
+      content: 'Final result',
+    });
   });
 
   it('computes accurate friendly readiness states', () => {
@@ -150,10 +216,16 @@ describe('AI domain helpers', () => {
     ).toBe('ready');
   });
 
-  it('truncates long context and builds prompts in both Russian and English', () => {
+  it('truncates long context, estimates stats, and builds prompts in RU and EN', () => {
     const truncated = truncateContextText('A'.repeat(250), 100);
     expect(truncated.truncated).toBe(true);
     expect(truncated.text.length).toBeLessThanOrEqual(100);
+
+    const stats = estimateAiContextStats('A'.repeat(12000), 8000);
+    expect(stats.rawChars).toBe(12000);
+    expect(stats.usedChars).toBeLessThanOrEqual(8000);
+    expect(stats.truncated).toBe(true);
+    expect(stats.approxTokens).toBeGreaterThan(0);
 
     const sysRu = buildAiSystemPrompt({
       language: 'ru',
@@ -161,9 +233,11 @@ describe('AI domain helpers', () => {
       scope: 'selection',
       contextText: 'Пусть $a_n \\to a$.',
       maxContextChars: 4000,
+      extraInstructions: 'Отвечай кратко.',
     });
     expect(sysRu).toContain('Предел последовательности');
     expect(sysRu).toContain('Пусть $a_n \\to a$.');
+    expect(sysRu).toContain('Отвечай кратко.');
 
     const sysEn = buildAiSystemPrompt({
       language: 'en',
@@ -176,7 +250,37 @@ describe('AI domain helpers', () => {
 
     expect(buildAiQuickActionPrompt('summarize', { language: 'ru', scope: 'document' })).toContain('краткое содержание');
     expect(buildAiQuickActionPrompt('concepts', { language: 'en', scope: 'selection' })).toContain('definitions, theorems, notation, and core formulas');
+    expect(buildAiQuickActionPrompt('verify', { language: 'en', scope: 'document' })).toContain('implicit assumptions');
     expect(AI_PROVIDER_PRESETS.some((p) => p.id === 'ollama')).toBe(true);
+    expect(AI_PROVIDER_PRESETS.some((p) => p.id === 'deepseek')).toBe(true);
+    expect(AI_PROVIDER_PRESETS.some((p) => p.id === 'gemini')).toBe(true);
+    expect(AI_PROVIDER_PRESETS.some((p) => p.id === 'groq')).toBe(true);
+  });
+
+  it('persists per-document AI threads without keeping transient notice bubbles', () => {
+    const storeMap = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => storeMap.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        storeMap.set(k, v);
+      },
+      removeItem: (k: string) => {
+        storeMap.delete(k);
+      },
+    });
+    try {
+      saveStoredAiThread('book/ch1.md', [
+        { id: '1', role: 'user', content: 'Explain Cauchy criterion', createdAt: 100 },
+        { id: '2', role: 'assistant', content: 'Sequence converges iff...', reasoning: 'Check completeness', createdAt: 101, durationMs: 1200 },
+        { id: '3', role: 'assistant', content: 'Temporary error', isNotice: true, createdAt: 102 },
+      ]);
+      const loaded = loadStoredAiThread('book/ch1.md');
+      expect(loaded).toHaveLength(2);
+      expect(loaded[1].reasoning).toBe('Check completeness');
+      expect(loaded[1].durationMs).toBe(1200);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

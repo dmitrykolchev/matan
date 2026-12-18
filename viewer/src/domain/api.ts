@@ -7,7 +7,16 @@ import { invoke } from '@tauri-apps/api/core';
 import { emptyMeta, parseBookMeta } from './book-meta';
 import type { BookMeta } from './book-meta';
 import { bookFromZip, zipBookName } from './book-zip';
-import { isLocalAiEndpoint, normalizeAiBaseUrl, parseAiStreamPayload } from './ai';
+import {
+  AI_MAX_TOKENS_MAX,
+  AI_MAX_TOKENS_MIN,
+  ThinkingTagStreamParser,
+  isLocalAiEndpoint,
+  normalizeAiBaseUrl,
+  parseAiStreamPayload,
+  splitThinkingTags,
+} from './ai';
+import type { AiReasoningEffort } from '../types';
 import { bookTitle } from './toc';
 import {
   getStoredWebLibraryCurrentRoot,
@@ -867,6 +876,8 @@ export interface AiChatResult {
   code?: string;
   message?: string;
   content?: string;
+  reasoning?: string;
+  durationMs?: number;
   model?: string;
   usage?: Record<string, unknown> | null;
 }
@@ -980,7 +991,7 @@ export async function testAiConnection(params: {
           return typeof entry?.id === 'string' ? entry.id : typeof entry?.name === 'string' ? entry.name : '';
         })
         .filter(Boolean)
-        .slice(0, 30) as string[];
+        .slice(0, 80) as string[];
       const modelFound = !params.model || models.length === 0 || models.includes(params.model);
       return { ok: true, modelsCount: rawList.length, models, modelFound, ...meta };
     } catch (err) {
@@ -1013,6 +1024,7 @@ export async function sendAiChat(params: {
   model: string;
   temperature: number;
   maxTokens?: number;
+  reasoningEffort?: AiReasoningEffort;
   messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
 }): Promise<AiChatResult> {
   if (isTauri()) {
@@ -1040,7 +1052,7 @@ export async function sendAiChat(params: {
         )
         .map((m) => ({
           role: m.role,
-          content: m.content.slice(0, 64000),
+          content: m.content.slice(0, 140000),
         }));
       if (!messages.length) {
         return { ok: false, code: 'invalid_request', message: 'Messages array is empty' };
@@ -1048,9 +1060,14 @@ export async function sendAiChat(params: {
       const rawTemp = Number(params.temperature);
       const temperature = Number.isFinite(rawTemp) ? Math.max(0, Math.min(1.5, rawTemp)) : 0.3;
       const rawMaxTokens = Number(params.maxTokens);
-      // the default is generous: reasoning models burn completion tokens on
-      // thinking, and a low cap truncates the answer mid-sentence
-      const maxTokens = Number.isFinite(rawMaxTokens) ? Math.max(64, Math.min(8192, Math.round(rawMaxTokens))) : 4096;
+      const omitMaxTokens = rawMaxTokens === 0;
+      const maxTokens = Number.isFinite(rawMaxTokens)
+        ? Math.max(AI_MAX_TOKENS_MIN, Math.min(AI_MAX_TOKENS_MAX, Math.round(rawMaxTokens)))
+        : 8192;
+      const effort =
+        params.reasoningEffort === 'low' || params.reasoningEffort === 'medium' || params.reasoningEffort === 'high'
+          ? params.reasoningEffort
+          : undefined;
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
         Accept: 'application/json',
@@ -1061,7 +1078,13 @@ export async function sendAiChat(params: {
       const res = await tauriAiFetch(`${check.baseUrl}/chat/completions`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ model, messages, temperature, max_tokens: maxTokens }),
+        body: JSON.stringify({
+          model,
+          messages,
+          temperature,
+          ...(omitMaxTokens ? {} : { max_tokens: maxTokens }),
+          ...(effort ? { reasoning_effort: effort } : {}),
+        }),
         signal: AbortSignal.timeout(120000),
       });
       const contentType = String(res.headers.get('content-type') || '');
@@ -1090,13 +1113,15 @@ export async function sendAiChat(params: {
         model?: unknown;
         usage?: Record<string, unknown> | null;
       } | null;
-      const content = extractDesktopAiChatContent(data);
+      const split = splitThinkingTags(extractDesktopAiChatContent(data));
+      const content = split.content || split.reasoning;
       if (!content) {
         return { ok: false, code: 'empty_response', message: 'Provider returned an empty response' };
       }
       return {
         ok: true,
         content,
+        ...(split.content && split.reasoning ? { reasoning: split.reasoning } : {}),
         model: typeof data?.model === 'string' && data.model ? data.model : model,
         usage: data?.usage ?? null,
       };
@@ -1138,8 +1163,10 @@ interface AiChatStreamParams {
   model: string;
   temperature: number;
   maxTokens?: number;
+  reasoningEffort?: AiReasoningEffort;
   messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
   onDelta: (text: string) => void;
+  onReasoning?: (text: string) => void;
 }
 
 // streaming chat in both modes: the desktop shell reads the provider SSE with
@@ -1154,6 +1181,10 @@ export function streamAiChat(params: AiChatStreamParams): AiChatStream {
 
 function tauriAiChatStream(params: AiChatStreamParams): AiChatStream {
   const requestId = `ai-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const startedAt = Date.now();
+  const thinkParser = new ThinkingTagStreamParser();
+  let content = '';
+  let reasoning = '';
   let settled = false;
   let resolveResult!: (r: AiChatResult) => void;
   const result = new Promise<AiChatResult>((resolve) => {
@@ -1169,23 +1200,66 @@ function tauriAiChatStream(params: AiChatStreamParams): AiChatStream {
 
   void (async () => {
     const { listen } = await import('@tauri-apps/api/event');
-    const offDelta = await listen<{ requestId: string; delta: string }>('ai-stream-delta', (e) => {
-      if (!settled && e.payload.requestId === requestId && e.payload.delta) {
-        params.onDelta(e.payload.delta);
-      }
-    });
-    const offDone = await listen<{ requestId: string; model?: string; content?: string }>(
-      'ai-stream-done',
+    const offReasoning = await listen<{ requestId: string; reasoning: string }>(
+      'ai-stream-reasoning',
       (e) => {
-        if (e.payload.requestId !== requestId) return;
-        const content = e.payload.content || '';
-        finish(
-          content
-            ? { ok: true, content, model: e.payload.model }
-            : { ok: false, code: 'empty_response', message: 'Provider returned an empty response' }
-        );
+        if (!settled && e.payload.requestId === requestId && e.payload.reasoning) {
+          reasoning += e.payload.reasoning;
+          params.onReasoning?.(e.payload.reasoning);
+        }
       }
     );
+    const offDelta = await listen<{ requestId: string; delta: string }>('ai-stream-delta', (e) => {
+      if (!settled && e.payload.requestId === requestId && e.payload.delta) {
+        const split = thinkParser.push(e.payload.delta);
+        if (split.reasoning) {
+          reasoning += split.reasoning;
+          params.onReasoning?.(split.reasoning);
+        }
+        if (split.content) {
+          content += split.content;
+          params.onDelta(split.content);
+        }
+      }
+    });
+    const offDone = await listen<{
+      requestId: string;
+      model?: string;
+      content?: string;
+      reasoning?: string;
+    }>('ai-stream-done', (e) => {
+      if (e.payload.requestId !== requestId) return;
+      const tail = thinkParser.flush();
+      if (tail.reasoning) {
+        reasoning += tail.reasoning;
+        params.onReasoning?.(tail.reasoning);
+      }
+      if (tail.content) {
+        content += tail.content;
+        params.onDelta(tail.content);
+      }
+      if (!reasoning && e.payload.reasoning) {
+        reasoning = e.payload.reasoning;
+      }
+      if (!content && e.payload.content) {
+        const fallback = splitThinkingTags(e.payload.content);
+        if (fallback.reasoning && !reasoning) {
+          reasoning = fallback.reasoning;
+        }
+        content = fallback.content || e.payload.content;
+      }
+      finish(
+        content
+          ? {
+              ok: true,
+              content,
+              ...(reasoning.trim() ? { reasoning: reasoning.trim() } : {}),
+              durationMs: Date.now() - startedAt,
+              model: e.payload.model,
+            }
+          : { ok: false, code: 'empty_response', message: 'Provider returned an empty response' }
+      );
+    });
     const offError = await listen<{ requestId: string; code?: string; message?: string }>(
       'ai-stream-error',
       (e) => {
@@ -1193,7 +1267,7 @@ function tauriAiChatStream(params: AiChatStreamParams): AiChatStream {
         finish({ ok: false, code: e.payload.code || 'upstream_error', message: e.payload.message });
       }
     );
-    cleanups.push(offDelta, offDone, offError);
+    cleanups.push(offReasoning, offDelta, offDone, offError);
     try {
       await invoke('ai_chat_stream', {
         request: {
@@ -1202,6 +1276,7 @@ function tauriAiChatStream(params: AiChatStreamParams): AiChatStream {
           model: params.model,
           temperature: params.temperature,
           maxTokens: params.maxTokens,
+          reasoningEffort: params.reasoningEffort,
           messages: params.messages,
         },
       });
@@ -1227,6 +1302,7 @@ function tauriAiChatStream(params: AiChatStreamParams): AiChatStream {
 
 function webAiChatStream(params: AiChatStreamParams): AiChatStream {
   const ac = new AbortController();
+  const startedAt = Date.now();
   let settled = false;
   let resolveResult!: (r: AiChatResult) => void;
   const result = new Promise<AiChatResult>((resolve) => {
@@ -1239,7 +1315,7 @@ function webAiChatStream(params: AiChatStreamParams): AiChatStream {
   };
 
   void (async () => {
-    const { onDelta, ...rest } = params;
+    const { onDelta, onReasoning, ...rest } = params;
     let res: Response;
     try {
       res = await fetch('/api/ai/chat', {
@@ -1269,6 +1345,17 @@ function webAiChatStream(params: AiChatStreamParams): AiChatStream {
     if (contentType.includes('json')) {
       // the provider ignored the stream flag: the proxy answered with plain JSON
       const body = (await res.json().catch(() => null)) as AiChatResult | null;
+      if (body && typeof body === 'object' && body.ok && body.content) {
+        const split = splitThinkingTags(body.content);
+        const mergedReasoning = body.reasoning || split.reasoning;
+        finish({
+          ...body,
+          content: split.content || body.content,
+          ...(mergedReasoning ? { reasoning: mergedReasoning } : {}),
+          durationMs: Date.now() - startedAt,
+        });
+        return;
+      }
       finish(
         body && typeof body === 'object'
           ? body
@@ -1282,6 +1369,7 @@ function webAiChatStream(params: AiChatStreamParams): AiChatStream {
     }
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
+    const thinkParser = new ThinkingTagStreamParser();
     let buffer = '';
     let content = '';
     let reasoning = '';
@@ -1301,12 +1389,31 @@ function webAiChatStream(params: AiChatStreamParams): AiChatStream {
           const chunk = parseAiStreamPayload(payload);
           if (!chunk) continue;
           if (chunk.model) model = chunk.model;
-          if (chunk.delta) {
-            content += chunk.delta;
-            onDelta(chunk.delta);
+          if (chunk.reasoning) {
+            reasoning += chunk.reasoning;
+            onReasoning?.(chunk.reasoning);
           }
-          if (chunk.reasoning) reasoning += chunk.reasoning;
+          if (chunk.delta) {
+            const split = thinkParser.push(chunk.delta);
+            if (split.reasoning) {
+              reasoning += split.reasoning;
+              onReasoning?.(split.reasoning);
+            }
+            if (split.content) {
+              content += split.content;
+              onDelta(split.content);
+            }
+          }
         }
+      }
+      const tail = thinkParser.flush();
+      if (tail.reasoning) {
+        reasoning += tail.reasoning;
+        onReasoning?.(tail.reasoning);
+      }
+      if (tail.content) {
+        content += tail.content;
+        onDelta(tail.content);
       }
     } catch {
       if (ac.signal.aborted) {
@@ -1321,7 +1428,13 @@ function webAiChatStream(params: AiChatStreamParams): AiChatStream {
     }
     finish(
       content
-        ? { ok: true, content, model: model || params.model }
+        ? {
+            ok: true,
+            content,
+            ...(reasoning.trim() ? { reasoning: reasoning.trim() } : {}),
+            durationMs: Date.now() - startedAt,
+            model: model || params.model,
+          }
         : { ok: false, code: 'empty_response', message: 'Provider returned an empty response' }
     );
   })();

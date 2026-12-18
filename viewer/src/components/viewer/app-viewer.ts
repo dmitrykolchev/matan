@@ -226,9 +226,13 @@ import { DocumentOpener, type BrowserLocalFile, type NavMeta, type OpenDoc } fro
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
-import type { ScratchpadSaveDetail } from './viewer-scratchpad/viewer-scratchpad';
+import type { ScratchpadSaveDetail, ViewerScratchpad } from './viewer-scratchpad/viewer-scratchpad';
 import './viewer-ai-drawer/viewer-ai-drawer';
-import type { AiSaveToNotesDetail, ViewerAiDrawer } from './viewer-ai-drawer/viewer-ai-drawer';
+import type {
+  AiSaveToNotesDetail,
+  AiTextTransferDetail,
+  ViewerAiDrawer,
+} from './viewer-ai-drawer/viewer-ai-drawer';
 import './viewer-whiteboard/viewer-whiteboard';
 import './viewer-diagram-modal/viewer-diagram-modal';
 import type { MermaidExpandDetail } from '../common/app-mermaid/app-mermaid';
@@ -466,6 +470,7 @@ export class AppViewer extends LitElement {
   @state() private navForwardLabel = '';
   @state() private annotationModal: AnnotationModalState | null = null;
   private annModalRef = createRef<ViewerAnnotationModal>();
+  private scratchpadRef = createRef<ViewerScratchpad>();
   private aiDrawerRef = createRef<ViewerAiDrawer>();
   private settingsModalRef = createRef<ViewerSettingsModal>();
   private imageInputRef = createRef<HTMLInputElement>();
@@ -1230,6 +1235,41 @@ export class AppViewer extends LitElement {
     await this.updateComplete;
     this.markdownEl()?.expandAnnotation(id);
     this.showNotice(tr.ai.savedToNotes);
+  }
+
+  private async handleAiSendToScratchpad(detail: AiTextTransferDetail) {
+    if (!this.doc || this.missing) return;
+    const text = String(detail.markdown || '').trim();
+    if (!text) return;
+    if (this.zenMode) this.zenMode = false;
+    if (this.mobileViewport) {
+      this.aiOpen = false;
+    }
+    this.scratchpadOpen = true;
+    await this.updateComplete;
+    this.refreshScratchpadSuggestedLine();
+    this.scratchpadRef.value?.appendLatexText(text);
+    if (!this.mobileViewport) this.saveLayout();
+  }
+
+  private async handleAiInsertIntoDoc(detail: AiTextTransferDetail) {
+    if (!this.canEditDoc || !this.doc || this.missing) return;
+    const text = String(detail.markdown || '').trim();
+    if (!text) return;
+    if (this.mode === 'view') {
+      this.setMode('split');
+      await this.updateComplete;
+      // Wait an animation frame for Monaco editor to mount in split view
+      await new Promise((r) => window.requestAnimationFrame(r));
+    }
+    const ed = this.editorEl();
+    if (ed) {
+      ed.insertText(`\n\n${text}\n`);
+      ed.focusEditor();
+    } else {
+      this.editorValue = `${this.editorValue.trimEnd()}\n\n${text}\n`;
+      this.dirty = true;
+    }
   }
 
   private toggleWhiteboard() {
@@ -5516,6 +5556,7 @@ export class AppViewer extends LitElement {
         aria-label="${t.scratchpad.title}"
       >
         <viewer-scratchpad
+          ${ref(this.scratchpadRef)}
           .docKey="${docKey}"
           .targets="${this.scratchpadTargets}"
           .suggestedLine="${this.scratchpadSuggestedLine}"
@@ -5546,6 +5587,7 @@ export class AppViewer extends LitElement {
           .open="${this.aiOpen}"
           .dock="${drawerDock}"
           .mobile="${this.mobileViewport || this.screen === 'start'}"
+          .canEdit="${this.canEditDoc && !this.missing}"
           .docKey="${docKey}"
           .documentTitle="${documentTitle}"
           .documentText="${documentText}"
@@ -5562,6 +5604,8 @@ export class AppViewer extends LitElement {
             this.aiSelectedLine = null;
           }}"
           @save-to-notes="${(e: CustomEvent<AiSaveToNotesDetail>) => void this.handleAiSaveToNotes(e.detail)}"
+          @send-to-scratchpad="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleAiSendToScratchpad(e.detail)}"
+          @insert-into-doc="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleAiInsertIntoDoc(e.detail)}"
         ></viewer-ai-drawer>
       </aside>
     `;

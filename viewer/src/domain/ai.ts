@@ -1,4 +1,9 @@
-import type { AiProviderConfig, AiProviderPreset, SupportedLang } from '../types';
+import type { AiProviderConfig, AiProviderPreset, AiReasoningEffort, SupportedLang } from '../types';
+
+export const AI_MAX_CONTEXT_MIN = 2000;
+export const AI_MAX_CONTEXT_MAX = 128000;
+export const AI_MAX_TOKENS_MIN = 256;
+export const AI_MAX_TOKENS_MAX = 32768;
 
 export interface AiStreamChunk {
   delta?: string;
@@ -6,8 +11,28 @@ export interface AiStreamChunk {
   model?: string;
 }
 
+function extractTextField(raw: unknown): string {
+  if (typeof raw === 'string') return raw;
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) => {
+        if (typeof item === 'string') return item;
+        if (item && typeof item === 'object') {
+          const rec = item as { text?: unknown; content?: unknown; summary?: unknown };
+          if (typeof rec.text === 'string') return rec.text;
+          if (typeof rec.content === 'string') return rec.content;
+          if (typeof rec.summary === 'string') return rec.summary;
+        }
+        return '';
+      })
+      .join('');
+  }
+  return '';
+}
+
 // one `data:` payload of an OpenAI-style chat stream: the delta tokens of the
-// first choice plus the model echo; a malformed payload parses to null
+// first choice, reasoning deltas (reasoning_content / reasoning / reasoning_details),
+// plus the model echo; a malformed payload parses to null
 export function parseAiStreamPayload(raw: string): AiStreamChunk | null {
   let value: unknown;
   try {
@@ -19,13 +44,123 @@ export function parseAiStreamPayload(raw: string): AiStreamChunk | null {
   const obj = value as { model?: unknown; choices?: unknown };
   const choices = Array.isArray(obj.choices) ? obj.choices : [];
   const first = choices[0] as { delta?: unknown } | undefined;
-  const delta = first && typeof first.delta === 'object' && first.delta !== null
-    ? (first.delta as Record<string, unknown>)
-    : null;
+  const delta =
+    first && typeof first.delta === 'object' && first.delta !== null
+      ? (first.delta as Record<string, unknown>)
+      : null;
+
+  const contentDelta = extractTextField(delta?.content);
+  const reasoningDelta =
+    extractTextField(delta?.reasoning_content) ||
+    extractTextField(delta?.reasoning) ||
+    extractTextField(delta?.thinking) ||
+    extractTextField(delta?.reasoning_details);
+
   return {
-    delta: typeof delta?.content === 'string' ? delta.content : '',
-    reasoning: typeof delta?.reasoning_content === 'string' ? delta.reasoning_content : '',
+    delta: contentDelta,
+    reasoning: reasoningDelta,
     model: typeof obj.model === 'string' ? obj.model : '',
+  };
+}
+
+// Streaming splitter for models (Ollama deepseek-r1, Qwen3, vLLM, LM Studio) that
+// emit inline `<think>...</think>` or `<thinking>...</thinking>` inside delta.content.
+// Partial boundary prefixes are buffered until completed or flushed.
+const OPEN_TAGS = ['<think>', '<thinking>'] as const;
+const CLOSE_TAGS = ['</think>', '</thinking>'] as const;
+const MAX_OPEN_LEN = 10; // '<thinking>'.length
+
+function findTrailingPartialTagLength(text: string, tags: readonly string[]): number {
+  const lower = text.toLowerCase();
+  const maxCheck = Math.min(text.length, Math.max(...tags.map((t) => t.length)) - 1);
+  for (let len = maxCheck; len >= 1; len--) {
+    const suffix = lower.slice(-len);
+    if (tags.some((t) => t.startsWith(suffix))) {
+      return len;
+    }
+  }
+  return 0;
+}
+
+function findFirstTag(lower: string, tags: readonly string[]): { index: number; length: number } | null {
+  let bestIdx = -1;
+  let bestLen = 0;
+  for (const tag of tags) {
+    const idx = lower.indexOf(tag);
+    if (idx !== -1 && (bestIdx === -1 || idx < bestIdx)) {
+      bestIdx = idx;
+      bestLen = tag.length;
+    }
+  }
+  return bestIdx === -1 ? null : { index: bestIdx, length: bestLen };
+}
+
+export class ThinkingTagStreamParser {
+  private buffer = '';
+  private inThink = false;
+
+  public push(chunk: string): { content: string; reasoning: string } {
+    if (!chunk) return { content: '', reasoning: '' };
+    this.buffer += chunk;
+    let outContent = '';
+    let outReasoning = '';
+
+    while (this.buffer.length > 0) {
+      const lower = this.buffer.toLowerCase();
+      if (this.inThink) {
+        const hit = findFirstTag(lower, CLOSE_TAGS);
+        if (hit) {
+          outReasoning += this.buffer.slice(0, hit.index);
+          this.buffer = this.buffer.slice(hit.index + hit.length);
+          this.inThink = false;
+          continue;
+        }
+        const keep = findTrailingPartialTagLength(this.buffer, CLOSE_TAGS);
+        const safeLen = this.buffer.length - keep;
+        if (safeLen > 0) {
+          outReasoning += this.buffer.slice(0, safeLen);
+          this.buffer = this.buffer.slice(safeLen);
+        }
+        break;
+      } else {
+        const hit = findFirstTag(lower, OPEN_TAGS);
+        if (hit) {
+          outContent += this.buffer.slice(0, hit.index);
+          this.buffer = this.buffer.slice(hit.index + hit.length);
+          this.inThink = true;
+          continue;
+        }
+        const keep = findTrailingPartialTagLength(this.buffer, OPEN_TAGS);
+        const safeLen = Math.max(0, this.buffer.length - Math.min(keep, MAX_OPEN_LEN));
+        if (safeLen > 0) {
+          outContent += this.buffer.slice(0, safeLen);
+          this.buffer = this.buffer.slice(safeLen);
+        }
+        break;
+      }
+    }
+
+    return { content: outContent, reasoning: outReasoning };
+  }
+
+  public flush(): { content: string; reasoning: string } {
+    if (!this.buffer) return { content: '', reasoning: '' };
+    const rest = this.buffer;
+    this.buffer = '';
+    if (this.inThink) {
+      return { content: '', reasoning: rest };
+    }
+    return { content: rest, reasoning: '' };
+  }
+}
+
+export function splitThinkingTags(raw: string): { content: string; reasoning: string } {
+  const parser = new ThinkingTagStreamParser();
+  const a = parser.push(raw);
+  const b = parser.flush();
+  return {
+    content: (a.content + b.content).trim(),
+    reasoning: (a.reasoning + b.reasoning).trim(),
   };
 }
 
@@ -33,6 +168,7 @@ export interface AiPresetDefinition {
   id: AiProviderPreset;
   defaultBaseUrl: string;
   defaultModel: string;
+  suggestedModels: readonly string[];
   requiresServerKey: boolean;
 }
 
@@ -41,30 +177,62 @@ export const AI_PROVIDER_PRESETS: readonly AiPresetDefinition[] = [
     id: 'openai',
     defaultBaseUrl: 'https://api.openai.com/v1',
     defaultModel: 'gpt-4o-mini',
+    suggestedModels: ['gpt-4o-mini', 'gpt-4.1-mini', 'gpt-4.1', 'o4-mini', 'o3-mini'],
     requiresServerKey: true,
   },
   {
     id: 'openrouter',
     defaultBaseUrl: 'https://openrouter.ai/api/v1',
     defaultModel: 'openai/gpt-4o-mini',
+    suggestedModels: [
+      'openai/gpt-4o-mini',
+      'anthropic/claude-sonnet-4',
+      'deepseek/deepseek-r1',
+      'google/gemini-2.5-flash',
+      'qwen/qwen-2.5-72b-instruct',
+    ],
+    requiresServerKey: true,
+  },
+  {
+    id: 'deepseek',
+    defaultBaseUrl: 'https://api.deepseek.com/v1',
+    defaultModel: 'deepseek-reasoner',
+    suggestedModels: ['deepseek-reasoner', 'deepseek-chat'],
+    requiresServerKey: true,
+  },
+  {
+    id: 'gemini',
+    defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    defaultModel: 'gemini-2.5-flash',
+    suggestedModels: ['gemini-2.5-flash', 'gemini-2.5-pro'],
+    requiresServerKey: true,
+  },
+  {
+    id: 'groq',
+    defaultBaseUrl: 'https://api.groq.com/openai/v1',
+    defaultModel: 'llama-3.3-70b-versatile',
+    suggestedModels: ['llama-3.3-70b-versatile', 'deepseek-r1-distill-llama-70b', 'qwen-qwq-32b'],
     requiresServerKey: true,
   },
   {
     id: 'ollama',
     defaultBaseUrl: 'http://localhost:11434/v1',
     defaultModel: 'llama3.2',
+    suggestedModels: ['qwen3:8b', 'deepseek-r1:8b', 'deepseek-r1:14b', 'qwen2.5:14b', 'llama3.2'],
     requiresServerKey: false,
   },
   {
     id: 'lmstudio',
     defaultBaseUrl: 'http://localhost:1234/v1',
     defaultModel: 'local-model',
+    suggestedModels: ['local-model'],
     requiresServerKey: false,
   },
   {
     id: 'custom',
     defaultBaseUrl: '',
     defaultModel: '',
+    suggestedModels: [],
     requiresServerKey: true,
   },
 ];
@@ -84,13 +252,15 @@ export type AiReadinessState =
   | 'missing-key'
   | 'proxy-unavailable';
 
-export type AiQuickActionId = 'summarize' | 'concepts' | 'explain' | 'questions';
+export type AiQuickActionId = 'summarize' | 'concepts' | 'explain' | 'questions' | 'verify';
 export type AiContextScope = 'document' | 'selection';
 
 export interface AiChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  reasoning?: string;
+  durationMs?: number;
   action?: AiQuickActionId;
   scope?: AiContextScope;
   model?: string;
@@ -150,6 +320,9 @@ export interface EffectiveAiConfig {
   temperature: number;
   maxContextChars: number;
   maxTokens: number;
+  reasoningEffort: AiReasoningEffort;
+  showThinking: boolean;
+  systemPromptExtra: string;
   isLocal: boolean;
 }
 
@@ -160,20 +333,32 @@ export function resolveEffectiveAiConfig(
   const baseUrl = normalizeAiBaseUrl(config.baseUrl || server?.defaultBaseUrl || '');
   const model = String(config.model || server?.defaultModel || '').trim();
   const temperature = Number.isFinite(config.temperature)
-    ? Math.max(0, Math.min(1.5, config.temperature))
+    ? Math.round(Math.max(0, Math.min(1.5, config.temperature)) * 100) / 100
     : 0.3;
   const maxContextChars = Number.isFinite(config.maxContextChars)
-    ? Math.max(2000, Math.min(64000, Math.round(config.maxContextChars)))
-    : 16000;
-  const maxTokens = Number.isFinite(config.maxTokens)
-    ? Math.max(256, Math.min(8192, Math.round(config.maxTokens)))
-    : 4096;
+    ? Math.max(AI_MAX_CONTEXT_MIN, Math.min(AI_MAX_CONTEXT_MAX, Math.round(config.maxContextChars)))
+    : 24000;
+  const maxTokens =
+    config.maxTokens === 0
+      ? 0
+      : Number.isFinite(config.maxTokens)
+        ? Math.max(AI_MAX_TOKENS_MIN, Math.min(AI_MAX_TOKENS_MAX, Math.round(config.maxTokens)))
+        : 8192;
+  const rawEffort = config.reasoningEffort;
+  const reasoningEffort: AiReasoningEffort =
+    rawEffort === 'low' || rawEffort === 'medium' || rawEffort === 'high' ? rawEffort : 'auto';
+  const showThinking = typeof config.showThinking === 'boolean' ? config.showThinking : true;
+  const systemPromptExtra = typeof config.systemPromptExtra === 'string' ? config.systemPromptExtra.trim() : '';
+
   return {
     baseUrl,
     model,
     temperature,
     maxContextChars,
     maxTokens,
+    reasoningEffort,
+    showThinking,
+    systemPromptExtra,
     isLocal: isLocalAiEndpoint(baseUrl),
   };
 }
@@ -215,29 +400,68 @@ export function truncateContextText(
   return { text: cut.trim(), truncated: true };
 }
 
+export interface AiContextStats {
+  rawChars: number;
+  usedChars: number;
+  truncated: boolean;
+  approxTokens: number;
+}
+
+export function estimateAiContextStats(raw: string, maxChars: number): AiContextStats {
+  const cleaned = String(raw || '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\n{4,}/g, '\n\n\n')
+    .trim();
+  if (!cleaned) {
+    return { rawChars: 0, usedChars: 0, truncated: false, approxTokens: 0 };
+  }
+  const { text, truncated } = truncateContextText(cleaned, maxChars);
+  return {
+    rawChars: cleaned.length,
+    usedChars: text.length,
+    truncated,
+    approxTokens: Math.max(1, Math.round(text.length / 3.5)),
+  };
+}
+
 export function buildAiSystemPrompt(opts: {
   language: SupportedLang;
   documentTitle?: string;
   scope: AiContextScope;
   contextText: string;
   maxContextChars: number;
+  extraInstructions?: string;
 }): string {
   const isRu = opts.language !== 'en';
   const title = (opts.documentTitle || '').trim();
+  const extra = (opts.extraInstructions || '').trim();
   const { text, truncated } = truncateContextText(opts.contextText, opts.maxContextChars);
 
+  const appendExtra = (parts: string[]) => {
+    if (extra) {
+      parts.push(
+        isRu
+          ? `Дополнительные указания пользователя:\n${extra}`
+          : `Additional user instructions:\n${extra}`
+      );
+    }
+    return parts;
+  };
+
   if (!text) {
-    return isRu
-      ? [
-          'Ты — внимательный и точный помощник по изучению математики и технических текстов в приложении Matan Viewer.',
-          'Отвечай на русском языке чётко и структурированно. Формулы записывай в LaTeX: $...$ для строчных и $$...$$ для выносных формул.',
-          'Сейчас документ не открыт, поэтому отвечай на общие вопросы пользователя, честно предупреждая, если нужен текст конкретной главы.',
-        ].join('\n\n')
-      : [
-          'You are a careful, clear study assistant in Matan Viewer for mathematics and technical reading.',
-          'Answer clearly in English with well-structured formatting and LaTeX math ($...$ inline, $$...$$ display).',
-          'No document is currently open, so answer general questions and let the user know if a specific chapter text is needed.',
-        ].join('\n\n');
+    return appendExtra(
+      isRu
+        ? [
+            'Ты — внимательный и точный помощник по изучению математики и технических текстов в приложении Matan Viewer.',
+            'Отвечай на русском языке чётко и структурированно. Формулы записывай в LaTeX: $...$ для строчных и $$...$$ для выносных формул.',
+            'Сейчас документ не открыт, поэтому отвечай на общие вопросы пользователя, честно предупреждая, если нужен текст конкретной главы.',
+          ]
+        : [
+            'You are a careful, clear study assistant in Matan Viewer for mathematics and technical reading.',
+            'Answer clearly in English with well-structured formatting and LaTeX math ($...$ inline, $$...$$ display).',
+            'No document is currently open, so answer general questions and let the user know if a specific chapter text is needed.',
+          ]
+    ).join('\n\n');
   }
 
   const scopeLabelRu = opts.scope === 'selection' ? 'выделенный фрагмент документа' : 'текст открытого документа';
@@ -246,7 +470,7 @@ export function buildAiSystemPrompt(opts: {
   const truncNoteEn = truncated ? ' (truncated to context limit)' : '';
 
   if (isRu) {
-    return [
+    return appendExtra([
       'Ты — внимательный и точный научный помощник для чтения и разбора текстов в Matan Viewer.',
       'Правила ответа:',
       '- Отвечай на русском языке, кратко и по существу, сохраняя математическую строгость.',
@@ -254,10 +478,10 @@ export function buildAiSystemPrompt(opts: {
       '- Опирайся прежде всего на приведённый ниже контекст. Если в тексте нет ответа на вопрос, прямо скажи об этом и отдели факт из текста от общего пояснения.',
       title ? `Документ: «${title}» (${scopeLabelRu}${truncNoteRu}).` : `Контекст (${scopeLabelRu}${truncNoteRu}).`,
       '```markdown\n' + text + '\n```',
-    ].join('\n\n');
+    ]).join('\n\n');
   }
 
-  return [
+  return appendExtra([
     'You are a careful, rigorous study assistant for reading and analyzing documents in Matan Viewer.',
     'Guidelines:',
     '- Answer clearly in English while preserving mathematical precision.',
@@ -265,7 +489,7 @@ export function buildAiSystemPrompt(opts: {
     '- Ground your answer primarily in the provided context. If something is missing from the excerpt, state that explicitly.',
     title ? `Document: "${title}" (${scopeLabelEn}${truncNoteEn}).` : `Context (${scopeLabelEn}${truncNoteEn}).`,
     '```markdown\n' + text + '\n```',
-  ].join('\n\n');
+  ]).join('\n\n');
 }
 
 export function buildAiQuickActionPrompt(
@@ -286,6 +510,8 @@ export function buildAiQuickActionPrompt(
         return `Объясни суть ${targetRu} простым и понятным языком: интуитивная идея, смысл формул и логика доказательства или шагов.`;
       case 'questions':
         return `Составь 4–5 вопросов для самопроверки по ${targetRu} (от базового понимания к тонким деталям) и добавь краткие ориентиры для ответа.`;
+      case 'verify':
+        return `Проверь строгость и корректность рассуждений, формул и выкладок в ${targetRu}: отметь скрытые предположения, граничные случаи, возможные опечатки и места, которые стоит обосновать подробнее.`;
     }
   }
 
@@ -298,9 +524,84 @@ export function buildAiQuickActionPrompt(
       return `Explain the ${targetEn} clearly: intuitive idea, meaning of the formulas, and step-by-step reasoning.`;
     case 'questions':
       return `Create 4–5 self-check questions on the ${targetEn} (from intuition to subtle details), each with a brief answer hint.`;
+    case 'verify':
+      return `Review the mathematical rigor of the ${targetEn}: check steps, edge cases, implicit assumptions, notation consistency, and potential typos or gaps.`;
   }
 }
 
 export function getPresetDefinition(id: AiProviderPreset): AiPresetDefinition {
   return AI_PROVIDER_PRESETS.find((p) => p.id === id) ?? AI_PROVIDER_PRESETS[0];
+}
+
+// Persistent per-document thread store in localStorage (LRU capped)
+const STORAGE_KEY_AI_THREADS = 'matanviewer_ai_threads_v1';
+const MAX_STORED_THREADS = 20;
+const MAX_MESSAGES_PER_THREAD = 30;
+
+interface StoredAiThreadMap {
+  order: string[];
+  threads: Record<string, AiChatMessage[]>;
+}
+
+function readStoredThreadMap(): StoredAiThreadMap {
+  if (typeof localStorage === 'undefined') return { order: [], threads: {} };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_AI_THREADS);
+    if (!raw) return { order: [], threads: {} };
+    const parsed = JSON.parse(raw) as Partial<StoredAiThreadMap> | null;
+    if (!parsed || typeof parsed !== 'object') return { order: [], threads: {} };
+    const order = Array.isArray(parsed.order) ? parsed.order.filter((k) => typeof k === 'string') : [];
+    const threads = parsed.threads && typeof parsed.threads === 'object' ? parsed.threads : {};
+    return { order, threads };
+  } catch {
+    return { order: [], threads: {} };
+  }
+}
+
+function writeStoredThreadMap(map: StoredAiThreadMap): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(STORAGE_KEY_AI_THREADS, JSON.stringify(map));
+  } catch {
+    // quota or unavailable
+  }
+}
+
+export function loadStoredAiThread(threadKey: string): AiChatMessage[] {
+  const map = readStoredThreadMap();
+  const list = map.threads[threadKey];
+  if (!Array.isArray(list)) return [];
+  return list.filter(
+    (m) =>
+      m &&
+      (m.role === 'user' || m.role === 'assistant') &&
+      typeof m.content === 'string' &&
+      !m.isNotice
+  );
+}
+
+export function saveStoredAiThread(threadKey: string, messages: AiChatMessage[]): void {
+  const map = readStoredThreadMap();
+  const persistable = messages
+    .filter((m) => !m.isNotice && (m.content.trim() || (m.reasoning && m.reasoning.trim())))
+    .slice(-MAX_MESSAGES_PER_THREAD)
+    .map((m) => ({
+      ...m,
+      content: m.content.slice(0, 64000),
+      reasoning: m.reasoning ? m.reasoning.slice(0, 64000) : undefined,
+    }));
+
+  const nextOrder = map.order.filter((k) => k !== threadKey);
+  if (persistable.length === 0) {
+    delete map.threads[threadKey];
+  } else {
+    map.threads[threadKey] = persistable;
+    nextOrder.push(threadKey);
+  }
+  while (nextOrder.length > MAX_STORED_THREADS) {
+    const oldest = nextOrder.shift();
+    if (oldest) delete map.threads[oldest];
+  }
+  map.order = nextOrder;
+  writeStoredThreadMap(map);
 }

@@ -23,6 +23,9 @@ const SAMPLE_MESSAGES: AiChatMessage[] = [
     role: 'assistant',
     model: 'gpt-4o-mini',
     content: 'Идея простая: какую бы малую окрестность $\\varepsilon > 0$ вокруг точки $a$ вы ни выбрали, начиная с некоторого номера $N$ все члены $x_n$ попадут внутрь интервала $(a - \\varepsilon, a + \\varepsilon)$.',
+    reasoning:
+      '1. Пользователь просит интуитивное объяснение определения Коши для предела последовательности.\n2. Выделим роль ε (радиус допускаемой ошибки) и N (порог индекса).\n3. Сформулируем наглядный геометрический образ интервала.',
+    durationMs: 3400,
     scope: 'document',
     createdAt: 2,
   },
@@ -88,6 +91,7 @@ export const ReadyConversation = (): TemplateResult => {
     <div style="height: 560px; width: 420px; border: 1px solid var(--border-subtle);">
       <viewer-ai-drawer
         .open="${true}"
+        .canEdit="${true}"
         .docKey="${'chapter_01.md'}"
         .documentTitle="${'Глава 1. Предел последовательности'}"
         .documentText="${SAMPLE_DOC_TEXT}"

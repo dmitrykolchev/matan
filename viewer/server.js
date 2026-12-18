@@ -225,17 +225,38 @@ function sanitizeAiErrorText(raw) {
     .slice(0, 320);
 }
 
-function extractChatContent(data) {
-  const choice = data && Array.isArray(data.choices) ? data.choices[0] : null;
-  const content = choice?.message?.content;
-  if (typeof content === 'string') return content;
-  if (Array.isArray(content)) {
-    return content
-      .map((part) => (typeof part === 'string' ? part : typeof part?.text === 'string' ? part.text : ''))
-      .join('')
-      .trim();
+function extractTextLike(raw) {
+  if (typeof raw === 'string') return raw;
+  if (Array.isArray(raw)) {
+    return raw
+      .map((part) => {
+        if (typeof part === 'string') return part;
+        if (part && typeof part === 'object') {
+          if (typeof part.text === 'string') return part.text;
+          if (typeof part.content === 'string') return part.content;
+          if (typeof part.summary === 'string') return part.summary;
+        }
+        return '';
+      })
+      .join('');
   }
   return '';
+}
+
+function extractChatContent(data) {
+  const choice = data && Array.isArray(data.choices) ? data.choices[0] : null;
+  return extractTextLike(choice?.message?.content).trim();
+}
+
+function extractChatReasoning(data) {
+  const msg = data && Array.isArray(data.choices) ? data.choices[0]?.message : null;
+  if (!msg || typeof msg !== 'object') return '';
+  return (
+    extractTextLike(msg.reasoning_content) ||
+    extractTextLike(msg.reasoning) ||
+    extractTextLike(msg.thinking) ||
+    extractTextLike(msg.reasoning_details)
+  ).trim();
 }
 
 // the version of the app in dev mode: the version field of package.json next to
@@ -758,7 +779,7 @@ export function startServer({
             const models = rawList
               .map((m) => (typeof m?.id === 'string' ? m.id : typeof m?.name === 'string' ? m.name : ''))
               .filter(Boolean)
-              .slice(0, 30);
+              .slice(0, 80);
             const modelFound = !requestedModel || models.length === 0 || models.includes(requestedModel);
             json(res, 200, {
               ok: true,
@@ -829,7 +850,7 @@ export function startServer({
             )
             .map((m) => ({
               role: m.role,
-              content: m.content.slice(0, 64000),
+              content: m.content.slice(0, 140000),
             }));
           if (!messages.length) {
             json(res, 400, { ok: false, code: 'invalid_request', message: 'Messages array is empty' });
@@ -839,9 +860,16 @@ export function startServer({
           const rawTemp = Number(body.temperature);
           const temperature = Number.isFinite(rawTemp) ? Math.max(0, Math.min(1.5, rawTemp)) : 0.3;
           const rawMaxTokens = Number(body.maxTokens);
-          // the default is generous: reasoning models burn completion tokens on
-          // thinking, and a low cap truncates the answer mid-sentence
-          const maxTokens = Number.isFinite(rawMaxTokens) ? Math.max(64, Math.min(8192, Math.round(rawMaxTokens))) : 4096;
+          // 0 means Auto (let the upstream model pick its own output cap);
+          // positive values are clamped up to 32768 so reasoning models have headroom
+          const hasExplicitMaxTokens = rawMaxTokens !== 0;
+          const maxTokens =
+            hasExplicitMaxTokens && Number.isFinite(rawMaxTokens)
+              ? Math.max(64, Math.min(32768, Math.round(rawMaxTokens)))
+              : 8192;
+          const rawEffort = String(body.reasoningEffort || '').trim().toLowerCase();
+          const reasoningEffort =
+            rawEffort === 'low' || rawEffort === 'medium' || rawEffort === 'high' ? rawEffort : '';
 
           const wantsStream = body.stream === true;
           const headers = {
@@ -852,12 +880,21 @@ export function startServer({
             headers.Authorization = `Bearer ${srv.apiKey}`;
           }
 
+          const upstreamPayload = {
+            model: requestedModel,
+            messages,
+            temperature,
+            ...(hasExplicitMaxTokens ? { max_tokens: maxTokens } : {}),
+            ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
+            ...(wantsStream ? { stream: true } : {}),
+          };
+
           try {
             // streaming: the upstream SSE body is piped through as it arrives;
             // a client disconnect aborts the upstream generation, and a missing
-            // response head within 30s counts as a timeout
+            // response head within 45s counts as a timeout
             const upstreamController = new AbortController();
-            const connectTimer = setTimeout(() => upstreamController.abort(), 30000);
+            const connectTimer = setTimeout(() => upstreamController.abort(), 45000);
             res.on('close', () => {
               clearTimeout(connectTimer);
               if (!res.writableFinished) upstreamController.abort();
@@ -865,13 +902,7 @@ export function startServer({
             const upstream = await fetch(`${check.baseUrl}/chat/completions`, {
               method: 'POST',
               headers,
-              body: JSON.stringify({
-                model: requestedModel,
-                messages,
-                temperature,
-                max_tokens: maxTokens,
-                ...(wantsStream ? { stream: true } : {}),
-              }),
+              body: JSON.stringify(upstreamPayload),
               redirect: 'manual',
               signal: wantsStream ? upstreamController.signal : AbortSignal.timeout(120000),
             });
@@ -934,7 +965,9 @@ export function startServer({
               return;
             }
             const data = await upstream.json().catch(() => null);
-            const content = extractChatContent(data);
+            const rawContent = extractChatContent(data);
+            const rawReasoning = extractChatReasoning(data);
+            const content = rawContent || rawReasoning;
             if (!content) {
               json(res, 502, {
                 ok: false,
@@ -946,6 +979,7 @@ export function startServer({
             json(res, 200, {
               ok: true,
               content,
+              ...(rawContent && rawReasoning ? { reasoning: rawReasoning } : {}),
               model: typeof data?.model === 'string' && data.model ? data.model : requestedModel,
               usage: data?.usage ?? null,
             });

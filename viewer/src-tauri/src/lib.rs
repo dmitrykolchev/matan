@@ -1160,6 +1160,34 @@ fn ai_chat_stop(request_id: String) {
     }
 }
 
+fn extract_json_text_field(val: Option<&serde_json::Value>) -> String {
+    let Some(v) = val else {
+        return String::new();
+    };
+    if let Some(s) = v.as_str() {
+        return s.to_string();
+    }
+    if let Some(arr) = v.as_array() {
+        let mut out = String::new();
+        for item in arr {
+            if let Some(s) = item.as_str() {
+                out.push_str(s);
+            } else if let Some(obj) = item.as_object() {
+                if let Some(t) = obj
+                    .get("text")
+                    .or_else(|| obj.get("content"))
+                    .or_else(|| obj.get("summary"))
+                    .and_then(|x| x.as_str())
+                {
+                    out.push_str(t);
+                }
+            }
+        }
+        return out;
+    }
+    String::new()
+}
+
 #[tauri::command]
 async fn ai_chat_stream(app: AppHandle, request: serde_json::Value) -> Result<(), String> {
     let request_id = request
@@ -1195,7 +1223,7 @@ async fn ai_chat_stream(app: AppHandle, request: serde_json::Value) -> Result<()
             if (role == "system" || role == "user" || role == "assistant") && !content.trim().is_empty() {
                 messages.push(json!({
                     "role": role,
-                    "content": content.chars().take(64000).collect::<String>(),
+                    "content": content.chars().take(140000).collect::<String>(),
                 }));
             }
         }
@@ -1210,27 +1238,40 @@ async fn ai_chat_stream(app: AppHandle, request: serde_json::Value) -> Result<()
         .and_then(|v| v.as_f64())
         .unwrap_or(0.3)
         .clamp(0.0, 1.5);
-    let max_tokens = request
-        .get("maxTokens")
-        .and_then(|v| v.as_i64())
-        .map(|v| v.clamp(64, 8192))
-        .unwrap_or(4096);
+    let raw_max_tokens = request.get("maxTokens").and_then(|v| v.as_i64());
+    let reasoning_effort = request
+        .get("reasoningEffort")
+        .and_then(|v| v.as_str())
+        .map(|s| s.trim().to_lowercase())
+        .filter(|s| s == "low" || s == "medium" || s == "high");
+
+    let mut payload = serde_json::Map::new();
+    payload.insert("model".to_string(), json!(model));
+    payload.insert("messages".to_string(), json!(messages));
+    payload.insert("temperature".to_string(), json!(temperature));
+    payload.insert("stream".to_string(), json!(true));
+    match raw_max_tokens {
+        Some(0) => {}
+        Some(v) => {
+            payload.insert("max_tokens".to_string(), json!(v.clamp(64, 32768)));
+        }
+        None => {
+            payload.insert("max_tokens".to_string(), json!(8192));
+        }
+    }
+    if let Some(effort) = reasoning_effort {
+        payload.insert("reasoning_effort".to_string(), json!(effort));
+    }
 
     let client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
-        .connect_timeout(std::time::Duration::from_secs(10))
+        .connect_timeout(std::time::Duration::from_secs(15))
         .build()
         .map_err(|e| e.to_string())?;
     let mut req_builder = client
         .post(format!("{base_url}/chat/completions"))
         .header("Accept", "text/event-stream")
-        .json(&json!({
-            "model": model,
-            "messages": messages,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-            "stream": true,
-        }));
+        .json(&serde_json::Value::Object(payload));
     if !api_key.is_empty() && (is_local || base_url.starts_with("https:")) {
         req_builder = req_builder.bearer_auth(api_key);
     }
@@ -1302,13 +1343,22 @@ async fn run_ai_stream(app: AppHandle, request_id: String, requested_model: Stri
                         if let Some(m) = data.get("model").and_then(|v| v.as_str()) {
                             model_seen = m.to_string();
                         }
-                        if let Some(part) = data
-                            .pointer("/choices/0/message/content")
-                            .and_then(|v| v.as_str())
-                        {
-                            content.push_str(part);
+                        let reason_part = extract_json_text_field(
+                            data.pointer("/choices/0/message/reasoning_content")
+                                .or_else(|| data.pointer("/choices/0/message/reasoning"))
+                                .or_else(|| data.pointer("/choices/0/message/thinking"))
+                                .or_else(|| data.pointer("/choices/0/message/reasoning_details")),
+                        );
+                        if !reason_part.is_empty() {
+                            reasoning.push_str(&reason_part);
+                            let _ = app.emit(
+                                "ai-stream-reasoning",
+                                json!({ "requestId": request_id, "reasoning": reason_part }),
+                            );
                         }
-                        if !content.is_empty() {
+                        let msg_part = extract_json_text_field(data.pointer("/choices/0/message/content"));
+                        if !msg_part.is_empty() {
+                            content.push_str(&msg_part);
                             let _ = app.emit(
                                 "ai-stream-delta",
                                 json!({ "requestId": request_id, "delta": content.clone() }),
@@ -1323,7 +1373,7 @@ async fn run_ai_stream(app: AppHandle, request_id: String, requested_model: Stri
                     }
                 }
             } else {
-                // SSE: forward the delta tokens as they arrive
+                // SSE: forward both delta tokens and reasoning tokens as they arrive
                 let mut buffer = String::new();
                 let mut byte_stream = res.bytes_stream();
                 while !stream_done {
@@ -1357,23 +1407,27 @@ async fn run_ai_stream(app: AppHandle, request_id: String, requested_model: Stri
                                         model_seen = m.to_string();
                                     }
                                 }
-                                let delta = value
-                                    .pointer("/choices/0/delta/content")
-                                    .and_then(|v| v.as_str())
-                                    .unwrap_or("");
-                                let reason = value
-                                    .pointer("/choices/0/delta/reasoning_content")
-                                    .and_then(|v| v.as_str())
-                                    .unwrap_or("");
+                                let delta = extract_json_text_field(value.pointer("/choices/0/delta/content"));
+                                let reason = extract_json_text_field(
+                                    value
+                                        .pointer("/choices/0/delta/reasoning_content")
+                                        .or_else(|| value.pointer("/choices/0/delta/reasoning"))
+                                        .or_else(|| value.pointer("/choices/0/delta/thinking"))
+                                        .or_else(|| value.pointer("/choices/0/delta/reasoning_details")),
+                                );
+                                if !reason.is_empty() && reasoning.len() < 800_000 {
+                                    reasoning.push_str(&reason);
+                                    let _ = app.emit(
+                                        "ai-stream-reasoning",
+                                        json!({ "requestId": request_id, "reasoning": reason }),
+                                    );
+                                }
                                 if !delta.is_empty() && content.len() < 800_000 {
-                                    content.push_str(delta);
+                                    content.push_str(&delta);
                                     let _ = app.emit(
                                         "ai-stream-delta",
                                         json!({ "requestId": request_id, "delta": delta }),
                                     );
-                                }
-                                if !reason.is_empty() && reasoning.len() < 800_000 {
-                                    reasoning.push_str(reason);
                                 }
                             }
                         }
@@ -1383,7 +1437,7 @@ async fn run_ai_stream(app: AppHandle, request_id: String, requested_model: Stri
         }
     }
 
-    // thinking models that never fill `content`: show the reasoning instead
+    // thinking models that never fill `content`: promote reasoning into answer
     if content.trim().is_empty() && !reasoning.trim().is_empty() {
         content = reasoning.clone();
         let _ = app.emit(
@@ -1411,6 +1465,7 @@ async fn run_ai_stream(app: AppHandle, request_id: String, requested_model: Stri
                     "requestId": request_id,
                     "model": done_model,
                     "content": content,
+                    "reasoning": reasoning,
                 }),
             );
         }

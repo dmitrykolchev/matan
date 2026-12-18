@@ -134,6 +134,31 @@ export class ViewerScratchpad extends LitElement {
     this.syncShiftPreview(e);
   };
 
+  public focusInput() {
+    window.setTimeout(() => {
+      this.textareaRef.value?.focus();
+    }, 30);
+  }
+
+  public appendLatexText(markdown: string) {
+    const clean = String(markdown || '').trim();
+    if (!clean) return;
+    if (this.tabMode === 'draw') {
+      this.tabMode = 'both';
+    }
+    const existing = this.draftText.trimEnd();
+    const next = existing ? `${existing}\n\n${clean}` : clean;
+    this.draftText = next;
+    saveScratchpadDraft(this.docKey, next);
+    void this.updateComplete.then(() => {
+      const ta = this.textareaRef.value;
+      if (ta) {
+        ta.focus();
+        ta.scrollTop = ta.scrollHeight;
+      }
+    });
+  }
+
   private syncShiftPreview(e: KeyboardEvent) {
     if (e.key !== 'Shift' || !this.activeShapePreview) return;
     if (this.activeShapePreview.constrain === e.shiftKey) return;

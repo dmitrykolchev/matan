@@ -15,7 +15,36 @@ export type ReaderWidth = 'narrow' | 'standard' | 'wide';
 
 export type ReaderFont = 'sans' | 'serif' | 'mono';
 
-export type AiProviderPreset = 'openai' | 'openrouter' | 'ollama' | 'lmstudio' | 'custom';
+export type AiProviderPreset =
+  | 'openai'
+  | 'openrouter'
+  | 'deepseek'
+  | 'gemini'
+  | 'groq'
+  | 'ollama'
+  | 'lmstudio'
+  | 'custom';
+
+export type AiReasoningEffort = 'auto' | 'low' | 'medium' | 'high';
+
+export interface AiPresetMemoryEntry {
+  baseUrl: string;
+  model: string;
+}
+
+export interface AiModelProfile {
+  id: string;
+  name: string;
+  preset: AiProviderPreset;
+  baseUrl: string;
+  model: string;
+  temperature: number;
+  maxContextChars: number;
+  maxTokens: number;
+  reasoningEffort?: AiReasoningEffort;
+  showThinking?: boolean;
+  systemPromptExtra?: string;
+}
 
 export interface AiProviderConfig {
   preset: AiProviderPreset;
@@ -24,6 +53,12 @@ export interface AiProviderConfig {
   temperature: number;
   maxContextChars: number;
   maxTokens: number;
+  reasoningEffort?: AiReasoningEffort;
+  showThinking?: boolean;
+  systemPromptExtra?: string;
+  presetMemory?: Partial<Record<AiProviderPreset, AiPresetMemoryEntry>>;
+  profiles?: AiModelProfile[];
+  activeProfileId?: string;
 }
 
 export interface ThemeBaseColors {

@@ -1,6 +1,9 @@
 import {
   AccentColor,
+  AiModelProfile,
   AiProviderConfig,
+  AiProviderPreset,
+  AiReasoningEffort,
   BackgroundPreset,
   DensityMode,
   ReaderFont,
@@ -49,8 +52,14 @@ export const DEFAULT_AI_CONFIG: AiProviderConfig = {
   baseUrl: '',
   model: '',
   temperature: 0.3,
-  maxContextChars: 16000,
-  maxTokens: 4096,
+  maxContextChars: 24000,
+  maxTokens: 8192,
+  reasoningEffort: 'auto',
+  showThinking: true,
+  systemPromptExtra: '',
+  presetMemory: {},
+  profiles: [],
+  activeProfileId: '',
 };
 
 const defaultCustomization: UserCustomization = {
@@ -808,30 +817,133 @@ class ViewerStore {
   }
 
   public getAiConfig(): AiProviderConfig {
+    const raw = (this.customization.ai ?? {}) as Partial<AiProviderConfig>;
     return {
       ...DEFAULT_AI_CONFIG,
-      ...(this.customization.ai ?? {}),
+      ...raw,
+      reasoningEffort: normalizeReasoningEffort(raw.reasoningEffort),
+      showThinking: typeof raw.showThinking === 'boolean' ? raw.showThinking : true,
+      systemPromptExtra: typeof raw.systemPromptExtra === 'string' ? raw.systemPromptExtra : '',
+      presetMemory: raw.presetMemory && typeof raw.presetMemory === 'object' ? { ...raw.presetMemory } : {},
+      profiles: Array.isArray(raw.profiles) ? [...raw.profiles] : [],
+      activeProfileId: typeof raw.activeProfileId === 'string' ? raw.activeProfileId : '',
     };
   }
 
   public setAiConfig(partial: Partial<AiProviderConfig>): void {
     const prev = this.getAiConfig();
+    const rawTokens = partial.maxTokens;
+    const nextTokens =
+      rawTokens === 0
+        ? 0
+        : Number.isFinite(rawTokens)
+          ? Math.min(32768, Math.max(256, Math.round(Number(rawTokens))))
+          : prev.maxTokens;
+    const nextPreset = partial.preset ?? prev.preset;
+    const nextBaseUrl = typeof partial.baseUrl === 'string' ? partial.baseUrl : prev.baseUrl;
+    const nextModel = typeof partial.model === 'string' ? partial.model : prev.model;
+    const prevMemory = { ...(prev.presetMemory ?? {}) };
+    if (partial.presetMemory && typeof partial.presetMemory === 'object') {
+      Object.assign(prevMemory, partial.presetMemory);
+    }
+    if (nextBaseUrl.trim() || nextModel.trim()) {
+      prevMemory[nextPreset] = {
+        baseUrl: nextBaseUrl.trim(),
+        model: nextModel.trim(),
+      };
+    }
+
     const next: AiProviderConfig = {
       ...prev,
       ...partial,
+      preset: nextPreset,
+      baseUrl: nextBaseUrl,
+      model: nextModel,
       temperature: Number.isFinite(partial.temperature)
-        ? Math.min(1.5, Math.max(0, Number(partial.temperature)))
+        ? Math.round(Math.min(1.5, Math.max(0, Number(partial.temperature))) * 100) / 100
         : prev.temperature,
       maxContextChars: Number.isFinite(partial.maxContextChars)
-        ? Math.min(48000, Math.max(2000, Math.round(Number(partial.maxContextChars))))
+        ? Math.min(128000, Math.max(2000, Math.round(Number(partial.maxContextChars))))
         : prev.maxContextChars,
-      maxTokens: Number.isFinite(partial.maxTokens)
-        ? Math.min(8192, Math.max(256, Math.round(Number(partial.maxTokens))))
-        : prev.maxTokens,
+      maxTokens: nextTokens,
+      reasoningEffort:
+        partial.reasoningEffort !== undefined
+          ? normalizeReasoningEffort(partial.reasoningEffort)
+          : prev.reasoningEffort,
+      showThinking:
+        typeof partial.showThinking === 'boolean' ? partial.showThinking : prev.showThinking,
+      systemPromptExtra:
+        typeof partial.systemPromptExtra === 'string'
+          ? partial.systemPromptExtra.slice(0, 2000)
+          : prev.systemPromptExtra,
+      presetMemory: prevMemory,
     };
     this.customization.ai = next;
     this.saveCustomization();
     this.notify();
+  }
+
+  public saveAiProfile(name: string, opts?: { overwriteId?: string }): AiModelProfile {
+    const cfg = this.getAiConfig();
+    const trimmedName = (name || cfg.model || cfg.preset).trim().slice(0, 60) || 'Profile';
+    const existingList = [...(cfg.profiles ?? [])];
+    const targetId = opts?.overwriteId || `prof-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const profile: AiModelProfile = {
+      id: targetId,
+      name: trimmedName,
+      preset: cfg.preset,
+      baseUrl: cfg.baseUrl.trim(),
+      model: cfg.model.trim(),
+      temperature: cfg.temperature,
+      maxContextChars: cfg.maxContextChars,
+      maxTokens: cfg.maxTokens,
+      reasoningEffort: cfg.reasoningEffort ?? 'auto',
+      showThinking: cfg.showThinking ?? true,
+      systemPromptExtra: cfg.systemPromptExtra ?? '',
+    };
+    const idx = existingList.findIndex((p) => p.id === targetId);
+    if (idx >= 0) existingList[idx] = profile;
+    else existingList.push(profile);
+    this.setAiConfig({
+      profiles: existingList.slice(-16),
+      activeProfileId: profile.id,
+    });
+    return profile;
+  }
+
+  public applyAiProfile(profileId: string): boolean {
+    const cfg = this.getAiConfig();
+    const profile = (cfg.profiles ?? []).find((p) => p.id === profileId);
+    if (!profile) return false;
+    this.setAiConfig({
+      preset: profile.preset,
+      baseUrl: profile.baseUrl,
+      model: profile.model,
+      temperature: profile.temperature,
+      maxContextChars: profile.maxContextChars,
+      maxTokens: profile.maxTokens,
+      reasoningEffort: profile.reasoningEffort ?? 'auto',
+      showThinking: profile.showThinking ?? true,
+      systemPromptExtra: profile.systemPromptExtra ?? '',
+      activeProfileId: profile.id,
+    });
+    return true;
+  }
+
+  public deleteAiProfile(profileId: string): void {
+    const cfg = this.getAiConfig();
+    const nextProfiles = (cfg.profiles ?? []).filter((p) => p.id !== profileId);
+    this.setAiConfig({
+      profiles: nextProfiles,
+      activeProfileId: cfg.activeProfileId === profileId ? '' : cfg.activeProfileId,
+    });
+  }
+
+  public getRememberedPresetEntry(preset: AiProviderPreset): { baseUrl: string; model: string } | null {
+    const entry = this.getAiConfig().presetMemory?.[preset];
+    if (!entry) return null;
+    if (!entry.baseUrl && !entry.model) return null;
+    return entry;
   }
 
   public resetAiConfig(): void {
@@ -839,6 +951,11 @@ class ViewerStore {
     this.saveCustomization();
     this.notify();
   }
+}
+
+function normalizeReasoningEffort(raw: unknown): AiReasoningEffort {
+  if (raw === 'low' || raw === 'medium' || raw === 'high') return raw;
+  return 'auto';
 }
 
 export const store = new ViewerStore();

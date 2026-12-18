@@ -2,8 +2,12 @@ import { LitElement, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { store, CURATED_BASE_PALETTES } from '../../state/store';
 import { getTranslation, TranslationType } from '../../i18n';
-import { AccentColor, AiProviderPreset, BackgroundPreset, ThemeBaseColors, ThemeMode } from '../../types';
+import { AccentColor, AiProviderPreset, AiReasoningEffort, BackgroundPreset, ThemeBaseColors, ThemeMode } from '../../types';
 import {
+  AI_MAX_CONTEXT_MAX,
+  AI_MAX_CONTEXT_MIN,
+  AI_MAX_TOKENS_MAX,
+  AI_MAX_TOKENS_MIN,
   AI_PROVIDER_PRESETS,
   EMPTY_AI_SERVER_STATUS,
   getAiReadiness,
@@ -12,7 +16,7 @@ import {
   type AiServerStatus,
 } from '../../domain/ai';
 import { fetchAiStatus, testAiConnection, type AiTestResult } from '../../domain/api';
-import { iconAlertTriangle, iconCheckCircle, iconKey, iconSparkles } from '../common/icons';
+import { iconAlertTriangle, iconCheckCircle, iconKey, iconPlus, iconSparkles, iconTrash } from '../common/icons';
 import type { InputChangeDetail } from '../common/app-input/app-input';
 import '../common/app-section-card/app-section-card';
 import '../common/app-button/app-button';
@@ -90,6 +94,8 @@ export class ViewerSettingsPanel extends LitElement {
   @state() private aiStatus: AiServerStatus = { ...EMPTY_AI_SERVER_STATUS };
   @state() private aiTesting = false;
   @state() private aiTestResult: AiTestResult | null = null;
+  @state() private aiProfileName = '';
+  @state() private aiModelFilter = '';
 
   // the books library: only the books folder setting lives here, the folder picker
   // and the books list are in app-viewer (the start screen shows the books)
@@ -129,18 +135,31 @@ export class ViewerSettingsPanel extends LitElement {
   private selectAiPreset(presetId: AiProviderPreset) {
     const def = getPresetDefinition(presetId);
     const current = store.getAiConfig();
+    const remembered = store.getRememberedPresetEntry(presetId);
     this.aiTestResult = null;
+    this.aiModelFilter = '';
     if (presetId === 'custom') {
-      store.setAiConfig({ preset: 'custom' });
+      store.setAiConfig({
+        preset: 'custom',
+        ...(current.preset !== 'custom' && remembered?.baseUrl ? { baseUrl: remembered.baseUrl } : {}),
+        ...(current.preset !== 'custom' && remembered?.model ? { model: remembered.model } : {}),
+      });
       return;
     }
     const prevDef = getPresetDefinition(current.preset);
     const shouldReplaceModel = !current.model || current.model === prevDef.defaultModel;
     store.setAiConfig({
       preset: presetId,
-      baseUrl: def.defaultBaseUrl,
-      model: shouldReplaceModel ? def.defaultModel : current.model,
+      baseUrl: remembered?.baseUrl || def.defaultBaseUrl,
+      model: remembered?.model || (shouldReplaceModel ? def.defaultModel : current.model),
     });
+  }
+
+  private saveCurrentAiProfile() {
+    const eff = resolveEffectiveAiConfig(store.getAiConfig(), this.aiStatus);
+    const name = this.aiProfileName.trim() || eff.model || store.getAiConfig().preset;
+    store.saveAiProfile(name);
+    this.aiProfileName = '';
   }
 
   private async runAiTest() {
@@ -517,7 +536,15 @@ export class ViewerSettingsPanel extends LitElement {
     const aiCfg = store.getAiConfig();
     const eff = resolveEffectiveAiConfig(aiCfg, this.aiStatus);
     const readiness = getAiReadiness(aiCfg, this.aiStatus);
-    const hasCustomAi = Boolean(aiCfg.baseUrl || aiCfg.model || aiCfg.preset !== 'openai');
+    const presetDef = getPresetDefinition(aiCfg.preset);
+    const profiles = aiCfg.profiles ?? [];
+    const hasCustomAi = Boolean(
+      aiCfg.baseUrl ||
+        aiCfg.model ||
+        aiCfg.preset !== 'openai' ||
+        aiCfg.systemPromptExtra?.trim() ||
+        profiles.length > 0
+    );
 
     const statusMeta: Record<string, { label: string; kind: 'ok' | 'warn' | 'muted' }> = {
       ready: { label: t.ai.statusReady, kind: 'ok' },
@@ -531,27 +558,79 @@ export class ViewerSettingsPanel extends LitElement {
     const presetCards: Array<{ id: AiProviderPreset; label: string; desc: string }> = [
       { id: 'openai', label: t.ai.presetOpenAi, desc: t.ai.presetOpenAiDesc },
       { id: 'openrouter', label: t.ai.presetOpenRouter, desc: t.ai.presetOpenRouterDesc },
+      { id: 'deepseek', label: t.ai.presetDeepSeek, desc: t.ai.presetDeepSeekDesc },
+      { id: 'gemini', label: t.ai.presetGemini, desc: t.ai.presetGeminiDesc },
+      { id: 'groq', label: t.ai.presetGroq, desc: t.ai.presetGroqDesc },
       { id: 'ollama', label: t.ai.presetOllama, desc: t.ai.presetOllamaDesc },
       { id: 'lmstudio', label: t.ai.presetLmStudio, desc: t.ai.presetLmStudioDesc },
       { id: 'custom', label: t.ai.presetCustom, desc: t.ai.presetCustomDesc },
     ];
 
-    const tempOptions = [
-      { value: 0.1, label: t.ai.tempPrecise },
-      { value: 0.3, label: t.ai.tempBalanced },
-      { value: 0.7, label: t.ai.tempCreative },
+    const tempChips = [
+      { value: 0.1, label: '0.1' },
+      { value: 0.3, label: '0.3' },
+      { value: 0.7, label: '0.7' },
+      { value: 1.0, label: '1.0' },
     ];
-    const contextOptions = [
-      { value: 8000, label: t.ai.contextShort },
-      { value: 16000, label: t.ai.contextMedium },
-      { value: 32000, label: t.ai.contextLong },
+    const contextChips = [
+      { value: 8000, label: '8K' },
+      { value: 16000, label: '16K' },
+      { value: 32000, label: '32K' },
+      { value: 64000, label: '64K' },
+      { value: 128000, label: '128K' },
     ];
-    const maxTokensOptions = [
-      { value: 1024, label: t.ai.tokensShort },
-      { value: 2048, label: t.ai.tokensStandard },
-      { value: 4096, label: t.ai.tokensLong },
-      { value: 8192, label: t.ai.tokensMax },
+    const maxTokensChips = [
+      { value: 0, label: t.ai.tokensAuto },
+      { value: 2048, label: '2K' },
+      { value: 4096, label: '4K' },
+      { value: 8192, label: '8K' },
+      { value: 16384, label: '16K' },
+      { value: 32768, label: '32K' },
     ];
+    const effortOptions: Array<{ value: AiReasoningEffort; label: string }> = [
+      { value: 'auto', label: t.ai.effortAuto },
+      { value: 'low', label: t.ai.effortLow },
+      { value: 'medium', label: t.ai.effortMedium },
+      { value: 'high', label: t.ai.effortHigh },
+    ];
+
+    const instructionTemplates =
+      this.custom.language === 'en'
+        ? [
+            {
+              label: t.ai.instrPresetStrict,
+              text: 'Check every logical transition strictly and explicitly list hypotheses, edge cases, and theorems used.',
+            },
+            {
+              label: t.ai.instrPresetConcise,
+              text: 'Keep answers concise: core statement, key idea in 2–3 lines, and essential formulas only.',
+            },
+            {
+              label: t.ai.instrPresetTutor,
+              text: 'Explain step by step with geometric or intuitive analogies and never skip intermediate algebraic steps.',
+            },
+          ]
+        : [
+            {
+              label: t.ai.instrPresetStrict,
+              text: 'Проверяй все логические переходы строго, явно указывай гипотезы, граничные случаи и используемые теоремы.',
+            },
+            {
+              label: t.ai.instrPresetConcise,
+              text: 'Отвечай максимально сжато: формулировка, главная идея в 2–3 строках и ключевые формулы.',
+            },
+            {
+              label: t.ai.instrPresetTutor,
+              text: 'Объясняй шаг за шагом с наглядной интуицией и не пропускай промежуточные преобразования.',
+            },
+          ];
+
+    const testedModels = this.aiTestResult?.ok && this.aiTestResult.models ? this.aiTestResult.models : [];
+    const filterTerm = this.aiModelFilter.trim().toLowerCase();
+    const filteredTestedModels = filterTerm
+      ? testedModels.filter((m) => m.toLowerCase().includes(filterTerm))
+      : testedModels;
+    const approxContextTokens = Math.max(1, Math.round(eff.maxContextChars / 3.5));
 
     const keyMessage = eff.isLocal
       ? t.ai.serverKeyLocal
@@ -576,6 +655,7 @@ export class ViewerSettingsPanel extends LitElement {
                   variant="outline"
                   @click="${() => {
                     this.aiTestResult = null;
+                    this.aiModelFilter = '';
                     store.resetAiConfig();
                   }}"
                 >
@@ -586,6 +666,72 @@ export class ViewerSettingsPanel extends LitElement {
         </div>
 
         <p class="section-desc">${t.ai.settingsDesc}</p>
+
+        <!-- Saved Model Profiles -->
+        <div class="ai-profiles-block">
+          <div class="ai-profiles-head">
+            <span class="ai-sub-label">${t.ai.profilesTitle}</span>
+            <span class="ai-sub-hint">${t.ai.profilesHint}</span>
+          </div>
+          ${profiles.length > 0
+            ? html`
+                <div class="ai-profiles-list">
+                  ${profiles.map(
+                    (prof) => html`
+                      <div class="ai-profile-chip ${aiCfg.activeProfileId === prof.id ? 'is-active' : ''}">
+                        <button
+                          type="button"
+                          class="ai-profile-apply"
+                          title="${prof.model} · ${prof.baseUrl}"
+                          @click="${() => {
+                            this.aiTestResult = null;
+                            store.applyAiProfile(prof.id);
+                          }}"
+                        >
+                          <span class="ai-profile-name">${prof.name}</span>
+                          <span class="ai-profile-model">${prof.model}</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="ai-profile-del"
+                          title="${t.ai.deleteProfile}"
+                          aria-label="${t.ai.deleteProfile}"
+                          @click="${() => store.deleteAiProfile(prof.id)}"
+                        >
+                          ${iconTrash(12)}
+                        </button>
+                      </div>
+                    `
+                  )}
+                </div>
+              `
+            : ''}
+          <div class="ai-profile-save-row">
+            <input
+              type="text"
+              class="ai-text-field"
+              .value="${this.aiProfileName}"
+              placeholder="${t.ai.profileNamePlaceholder}"
+              @input="${(e: Event) => {
+                this.aiProfileName = (e.target as HTMLInputElement).value;
+              }}"
+              @keydown="${(e: KeyboardEvent) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  this.saveCurrentAiProfile();
+                }
+              }}"
+            />
+            <app-button
+              size="sm"
+              variant="outline"
+              @click="${() => this.saveCurrentAiProfile()}"
+            >
+              ${iconPlus(13)}
+              <span>${t.ai.saveProfileBtn}</span>
+            </app-button>
+          </div>
+        </div>
 
         <div class="ai-preset-block">
           <div class="ai-sub-label">${t.ai.presetLabel}</div>
@@ -644,19 +790,56 @@ export class ViewerSettingsPanel extends LitElement {
           ></app-input>
         </div>
 
+        ${presetDef.suggestedModels.length > 0 && testedModels.length === 0
+          ? html`
+              <div class="ai-suggested-row">
+                <span class="ai-suggested-label">${t.ai.suggestedModelsLabel}:</span>
+                <div class="ai-models-inline">
+                  ${presetDef.suggestedModels.map(
+                    (modelId) => html`
+                      <button
+                        type="button"
+                        class="ai-model-chip ${eff.model === modelId ? 'is-active' : ''}"
+                        @click="${() => {
+                          this.aiTestResult = null;
+                          store.setAiConfig({ model: modelId });
+                        }}"
+                      >
+                        ${modelId}
+                      </button>
+                    `
+                  )}
+                </div>
+              </div>
+            `
+          : ''}
+
         ${this.aiStatus.defaultBaseUrl && !aiCfg.baseUrl
           ? html`<div class="ai-env-hint">${t.ai.envDefaultsHint}</div>`
           : ''}
 
         <div class="ai-tuning-grid">
           <div class="ai-tuning-group">
-            <div class="ai-sub-label">${t.ai.temperatureLabel}</div>
+            <div class="ai-tuning-head">
+              <span class="ai-sub-label">${t.ai.temperatureLabel}</span>
+              <span class="ai-val-badge">${eff.temperature.toFixed(2)}</span>
+            </div>
+            <input
+              type="range"
+              class="ai-range"
+              min="0"
+              max="1.5"
+              step="0.05"
+              .value="${String(eff.temperature)}"
+              @input="${(e: Event) =>
+                store.setAiConfig({ temperature: Number((e.target as HTMLInputElement).value) })}"
+            />
             <div class="ai-segment-row">
-              ${tempOptions.map(
+              ${tempChips.map(
                 (opt) => html`
                   <button
                     type="button"
-                    class="ai-segment-btn ${Math.abs((aiCfg.temperature ?? 0.3) - opt.value) < 0.05 ? 'is-active' : ''}"
+                    class="ai-segment-btn ${Math.abs(eff.temperature - opt.value) < 0.03 ? 'is-active' : ''}"
                     @click="${() => store.setAiConfig({ temperature: opt.value })}"
                   >
                     ${opt.label}
@@ -667,13 +850,26 @@ export class ViewerSettingsPanel extends LitElement {
           </div>
 
           <div class="ai-tuning-group">
-            <div class="ai-sub-label">${t.ai.contextLabel}</div>
+            <div class="ai-tuning-head">
+              <span class="ai-sub-label">${t.ai.contextLabel}</span>
+              <span class="ai-val-badge">${eff.maxContextChars.toLocaleString()} · ~${approxContextTokens.toLocaleString()}t</span>
+            </div>
+            <input
+              type="range"
+              class="ai-range"
+              min="${AI_MAX_CONTEXT_MIN}"
+              max="${AI_MAX_CONTEXT_MAX}"
+              step="2000"
+              .value="${String(eff.maxContextChars)}"
+              @input="${(e: Event) =>
+                store.setAiConfig({ maxContextChars: Number((e.target as HTMLInputElement).value) })}"
+            />
             <div class="ai-segment-row">
-              ${contextOptions.map(
+              ${contextChips.map(
                 (opt) => html`
                   <button
                     type="button"
-                    class="ai-segment-btn ${(aiCfg.maxContextChars ?? 16000) === opt.value ? 'is-active' : ''}"
+                    class="ai-segment-btn ${eff.maxContextChars === opt.value ? 'is-active' : ''}"
                     @click="${() => store.setAiConfig({ maxContextChars: opt.value })}"
                   >
                     ${opt.label}
@@ -684,13 +880,16 @@ export class ViewerSettingsPanel extends LitElement {
           </div>
 
           <div class="ai-tuning-group">
-            <div class="ai-sub-label">${t.ai.maxTokensLabel}</div>
+            <div class="ai-tuning-head">
+              <span class="ai-sub-label">${t.ai.maxTokensLabel}</span>
+              <span class="ai-val-badge">${eff.maxTokens === 0 ? t.ai.tokensAuto : eff.maxTokens.toLocaleString()}</span>
+            </div>
             <div class="ai-segment-row">
-              ${maxTokensOptions.map(
+              ${maxTokensChips.map(
                 (opt) => html`
                   <button
                     type="button"
-                    class="ai-segment-btn ${(aiCfg.maxTokens ?? 4096) === opt.value ? 'is-active' : ''}"
+                    class="ai-segment-btn ${eff.maxTokens === opt.value ? 'is-active' : ''}"
                     @click="${() => store.setAiConfig({ maxTokens: opt.value })}"
                   >
                     ${opt.label}
@@ -698,7 +897,79 @@ export class ViewerSettingsPanel extends LitElement {
                 `
               )}
             </div>
+            ${eff.maxTokens > 0
+              ? html`
+                  <input
+                    type="range"
+                    class="ai-range"
+                    min="${AI_MAX_TOKENS_MIN}"
+                    max="${AI_MAX_TOKENS_MAX}"
+                    step="256"
+                    .value="${String(eff.maxTokens)}"
+                    @input="${(e: Event) =>
+                      store.setAiConfig({ maxTokens: Number((e.target as HTMLInputElement).value) })}"
+                  />
+                `
+              : html`<div class="ai-sub-hint">${t.ai.tokensAutoDesc}</div>`}
           </div>
+
+          <div class="ai-tuning-group">
+            <div class="ai-tuning-head">
+              <span class="ai-sub-label">${t.ai.reasoningEffortLabel}</span>
+            </div>
+            <div class="ai-segment-row">
+              ${effortOptions.map(
+                (opt) => html`
+                  <button
+                    type="button"
+                    class="ai-segment-btn ${eff.reasoningEffort === opt.value ? 'is-active' : ''}"
+                    @click="${() => store.setAiConfig({ reasoningEffort: opt.value })}"
+                  >
+                    ${opt.label}
+                  </button>
+                `
+              )}
+            </div>
+            <label class="ai-toggle-row">
+              <input
+                type="checkbox"
+                .checked="${eff.showThinking}"
+                @change="${(e: Event) =>
+                  store.setAiConfig({ showThinking: (e.target as HTMLInputElement).checked })}"
+              />
+              <span>${t.ai.showThinkingLabel}</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="ai-extra-prompt-block">
+          <div class="ai-tuning-head">
+            <span class="ai-sub-label">${t.ai.extraPromptLabel}</span>
+            <div class="ai-instr-chips">
+              ${instructionTemplates.map(
+                (tpl) => html`
+                  <button
+                    type="button"
+                    class="ai-instr-chip ${eff.systemPromptExtra === tpl.text ? 'is-active' : ''}"
+                    @click="${() =>
+                      store.setAiConfig({
+                        systemPromptExtra: eff.systemPromptExtra === tpl.text ? '' : tpl.text,
+                      })}"
+                  >
+                    ${tpl.label}
+                  </button>
+                `
+              )}
+            </div>
+          </div>
+          <textarea
+            class="ai-extra-textarea"
+            rows="2"
+            .value="${aiCfg.systemPromptExtra ?? ''}"
+            placeholder="${t.ai.extraPromptPlaceholder}"
+            @input="${(e: Event) =>
+              store.setAiConfig({ systemPromptExtra: (e.target as HTMLTextAreaElement).value })}"
+          ></textarea>
         </div>
 
         <div class="ai-key-box ${keyIsWarning ? 'is-warn' : ''}">
@@ -724,20 +995,35 @@ export class ViewerSettingsPanel extends LitElement {
             : ''}
         </div>
 
-        ${this.aiTestResult?.ok && this.aiTestResult.models && this.aiTestResult.models.length > 0
+        ${testedModels.length > 0
           ? html`
-              <div class="ai-models-list">
-                ${this.aiTestResult.models.slice(0, 30).map(
-                  (modelId) => html`
-                    <button
-                      type="button"
-                      class="ai-model-chip ${eff.model === modelId ? 'is-active' : ''}"
-                      @click="${() => store.setAiConfig({ model: modelId })}"
-                    >
-                      ${modelId}
-                    </button>
-                  `
-                )}
+              <div class="ai-discovered-wrap">
+                ${testedModels.length > 8
+                  ? html`
+                      <input
+                        type="search"
+                        class="ai-text-field"
+                        .value="${this.aiModelFilter}"
+                        placeholder="${t.ai.filterModelsPlaceholder}"
+                        @input="${(e: Event) => {
+                          this.aiModelFilter = (e.target as HTMLInputElement).value;
+                        }}"
+                      />
+                    `
+                  : ''}
+                <div class="ai-models-list">
+                  ${filteredTestedModels.map(
+                    (modelId) => html`
+                      <button
+                        type="button"
+                        class="ai-model-chip ${eff.model === modelId ? 'is-active' : ''}"
+                        @click="${() => store.setAiConfig({ model: modelId })}"
+                      >
+                        ${modelId}
+                      </button>
+                    `
+                  )}
+                </div>
               </div>
             `
           : ''}
