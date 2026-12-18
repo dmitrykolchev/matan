@@ -716,20 +716,6 @@ export class ViewerTopbar extends LitElement {
                             checkable
                             .checked="${this.whiteboardOpen}"
                           ></app-menu-item>
-                          <app-menu-divider></app-menu-divider>
-                          <app-menu-item
-                            value="palette"
-                            .icon="${iconCommand(14)}"
-                            label="${this.cleanLabel(t.viewer.commandPalette)}"
-                            shortcut="Ctrl+K"
-                          ></app-menu-item>
-                          <app-menu-item
-                            value="print"
-                            .icon="${iconPrinter(14)}"
-                            label="${this.cleanLabel(t.viewer.printDoc)}"
-                            shortcut="Ctrl+P"
-                            ?disabled="${!this.hasDoc || this.mode === 'edit'}"
-                          ></app-menu-item>
                         </app-toolbar-button>
                       </app-toolbar>
 
@@ -803,6 +789,19 @@ export class ViewerTopbar extends LitElement {
                             .icon="${iconLogOut(14)}"
                             label="${this.cleanLabel(t.viewer.closeBook)}"
                             shortcut="Ctrl+W"
+                          ></app-menu-item>
+                          <app-menu-item
+                            value="palette"
+                            .icon="${iconCommand(14)}"
+                            label="${this.cleanLabel(t.viewer.commandPalette)}"
+                            shortcut="Ctrl+K"
+                          ></app-menu-item>
+                          <app-menu-item
+                            value="print"
+                            .icon="${iconPrinter(14)}"
+                            label="${this.cleanLabel(t.viewer.printDoc)}"
+                            shortcut="Ctrl+P"
+                            ?disabled="${!this.hasDoc || this.mode === 'edit'}"
                           ></app-menu-item>
                           <app-menu-divider></app-menu-divider>
                           <app-menu-item

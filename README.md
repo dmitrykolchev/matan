@@ -460,9 +460,9 @@ the environment variable `MATAN_ROOT`.
 The top bar is compact: the actions stand in logical groups separated by
 dividers, and the rarer ones live in three dropdown menus with hotkey hints —
 «Text size» (zoom in/out/reset and the presets), the column-width switch (Narrow 60 / Standard 76 / Full width), «Study & tools» (catalog,
-study mode, mark chapter as completed, bookmark, scratchpad, whiteboard,
-command palette, print) and «Files & book» (new file, open file,
-save as…, open book, reveal the book folder, close book, settings). On the
+study mode, mark chapter as completed, bookmark, scratchpad, whiteboard)
+and «Files & book» (new file, open file, save as…, open book, reveal the
+book folder, close book, command palette, print/PDF, settings). On the
 book screen the main actions stay one click away: the side panels, focus
 mode, the book search, the «View / Split / Editor» mode switch, save and
 the AI assistant.

@@ -10,9 +10,9 @@ read on the right; the divider is dragged.
 The top bar became compact: the scattered buttons are joined into logical
 groups with separators, and the rarer ones are gathered into three themed
 menus with hotkey hints — «Text size» (zoom), «Study & tools» (catalog,
-study mode, mark chapter, bookmark, scratchpad, whiteboard,
-palette, print) and «Files & book» (new file, open file, «Save as…», open
-book, book folder, close book, settings). The main actions of the book
+study mode, mark chapter, bookmark, scratchpad, whiteboard) and «Files &
+book» (new file, open file, «Save as…», open book, book folder, close
+book, command palette, print/PDF, settings). The main actions of the book
 screen stay one click away: the side panels, focus mode, search, the mode
 switch, save and the AI assistant (chapter 4).
 
