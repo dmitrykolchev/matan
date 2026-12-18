@@ -7,6 +7,8 @@ import {
   ThinkingTagStreamParser,
   buildAiQuickActionPrompt,
   buildAiSystemPrompt,
+  buildRewriteDiffSystemPrompt,
+  buildRewriteDiffUserPrompt,
   estimateAiContextStats,
   getAiReadiness,
   isLocalAiEndpoint,
@@ -17,6 +19,7 @@ import {
   resolveEffectiveAiConfig,
   saveStoredAiThread,
   splitThinkingTags,
+  stripOuterMarkdownFence,
   truncateContextText,
 } from '../src/domain/ai';
 import { isForbiddenIp, normalizeAiBaseUrl as serverNormalizeBaseUrl, validateAiUpstreamBaseUrl } from '../server.js';
@@ -283,6 +286,49 @@ describe('AI domain helpers', () => {
     expect(AI_PROVIDER_PRESETS.some((p) => p.id === 'deepseek')).toBe(true);
     expect(AI_PROVIDER_PRESETS.some((p) => p.id === 'gemini')).toBe(true);
     expect(AI_PROVIDER_PRESETS.some((p) => p.id === 'groq')).toBe(true);
+  });
+
+  it('strips outer markdown fences safely and builds rewrite diff prompts in RU and EN', () => {
+    expect(stripOuterMarkdownFence('```markdown\n**Определение.** $x \\in A$.\n```')).toBe('**Определение.** $x \\in A$.');
+    expect(stripOuterMarkdownFence('```\ncode block\n```', '```\nold code\n```')).toBe('```\ncode block\n```');
+
+    const sysRu = buildRewriteDiffSystemPrompt({
+      language: 'ru',
+      documentTitle: 'Пределы',
+      documentContext: '# Пределы\n\nТекст главы.',
+      goal: 'rigor',
+      customInstruction: 'Уточни выбор N.',
+      maxContextChars: 4000,
+    });
+    expect(sysRu).toContain('Diff-предпросмотр');
+    expect(sysRu).toContain('математическую строгость');
+    expect(sysRu).toContain('Уточни выбор N.');
+    expect(sysRu).toContain('Пределы');
+
+    const sysEn = buildRewriteDiffSystemPrompt({
+      language: 'en',
+      goal: 'latex',
+      maxContextChars: 4000,
+    });
+    expect(sysEn).toContain('Diff comparison');
+    expect(sysEn).toContain('valid LaTeX');
+
+    const userRu = buildRewriteDiffUserPrompt({
+      language: 'ru',
+      selectedText: 'Пусть $x_n -> a$.',
+      goal: 'latex',
+    });
+    expect(userRu).toContain('Пусть $x_n -> a$.');
+    expect(userRu).toContain('<fragment>');
+
+    const userEn = buildRewriteDiffUserPrompt({
+      language: 'en',
+      selectedText: 'Let x_n -> a.',
+      goal: 'custom',
+      customInstruction: 'Make it concise',
+    });
+    expect(userEn).toContain('Make it concise');
+    expect(userEn).toContain('Let x_n -> a.');
   });
 
   it('persists per-document AI threads without keeping transient notice bubbles', () => {

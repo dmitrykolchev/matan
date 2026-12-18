@@ -31,6 +31,7 @@ import {
   iconCpu,
   iconDockBottom,
   iconEdit,
+  iconGitCompare,
   iconHelpCircle,
   iconNotebookPen,
   iconPanelRight,
@@ -575,6 +576,10 @@ export class ViewerAiDrawer extends LitElement {
     }, 1800);
   }
 
+  private compareInDocument(msg: AiChatMessage) {
+    this.emit('compare-in-doc', { markdown: msg.content } satisfies AiTextTransferDetail);
+  }
+
   private clearConversation() {
     this.activeStream?.cancel();
     this.commitMessages([], true);
@@ -932,6 +937,19 @@ export class ViewerAiDrawer extends LitElement {
                                 <span>
                                   ${this.replacedId === msg.id ? t.ai.replacedSelection : t.ai.replaceSelection}
                                 </span>
+                              </button>
+                            `
+                          : nothing}
+                        ${msg.content.trim()
+                          ? html`
+                              <button
+                                type="button"
+                                class="ai-tool-btn"
+                                title="${t.ai.compareDiffBtn}"
+                                @click="${() => this.compareInDocument(msg)}"
+                              >
+                                ${iconGitCompare(12)}
+                                <span>${t.ai.compareDiffBtn}</span>
                               </button>
                             `
                           : nothing}

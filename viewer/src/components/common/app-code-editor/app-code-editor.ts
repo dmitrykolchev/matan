@@ -29,6 +29,18 @@ export interface CodeEditorAskAiDetail {
   blockLine: number;
 }
 
+export interface CodeEditorRange {
+  startLine: number;
+  startColumn: number;
+  endLine: number;
+  endColumn: number;
+}
+
+export interface CodeEditorRewriteTarget extends CodeEditorRange {
+  text: string;
+  isParagraphFallback: boolean;
+}
+
 // Monaco is loaded lazily (dynamic import splits it into its own chunk). Its CSS
 // cannot rely on bundler css-import injection: the project's litCssPlugin turns
 // every .css import into a lit CSSResult that is never injected, and shadow DOM
@@ -1160,6 +1172,8 @@ export class AppCodeEditor extends LitElement {
   @property({ type: Boolean, reflect: true }) folding: boolean = true;
   // label for the editor's selection context-menu "Ask AI" action
   @property({ type: String, attribute: 'ask-ai-label' }) askAiLabel: string = 'Ask AI';
+  // label for the editor's context-menu "Improve / rewrite (Diff)" action
+  @property({ type: String, attribute: 'rewrite-diff-label' }) rewriteDiffLabel: string = 'Improve / rewrite (Diff)';
 
   @state() private ready: boolean = false;
 
@@ -1177,6 +1191,7 @@ export class AppCodeEditor extends LitElement {
   private pendingFocus = false;
   private pasteCleanup: (() => void) | null = null;
   private askAiActionDisposable: Monaco.IDisposable | null = null;
+  private rewriteDiffActionDisposable: Monaco.IDisposable | null = null;
   private selectionDisposable: Monaco.IDisposable | null = null;
   // per-instance Monaco theme name (theme definitions are global in Monaco)
   private themeName = '';
@@ -1496,7 +1511,7 @@ export class AppCodeEditor extends LitElement {
         folding: this.folding,
       });
     }
-    if (changed.has('askAiLabel')) {
+    if (changed.has('askAiLabel') || changed.has('rewriteDiffLabel')) {
       this.registerAskAiAction();
     }
   }
@@ -1504,6 +1519,8 @@ export class AppCodeEditor extends LitElement {
   private registerAskAiAction(): void {
     this.askAiActionDisposable?.dispose();
     this.askAiActionDisposable = null;
+    this.rewriteDiffActionDisposable?.dispose();
+    this.rewriteDiffActionDisposable = null;
     if (!this.editor) return;
     this.askAiActionDisposable = this.editor.addAction({
       id: 'matan-ask-ai-selection',
@@ -1517,6 +1534,23 @@ export class AppCodeEditor extends LitElement {
         this.dispatchEvent(
           new CustomEvent<CodeEditorAskAiDetail>('ai-ask-selection', {
             detail: { text: info.text, blockLine: info.startLine },
+            bubbles: true,
+            composed: true,
+          })
+        );
+      },
+    });
+    this.rewriteDiffActionDisposable = this.editor.addAction({
+      id: 'matan-rewrite-diff-selection',
+      label: this.rewriteDiffLabel || 'Improve / rewrite (Diff)',
+      contextMenuGroupId: '9_cutcopypaste',
+      contextMenuOrder: 1.4,
+      precondition: '!editorReadonly',
+      run: () => {
+        const target = this.getRewriteTarget();
+        this.dispatchEvent(
+          new CustomEvent<CodeEditorRewriteTarget | null>('ai-rewrite-diff', {
+            detail: target,
             bubbles: true,
             composed: true,
           })
@@ -1648,6 +1682,95 @@ export class AppCodeEditor extends LitElement {
     this.editor.focus();
   }
 
+  /**
+   * Returns the selected range or falls back to the contiguous non-empty
+   * paragraph/block under the cursor so AI diff rewrite works without manual selection.
+   */
+  public getRewriteTarget(): CodeEditorRewriteTarget | null {
+    const model = this.editor?.getModel();
+    if (!model) return null;
+    const sel = this.editor?.getSelection();
+    if (sel && !sel.isEmpty()) {
+      const text = model.getValueInRange(sel);
+      if (text.trim()) {
+        return {
+          text,
+          startLine: sel.startLineNumber,
+          startColumn: sel.startColumn,
+          endLine: sel.endLineNumber,
+          endColumn: sel.endColumn,
+          isParagraphFallback: false,
+        };
+      }
+    }
+
+    const pos = this.editor?.getPosition();
+    const lineCount = model.getLineCount();
+    let anchor = pos?.lineNumber ?? 1;
+    if (anchor < 1) anchor = 1;
+    if (anchor > lineCount) anchor = lineCount;
+
+    if (!model.getLineContent(anchor).trim()) {
+      return null;
+    }
+
+    let startLine = anchor;
+    while (startLine > 1 && model.getLineContent(startLine - 1).trim()) {
+      startLine--;
+    }
+    let endLine = anchor;
+    while (endLine < lineCount && model.getLineContent(endLine + 1).trim()) {
+      endLine++;
+    }
+    const endColumn = model.getLineMaxColumn(endLine);
+    const range = {
+      startLineNumber: startLine,
+      startColumn: 1,
+      endLineNumber: endLine,
+      endColumn,
+    };
+    const text = model.getValueInRange(range);
+    if (!text.trim()) return null;
+    return {
+      text,
+      startLine,
+      startColumn: 1,
+      endLine,
+      endColumn,
+      isParagraphFallback: true,
+    };
+  }
+
+  public replaceRange(range: CodeEditorRange, text: string): boolean {
+    if (!this.editor) return false;
+    const model = this.editor.getModel();
+    if (!model) return false;
+    const startOffset = model.getOffsetAt({ lineNumber: range.startLine, column: range.startColumn });
+    this.editor.executeEdits('ai-rewrite-diff', [
+      {
+        range: {
+          startLineNumber: range.startLine,
+          startColumn: range.startColumn,
+          endLineNumber: range.endLine,
+          endColumn: range.endColumn,
+        },
+        text,
+        forceMoveMarkers: true,
+      },
+    ]);
+    const endPos = model.getPositionAt(startOffset + text.length);
+    this.editor.setPosition(endPos);
+    this.editor.revealPositionInCenterIfOutsideViewport(endPos);
+    this.editor.focus();
+    return true;
+  }
+
+  public relayout(): void {
+    requestAnimationFrame(() => {
+      this.editor?.layout();
+    });
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
     editorShadowRoots.delete(this.shadowRoot!);
@@ -1673,6 +1796,8 @@ export class AppCodeEditor extends LitElement {
     }
     this.askAiActionDisposable?.dispose();
     this.askAiActionDisposable = null;
+    this.rewriteDiffActionDisposable?.dispose();
+    this.rewriteDiffActionDisposable = null;
     this.selectionDisposable?.dispose();
     this.selectionDisposable = null;
     this.pasteCleanup?.();

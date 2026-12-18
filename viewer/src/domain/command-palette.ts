@@ -25,6 +25,7 @@ import {
   iconFileText,
   iconFolder,
   iconFolderOpen,
+  iconGitCompare,
   iconGraduationCap,
   iconGlobe,
   iconLayers,
@@ -119,6 +120,7 @@ export interface CommandPaletteContext {
   toggleWhiteboard(): void;
   toggleAi?: () => void;
   runAiAction?: (action: 'summarize' | 'explain') => void;
+  runAiRewriteDiff?: () => void;
   openAiSettings?: () => void;
   toggleChapterCompleted(file?: string): void;
   expandAllNotes(): void;
@@ -708,6 +710,19 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
             disabled: !ctx.doc || ctx.missing,
             action: () => ctx.runAiAction?.('explain'),
           },
+          ...(canEdit
+            ? [
+                {
+                  id: 'ai-rewrite-diff',
+                  category: t.ai.cmdCategory,
+                  label: t.ai.cmdRewriteDiff,
+                  keywords: 'ai rewrite improve diff compare latex proof ИИ улучшить переписать сравнить правка',
+                  icon: iconGitCompare(15),
+                  disabled: !ctx.doc || ctx.missing,
+                  action: () => ctx.runAiRewriteDiff?.(),
+                },
+              ]
+            : []),
         ]
       : []),
     {

@@ -288,6 +288,8 @@ export interface TranslationType {
       matan: string;
       ai: string;
       aiHeaderWrite: string;
+      aiRewriteDiff: string;
+      aiRewriteDiffDesc: string;
       aiContinue: string;
       aiContinueDesc: string;
       aiRewrite: string;
@@ -1053,8 +1055,34 @@ export interface TranslationType {
     cmdToggle: string;
     cmdSummarize: string;
     cmdExplain: string;
+    cmdRewriteDiff: string;
     cmdSettings: string;
     cmdCategory: string;
+    rewriteDiffTitle: string;
+    rewriteTargetSelection: string;
+    rewriteTargetParagraph: string;
+    rewriteLinesRange: string;
+    rewriteLinesSingle: string;
+    rewriteGoalPolish: string;
+    rewriteGoalLatex: string;
+    rewriteGoalRigor: string;
+    rewriteGoalConcise: string;
+    rewriteCustomPlaceholder: string;
+    rewriteRunBtn: string;
+    rewriteViewDiff: string;
+    rewriteViewSplit: string;
+    rewriteViewRendered: string;
+    rewriteBeforeLabel: string;
+    rewriteAfterLabel: string;
+    rewriteAcceptBtn: string;
+    rewriteRejectBtn: string;
+    rewriteNoChanges: string;
+    rewriteNoTarget: string;
+    rewriteAppliedNotice: string;
+    compareDiffBtn: string;
+    compareDiffEditor: string;
+    rewriteAddedRemoved: string;
+    rewriteWaitingHint: string;
   };
   viewTexts: {
     settings: {

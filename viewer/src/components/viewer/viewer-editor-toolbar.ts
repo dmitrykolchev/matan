@@ -19,6 +19,7 @@ import {
   iconSettings,
   iconSparkles,
   iconShieldCheck,
+  iconGitCompare,
 } from '../common/icons';
 import '../common/app-toolbar/app-toolbar';
 import '../common/app-toolbar-button/app-toolbar-button';
@@ -159,6 +160,8 @@ export class ViewerEditorToolbar extends LitElement {
           <span slot="start">${iconSparkles(13)}</span>
           <span>${b.ai}</span>
           <app-menu-header label="${b.aiHeaderWrite}"></app-menu-header>
+          <app-menu-item value="rewrite-diff" .icon="${iconGitCompare(14)}" label="${b.aiRewriteDiff}" title="${b.aiRewriteDiffDesc}"></app-menu-item>
+          <app-menu-divider></app-menu-divider>
           <app-menu-item value="continue" label="${b.aiContinue}" title="${b.aiContinueDesc}"></app-menu-item>
           <app-menu-item value="rewrite" label="${b.aiRewrite}" title="${b.aiRewriteDesc}"></app-menu-item>
           <app-menu-item value="formatLatex" label="${b.aiFormatLatex}" title="${b.aiFormatLatexDesc}"></app-menu-item>

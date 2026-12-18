@@ -592,6 +592,127 @@ export function buildAiQuickActionPrompt(
   }
 }
 
+export type AiRewriteGoal = 'polish' | 'latex' | 'rigor' | 'concise' | 'custom';
+
+export function stripOuterMarkdownFence(raw: string, original = ''): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  // If original fragment itself starts with a fenced block, keep fences as-is.
+  if (/^\s*```/.test(original)) {
+    return trimmed;
+  }
+  const match = /^```(?:markdown|md|latex|tex|text)?\s*\r?\n([\s\S]*?)\r?\n```\s*$/i.exec(trimmed);
+  if (match) {
+    return match[1].trim();
+  }
+  return trimmed;
+}
+
+export function buildRewriteDiffSystemPrompt(opts: {
+  language: SupportedLang;
+  documentTitle?: string;
+  documentContext?: string;
+  goal: AiRewriteGoal;
+  customInstruction?: string;
+  maxContextChars: number;
+  extraInstructions?: string;
+}): string {
+  const isRu = opts.language !== 'en';
+  const title = (opts.documentTitle || '').trim();
+  const extra = (opts.extraInstructions || '').trim();
+  const custom = (opts.customInstruction || '').trim();
+  const { text: docCtx, truncated } = truncateContextText(
+    opts.documentContext || '',
+    Math.min(opts.maxContextChars, 12000)
+  );
+
+  const goalRuleRu =
+    opts.goal === 'latex'
+      ? 'Главная цель: привести разметку к чистому Markdown и аккуратному LaTeX ($...$ и $$...$$), поправить синтаксис формул, списков и теорем/определений.'
+      : opts.goal === 'rigor'
+        ? 'Главная цель: проверить математическую строгость, выявить и исправить скрытые предположения, граничные случаи, логические скачки, неточности и опечатки в доказательстве или формулировке.'
+        : opts.goal === 'concise'
+          ? 'Главная цель: сделать изложение более сжатым, ёмким и ясным без потери математической точности и важных обозначений.'
+          : opts.goal === 'custom'
+            ? 'Главная цель: точно выполнить указание пользователя к этому фрагменту, сохранив стиль и обозначения документа.'
+            : 'Главная цель: улучшить академический стиль, ясность формулировок и плавность переходов, сохранив точный смысл, структуру и LaTeX-формулы.';
+
+  const goalRuleEn =
+    opts.goal === 'latex'
+      ? 'Primary goal: normalize the excerpt into clean Markdown and valid LaTeX ($...$ inline, $$...$$ display), fixing math syntax, lists, and theorem/definition formatting.'
+      : opts.goal === 'rigor'
+        ? 'Primary goal: inspect mathematical rigor and fix gaps, missing hypotheses, edge-case slips, typos, or unclear steps in the statement/proof.'
+        : opts.goal === 'concise'
+          ? 'Primary goal: tighten wording for clarity and conciseness without sacrificing mathematical precision or key notation.'
+          : opts.goal === 'custom'
+            ? 'Primary goal: apply the user’s specific revision instruction accurately while keeping notation consistent.'
+            : 'Primary goal: polish clarity, academic style, and flow while preserving meaning, structure, and LaTeX formatting.';
+
+  const parts: string[] = isRu
+    ? [
+        'Ты — точный научный редактор математических и технических Markdown-документов в Matan Viewer.',
+        'Задача: предложить улучшенную версию выделенного фрагмента для сравнения по строкам (Diff-предпросмотр) и прямой замены в редакторе.',
+        goalRuleRu,
+        [
+          'Строгие правила формата:',
+          '- Верни ТОЛЬКО готовый исправленный фрагмент в Markdown + LaTeX.',
+          '- Не добавляй вступлений («Вот улучшенный вариант:»), пояснений после текста или обрамления всего ответа в ```markdown ... ``` (если только сам исходный фрагмент не является блоком кода).',
+          '- Сохраняй принятые в документе обозначения, язык текста и уровень нумерации.',
+        ].join('\n'),
+      ]
+    : [
+        'You are a careful technical editor for mathematical and scientific Markdown documents in Matan Viewer.',
+        'Task: produce an improved version of the provided excerpt for side-by-side Diff comparison and direct in-editor replacement.',
+        goalRuleEn,
+        [
+          'Strict output format rules:',
+          '- Return ONLY the revised Markdown + LaTeX fragment.',
+          '- Do NOT add conversational preambles, post-notes, or wrap the entire reply in ```markdown ... ``` (unless the input fragment itself is a fenced code block).',
+          '- Preserve the document’s existing notation, language, and numbering conventions.',
+        ].join('\n'),
+      ];
+
+  if (custom) {
+    parts.push(isRu ? `Пожелание пользователя: ${custom}` : `User revision request: ${custom}`);
+  }
+  if (extra) {
+    parts.push(
+      isRu ? `Дополнительные инструкции:\n${extra}` : `Additional guidelines:\n${extra}`
+    );
+  }
+  if (docCtx) {
+    const label = isRu
+      ? title
+        ? `Контекст документа «${title}»${truncated ? ' (фрагмент контекста)' : ''} для согласованности обозначений:`
+        : `Контекст документа${truncated ? ' (фрагмент контекста)' : ''} для согласованности обозначений:`
+      : title
+        ? `Document context "${title}"${truncated ? ' (excerpt)' : ''} for notation consistency:`
+        : `Document context${truncated ? ' (excerpt)' : ''} for notation consistency:`;
+    parts.push(`${label}\n\`\`\`markdown\n${docCtx}\n\`\`\``);
+  }
+
+  return parts.join('\n\n');
+}
+
+export function buildRewriteDiffUserPrompt(opts: {
+  language: SupportedLang;
+  selectedText: string;
+  goal: AiRewriteGoal;
+  customInstruction?: string;
+}): string {
+  const isRu = opts.language !== 'en';
+  const custom = (opts.customInstruction || '').trim();
+  const header = isRu
+    ? custom
+      ? `Отредактируй следующий фрагмент с учётом пожелания («${custom}»). Верни только итоговый фрагмент:`
+      : 'Предложи улучшенную версию следующего фрагмента. Верни только итоговый фрагмент без комментариев:'
+    : custom
+      ? `Revise the following excerpt according to the instruction ("${custom}"). Return only the revised fragment:`
+      : 'Propose an improved version of the following excerpt. Return only the revised fragment without commentary:';
+
+  return `${header}\n\n<fragment>\n${opts.selectedText}\n</fragment>`;
+}
+
 export function getPresetDefinition(id: AiProviderPreset): AiPresetDefinition {
   return AI_PROVIDER_PRESETS.find((p) => p.id === id) ?? AI_PROVIDER_PRESETS[0];
 }

@@ -140,6 +140,7 @@ import {
   EMPTY_AI_SERVER_STATUS,
   getAiReadiness,
   type AiQuickActionId,
+  type AiRewriteGoal,
   type AiServerStatus,
 } from '../../domain/ai';
 import type { BookImportDetail, BookOpenDetail } from './viewer-open-book-dialog';
@@ -195,6 +196,7 @@ import type {
   AppCodeEditor,
   CodeEditorAskAiDetail,
   CodeEditorImagePasteDetail,
+  CodeEditorRewriteTarget,
   CodeEditorSelectionDetail,
 } from '../common/app-code-editor/app-code-editor';
 import type { ReaderWidth } from '../../types';
@@ -239,6 +241,8 @@ import type {
   AiTextTransferDetail,
   ViewerAiDrawer,
 } from './viewer-ai-drawer/viewer-ai-drawer';
+import './viewer-rewrite-diff/viewer-rewrite-diff';
+import type { RewriteDiffAcceptDetail } from './viewer-rewrite-diff/viewer-rewrite-diff';
 import './viewer-whiteboard/viewer-whiteboard';
 import './viewer-diagram-modal/viewer-diagram-modal';
 import type { MermaidExpandDetail } from '../common/app-mermaid/app-mermaid';
@@ -460,6 +464,13 @@ export class AppViewer extends LitElement {
   @state() private aiSelectedLine: number | null = null;
   @state() private aiPendingAction: AiQuickActionId | '' = '';
   @state() private editorHasSelection = false;
+  @state() private rewriteDiff: {
+    target: CodeEditorRewriteTarget;
+    goal: AiRewriteGoal;
+    nonce: number;
+    initialProposedText?: string;
+  } | null = null;
+  private rewriteNonceSeq = 0;
   @state() private whiteboardOpen = false;
   @state() private completedChapters: string[] = [];
   @state() private knownRefKeys: Set<string> = new Set();
@@ -1099,6 +1110,7 @@ export class AppViewer extends LitElement {
     const targetMode = !this.canEditDoc ? 'view' : mode;
     if (this.mode === targetMode) return;
     if (this.mode !== 'edit') this.saveScrollPos();
+    if (targetMode === 'view') this.rewriteDiff = null;
     this.mode = targetMode;
     if (!this.webLibrary) this.saveLayout();
   }
@@ -1218,6 +1230,10 @@ export class AppViewer extends LitElement {
   }
 
   private handleEditorAiAction(value: string) {
+    if (value === 'rewrite-diff') {
+      void this.launchRewriteDiff();
+      return;
+    }
     const sel = this.editorEl()?.getSelectionInfo();
     if (sel?.hasSelection && sel.text.trim()) {
       this.aiSelectedExcerpt = sel.text.trim();
@@ -1340,6 +1356,104 @@ export class AppViewer extends LitElement {
       void this.setPreview(next);
       this.showNotice(tr.ai.insertedIntoDoc);
     }
+  }
+
+  private findExcerptRangeInEditor(excerpt: string): CodeEditorRewriteTarget | null {
+    const needle = excerpt.replace(/\r\n/g, '\n').trim();
+    if (!needle) return null;
+    const normDoc = this.editorValue.replace(/\r\n/g, '\n');
+    const idx = normDoc.indexOf(needle);
+    if (idx < 0) return null;
+    const beforeLines = normDoc.slice(0, idx).split('\n');
+    const spanLines = normDoc.slice(0, idx + needle.length).split('\n');
+    return {
+      text: needle,
+      startLine: beforeLines.length,
+      startColumn: beforeLines[beforeLines.length - 1].length + 1,
+      endLine: spanLines.length,
+      endColumn: spanLines[spanLines.length - 1].length + 1,
+      isParagraphFallback: false,
+    };
+  }
+
+  private async launchRewriteDiff(opts?: {
+    goal?: AiRewriteGoal;
+    initialProposedText?: string;
+    explicitTarget?: CodeEditorRewriteTarget | null;
+  }) {
+    if (!this.canEditDoc || !this.doc || this.missing) return;
+    const tr = getTranslation(this.currentLang);
+    if (this.mode === 'view') {
+      this.setMode('split');
+      await this.updateComplete;
+      await new Promise((r) => window.requestAnimationFrame(r));
+    }
+
+    let target: CodeEditorRewriteTarget | null = null;
+    if (opts && 'explicitTarget' in opts) {
+      target = opts.explicitTarget ?? null;
+    } else {
+      target = this.editorEl()?.getRewriteTarget() ?? null;
+      if (!target && this.aiSelectedExcerpt.trim()) {
+        target = this.findExcerptRangeInEditor(this.aiSelectedExcerpt);
+      }
+    }
+
+    if (!target || !target.text.trim()) {
+      this.showNotice(tr.ai.rewriteNoTarget);
+      return;
+    }
+
+    void this.refreshAiStatus();
+    this.rewriteNonceSeq += 1;
+    this.rewriteDiff = {
+      target,
+      goal: opts?.goal ?? 'polish',
+      nonce: this.rewriteNonceSeq,
+      initialProposedText: opts?.initialProposedText,
+    };
+  }
+
+  private async handleCompareAiInDoc(detail: AiTextTransferDetail) {
+    const text = String(detail.markdown || '').trim();
+    if (!text) return;
+    await this.launchRewriteDiff({ initialProposedText: text });
+  }
+
+  private async handleAcceptRewriteDiff(detail: RewriteDiffAcceptDetail) {
+    const tr = getTranslation(this.currentLang);
+    const ed = this.editorEl();
+    this.rewriteDiff = null;
+    await this.updateComplete;
+    if (ed && ed.replaceRange(detail.range, detail.text)) {
+      ed.relayout();
+    } else {
+      const lineSep = this.editorValue.includes('\r\n') ? '\r\n' : '\n';
+      const lines = this.editorValue.split(/\r?\n/);
+      const sLine = Math.max(0, detail.range.startLine - 1);
+      const eLine = Math.max(sLine, Math.min(lines.length - 1, detail.range.endLine - 1));
+      const prefix = (lines[sLine] ?? '').slice(0, Math.max(0, detail.range.startColumn - 1));
+      const suffix = (lines[eLine] ?? '').slice(Math.max(0, detail.range.endColumn - 1));
+      const replacement = `${prefix}${detail.text}${suffix}`;
+      lines.splice(sLine, eLine - sLine + 1, ...replacement.split(/\r?\n/));
+      const next = lines.join(lineSep);
+      this.editorValue = next;
+      this.setDirty(next !== this.savedContent);
+      this.syncDraftMetadata(next);
+      void this.setPreview(next);
+      ed?.relayout();
+      ed?.focusEditor();
+    }
+    this.showNotice(tr.ai.rewriteAppliedNotice);
+  }
+
+  private handleRejectRewriteDiff() {
+    this.rewriteDiff = null;
+    void this.updateComplete.then(() => {
+      const ed = this.editorEl();
+      ed?.relayout();
+      ed?.focusEditor();
+    });
   }
 
   private toggleWhiteboard() {
@@ -2770,6 +2884,7 @@ export class AppViewer extends LitElement {
     this.sidebarTab = 'book';
     this.toc = null;
     this.doc = null;
+    this.rewriteDiff = null;
     this.editorValue = '';
     this.previewContent = '';
     this.setDirty(false);
@@ -3054,6 +3169,7 @@ export class AppViewer extends LitElement {
     }
     this.saveScrollPos();
     this.zenMode = false;
+    this.rewriteDiff = null;
     this.catalogOpen = false;
     this.clearHoverPreview();
     this.closeMobileOverlays();
@@ -3696,6 +3812,7 @@ export class AppViewer extends LitElement {
 
   private async fileContentAndPreview(content: string, missing: boolean, savedContentOverride?: string) {
     const baseline = typeof savedContentOverride === 'string' ? savedContentOverride : content;
+    this.rewriteDiff = null;
     this.savedContent = baseline;
     this.editorValue = content;
     this.missing = missing;
@@ -5728,6 +5845,7 @@ export class AppViewer extends LitElement {
           @send-to-scratchpad="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleAiSendToScratchpad(e.detail)}"
           @insert-into-doc="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleAiInsertIntoDoc(e.detail)}"
           @replace-in-doc="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleAiReplaceSelectionInDoc(e.detail)}"
+          @compare-in-doc="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleCompareAiInDoc(e.detail)}"
         ></viewer-ai-drawer>
       </aside>
     `;
@@ -5838,7 +5956,32 @@ export class AppViewer extends LitElement {
         hidden
         @change="${(e: Event) => void this.handleImageFilePick(e)}"
       />
+      ${this.rewriteDiff
+        ? html`
+            <viewer-rewrite-diff
+              .open="${true}"
+              .lang="${this.currentLang}"
+              .documentTitle="${this.doc?.label ?? ''}"
+              .documentContext="${this.editorValue}"
+              .originalText="${this.rewriteDiff.target.text}"
+              .startLine="${this.rewriteDiff.target.startLine}"
+              .startColumn="${this.rewriteDiff.target.startColumn}"
+              .endLine="${this.rewriteDiff.target.endLine}"
+              .endColumn="${this.rewriteDiff.target.endColumn}"
+              .isParagraphFallback="${this.rewriteDiff.target.isParagraphFallback}"
+              .goal="${this.rewriteDiff.goal}"
+              .requestNonce="${this.rewriteDiff.nonce}"
+              .serverStatus="${this.aiServerStatus}"
+              .initialProposedText="${this.rewriteDiff.initialProposedText}"
+              @accept="${(e: CustomEvent<RewriteDiffAcceptDetail>) => void this.handleAcceptRewriteDiff(e.detail)}"
+              @reject="${() => this.handleRejectRewriteDiff()}"
+              @open-settings="${() => this.openAiSettings()}"
+              @refresh-ai-status="${() => void this.refreshAiStatus()}"
+            ></viewer-rewrite-diff>
+          `
+        : nothing}
       <app-code-editor
+        ?hidden="${Boolean(this.rewriteDiff)}"
         .value="${this.editorValue}"
         language="markdown"
         theme="${dark ? 'dark' : 'light'}"
@@ -5847,12 +5990,15 @@ export class AppViewer extends LitElement {
         folding="off"
         font-size="${Math.round(14 * (this.readerScale / 100))}"
         ask-ai-label="${t.ai.askAboutSelectionEditor}"
+        rewrite-diff-label="${t.ai.compareDiffEditor}"
         title="${t.viewer.findInText}"
         @editor-scroll="${(e: CustomEvent<{ fraction: number }>) => this.handleEditorScroll(e.detail.fraction)}"
         @editor-selection-change="${(e: CustomEvent<CodeEditorSelectionDetail>) => {
           this.editorHasSelection = e.detail.hasSelection;
         }}"
         @ai-ask-selection="${(e: CustomEvent<CodeEditorAskAiDetail>) => this.openAiWithSelection(e.detail)}"
+        @ai-rewrite-diff="${(e: CustomEvent<CodeEditorRewriteTarget | null>) =>
+          void this.launchRewriteDiff({ explicitTarget: e.detail })}"
         @image-paste="${(e: CustomEvent<CodeEditorImagePasteDetail>) =>
           void this.insertImageAsset(e.detail.name, e.detail.base64)}"
         @change="${(e: CustomEvent<{ value: string }>) => {
@@ -6229,6 +6375,7 @@ export class AppViewer extends LitElement {
       toggleWhiteboard: () => this.toggleWhiteboard(),
       toggleAi: () => this.toggleAi(),
       runAiAction: (action) => this.runAiQuickAction(action),
+      runAiRewriteDiff: () => void this.launchRewriteDiff(),
       openAiSettings: () => this.openAiSettings(),
       toggleChapterCompleted: (file) => this.toggleChapterCompleted(file),
       expandAllNotes: () => this.expandAllNotes(),
