@@ -39,6 +39,7 @@ import {
   iconPlus,
   iconPresentation,
   iconPrinter,
+  iconCode,
   iconRefreshCw,
   iconSave,
   iconSearch,
@@ -137,6 +138,7 @@ export interface CommandPaletteContext {
   editorCommand(command: 'undo' | 'redo'): void;
   runEditorFind(): void;
   toggleEditorOption(option: 'lineNumbers' | 'wordWrap'): void;
+  openEditorOptions?: () => void;
   openCreateBook(): void;
   openBookDialog(): void;
   checkDemoUpdates?: () => void;
@@ -548,6 +550,14 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
           icon: iconWrapText(15),
           active: ctx.mdWordWrap === 'on',
           action: () => ctx.toggleEditorOption('wordWrap'),
+        },
+        {
+          id: 'editor-options',
+          category: v.cmdCatEditor,
+          label: v.cmdEditorOptions,
+          keywords: 'monaco options json настройки редактора опции unicode',
+          icon: iconCode(15),
+          action: () => ctx.openEditorOptions?.(),
         }
       );
     }

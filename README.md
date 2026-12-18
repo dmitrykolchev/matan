@@ -499,7 +499,7 @@ The mode switchers:
 - **Split** — reader and editor side by side, the divider is dragged;
 - **Open book…**, **Close the book** and **Save as…** stand in the «Files &
   book» menu (and the palette); **Settings** (the gear, `Ctrl+,`) — themes,
-  colors, density, language, the book library, the AI provider and updates.
+  colors, density, language, the book library, the Monaco options, the AI provider and updates.
   The mode switch, save and zoom stand on the book screen only: the start
   screen needs no document; it has its own row — new file, open file, open
   book, AI assistant, whiteboard, command palette and settings.
@@ -731,6 +731,11 @@ full BusinessUI theme system:
 - accent colors (Indigo/Emerald/Cyan/Violet/Amber, for dark/light), the base
   colors of the current theme and ready palettes;
 - interface density (Comfortable/Compact) and language (Русский/English);
+- the «Editor» section — advanced Monaco options in one JSON file with
+  comments (the «Monaco options (JSON)…» button opens them in the built-in
+  editor with autocomplete and hover docs; on desktop the file lives next to
+  settings.json and survives reinstalls, on the web in browser storage with
+  download/upload buttons);
 - the “Updates” row — the app version, the date of the last check and its
   result, the “Check for updates” button (at launch GitHub is asked no more
   than once a day);

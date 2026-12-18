@@ -54,6 +54,7 @@ export class ViewerSettingsModal extends LitElement {
           .webLibrary="${this.webLibrary}"
           @save-books-dir="${(e: CustomEvent<{ value: string }>) => this.emit('settings-save-dir', e.detail)}"
           @choose-books-dir="${() => this.emit('settings-choose-dir')}"
+          @editor-options-open="${() => this.emit('settings-editor-options')}"
         ></viewer-settings-panel>
         ${this.webLibrary
           ? ''

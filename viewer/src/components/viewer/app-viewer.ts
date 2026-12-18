@@ -52,6 +52,7 @@ import {
   fetchDemoAsked,
   fetchOpenFiles,
   fetchUpdateCheck,
+  getEditorOptions,
   importLocalZipBook,
   inspectDroppedPath,
   isTauri,
@@ -64,7 +65,9 @@ import {
   readFile,
   removeBook,
   revealBookDir,
+  revealEditorOptions,
   saveBookImage,
+  saveEditorOptions,
   saveMdFileAs,
   saveTextFile,
   saveWithBrowserPicker,
@@ -204,8 +207,10 @@ import '../common/app-button/app-button';
 import '../common/app-command-palette/app-command-palette';
 import type { CommandPaletteItem } from '../common/app-command-palette/app-command-palette';
 import { buildCommandPaletteItems as buildPaletteItems, type NavTarget } from '../../domain/command-palette';
+import { editorOptionsTemplate, parseEditorOptionsText } from '../../domain/monaco-options';
 import './viewer-settings-modal';
 import type { ViewerSettingsModal } from './viewer-settings-modal';
+import './viewer-editor-options-modal';
 import './viewer-open-book-modal';
 import type { ViewerOpenBookModal } from './viewer-open-book-modal';
 import './viewer-create-book-modal';
@@ -341,6 +346,11 @@ export class AppViewer extends LitElement {
   // editor view options, toggled from the editor toolbar settings menu
   @state() private mdLineNumbers: 'on' | 'off' = 'off';
   @state() private mdWordWrap: 'on' | 'off' = 'on';
+  // advanced Monaco options (JSON config): the raw text for the options modal
+  // and the sanitized options applied to every editor instance
+  @state() private editorOptionsModalOpen = false;
+  @state() private editorOptionsText = '';
+  @state() private editorOptions: Record<string, unknown> = {};
   @state() private activeHeadingIndex = 0;
   @state() private rootFound = true;
   @state() private rootPath = '';
@@ -956,6 +966,10 @@ export class AppViewer extends LitElement {
     } catch {
       // a corrupt localStorage entry keeps the defaults
     }
+    // the advanced Monaco options come from the JSON config (a file next to
+    // settings.json on Tauri, localStorage in the browser); a missing config is
+    // seeded with the commented template
+    void this.loadEditorOptions();
     this.syncDocScrollClasses();
     void this.init();
   }
@@ -3990,6 +4004,38 @@ export class AppViewer extends LitElement {
     );
   }
 
+  // the advanced Monaco options config: read it (seeding the commented template
+  // when absent), sanitize through the whitelist and keep for the editors
+  private async loadEditorOptions() {
+    try {
+      const lang = this.currentLang === 'ru' ? 'ru' : 'en';
+      const { text } = await getEditorOptions();
+      const raw = text ?? editorOptionsTemplate(lang);
+      this.editorOptionsText = raw;
+      this.editorOptions = parseEditorOptionsText(raw, lang).options;
+    } catch {
+      // an unreadable config keeps the app defaults
+    }
+  }
+
+  // open the options modal with the freshest text (an external edit of the file
+  // is picked up), the modal parses, sanitizes and applies on save
+  private async openEditorOptions() {
+    try {
+      const lang = this.currentLang === 'ru' ? 'ru' : 'en';
+      const { text } = await getEditorOptions();
+      this.editorOptionsText = text ?? editorOptionsTemplate(lang);
+    } catch {
+      // keep the text already loaded
+    }
+    this.editorOptionsModalOpen = true;
+  }
+
+  private handleEditorOptionsApply(e: CustomEvent<{ text: string; options: Record<string, unknown> }>) {
+    this.editorOptions = e.detail.options;
+    void saveEditorOptions(e.detail.text);
+  }
+
   private handleEditorSettings(value: string) {
     if (value === 'line-numbers') this.toggleEditorOption('lineNumbers');
     else if (value === 'word-wrap') this.toggleEditorOption('wordWrap');
@@ -5349,7 +5395,20 @@ export class AppViewer extends LitElement {
         @settings-choose-dir="${() => void this.pickBooksDir()}"
         @settings-check-update="${() => void this.checkForUpdate()}"
         @settings-update-books="${() => void this.openDemoUpdatesManager()}"
+        @settings-editor-options="${() => void this.openEditorOptions()}"
       ></viewer-settings-modal>
+
+      <viewer-editor-options-modal
+        .open="${this.editorOptionsModalOpen}"
+        .lang="${this.currentLang}"
+        .text="${this.editorOptionsText}"
+        @options-apply="${(e: CustomEvent<{ text: string; options: Record<string, unknown> }>) =>
+          this.handleEditorOptionsApply(e)}"
+        @options-close="${() => {
+          this.editorOptionsModalOpen = false;
+        }}"
+        @options-reveal="${() => void revealEditorOptions()}"
+      ></viewer-editor-options-modal>
 
       <viewer-open-book-modal
         .lang="${this.currentLang}"
@@ -5989,6 +6048,7 @@ export class AppViewer extends LitElement {
         word-wrap="${this.mdWordWrap}"
         folding="off"
         font-size="${Math.round(14 * (this.readerScale / 100))}"
+        .editorOptions="${this.editorOptions}"
         ask-ai-label="${t.ai.askAboutSelectionEditor}"
         rewrite-diff-label="${t.ai.compareDiffEditor}"
         title="${t.viewer.findInText}"
@@ -6391,6 +6451,7 @@ export class AppViewer extends LitElement {
       editorCommand: (command) => this.editorCommand(command),
       runEditorFind: () => this.editorEl()?.getEditor()?.getAction('actions.find')?.run(),
       toggleEditorOption: (option) => this.toggleEditorOption(option),
+      openEditorOptions: () => void this.openEditorOptions(),
       openCreateBook: () => void this.openCreateBook(),
       openBookDialog: () => void this.openBookDialog(),
       checkDemoUpdates: () => void this.openDemoUpdatesManager(),

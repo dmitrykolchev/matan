@@ -267,6 +267,58 @@ fn write_settings(app: &AppHandle, value: &serde_json::Value) {
     }
 }
 
+// the advanced Monaco options file: JSON with comments next to settings.json in
+// the app config directory, so it survives reinstalls; the renderer seeds it
+// with the commented template on first open and writes it back on save
+fn editor_options_file(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_config_dir().ok().map(|dir| dir.join("editor-options.json"))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct EditorOptionsFile {
+    path: String,
+    text: Option<String>,
+}
+
+#[tauri::command]
+fn get_editor_options(app: AppHandle) -> Result<EditorOptionsFile, String> {
+    let path = editor_options_file(&app).ok_or_else(|| "каталог настроек недоступен".to_string())?;
+    let text = std::fs::read_to_string(&path).ok();
+    Ok(EditorOptionsFile {
+        path: path.display().to_string(),
+        text,
+    })
+}
+
+#[tauri::command]
+fn save_editor_options(app: AppHandle, text: String) -> Result<(), String> {
+    let path = editor_options_file(&app).ok_or_else(|| "каталог настроек недоступен".to_string())?;
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let tmp = path.with_extension("json.tmp");
+    if std::fs::write(&tmp, &text).is_ok() {
+        if std::fs::rename(&tmp, &path).is_err() {
+            let _ = std::fs::write(&path, text);
+            let _ = std::fs::remove_file(&tmp);
+        }
+    } else {
+        let _ = std::fs::write(&path, text);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn reveal_editor_options(app: AppHandle) -> Result<(), String> {
+    let dir = editor_options_file(&app)
+        .ok_or_else(|| "каталог настроек недоступен".to_string())?;
+    if let Some(parent) = dir.parent() {
+        return open_folder(parent);
+    }
+    Err("каталог настроек недоступен".to_string())
+}
+
 // books taken out of the library list: the files on disk stay, the list entry is
 // dropped, and the scan of the books folder is filtered by this list so the book
 // does not come back on the next scan
@@ -1979,6 +2031,9 @@ pub fn run() {
             get_update_check,
             set_update_check,
             get_app_version,
+            get_editor_options,
+            save_editor_options,
+            reveal_editor_options,
             get_ai_env_config,
             ai_chat_stream,
             ai_chat_stop,

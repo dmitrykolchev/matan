@@ -102,14 +102,24 @@ the editor cursor on its line.
 
 The settings menu (the gear in the header, `Ctrl+,`) governs the interface
 language (Russian and English), the theme and base colors, interface
-density, the library folder, editor parameters (line numbers, wrapping) and
-reading typography (column width, font). On the first run the language
+density, the library folder, editor parameters (line numbers, wrapping),
+the advanced Monaco options (JSON) and reading typography (column width,
+font). On the first run the language
 follows the OS settings: Russian only when the system's primary language is
 Russian, English everywhere else; a language chosen by hand is remembered.
 The library folder defaults to
 `~/Documents/MatanBooks` (on Windows `%USERPROFILE%\Documents\MatanBooks`)
 and is created automatically; you can change it in the same place.
 Downloaded books are written there, and the start screen is built from it.
+
+The «Editor» section holds the advanced Monaco options: one JSON file with
+comments — the «Monaco options (JSON)…» button opens it in the built-in
+editor, where option hints and autocomplete work. On desktop the file lies
+next to settings.json in the app config directory and survives
+reinstalls; in the web build the options live in browser storage, with
+«Download JSON» and «Upload JSON» buttons for moving them to another
+browser. The file comes pre-filled with the defaults and an explanation of
+every option.
 
 ![The app settings](images/gs-settings.png)
 

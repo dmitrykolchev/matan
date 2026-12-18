@@ -650,6 +650,48 @@ export async function revealBookDir(root?: string): Promise<boolean> {
   }
 }
 
+// the advanced Monaco options config: a JSON-with-comments file next to
+// settings.json in the app config directory on Tauri (survives reinstalls),
+// the same JSON text in localStorage in the browser; text is null when the
+// file has never been written, the renderer seeds the commented template
+const EDITOR_OPTIONS_KEY = 'matanviewer_editor_options_v1';
+
+export interface EditorOptionsFileResult {
+  path: string;
+  text: string | null;
+}
+
+export async function getEditorOptions(): Promise<EditorOptionsFileResult> {
+  if (isTauri()) {
+    return invoke<EditorOptionsFileResult>('get_editor_options');
+  }
+  const text = localStorage.getItem(EDITOR_OPTIONS_KEY);
+  return { path: 'localStorage:' + EDITOR_OPTIONS_KEY, text };
+}
+
+export async function saveEditorOptions(text: string): Promise<boolean> {
+  if (isTauri()) {
+    try {
+      await invoke('save_editor_options', { text });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  localStorage.setItem(EDITOR_OPTIONS_KEY, text);
+  return true;
+}
+
+export async function revealEditorOptions(): Promise<boolean> {
+  if (!isTauri()) return false;
+  try {
+    await invoke('reveal_editor_options');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function saveBookImage(
   filename: string,
   base64: string

@@ -266,6 +266,19 @@ export interface TranslationType {
     cmdWhiteboardShow: string;
     cmdWhiteboardHide: string;
     hoverOpenFull: string;
+    cmdEditorOptions: string;
+    editorOptions: {
+      title: string;
+      hint: string;
+      hintFile: string;
+      hintStorage: string;
+      save: string;
+      cancel: string;
+      download: string;
+      upload: string;
+      reveal: string;
+      applied: string;
+    };
     // markdown editor toolbar (canonical BusinessUI blog editor set) and its tooltips
     editorToolbar: {
       h2: string;
@@ -429,6 +442,9 @@ export interface TranslationType {
     fontSerifDesc: string;
     fontMono: string;
     fontMonoDesc: string;
+    editor: string;
+    editorDesc: string;
+    editorOptionsBtn: string;
     customBgLabel: string;
     resetDefaults: string;
   };

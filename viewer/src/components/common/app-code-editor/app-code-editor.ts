@@ -5,6 +5,7 @@ import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
 import TsWorker from 'monaco-editor/language/typescript/ts.worker?worker';
 import JsonWorker from 'monaco-editor/language/json/json.worker?worker';
 import styles from './app-code-editor.css';
+import { expandDottedOptions, sanitizeEditorOptions } from '../../../domain/monaco-options';
 
 // detail of the `change` event (named event-detail interface, AGENTS.md §6)
 export interface CodeEditorChangeDetail {
@@ -52,7 +53,7 @@ import monacoCssText from '../../../../node_modules/monaco-editor/min/vs/editor/
 
 let monacoPromise: Promise<typeof Monaco> | null = null;
 
-function loadMonaco(): Promise<typeof Monaco> {
+export function loadMonaco(): Promise<typeof Monaco> {
   if (!monacoPromise) {
     monacoPromise = import('monaco-editor');
   }
@@ -1174,6 +1175,10 @@ export class AppCodeEditor extends LitElement {
   @property({ type: String, attribute: 'ask-ai-label' }) askAiLabel: string = 'Ask AI';
   // label for the editor's context-menu "Improve / rewrite (Diff)" action
   @property({ type: String, attribute: 'rewrite-diff-label' }) rewriteDiffLabel: string = 'Improve / rewrite (Diff)';
+  // advanced editor options from the JSON config (already sanitized by the
+  // caller; sanitized again here as a safety net); dotted keys are expanded
+  // into Monaco's nested form and win over the app defaults below
+  @property({ attribute: false }) editorOptions?: Record<string, unknown>;
 
   @state() private ready: boolean = false;
 
@@ -1247,6 +1252,7 @@ export class AppCodeEditor extends LitElement {
       scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
       fixedOverflowWidgets: true,
       overflowWidgetsDomNode: widgetsLayer,
+      ...expandDottedOptions(sanitizeEditorOptions(this.editorOptions ?? {}).options),
     });
     this.editor = editor;
 
@@ -1513,6 +1519,9 @@ export class AppCodeEditor extends LitElement {
     }
     if (changed.has('askAiLabel') || changed.has('rewriteDiffLabel')) {
       this.registerAskAiAction();
+    }
+    if (changed.has('editorOptions')) {
+      this.editor.updateOptions(expandDottedOptions(sanitizeEditorOptions(this.editorOptions ?? {}).options));
     }
   }
 

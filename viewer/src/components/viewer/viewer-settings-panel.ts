@@ -482,6 +482,18 @@ export class ViewerSettingsPanel extends LitElement {
           </div>
         </app-section-card>
 
+        <app-section-card variant="panel" caption="${t.settings.editor}">
+          <p class="section-desc">${t.settings.editorDesc}</p>
+          <app-button
+            size="sm"
+            variant="outline"
+            @click="${() =>
+              this.dispatchEvent(new CustomEvent('editor-options-open', { bubbles: true, composed: true }))}"
+          >
+            ${t.settings.editorOptionsBtn}
+          </app-button>
+        </app-section-card>
+
         <!-- Book library: hidden in Web Library mode where books come only from server /library -->
         ${this.webLibrary
           ? ''
