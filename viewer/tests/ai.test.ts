@@ -251,6 +251,34 @@ describe('AI domain helpers', () => {
     expect(buildAiQuickActionPrompt('summarize', { language: 'ru', scope: 'document' })).toContain('краткое содержание');
     expect(buildAiQuickActionPrompt('concepts', { language: 'en', scope: 'selection' })).toContain('definitions, theorems, notation, and core formulas');
     expect(buildAiQuickActionPrompt('verify', { language: 'en', scope: 'document' })).toContain('implicit assumptions');
+
+    const editSysRu = buildAiSystemPrompt({
+      language: 'ru',
+      documentTitle: 'draft.md',
+      scope: 'document',
+      contextText: '# Черновик\n\n$x_n \\to a$',
+      maxContextChars: 4000,
+      editing: true,
+    });
+    expect(editSysRu).toContain('соавтор');
+    expect(editSysRu).toContain('редактирует');
+
+    const editSysEmptyEn = buildAiSystemPrompt({
+      language: 'en',
+      documentTitle: 'notes.md',
+      scope: 'document',
+      contextText: '',
+      maxContextChars: 4000,
+      editing: true,
+    });
+    expect(editSysEmptyEn).toContain('co-author');
+    expect(editSysEmptyEn).toContain('notes.md');
+
+    expect(buildAiQuickActionPrompt('continue', { language: 'ru', scope: 'document' })).toContain('продолжь');
+    expect(buildAiQuickActionPrompt('rewrite', { language: 'en', scope: 'selection' })).toContain('Rewrite and polish');
+    expect(buildAiQuickActionPrompt('formatLatex', { language: 'en', scope: 'document' })).toContain('LaTeX');
+    expect(buildAiQuickActionPrompt('generate', { language: 'ru', scope: 'document' })).toContain('фрагмент');
+
     expect(AI_PROVIDER_PRESETS.some((p) => p.id === 'ollama')).toBe(true);
     expect(AI_PROVIDER_PRESETS.some((p) => p.id === 'deepseek')).toBe(true);
     expect(AI_PROVIDER_PRESETS.some((p) => p.id === 'gemini')).toBe(true);

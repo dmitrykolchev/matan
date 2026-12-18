@@ -1543,3 +1543,32 @@ export function iconSparkles(size: number | IconSize = 16): TemplateResult {
   `;
 }
 
+export function iconColumnWidth(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="3" y1="5" x2="3" y2="19"/>
+      <line x1="21" y1="5" x2="21" y2="19"/>
+      <line x1="7" y1="12" x2="17" y2="12"/>
+      <polyline points="10 9 7 12 10 15"/>
+      <polyline points="14 9 17 12 14 15"/>
+    </svg>
+  `;
+}
+
+export function iconReplace(size: number | IconSize = 14): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 4c0-1.1.9-2 2-2"/>
+      <path d="M20 2c1.1 0 2 .9 2 2"/>
+      <path d="M22 8c0 1.1-.9 2-2 2"/>
+      <path d="M16 10c-1.1 0-2-.9-2-2"/>
+      <path d="m3 7 3 3 3-3"/>
+      <path d="M6 10V5c0-1.7 1.3-3 3-3h1"/>
+      <rect x="2" y="14" width="8" height="8" rx="2"/>
+    </svg>
+  `;
+}
+
+

@@ -49,6 +49,7 @@ function makeCtx(overrides: Partial<CommandPaletteContext> = {}): CommandPalette
     aiOpen: false,
     studyMode: false,
     readerScale: 100,
+    readerWidth: 'standard',
     zoomScales: [50, 100, 150],
     mdLineNumbers: 'off',
     mdWordWrap: 'on',
@@ -56,6 +57,7 @@ function makeCtx(overrides: Partial<CommandPaletteContext> = {}): CommandPalette
     theme: 'dark',
     isTauri: false,
     setMode: vi.fn(),
+    setReaderWidth: vi.fn(),
     save: vi.fn(),
     saveAs: vi.fn(),
     goHistory: vi.fn(),
@@ -142,6 +144,9 @@ describe('buildCommandPaletteItems', () => {
       'zoom-in',
       'zoom-out',
       'zoom-reset',
+      'width-narrow',
+      'width-standard',
+      'width-wide',
       'create-book',
       'open-book',
       'new-file',
@@ -236,6 +241,10 @@ describe('buildCommandPaletteItems', () => {
     expect(byId(items, 'duplicate-window')?.shortcut).toBe('Ctrl+Shift+D');
     byId(items, 'save-as')?.action();
     expect(ctx.saveAs).toHaveBeenCalledTimes(1);
+    expect(byId(items, 'width-standard')?.active).toBe(true);
+    expect(byId(items, 'width-wide')?.active).toBe(false);
+    byId(items, 'width-wide')?.action();
+    expect(ctx.setReaderWidth).toHaveBeenCalledWith('wide');
   });
 
   it('shows the editor items only outside the view mode', () => {

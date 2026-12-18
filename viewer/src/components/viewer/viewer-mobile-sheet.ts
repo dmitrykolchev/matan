@@ -1,7 +1,7 @@
 import { LitElement, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { getTranslation } from '../../i18n';
-import type { SupportedLang } from '../../types';
+import type { ReaderWidth, SupportedLang } from '../../types';
 import { isTauri } from '../../domain/api';
 import {
   iconArrowLeft,
@@ -10,6 +10,7 @@ import {
   iconBookmark,
   iconCatalog,
   iconCheckCircle,
+  iconColumnWidth,
   iconColumns,
   iconCommand,
   iconCornerUpLeft,
@@ -74,6 +75,7 @@ export class ViewerMobileSheet extends LitElement {
   @property({ type: Boolean }) zenMode = false;
   @property() mode: 'view' | 'split' | 'edit' = 'view';
   @property({ type: Number }) readerScale = 100;
+  @property() readerWidth: ReaderWidth = 'standard';
   @property({ type: Boolean }) dirty = false;
   @property({ type: Boolean }) externalDoc = false;
   @property({ type: Boolean }) isDraft = false;
@@ -257,6 +259,35 @@ export class ViewerMobileSheet extends LitElement {
                         @click="${() => this.emit('zoom-step', { delta: 1 })}"
                       >
                         ${iconZoomIn(16)}
+                      </button>
+                    </div>
+                  </div>
+                  <div class="mobile-sheet-col">
+                    <div class="mobile-sheet-col-head">
+                      ${iconColumnWidth(14)}
+                      <span class="mobile-sheet-row-label">${t.viewer.viewWidth}</span>
+                    </div>
+                    <div class="mobile-mode-group" role="group" aria-label="${t.viewer.viewWidth}">
+                      <button
+                        type="button"
+                        class="mobile-mode-btn ${this.readerWidth === 'narrow' ? 'is-active' : ''}"
+                        @click="${() => this.emit('set-reader-width', { width: 'narrow' })}"
+                      >
+                        <span>${this.cleanLabel(t.settings.widthNarrow)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="mobile-mode-btn ${this.readerWidth === 'standard' ? 'is-active' : ''}"
+                        @click="${() => this.emit('set-reader-width', { width: 'standard' })}"
+                      >
+                        <span>${this.cleanLabel(t.settings.widthStandard)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="mobile-mode-btn ${this.readerWidth === 'wide' ? 'is-active' : ''}"
+                        @click="${() => this.emit('set-reader-width', { width: 'wide' })}"
+                      >
+                        <span>100%</span>
                       </button>
                     </div>
                   </div>

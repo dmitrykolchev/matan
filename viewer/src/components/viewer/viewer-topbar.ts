@@ -1,7 +1,7 @@
 import { LitElement, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { getTranslation } from '../../i18n';
-import type { SupportedLang } from '../../types';
+import type { ReaderWidth, SupportedLang } from '../../types';
 import { isTauri } from '../../domain/api';
 import {
   iconAlertTriangle,
@@ -10,6 +10,7 @@ import {
   iconBookmark,
   iconCatalog,
   iconCheckCircle,
+  iconColumnWidth,
   iconColumns,
   iconCommand,
   iconCopy,
@@ -90,6 +91,7 @@ export class ViewerTopbar extends LitElement {
   @property() navBackLabel = '';
   @property() navForwardLabel = '';
   @property({ type: Number }) readerScale = 100;
+  @property() readerWidth: ReaderWidth = 'standard';
   @property({ type: Boolean }) canBrowseBook = false;
   @property({ type: Boolean }) canMarkChapter = false;
   @property({ type: Boolean }) canBookmark = false;
@@ -124,6 +126,19 @@ export class ViewerTopbar extends LitElement {
     if (ZOOM_SCALES.includes(pct)) {
       this.emit('zoom-set', { pct });
     }
+  }
+
+  private handleWidthMenuSelect(e: CustomEvent<{ value: string }>) {
+    const val = e.detail.value;
+    if (val === 'narrow' || val === 'standard' || val === 'wide') {
+      this.emit('set-reader-width', { width: val });
+    }
+  }
+
+  private widthBadge(): string {
+    if (this.readerWidth === 'narrow') return '60';
+    if (this.readerWidth === 'wide') return '100%';
+    return '76';
   }
 
   private handleStudyMenuSelect(e: CustomEvent<{ value: string }>) {
@@ -591,6 +606,35 @@ export class ViewerTopbar extends LitElement {
                               ></app-menu-item>
                             `
                           )}
+                        </app-toolbar-button>
+
+                        <app-toolbar-button
+                          class="topbar-menu-btn is-width ${this.readerWidth !== 'standard' ? 'is-active' : ''}"
+                          aria-label="${t.viewer.viewWidth}"
+                          title="${t.viewer.viewWidth}: ${this.readerWidth === 'narrow' ? t.settings.widthNarrow : this.readerWidth === 'wide' ? t.settings.widthWide : t.settings.widthStandard}"
+                          @select="${(e: CustomEvent<{ value: string }>) => this.handleWidthMenuSelect(e)}"
+                        >
+                          <span slot="start">${iconColumnWidth(14)}</span>
+                          <span class="width-label">${this.widthBadge()}</span>
+                          <app-menu-header label="${t.settings.readingWidth}"></app-menu-header>
+                          <app-menu-item
+                            value="narrow"
+                            checkable
+                            .checked="${this.readerWidth === 'narrow'}"
+                            label="${t.settings.widthNarrow}"
+                          ></app-menu-item>
+                          <app-menu-item
+                            value="standard"
+                            checkable
+                            .checked="${this.readerWidth === 'standard'}"
+                            label="${t.settings.widthStandard}"
+                          ></app-menu-item>
+                          <app-menu-item
+                            value="wide"
+                            checkable
+                            .checked="${this.readerWidth === 'wide'}"
+                            label="${t.settings.widthWide}"
+                          ></app-menu-item>
                         </app-toolbar-button>
 
                         <app-toolbar-button

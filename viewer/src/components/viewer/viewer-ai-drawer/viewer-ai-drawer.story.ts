@@ -102,3 +102,29 @@ export const ReadyConversation = (): TemplateResult => {
     </div>
   `;
 };
+
+export const EditorAuthoringState = (): TemplateResult => {
+  const status: AiServerStatus = {
+    checked: true,
+    proxyAvailable: true,
+    hasServerKey: true,
+    defaultBaseUrl: 'https://api.openai.com/v1',
+    defaultModel: 'gpt-4o-mini',
+  };
+  return html`
+    <div style="height: 580px; width: 430px; border: 1px solid var(--border-subtle);">
+      <viewer-ai-drawer
+        .open="${true}"
+        .canEdit="${true}"
+        .editing="${true}"
+        .hasEditorSelection="${true}"
+        .docKey="${'draft.md'}"
+        .documentTitle="${'draft.md'}"
+        .documentText="${SAMPLE_DOC_TEXT}"
+        .selectedExcerpt="${'\\forall \\varepsilon > 0\\; \\exists N:\\; n > N \\implies |x_n - a| < \\varepsilon'}"
+        .serverStatus="${status}"
+        .initialMessages="${SAMPLE_MESSAGES}"
+      ></viewer-ai-drawer>
+    </div>
+  `;
+};

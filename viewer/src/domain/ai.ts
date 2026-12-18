@@ -252,7 +252,16 @@ export type AiReadinessState =
   | 'missing-key'
   | 'proxy-unavailable';
 
-export type AiQuickActionId = 'summarize' | 'concepts' | 'explain' | 'questions' | 'verify';
+export type AiQuickActionId =
+  | 'summarize'
+  | 'concepts'
+  | 'explain'
+  | 'questions'
+  | 'verify'
+  | 'continue'
+  | 'rewrite'
+  | 'formatLatex'
+  | 'generate';
 export type AiContextScope = 'document' | 'selection';
 
 export interface AiChatMessage {
@@ -431,10 +440,12 @@ export function buildAiSystemPrompt(opts: {
   contextText: string;
   maxContextChars: number;
   extraInstructions?: string;
+  editing?: boolean;
 }): string {
   const isRu = opts.language !== 'en';
   const title = (opts.documentTitle || '').trim();
   const extra = (opts.extraInstructions || '').trim();
+  const isEditing = Boolean(opts.editing);
   const { text, truncated } = truncateContextText(opts.contextText, opts.maxContextChars);
 
   const appendExtra = (parts: string[]) => {
@@ -449,6 +460,22 @@ export function buildAiSystemPrompt(opts: {
   };
 
   if (!text) {
+    if (isEditing) {
+      return appendExtra(
+        isRu
+          ? [
+              'Ты — внимательный и точный соавтор математических и технических Markdown-документов в Matan Viewer.',
+              'Помогай писать, редактировать и оформлять текст на русском языке: формулы записывай в LaTeX ($...$ и $$...$$), выдавай готовый к вставке Markdown без лишнего вступления.',
+              title ? `Сейчас открыт черновик документа «${title}».` : 'Сейчас документ пока пуст.',
+            ]
+          : [
+              'You are a careful, rigorous co-author for mathematical and technical Markdown documents in Matan Viewer.',
+              'Help write, edit, and format text in English with clean LaTeX math ($...$ inline, $$...$$ display), outputting copy-ready Markdown without unnecessary preamble.',
+              title ? `Active draft document: "${title}".` : 'The document is currently empty.',
+            ]
+      ).join('\n\n');
+    }
+
     return appendExtra(
       isRu
         ? [
@@ -471,22 +498,42 @@ export function buildAiSystemPrompt(opts: {
 
   if (isRu) {
     return appendExtra([
-      'Ты — внимательный и точный научный помощник для чтения и разбора текстов в Matan Viewer.',
+      isEditing
+        ? 'Ты — внимательный и точный соавтор и редактор математических и технических Markdown-документов в Matan Viewer.'
+        : 'Ты — внимательный и точный научный помощник для чтения и разбора текстов в Matan Viewer.',
       'Правила ответа:',
-      '- Отвечай на русском языке, кратко и по существу, сохраняя математическую строгость.',
-      '- Используй Markdown и LaTeX ($...$ и $$...$$) для определений, формул и доказательств.',
-      '- Опирайся прежде всего на приведённый ниже контекст. Если в тексте нет ответа на вопрос, прямо скажи об этом и отдели факт из текста от общего пояснения.',
+      ...(isEditing
+        ? [
+            '- Пользователь прямо сейчас редактирует документ. Отдавай готовый, аккуратный Markdown с формулами в LaTeX ($...$ и $$...$$), который можно сразу вставить в текст.',
+            '- Сохраняй принятые в документе обозначения, стиль изложения и математическую строгость; не добавляй лишних вводных фраз, если просят дописать или переписать фрагмент.',
+            '- Если просят проверить текст или ответить на вопрос — кратко укажи замечания и при необходимости предложи исправленный фрагмент.',
+          ]
+        : [
+            '- Отвечай на русском языке, кратко и по существу, сохраняя математическую строгость.',
+            '- Используй Markdown и LaTeX ($...$ и $$...$$) для определений, формул и доказательств.',
+            '- Опирайся прежде всего на приведённый ниже контекст. Если в тексте нет ответа на вопрос, прямо скажи об этом и отдели факт из текста от общего пояснения.',
+          ]),
       title ? `Документ: «${title}» (${scopeLabelRu}${truncNoteRu}).` : `Контекст (${scopeLabelRu}${truncNoteRu}).`,
       '```markdown\n' + text + '\n```',
     ]).join('\n\n');
   }
 
   return appendExtra([
-    'You are a careful, rigorous study assistant for reading and analyzing documents in Matan Viewer.',
+    isEditing
+      ? 'You are a careful, rigorous co-author and technical editor for Markdown documents in Matan Viewer.'
+      : 'You are a careful, rigorous study assistant for reading and analyzing documents in Matan Viewer.',
     'Guidelines:',
-    '- Answer clearly in English while preserving mathematical precision.',
-    '- Use Markdown and LaTeX ($...$ inline, $$...$$ display) for definitions, formulas, and steps.',
-    '- Ground your answer primarily in the provided context. If something is missing from the excerpt, state that explicitly.',
+    ...(isEditing
+      ? [
+          '- The user is actively editing this document. Output clean, copy-ready Markdown with LaTeX math ($...$ inline, $$...$$ display) ready to insert or replace in the editor.',
+          '- Preserve the document’s existing notation, tone, and mathematical rigor; avoid unnecessary preamble when drafting or rewriting.',
+          '- When reviewing or answering a question, concisely note issues and provide corrected Markdown where helpful.',
+        ]
+      : [
+          '- Answer clearly in English while preserving mathematical precision.',
+          '- Use Markdown and LaTeX ($...$ inline, $$...$$ display) for definitions, formulas, and steps.',
+          '- Ground your answer primarily in the provided context. If something is missing from the excerpt, state that explicitly.',
+        ]),
     title ? `Document: "${title}" (${scopeLabelEn}${truncNoteEn}).` : `Context (${scopeLabelEn}${truncNoteEn}).`,
     '```markdown\n' + text + '\n```',
   ]).join('\n\n');
@@ -512,6 +559,14 @@ export function buildAiQuickActionPrompt(
         return `Составь 4–5 вопросов для самопроверки по ${targetRu} (от базового понимания к тонким деталям) и добавь краткие ориентиры для ответа.`;
       case 'verify':
         return `Проверь строгость и корректность рассуждений, формул и выкладок в ${targetRu}: отметь скрытые предположения, граничные случаи, возможные опечатки и места, которые стоит обосновать подробнее.`;
+      case 'continue':
+        return `Органично продолжь ${opts.scope === 'selection' ? 'выделенный фрагмент' : 'текущий текст'}: допиши следующий логический абзац, шаг доказательства или переход, сохраняя стиль, обозначения и разметку Markdown + LaTeX.`;
+      case 'rewrite':
+        return `Перепиши и улучши ${opts.scope === 'selection' ? 'выделенный фрагмент' : 'текст документа'}: сделай формулировки яснее, точнее и академически чище, сохранив смысл, математическую строгость и оформление LaTeX. Верни готовый Markdown-текст.`;
+      case 'formatLatex':
+        return `Оформи ${opts.scope === 'selection' ? 'выделенный фрагмент' : 'текст документа'} в чистый Markdown + LaTeX ($...$ и $$...$$): поправь формулы, списки, заголовки и блоки определений/теорем, ничего не потеряв по смыслу.`;
+      case 'generate':
+        return `На основе ${targetRu} предложи и напиши готовый учебный фрагмент (пример с подробным решением, упражнение или структурированный блок по теме) в чистом Markdown + LaTeX.`;
     }
   }
 
@@ -526,6 +581,14 @@ export function buildAiQuickActionPrompt(
       return `Create 4–5 self-check questions on the ${targetEn} (from intuition to subtle details), each with a brief answer hint.`;
     case 'verify':
       return `Review the mathematical rigor of the ${targetEn}: check steps, edge cases, implicit assumptions, notation consistency, and potential typos or gaps.`;
+    case 'continue':
+      return `Continue the ${opts.scope === 'selection' ? 'selected excerpt' : 'current text'} seamlessly: write the next paragraph, proof step, or transition while preserving notation, tone, and Markdown + LaTeX formatting.`;
+    case 'rewrite':
+      return `Rewrite and polish the ${opts.scope === 'selection' ? 'selected excerpt' : 'document text'} for clarity, flow, and mathematical precision while keeping the notation and LaTeX formatting intact. Output clean ready-to-paste Markdown.`;
+    case 'formatLatex':
+      return `Clean up and format the ${opts.scope === 'selection' ? 'selected excerpt' : 'document text'} into neat Markdown + LaTeX ($...$ inline, $$...$$ display), fixing broken math syntax, lists, headings, and theorem/definition blocks without losing meaning.`;
+    case 'generate':
+      return `Based on the ${targetEn}, draft a useful new Markdown + LaTeX section or worked example (with a clear problem statement and step-by-step solution).`;
   }
 }
 

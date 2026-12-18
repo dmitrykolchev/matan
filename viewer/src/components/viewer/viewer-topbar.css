@@ -377,7 +377,8 @@ button.save-indicator.is-draft-action:focus-visible {
   --tb-btn-color: var(--text-primary, #f8fafc);
 }
 
-.zoom-label {
+.zoom-label,
+.width-label {
   font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   font-weight: 600;
@@ -391,6 +392,12 @@ button.save-indicator.is-draft-action:focus-visible {
 
   .book-title {
     max-width: 13rem;
+  }
+}
+
+@media (max-width: 1180px) {
+  .width-label {
+    display: none;
   }
 }
 

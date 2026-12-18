@@ -19,7 +19,7 @@ import {
 } from '../common/icons';
 import '../common/app-button/app-button';
 import type { OpenFile } from '../../domain/api';
-import { formatParentDir, sidebarHeaderKind } from '../../domain/open-files';
+import { formatParentDir } from '../../domain/open-files';
 import { sectionDepth, tocSectionKey, type Toc, type TocChapter, type TocSection } from '../../domain/toc';
 import baseStyles from '../../styles/base.css';
 import styles from './viewer-sidebar.css';
@@ -51,6 +51,7 @@ export class ViewerSidebar extends LitElement {
   @property({ attribute: false }) chapterAnnCounts: Record<string, number> = {};
   @property({ attribute: false }) openFiles: OpenFile[] = [];
   @property({ type: Boolean }) filesCollapsed = false;
+  @property() activeTab: 'book' | 'files' = 'book';
   @property() docFile = '';
   @property({ type: Boolean }) hasActiveBook = false;
   @property({ type: Boolean }) mobile = false;
@@ -63,206 +64,161 @@ export class ViewerSidebar extends LitElement {
 
   render() {
     const t = getTranslation(this.lang);
-    const headerMode = sidebarHeaderKind(this.externalDoc);
-    const showFilesPanel = !this.webLibrary || this.externalDoc || this.openFiles.length > 0;
-    const showHeaderAddBtn = this.externalDoc || !showFilesPanel;
-    const headerTitle =
-      headerMode === 'open-files' ? t.viewer.sidebarOpenFiles : t.viewer.sidebarBookContents;
-    const headerSubtitle = headerMode === 'book-contents' && this.bookTitle ? this.bookTitle : '';
+    const activeTab = this.activeTab === 'files' ? 'files' : 'book';
 
     return html`
       <aside class="sidebar ${this.externalDoc ? 'is-external-mode' : ''}">
         <div class="sidebar-header">
-          <div class="sidebar-heading">
-            <div class="sidebar-title-row">
-              ${headerMode === 'open-files' ? iconFileText(15) : iconBookOpen(15)}
-              <span class="sidebar-title">${headerTitle}</span>
-            </div>
-            ${headerSubtitle
-              ? html`<p class="sidebar-subtitle" title="${headerSubtitle}">${headerSubtitle}</p>`
-              : ''}
+          <div class="sidebar-tabs" role="tablist" aria-label="${t.viewer.tocTitle}">
+            <button
+              type="button"
+              role="tab"
+              id="sidebar-tab-book"
+              class="sidebar-tab ${activeTab === 'book' ? 'is-active' : ''}"
+              aria-selected="${activeTab === 'book' ? 'true' : 'false'}"
+              aria-controls="sidebar-panel-book"
+              @click="${() => this.emit('set-sidebar-tab', { tab: 'book' })}"
+            >
+              ${iconBookOpen(14)}
+              <span>${t.viewer.sidebarTabBook}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="sidebar-tab-files"
+              class="sidebar-tab ${activeTab === 'files' ? 'is-active' : ''}"
+              aria-selected="${activeTab === 'files' ? 'true' : 'false'}"
+              aria-controls="sidebar-panel-files"
+              @click="${() => this.emit('set-sidebar-tab', { tab: 'files' })}"
+            >
+              ${iconFileText(14)}
+              <span>${t.viewer.sidebarTabFiles}</span>
+              ${this.openFiles.length > 0
+                ? html`<span class="sidebar-tab-badge">${this.openFiles.length}</span>`
+                : ''}
+            </button>
           </div>
-          <div class="sidebar-header-actions">
-            ${showHeaderAddBtn
-              ? html`
-                  <app-button
-                    size="xs"
-                    variant="icon"
-                    aria-label="${t.viewer.newFile}"
-                    title="${t.viewer.newFile} (${isTauri() ? 'Ctrl+N' : 'Alt+N'})"
-                    @click="${() => this.emit('new-file')}"
-                  >
-                    <span slot="start">${iconFilePlus(14)}</span>
-                  </app-button>
-                  <app-button
-                    size="xs"
-                    variant="icon"
-                    aria-label="${t.viewer.openFile}"
-                    title="${t.viewer.openFile}"
-                    @click="${() => this.emit('open-file')}"
-                  >
-                    <span slot="start">${iconPlus(14)}</span>
-                  </app-button>
-                `
-              : ''}
-            ${this.mobile
-              ? html`
-                  <button
-                    type="button"
-                    class="outline-close-btn"
-                    aria-label="${t.common.close}"
-                    title="${t.common.close}"
-                    @click="${() => this.emit('close-mobile')}"
-                  >
-                    ${iconX(16)}
-                  </button>
-                `
-              : ''}
-          </div>
+          ${this.mobile
+            ? html`
+                <button
+                  type="button"
+                  class="outline-close-btn"
+                  aria-label="${t.common.close}"
+                  title="${t.common.close}"
+                  @click="${() => this.emit('close-mobile')}"
+                >
+                  ${iconX(16)}
+                </button>
+              `
+            : ''}
         </div>
-        <!-- opened files: distinct panel visually separated from the book TOC -->
-        ${showFilesPanel
+
+        ${activeTab === 'files'
           ? html`
               <section
-                class="files-panel ${this.externalDoc ? 'is-standalone' : 'is-docked'} ${!this.externalDoc && this.filesCollapsed ? 'is-collapsed' : ''}"
-                aria-label="${t.viewer.openFiles}"
+                id="sidebar-panel-files"
+                role="tabpanel"
+                aria-labelledby="sidebar-tab-files"
+                class="sidebar-tabpanel files-tab-panel"
               >
-                ${!this.externalDoc
+                <div class="files-tab-actions">
+                  <button
+                    type="button"
+                    class="files-tab-btn is-primary"
+                    title="${t.viewer.newFileHint}"
+                    @click="${() => this.emit('new-file')}"
+                  >
+                    ${iconFilePlus(14)}
+                    <span>${t.viewer.newFile}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="files-tab-btn"
+                    title="${t.viewer.openFileHint}"
+                    @click="${() => this.emit('open-file')}"
+                  >
+                    ${iconPlus(14)}
+                    <span>${t.viewer.openFile}</span>
+                  </button>
+                </div>
+
+                ${this.openFiles.length
                   ? html`
-                      <div class="files-head">
+                      <div class="files-list">
+                        ${this.openFiles.map((file) => {
+                          const parentDir = formatParentDir(file.path);
+                          const isActive = this.docFile === file.path;
+                          return html`
+                            <div class="file-row ${isActive ? 'is-active' : ''} ${file.missing ? 'is-missing' : ''}">
+                              <a
+                                class="file-link ${file.missing ? 'is-missing' : ''}"
+                                href="${file.path}"
+                                title="${file.path}"
+                                @click="${(e: MouseEvent) => {
+                                  e.preventDefault();
+                                  if (!file.missing) this.emit('open-md-file', { path: file.path });
+                                }}"
+                              >
+                                <span class="file-icon">
+                                  ${file.missing ? iconAlertTriangle(13) : iconFileText(13)}
+                                </span>
+                                <span class="file-meta">
+                                  <span class="file-name">${file.name}</span>
+                                  ${parentDir ? html`<span class="file-dir">${parentDir}</span>` : ''}
+                                </span>
+                              </a>
+                              <app-button
+                                class="file-remove-btn"
+                                size="xs"
+                                variant="ghost"
+                                aria-label="${t.viewer.removeFile}"
+                                title="${t.viewer.removeFile}"
+                                @click="${() => this.emit('remove-file', { path: file.path })}"
+                              >
+                                <span slot="start">${iconX(13)}</span>
+                              </app-button>
+                            </div>
+                          `;
+                        })}
+                      </div>
+                    `
+                  : html`
+                      <div class="files-empty">
+                        <span class="files-empty-title">${t.viewer.noOpenFiles}</span>
+                      </div>
+                    `}
+              </section>
+            `
+          : html`
+              <div
+                id="sidebar-panel-book"
+                role="tabpanel"
+                aria-labelledby="sidebar-tab-book"
+                class="sidebar-tabpanel sidebar-book-section is-primary-only"
+              >
+                ${this.externalDoc && this.hasActiveBook
+                  ? html`
+                      <div class="sidebar-book-return">
                         <button
                           type="button"
-                          class="files-toggle"
-                          aria-expanded="${this.filesCollapsed ? 'false' : 'true'}"
-                          aria-label="${this.filesCollapsed ? t.viewer.expandFiles : t.viewer.collapseFiles}"
-                          title="${this.filesCollapsed ? t.viewer.expandFiles : t.viewer.collapseFiles}"
-                          @click="${() => this.emit('toggle-files')}"
+                          class="book-return-btn"
+                          title="${this.bookTitle}"
+                          @click="${() => this.emit('return-to-book')}"
                         >
-                          <span class="files-chevron">
-                            ${this.filesCollapsed ? iconChevronRight(13) : iconChevronDown(13)}
+                          <span class="book-return-icon">${iconBookOpen(15)}</span>
+                          <span class="book-return-meta">
+                            <span class="book-return-kicker">${t.viewer.returnToBook}</span>
+                            <span class="book-return-title">${this.bookTitle}</span>
                           </span>
-                          ${iconFileText(14)}
-                          <span class="files-title-label">${t.viewer.openFiles}</span>
-                          ${this.openFiles.length > 0
-                            ? html`<span class="files-count">${this.openFiles.length}</span>`
-                            : ''}
+                          <span class="book-return-arrow">${iconChevronRight(14)}</span>
                         </button>
-                        <app-button
-                          size="xs"
-                          variant="icon"
-                          aria-label="${t.viewer.newFile}"
-                          title="${t.viewer.newFile} (${isTauri() ? 'Ctrl+N' : 'Alt+N'})"
-                          @click="${() => this.emit('new-file')}"
-                        >
-                          <span slot="start">${iconFilePlus(14)}</span>
-                        </app-button>
-                        <app-button
-                          size="xs"
-                          variant="icon"
-                          aria-label="${t.viewer.openFile}"
-                          title="${t.viewer.openFile}"
-                          @click="${() => this.emit('open-file')}"
-                        >
-                          <span slot="start">${iconPlus(14)}</span>
-                        </app-button>
                       </div>
                     `
                   : ''}
-                ${this.externalDoc || !this.filesCollapsed
-                  ? this.openFiles.length
-                    ? html`
-                        <div class="files-list">
-                          ${this.openFiles.map((file) => {
-                            const parentDir = formatParentDir(file.path);
-                            const isActive = this.docFile === file.path;
-                            return html`
-                              <div class="file-row ${isActive ? 'is-active' : ''} ${file.missing ? 'is-missing' : ''}">
-                                <a
-                                  class="file-link ${file.missing ? 'is-missing' : ''}"
-                                  href="${file.path}"
-                                  title="${file.path}"
-                                  @click="${(e: MouseEvent) => {
-                                    e.preventDefault();
-                                    if (!file.missing) this.emit('open-md-file', { path: file.path });
-                                  }}"
-                                >
-                                  <span class="file-icon">
-                                    ${file.missing ? iconAlertTriangle(13) : iconFileText(13)}
-                                  </span>
-                                  <span class="file-meta">
-                                    <span class="file-name">${file.name}</span>
-                                    ${parentDir ? html`<span class="file-dir">${parentDir}</span>` : ''}
-                                  </span>
-                                </a>
-                                <app-button
-                                  class="file-remove-btn"
-                                  size="xs"
-                                  variant="ghost"
-                                  aria-label="${t.viewer.removeFile}"
-                                  title="${t.viewer.removeFile}"
-                                  @click="${() => this.emit('remove-file', { path: file.path })}"
-                                >
-                                  <span slot="start">${iconX(13)}</span>
-                                </app-button>
-                              </div>
-                            `;
-                          })}
-                        </div>
-                      `
-                    : html`
-                        <div class="files-empty">
-                          <span>${t.viewer.noOpenFiles}</span>
-                          ${this.externalDoc
-                            ? html`
-                                <button
-                                  type="button"
-                                  class="files-empty-btn"
-                                  @click="${() => this.emit('new-file')}"
-                                >
-                                  ${t.viewer.newFile}
-                                </button>
-                                <button
-                                  type="button"
-                                  class="files-empty-btn"
-                                  @click="${() => this.emit('open-file')}"
-                                >
-                                  ${t.viewer.openFile}
-                                </button>
-                              `
-                            : ''}
-                        </div>
-                      `
-                  : ''}
-              </section>
-            `
-          : ''}
-        ${this.externalDoc
-          ? this.hasActiveBook
-            ? html`
-                <div class="sidebar-book-return">
-                  <button
-                    type="button"
-                    class="book-return-btn"
-                    title="${this.bookTitle}"
-                    @click="${() => this.emit('return-to-book')}"
-                  >
-                    <span class="book-return-icon">${iconBookOpen(15)}</span>
-                    <span class="book-return-meta">
-                      <span class="book-return-kicker">${t.viewer.returnToBook}</span>
-                      <span class="book-return-title">${this.bookTitle}</span>
-                    </span>
-                    <span class="book-return-arrow">${iconChevronRight(14)}</span>
-                  </button>
-                </div>
-              `
-            : ''
-          : html`
-              <div class="sidebar-book-section ${!showFilesPanel ? 'is-primary-only' : ''}">
-                ${showFilesPanel
+                ${this.bookTitle && (this.toc || this.rootPath)
                   ? html`
-                      <div class="sidebar-book-head">
-                        ${iconBookOpen(13)}
-                        <span class="sidebar-book-head-title">${t.viewer.bookSectionLabel}</span>
+                      <div class="sidebar-book-title-bar">
+                        <span class="sidebar-book-title-text" title="${this.bookTitle}">${this.bookTitle}</span>
                       </div>
                     `
                   : ''}
@@ -300,68 +256,85 @@ export class ViewerSidebar extends LitElement {
                      sidebar is inspectable and the row carries its target. Clicks are
                      intercepted (preventDefault) because the webview serves the app,
                      not the book files; the link target is the chapter path -->
-                <div class="toc-contents-row">
-                  <a
-                    class="toc-contents ${this.activeChapterId === 'contents' ? 'is-active' : ''}"
-                    href="${this.contentsFile}"
-                    title="${this.contentsFile}"
-                    @click="${(e: MouseEvent) => {
-                      e.preventDefault();
-                      this.emit('open-contents');
-                    }}"
-                  >
-                    ${t.viewer.tocTitle}
-                  </a>
-                  ${this.rootPath && !this.webLibrary
-                    ? html`
-                        <app-button
-                          class="toc-edit-btn"
-                          size="xs"
-                          variant="ghost"
-                          aria-label="${t.authoring.builderShortTitle}"
-                          title="${t.authoring.builderTooltip}"
-                          @click="${() => this.emit('open-builder')}"
+                ${this.toc || this.rootPath
+                  ? html`
+                      <div class="toc-contents-row">
+                        <a
+                          class="toc-contents ${this.activeChapterId === 'contents' ? 'is-active' : ''}"
+                          href="${this.contentsFile}"
+                          title="${this.contentsFile}"
+                          @click="${(e: MouseEvent) => {
+                            e.preventDefault();
+                            this.emit('open-contents');
+                          }}"
                         >
-                          <span slot="start">${iconLayers(14)}</span>
-                        </app-button>
-                      `
-                    : ''}
-                </div>
+                          ${t.viewer.tocTitle}
+                        </a>
+                        ${this.rootPath && !this.webLibrary
+                          ? html`
+                              <app-button
+                                class="toc-edit-btn"
+                                size="xs"
+                                variant="ghost"
+                                aria-label="${t.authoring.builderShortTitle}"
+                                title="${t.authoring.builderTooltip}"
+                                @click="${() => this.emit('open-builder')}"
+                              >
+                                <span slot="start">${iconLayers(14)}</span>
+                              </app-button>
+                            `
+                          : ''}
+                      </div>
+                    `
+                  : ''}
                 ${this.toc
                   ? this.renderTocParts(t)
-                  : this.rootFound
-                    ? html`<div class="sidebar-loading">…</div>`
-                    : html`
-                        <div class="sidebar-root-missing">
-                          <span class="root-prompt">
-                            ${this.rootPath
-                              ? t.viewer.rootPrompt.replace('{root}', this.rootPath)
-                              : t.viewer.rootNotSet}
-                          </span>
-                          ${this.rootPath && !this.webLibrary
-                            ? html`
-                                <button
-                                  type="button"
-                                  class="root-choose"
-                                  @click="${() => this.emit('open-builder')}"
-                                >
-                                  ${t.authoring.emptyRootCreateToc}
-                                </button>
-                              `
-                            : ''}
-                          ${this.canChooseRoot
-                            ? html`
-                                <button
-                                  type="button"
-                                  class="root-choose"
-                                  @click="${() => this.emit('choose-root')}"
-                                >
-                                  ${t.viewer.chooseRoot}
-                                </button>
-                              `
-                            : ''}
+                  : !this.rootPath
+                    ? html`
+                        <div class="sidebar-empty-book">
+                          <span class="sidebar-empty-icon">${iconBookOpen(26)}</span>
+                          <p class="sidebar-empty-title">${t.viewer.sidebarNoBookTitle}</p>
+                          <p class="sidebar-empty-desc">${t.viewer.sidebarNoBookDesc}</p>
+                          <button
+                            type="button"
+                            class="root-choose"
+                            @click="${() => this.emit('open-book')}"
+                          >
+                            ${t.viewer.openLastBook}
+                          </button>
                         </div>
-                      `}
+                      `
+                    : this.rootFound
+                      ? html`<div class="sidebar-loading">…</div>`
+                      : html`
+                          <div class="sidebar-root-missing">
+                            <span class="root-prompt">
+                              ${t.viewer.rootPrompt.replace('{root}', this.rootPath)}
+                            </span>
+                            ${!this.webLibrary
+                              ? html`
+                                  <button
+                                    type="button"
+                                    class="root-choose"
+                                    @click="${() => this.emit('open-builder')}"
+                                  >
+                                    ${t.authoring.emptyRootCreateToc}
+                                  </button>
+                                `
+                              : ''}
+                            ${this.canChooseRoot
+                              ? html`
+                                  <button
+                                    type="button"
+                                    class="root-choose"
+                                    @click="${() => this.emit('choose-root')}"
+                                  >
+                                    ${t.viewer.chooseRoot}
+                                  </button>
+                                `
+                              : ''}
+                          </div>
+                        `}
               </div>
             `}
       </aside>

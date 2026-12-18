@@ -356,6 +356,45 @@
   font-style: italic;
 }
 
+.ai-editor-hint {
+  color: var(--accent-primary, #818cf8);
+  font-weight: 500;
+}
+
+.ai-strip-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.42rem 0.85rem 0;
+  flex-shrink: 0;
+}
+
+.ai-strip-tab {
+  font-family: inherit;
+  padding: 0.3rem 0.55rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-subtle, #334155);
+  background: transparent;
+  color: var(--text-secondary, #94a3b8);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transition-fast, 140ms ease),
+              border-color var(--transition-fast, 140ms ease),
+              color var(--transition-fast, 140ms ease);
+}
+
+.ai-strip-tab:hover {
+  color: var(--text-primary, #f8fafc);
+  background: var(--bg-hover, #223049);
+}
+
+.ai-strip-tab.is-active {
+  border-color: var(--accent-primary, #6366f1);
+  background: var(--accent-soft, rgba(99, 102, 241, 0.14));
+  color: var(--text-primary, #f8fafc);
+}
+
 .ai-actions-strip {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

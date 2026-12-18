@@ -191,7 +191,13 @@ import {
 import '../common/app-markdown/app-markdown';
 import type { AppMarkdown } from '../common/app-markdown/app-markdown';
 import '../common/app-code-editor/app-code-editor';
-import type { AppCodeEditor, CodeEditorImagePasteDetail } from '../common/app-code-editor/app-code-editor';
+import type {
+  AppCodeEditor,
+  CodeEditorAskAiDetail,
+  CodeEditorImagePasteDetail,
+  CodeEditorSelectionDetail,
+} from '../common/app-code-editor/app-code-editor';
+import type { ReaderWidth } from '../../types';
 import '../common/app-button/app-button';
 import '../common/app-command-palette/app-command-palette';
 import type { CommandPaletteItem } from '../common/app-command-palette/app-command-palette';
@@ -402,6 +408,7 @@ export class AppViewer extends LitElement {
   // the files the reader opened with the dialog (absolute paths), kept by the shell
   @state() private openFiles: OpenFile[] = [];
   @state() private filesCollapsed = false;
+  @state() private sidebarTab: 'book' | 'files' = 'book';
   // the path dialog of the browser dev mode: there is no system file picker
   @state() private pathOpen = false;
   @state() private pathValue = '';
@@ -452,6 +459,7 @@ export class AppViewer extends LitElement {
   @state() private aiSelectedExcerpt = '';
   @state() private aiSelectedLine: number | null = null;
   @state() private aiPendingAction: AiQuickActionId | '' = '';
+  @state() private editorHasSelection = false;
   @state() private whiteboardOpen = false;
   @state() private completedChapters: string[] = [];
   @state() private knownRefKeys: Set<string> = new Set();
@@ -618,12 +626,15 @@ export class AppViewer extends LitElement {
       }
     },
     focusNewFileEditor: () => this.focusNewFileEditor(),
+    setSidebarTab: (tab) => this.setSidebarTab(tab),
+    ensureLastBookLoaded: () => this.ensureLastBookLoaded(),
     restoreHistoryIndex: (targetIndex) => this.restoreHistoryIndex(targetIndex),
     cancelPendingSpy: () => this.navCoordinator.cancelPendingSpy(),
     unmutePush: () => this.navCoordinator.unmutePush(),
     beginProgrammaticScroll: () => this.scrollMemory.beginProgrammaticScroll(),
     endProgrammaticScroll: (tailMs) => this.scrollMemory.endProgrammaticScroll(tailMs),
   });
+  private bookPreloadPromise: Promise<void> | null = null;
   private openMdListenerReady: Promise<void> = Promise.resolve();
   // the content currently on disk: the editor buffer is dirty when it differs,
   // so a programmatic setValue (open, save, discard) never marks the document
@@ -805,6 +816,10 @@ export class AppViewer extends LitElement {
       this.aiSelectedExcerpt = '';
       this.aiSelectedLine = null;
       this.aiPendingAction = '';
+      this.editorHasSelection = false;
+    }
+    if (changed.has('mode') && this.mode === 'view') {
+      this.editorHasSelection = false;
     }
   }
 
@@ -1049,6 +1064,15 @@ export class AppViewer extends LitElement {
     this.saveLayout();
   }
 
+  private setSidebarTab(tab: 'book' | 'files') {
+    if (this.sidebarTab !== tab) {
+      this.sidebarTab = tab;
+    }
+    if (tab === 'book' && this.rootPath && !this.toc) {
+      void this.ensureLastBookLoaded();
+    }
+  }
+
   private saveLayout() {
     try {
       localStorage.setItem(
@@ -1177,8 +1201,9 @@ export class AppViewer extends LitElement {
   }
 
   private openAiWithSelection(detail: { text: string; blockLine?: number }) {
-    this.aiSelectedExcerpt = detail.text.trim();
-    this.aiSelectedLine = typeof detail.blockLine === 'number' && detail.blockLine > 0 ? detail.blockLine : null;
+    const trimmed = detail.text.trim();
+    this.aiSelectedExcerpt = trimmed;
+    this.aiSelectedLine = trimmed && typeof detail.blockLine === 'number' && detail.blockLine > 0 ? detail.blockLine : null;
     if (this.screen === 'book' && this.zenMode) this.zenMode = false;
     if (this.mobileViewport) {
       this.sidebarOpen = false;
@@ -1190,6 +1215,23 @@ export class AppViewer extends LitElement {
     this.aiOpen = true;
     void this.refreshAiStatus();
     void this.updateComplete.then(() => this.aiDrawerRef.value?.focusInput());
+  }
+
+  private handleEditorAiAction(value: string) {
+    const sel = this.editorEl()?.getSelectionInfo();
+    if (sel?.hasSelection && sel.text.trim()) {
+      this.aiSelectedExcerpt = sel.text.trim();
+      this.aiSelectedLine = sel.startLine > 0 ? sel.startLine : null;
+    }
+    if (value === 'ask-selection') {
+      if (sel?.hasSelection && sel.text.trim()) {
+        this.openAiWithSelection({ text: sel.text, blockLine: sel.startLine });
+      } else {
+        this.openAiWithSelection({ text: '' });
+      }
+      return;
+    }
+    this.runAiQuickAction(value as AiQuickActionId);
   }
 
   private runAiQuickAction(action: AiQuickActionId) {
@@ -1256,6 +1298,7 @@ export class AppViewer extends LitElement {
     if (!this.canEditDoc || !this.doc || this.missing) return;
     const text = String(detail.markdown || '').trim();
     if (!text) return;
+    const tr = getTranslation(this.currentLang);
     if (this.mode === 'view') {
       this.setMode('split');
       await this.updateComplete;
@@ -1264,11 +1307,38 @@ export class AppViewer extends LitElement {
     }
     const ed = this.editorEl();
     if (ed) {
-      ed.insertText(`\n\n${text}\n`);
+      ed.insertTextAtCursor(`\n\n${text}\n`);
       ed.focusEditor();
     } else {
-      this.editorValue = `${this.editorValue.trimEnd()}\n\n${text}\n`;
-      this.dirty = true;
+      const next = `${this.editorValue.trimEnd()}\n\n${text}\n`;
+      this.editorValue = next;
+      this.setDirty(next !== this.savedContent);
+      void this.setPreview(next);
+    }
+    this.showNotice(tr.ai.insertedIntoDoc);
+  }
+
+  private async handleAiReplaceSelectionInDoc(detail: AiTextTransferDetail) {
+    if (!this.canEditDoc || !this.doc || this.missing) return;
+    const text = String(detail.markdown || '').trim();
+    if (!text) return;
+    const tr = getTranslation(this.currentLang);
+    if (this.mode === 'view') {
+      this.setMode('split');
+      await this.updateComplete;
+      await new Promise((r) => window.requestAnimationFrame(r));
+    }
+    const ed = this.editorEl();
+    if (ed) {
+      const replaced = ed.replaceSelectionOrInsert(text);
+      ed.focusEditor();
+      this.showNotice(replaced ? tr.ai.replacedSelection : tr.ai.insertedIntoDoc);
+    } else {
+      const next = `${this.editorValue.trimEnd()}\n\n${text}\n`;
+      this.editorValue = next;
+      this.setDirty(next !== this.savedContent);
+      void this.setPreview(next);
+      this.showNotice(tr.ai.insertedIntoDoc);
     }
   }
 
@@ -1754,6 +1824,7 @@ export class AppViewer extends LitElement {
         await this.fileContentAndPreview(res.content ?? '', !res.ok, savedBaseline);
         this.activeChapterId = this.doc.id;
         this.activeHeadingIndex = 0;
+        this.sidebarTab = 'files';
         this.openFiles = await this.syncOpenFilesList('add', entry.file, label);
       } else if (entry.file === this.contentsFile) {
         const res = await readFile(this.contentsFile);
@@ -1763,6 +1834,7 @@ export class AppViewer extends LitElement {
           file: this.contentsFile,
         };
         this.activeChapterId = 'contents';
+        this.sidebarTab = 'book';
         this.loadDocAnnotations();
         await this.fileContentAndPreview(res.content ?? '', !res.ok);
         this.activeHeadingIndex = 0;
@@ -1785,6 +1857,7 @@ export class AppViewer extends LitElement {
           await this.fileContentAndPreview(res.content ?? '', !res.ok);
           this.activeChapterId = this.doc.id;
         }
+        this.sidebarTab = 'book';
         this.activeHeadingIndex = 0;
       }
 
@@ -2600,8 +2673,13 @@ export class AppViewer extends LitElement {
       } else {
         this.navCoordinator.clearInitialNav();
         history.replaceState(null, '', location.pathname + location.search);
+        if (this.rootPath) void this.ensureLastBookLoaded();
       }
-    } else if (start) void this.documentOpener.openMdFile(start, true);
+    } else if (start) {
+      void this.documentOpener.openMdFile(start, true);
+    } else if (this.rootPath) {
+      void this.ensureLastBookLoaded();
+    }
   }
 
   // the version check: GitHub answers with the latest release of the repository.
@@ -2650,6 +2728,38 @@ export class AppViewer extends LitElement {
     }
   }
 
+  private async ensureLastBookLoaded(): Promise<void> {
+    if (!this.rootPath || this.toc) return;
+    if (this.bookPreloadPromise) {
+      await this.bookPreloadPromise;
+      return;
+    }
+    this.bookPreloadPromise = (async () => {
+      await this.buildToc();
+      const tocForKey = this.toc as Toc | null;
+      if (!tocForKey) return;
+      this.bookKey = stableBookKey(
+        tocForKey.title,
+        tocForKey.parts.flatMap((p) => p.chapters.map((c) => c.file))
+      );
+      migrateLegacyBookKeys({
+        rootPath: this.rootPath,
+        bookKey: this.bookKey,
+        lastKey: this.lastKey(),
+        completedKey: this.completedKey(),
+        collapsedPartsKey: this.collapsedPartsKey(),
+      });
+      this.loadCollapsedParts();
+      this.loadCollapsedChapters();
+      this.loadCompletedChapters();
+      this.refreshChapterAnnCounts();
+      this.bookmarks = loadBookmarks(this.bookKey);
+    })().finally(() => {
+      this.bookPreloadPromise = null;
+    });
+    await this.bookPreloadPromise;
+  }
+
   // the book the app is pointed at: rebuild the outline and open the chapter the
   // reader left in this book, or its contents; a web deep link or a popstate to
   // another book passes the place to open instead
@@ -2657,6 +2767,7 @@ export class AppViewer extends LitElement {
     openFirstChapter = false,
     target?: { file: string; anchor?: string; line?: number }
   ) {
+    this.sidebarTab = 'book';
     this.toc = null;
     this.doc = null;
     this.editorValue = '';
@@ -3665,6 +3776,7 @@ export class AppViewer extends LitElement {
 
   private returnToActiveBook() {
     if (!this.toc) return;
+    this.sidebarTab = 'book';
     if (this.mobileViewport) this.closeMobileOverlays();
     const last = localStorage.getItem(this.lastKey());
     const chapter = last ? this.toc.parts.flatMap((p) => p.chapters).find((c) => c.file === last) : undefined;
@@ -4653,6 +4765,7 @@ export class AppViewer extends LitElement {
         .navBackLabel="${this.navBackLabel}"
         .navForwardLabel="${this.navForwardLabel}"
         .readerScale="${this.readerScale}"
+        .readerWidth="${store.customization.readerWidth}"
         .canBrowseBook="${this.canBrowseBook}"
         .canMarkChapter="${this.canMarkChapter}"
         .canBookmark="${this.canBookmark}"
@@ -4669,6 +4782,7 @@ export class AppViewer extends LitElement {
         @toggle-mobile-menu="${() => this.toggleMobileMenu()}"
         @toggle-command-palette="${() => (this.commandPaletteOpen = !this.commandPaletteOpen)}"
         @set-mode="${(e: CustomEvent<{ mode: 'view' | 'split' | 'edit' }>) => this.setMode(e.detail.mode)}"
+        @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => store.setReaderWidth(e.detail.width)}"
         @save="${() => void this.save()}"
         @save-as="${() => void this.saveAs()}"
         @go-back="${() => this.goHistory('back')}"
@@ -4733,11 +4847,14 @@ export class AppViewer extends LitElement {
           .chapterAnnCounts="${this.chapterAnnCounts}"
           .openFiles="${this.openFiles}"
           .filesCollapsed="${this.filesCollapsed}"
+          .activeTab="${this.sidebarTab}"
           .docFile="${this.doc?.file ?? ''}"
           .hasActiveBook="${this.hasActiveBook}"
           .mobile="${this.mobileViewport}"
+          @set-sidebar-tab="${(e: CustomEvent<{ tab: 'book' | 'files' }>) => this.setSidebarTab(e.detail.tab)}"
           @new-file="${() => this.documentOpener.createNewFile()}"
           @open-file="${() => void this.pickMdFile()}"
+          @open-book="${() => void this.openBookDialog()}"
           @close-mobile="${() => this.closeMobileOverlays()}"
           @toggle-files="${() => this.toggleFilesCollapsed()}"
           @open-md-file="${(e: CustomEvent<{ path: string }>) => this.documentOpener.openMdFile(e.detail.path)}"
@@ -4969,6 +5086,7 @@ export class AppViewer extends LitElement {
               .zenMode="${this.zenMode}"
               .mode="${this.mode}"
               .readerScale="${this.readerScale}"
+              .readerWidth="${store.customization.readerWidth}"
               .dirty="${this.dirty}"
               .externalDoc="${this.isExternalDoc}"
               .canBrowseBook="${this.canBrowseBook}"
@@ -5002,6 +5120,7 @@ export class AppViewer extends LitElement {
               }}"
               @zoom-step="${(e: CustomEvent<{ delta: number }>) => this.zoomStep(e.detail.delta)}"
               @zoom-reset="${() => this.zoomTo(100)}"
+              @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => store.setReaderWidth(e.detail.width)}"
               @set-mode="${(e: CustomEvent<{ mode: 'view' | 'split' | 'edit' }>) => {
                 this.mobileMenuOpen = false;
                 this.setMode(e.detail.mode);
@@ -5575,7 +5694,7 @@ export class AppViewer extends LitElement {
     const drawerDock: 'side' | 'bottom' = panelMode === 'bottom' ? 'bottom' : 'side';
     const hasDoc = Boolean(this.screen === 'book' && this.doc && !this.missing);
     const docKey = hasDoc && this.doc ? buildScratchpadDraftKey(this.bookKey, this.doc) : null;
-    const documentText = hasDoc ? (this.mode === 'edit' ? this.editorValue : this.previewContent) : '';
+    const documentText = hasDoc ? (this.mode !== 'view' ? this.editorValue : this.previewContent) : '';
     const documentTitle = hasDoc && this.doc ? this.doc.label : '';
     return html`
       <aside
@@ -5588,6 +5707,8 @@ export class AppViewer extends LitElement {
           .dock="${drawerDock}"
           .mobile="${this.mobileViewport || this.screen === 'start'}"
           .canEdit="${this.canEditDoc && !this.missing}"
+          .editing="${this.mode !== 'view'}"
+          .hasEditorSelection="${this.mode !== 'view' && this.editorHasSelection}"
           .docKey="${docKey}"
           .documentTitle="${documentTitle}"
           .documentText="${documentText}"
@@ -5606,6 +5727,7 @@ export class AppViewer extends LitElement {
           @save-to-notes="${(e: CustomEvent<AiSaveToNotesDetail>) => void this.handleAiSaveToNotes(e.detail)}"
           @send-to-scratchpad="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleAiSendToScratchpad(e.detail)}"
           @insert-into-doc="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleAiInsertIntoDoc(e.detail)}"
+          @replace-in-doc="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleAiReplaceSelectionInDoc(e.detail)}"
         ></viewer-ai-drawer>
       </aside>
     `;
@@ -5705,6 +5827,7 @@ export class AppViewer extends LitElement {
           this.applyToolbarSnippet(e.detail.prefix, e.detail.suffix, e.detail.placeholder)}"
         @editor-textbook="${(e: CustomEvent<{ value: string }>) => this.insertTextbookSnippet(e.detail.value)}"
         @editor-more="${(e: CustomEvent<{ value: string }>) => this.insertMoreToolbarItem(e.detail.value)}"
+        @editor-ai="${(e: CustomEvent<{ value: string }>) => this.handleEditorAiAction(e.detail.value)}"
         @editor-find="${() => this.openEditorFind()}"
         @editor-settings="${(e: CustomEvent<{ value: string }>) => this.handleEditorSettings(e.detail.value)}"
       ></viewer-editor-toolbar>
@@ -5723,8 +5846,13 @@ export class AppViewer extends LitElement {
         word-wrap="${this.mdWordWrap}"
         folding="off"
         font-size="${Math.round(14 * (this.readerScale / 100))}"
+        ask-ai-label="${t.ai.askAboutSelectionEditor}"
         title="${t.viewer.findInText}"
         @editor-scroll="${(e: CustomEvent<{ fraction: number }>) => this.handleEditorScroll(e.detail.fraction)}"
+        @editor-selection-change="${(e: CustomEvent<CodeEditorSelectionDetail>) => {
+          this.editorHasSelection = e.detail.hasSelection;
+        }}"
+        @ai-ask-selection="${(e: CustomEvent<CodeEditorAskAiDetail>) => this.openAiWithSelection(e.detail)}"
         @image-paste="${(e: CustomEvent<CodeEditorImagePasteDetail>) =>
           void this.insertImageAsset(e.detail.name, e.detail.base64)}"
         @change="${(e: CustomEvent<{ value: string }>) => {
@@ -6078,6 +6206,7 @@ export class AppViewer extends LitElement {
       aiOpen: this.aiOpen,
       studyMode: this.studyMode,
       readerScale: this.readerScale,
+      readerWidth: store.customization.readerWidth,
       zoomScales: ZOOM_SCALES,
       mdLineNumbers: this.mdLineNumbers,
       mdWordWrap: this.mdWordWrap,
@@ -6085,6 +6214,7 @@ export class AppViewer extends LitElement {
       theme: store.customization.theme,
       isTauri: isTauri(),
       setMode: (mode) => this.setMode(mode),
+      setReaderWidth: (width) => store.setReaderWidth(width),
       save: () => void this.save(),
       saveAs: () => void this.saveAs(),
       goHistory: (dir) => this.goHistory(dir),

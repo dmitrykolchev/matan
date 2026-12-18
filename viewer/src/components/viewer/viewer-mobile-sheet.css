@@ -205,6 +205,20 @@
   color: var(--text-secondary, #cbd5e1);
 }
 
+.mobile-sheet-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.mobile-sheet-col-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-left: 0.15rem;
+  color: var(--text-muted, #94a3b8);
+}
+
 .mobile-zoom-group {
   display: inline-flex;
   align-items: center;

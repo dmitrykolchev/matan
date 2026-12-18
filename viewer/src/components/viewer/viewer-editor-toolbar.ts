@@ -17,6 +17,8 @@ import {
   iconSeparator,
   iconSearch,
   iconSettings,
+  iconSparkles,
+  iconShieldCheck,
 } from '../common/icons';
 import '../common/app-toolbar/app-toolbar';
 import '../common/app-toolbar-button/app-toolbar-button';
@@ -147,6 +149,23 @@ export class ViewerEditorToolbar extends LitElement {
           <app-menu-item value="image" .icon="${iconImage(14)}" label="${b.image}"></app-menu-item>
           <app-menu-item value="table" .icon="${iconTable(14)}" label="${b.table}"></app-menu-item>
           <app-menu-item value="hr" .icon="${iconSeparator(14)}" label="${b.hr}"></app-menu-item>
+        </app-toolbar-button>
+        <app-toolbar-separator></app-toolbar-separator>
+        <app-toolbar-button
+          aria-label="${tips.ai}"
+          title="${tips.ai}"
+          @select="${(e: CustomEvent<MenuItemSelectDetail>) => this.emit('editor-ai', { value: e.detail.value })}"
+        >
+          <span slot="start">${iconSparkles(13)}</span>
+          <span>${b.ai}</span>
+          <app-menu-header label="${b.aiHeaderWrite}"></app-menu-header>
+          <app-menu-item value="continue" label="${b.aiContinue}" title="${b.aiContinueDesc}"></app-menu-item>
+          <app-menu-item value="rewrite" label="${b.aiRewrite}" title="${b.aiRewriteDesc}"></app-menu-item>
+          <app-menu-item value="formatLatex" label="${b.aiFormatLatex}" title="${b.aiFormatLatexDesc}"></app-menu-item>
+          <app-menu-item value="generate" label="${b.aiGenerate}" title="${b.aiGenerateDesc}"></app-menu-item>
+          <app-menu-divider></app-menu-divider>
+          <app-menu-item value="verify" .icon="${iconShieldCheck(14)}" label="${b.aiVerify}"></app-menu-item>
+          <app-menu-item value="ask-selection" .icon="${iconSparkles(14)}" label="${b.aiAskSelection}"></app-menu-item>
         </app-toolbar-button>
         <app-toolbar-separator></app-toolbar-separator>
         <app-toolbar-button aria-label="${tips.search}" title="${tips.search}" @click="${() => this.emit('editor-find')}">

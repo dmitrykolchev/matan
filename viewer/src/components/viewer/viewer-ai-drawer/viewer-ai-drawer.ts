@@ -36,6 +36,7 @@ import {
   iconPanelRight,
   iconPenTool,
   iconRefreshCw,
+  iconReplace,
   iconRotateCw,
   iconSend,
   iconSettings,
@@ -68,6 +69,8 @@ export class ViewerAiDrawer extends LitElement {
   @property({ type: String, reflect: true }) dock: 'side' | 'bottom' = 'side';
   @property({ type: Boolean }) mobile = false;
   @property({ type: Boolean }) canEdit = false;
+  @property({ type: Boolean }) editing = false;
+  @property({ type: Boolean }) hasEditorSelection = false;
   @property({ attribute: false }) docKey: string | null = null;
   @property({ type: String }) documentTitle = '';
   @property({ type: String }) documentText = '';
@@ -82,6 +85,7 @@ export class ViewerAiDrawer extends LitElement {
   @state() private currentLang: SupportedLang = store.customization.language;
   @state() private aiConfig = store.getAiConfig();
   @state() private scope: AiContextScope = 'document';
+  @state() private actionStripTab: 'write' | 'analyze' = 'analyze';
   @state() private messages: AiChatMessage[] = [];
   @state() private draftQuestion = '';
   @state() private loading = false;
@@ -94,6 +98,7 @@ export class ViewerAiDrawer extends LitElement {
   @state() private savedId: string | null = null;
   @state() private scratchSentId: string | null = null;
   @state() private insertedId: string | null = null;
+  @state() private replacedId: string | null = null;
 
   private threadByDoc = new Map<string, AiChatMessage[]>();
   private userCollapsedThinking = new Set<string>();
@@ -104,6 +109,7 @@ export class ViewerAiDrawer extends LitElement {
   private saveTimer: number | null = null;
   private scratchTimer: number | null = null;
   private insertTimer: number | null = null;
+  private replaceTimer: number | null = null;
   private elapsedTimer: number | null = null;
   private activeStream: AiChatStream | null = null;
 
@@ -111,6 +117,7 @@ export class ViewerAiDrawer extends LitElement {
     super.connectedCallback();
     this.currentLang = store.customization.language;
     this.aiConfig = store.getAiConfig();
+    this.actionStripTab = this.editing ? 'write' : 'analyze';
     this.unsubscribeStore = store.subscribe(() => {
       this.currentLang = store.customization.language;
       this.aiConfig = store.getAiConfig();
@@ -132,6 +139,7 @@ export class ViewerAiDrawer extends LitElement {
     if (this.saveTimer) window.clearTimeout(this.saveTimer);
     if (this.scratchTimer) window.clearTimeout(this.scratchTimer);
     if (this.insertTimer) window.clearTimeout(this.insertTimer);
+    if (this.replaceTimer) window.clearTimeout(this.replaceTimer);
     this.stopElapsedTimer();
     this.activeStream?.cancel();
   }
@@ -142,6 +150,9 @@ export class ViewerAiDrawer extends LitElement {
     }
     if (changed.has('initialMessages') && this.initialMessages) {
       this.messages = [...this.initialMessages];
+    }
+    if (changed.has('editing')) {
+      this.actionStripTab = this.editing ? 'write' : 'analyze';
     }
     if (changed.has('selectedExcerpt')) {
       this.scope = this.selectedExcerpt.trim() ? 'selection' : 'document';
@@ -353,6 +364,7 @@ export class ViewerAiDrawer extends LitElement {
       contextText,
       maxContextChars: eff.maxContextChars,
       extraInstructions: eff.systemPromptExtra,
+      editing: this.editing,
     });
 
     const history = this.messages
@@ -551,6 +563,15 @@ export class ViewerAiDrawer extends LitElement {
     if (this.insertTimer) window.clearTimeout(this.insertTimer);
     this.insertTimer = window.setTimeout(() => {
       this.insertedId = null;
+    }, 1800);
+  }
+
+  private replaceSelectionInDocument(msg: AiChatMessage) {
+    this.emit('replace-in-doc', { markdown: msg.content } satisfies AiTextTransferDetail);
+    this.replacedId = msg.id;
+    if (this.replaceTimer) window.clearTimeout(this.replaceTimer);
+    this.replaceTimer = window.setTimeout(() => {
+      this.replacedId = null;
     }, 1800);
   }
 
@@ -893,12 +914,27 @@ export class ViewerAiDrawer extends LitElement {
                         <button
                           type="button"
                           class="ai-tool-btn"
-                          title="${t.ai.insertIntoDoc}"
+                          title="${this.editing ? t.ai.insertAtCursor : t.ai.insertIntoDoc}"
                           @click="${() => this.insertIntoDocument(msg)}"
                         >
                           ${this.insertedId === msg.id ? iconCheck(12) : iconEdit(12)}
                           <span>${this.insertedId === msg.id ? t.ai.insertedIntoDoc : t.ai.insertIntoDoc}</span>
                         </button>
+                        ${this.editing && this.hasEditorSelection
+                          ? html`
+                              <button
+                                type="button"
+                                class="ai-tool-btn"
+                                title="${t.ai.replaceSelection}"
+                                @click="${() => this.replaceSelectionInDocument(msg)}"
+                              >
+                                ${this.replacedId === msg.id ? iconCheck(12) : iconReplace(12)}
+                                <span>
+                                  ${this.replacedId === msg.id ? t.ai.replacedSelection : t.ai.replaceSelection}
+                                </span>
+                              </button>
+                            `
+                          : nothing}
                       `
                     : nothing}
                 </div>
@@ -930,13 +966,22 @@ export class ViewerAiDrawer extends LitElement {
               ? t.ai.statusProxyUnavailable
               : t.ai.statusUnconfigured;
 
-    const quickActions: Array<{ id: AiQuickActionId; label: string; desc: string; wide?: boolean }> = [
-      { id: 'summarize', label: t.ai.actionSummarize, desc: t.ai.actionSummarizeDesc },
-      { id: 'concepts', label: t.ai.actionConcepts, desc: t.ai.actionConceptsDesc },
-      { id: 'explain', label: t.ai.actionExplain, desc: t.ai.actionExplainDesc },
-      { id: 'questions', label: t.ai.actionQuestions, desc: t.ai.actionQuestionsDesc },
-      { id: 'verify', label: t.ai.actionVerify, desc: t.ai.actionVerifyDesc, wide: true },
-    ];
+    const showWriteStrip = this.editing && this.actionStripTab === 'write';
+    const quickActions: Array<{ id: AiQuickActionId; label: string; desc: string; wide?: boolean }> = showWriteStrip
+      ? [
+          { id: 'continue', label: t.ai.actionContinue, desc: t.ai.actionContinueDesc },
+          { id: 'rewrite', label: t.ai.actionRewrite, desc: t.ai.actionRewriteDesc },
+          { id: 'formatLatex', label: t.ai.actionFormatLatex, desc: t.ai.actionFormatLatexDesc },
+          { id: 'generate', label: t.ai.actionGenerate, desc: t.ai.actionGenerateDesc },
+          { id: 'verify', label: t.ai.actionVerify, desc: t.ai.actionVerifyDesc, wide: true },
+        ]
+      : [
+          { id: 'summarize', label: t.ai.actionSummarize, desc: t.ai.actionSummarizeDesc },
+          { id: 'concepts', label: t.ai.actionConcepts, desc: t.ai.actionConceptsDesc },
+          { id: 'explain', label: t.ai.actionExplain, desc: t.ai.actionExplainDesc },
+          { id: 'questions', label: t.ai.actionQuestions, desc: t.ai.actionQuestionsDesc },
+          { id: 'verify', label: t.ai.actionVerify, desc: t.ai.actionVerifyDesc, wide: true },
+        ];
 
     return html`
       <header class="ai-header">
@@ -1061,12 +1106,48 @@ export class ViewerAiDrawer extends LitElement {
               </div>
               ${this.scope === 'selection' && hasSelection
                 ? html`<div class="ai-excerpt-preview">«${this.selectedExcerpt.trim().slice(0, 140)}${this.selectedExcerpt.trim().length > 140 ? '…' : ''}»</div>`
-                : this.documentTitle
-                  ? html`<div class="ai-doc-name">${this.documentTitle}</div>`
+                : this.documentTitle || (this.editing && hasDoc)
+                  ? html`
+                      <div class="ai-doc-name">
+                        <span>${this.documentTitle}</span>
+                        ${this.editing && hasDoc
+                          ? html`<span class="ai-editor-hint">${this.documentTitle ? ' · ' : ''}${t.ai.editorContextHint}</span>`
+                          : nothing}
+                      </div>
+                    `
                   : nothing}
             `
           : html`<div class="ai-no-doc">${t.ai.noDocument}</div>`}
       </div>
+
+      ${this.editing
+        ? html`
+            <div class="ai-strip-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                class="ai-strip-tab ${this.actionStripTab === 'write' ? 'is-active' : ''}"
+                aria-selected="${this.actionStripTab === 'write'}"
+                @click="${() => {
+                  this.actionStripTab = 'write';
+                }}"
+              >
+                ${t.ai.modeWriteTab}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="ai-strip-tab ${this.actionStripTab === 'analyze' ? 'is-active' : ''}"
+                aria-selected="${this.actionStripTab === 'analyze'}"
+                @click="${() => {
+                  this.actionStripTab = 'analyze';
+                }}"
+              >
+                ${t.ai.modeAnalyzeTab}
+              </button>
+            </div>
+          `
+        : nothing}
 
       <div class="ai-actions-strip">
         ${quickActions.map(
@@ -1122,7 +1203,7 @@ export class ViewerAiDrawer extends LitElement {
             class="ai-textarea"
             rows="2"
             .value="${this.draftQuestion}"
-            placeholder="${t.ai.inputPlaceholder}"
+            placeholder="${this.editing ? t.ai.inputPlaceholderEdit : t.ai.inputPlaceholder}"
             ?disabled="${this.loading}"
             @input="${(e: Event) => {
               this.draftQuestion = (e.target as HTMLTextAreaElement).value;

@@ -89,6 +89,7 @@ export interface DocumentOpenerContext {
   setActiveChapterId(id: string | null): void;
   setActiveHeadingIndex(index: number): void;
   setScreen(screen: 'start' | 'book'): void;
+  setSidebarTab(tab: 'book' | 'files'): void;
   setZenMode(on: boolean): void;
   setCatalogOpen(open: boolean): void;
   setSearchOpen(open: boolean): void;
@@ -102,6 +103,7 @@ export interface DocumentOpenerContext {
   saveScrollPos(): void;
   showNotice(message: string): void;
   loadBook(openFirstChapter?: boolean, target?: { file: string; anchor?: string; line?: number }): Promise<void>;
+  ensureLastBookLoaded?: () => Promise<void>;
   refreshBooks(): Promise<void>;
   loadDocAnnotations(): void;
   fileContentAndPreview(content: string, missing: boolean, savedContentOverride?: string): Promise<void>;
@@ -224,6 +226,7 @@ export class DocumentOpener {
         source: navMeta?.source ?? (line ? 'search' : anchor ? 'outline' : 'open'),
       });
       this.ctx.saveScrollPos();
+      this.ctx.setSidebarTab('book');
       this.ctx.setDoc({ id: 'contents', label, file: this.ctx.getContentsFile() });
       this.ctx.ensureViewModeForReadOnly();
       this.ctx.setActiveChapterId('contents');
@@ -281,6 +284,7 @@ export class DocumentOpener {
         source: navMeta?.source ?? (line ? 'search' : anchor ? 'outline' : 'open'),
       });
       this.ctx.saveScrollPos();
+      this.ctx.setSidebarTab('book');
       const res = await readFile(chapter.file);
       this.ctx.setDoc({ id: chapter.id, label: chapter.label, file: chapter.file });
       this.ctx.ensureViewModeForReadOnly();
@@ -340,6 +344,7 @@ export class DocumentOpener {
         source: navMeta?.source ?? (line ? 'search' : anchor ? 'outline' : 'open'),
       });
       this.ctx.saveScrollPos();
+      this.ctx.setSidebarTab('book');
       const res = await readFile(file);
       this.ctx.setDoc({ id: `file:${file}`, label: file, file });
       this.ctx.ensureViewModeForReadOnly();
@@ -393,6 +398,7 @@ export class DocumentOpener {
     if (this.ctx.getWebLibrary() && !this.ctx.getBrowserLocalFiles().has(path)) return;
     if (this.ctx.getMobileViewport()) this.ctx.closeMobileOverlays();
     if (this.ctx.getDoc()?.file === path && !zen) {
+      this.ctx.setSidebarTab('files');
       if (isDraftPath(path)) {
         this.ctx.ensureEditModeForNewFile();
         this.ctx.focusNewFileEditor();
@@ -415,6 +421,7 @@ export class DocumentOpener {
       this.ctx.setCatalogOpen(false);
       this.ctx.setSearchOpen(false);
       this.ctx.setScreen('book');
+      this.ctx.setSidebarTab('files');
       this.ctx.setZenMode(false);
       this.ctx.ensureEditModeForNewFile();
       this.ctx.focusNewFileEditor();
@@ -459,6 +466,8 @@ export class DocumentOpener {
       this.ctx.setCatalogOpen(false);
       this.ctx.setSearchOpen(false);
       this.ctx.setScreen('book');
+      this.ctx.setSidebarTab('files');
+      if (this.ctx.getRootPath()) void this.ctx.ensureLastBookLoaded?.();
       this.ctx.setDoc({ id, label: name, file: path, external: true, draft: true, localOnly: true });
       this.ctx.loadDocAnnotations();
       this.ctx.ensureEditModeForNewFile();
@@ -497,6 +506,8 @@ export class DocumentOpener {
       this.ctx.setCatalogOpen(false);
       this.ctx.setSearchOpen(false);
       this.ctx.setScreen('book');
+      this.ctx.setSidebarTab('files');
+      if (this.ctx.getRootPath()) void this.ctx.ensureLastBookLoaded?.();
       this.ctx.setDoc({ id, label, file: path, external: true, draft: isDraft, localOnly: isLocalOnly });
       if (isDraft) {
         this.ctx.ensureEditModeForNewFile();

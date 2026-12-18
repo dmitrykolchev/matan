@@ -17,6 +17,18 @@ export interface CodeEditorImagePasteDetail {
   mimeType: string;
 }
 
+export interface CodeEditorSelectionDetail {
+  hasSelection: boolean;
+  text: string;
+  startLine: number;
+  endLine: number;
+}
+
+export interface CodeEditorAskAiDetail {
+  text: string;
+  blockLine: number;
+}
+
 // Monaco is loaded lazily (dynamic import splits it into its own chunk). Its CSS
 // cannot rely on bundler css-import injection: the project's litCssPlugin turns
 // every .css import into a lit CSSResult that is never injected, and shadow DOM
@@ -1146,6 +1158,8 @@ export class AppCodeEditor extends LitElement {
   @property({ type: String, attribute: 'word-wrap' }) wordWrap: 'on' | 'off' = 'off';
   // code folding arrows in the left margin; markdown editors turn them off
   @property({ type: Boolean, reflect: true }) folding: boolean = true;
+  // label for the editor's selection context-menu "Ask AI" action
+  @property({ type: String, attribute: 'ask-ai-label' }) askAiLabel: string = 'Ask AI';
 
   @state() private ready: boolean = false;
 
@@ -1162,6 +1176,8 @@ export class AppCodeEditor extends LitElement {
   private pendingRevealLine: number | null = null;
   private pendingFocus = false;
   private pasteCleanup: (() => void) | null = null;
+  private askAiActionDisposable: Monaco.IDisposable | null = null;
+  private selectionDisposable: Monaco.IDisposable | null = null;
   // per-instance Monaco theme name (theme definitions are global in Monaco)
   private themeName = '';
 
@@ -1365,6 +1381,18 @@ export class AppCodeEditor extends LitElement {
       );
     });
 
+    this.registerAskAiAction();
+    this.selectionDisposable = editor.onDidChangeCursorSelection(() => {
+      const info = this.getSelectionInfo();
+      this.dispatchEvent(
+        new CustomEvent<CodeEditorSelectionDetail>('editor-selection-change', {
+          detail: info,
+          bubbles: true,
+          composed: true,
+        })
+      );
+    });
+
     const onPaste = (e: ClipboardEvent) => {
       if (this.readonly || !e.clipboardData) return;
       const items = Array.from(e.clipboardData.items ?? []);
@@ -1468,6 +1496,33 @@ export class AppCodeEditor extends LitElement {
         folding: this.folding,
       });
     }
+    if (changed.has('askAiLabel')) {
+      this.registerAskAiAction();
+    }
+  }
+
+  private registerAskAiAction(): void {
+    this.askAiActionDisposable?.dispose();
+    this.askAiActionDisposable = null;
+    if (!this.editor) return;
+    this.askAiActionDisposable = this.editor.addAction({
+      id: 'matan-ask-ai-selection',
+      label: this.askAiLabel || 'Ask AI',
+      contextMenuGroupId: '9_cutcopypaste',
+      contextMenuOrder: 1.5,
+      precondition: 'editorHasSelection',
+      run: () => {
+        const info = this.getSelectionInfo();
+        if (!info.text.trim()) return;
+        this.dispatchEvent(
+          new CustomEvent<CodeEditorAskAiDetail>('ai-ask-selection', {
+            detail: { text: info.text, blockLine: info.startLine },
+            bubbles: true,
+            composed: true,
+          })
+        );
+      },
+    });
   }
 
   // public API: the underlying Monaco instance (null before the lazy load finished)
@@ -1513,6 +1568,55 @@ export class AppCodeEditor extends LitElement {
     this.editor.revealLineInCenter(clamped);
     this.editor.setPosition({ lineNumber: clamped, column: 1 });
     this.editor.focus();
+  }
+
+  public getSelectionInfo(): CodeEditorSelectionDetail {
+    const model = this.editor?.getModel();
+    const sel = this.editor?.getSelection();
+    if (!model || !sel || sel.isEmpty()) {
+      const pos = this.editor?.getPosition();
+      const line = pos?.lineNumber ?? 1;
+      return { hasSelection: false, text: '', startLine: line, endLine: line };
+    }
+    return {
+      hasSelection: true,
+      text: model.getValueInRange(sel),
+      startLine: sel.startLineNumber,
+      endLine: sel.endLineNumber,
+    };
+  }
+
+  public insertTextAtCursor(text: string): void {
+    if (!this.editor) return;
+    const model = this.editor.getModel();
+    if (!model) return;
+    const sel = this.editor.getSelection();
+    const pos = sel
+      ? { lineNumber: sel.endLineNumber, column: sel.endColumn }
+      : model.getPositionAt(model.getValueLength());
+    const startOffset = model.getOffsetAt(pos);
+    this.editor.executeEdits('insert-text-cursor', [
+      {
+        range: {
+          startLineNumber: pos.lineNumber,
+          startColumn: pos.column,
+          endLineNumber: pos.lineNumber,
+          endColumn: pos.column,
+        },
+        text,
+        forceMoveMarkers: true,
+      },
+    ]);
+    this.editor.setPosition(model.getPositionAt(startOffset + text.length));
+    this.editor.focus();
+  }
+
+  public replaceSelectionOrInsert(text: string): boolean {
+    if (!this.editor) return false;
+    const sel = this.editor.getSelection();
+    const hadSelection = Boolean(sel && !sel.isEmpty());
+    this.insertText(text);
+    return hadSelection;
   }
 
   public insertText(text: string): void {
@@ -1567,6 +1671,10 @@ export class AppCodeEditor extends LitElement {
       this.docThemeObserver.disconnect();
       this.docThemeObserver = null;
     }
+    this.askAiActionDisposable?.dispose();
+    this.askAiActionDisposable = null;
+    this.selectionDisposable?.dispose();
+    this.selectionDisposable = null;
     this.pasteCleanup?.();
     this.pasteCleanup = null;
     this.mirrorStylesFn = null;

@@ -13,6 +13,7 @@ import {
   iconCheckCircle,
   iconChevronsDown,
   iconChevronsUp,
+  iconColumnWidth,
   iconColumns,
   iconCornerUpLeft,
   iconContrast,
@@ -47,7 +48,7 @@ import {
   iconZoomOut,
 } from '../components/common/icons';
 import type { TranslationType } from '../i18n';
-import type { SupportedLang, ThemeMode } from '../types';
+import type { ReaderWidth, SupportedLang, ThemeMode } from '../types';
 import type { Toc, TocChapter } from './toc';
 
 // a navigation destination: the contents page or a TOC chapter
@@ -96,6 +97,7 @@ export interface CommandPaletteContext {
   studyMode: boolean;
   readerScale: number;
   zoomScales: number[];
+  readerWidth?: ReaderWidth;
   mdLineNumbers: 'on' | 'off';
   mdWordWrap: 'on' | 'off';
   currentLang: SupportedLang;
@@ -129,6 +131,7 @@ export interface CommandPaletteContext {
   toggleZenMode(): void;
   zoomStep(delta: number): void;
   zoomTo(pct: number): void;
+  setReaderWidth?: (width: ReaderWidth) => void;
   editorCommand(command: 'undo' | 'redo'): void;
   runEditorFind(): void;
   toggleEditorOption(option: 'lineNumbers' | 'wordWrap'): void;
@@ -467,6 +470,33 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
         icon: iconList(15),
         disabled: ctx.readerScale === 100,
         action: () => ctx.zoomTo(100),
+      },
+      {
+        id: 'width-narrow',
+        category: v.cmdCatView,
+        label: `${v.viewWidth}: ${s.widthNarrow}`,
+        keywords: 'width column narrow 60ch ширина узкая колонка',
+        icon: iconColumnWidth(15),
+        active: ctx.readerWidth === 'narrow',
+        action: () => ctx.setReaderWidth?.('narrow'),
+      },
+      {
+        id: 'width-standard',
+        category: v.cmdCatView,
+        label: `${v.viewWidth}: ${s.widthStandard}`,
+        keywords: 'width column standard 76ch ширина стандартная колонка',
+        icon: iconColumnWidth(15),
+        active: ctx.readerWidth === 'standard',
+        action: () => ctx.setReaderWidth?.('standard'),
+      },
+      {
+        id: 'width-wide',
+        category: v.cmdCatView,
+        label: `${v.viewWidth}: ${s.widthWide}`,
+        keywords: 'width column wide full ширина широкая на всю',
+        icon: iconColumnWidth(15),
+        active: ctx.readerWidth === 'wide',
+        action: () => ctx.setReaderWidth?.('wide'),
       }
     );
 
