@@ -161,9 +161,6 @@ export class ViewerTopbar extends LitElement {
       case 'whiteboard':
         this.emit('toggle-whiteboard');
         break;
-      case 'zen':
-        this.emit('toggle-zen');
-        break;
       case 'palette':
         this.emit('toggle-command-palette');
         break;
@@ -195,6 +192,9 @@ export class ViewerTopbar extends LitElement {
         break;
       case 'close-book':
         this.emit('close-book');
+        break;
+      case 'settings':
+        this.emit('open-settings');
         break;
     }
   }
@@ -487,6 +487,16 @@ export class ViewerTopbar extends LitElement {
                         >
                           <span slot="start">${iconPanelLeft(15)}</span>
                         </app-button>
+                        <app-button
+                          class="mode-btn ${this.zenMode ? 'is-active' : ''}"
+                          size="sm"
+                          variant="icon"
+                          aria-label="${this.zenMode ? t.viewer.exitZenMode : t.viewer.zenMode}"
+                          title="${this.zenMode ? t.viewer.exitZenMode : t.viewer.zenMode}"
+                          @click="${() => this.emit('toggle-zen')}"
+                        >
+                          <span slot="start">${this.zenMode ? iconMinimize(15) : iconMaximize(15)}</span>
+                        </app-button>
                         ${this.hasDoc
                           ? html`
                               <app-button
@@ -708,14 +718,6 @@ export class ViewerTopbar extends LitElement {
                           ></app-menu-item>
                           <app-menu-divider></app-menu-divider>
                           <app-menu-item
-                            value="zen"
-                            .icon="${this.zenMode ? iconMinimize(14) : iconMaximize(14)}"
-                            label="${this.cleanLabel(this.zenMode ? t.viewer.exitZenMode : t.viewer.zenMode)}"
-                            shortcut="F11"
-                            checkable
-                            .checked="${this.zenMode}"
-                          ></app-menu-item>
-                          <app-menu-item
                             value="palette"
                             .icon="${iconCommand(14)}"
                             label="${this.cleanLabel(t.viewer.commandPalette)}"
@@ -743,24 +745,6 @@ export class ViewerTopbar extends LitElement {
                       </app-button>
 
                       <span class="topbar-sep" aria-hidden="true"></span>
-                      <app-button
-                        size="sm"
-                        variant="icon"
-                        aria-label="${t.viewer.newFile}"
-                        title="${t.viewer.newFile} (${isTauri() ? 'Ctrl+N' : 'Alt+N'})"
-                        @click="${() => this.emit('new-file')}"
-                      >
-                        <span slot="start">${iconFilePlus(15)}</span>
-                      </app-button>
-                      <app-button
-                        size="sm"
-                        variant="icon"
-                        aria-label="${t.viewer.duplicateWindow}"
-                        title="${t.viewer.duplicateWindowHint}"
-                        @click="${() => this.emit('duplicate-window')}"
-                      >
-                        <span slot="start">${iconCopy(15)}</span>
-                      </app-button>
                       <app-toolbar size="sm" appearance="bare" class="topbar-dropdowns">
                         <app-toolbar-button
                           class="topbar-menu-btn"
@@ -819,6 +803,13 @@ export class ViewerTopbar extends LitElement {
                             .icon="${iconLogOut(14)}"
                             label="${this.cleanLabel(t.viewer.closeBook)}"
                             shortcut="Ctrl+W"
+                          ></app-menu-item>
+                          <app-menu-divider></app-menu-divider>
+                          <app-menu-item
+                            value="settings"
+                            .icon="${iconSettings(14)}"
+                            label="${t.viewer.settings}"
+                            shortcut="Ctrl+,"
                           ></app-menu-item>
                         </app-toolbar-button>
                       </app-toolbar>
@@ -886,15 +877,19 @@ export class ViewerTopbar extends LitElement {
                         <span slot="start">${iconCommand(15)}</span>
                       </app-button>
                     `}
-                <app-button
-                  size="sm"
-                  variant="icon"
-                  aria-label="${t.viewer.settings}"
-                  title="${t.viewer.settings}"
-                  @click="${() => this.emit('open-settings')}"
-                >
-                  <span slot="start">${iconSettings(15)}</span>
-                </app-button>
+                ${this.screen === 'book'
+                  ? ''
+                  : html`
+                      <app-button
+                        size="sm"
+                        variant="icon"
+                        aria-label="${t.viewer.settings}"
+                        title="${t.viewer.settings}"
+                        @click="${() => this.emit('open-settings')}"
+                      >
+                        <span slot="start">${iconSettings(15)}</span>
+                      </app-button>
+                    `}
               </div>
             `}
       </header>

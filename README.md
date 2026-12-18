@@ -461,10 +461,11 @@ The top bar is compact: the actions stand in logical groups separated by
 dividers, and the rarer ones live in three dropdown menus with hotkey hints —
 «Text size» (zoom in/out/reset and the presets), the column-width switch (Narrow 60 / Standard 76 / Full width), «Study & tools» (catalog,
 study mode, mark chapter as completed, bookmark, scratchpad, whiteboard,
-focus mode, command palette, print) and «Files & book» (new file, open file,
-save as…, open book, reveal the book folder, close book). On the book screen
-the main actions stay one click away: the side panels, the book search, the
-«View / Split / Editor» mode switch, save, the AI assistant and settings.
+command palette, print) and «Files & book» (new file, open file,
+save as…, open book, reveal the book folder, close book, settings). On the
+book screen the main actions stay one click away: the side panels, focus
+mode, the book search, the «View / Split / Editor» mode switch, save and
+the AI assistant.
 The mobile header keeps only the essentials (the document title, the AI
 assistant and «Menu & tools»), freeing room for the document name.
 

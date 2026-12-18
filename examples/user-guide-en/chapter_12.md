@@ -10,11 +10,11 @@ read on the right; the divider is dragged.
 The top bar became compact: the scattered buttons are joined into logical
 groups with separators, and the rarer ones are gathered into three themed
 menus with hotkey hints — «Text size» (zoom), «Study & tools» (catalog,
-study mode, mark chapter, bookmark, scratchpad, whiteboard, focus mode,
+study mode, mark chapter, bookmark, scratchpad, whiteboard,
 palette, print) and «Files & book» (new file, open file, «Save as…», open
-book, book folder, close book). The main actions of the book screen stay
-one click away: the side panels, search, the mode switch, save, the AI
-assistant (chapter 4) and settings.
+book, book folder, close book, settings). The main actions of the book
+screen stay one click away: the side panels, focus mode, search, the mode
+switch, save and the AI assistant (chapter 4).
 
 ![Split mode: reader and editor](images/gs-split.png)
 
@@ -167,7 +167,7 @@ versions (chapter 1).
   (chapter 3).
 
 Several windows open at once: `Ctrl+Shift+D` or the «Duplicate window»
-button next to «New file» in the header gives the new window the current
+item in the «Files & book» menu gives the new window the current
 place; from the shell, launching the app with `--new-window` (or `-n`)
 creates another window in the running instance, and double-clicking a
 `.md` while the app runs opens it in its own window. The windows keep their
