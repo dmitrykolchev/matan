@@ -119,11 +119,14 @@ itself, the installer must be downloaded by hand. A manual check from the
 settings works the same day: it also marks the day as checked.
 
 The «AI provider» row configures the AI assistant (chapter 4): the provider
-presets, the base URL, the model, the response style, the context size, the
-response length, the server-key status, and the «Test connection» and
-«Reset AI» buttons. The
-«Starter library books» row — the «Check book updates» button: comparing the
-installed repository books with the new versions (chapter 1).
+presets (OpenAI API, OpenRouter, DeepSeek, Google Gemini, Groq, Ollama, LM
+Studio, a custom `/v1`), saved profiles and suggested models, the
+response-style, context (up to 128K characters) and answer-length («Auto»
+or up to 32K tokens) sliders, the reasoning depth, custom instructions,
+the server-key status, and the «Test connection» (model list with a filter)
+and «Reset AI» buttons. The «Starter library books» row — the «Check book
+updates» button: comparing the installed repository books with the new
+versions (chapter 1).
 
 ## 12.5. Hotkeys
 

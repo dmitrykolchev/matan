@@ -548,30 +548,46 @@ screen width without horizontal scrolling (the mobile reader, user guide 4.4).
 
 The **AI assistant** is a side drawer for working with readable texts:
 **summarize**, extract **key concepts and formulas**, **explain** a hard
-fragment in simpler words, generate **self-check questions**, or **chat**
-about the open chapter or the selected excerpt; any answer can be filed into
-the book’s **notes** («Save to notes») or copied. It opens from the sparkle
-button in the top bar (on the start screen and in the book), the mobile menu,
-the palette commands of the «AI» category (toggle, summarize, explain,
-configure provider), the `Alt+A` hotkey and the «Ask AI» button that appears
-over a text selection. The drawer docks to the right or the bottom, switches
-the context between «Full document» and «Selected excerpt» (the selection can
-be reset), and without an open document it still answers general questions.
+fragment in simpler words, generate **self-check questions**, **verify a
+proof** (rigor, hidden assumptions, edge cases), or **chat** about the open
+chapter or the selected excerpt. The reply card streams the work live —
+«Connecting to model…», «Reasoning…», «Writing answer…» with a timer — and
+«reasoning» models (DeepSeek R1, for example) show their thinking process
+in a collapsible panel while and after generating. Under each answer there
+are the model name and the generation time plus the buttons «Copy answer»,
+«Regenerate», «Save to notes», «To scratchpad» and «Insert in doc» (into
+the open file in the editor mode); a failed reply offers «Retry request».
+The dialogue is stored on the device per document (up to twenty of the
+latest) and survives a restart. It opens from the sparkle button in the top
+bar (on the start screen and in the book), the mobile menu, the palette
+commands of the «AI» category (toggle, summarize, explain, configure
+provider), the `Alt+A` hotkey and the «Ask AI» button that appears over a
+text selection. The drawer docks to the right or the bottom, switches the
+context between «Full document» and «Selected excerpt» (the selection can
+be reset), shows the approximate context size in tokens with a «trimmed»
+badge and a quick context expansion, and the model-name pill opens a
+quick-settings popover (profiles, suggested models, temperature, reasoning
+depth). Without an open document it still answers general questions.
 Answers render through the standard safe markdown renderer (formulas
-included, no raw HTML) and stream in as the model writes them: the text
-grows live in the panel and the «Stop» button interrupts the generation,
-keeping whatever has already arrived.
+included, no raw HTML).
 
 The provider is configured in **Settings → «AI provider (OpenAI-compatible
-API)»**: presets «OpenAI API», «OpenRouter», «Ollama (local)»
+API)»**: presets «OpenAI API», «OpenRouter», «DeepSeek» (V3/R1 with a live
+reasoning stream), «Google Gemini», «Groq», «Ollama (local)»
 (`localhost:11434`, no key), «LM Studio (local)» (`localhost:1234`) and a
-custom `/v1` URL, plus the model name, the response style (temperature
-0.1 / 0.3 / 0.7), the document context limit (8k / 16k / 32k characters) and
-the response length (1,024–8,192 tokens);
-«Test connection» checks the endpoint and lists the available models — the
-models come back as one-click chips, so the model name does not have to be
-typed by hand. Until a provider or the key is set, the drawer shows a
-friendly status panel with a step-by-step hint and a jump into the settings.
+custom `/v1` URL, with the address and model remembered per preset; saved
+**profiles** switch a whole provider-model-parameters bundle in one click
+(from the settings or the quick popover). Every preset lists suggested
+models as chips, and «Test connection» checks the endpoint and lists up to
+eighty available models with a name filter. The response style is a 0–1.5
+slider with preset chips, the document context limit goes up to 128k
+characters (24k by default) with a token estimate, and the response length
+is «Auto» (no `max_tokens` cap) or up to 32,768 tokens; «reasoning» models
+add a reasoning-depth control (Auto / Low / Medium / High), a live-reasoning
+display switch and free «Custom AI instructions» with the «Strict
+reviewer», «Concise summary» and «Step-by-step tutor» templates. Until a
+provider or the key is set, the drawer shows a friendly status panel with a
+step-by-step hint and a jump into the settings.
 
 The key never meets the interface: the web proxy reads `MATAN_AI_API_KEY` (or
 `OPENAI_API_KEY`) from the server environment (`.env`, see `.env.example`),
@@ -696,9 +712,12 @@ full BusinessUI theme system:
 - the “Updates” row — the app version, the date of the last check and its
   result, the “Check for updates” button (at launch GitHub is asked no more
   than once a day);
-- the “AI provider” row — the presets, base URL, model, temperature, context
-  limit and response length of the assistant, the server-key status,
-  “Test connection” and “Reset AI” (the key lives only in the server
+- the “AI provider” row — the presets (OpenAI API, OpenRouter, DeepSeek,
+  Google Gemini, Groq, Ollama, LM Studio, a custom `/v1`), saved profiles,
+  suggested models, the temperature, context (up to 128K characters) and
+  answer-length («Auto» or up to 32K tokens) sliders, the reasoning depth
+  and custom instructions, the server-key status, “Test connection” (model
+  list with a filter) and “Reset AI” (the key lives only in the server
   environment);
 - the “Starter library books” row — “Check book updates” for the installed
   books of the repository;

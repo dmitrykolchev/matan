@@ -88,31 +88,63 @@ Next to the reader lives the **AI assistant** — a side panel for working
 through what you have read. It opens with the sparkle button in the header
 (on the start screen and in the book), from the mobile menu, with the
 palette commands of the «AI» category and the `Alt+A` key; the «Ask AI»
-button appears right over a text selection too. The assistant has four
+button appears right over a text selection too. The assistant has five
 ready actions — «Summarize» (a concise summary and the main ideas), «Key
 concepts» (definitions, theorems, notations), «Explain clearly» (the logic
-and the intuition) and «Self-check» (questions on the reading) — and a free
-chat: the context switches between «Full document» and «Selected excerpt»,
-and the excerpt can be reset. The answer streams in as the model writes it:
-the text grows live in the panel, and the «Stop» button interrupts the
-generation, keeping whatever has already arrived. The panel docks to the
-right or to the bottom,
-answers general questions even without an open document, and any answer can
-be filed into the book's notes with «Save to notes» (chapter 7) or copied.
-Answers render through the safe markdown renderer together with the
-formulas.
+and the intuition), «Self-check» (questions on the reading) and «Verify
+proof» (rigor of the reasoning: hidden assumptions, edge cases, theorem
+conditions) — and a free chat: the context switches between «Full document»
+and «Selected excerpt», and the excerpt can be reset. The panel docks to
+the right or to the bottom and answers general questions even without an
+open document. Answers render through the safe markdown renderer together
+with the formulas.
 
-The connection is configured in «Settings → AI Provider»: the ready
-presets OpenAI API and OpenRouter, the local Ollama (no key) and LM Studio,
-the `/v1` address, the response style, the context size and the response
-length. The model name does not have to be typed by hand: the «Test
-connection» button lists the available models and the wanted one is picked
-with a single click. The API
-key of a remote provider is never entered in the interface: the web mode
-reads it from the server environment (`MATAN_AI_API_KEY` in `.env`), the
-desktop app from its own environment variables; the local Ollama and LM
-Studio work without a key. The requests run through the local Matan Viewer
-server (`/api/ai/*`) in the web mode and through the built-in HTTP client
-in the desktop app; localhost addresses work in both modes. Until a
-provider is configured, the panel calmly explains what is missing and leads
-to the settings.
+The answer arrives as the model writes it: the reply card shows the phase
+«Connecting to model…», «Reasoning…» or «Writing answer…» with a live
+timer, and the «Stop» button interrupts the generation, keeping whatever
+has already arrived. «Reasoning» models (DeepSeek R1, for example) also
+emit their thinking process: it streams into a separate scrollable panel
+in real time and after the answer folds into a «Reasoning process» block
+with the total time — the block can be hidden in the settings. The
+reasoning stream is captured from the main provider formats both in the
+web mode and on the desktop.
+
+Under each answer there are the model name and the generation time and a
+set of buttons: «Copy answer», «Regenerate» (regenerate the answer to the
+same question), «Save to notes» of the book (chapter 7), «To scratchpad»
+(the scratchpad, chapter 6) and «Insert in doc» — pasted straight into the
+open file in the editor mode. On a failure there is a «Retry request»
+button. The dialogue is stored on the device per document (up to twenty of
+the latest) and survives a restart.
+
+The model-name pill in the panel header opens the quick settings «Quick
+model settings»: saved profiles, suggested models, the response-style
+slider, the reasoning depth and the reasoning display — switching in one
+click; the «All AI settings…» link leads to the settings. The context bar
+shows the approximate size of the text in tokens; if the text does not fit
+the limit, a «trimmed» badge appears with a quick context-expansion button
+(64K or 128K characters).
+
+The connection is configured in «Settings → AI provider». Presets: OpenAI
+API, OpenRouter, DeepSeek (V3 and R1 with a live reasoning stream), Google
+Gemini, Groq, the local Ollama (no key) and LM Studio, a custom `/v1`
+address; the address and the model are remembered per preset. The set of
+«profiles» stores a provider-model-parameters bundle under its own name
+and switches in one click from the settings or from the quick settings.
+Every preset has suggested model chips, and «Test connection» lists up to
+eighty available models with a name filter — the name does not have to be
+typed by hand. The response style is a 0–1.5 slider with preset chips; the
+context size goes up to 128,000 characters (24,000 by default) with a
+token estimate; the answer length is «Auto» (no hard cap) or a slider up
+to 32,768 tokens. For thinking models there is the reasoning depth (Auto,
+Low, Medium, High) and a reasoning-display switch; «Custom AI
+instructions» is a free field with the «Strict reviewer», «Concise
+summary» and «Step-by-step tutor» templates. The API key of a remote
+provider is never entered in the interface: the web mode reads it from the
+server environment (`MATAN_AI_API_KEY` in `.env`), the desktop app from
+its own environment variables; the local Ollama and LM Studio work
+without a key. The requests run through the local Matan Viewer server
+(`/api/ai/*`) in the web mode and through the built-in HTTP client in the
+desktop app; localhost addresses work in both modes. Until a provider is
+configured, the panel calmly explains what is missing and leads to the
+settings.
