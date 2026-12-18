@@ -92,9 +92,17 @@ export class ViewerEditorOptionsModal extends LitElement {
     // jsonDefaults service is the live one the worker reads (the json worker is
     // already registered by app-code-editor)
     void loadMonaco().then((monaco) => {
-      const jsonDefaults = (monaco.languages.json as unknown as {
-        jsonDefaults: { setDiagnosticsOptions(options: Record<string, unknown>): void };
-      }).jsonDefaults;
+      // monaco 0.57 keeps the JSON language service defaults on the top-level
+      // `json` namespace (older builds had languages.json); read whichever exists
+      const jsonNs =
+        (monaco as unknown as {
+          json?: { jsonDefaults: { setDiagnosticsOptions(o: Record<string, unknown>): void } };
+        }).json ??
+        (monaco.languages as unknown as {
+          json?: { jsonDefaults: { setDiagnosticsOptions(o: Record<string, unknown>): void } };
+        }).json;
+      const jsonDefaults = jsonNs?.jsonDefaults;
+      if (!jsonDefaults) return;
       jsonDefaults.setDiagnosticsOptions({
         validate: true,
         allowComments: true,

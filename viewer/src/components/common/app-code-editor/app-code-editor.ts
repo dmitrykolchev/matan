@@ -133,6 +133,9 @@ const monacoThemeOverridesCss = `
 `;
 
 function injectMonacoStyles(shadowRoot: ShadowRoot) {
+  // re-initialization after a portal reconnect must not stack duplicates
+  shadowRoot.querySelector('style[data-monaco-base]')?.remove();
+  shadowRoot.querySelector('style[data-monaco-overrides]')?.remove();
   const base = document.createElement('style');
   base.setAttribute('data-monaco-base', '');
   base.textContent = monacoShadowCss;
@@ -1213,7 +1216,19 @@ export class AppCodeEditor extends LitElement {
   }
 
   protected async firstUpdated() {
+    await this.initEditor();
+  }
+
+  // The modal portal moves elements between shadow roots and the disconnect
+  // disposes Monaco; firstUpdated runs once per element, so the creation lives
+  // in initEditor and connectedCallback re-runs it on reconnect.
+  private editorInitPending = false;
+
+  private async initEditor() {
+    if (this.editor || this.editorInitPending) return;
+    this.editorInitPending = true;
     const monaco = await loadMonaco();
+    this.editorInitPending = false;
     if (!this.isConnected) return;
 
     const root = this.shadowRoot!;
@@ -1778,6 +1793,15 @@ export class AppCodeEditor extends LitElement {
     requestAnimationFrame(() => {
       this.editor?.layout();
     });
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    // reconnect after a portal move: the shadow root already carries the rendered
+    // editor markup, so rebuild Monaco here (the disconnect disposed it)
+    if (!this.editor && this.shadowRoot?.querySelector('.editor-host')) {
+      void this.initEditor();
+    }
   }
 
   disconnectedCallback() {
