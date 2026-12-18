@@ -83,8 +83,9 @@ interface SelectionBarState {
   y: number;
   below: boolean;
   anchor: AnnotationAnchorRequest;
-  // the raw markdown of the selected block (LaTeX stays as source), used by
-  // the «Ask AI» action; the rendered phrase text loses the formula sources
+  // the exact markdown source of every block the selection touches (LaTeX stays
+  // as source), used by the «Ask AI» action; the rendered phrase text loses the
+  // formula sources
   rawText: string;
 }
 
@@ -942,11 +943,24 @@ export class AppMarkdown extends LitElement {
       return;
     }
 
-    const blockEl = startEl.closest('.prose-block[data-ann-block]') as HTMLElement | null;
-    if (!blockEl) {
+    // every annotatable block the selection touches, in document order: a
+    // selection may span blocks, and its boundaries must not depend on the
+    // rendered text (KaTeX replaces formula sources with markup)
+    const covered = (Array.from(
+      this.shadowRoot?.querySelectorAll('.prose-block[data-ann-block]') ?? []
+    ) as HTMLElement[]).filter((el) => {
+      try {
+        return range.intersectsNode(el);
+      } catch {
+        return false;
+      }
+    });
+    if (covered.length === 0) {
       this.selectionBar = null;
       return;
     }
+
+    const blockEl = covered[0];
     const blockBody = (blockEl.querySelector('.prose-block-body') as HTMLElement | null) ?? blockEl;
     const blockLine = Number(blockEl.dataset.annBlock);
     if (!Number.isFinite(blockLine) || blockLine <= 0) {
@@ -954,38 +968,38 @@ export class AppMarkdown extends LitElement {
       return;
     }
 
-    const { fullText, runs } = collectProseTextRuns(blockBody);
-    if (!fullText.trim()) {
-      this.selectionBar = null;
-      return;
-    }
+    // the AI gets the exact markdown source of every covered block: formulas
+    // stay as $$…$$ source, lists and quotes keep their structure
+    const rawText = this.rawMarkdownForCoveredBlocks(covered);
 
+    // phrase for the annotation composer: rendered text of the first block,
+    // best effort — formula-heavy selections may not map onto rendered text
+    const { fullText, runs } = collectProseTextRuns(blockBody);
     const clamped = range.cloneRange();
     if (!blockBody.contains(clamped.endContainer)) {
       clamped.setEnd(blockBody, blockBody.childNodes.length);
     }
 
+    let phrase = '';
+    let phrasePrefix = '';
+    let phraseSuffix = '';
     const rawStart = offsetFromBoundary(blockBody, runs, clamped.startContainer, clamped.startOffset, false);
     const rawEnd = offsetFromBoundary(blockBody, runs, clamped.endContainer, clamped.endOffset, true);
-    if (rawEnd <= rawStart) {
-      this.selectionBar = null;
-      return;
-    }
-
     let trimStart = rawStart;
     let trimEnd = rawEnd;
-    while (trimStart < trimEnd && /\s/.test(fullText[trimStart])) trimStart += 1;
-    while (trimEnd > trimStart && /\s/.test(fullText[trimEnd - 1])) trimEnd -= 1;
-
-    const phrase = fullText.slice(trimStart, trimEnd);
-    if (phrase.length < 2) {
+    while (trimStart < trimEnd && /\s/.test(fullText[trimStart] ?? '')) trimStart += 1;
+    while (trimEnd > trimStart && /\s/.test(fullText[trimEnd - 1] ?? '')) trimEnd -= 1;
+    if (trimEnd > trimStart) {
+      phrase = fullText.slice(trimStart, trimEnd);
+      phrasePrefix = fullText.slice(Math.max(0, trimStart - 24), trimStart);
+      phraseSuffix = fullText.slice(trimEnd, trimEnd + 24);
+    }
+    const blockSnippet = normalizeAnnotationText(fullText).slice(0, 90);
+    if (!phrase.trim()) phrase = blockSnippet;
+    if (!phrase.trim() && !rawText.trim()) {
       this.selectionBar = null;
       return;
     }
-
-    const phrasePrefix = fullText.slice(Math.max(0, trimStart - 24), trimStart);
-    const phraseSuffix = fullText.slice(trimEnd, trimEnd + 24);
-    const blockSnippet = normalizeAnnotationText(fullText).slice(0, 90);
 
     const rect = clamped.getBoundingClientRect();
     const hostRect = this.getBoundingClientRect();
@@ -1011,23 +1025,29 @@ export class AppMarkdown extends LitElement {
         phrasePrefix,
         phraseSuffix,
       },
-      rawText: this.rawMarkdownForLine(blockLine),
+      rawText,
     };
   }
 
-  /** The raw markdown of the logical block containing `line`: callouts and
-   *  Study Mode spoilers contribute all their blocks, joined like paragraphs. */
-  private rawMarkdownForLine(line: number): string {
-    if (!line) return '';
-    const unit = this.renderUnits.find((u) => line >= u.startLine && line <= u.endLine);
-    if (!unit) return '';
-    const parts =
-      unit.kind === 'block'
-        ? [unit.block.text || '']
-        : unit.kind === 'callout'
-          ? unit.blocks.slice(unit.start, unit.end + 1).map((b) => b.text || '')
-          : unit.group.map((b) => b.text || '');
-    return parts.join('\n\n').trim();
+  /** The exact markdown source of the covered blocks: source lines from the
+   *  first to the last covered block (up to the start of the next parsed
+   *  block), so lists, quotes, tables and KaTeX formulas reach the AI as
+   *  source, not as rendered text. */
+  private rawMarkdownForCoveredBlocks(covered: HTMLElement[]): string {
+    const source = this.lastSourceText;
+    if (!source) return '';
+    const lines = covered
+      .map((el) => Number(el.dataset.annBlock))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    if (lines.length === 0) return '';
+    const srcLines = source.split('\n');
+    const first = Math.min(...lines);
+    const last = Math.max(...lines);
+    let endLine = srcLines.length;
+    const next = this.parsedBlocks.find((b) => (b.startLine ?? 0) > last);
+    if (next?.startLine) endLine = next.startLine - 1;
+    endLine = Math.max(endLine, last);
+    return srcLines.slice(first - 1, endLine).join('\n').trim();
   }
 
   private cleanupPhraseDom() {
