@@ -309,9 +309,10 @@ the environment variable `MATAN_ROOT`.
 
 - When a book folder is opened, the viewer reads `toc.yaml` and builds the
   contents hierarchy from it (parts → chapters → sections); without
-  `toc.yaml` — from `contents.md`. The left panel has a single header that
-  names what it shows: “Contents” with the book title while the book is open,
-  “Opened files” while an external document is open.
+  `toc.yaml` — from `contents.md`. The left panel carries two tabs that
+  switch themselves: “Book” with the book title while the textbook is open,
+  “Files” while an external document is open; the last opened book stays
+  reachable, and without a book the “Book” tab offers “Open a book…”.
 - **Table of contents** on the left is a staircase: parts (collapsible) →
   chapters (the active one highlighted, the read ones marked with a check) →
   sections and subsections of the chapter (`## N.M.`), the nesting kept as
@@ -458,7 +459,7 @@ the environment variable `MATAN_ROOT`.
 
 The top bar is compact: the actions stand in logical groups separated by
 dividers, and the rarer ones live in three dropdown menus with hotkey hints —
-«Text size» (zoom in/out/reset and the presets), «Study & tools» (catalog,
+«Text size» (zoom in/out/reset and the presets), the column-width switch (Narrow 60 / Standard 76 / Full width), «Study & tools» (catalog,
 study mode, mark chapter as completed, bookmark, scratchpad, whiteboard,
 focus mode, command palette, print) and «Files & book» (new file, open file,
 save as…, open book, reveal the book folder, close book). On the book screen
@@ -571,6 +572,13 @@ depth). Without an open document it still answers general questions.
 Answers render through the standard safe markdown renderer (formulas
 included, no raw HTML).
 
+In the editor mode the assistant becomes a co-author: the quick actions
+switch to the «Write» tab («Continue», «Polish text», «Format LaTeX»,
+«Draft block», «Verify proof»), the assistant reads the live editor
+buffer, the editor toolbar carries the same «AI» menu with «Ask AI about
+selection», and an answer can be inserted at the editor cursor or replace
+the editor selection («Replace selection»).
+
 The provider is configured in **Settings → «AI provider (OpenAI-compatible
 API)»**: presets «OpenAI API», «OpenRouter», «DeepSeek» (V3/R1 with a live
 reasoning stream), «Google Gemini», «Groq», «Ollama (local)»
@@ -641,7 +649,7 @@ requests that come from the server machine itself.
   in Tauri — a system dialog with the `md`/`markdown` filter, in the browser
   (dev mode) — a dialog with a path field. The file is read and written by
   its own absolute path.
-- The **“Opened files”** panel sits in the sidebar above the book contents:
+- The sidebar's **“Files”** tab holds the opened-files list:
   a framed, collapsible block (the chevron collapses and expands it, the
   state survives restarts) with a counter of the open files in its header
   and a “New file” button (`Ctrl+N`) that creates a blank draft; a draft
@@ -695,6 +703,9 @@ the book next to it shows its table of contents. Only
   (the range 90–200%), the “100%” button — the presets 90/100/110/125/150/175/200.
 - `Ctrl+Plus` / `Ctrl+Minus` / `Ctrl+0` — increase/decrease/reset.
 - The zoom is remembered between launches.
+- The column-width switch («Narrow (60 ch)», «Standard (76 ch)», «Full
+  width») stands in the top bar next to the zoom, is duplicated in the
+  mobile menu and the command palette, and is remembered between launches.
 
 ### Theme and settings
 

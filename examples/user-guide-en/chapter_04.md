@@ -20,7 +20,10 @@ names the line). The right panel highlights the heading you have read to.
 Text zoom is changed by the «Text size» menu in the header: it shows the
 current percent, the zoom in/out buttons and the presets; the keys
 `Ctrl+=`, `Ctrl+-` and `Ctrl+0` do the same, and the choice is saved between
-launches. When everything extra gets in the way, switch on **focus mode**:
+launches. Next to the zoom stands the **text-width switch**: «Narrow (60
+ch)», «Standard (76 ch)» or «Full width»; the mobile menu and the command
+palette carry the same switch. When everything extra gets in the way,
+switch on **focus mode**:
 `F11` (or `Esc` to exit; it also lives in the «Study & tools» menu). The
 table of contents and panels are removed, and only a clean strip of text
 remains.
@@ -99,6 +102,15 @@ the right or to the bottom and answers general questions even without an
 open document. Answers render through the safe markdown renderer together
 with the formulas.
 
+In the editor mode the assistant works as a co-author: the actions get
+the «Write» and «Analyze» tabs, and «Write» offers «Continue» (write the
+next paragraph or proof step), «Polish text» (clarity and rigor
+editing), «Format LaTeX» (rough formulas into neat Markdown + KaTeX),
+«Draft block» (example, theorem or section) and «Verify proof». The
+assistant sees the live editor text; the same actions and «Ask AI about
+selection» are duplicated in the «AI» menu of the editor toolbar and in
+the selection context menu.
+
 The answer arrives as the model writes it: the reply card shows the phase
 «Connecting to model…», «Reasoning…» or «Writing answer…» with a live
 timer, and the «Stop» button interrupts the generation, keeping whatever
@@ -112,10 +124,11 @@ web mode and on the desktop.
 Under each answer there are the model name and the generation time and a
 set of buttons: «Copy answer», «Regenerate» (regenerate the answer to the
 same question), «Save to notes» of the book (chapter 7), «To scratchpad»
-(the scratchpad, chapter 6) and «Insert in doc» — pasted straight into the
-open file in the editor mode. On a failure there is a «Retry request»
-button. The dialogue is stored on the device per document (up to twenty of
-the latest) and survives a restart.
+(the scratchpad, chapter 6) and «Insert in doc» — pasted straight into
+the open file; in the editor mode the answer lands at the editor cursor,
+and with an editor selection «Replace selection» is available too. On a
+failure there is a «Retry request» button. The dialogue is stored on the
+device per document (up to twenty of the latest) and survives a restart.
 
 The model-name pill in the panel header opens the quick settings «Quick
 model settings»: saved profiles, suggested models, the response-style

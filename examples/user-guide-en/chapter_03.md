@@ -6,10 +6,12 @@ order they appear in the book's table of contents (`toc.yaml` or
 highlighted, and a finished chapter carries a checkmark — so you can see what
 you have already read.
 
-The left panel header is unified and says what is in it: while a textbook is
-open it reads «Book Contents» and shows the book's title; when you work with
-a separate document it reads «Open Files» with the list of opened documents.
-On desktop and on a phone the header is the same.
+The left panel carries two tabs: «Book» (the contents of the open book) and
+«Files» (the list of opened documents). The tab switches itself: open a
+textbook — «Book» is shown, work with a separate file — «Files»; access to
+the last opened book is kept, and without a book the «Book» tab offers to
+open one («Open a book…»). On desktop and on a phone the panel is arranged
+the same way.
 
 The panel builds the hierarchy as a staircase: parts are the top level,
 chapters are indented from there, chapter sections are indented one more step
