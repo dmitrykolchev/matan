@@ -97,7 +97,8 @@ concepts» (definitions, theorems, notations), «Explain clearly» (the logic
 and the intuition), «Self-check» (questions on the reading) and «Verify
 proof» (rigor of the reasoning: hidden assumptions, edge cases, theorem
 conditions) — and a free chat: the context switches between «Full document»
-and «Selected excerpt», and the excerpt can be reset. The panel docks to
+and «Selected excerpt», the excerpt can be reset and its preview collapses
+to the first 140 characters until you click it open. The panel docks to
 the right or to the bottom and answers general questions even without an
 open document. Answers render through the safe markdown renderer together
 with the formulas.

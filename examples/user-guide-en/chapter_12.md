@@ -213,7 +213,13 @@ Chapter markup is ordinary Markdown with the extensions the app understands:
 LaTeX formulas (`$...$` and `$$...$$` blocks — write a dollar sign in the
 prose as `\$`, otherwise two `$` in a paragraph pair up into a formula),
 tables, lists, checklists `- [ ]`, fenced code,
-images `![caption](images/x.png)`, footnotes `[^1]`.
+images `![caption](images/x.png)`, footnotes `[^1]`. The markup follows
+CommonMark and GFM: nested emphasis (`*`, `_`, `**`, `__`, `***`) and
+strikethrough `~~text~~`, tables that survive `|` inside formulas and
+code, nested and multi-paragraph lists, `~~~` fences and multi-character
+code spans, reference links `[text][id]` with definitions anywhere in the
+chapter, autolinks `<https://…>` and the safe HTML `<br>`, `<sup>`,
+`<sub>`, `<kbd>` (any other HTML prints as text).
 Callouts are recognized by their first words:
 
 * `**Definition 2.1.**`, `**Theorem 2.2.**`, `**Lemma 2.3.**`,
