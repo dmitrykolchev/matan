@@ -101,16 +101,17 @@ app-button.close-btn {
 
 .modal-body {
   box-sizing: border-box;
-  padding: 1.5rem;
+  padding: var(--modal-body-padding, 1.5rem);
   overflow-x: hidden;
-  overflow-y: auto;
+  overflow-y: var(--modal-body-overflow-y, auto);
   overscroll-behavior: contain;
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: var(--modal-body-gap, 1.25rem);
   /* §6: место под вертикальный скроллбар резервируется всегда — полоса не меняет ширину контента (мерцание) */
-  scrollbar-gutter: stable;
+  scrollbar-gutter: var(--modal-body-scrollbar-gutter, stable);
 }
 
 .modal-body::-webkit-scrollbar {
@@ -164,8 +165,8 @@ app-button.close-btn {
   }
 
   .modal-body {
-    padding: 1rem;
-    gap: 1rem;
+    padding: var(--modal-body-padding-mobile, var(--modal-body-padding, 1rem));
+    gap: var(--modal-body-gap, 1rem);
   }
 
   .modal-footer {

@@ -451,6 +451,13 @@ export interface TranslationType {
     editorOptionsBtn: string;
     customBgLabel: string;
     resetDefaults: string;
+    tabGeneral: string;
+    tabTheme: string;
+    tabReading: string;
+    tabEditor: string;
+    tabLibrary: string;
+    tabAi: string;
+    navAriaLabel: string;
   };
   library: {
     title: string;

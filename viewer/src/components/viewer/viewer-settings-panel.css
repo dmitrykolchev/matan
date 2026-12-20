@@ -7,14 +7,127 @@
   box-sizing: border-box;
 }
 
-/* the panel lives inside the app-modal body, which is the single scroll container:
-   base.css gives the host its own padding/overflow/canvas background — strip them,
-   the modal body already supplies padding and the card background */
+/* the panel fills the app-modal body (which disables its own padding/overflow
+   via CSS custom properties) so the sidebar stays fixed while only the active
+   section content scrolls */
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
   padding: 0;
-  overflow: visible;
+  overflow: hidden;
   background: transparent;
+}
+
+.settings-layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.settings-nav {
+  width: 196px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem 0.75rem;
+  background: color-mix(in srgb, var(--bg-subtle, #1a2438) 55%, transparent);
+  border-right: 1px solid var(--border-subtle, #334155);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb, rgba(148, 163, 184, 0.35)) var(--scrollbar-track, transparent);
+}
+
+.settings-nav-btn {
+  font-family: var(--font-sans, inherit);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md, 8px);
+  background: transparent;
+  color: var(--text-secondary, #94a3b8);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--transition-fast, 150ms ease),
+              border-color var(--transition-fast, 150ms ease),
+              color var(--transition-fast, 150ms ease);
+}
+
+.settings-nav-btn:hover {
+  background: var(--bg-hover, #223049);
+  color: var(--text-primary, #f8fafc);
+}
+
+.settings-nav-btn:focus-visible {
+  outline: 2px solid var(--accent-primary, #6366f1);
+  outline-offset: -2px;
+}
+
+.settings-nav-btn.is-active {
+  background: var(--accent-soft, rgba(99, 102, 241, 0.14));
+  border-color: color-mix(in srgb, var(--accent-primary, #6366f1) 40%, transparent);
+  color: var(--text-primary, #f8fafc);
+  font-weight: 600;
+}
+
+.settings-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-muted, #64748b);
+}
+
+.settings-nav-btn.is-active .settings-nav-icon {
+  color: var(--accent-primary, #6366f1);
+}
+
+.settings-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 1.25rem 1.5rem 1.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb, var(--border-strong)) var(--scrollbar-track, transparent);
+}
+
+.settings-content::-webkit-scrollbar,
+.settings-nav::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.settings-content::-webkit-scrollbar-track,
+.settings-nav::-webkit-scrollbar-track {
+  background: var(--scrollbar-track, transparent);
+}
+
+.settings-content::-webkit-scrollbar-thumb,
+.settings-nav::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb, var(--border-strong));
+  border-radius: 3px;
+}
+
+.settings-content::-webkit-scrollbar-thumb:hover,
+.settings-nav::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover, var(--accent-primary));
 }
 
 .settings-container {
@@ -29,6 +142,12 @@
   font-size: 0.8125rem;
   color: var(--text-muted, #64748b);
   margin-top: -0.5rem;
+}
+
+.section-subheading {
+  font-size: 0.8125rem;
+  color: var(--text-muted, #64748b);
+  margin: 0.9rem 0 0;
 }
 
 .options-grid {
@@ -923,6 +1042,37 @@
   background: var(--accent-soft, rgba(99, 102, 241, 0.14));
 }
 
+@media (max-width: 640px) {
+  .settings-layout {
+    flex-direction: column;
+  }
+
+  .settings-nav {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.6rem 0.75rem;
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle, #334155);
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .settings-nav-btn {
+    width: auto;
+    flex-shrink: 0;
+    padding: 0.45rem 0.7rem;
+    font-size: 0.78rem;
+    gap: 0.4rem;
+  }
+
+  .settings-content {
+    padding: 1rem;
+  }
+}
+
 @media (max-width: 520px) {
   .options-grid,
   .base-colors-grid,
@@ -931,10 +1081,5 @@
   .ai-fields-grid,
   .ai-tuning-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .actions-footer {
-    flex-wrap: wrap;
-    justify-content: stretch;
   }
 }

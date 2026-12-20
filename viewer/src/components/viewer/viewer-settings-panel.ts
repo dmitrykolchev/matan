@@ -16,13 +16,50 @@ import {
   type AiServerStatus,
 } from '../../domain/ai';
 import { fetchAiStatus, testAiConnection, type AiTestResult } from '../../domain/api';
-import { iconAlertTriangle, iconCheckCircle, iconKey, iconPlus, iconSparkles, iconTrash } from '../common/icons';
+import {
+  iconAlertTriangle,
+  iconBookOpen,
+  iconCheckCircle,
+  iconContrast,
+  iconFileCode,
+  iconFolderOpen,
+  iconKey,
+  iconPlus,
+  iconSettings,
+  iconSparkles,
+  iconTrash,
+} from '../common/icons';
 import type { InputChangeDetail } from '../common/app-input/app-input';
 import '../common/app-section-card/app-section-card';
 import '../common/app-button/app-button';
 import '../common/app-input/app-input';
 import baseStyles from '../../styles/base.css';
 import styles from './viewer-settings-panel.css';
+
+export type SettingsSectionId = 'general' | 'theme' | 'reading' | 'editor' | 'library' | 'ai';
+
+const SETTINGS_SECTION_STORAGE_KEY = 'matanviewer_settings_section_v1';
+const VALID_SECTIONS = new Set<SettingsSectionId>(['general', 'theme', 'reading', 'editor', 'library', 'ai']);
+
+function loadSavedSettingsSection(): SettingsSectionId {
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_SECTION_STORAGE_KEY);
+    if (raw && VALID_SECTIONS.has(raw as SettingsSectionId)) {
+      return raw as SettingsSectionId;
+    }
+  } catch {
+    // ignore storage access errors
+  }
+  return 'general';
+}
+
+function saveSettingsSection(section: SettingsSectionId) {
+  try {
+    window.localStorage.setItem(SETTINGS_SECTION_STORAGE_KEY, section);
+  } catch {
+    // ignore storage access errors
+  }
+}
 
 // the canonical settings page markup of BusinessUI (app-settings.ts), trimmed to
 // the appearance blocks: themes, base colors, curated palettes, background presets
@@ -90,6 +127,8 @@ const PRESET_SWATCHES: Record<ThemeMode, Record<Exclude<BackgroundPreset, 'custo
 
 @customElement('viewer-settings-panel')
 export class ViewerSettingsPanel extends LitElement {
+  @state() private activeSection: SettingsSectionId = loadSavedSettingsSection();
+  @state() private isNarrowViewport = false;
   @state() private custom = { ...store.customization };
   @state() private aiStatus: AiServerStatus = { ...EMPTY_AI_SERVER_STATUS };
   @state() private aiTesting = false;
@@ -103,30 +142,90 @@ export class ViewerSettingsPanel extends LitElement {
   @property({ type: Boolean }) webLibrary = false;
 
   private unsubscribe?: () => void;
+  private narrowMedia?: MediaQueryList;
+  private readonly handleNarrowChange = (e: MediaQueryListEvent) => {
+    this.isNarrowViewport = e.matches;
+  };
 
   static styles = [baseStyles, styles];
 
   connectedCallback() {
     super.connectedCallback();
     this.custom = { ...store.customization };
+    this.activeSection = loadSavedSettingsSection();
     this.unsubscribe = store.subscribe(() => {
       this.custom = { ...store.customization };
     });
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      this.narrowMedia = window.matchMedia('(max-width: 640px)');
+      this.isNarrowViewport = this.narrowMedia.matches;
+      this.narrowMedia.addEventListener('change', this.handleNarrowChange);
+    }
     void this.refreshAiStatus();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this.unsubscribe) this.unsubscribe();
+    this.narrowMedia?.removeEventListener('change', this.handleNarrowChange);
   }
 
   private async refreshAiStatus() {
     this.aiStatus = await fetchAiStatus();
   }
 
+  private getSections(t: TranslationType) {
+    const all: Array<{ id: SettingsSectionId; label: string; icon: ReturnType<typeof iconSettings> }> = [
+      { id: 'general', label: t.settings.tabGeneral, icon: iconSettings(16) },
+      { id: 'theme', label: t.settings.tabTheme, icon: iconContrast(16) },
+      { id: 'reading', label: t.settings.tabReading, icon: iconBookOpen(16) },
+      { id: 'editor', label: t.settings.tabEditor, icon: iconFileCode(16) },
+      { id: 'library', label: t.settings.tabLibrary, icon: iconFolderOpen(16) },
+      { id: 'ai', label: t.settings.tabAi, icon: iconSparkles(16) },
+    ];
+    return this.webLibrary ? all.filter((s) => s.id !== 'library') : all;
+  }
+
+  private selectSection(section: SettingsSectionId, focusTab = false) {
+    this.activeSection = section;
+    saveSettingsSection(section);
+    void this.updateComplete.then(() => {
+      const content = this.shadowRoot?.querySelector('.settings-content') as HTMLElement | null;
+      if (content) content.scrollTop = 0;
+      const tabBtn = this.shadowRoot?.getElementById(`settings-tab-${section}`);
+      tabBtn?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (focusTab) tabBtn?.focus();
+    });
+  }
+
+  private handleTabKeydown(e: KeyboardEvent, sections: Array<{ id: SettingsSectionId }>, currentIndex: number) {
+    const nextKey = this.isNarrowViewport ? 'ArrowRight' : 'ArrowDown';
+    const prevKey = this.isNarrowViewport ? 'ArrowLeft' : 'ArrowUp';
+    let targetIndex = -1;
+    if (e.key === nextKey) {
+      targetIndex = (currentIndex + 1) % sections.length;
+    } else if (e.key === prevKey) {
+      targetIndex = (currentIndex - 1 + sections.length) % sections.length;
+    } else if (e.key === 'Home') {
+      targetIndex = 0;
+    } else if (e.key === 'End') {
+      targetIndex = sections.length - 1;
+    } else {
+      return;
+    }
+    e.preventDefault();
+    this.selectSection(sections[targetIndex].id, true);
+  }
+
   public scrollToAiSection() {
+    this.activeSection = 'ai';
+    saveSettingsSection('ai');
     void this.refreshAiStatus();
     void this.updateComplete.then(() => {
+      const content = this.shadowRoot?.querySelector('.settings-content') as HTMLElement | null;
+      if (content) content.scrollTop = 0;
+      const tabBtn = this.shadowRoot?.getElementById('settings-tab-ai');
+      tabBtn?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       const target = this.shadowRoot?.getElementById('ai-provider-section');
       target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -211,10 +310,72 @@ export class ViewerSettingsPanel extends LitElement {
 
     const curatedPalettes = CURATED_BASE_PALETTES[activeTheme];
 
-    return html`
-      <div class="settings-container">
-        <!-- Theme Mode -->
-        <app-section-card variant="panel" caption="${t.settings.theme}">
+    const sections = this.getSections(t);
+    const activeSection: SettingsSectionId = sections.some((s) => s.id === this.activeSection)
+      ? this.activeSection
+      : 'general';
+
+    const renderGeneral = () => html`
+      <!-- Language -->
+      <app-section-card variant="panel" caption="${t.settings.language}">
+        <div class="options-grid">
+          <div
+            class="option-card ${c.language === 'ru' ? 'is-active' : ''}"
+            @click="${() => store.setLanguage('ru')}"
+          >
+            <div class="option-card-header">
+              <span>${t.settings.langRu}</span>
+              ${c.language === 'ru' ? '✓' : ''}
+            </div>
+            <p class="option-card-desc">${t.viewTexts.settings.langRuDesc}</p>
+          </div>
+
+          <div
+            class="option-card ${c.language === 'en' ? 'is-active' : ''}"
+            @click="${() => store.setLanguage('en')}"
+          >
+            <div class="option-card-header">
+              <span>${t.settings.langEn}</span>
+              ${c.language === 'en' ? '✓' : ''}
+            </div>
+            <p class="option-card-desc">${t.viewTexts.settings.langEnDesc}</p>
+          </div>
+        </div>
+      </app-section-card>
+
+      <!-- Density Mode -->
+      <app-section-card variant="panel" caption="${t.settings.density}">
+        <div class="options-grid">
+          <div
+            class="option-card ${c.density === 'comfortable' ? 'is-active' : ''}"
+            @click="${() => store.setDensity('comfortable')}"
+          >
+            <div class="option-card-header">
+              <span>${t.settings.densityComfortable}</span>
+              ${c.density === 'comfortable' ? '✓' : ''}
+            </div>
+            <p class="option-card-desc">${t.viewTexts.settings.comfortableDesc}</p>
+          </div>
+
+          <div
+            class="option-card ${c.density === 'compact' ? 'is-active' : ''}"
+            @click="${() => store.setDensity('compact')}"
+          >
+            <div class="option-card-header">
+              <span>${t.settings.densityCompact}</span>
+              ${c.density === 'compact' ? '✓' : ''}
+            </div>
+            <p class="option-card-desc">${t.viewTexts.settings.compactDesc}</p>
+          </div>
+        </div>
+      </app-section-card>
+
+      <slot name="general-extra"></slot>
+    `;
+
+    const renderTheme = () => html`
+      <!-- Theme Mode -->
+      <app-section-card variant="panel" caption="${t.settings.theme}">
           <div class="options-grid">
             ${THEMES.map(
               (theme) => html`
@@ -377,168 +538,168 @@ export class ViewerSettingsPanel extends LitElement {
               </app-section-card>
             `
           : ''}
+    `;
 
-        <!-- Density Mode -->
-        <app-section-card variant="panel" caption="${t.settings.density}">
-          <div class="options-grid">
-            <div
-              class="option-card ${c.density === 'comfortable' ? 'is-active' : ''}"
-              @click="${() => store.setDensity('comfortable')}"
-            >
-              <div class="option-card-header">
-                <span>${t.settings.densityComfortable}</span>
-                ${c.density === 'comfortable' ? '✓' : ''}
-              </div>
-              <p class="option-card-desc">${t.viewTexts.settings.comfortableDesc}</p>
-            </div>
-
-            <div
-              class="option-card ${c.density === 'compact' ? 'is-active' : ''}"
-              @click="${() => store.setDensity('compact')}"
-            >
-              <div class="option-card-header">
-                <span>${t.settings.densityCompact}</span>
-                ${c.density === 'compact' ? '✓' : ''}
-              </div>
-              <p class="option-card-desc">${t.viewTexts.settings.compactDesc}</p>
-            </div>
-          </div>
-        </app-section-card>
-
-        <!-- Language -->
-        <app-section-card variant="panel" caption="${t.settings.language}">
-          <div class="options-grid">
-            <div
-              class="option-card ${c.language === 'ru' ? 'is-active' : ''}"
-              @click="${() => store.setLanguage('ru')}"
-            >
-              <div class="option-card-header">
-                <span>${t.settings.langRu}</span>
-                ${c.language === 'ru' ? '✓' : ''}
-              </div>
-              <p class="option-card-desc">${t.viewTexts.settings.langRuDesc}</p>
-            </div>
-
-            <div
-              class="option-card ${c.language === 'en' ? 'is-active' : ''}"
-              @click="${() => store.setLanguage('en')}"
-            >
-              <div class="option-card-header">
-                <span>${t.settings.langEn}</span>
-                ${c.language === 'en' ? '✓' : ''}
-              </div>
-              <p class="option-card-desc">${t.viewTexts.settings.langEnDesc}</p>
-            </div>
-          </div>
-        </app-section-card>
-
-        <!-- Reading Typography -->
-        <app-section-card variant="panel" caption="${t.settings.reading}">
-          <p class="section-desc">${t.settings.readingDesc}</p>
-          <div class="options-grid">
-            ${(
-              [
-                { key: 'narrow', label: t.settings.widthNarrow, desc: t.settings.widthNarrowDesc },
-                { key: 'standard', label: t.settings.widthStandard, desc: t.settings.widthStandardDesc },
-                { key: 'wide', label: t.settings.widthWide, desc: t.settings.widthWideDesc },
-              ] as const
-            ).map(
-              (opt) => html`
-                <div
-                  class="option-card ${(c.readerWidth || 'standard') === opt.key ? 'is-active' : ''}"
-                  @click="${() => store.setReaderWidth(opt.key)}"
-                >
-                  <div class="option-card-header">
-                    <span>${opt.label}</span>
-                    ${(c.readerWidth || 'standard') === opt.key ? '✓' : ''}
-                  </div>
-                  <p class="option-card-desc">${opt.desc}</p>
+    const renderReading = () => html`
+      <!-- Reading Typography -->
+      <app-section-card variant="panel" caption="${t.settings.reading}">
+        <p class="section-desc">${t.settings.readingDesc}</p>
+        <div class="options-grid">
+          ${(
+            [
+              { key: 'narrow', label: t.settings.widthNarrow, desc: t.settings.widthNarrowDesc },
+              { key: 'standard', label: t.settings.widthStandard, desc: t.settings.widthStandardDesc },
+              { key: 'wide', label: t.settings.widthWide, desc: t.settings.widthWideDesc },
+            ] as const
+          ).map(
+            (opt) => html`
+              <div
+                class="option-card ${(c.readerWidth || 'standard') === opt.key ? 'is-active' : ''}"
+                @click="${() => store.setReaderWidth(opt.key)}"
+              >
+                <div class="option-card-header">
+                  <span>${opt.label}</span>
+                  ${(c.readerWidth || 'standard') === opt.key ? '✓' : ''}
                 </div>
-              `
-            )}
-          </div>
-          <p class="section-desc" style="margin-top: 0.9rem;">${t.settings.readingFont}</p>
-          <div class="options-grid">
-            ${(
-              [
-                { key: 'sans', label: t.settings.fontSans, desc: t.settings.fontSansDesc },
-                { key: 'serif', label: t.settings.fontSerif, desc: t.settings.fontSerifDesc },
-                { key: 'mono', label: t.settings.fontMono, desc: t.settings.fontMonoDesc },
-              ] as const
-            ).map(
-              (opt) => html`
-                <div
-                  class="option-card ${(c.readerFont || 'sans') === opt.key ? 'is-active' : ''}"
-                  @click="${() => store.setReaderFont(opt.key)}"
-                >
-                  <div class="option-card-header">
-                    <span>${opt.label}</span>
-                    ${(c.readerFont || 'sans') === opt.key ? '✓' : ''}
-                  </div>
-                  <p class="option-card-desc">${opt.desc}</p>
+                <p class="option-card-desc">${opt.desc}</p>
+              </div>
+            `
+          )}
+        </div>
+        <p class="section-subheading">${t.settings.readingFont}</p>
+        <div class="options-grid">
+          ${(
+            [
+              { key: 'sans', label: t.settings.fontSans, desc: t.settings.fontSansDesc },
+              { key: 'serif', label: t.settings.fontSerif, desc: t.settings.fontSerifDesc },
+              { key: 'mono', label: t.settings.fontMono, desc: t.settings.fontMonoDesc },
+            ] as const
+          ).map(
+            (opt) => html`
+              <div
+                class="option-card ${(c.readerFont || 'sans') === opt.key ? 'is-active' : ''}"
+                @click="${() => store.setReaderFont(opt.key)}"
+              >
+                <div class="option-card-header">
+                  <span>${opt.label}</span>
+                  ${(c.readerFont || 'sans') === opt.key ? '✓' : ''}
                 </div>
-              `
-            )}
-          </div>
-        </app-section-card>
+                <p class="option-card-desc">${opt.desc}</p>
+              </div>
+            `
+          )}
+        </div>
+      </app-section-card>
+    `;
 
-        <app-section-card variant="panel" caption="${t.settings.editor}">
-          <p class="section-desc">${t.settings.editorDesc}</p>
+    const renderEditor = () => html`
+      <app-section-card variant="panel" caption="${t.settings.editor}">
+        <p class="section-desc">${t.settings.editorDesc}</p>
+        <app-button
+          size="sm"
+          variant="outline"
+          @click="${() =>
+            this.dispatchEvent(new CustomEvent('editor-options-open', { bubbles: true, composed: true }))}"
+        >
+          ${t.settings.editorOptionsBtn}
+        </app-button>
+      </app-section-card>
+    `;
+
+    const renderLibrary = () => html`
+      <app-section-card variant="panel" caption="${t.library.title}">
+        <p class="section-desc">${t.library.desc}</p>
+
+        <div class="library-actions">
+          <app-input
+            label="${t.library.folder}"
+            .value="${this.booksDir}"
+            placeholder="${t.library.folderPlaceholder}"
+            @change="${(e: CustomEvent<InputChangeDetail>) => {
+              this.booksDir = e.detail.value;
+              this.dispatchEvent(
+                new CustomEvent('save-books-dir', {
+                  detail: { value: e.detail.value },
+                  bubbles: true,
+                  composed: true,
+                })
+              );
+            }}"
+          ></app-input>
           <app-button
             size="sm"
             variant="outline"
             @click="${() =>
-              this.dispatchEvent(new CustomEvent('editor-options-open', { bubbles: true, composed: true }))}"
+              this.dispatchEvent(
+                new CustomEvent('choose-books-dir', { bubbles: true, composed: true })
+              )}"
           >
-            ${t.settings.editorOptionsBtn}
+            ${t.library.chooseFolder}
           </app-button>
-        </app-section-card>
+        </div>
+      </app-section-card>
 
-        <!-- Book library: hidden in Web Library mode where books come only from server /library -->
-        ${this.webLibrary
-          ? ''
-          : html`
-              <app-section-card variant="panel" caption="${t.library.title}">
-                <p class="section-desc">${t.library.desc}</p>
+      <slot name="library-extra"></slot>
+    `;
 
-                <div class="library-actions">
-                  <app-input
-                    label="${t.library.folder}"
-                    .value="${this.booksDir}"
-                    placeholder="${t.library.folderPlaceholder}"
-                    @change="${(e: CustomEvent<InputChangeDetail>) => {
-                      this.booksDir = e.detail.value;
-                      this.dispatchEvent(
-                        new CustomEvent('save-books-dir', {
-                          detail: { value: e.detail.value },
-                          bubbles: true,
-                          composed: true,
-                        })
-                      );
-                    }}"
-                  ></app-input>
-                  <app-button
-                    size="sm"
-                    variant="outline"
-                    @click="${() =>
-                      this.dispatchEvent(
-                        new CustomEvent('choose-books-dir', { bubbles: true, composed: true })
-                      )}"
-                  >
-                    ${t.library.chooseFolder}
-                  </app-button>
-                </div>
-              </app-section-card>
-            `}
+    let sectionContent;
+    switch (activeSection) {
+      case 'general':
+        sectionContent = renderGeneral();
+        break;
+      case 'theme':
+        sectionContent = renderTheme();
+        break;
+      case 'reading':
+        sectionContent = renderReading();
+        break;
+      case 'editor':
+        sectionContent = renderEditor();
+        break;
+      case 'library':
+        sectionContent = this.webLibrary ? renderGeneral() : renderLibrary();
+        break;
+      case 'ai':
+        sectionContent = this.renderAiSection(t);
+        break;
+    }
 
-        <!-- AI Provider Configuration -->
-        ${this.renderAiSection(t)}
+    return html`
+      <div class="settings-layout">
+        <nav
+          class="settings-nav"
+          role="tablist"
+          aria-orientation="${this.isNarrowViewport ? 'horizontal' : 'vertical'}"
+          aria-label="${t.settings.navAriaLabel}"
+        >
+          ${sections.map((section, idx) => {
+            const isActive = section.id === activeSection;
+            return html`
+              <button
+                type="button"
+                role="tab"
+                id="settings-tab-${section.id}"
+                class="settings-nav-btn ${isActive ? 'is-active' : ''}"
+                aria-selected="${isActive ? 'true' : 'false'}"
+                aria-controls="settings-tabpanel-${section.id}"
+                tabindex="${isActive ? '0' : '-1'}"
+                @click="${() => this.selectSection(section.id)}"
+                @keydown="${(e: KeyboardEvent) => this.handleTabKeydown(e, sections, idx)}"
+              >
+                <span class="settings-nav-icon">${section.icon}</span>
+                <span class="settings-nav-label">${section.label}</span>
+              </button>
+            `;
+          })}
+        </nav>
 
-        <!-- Reset Actions -->
-        <div class="actions-footer">
-          <app-button variant="outline" @click="${() => store.resetCustomization()}">
-            ${t.settings.resetDefaults}
-          </app-button>
+        <div
+          class="settings-content"
+          role="tabpanel"
+          id="settings-tabpanel-${activeSection}"
+          aria-labelledby="settings-tab-${activeSection}"
+        >
+          <div class="settings-container">${sectionContent}</div>
         </div>
       </div>
     `;

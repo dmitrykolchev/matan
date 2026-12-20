@@ -1,6 +1,7 @@
 import { LitElement, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { getTranslation } from '../../i18n';
+import { store } from '../../state/store';
 import type { SupportedLang } from '../../types';
 import '../common/app-button/app-button';
 import '../common/app-modal/app-modal';
@@ -46,7 +47,7 @@ export class ViewerSettingsModal extends LitElement {
       <app-modal
         .open="${this.open}"
         .caption="${t.settings.title}"
-        size="lg"
+        size="xl"
         @close="${() => this.emit('settings-close')}"
       >
         <viewer-settings-panel
@@ -55,69 +56,78 @@ export class ViewerSettingsModal extends LitElement {
           @save-books-dir="${(e: CustomEvent<{ value: string }>) => this.emit('settings-save-dir', e.detail)}"
           @choose-books-dir="${() => this.emit('settings-choose-dir')}"
           @editor-options-open="${() => this.emit('settings-editor-options')}"
-        ></viewer-settings-panel>
-        ${this.webLibrary
-          ? ''
-          : html`
-              <div class="updates-row">
-                <div class="updates-info">
-                  <div class="updates-title">${t.library.updatesTitle}</div>
-                  <div class="updates-current">
-                    ${t.library.updatesCurrent.replace('{v}', this.appVersion)}
-                  </div>
-                  <div class="updates-last">
-                    ${t.library.updatesLast.replace(
-                      '{d}',
-                      this.updateCheckedAt
-                        ? new Date(this.updateCheckedAt).toLocaleDateString(
-                            this.lang === 'ru' ? 'ru-RU' : 'en-GB'
-                          )
-                        : '—',
-                    )}
-                  </div>
-                  ${this.updateState === 'new'
-                    ? html`<div class="updates-new">${t.library.updatesNew.replace('{v}', this.latestVersion)}</div>`
-                    : ''}
-                  ${this.updateState === 'latest'
-                    ? html`<div class="updates-latest">${t.library.updatesLatest}</div>`
-                    : ''}
-                  ${this.updateState === 'fail'
-                    ? html`<div class="updates-fail">${t.library.updateCheckFail}</div>`
-                    : ''}
-                </div>
-                <app-button
-                  size="sm"
-                  variant="secondary"
-                  @click="${() => this.emit('settings-check-update')}"
-                >
-                  ${t.library.updatesCheck}
-                </app-button>
-              </div>
-              <div class="updates-row">
-                <div class="updates-info">
-                  <div class="updates-title">${t.library.demoUpdatesSettingsTitle}</div>
-                  <div class="updates-current">${t.library.demoUpdatesSettingsDesc}</div>
-                  ${this.demoUpdatesCount > 0
-                    ? html`<div class="updates-new">${t.library.demoUpdatesText.replace('{n}', String(this.demoUpdatesCount))}</div>`
-                    : ''}
-                </div>
-                <app-button
-                  size="sm"
-                  variant="${this.demoUpdatesCount > 0 ? 'primary' : 'secondary'}"
-                  @click="${() => this.emit('settings-update-books')}"
-                >
-                  ${t.library.demoUpdatesSettingsAction}
-                </app-button>
-              </div>
-            `}
-        <app-button
-          slot="footer"
-          size="sm"
-          variant="primary"
-          @click="${() => this.emit('settings-close')}"
         >
-          ${t.common.close}
-        </app-button>
+          ${this.webLibrary
+            ? ''
+            : html`
+                <div slot="general-extra" class="updates-row">
+                  <div class="updates-info">
+                    <div class="updates-title">${t.library.updatesTitle}</div>
+                    <div class="updates-current">
+                      ${t.library.updatesCurrent.replace('{v}', this.appVersion)}
+                    </div>
+                    <div class="updates-last">
+                      ${t.library.updatesLast.replace(
+                        '{d}',
+                        this.updateCheckedAt
+                          ? new Date(this.updateCheckedAt).toLocaleDateString(
+                              this.lang === 'ru' ? 'ru-RU' : 'en-GB'
+                            )
+                          : '—',
+                      )}
+                    </div>
+                    ${this.updateState === 'new'
+                      ? html`<div class="updates-new">${t.library.updatesNew.replace('{v}', this.latestVersion)}</div>`
+                      : ''}
+                    ${this.updateState === 'latest'
+                      ? html`<div class="updates-latest">${t.library.updatesLatest}</div>`
+                      : ''}
+                    ${this.updateState === 'fail'
+                      ? html`<div class="updates-fail">${t.library.updateCheckFail}</div>`
+                      : ''}
+                  </div>
+                  <app-button
+                    size="sm"
+                    variant="secondary"
+                    @click="${() => this.emit('settings-check-update')}"
+                  >
+                    ${t.library.updatesCheck}
+                  </app-button>
+                </div>
+                <div slot="library-extra" class="updates-row">
+                  <div class="updates-info">
+                    <div class="updates-title">${t.library.demoUpdatesSettingsTitle}</div>
+                    <div class="updates-current">${t.library.demoUpdatesSettingsDesc}</div>
+                    ${this.demoUpdatesCount > 0
+                      ? html`<div class="updates-new">${t.library.demoUpdatesText.replace('{n}', String(this.demoUpdatesCount))}</div>`
+                      : ''}
+                  </div>
+                  <app-button
+                    size="sm"
+                    variant="${this.demoUpdatesCount > 0 ? 'primary' : 'secondary'}"
+                    @click="${() => this.emit('settings-update-books')}"
+                  >
+                    ${t.library.demoUpdatesSettingsAction}
+                  </app-button>
+                </div>
+              `}
+        </viewer-settings-panel>
+        <div slot="footer" class="modal-footer-bar">
+          <app-button
+            size="sm"
+            variant="outline"
+            @click="${() => store.resetCustomization()}"
+          >
+            ${t.settings.resetDefaults}
+          </app-button>
+          <app-button
+            size="sm"
+            variant="primary"
+            @click="${() => this.emit('settings-close')}"
+          >
+            ${t.common.close}
+          </app-button>
+        </div>
       </app-modal>
     `;
   }

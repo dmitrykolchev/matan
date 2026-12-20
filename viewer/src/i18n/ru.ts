@@ -446,6 +446,13 @@ export const ru: TranslationType = {
     editorOptionsBtn: 'Опции Monaco (JSON)…',
     customBgLabel: 'Пользовательский цвет фона',
     resetDefaults: 'Сбросить к настройкам по умолчанию',
+    tabGeneral: 'Общие',
+    tabTheme: 'Тема',
+    tabReading: 'Чтение',
+    tabEditor: 'Редактор',
+    tabLibrary: 'Библиотека',
+    tabAi: 'ИИ',
+    navAriaLabel: 'Разделы настроек',
   },
   library: {
     title: 'Библиотека книг',

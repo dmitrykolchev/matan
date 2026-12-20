@@ -446,6 +446,13 @@ export const en: TranslationType = {
     editorOptionsBtn: 'Monaco options (JSON)…',
     customBgLabel: 'Custom Background Color',
     resetDefaults: 'Reset to Defaults',
+    tabGeneral: 'General',
+    tabTheme: 'Theme',
+    tabReading: 'Reading',
+    tabEditor: 'Editor',
+    tabLibrary: 'Library',
+    tabAi: 'AI',
+    navAriaLabel: 'Settings sections',
   },
   library: {
     title: 'Book library',
