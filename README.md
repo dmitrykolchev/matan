@@ -518,7 +518,7 @@ The mode switchers:
 - **Split** — reader and editor side by side, the divider is dragged;
 - **Open book…**, **Close the book** and **Save as…** stand in the «Files &
   book» menu (and the palette); **Settings** (the gear, `Ctrl+,`) — themes,
-  colors, density, language, the book library, the Monaco options, the AI provider and updates.
+  colors, density, language, the book library, the Monaco options, the AI provider and updates; the window carries a pinned six-section sidebar («General», «Theme», «Reading», «Editor», «Library», «AI»), narrow screens get a scrollable tab strip.
   The mode switch, save and zoom stand on the book screen only: the start
   screen needs no document; it has its own row — new file, open file, open
   book, AI assistant, whiteboard, command palette and settings.

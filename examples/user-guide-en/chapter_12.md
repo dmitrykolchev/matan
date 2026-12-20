@@ -112,6 +112,15 @@ The library folder defaults to
 and is created automatically; you can change it in the same place.
 Downloaded books are written there, and the start screen is built from it.
 
+The settings window carries a pinned left sidebar with six sections —
+«General», «Theme», «Reading», «Editor», «Library», «AI»: only the active
+section shows and the last choice is remembered; keyboard navigation works
+with the arrow keys, and jumping to the AI settings opens the «AI» section.
+The window has a fixed height so it does not jump between sections; on
+narrow screens (up to 640px) the navigation turns into a horizontally
+scrollable tab strip on top. The «Reset to default settings» button is
+pinned at the left of the footer.
+
 The «Editor» section holds the advanced Monaco options: one JSON file with
 comments — the «Monaco options (JSON)…» button opens it in the built-in
 editor, where option hints and autocomplete work. On desktop the file lies
@@ -123,8 +132,9 @@ every option.
 
 ![The app settings](images/gs-settings.png)
 
-At the bottom of the settings is the «Updates» row: the app version, the date
-of the last check, its result, and the «Check for updates» button. At
+The update check lives in the «General» and «Library» sections (hidden in
+the web build): the app version, the date of the last check, its result, and
+the «Check for updates» button. At
 launch the app asks GitHub about the latest repository release, no more than
 once a day — the check day is remembered in the settings. If the release is
 newer, the «A new version is available» dialog offers to open the releases
