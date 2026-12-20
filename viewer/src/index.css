@@ -1365,6 +1365,14 @@ button, input, select, textarea {
     }
   }
 
+  /* the chapter's own heading opens page one — the running header would
+     duplicate it, so the first page drops it */
+  @page :first {
+    @top-left {
+      content: none;
+    }
+  }
+
   :root,
   html,
   body,
