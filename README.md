@@ -360,7 +360,9 @@ the environment variable `MATAN_ROOT`.
   «Continue» button. The reading-status switch with counters («All», «In
   progress», «Not started», «Completed») works with search and sorting; the
   empty state offers to reset the filters. Cards show the last opened
-  chapter, the relative date and a «Completed» badge.
+  chapter, the relative date and a «Completed» badge. On touch screens the
+  zoom and delete buttons stay visible; tiles carry bookmark and note
+  counters and a «With notes» filter.
 - **One way into a book**: the “Open a book…” tile (the same icon-button in
   the header, the command palette, `Ctrl+Shift+G`). The dialog takes one
   field — a GitHub repository URL, a path to a book folder or a path to a
@@ -471,7 +473,8 @@ dividers, and the rarer ones live in three dropdown menus with hotkey hints —
 «Text size» (zoom in/out/reset and the presets), the column-width switch (Narrow 60 / Standard 76 / Full width), «Study & tools» (catalog,
 study mode, mark chapter as completed, bookmark, scratchpad, whiteboard)
 and «Files & book» (new file, open file, save as…, open book, reveal the
-book folder, close book, command palette, print/PDF, settings). On the
+book folder, close book, command palette, print/PDF, shortcuts cheat
+sheet, settings). On the
 book screen the main actions stay one click away: the side panels, focus
 mode, the book search, the «View / Split / Editor» mode switch, save and
 the AI assistant.

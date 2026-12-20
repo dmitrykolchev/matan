@@ -70,7 +70,8 @@ chapter, a relative opened date, the progress and a «Continue» button.
 Beside it a reading-status switch with counters — «All», «In progress»,
 «Not started», «Completed» — works together with search and sorting, and
 the empty state offers to reset the filters. Cards show the last opened
-chapter, the relative date and a «Completed» badge.
+chapter, the relative date and a «Completed» badge. On touch screens the zoom and delete buttons stay
+visible; tiles carry bookmark and note counters and a «With notes» filter.
 
 ![The library start screen](images/gs-start.png)
 

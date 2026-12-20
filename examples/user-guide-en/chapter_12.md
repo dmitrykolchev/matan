@@ -164,7 +164,9 @@ versions (chapter 1).
 * `Ctrl+K` — the command palette;
 * `Ctrl+Shift+L` — the statements and problems catalog (chapter 5);
 * `Alt+[`, `Alt+]`, `Ctrl+Alt+←`, `Ctrl+Alt+→` — the navigation history
-  (chapter 3).
+  (chapter 3);
+* `?` — the keyboard shortcuts cheat sheet: every combination in one window
+  (also from the palette and the «Files & book» menu).
 
 Several windows open at once: `Ctrl+Shift+D` or the «Duplicate window»
 item in the «Files & book» menu gives the new window the current
