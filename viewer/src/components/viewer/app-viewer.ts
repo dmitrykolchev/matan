@@ -6151,7 +6151,7 @@ export class AppViewer extends LitElement {
             : html`
                 ${readStats && readStats.readingMinutes > 0
                   ? html`
-                      <div class="reader-meta-bar">
+                      <div class="reader-meta-bar" style="--md-scale: ${this.readerScale / 100}">
                         <span class="reader-meta-item">
                           ${iconClock(13)}
                           <span>${t.viewer.readTime.replace('{n}', String(readStats.readingMinutes))}</span>

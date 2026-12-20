@@ -292,21 +292,30 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.4rem;
+  /* column geometry mirrors .prose so the bar's left edge sits flush with the
+     text column at every width and scale: ch must resolve against the prose
+     font size (0.94rem) in the reader font, and the same zoom keeps the two
+     box widths locked together (the bar carries its own --md-scale inline) */
+  font-family: var(--reader-font-family, var(--font-sans, inherit));
+  font-size: 0.94rem;
+  zoom: var(--md-scale, 1);
   max-width: var(--reader-max-width, 76ch);
   margin: 0 auto 0.65rem;
-  font-size: 0.78rem;
   color: var(--text-muted, #94a3b8);
   font-variant-numeric: tabular-nums;
 }
 
+/* the visible meta text keeps its compact scale inside the column geometry */
 .reader-meta-item {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+  font-size: 0.78rem;
 }
 
 .reader-meta-sep {
   opacity: 0.6;
+  font-size: 0.78rem;
 }
 
 .draft-empty-state {
