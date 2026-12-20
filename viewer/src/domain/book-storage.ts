@@ -11,6 +11,7 @@ const COLLAPSED_PARTS_PREFIX = 'matanviewer_parts:';
 const COLLAPSED_CHAPTERS_PREFIX = 'matanviewer_chapters:';
 const COMPLETED_PREFIX = 'matanviewer_completed:';
 const LAST_OPENED_KEY = 'matanviewer_lastopened_v1';
+const PINNED_BOOKS_KEY = 'matanviewer_pinned_books_v1';
 
 /** Key of the last opened chapter of a book. */
 export function lastFileKey(bookKey: string): string {
@@ -66,6 +67,31 @@ export function recordBookOpened(bookKey: string): void {
   } catch {
     // ignore storage errors
   }
+}
+
+/** Set of pinned book keys kept at the top of the library shelf. */
+export function readPinnedBooksSet(): Set<string> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PINNED_BOOKS_KEY) ?? '[]') as unknown;
+    if (!Array.isArray(raw)) return new Set();
+    return new Set(raw.filter((item): item is string => typeof item === 'string' && item.length > 0));
+  } catch {
+    return new Set();
+  }
+}
+
+/** Toggle pin status of a book and persist the updated set. */
+export function togglePinnedBook(bookKey: string): Set<string> {
+  const pinned = readPinnedBooksSet();
+  if (!bookKey) return pinned;
+  if (pinned.has(bookKey)) pinned.delete(bookKey);
+  else pinned.add(bookKey);
+  try {
+    localStorage.setItem(PINNED_BOOKS_KEY, JSON.stringify([...pinned]));
+  } catch {
+    // ignore storage errors
+  }
+  return pinned;
 }
 
 /** Completed chapters of a book; the legacy path-keyed entry is a fallback. */
@@ -142,6 +168,16 @@ export function migrateBookKeyStorage(oldKey: string, newKey: string): void {
     delete opened[oldKey];
     try {
       localStorage.setItem(LAST_OPENED_KEY, JSON.stringify(opened));
+    } catch {
+      // ignore storage errors
+    }
+  }
+  const pinned = readPinnedBooksSet();
+  if (pinned.has(oldKey)) {
+    pinned.delete(oldKey);
+    pinned.add(newKey);
+    try {
+      localStorage.setItem(PINNED_BOOKS_KEY, JSON.stringify([...pinned]));
     } catch {
       // ignore storage errors
     }

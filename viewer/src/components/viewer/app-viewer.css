@@ -282,6 +282,28 @@
   width: 100%;
 }
 
+.reader-meta-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  max-width: var(--reader-max-width, 76ch);
+  margin: 0 auto 0.65rem;
+  font-size: 0.78rem;
+  color: var(--text-muted, #94a3b8);
+  font-variant-numeric: tabular-nums;
+}
+
+.reader-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.reader-meta-sep {
+  opacity: 0.6;
+}
+
 .draft-empty-state {
   max-width: 34rem;
   margin: 2rem auto 1rem;

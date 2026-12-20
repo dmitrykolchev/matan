@@ -35,8 +35,10 @@ import {
   migrateLegacyBookKeys,
   readCompletedSet,
   readLastOpenedMap,
+  readPinnedBooksSet,
   recordBookOpened,
   scrollKey,
+  togglePinnedBook,
 } from '../../domain/book-storage';
 import { parseMarkdownBlocks, MarkdownBlock } from '../common/markdown';
 import {
@@ -96,6 +98,7 @@ import {
   type BookTile,
   type LibrarySort,
   type LibraryStatus,
+  type LibraryView,
 } from '../../domain/library-tiles';
 import {
   analyzeMarkdownDocument,
@@ -166,6 +169,7 @@ import {
   iconCheckCircle,
   iconChevronsDown,
   iconChevronsUp,
+  iconClock,
   iconColumns,
   iconContrast,
   iconCornerUpLeft,
@@ -288,6 +292,7 @@ const ZOOM_KEY = 'matanviewer_zoom';
 const LAYOUT_KEY = 'matanviewer_layout_v1';
 const STUDY_MODE_KEY = 'matanviewer_studymode';
 const LIBRARY_SORT_KEY = 'matanviewer_library_sort_v1';
+const LIBRARY_VIEW_KEY = 'matanviewer_library_view_v1';
 // editor view options (line numbers / word wrap) toggle from the editor toolbar
 // settings menu; they persist like the reader zoom
 const MDOPTS_KEY = 'matanviewer_mdopts';
@@ -408,6 +413,7 @@ export class AppViewer extends LitElement {
   @state() private tiles: BookTile[] = [];
   @state() private libraryFilter = '';
   @state() private librarySort: LibrarySort = 'recent';
+  @state() private libraryView: LibraryView = 'grid';
   // the category the library is filtered by ('' shows every book); the choice is
   // not persisted — the set of categories belongs to the current library
   @state() private libraryCategory = '';
@@ -904,6 +910,10 @@ export class AppViewer extends LitElement {
     const storedSort = localStorage.getItem(LIBRARY_SORT_KEY);
     if (storedSort === 'recent' || storedSort === 'title' || storedSort === 'progress') {
       this.librarySort = storedSort;
+    }
+    const storedView = localStorage.getItem(LIBRARY_VIEW_KEY);
+    if (storedView === 'grid' || storedView === 'list') {
+      this.libraryView = storedView;
     }
     try {
       this.lastSaveDirectory = localStorage.getItem(LAST_SAVE_DIR_KEY) ?? '';
@@ -3022,6 +3032,7 @@ export class AppViewer extends LitElement {
     const tiles: BookTile[] = [];
     const withMeta: BookEntry[] = [];
     const lastOpenedMap = readLastOpenedMap();
+    const pinnedSet = readPinnedBooksSet();
     for (const entry of entries) {
       const [contents, toc, meta] = await Promise.all([
         readBookFile(entry.root, 'contents.md'),
@@ -3076,6 +3087,7 @@ export class AppViewer extends LitElement {
         lastChapterLabel,
         bookmarkCount,
         annotationCount,
+        pinned: pinnedSet.has(tileBookKey) || pinnedSet.has(entry.root),
         bookKey: tileBookKey,
         meta,
       });
@@ -3257,6 +3269,25 @@ export class AppViewer extends LitElement {
     } catch {
       // ignore storage errors
     }
+  }
+
+  private setLibraryView(view: LibraryView) {
+    if (this.libraryView === view) return;
+    this.libraryView = view;
+    try {
+      localStorage.setItem(LIBRARY_VIEW_KEY, view);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private toggleTilePin(bookKey: string) {
+    if (!bookKey) return;
+    const pinned = togglePinnedBook(bookKey);
+    this.tiles = this.tiles.map((tile) => ({
+      ...tile,
+      pinned: pinned.has(tile.bookKey) || pinned.has(tile.root),
+    }));
   }
 
   private filteredAndSortedTiles(): BookTile[] {
@@ -5162,6 +5193,8 @@ export class AppViewer extends LitElement {
                   .notesSearch="${this.notesSearch}"
                   .notesCategoryFilter="${this.notesCategoryFilter}"
                   .bookmarks="${this.bookmarks}"
+                  .readingMinutes="${this.getDocumentStats(this.previewContent).readingMinutes}"
+                  .wordCount="${this.getDocumentStats(this.previewContent).words}"
                   @close="${() => {
                     if (this.mobileViewport) this.closeMobileOverlays();
                     else this.toggleOutline();
@@ -5215,6 +5248,7 @@ export class AppViewer extends LitElement {
                         .totalTileCount="${this.tiles.length}"
                         .libraryFilter="${this.libraryFilter}"
                         .librarySort="${this.librarySort}"
+                        .libraryView="${this.libraryView}"
                         .libraryCategory="${this.libraryCategory}"
                         .libraryStatus="${this.libraryStatus}"
                         .libraryOnlyNotes="${this.libraryOnlyNotes}"
@@ -5231,6 +5265,10 @@ export class AppViewer extends LitElement {
                           const match = this.tiles.find((x) => x.root === e.detail.tile.root);
                           if (match) this.removeTile(match);
                         }}"
+                        @toggle-pin="${(e: CustomEvent<{ tile: WelcomeBookTile }>) => {
+                          const match = this.tiles.find((x) => x.root === e.detail.tile.root);
+                          if (match) this.toggleTilePin(match.bookKey || match.root);
+                        }}"
                         @open-meta="${(e: CustomEvent<{ tile: WelcomeBookTile }>) => {
                           const match = this.tiles.find((x) => x.root === e.detail.tile.root);
                           if (match) this.openMeta(match);
@@ -5243,6 +5281,8 @@ export class AppViewer extends LitElement {
                         }}"
                         @sort-change="${(e: CustomEvent<{ sort: LibrarySort }>) =>
                           this.setLibrarySort(e.detail.sort)}"
+                        @view-change="${(e: CustomEvent<{ view: LibraryView }>) =>
+                          this.setLibraryView(e.detail.view)}"
                         @category-change="${(e: CustomEvent<{ category: string }>) => {
                           this.libraryCategory = e.detail.category;
                         }}"
@@ -5263,6 +5303,7 @@ export class AppViewer extends LitElement {
                         .categories="${this.libraryCategories()}"
                         .libraryFilter="${this.libraryFilter}"
                         .librarySort="${this.librarySort}"
+                        .libraryView="${this.libraryView}"
                         .libraryCategory="${this.libraryCategory}"
                         .libraryStatus="${this.libraryStatus}"
                         .libraryOnlyNotes="${this.libraryOnlyNotes}"
@@ -5275,6 +5316,8 @@ export class AppViewer extends LitElement {
                         @filter-clear="${() => (this.libraryFilter = '')}"
                         @sort-change="${(e: CustomEvent<{ sort: LibrarySort }>) =>
                           this.setLibrarySort(e.detail.sort)}"
+                        @view-change="${(e: CustomEvent<{ view: LibraryView }>) =>
+                          this.setLibraryView(e.detail.view)}"
                         @category-change="${(e: CustomEvent<{ category: string }>) => {
                           this.libraryCategory = e.detail.category;
                         }}"
@@ -5287,6 +5330,8 @@ export class AppViewer extends LitElement {
                         @reset-filters="${() => this.resetLibraryFilters()}"
                         @open-book="${(e: CustomEvent<{ root: string }>) => this.documentOpener.openBook(e.detail.root)}"
                         @remove-tile="${(e: CustomEvent<{ tile: BookTile }>) => this.removeTile(e.detail.tile)}"
+                        @toggle-pin="${(e: CustomEvent<{ tile: BookTile }>) =>
+                          this.toggleTilePin(e.detail.tile.bookKey || e.detail.tile.root)}"
                         @open-meta="${(e: CustomEvent<{ tile: BookTile }>) => this.openMeta(e.detail.tile)}"
                         @preview-cover="${(e: CustomEvent<{ src: string; alt: string }>) => {
                           this.lightbox = { src: e.detail.src, alt: e.detail.alt, cover: true };
@@ -5882,6 +5927,7 @@ export class AppViewer extends LitElement {
 
   private renderPreviewShell(t: TranslationType) {
     const isBlankDraft = Boolean(this.doc?.draft && !this.editorValue.trim());
+    const readStats = !isBlankDraft && this.previewContent ? this.getDocumentStats(this.previewContent) : null;
     return html`
       <div class="preview-shell">
         <div class="read-progress-track" aria-hidden="true">
@@ -5891,6 +5937,24 @@ export class AppViewer extends LitElement {
           ${isBlankDraft
             ? this.renderDraftEmptyState(t)
             : html`
+                ${readStats && readStats.readingMinutes > 0
+                  ? html`
+                      <div class="reader-meta-bar">
+                        <span class="reader-meta-item">
+                          ${iconClock(13)}
+                          <span>${t.viewer.readTime.replace('{n}', String(readStats.readingMinutes))}</span>
+                        </span>
+                        ${readStats.words > 0
+                          ? html`
+                              <span class="reader-meta-sep" aria-hidden="true">·</span>
+                              <span class="reader-meta-item">
+                                ${t.viewer.wordsCount.replace('{n}', String(readStats.words))}
+                              </span>
+                            `
+                          : ''}
+                      </div>
+                    `
+                  : ''}
                 <app-markdown
                   .content="${this.previewContent}"
                   .scale="${this.readerScale / 100}"

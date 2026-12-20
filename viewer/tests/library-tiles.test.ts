@@ -165,6 +165,19 @@ describe('filteredAndSortedTiles', () => {
     ).toEqual(['bm', 'note']);
   });
 
+  it('keeps pinned books at the top regardless of sort order', () => {
+    const tiles = [
+      tile({ name: 'alpha', title: 'Alpha', lastOpenedAt: 100, progressPct: 90 }),
+      tile({ name: 'zeta', title: 'Zeta', lastOpenedAt: 1, progressPct: 10, pinned: true }),
+      tile({ name: 'beta', title: 'Beta', lastOpenedAt: 50, progressPct: 50 }),
+    ];
+    for (const sort of ['recent', 'title', 'progress'] as const) {
+      expect(
+        filteredAndSortedTiles(tiles, { filter: '', category: '', sort, lang: 'en' })[0]?.name
+      ).toBe('zeta');
+    }
+  });
+
   it('sorts by title with the locale collation', () => {
     const tiles = [tile({ name: 'b' }), tile({ name: 'a' })];
     const res = filteredAndSortedTiles(tiles, { filter: '', category: '', sort: 'title', lang: 'ru' });

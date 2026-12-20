@@ -8,6 +8,7 @@ import {
   iconBookmark,
   iconChevronsDown,
   iconChevronsUp,
+  iconClock,
   iconDownload,
   iconEdit,
   iconHelpCircle,
@@ -46,6 +47,8 @@ export class ViewerRail extends LitElement {
   @property() notesSearch = '';
   @property() notesCategoryFilter: 'all' | AnnotationCategory = 'all';
   @property({ attribute: false }) bookmarks: BookBookmark[] = [];
+  @property({ type: Number }) readingMinutes = 0;
+  @property({ type: Number }) wordCount = 0;
 
   static styles = [baseStyles, styles];
 
@@ -264,6 +267,17 @@ export class ViewerRail extends LitElement {
               <span>${t.viewer.outlineTitle}</span>
             </div>
             <p class="outline-subtitle">${t.viewer.outlineSubtitle}</p>
+            ${this.readingMinutes > 0
+              ? html`
+                  <div class="outline-reading-meta">
+                    ${iconClock(12)}
+                    <span>${t.viewer.readTime.replace('{n}', String(this.readingMinutes))}</span>
+                    ${this.wordCount > 0
+                      ? html`<span class="outline-reading-sep">·</span><span>${t.viewer.wordsCount.replace('{n}', String(this.wordCount))}</span>`
+                      : ''}
+                  </div>
+                `
+              : ''}
           </div>
           <button
             type="button"

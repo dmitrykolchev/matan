@@ -10,6 +10,7 @@ import type { SupportedLang } from '../types';
 
 export type LibrarySort = 'recent' | 'title' | 'progress';
 export type LibraryStatus = 'all' | 'in-progress' | 'unread' | 'done';
+export type LibraryView = 'grid' | 'list';
 
 export interface BookTile {
   name: string;
@@ -26,6 +27,7 @@ export interface BookTile {
   lastChapterLabel?: string;
   bookmarkCount?: number;
   annotationCount?: number;
+  pinned?: boolean;
   bookKey: string;
   meta: BookMeta;
 }
@@ -170,14 +172,17 @@ export function filteredAndSortedTiles(
     status === 'all' ? byCategory : byCategory.filter((tile) => tileStatus(tile) === status);
   const byNotes = opts.onlyWithNotes ? byStatus.filter(hasBookmarksOrNotes) : byStatus;
 
+  const pinDelta = (a: BookTile, b: BookTile) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+
   if (opts.sort === 'title') {
-    return byNotes.sort((a, b) =>
-      (a.title || a.name).localeCompare(b.title || b.name, opts.lang)
+    return byNotes.sort(
+      (a, b) => pinDelta(a, b) || (a.title || a.name).localeCompare(b.title || b.name, opts.lang)
     );
   }
   if (opts.sort === 'progress') {
     return byNotes.sort(
       (a, b) =>
+        pinDelta(a, b) ||
         b.progressPct - a.progressPct ||
         b.doneChapters - a.doneChapters ||
         (a.title || a.name).localeCompare(b.title || b.name, opts.lang)
@@ -185,6 +190,7 @@ export function filteredAndSortedTiles(
   }
   return byNotes.sort(
     (a, b) =>
+      pinDelta(a, b) ||
       b.lastOpenedAt - a.lastOpenedAt ||
       (b.current ? 1 : 0) - (a.current ? 1 : 0) ||
       (a.title || a.name).localeCompare(b.title || b.name, opts.lang)

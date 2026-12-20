@@ -61,6 +61,25 @@
   color: var(--text-muted, #94a3b8);
 }
 
+.outline-reading-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  color: var(--text-secondary, #cbd5e1);
+  font-variant-numeric: tabular-nums;
+}
+
+.outline-reading-meta svg {
+  flex-shrink: 0;
+  color: var(--text-muted, #94a3b8);
+}
+
+.outline-reading-sep {
+  opacity: 0.6;
+}
+
 /* shared with the sidebar's close button (kept in sync) */
 .outline-close-btn {
   display: inline-flex;

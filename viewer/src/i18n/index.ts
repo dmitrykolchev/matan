@@ -532,6 +532,12 @@ export interface TranslationType {
     notesFilterEmpty: string;
     bookmarksCount: string;
     notesCount: string;
+    viewLabel: string;
+    viewGrid: string;
+    viewList: string;
+    pinBook: string;
+    unpinBook: string;
+    pinnedBadge: string;
     revealFolder: string;
     metaEdit: string;
     metaSave: string;
