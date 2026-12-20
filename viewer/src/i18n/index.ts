@@ -961,6 +961,9 @@ export interface TranslationType {
     smoothingNotice: string;
     inlineSaveHint: string;
     eraserSize: string;
+    sendToBack: string;
+    bringToFront: string;
+    layerCycleHint: string;
   };
   ai: {
     title: string;

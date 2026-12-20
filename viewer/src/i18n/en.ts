@@ -968,6 +968,9 @@ export const en: TranslationType = {
     smoothingNotice: 'Path simplified: {from} → {to} pts',
     inlineSaveHint: 'Ctrl+Enter to save · Esc to cancel',
     eraserSize: 'Eraser size',
+    sendToBack: 'Send to back',
+    bringToFront: 'Bring to front',
+    layerCycleHint: 'Layer {cur} of {total} (click again for beneath)',
   },
   ai: {
     title: 'AI Assistant',

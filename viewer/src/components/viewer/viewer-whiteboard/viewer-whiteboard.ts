@@ -33,8 +33,9 @@ import {
   formatWhiteboardTelemetry,
   getElementCenterLogical,
   getWhiteboardVisibleBounds,
+  type WhiteboardZOrderOp,
   hitTestWhiteboardRotateHandle,
-  hitTestWhiteboardShape,
+  hitTestWhiteboardShapeAll,
   isSelectableDrawElement,
   isWhiteboardShapeTool,
   loadWhiteboardDeck,
@@ -43,6 +44,7 @@ import {
   renameSlideInDeck,
   renderWhiteboardForExport,
   renderWhiteboardScene,
+  reorderWhiteboardElement,
   resolveWhiteboardPalette,
   sanitizeSlideFilename,
   saveWhiteboardDeck,
@@ -63,6 +65,7 @@ import {
   iconArrowUpRight,
   iconAxes,
   iconBezierCurve,
+  iconBringToFront,
   iconCheck,
   iconCopy,
   iconDashedLine,
@@ -82,6 +85,7 @@ import {
   iconRightTriangle,
   iconRotateCcw,
   iconRotateCw,
+  iconSendToBack,
   iconShapeAlign,
   iconSigma,
   iconSnapGrid,
@@ -216,6 +220,7 @@ export class ViewerWhiteboard extends LitElement {
   private lastShapePointer: NormalizedPoint | null = null;
   private draggingShapeIdx: number | null = null;
   private shapeDragMoved = false;
+  private lastSelectClickPx: { x: number; y: number } | null = null;
   private rotatingShapeIdx: number | null = null;
   private rotatePivotLogical: { x: number; y: number } | null = null;
   private rotateStartPointerAngle = 0;
@@ -416,6 +421,20 @@ export class ViewerWhiteboard extends LitElement {
       e.stopPropagation();
       this.deleteSelected();
       return;
+    }
+    if ((e.ctrlKey || e.metaKey) && this.selected?.kind === 'shape') {
+      if (e.key === '[') {
+        e.preventDefault();
+        e.stopPropagation();
+        this.reorderSelectedElement('back');
+        return;
+      }
+      if (e.key === ']') {
+        e.preventDefault();
+        e.stopPropagation();
+        this.reorderSelectedElement('front');
+        return;
+      }
     }
     if (e.key === 'PageUp') {
       e.preventDefault();
@@ -711,13 +730,38 @@ export class ViewerWhiteboard extends LitElement {
         }
       }
 
-      const idx = hitTestWhiteboardShape(
+      const hits = hitTestWhiteboardShapeAll(
         this.activeSlide.elements,
         rawPt,
         this.canvasWidth,
         this.canvasHeight
       );
-      if (idx >= 0) {
+      if (hits.length > 0) {
+        const vp = computeWhiteboardViewport(this.canvasWidth, this.canvasHeight);
+        const curPx = {
+          x: vp.offsetX + rawPt.x * vp.stageWidth,
+          y: vp.offsetY + rawPt.y * vp.stageHeight,
+        };
+        const sameSpot =
+          this.lastSelectClickPx !== null &&
+          Math.hypot(curPx.x - this.lastSelectClickPx.x, curPx.y - this.lastSelectClickPx.y) <= 6;
+        let idx = hits[0];
+        if (
+          hits.length > 1 &&
+          this.selected?.kind === 'shape' &&
+          (sameSpot || e.altKey)
+        ) {
+          const curPos = hits.indexOf(this.selected.index);
+          idx = curPos >= 0 ? hits[(curPos + 1) % hits.length] : hits[0];
+          const layerNum = hits.indexOf(idx) + 1;
+          this.flashHud(
+            getTranslation(this.lang).whiteboard.layerCycleHint
+              .replace('{cur}', String(layerNum))
+              .replace('{total}', String(hits.length)),
+            1800
+          );
+        }
+        this.lastSelectClickPx = curPx;
         this.selected = { kind: 'shape', index: idx };
         this.draggingShapeIdx = idx;
         this.shapeDragMoved = false;
@@ -726,6 +770,7 @@ export class ViewerWhiteboard extends LitElement {
       } else {
         this.selected = null;
         this.draggingShapeIdx = null;
+        this.lastSelectClickPx = null;
       }
       this.scheduleRedraw();
       return;
@@ -941,6 +986,9 @@ export class ViewerWhiteboard extends LitElement {
         this.rotatePivotLogical = null;
         this.rotatingActive = false;
         this.flashHud('');
+      }
+      if (this.shapeDragMoved) {
+        this.lastSelectClickPx = null;
       }
       this.draggingShapeIdx = null;
       this.shapeDragMoved = false;
@@ -1281,6 +1329,21 @@ export class ViewerWhiteboard extends LitElement {
   private setSmoothingLevel(level: StrokeSmoothingLevel) {
     this.smoothingLevel = level;
     saveStrokeSmoothingLevel(level);
+  }
+
+  private reorderSelectedElement(op: WhiteboardZOrderOp) {
+    if (this.selected?.kind !== 'shape') return;
+    const idx = this.selected.index;
+    const res = reorderWhiteboardElement(this.activeSlide.elements, idx, op);
+    if (res.index === idx) return;
+    this.pushUndoSnapshot();
+    this.lastSelectClickPx = null;
+    this.selected = { kind: 'shape', index: res.index };
+    this.updateActiveSlide((s) => ({
+      ...s,
+      updatedAt: Date.now(),
+      elements: res.elements,
+    }));
   }
 
   private deleteSelected() {
@@ -2377,6 +2440,32 @@ export class ViewerWhiteboard extends LitElement {
               ${this.selected
                 ? html`
                     <div class="wb-divider" aria-hidden="true"></div>
+                    ${this.selected.kind === 'shape'
+                      ? html`
+                          <div class="wb-dock-group">
+                            <button
+                              type="button"
+                              class="wb-btn"
+                              title="${w.sendToBack} (Ctrl+[)"
+                              aria-label="${w.sendToBack}"
+                              ?disabled="${this.selected.index <= 0}"
+                              @click="${() => this.reorderSelectedElement('back')}"
+                            >
+                              ${iconSendToBack(15)}
+                            </button>
+                            <button
+                              type="button"
+                              class="wb-btn"
+                              title="${w.bringToFront} (Ctrl+])"
+                              aria-label="${w.bringToFront}"
+                              ?disabled="${this.selected.index >= slide.elements.length - 1}"
+                              @click="${() => this.reorderSelectedElement('front')}"
+                            >
+                              ${iconBringToFront(15)}
+                            </button>
+                          </div>
+                        `
+                      : nothing}
                     <button
                       type="button"
                       class="wb-btn is-danger"

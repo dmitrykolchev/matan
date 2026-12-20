@@ -18,11 +18,13 @@ import {
   getStrokeBoundingBoxLogical,
   hitTestWhiteboardRotateHandle,
   hitTestWhiteboardShape,
+  hitTestWhiteboardShapeAll,
   isSelectableDrawElement,
   isWhiteboardShapeTool,
   loadWhiteboardDeck,
   normalizeAngleRad,
   renderWhiteboardScene,
+  reorderWhiteboardElement,
   resolveWhiteboardPalette,
   translateWhiteboardElement,
   translateWhiteboardShape,
@@ -572,5 +574,56 @@ describe('eraser size & non-destructive grid erasing', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('overlapping hit-testing & z-order reordering', () => {
+  const makeRect = (id: string): WhiteboardShapeElement => ({
+    kind: 'wb-shape',
+    id,
+    shape: 'rect',
+    colorIndex: 0,
+    width: 2,
+    start: { x: 0.3, y: 0.3 },
+    end: { x: 0.7, y: 0.7 },
+  });
+
+  it('returns all overlapping elements ordered top-to-bottom', () => {
+    const a = makeRect('a');
+    const b = makeRect('b');
+    const c = makeRect('c');
+    expect(hitTestWhiteboardShapeAll([a, b, c], { x: 0.5, y: 0.5 }, W, H)).toEqual([2, 1, 0]);
+    expect(hitTestWhiteboardShapeAll([a, b, c], { x: 0.05, y: 0.05 }, W, H)).toEqual([]);
+  });
+
+  it('reorders elements with back/backward/forward/front and preserves immutability', () => {
+    const a = makeRect('a');
+    const b = makeRect('b');
+    const c = makeRect('c');
+    const orig = [a, b, c];
+
+    const toBack = reorderWhiteboardElement(orig, 2, 'back');
+    const ids = (list: typeof toBack.elements) =>
+      list.map((e) => (e.kind === 'wb-shape' ? e.id : ''));
+
+    expect(toBack.index).toBe(0);
+    expect(ids(toBack.elements)).toEqual(['c', 'a', 'b']);
+    expect(orig.map((e) => e.id)).toEqual(['a', 'b', 'c']);
+
+    const toFront = reorderWhiteboardElement(orig, 0, 'front');
+    expect(toFront.index).toBe(2);
+    expect(ids(toFront.elements)).toEqual(['b', 'c', 'a']);
+
+    const bwd = reorderWhiteboardElement(orig, 2, 'backward');
+    expect(bwd.index).toBe(1);
+    expect(ids(bwd.elements)).toEqual(['a', 'c', 'b']);
+
+    const fwd = reorderWhiteboardElement(orig, 0, 'forward');
+    expect(fwd.index).toBe(1);
+    expect(ids(fwd.elements)).toEqual(['b', 'a', 'c']);
+
+    // Boundary no-ops return unchanged index
+    expect(reorderWhiteboardElement(orig, 0, 'back').index).toBe(0);
+    expect(reorderWhiteboardElement(orig, 2, 'front').index).toBe(2);
   });
 });

@@ -968,6 +968,9 @@ export const ru: TranslationType = {
     smoothingNotice: 'Контур упрощён: {from} → {to} т.',
     inlineSaveHint: 'Ctrl+Enter — готово · Esc — отмена',
     eraserSize: 'Размер ластика',
+    sendToBack: 'На задний план',
+    bringToFront: 'На передний план',
+    layerCycleHint: 'Слой {cur} из {total} (кликните снова для нижнего)',
   },
   ai: {
     title: 'ИИ-помощник',

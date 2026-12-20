@@ -896,6 +896,122 @@ function pointToSegmentDist(px: number, py: number, x1: number, y1: number, x2: 
   return Math.hypot(px - (x1 + t * vx), py - (y1 + t * vy));
 }
 
+function hitTestSingleDrawElement(
+  el: WhiteboardDrawElement,
+  lx: number,
+  ly: number,
+  tolLogical: number
+): boolean {
+  const W = WHITEBOARD_LOGICAL_WIDTH;
+  const H = WHITEBOARD_LOGICAL_HEIGHT;
+
+  if (isPenStrokeElement(el)) {
+    if (el.points.length === 0) return false;
+    const threshold = tolLogical + Math.max(el.width / 2, 2);
+    const box = getStrokeBoundingBoxLogical(el);
+    const cx = (box.left + box.right) / 2;
+    const cy = (box.top + box.bottom) / 2;
+    const local = el.rotation ? rotatePointLogical(lx, ly, cx, cy, -el.rotation) : { x: lx, y: ly };
+    if (
+      local.x < box.left - threshold ||
+      local.x > box.right + threshold ||
+      local.y < box.top - threshold ||
+      local.y > box.bottom + threshold
+    ) {
+      return false;
+    }
+
+    if (el.points.length === 1) {
+      return Math.hypot(local.x - el.points[0].x * W, local.y - el.points[0].y * H) <= threshold;
+    }
+
+    if (el.segments && el.segments.length === el.points.length - 1) {
+      for (let k = 0; k < el.segments.length; k++) {
+        const p0x = el.points[k].x * W;
+        const p0y = el.points[k].y * H;
+        const seg = el.segments[k];
+        const cp1x = seg.cp1.x * W;
+        const cp1y = seg.cp1.y * H;
+        const cp2x = seg.cp2.x * W;
+        const cp2y = seg.cp2.y * H;
+        const endX = seg.end.x * W;
+        const endY = seg.end.y * H;
+        const chord =
+          Math.hypot(cp1x - p0x, cp1y - p0y) +
+          Math.hypot(cp2x - cp1x, cp2y - cp1y) +
+          Math.hypot(endX - cp2x, endY - cp2y);
+        const steps = Math.max(6, Math.min(28, Math.ceil(chord / 12)));
+        let prevX = p0x;
+        let prevY = p0y;
+        for (let s = 1; s <= steps; s++) {
+          const t = s / steps;
+          const curX = cubicBezier1D(p0x, cp1x, cp2x, endX, t);
+          const curY = cubicBezier1D(p0y, cp1y, cp2y, endY, t);
+          if (pointToSegmentDist(local.x, local.y, prevX, prevY, curX, curY) <= threshold) {
+            return true;
+          }
+          prevX = curX;
+          prevY = curY;
+        }
+      }
+      return false;
+    }
+
+    for (let k = 1; k < el.points.length; k++) {
+      const a = el.points[k - 1];
+      const b = el.points[k];
+      if (pointToSegmentDist(local.x, local.y, a.x * W, a.y * H, b.x * W, b.y * H) <= threshold) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  if (!isShapeDrawElement(el)) return false;
+  const box = getShapeBoundingBoxLogical(el);
+  const cx = (box.left + box.right) / 2;
+  const cy = (box.top + box.bottom) / 2;
+  const local = el.rotation ? rotatePointLogical(lx, ly, cx, cy, -el.rotation) : { x: lx, y: ly };
+  const p1 = { x: el.start.x * W, y: el.start.y * H };
+  let p2 = { x: el.end.x * W, y: el.end.y * H };
+
+  if (el.shape === 'line' || el.shape === 'arrow' || el.shape === 'doubleArrow') {
+    if (el.constrain) p2 = snapAngleEndpoint(p1, p2);
+    return pointToSegmentDist(local.x, local.y, p1.x, p1.y, p2.x, p2.y) <= tolLogical + el.width;
+  }
+
+  return (
+    local.x >= box.left - tolLogical &&
+    local.x <= box.right + tolLogical &&
+    local.y >= box.top - tolLogical &&
+    local.y <= box.bottom + tolLogical
+  );
+}
+
+/**
+ * Returns all selectable element indices under `pt`, ordered from topmost to bottommost.
+ */
+export function hitTestWhiteboardShapeAll(
+  elements: readonly WhiteboardDrawElement[],
+  pt: NormalizedPoint,
+  width: number,
+  height: number,
+  tolerancePx = 12
+): number[] {
+  const vp = computeWhiteboardViewport(width, height);
+  const tolLogical = tolerancePx / vp.scale;
+  const lx = pt.x * WHITEBOARD_LOGICAL_WIDTH;
+  const ly = pt.y * WHITEBOARD_LOGICAL_HEIGHT;
+  const hits: number[] = [];
+
+  for (let i = elements.length - 1; i >= 0; i--) {
+    if (hitTestSingleDrawElement(elements[i], lx, ly, tolLogical)) {
+      hits.push(i);
+    }
+  }
+  return hits;
+}
+
 export function hitTestWhiteboardShape(
   elements: readonly WhiteboardDrawElement[],
   pt: NormalizedPoint,
@@ -903,106 +1019,36 @@ export function hitTestWhiteboardShape(
   height: number,
   tolerancePx = 12
 ): number {
-  const vp = computeWhiteboardViewport(width, height);
-  const tolLogical = tolerancePx / vp.scale;
-  const W = WHITEBOARD_LOGICAL_WIDTH;
-  const H = WHITEBOARD_LOGICAL_HEIGHT;
-  const lx = pt.x * W;
-  const ly = pt.y * H;
+  const hits = hitTestWhiteboardShapeAll(elements, pt, width, height, tolerancePx);
+  return hits.length > 0 ? hits[0] : -1;
+}
 
-  for (let i = elements.length - 1; i >= 0; i--) {
-    const el = elements[i];
-    if (isPenStrokeElement(el)) {
-      if (el.points.length === 0) continue;
-      const threshold = tolLogical + Math.max(el.width / 2, 2);
-      const box = getStrokeBoundingBoxLogical(el);
-      const cx = (box.left + box.right) / 2;
-      const cy = (box.top + box.bottom) / 2;
-      const local = el.rotation ? rotatePointLogical(lx, ly, cx, cy, -el.rotation) : { x: lx, y: ly };
-      if (
-        local.x < box.left - threshold ||
-        local.x > box.right + threshold ||
-        local.y < box.top - threshold ||
-        local.y > box.bottom + threshold
-      ) {
-        continue;
-      }
+export type WhiteboardZOrderOp = 'front' | 'forward' | 'backward' | 'back';
 
-      if (el.points.length === 1) {
-        if (Math.hypot(local.x - el.points[0].x * W, local.y - el.points[0].y * H) <= threshold) {
-          return i;
-        }
-        continue;
-      }
-
-      if (el.segments && el.segments.length === el.points.length - 1) {
-        for (let k = 0; k < el.segments.length; k++) {
-          const p0x = el.points[k].x * W;
-          const p0y = el.points[k].y * H;
-          const seg = el.segments[k];
-          const cp1x = seg.cp1.x * W;
-          const cp1y = seg.cp1.y * H;
-          const cp2x = seg.cp2.x * W;
-          const cp2y = seg.cp2.y * H;
-          const endX = seg.end.x * W;
-          const endY = seg.end.y * H;
-          const chord =
-            Math.hypot(cp1x - p0x, cp1y - p0y) +
-            Math.hypot(cp2x - cp1x, cp2y - cp1y) +
-            Math.hypot(endX - cp2x, endY - cp2y);
-          const steps = Math.max(6, Math.min(28, Math.ceil(chord / 12)));
-          let prevX = p0x;
-          let prevY = p0y;
-          for (let s = 1; s <= steps; s++) {
-            const t = s / steps;
-            const curX = cubicBezier1D(p0x, cp1x, cp2x, endX, t);
-            const curY = cubicBezier1D(p0y, cp1y, cp2y, endY, t);
-            if (pointToSegmentDist(local.x, local.y, prevX, prevY, curX, curY) <= threshold) {
-              return i;
-            }
-            prevX = curX;
-            prevY = curY;
-          }
-        }
-        continue;
-      }
-
-      for (let k = 1; k < el.points.length; k++) {
-        const a = el.points[k - 1];
-        const b = el.points[k];
-        if (pointToSegmentDist(local.x, local.y, a.x * W, a.y * H, b.x * W, b.y * H) <= threshold) {
-          return i;
-        }
-      }
-      continue;
-    }
-
-    if (!isShapeDrawElement(el)) continue;
-    const box = getShapeBoundingBoxLogical(el);
-    const cx = (box.left + box.right) / 2;
-    const cy = (box.top + box.bottom) / 2;
-    const local = el.rotation ? rotatePointLogical(lx, ly, cx, cy, -el.rotation) : { x: lx, y: ly };
-    const p1 = { x: el.start.x * W, y: el.start.y * H };
-    let p2 = { x: el.end.x * W, y: el.end.y * H };
-
-    if (el.shape === 'line' || el.shape === 'arrow' || el.shape === 'doubleArrow') {
-      if (el.constrain) p2 = snapAngleEndpoint(p1, p2);
-      if (pointToSegmentDist(local.x, local.y, p1.x, p1.y, p2.x, p2.y) <= tolLogical + el.width) {
-        return i;
-      }
-      continue;
-    }
-
-    if (
-      local.x >= box.left - tolLogical &&
-      local.x <= box.right + tolLogical &&
-      local.y >= box.top - tolLogical &&
-      local.y <= box.bottom + tolLogical
-    ) {
-      return i;
-    }
+export function reorderWhiteboardElement(
+  elements: readonly WhiteboardDrawElement[],
+  index: number,
+  op: WhiteboardZOrderOp
+): { elements: WhiteboardDrawElement[]; index: number } {
+  const len = elements.length;
+  if (len <= 1 || index < 0 || index >= len) {
+    return { elements: elements as WhiteboardDrawElement[], index };
   }
-  return -1;
+
+  let targetIdx = index;
+  if (op === 'back') targetIdx = 0;
+  else if (op === 'backward') targetIdx = Math.max(0, index - 1);
+  else if (op === 'forward') targetIdx = Math.min(len - 1, index + 1);
+  else if (op === 'front') targetIdx = len - 1;
+
+  if (targetIdx === index) {
+    return { elements: elements as WhiteboardDrawElement[], index };
+  }
+
+  const next = elements.slice();
+  const [item] = next.splice(index, 1);
+  next.splice(targetIdx, 0, item);
+  return { elements: next, index: targetIdx };
 }
 
 export function formatWhiteboardTelemetry(
