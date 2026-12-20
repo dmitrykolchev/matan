@@ -1410,12 +1410,20 @@ export class AppCodeEditor extends LitElement {
 
     editor.onDidScrollChange((e) => {
       if (!e.scrollTopChanged || this.suppressScrollEvent) return;
-      const layoutHeight = editor.getLayoutInfo().height;
-      const maxScroll = Math.max(0, e.scrollHeight - layoutHeight);
+      const layout = editor.getLayoutInfo();
+      const maxScroll = Math.max(0, e.scrollHeight - layout.height);
       const fraction = maxScroll > 0 ? Math.min(1, Math.max(0, e.scrollTop / maxScroll)) : 0;
+      // the line at the vertical centre of the viewport: the split sync places
+      // its counterpart block at the centre of the neighbour pane; the middle of
+      // the visible range is the centre line (wrapped lines make per-line maths
+      // unreliable, the visible span averages them out)
+      const visible = editor.getVisibleRanges();
+      const first = visible.length > 0 ? visible[0].startLineNumber : 1;
+      const last = visible.length > 0 ? visible[visible.length - 1].endLineNumber : first;
+      const centerLine = Math.round((first + last) / 2);
       this.dispatchEvent(
-        new CustomEvent<{ fraction: number }>('editor-scroll', {
-          detail: { fraction },
+        new CustomEvent<{ fraction: number; centerLine: number }>('editor-scroll', {
+          detail: { fraction, centerLine },
           bubbles: true,
           composed: true,
         })
@@ -1601,12 +1609,21 @@ export class AppCodeEditor extends LitElement {
     }
   }
 
-  public setScrollFraction(fraction: number): void {
+  // scroll so the given line sits at the vertical centre of the viewport (split
+  // sync); the scroll echo is suppressed so the neighbour pane is not pulled back
+  public scrollLineToCenter(lineNumber: number): void {
     if (!this.editor) return;
-    const clamped = Math.min(1, Math.max(0, fraction));
-    const maxScroll = Math.max(0, this.editor.getScrollHeight() - this.editor.getLayoutInfo().height);
+    const layout = this.editor.getLayoutInfo();
+    const model = this.editor.getModel();
+    const lineCount = model?.getLineCount() ?? 1;
+    const line = Math.max(1, Math.min(lineCount, Math.round(lineNumber)));
+    const top = this.editor.getTopForLineNumber(line);
+    // average line height over a window: wrapped lines cancel out in the mean
+    const end = Math.min(lineCount, line + 20);
+    const span = Math.max(1, end - line);
+    const lineHeight = Math.max(1, (this.editor.getTopForLineNumber(end) - top) / span);
     this.suppressScrollEvent = true;
-    this.editor.setScrollTop(clamped * maxScroll);
+    this.editor.setScrollTop(top + lineHeight / 2 - layout.height / 2);
     requestAnimationFrame(() => {
       this.suppressScrollEvent = false;
     });

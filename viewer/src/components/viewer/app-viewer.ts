@@ -1645,10 +1645,16 @@ export class AppViewer extends LitElement {
     if (this.mode !== 'split' || this.syncLock === 'editor') return;
     const pane = this.previewPane;
     if (!pane) return;
-    const maxScroll = Math.max(1, pane.scrollHeight - pane.clientHeight);
-    const fraction = Math.min(1, Math.max(0, pane.scrollTop / maxScroll));
+    // element-based sync: the block sitting at the pane's vertical centre drives
+    // the editor, its source line goes to the editor's centre
+    const center = pane.scrollTop + pane.clientHeight / 2;
+    let line = 0;
+    for (const b of this.syncBlockOffsets()) {
+      if (b.top > center) break;
+      line = b.line;
+    }
     this.syncLock = 'preview';
-    this.editorEl()?.setScrollFraction(fraction);
+    if (line > 0) this.editorEl()?.scrollLineToCenter(line);
     if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
     this.syncUnlockFrame = requestAnimationFrame(() => {
       this.syncLock = null;
@@ -1656,18 +1662,44 @@ export class AppViewer extends LitElement {
     });
   };
 
-  private handleEditorScroll(fraction: number) {
+  private handleEditorScroll(detail: { fraction: number; centerLine: number }) {
     if (this.mode !== 'split' || this.syncLock === 'preview') return;
     const pane = this.previewPane;
     if (!pane) return;
-    const maxScroll = Math.max(0, pane.scrollHeight - pane.clientHeight);
+    // the block owning the editor's centre line is placed at the pane's centre
+    let target: { top: number; height: number } | null = null;
+    for (const b of this.syncBlockOffsets()) {
+      if (b.line > detail.centerLine) break;
+      target = b;
+    }
     this.syncLock = 'editor';
-    pane.scrollTop = fraction * maxScroll;
+    if (target) {
+      pane.scrollTop = target.top + target.height / 2 - pane.clientHeight / 2;
+    }
     if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
     this.syncUnlockFrame = requestAnimationFrame(() => {
       this.syncLock = null;
       this.syncUnlockFrame = null;
     });
+  }
+
+  // split-sync geometry: rendered blocks carry their 1-based source line
+  // (data-line); one rect pass per scroll tick maps them onto the pane content,
+  // so the handlers only scan numbers and never read layout twice
+  private syncBlockOffsets(): { line: number; top: number; height: number }[] {
+    const pane = this.previewPane;
+    const root = this.markdownEl()?.shadowRoot;
+    const list: { line: number; top: number; height: number }[] = [];
+    if (!pane || !root) return list;
+    const pr = pane.getBoundingClientRect();
+    for (const el of Array.from(root.querySelectorAll('[data-line]'))) {
+      const line = Number.parseInt(el.getAttribute('data-line') ?? '', 10);
+      if (!Number.isFinite(line) || line <= 0) continue;
+      const br = el.getBoundingClientRect();
+      list.push({ line, top: br.top - pr.top + pane.scrollTop, height: br.height });
+    }
+    list.sort((a, b) => a.top - b.top);
+    return list;
   }
 
   private scrollKey(doc = this.doc): string | null {
@@ -6276,7 +6308,7 @@ export class AppViewer extends LitElement {
         ask-ai-label="${t.ai.askAboutSelectionEditor}"
         rewrite-diff-label="${t.ai.compareDiffEditor}"
         title="${t.viewer.findInText}"
-        @editor-scroll="${(e: CustomEvent<{ fraction: number }>) => this.handleEditorScroll(e.detail.fraction)}"
+        @editor-scroll="${(e: CustomEvent<{ fraction: number; centerLine: number }>) => this.handleEditorScroll(e.detail)}"
         @editor-selection-change="${(e: CustomEvent<CodeEditorSelectionDetail>) => {
           this.editorHasSelection = e.detail.hasSelection;
         }}"
