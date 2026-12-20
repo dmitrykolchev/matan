@@ -161,12 +161,6 @@ export class ViewerTopbar extends LitElement {
       case 'whiteboard':
         this.emit('toggle-whiteboard');
         break;
-      case 'palette':
-        this.emit('toggle-command-palette');
-        break;
-      case 'print':
-        this.emit('print');
-        break;
     }
   }
 
@@ -192,6 +186,12 @@ export class ViewerTopbar extends LitElement {
         break;
       case 'close-book':
         this.emit('close-book');
+        break;
+      case 'palette':
+        this.emit('toggle-command-palette');
+        break;
+      case 'print':
+        this.emit('print');
         break;
       case 'settings':
         this.emit('open-settings');
