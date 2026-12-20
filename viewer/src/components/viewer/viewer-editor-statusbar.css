@@ -54,3 +54,11 @@ button.editor-diag.is-warn {
 button.editor-diag.is-warn:hover {
   background: color-mix(in srgb, var(--color-warning, #f59e0b) 22%, transparent);
 }
+
+/* print hides the statusbar like the shell hides its own chrome (the editor
+   pane is hidden in print anyway; this also covers the preview copy) */
+@media print {
+  :host {
+    display: none !important;
+  }
+}
