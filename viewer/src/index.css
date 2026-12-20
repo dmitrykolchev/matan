@@ -1366,10 +1366,12 @@ button, input, select, textarea {
   }
 
   /* the chapter's own heading opens page one — the running header would
-     duplicate it, so the first page drops it */
+     duplicate it, so the first page drops it. the placeholder is a space, not
+     `none`: an empty margin box makes WebView2 fall back to its own header
+     (document title + date), a filled one keeps it suppressed */
   @page :first {
     @top-left {
-      content: none;
+      content: " ";
     }
   }
 
