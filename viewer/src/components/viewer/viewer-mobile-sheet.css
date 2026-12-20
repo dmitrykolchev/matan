@@ -316,6 +316,6 @@
 
 @media print {
   :host {
-    display: none;
+    display: none !important;
   }
 }

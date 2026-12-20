@@ -640,8 +640,10 @@
   }
 }
 
+/* print hides the rail like the shell hides its own chrome (!important
+   beats the shared base.css print rule that re-shows every :host) */
 @media print {
   :host {
-    display: none;
+    display: none !important;
   }
 }
