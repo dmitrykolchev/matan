@@ -24,3 +24,10 @@
   font-size: 0.74rem;
   font-variant-numeric: tabular-nums;
 }
+
+/* print hides the preview toolbar like the shell hides its own chrome */
+@media print {
+  :host {
+    display: none !important;
+  }
+}
