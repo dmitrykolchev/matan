@@ -679,6 +679,11 @@
     margin: 0 !important;
     box-shadow: none !important;
   }
+
+  /* the reading-time/word-count bar sits flush with the left page edge */
+  .reader-meta-bar {
+    margin: 0 0 0.65rem;
+  }
 }
 
 /* Chapter footer & completion toggle */
