@@ -60,6 +60,11 @@ edits (otherwise the app asks to save them first).
 The library greets you with tiles: one per book. Tiles are compact 4:5: the
 cover fills the card, while the title, authors, progress and actions sit on a
 translucent matte overlay at the bottom that densifies on hover and focus.
+The cover opens full-screen with zoom: the magnifier button on a tile (when a
+cover exists) and a click on the cover thumbnail in the metadata card; the
+100–300% scale changes with buttons, the mouse wheel and the +/-/0 keys, an
+enlarged cover can be dragged, and Escape closes the preview over the
+metadata window without closing the window itself.
 
 ![The library start screen](images/gs-start.png)
 

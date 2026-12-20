@@ -346,8 +346,10 @@ the environment variable `MATAN_ROOT`.
   if there is no cover), while the title from `book.yaml` (or the first
   heading of `contents.md`), the authors, the progress and the actions sit on
   a translucent matte overlay at the bottom that densifies on hover and
-  focus. Clicking a tile opens the book (through the unsaved-changes dialog,
-  like a chapter switch).
+  focus. The magnifier button (when a cover exists) and a click on the cover
+  thumbnail in the metadata card open the cover full-screen with 100–300%
+  zoom (buttons, wheel, +/-/0 keys, dragging). Clicking a tile opens the book
+  (through the unsaved-changes dialog, like a chapter switch).
 - Above the tiles there is a library search field and a row of sort buttons:
   “Recent”, “Title”, “Progress” (`libraryFilter`, `librarySort`).
   Search keeps the tiles where the query appears in the title, the authors or
