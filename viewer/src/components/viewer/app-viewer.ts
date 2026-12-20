@@ -4998,7 +4998,29 @@ export class AppViewer extends LitElement {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
         );
       }
-      window.print();
+      // running header/footer: Chromium 131+ renders the @page margin boxes
+      // (index.css) — the header carries the chapter label through --print-header
+      // and the footer the page counter; engines without margin-box support fall
+      // back to the browser's own chrome, which draws its header from
+      // document.title, so the label is swapped in for the duration of the job.
+      // afterprint restores everything when the job ends or is cancelled;
+      // blocking browsers (Chromium) also restore right after the dialog closes
+      // (idempotent, so the two paths cannot clash)
+      const prevTitle = document.title;
+      const label = this.doc.label;
+      if (label) {
+        document.title = label;
+        document.documentElement.style.setProperty('--print-header', JSON.stringify(label));
+        const restore = () => {
+          document.title = prevTitle;
+          document.documentElement.style.removeProperty('--print-header');
+        };
+        window.addEventListener('afterprint', restore, { once: true });
+        window.print();
+        restore();
+      } else {
+        window.print();
+      }
     }
   }
 

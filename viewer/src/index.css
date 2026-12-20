@@ -1347,7 +1347,22 @@ button, input, select, textarea {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 14mm;
+    /* the taller top/bottom margins host the running header (the chapter label,
+       filled by the app through --print-header) and the page-counter footer;
+       Chromium 131+ renders these margin boxes, WebView2 included; engines
+       without margin-box support simply print without them */
+    margin: 16mm 14mm 14mm;
+
+    @top-left {
+      content: var(--print-header, "");
+      font-size: 9pt;
+      color: #64748b;
+    }
+    @bottom-center {
+      content: counter(page) " / " counter(pages);
+      font-size: 9pt;
+      color: #64748b;
+    }
   }
 
   :root,
