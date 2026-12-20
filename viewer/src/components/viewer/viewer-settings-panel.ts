@@ -3,6 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { store, CURATED_BASE_PALETTES } from '../../state/store';
 import { getTranslation, TranslationType } from '../../i18n';
 import { AccentColor, AiProviderPreset, AiReasoningEffort, BackgroundPreset, ThemeBaseColors, ThemeMode } from '../../types';
+import type { MarkdownBlocksConfig } from '../../domain/markdown-blocks';
 import {
   AI_MAX_CONTEXT_MAX,
   AI_MAX_CONTEXT_MIN,
@@ -33,6 +34,7 @@ import type { InputChangeDetail } from '../common/app-input/app-input';
 import '../common/app-section-card/app-section-card';
 import '../common/app-button/app-button';
 import '../common/app-input/app-input';
+import './viewer-markdown-blocks-editor/viewer-markdown-blocks-editor';
 import baseStyles from '../../styles/base.css';
 import styles from './viewer-settings-panel.css';
 
@@ -589,6 +591,15 @@ export class ViewerSettingsPanel extends LitElement {
             `
           )}
         </div>
+      </app-section-card>
+      <app-section-card variant="panel" caption="${t.markdownBlocks.title}">
+        <viewer-markdown-blocks-editor
+          .lang="${c.language}"
+          .config="${store.getMarkdownBlocksConfig()}"
+          @blocks-change="${(e: CustomEvent<{ config: MarkdownBlocksConfig }>) =>
+            store.setMarkdownBlocksConfig(e.detail.config)}"
+          @blocks-reset="${() => store.resetMarkdownBlocksConfig()}"
+        ></viewer-markdown-blocks-editor>
       </app-section-card>
     `;
 

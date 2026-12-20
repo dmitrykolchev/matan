@@ -1320,6 +1320,58 @@ export interface TranslationType {
     noDocOpenWrite: string;
     readOnlyNote: string;
   };
+  markdownBlocks: {
+    title: string;
+    desc: string;
+    tabCallouts: string;
+    tabQuotes: string;
+    addType: string;
+    resetBlocks: string;
+    emptyList: string;
+    orderHint: string;
+    moveUp: string;
+    moveDown: string;
+    deleteType: string;
+    toggleEnabled: string;
+    keywordsCount: string;
+    labelField: string;
+    requireNumber: string;
+    isExercise: string;
+    defaultRefPrefix: string;
+    refPrefixNone: string;
+    keywordsLabel: string;
+    keywordPlaceholder: string;
+    addKeyword: string;
+    removeKeyword: string;
+    styleTitle: string;
+    colorSource: string;
+    colorAccent: string;
+    colorMuted: string;
+    colorCustom: string;
+    customColorHex: string;
+    invalidHex: string;
+    bgOpacity: string;
+    leftBorderWidth: string;
+    borderWidth: string;
+    borderOpacity: string;
+    borderColorMode: string;
+    borderSubtle: string;
+    borderMatchColor: string;
+    borderRadiusLeft: string;
+    borderRadiusRight: string;
+    previewLabel: string;
+    previewCalloutBody: string;
+    previewQuoteBody: string;
+    builtinNames: {
+      exercise: string;
+      definition: string;
+      theorem: string;
+      example: string;
+      warning: string;
+      history: string;
+      remark: string;
+    };
+  };
   viewTexts: {
     settings: {
       accentNames: Record<string, string>;

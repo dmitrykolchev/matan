@@ -13,6 +13,12 @@ import {
   ThemeMode,
   UserCustomization,
 } from '../types';
+import {
+  cloneMarkdownBlocksConfig,
+  defaultMarkdownBlocksConfig,
+  normalizeMarkdownBlocksConfig,
+  type MarkdownBlocksConfig,
+} from '../domain/markdown-blocks';
 
 // Theme constants and the theme-application pipeline are copied verbatim from
 // BusinessUI src/state/store.ts — the viewer renders every BusinessUI visual
@@ -72,6 +78,7 @@ const defaultCustomization: UserCustomization = {
   language: 'en',
   readerWidth: 'standard',
   readerFont: 'sans',
+  markdownBlocks: defaultMarkdownBlocksConfig(),
   ai: { ...DEFAULT_AI_CONFIG },
 };
 
@@ -340,6 +347,7 @@ class ViewerStore {
         this.customization = {
           ...defaultCustomization,
           ...parsed,
+          markdownBlocks: normalizeMarkdownBlocksConfig(parsed.markdownBlocks),
           ai: {
             ...DEFAULT_AI_CONFIG,
             ...(parsed.ai ?? {}),
@@ -347,7 +355,11 @@ class ViewerStore {
         };
       }
     } catch {
-      this.customization = { ...defaultCustomization, ai: { ...DEFAULT_AI_CONFIG } };
+      this.customization = {
+        ...defaultCustomization,
+        markdownBlocks: defaultMarkdownBlocksConfig(),
+        ai: { ...DEFAULT_AI_CONFIG },
+      };
     }
     // Without an explicit user choice the language follows the OS locale:
     // Russian for a Russian primary locale, English everywhere else.
@@ -712,7 +724,11 @@ class ViewerStore {
   }
 
   public resetCustomization(): void {
-    this.customization = { ...defaultCustomization, ai: { ...DEFAULT_AI_CONFIG } };
+    this.customization = {
+      ...defaultCustomization,
+      markdownBlocks: defaultMarkdownBlocksConfig(),
+      ai: { ...DEFAULT_AI_CONFIG },
+    };
     // the reset state carries no pin: the theme goes back to the OS appearance
     this.customization.theme = systemColorScheme();
     this.applyThemeAndCustomization();
@@ -812,6 +828,22 @@ class ViewerStore {
   public setReaderFont(font: ReaderFont): void {
     this.customization.readerFont = font;
     this.applyThemeAndCustomization();
+    this.saveCustomization();
+    this.notify();
+  }
+
+  public getMarkdownBlocksConfig(): MarkdownBlocksConfig {
+    return cloneMarkdownBlocksConfig(normalizeMarkdownBlocksConfig(this.customization.markdownBlocks));
+  }
+
+  public setMarkdownBlocksConfig(config: MarkdownBlocksConfig): void {
+    this.customization.markdownBlocks = normalizeMarkdownBlocksConfig(config);
+    this.saveCustomization();
+    this.notify();
+  }
+
+  public resetMarkdownBlocksConfig(): void {
+    this.customization.markdownBlocks = defaultMarkdownBlocksConfig();
     this.saveCustomization();
     this.notify();
   }

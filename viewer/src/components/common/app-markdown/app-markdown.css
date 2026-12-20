@@ -550,33 +550,34 @@ slot {
   }
 }
 
-/* Semantic textbook blocks */
+/* Semantic textbook blocks (customizable via --mb-* variables per rule) */
 .prose-callout {
   padding: 0.7rem 0.95rem;
-  border-radius: 0 var(--radius-md, 8px) var(--radius-md, 8px) 0;
-  border: 1px solid var(--border-subtle, #1e293b);
-  border-left-width: 3px;
-  background: var(--bg-subtle, rgba(15, 23, 42, 0.35));
+  border-radius: var(--mb-radius, 0 var(--radius-md, 8px) var(--radius-md, 8px) 0);
+  border: var(--mb-border-w, 1px) solid var(--mb-border, var(--border-subtle, #1e293b));
+  border-left-width: var(--mb-left-w, 3px);
+  border-left-color: var(--mb-color, var(--border-subtle, #1e293b));
+  background: var(--mb-bg, var(--bg-subtle, rgba(15, 23, 42, 0.35)));
 }
 
 .prose-callout.is-definition {
-  border-left-color: #0ea5e9;
-  background: color-mix(in srgb, #0ea5e9 7%, var(--bg-surface, transparent));
+  border-left-color: var(--mb-color, #0ea5e9);
+  background: var(--mb-bg, color-mix(in srgb, #0ea5e9 7%, var(--bg-surface, transparent)));
 }
 
 .prose-callout.is-theorem {
-  border-left-color: var(--accent-primary, #6366f1);
-  background: color-mix(in srgb, var(--accent-primary, #6366f1) 8%, var(--bg-surface, transparent));
+  border-left-color: var(--mb-color, var(--accent-primary, #6366f1));
+  background: var(--mb-bg, color-mix(in srgb, var(--accent-primary, #6366f1) 8%, var(--bg-surface, transparent)));
 }
 
 .prose-callout.is-example {
-  border-left-color: #10b981;
-  background: color-mix(in srgb, #10b981 6%, var(--bg-surface, transparent));
+  border-left-color: var(--mb-color, #10b981);
+  background: var(--mb-bg, color-mix(in srgb, #10b981 6%, var(--bg-surface, transparent)));
 }
 
 .prose-callout.is-exercise {
-  border-left-color: #f59e0b;
-  background: color-mix(in srgb, #f59e0b 6%, var(--bg-surface, transparent));
+  border-left-color: var(--mb-color, #f59e0b);
+  background: var(--mb-bg, color-mix(in srgb, #f59e0b 6%, var(--bg-surface, transparent)));
 }
 
 /* the callout box holds the whole statement (paragraphs, lists, formulas up to
@@ -586,20 +587,27 @@ slot {
   margin-top: 0.45rem;
 }
 
+.prose-quote[data-block-type] {
+  border: var(--mb-border-w, 1px) solid var(--mb-border, var(--accent-border, rgba(99, 102, 241, 0.32)));
+  border-left: var(--mb-left-w, 3px) solid var(--mb-color, var(--accent-primary, #6366f1));
+  border-radius: var(--mb-radius, 8px);
+  background: var(--mb-bg, var(--accent-soft, rgba(99, 102, 241, 0.08)));
+}
+
 .prose-quote.is-warning {
-  border-color: rgba(245, 158, 11, 0.45);
-  border-left: 3px solid #f59e0b;
-  background: color-mix(in srgb, #f59e0b 8%, transparent);
+  border-color: var(--mb-border, rgba(245, 158, 11, 0.45));
+  border-left: var(--mb-left-w, 3px) solid var(--mb-color, #f59e0b);
+  background: var(--mb-bg, color-mix(in srgb, #f59e0b 8%, transparent));
 }
 
 .prose-quote.is-history {
-  border-color: rgba(148, 163, 184, 0.35);
-  border-left: 3px solid var(--text-muted, #94a3b8);
-  background: color-mix(in srgb, var(--text-muted, #94a3b8) 7%, transparent);
+  border-color: var(--mb-border, rgba(148, 163, 184, 0.35));
+  border-left: var(--mb-left-w, 3px) solid var(--mb-color, var(--text-muted, #94a3b8));
+  background: var(--mb-bg, color-mix(in srgb, var(--text-muted, #94a3b8) 7%, transparent));
 }
 
 .prose-quote.is-remark {
-  border-left: 3px solid var(--accent-primary, #6366f1);
+  border-left: var(--mb-left-w, 3px) solid var(--mb-color, var(--accent-primary, #6366f1));
 }
 
 /* GitHub-style footnotes: [^label] superscript refs + definition blocks */

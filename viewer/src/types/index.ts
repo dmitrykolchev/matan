@@ -1,5 +1,6 @@
 // Subset of BusinessUI shared types used by the viewer app.
 
+import type { MarkdownBlocksConfig } from '../domain/markdown-blocks';
 export type SupportedLang = 'ru' | 'en';
 
 // All visual themes of BusinessUI (source of truth: src/index.css token presets)
@@ -88,6 +89,7 @@ export interface UserCustomization {
   languagePinned?: boolean;
   readerWidth?: ReaderWidth;
   readerFont?: ReaderFont;
+  markdownBlocks?: MarkdownBlocksConfig;
   ai?: AiProviderConfig;
 }
 
