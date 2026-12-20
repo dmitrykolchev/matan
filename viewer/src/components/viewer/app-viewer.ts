@@ -265,6 +265,7 @@ import './viewer-rail';
 import type { OutlineItem } from './viewer-rail';
 import './viewer-editor-toolbar';
 import type { EditorSnippetDetail } from './viewer-editor-toolbar';
+import './viewer-preview-toolbar';
 import './viewer-editor-statusbar';
 import type { EditorDiagClickDetail } from './viewer-editor-statusbar';
 import './viewer-ref-popover';
@@ -5064,14 +5065,12 @@ export class AppViewer extends LitElement {
         .mobileMenuOpen="${this.mobileMenuOpen}"
         .showSidebar="${this.showSidebar}"
         .showOutline="${this.showOutline}"
-        .showScratchpad="${this.showScratchpad}"
         .whiteboardOpen="${this.whiteboardOpen}"
         .aiOpen="${this.aiOpen}"
         .aiReady="${getAiReadiness(store.getAiConfig(), this.aiServerStatus) === 'ready'}"
         .hasDoc="${Boolean(this.doc)}"
         .zenMode="${this.zenMode}"
         .mode="${this.mode}"
-        .studyMode="${this.studyMode}"
         .catalogOpen="${this.catalogOpen}"
         .commandPaletteOpen="${this.commandPaletteOpen}"
         .webLibrary="${this.webLibrary}"
@@ -5090,13 +5089,7 @@ export class AppViewer extends LitElement {
         .navCanForward="${this.navCanForward}"
         .navBackLabel="${this.navBackLabel}"
         .navForwardLabel="${this.navForwardLabel}"
-        .readerScale="${this.readerScale}"
-        .readerWidth="${store.customization.readerWidth}"
         .canBrowseBook="${this.canBrowseBook}"
-        .canMarkChapter="${this.canMarkChapter}"
-        .canBookmark="${this.canBookmark}"
-        .isBookmarked="${this.isBookmarked}"
-        .isCurrentCompleted="${this.isCurrentCompleted}"
         @toggle-sidebar="${() => this.toggleSidebar()}"
         @toggle-outline="${() => this.toggleOutline()}"
         @toggle-zen="${() => this.toggleZenMode()}"
@@ -5121,10 +5114,7 @@ export class AppViewer extends LitElement {
         @reveal-book="${() => void revealBookDir()}"
         @close-book="${() => this.closeBook()}"
         @book-search="${() => void this.openBookSearch()}"
-        @mark-completed="${() => this.toggleChapterCompleted(this.doc!.file)}"
-        @toggle-bookmark="${() => this.toggleBookmark()}"
-        @zoom-step="${(e: CustomEvent<{ delta: number }>) => this.zoomStep(e.detail.delta)}"
-        @zoom-set="${(e: CustomEvent<{ pct: number }>) => this.zoomTo(e.detail.pct)}"
+
         @print="${() => void this.printDocument()}"
         @open-settings="${() => (this.settingsOpen = true)}"
       ></viewer-topbar>
@@ -5993,8 +5983,28 @@ export class AppViewer extends LitElement {
   private renderPreviewShell(t: TranslationType) {
     const isBlankDraft = Boolean(this.doc?.draft && !this.editorValue.trim());
     const readStats = !isBlankDraft && this.previewContent ? this.getDocumentStats(this.previewContent) : null;
+    // the statusbar prop is non-null: a blank draft shows zeroed stats
+    const panelStats = readStats ?? this.getDocumentStats('');
     return html`
       <div class="preview-shell">
+        <viewer-preview-toolbar
+          .lang="${this.currentLang}"
+          .readerScale="${this.readerScale}"
+          .readerWidth="${store.customization.readerWidth}"
+          .studyMode="${this.studyMode}"
+          .showScratchpad="${this.showScratchpad}"
+          .canMarkChapter="${this.canMarkChapter}"
+          .isCurrentCompleted="${this.isCurrentCompleted}"
+          .canBookmark="${this.canBookmark}"
+          .isBookmarked="${this.isBookmarked}"
+          @zoom-step="${(e: CustomEvent<{ delta: number }>) => this.zoomStep(e.detail.delta)}"
+          @zoom-set="${(e: CustomEvent<{ pct: number }>) => this.zoomTo(e.detail.pct)}"
+          @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => store.setReaderWidth(e.detail.width)}"
+          @toggle-study="${() => this.toggleStudyMode()}"
+          @mark-completed="${() => this.doc && this.toggleChapterCompleted(this.doc.file)}"
+          @toggle-bookmark="${() => this.toggleBookmark()}"
+          @toggle-scratchpad="${() => this.toggleScratchpad()}"
+        ></viewer-preview-toolbar>
         <div class="read-progress-track" aria-hidden="true">
           <div class="read-progress-fill"></div>
         </div>
@@ -6062,6 +6072,17 @@ export class AppViewer extends LitElement {
                 ${this.renderChapterNav(t)}
               `}
         </div>
+        <viewer-editor-statusbar
+          .lang="${this.currentLang}"
+          .stats="${panelStats}"
+          .diagIndex="${this.diagIndex}"
+          @editor-diag-click="${(e: CustomEvent<EditorDiagClickDetail>) => {
+            this.editorEl()?.revealLine(e.detail.line);
+            if (e.detail.count > 1) {
+              this.diagIndex = (e.detail.activeIdx + 1) % e.detail.count;
+            }
+          }}"
+        ></viewer-editor-statusbar>
         ${this.showBackToTop
           ? html`
               <button

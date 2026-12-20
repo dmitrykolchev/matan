@@ -275,6 +275,11 @@
   min-height: 0;
   overflow-y: auto;
   padding: 1.5rem 2rem;
+  /* same canonical frame as the editor panel: the top edge separates the row
+     from the toolbar, the bottom edge is the collapsed separator above the
+     statusbar (which drops its own top border) */
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: 0;
 }
 
 .preview-pane app-markdown {

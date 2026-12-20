@@ -1,16 +1,13 @@
 import { LitElement, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { getTranslation } from '../../i18n';
-import type { ReaderWidth, SupportedLang } from '../../types';
+import type { SupportedLang } from '../../types';
 import { isTauri } from '../../domain/api';
 import {
   iconAlertTriangle,
   iconArrowLeft,
   iconArrowRight,
-  iconBookmark,
   iconCatalog,
-  iconCheckCircle,
-  iconColumnWidth,
   iconColumns,
   iconCommand,
   iconCopy,
@@ -26,7 +23,6 @@ import {
   iconMaximize,
   iconMinimize,
   iconMoreHorizontal,
-  iconNotebookPen,
   iconPanelLeft,
   iconPanelRight,
   iconPresentation,
@@ -35,8 +31,6 @@ import {
   iconSearch,
   iconSettings,
   iconSparkles,
-  iconZoomIn,
-  iconZoomOut,
 } from '../common/icons';
 import '../common/app-button/app-button';
 import '../common/app-toolbar/app-toolbar';
@@ -64,14 +58,12 @@ export class ViewerTopbar extends LitElement {
   @property({ type: Boolean }) mobileMenuOpen = false;
   @property({ type: Boolean }) showSidebar = false;
   @property({ type: Boolean }) showOutline = false;
-  @property({ type: Boolean }) showScratchpad = false;
   @property({ type: Boolean }) whiteboardOpen = false;
   @property({ type: Boolean }) aiOpen = false;
   @property({ type: Boolean }) aiReady = false;
   @property({ type: Boolean }) hasDoc = false;
   @property({ type: Boolean }) zenMode = false;
   @property() mode: 'view' | 'split' | 'edit' = 'view';
-  @property({ type: Boolean }) studyMode = false;
   @property({ type: Boolean }) catalogOpen = false;
   @property({ type: Boolean }) commandPaletteOpen = false;
   @property({ type: Boolean }) webLibrary = false;
@@ -90,13 +82,7 @@ export class ViewerTopbar extends LitElement {
   @property({ type: Boolean }) navCanForward = false;
   @property() navBackLabel = '';
   @property() navForwardLabel = '';
-  @property({ type: Number }) readerScale = 100;
-  @property() readerWidth: ReaderWidth = 'standard';
   @property({ type: Boolean }) canBrowseBook = false;
-  @property({ type: Boolean }) canMarkChapter = false;
-  @property({ type: Boolean }) canBookmark = false;
-  @property({ type: Boolean }) isBookmarked = false;
-  @property({ type: Boolean }) isCurrentCompleted = false;
 
   static styles = [baseStyles, styles];
 
@@ -108,55 +94,12 @@ export class ViewerTopbar extends LitElement {
     return label.replace(/\s*\([^)]*\)$/, '');
   }
 
-  private handleZoomMenuSelect(e: CustomEvent<{ value: string }>) {
-    const val = e.detail.value;
-    if (val === 'zoom-in') {
-      this.emit('zoom-step', { delta: 1 });
-      return;
-    }
-    if (val === 'zoom-out') {
-      this.emit('zoom-step', { delta: -1 });
-      return;
-    }
-    if (val === 'zoom-reset') {
-      this.emit('zoom-set', { pct: 100 });
-      return;
-    }
-    const pct = Number(val);
-    if (ZOOM_SCALES.includes(pct)) {
-      this.emit('zoom-set', { pct });
-    }
-  }
-
-  private handleWidthMenuSelect(e: CustomEvent<{ value: string }>) {
-    const val = e.detail.value;
-    if (val === 'narrow' || val === 'standard' || val === 'wide') {
-      this.emit('set-reader-width', { width: val });
-    }
-  }
-
-  private widthBadge(): string {
-    if (this.readerWidth === 'narrow') return '60';
-    if (this.readerWidth === 'wide') return '100%';
-    return '76';
-  }
-
+  // the zoom/width/study controls moved to the preview panel toolbar; the study
+  // menu keeps the tools that are not reader-pane actions
   private handleStudyMenuSelect(e: CustomEvent<{ value: string }>) {
     switch (e.detail.value) {
       case 'catalog':
         this.emit('toggle-catalog');
-        break;
-      case 'study':
-        this.emit('toggle-study');
-        break;
-      case 'completed':
-        this.emit('mark-completed');
-        break;
-      case 'bookmark':
-        this.emit('toggle-bookmark');
-        break;
-      case 'scratchpad':
-        this.emit('toggle-scratchpad');
         break;
       case 'whiteboard':
         this.emit('toggle-whiteboard');
@@ -221,11 +164,7 @@ export class ViewerTopbar extends LitElement {
       ? t.viewer.navForwardHint.replace('{target}', this.navForwardLabel)
       : t.viewer.navForward;
     const anyStudyToolActive =
-      this.studyMode ||
-      (this.catalogOpen && !this.zenMode) ||
-      this.showScratchpad ||
-      this.whiteboardOpen ||
-      this.zenMode;
+      (this.catalogOpen && !this.zenMode) || this.whiteboardOpen || this.zenMode;
 
     return html`
       <header class="topbar ${this.mobile ? 'is-mobile' : ''}">
@@ -581,76 +520,6 @@ export class ViewerTopbar extends LitElement {
                       <span class="topbar-sep" aria-hidden="true"></span>
                       <app-toolbar size="sm" appearance="bare" class="topbar-dropdowns">
                         <app-toolbar-button
-                          class="topbar-menu-btn is-zoom"
-                          aria-label="${t.viewer.textSize}"
-                          title="${t.viewer.textSize}"
-                          @select="${(e: CustomEvent<{ value: string }>) => this.handleZoomMenuSelect(e)}"
-                        >
-                          <span class="zoom-label">${this.readerScale}%</span>
-                          <app-menu-item
-                            value="zoom-out"
-                            .icon="${iconZoomOut(14)}"
-                            label="${t.viewer.zoomOut}"
-                            shortcut="Ctrl+-"
-                            ?disabled="${this.readerScale <= ZOOM_SCALES[0]}"
-                          ></app-menu-item>
-                          <app-menu-item
-                            value="zoom-in"
-                            .icon="${iconZoomIn(14)}"
-                            label="${t.viewer.zoomIn}"
-                            shortcut="Ctrl++"
-                            ?disabled="${this.readerScale >= ZOOM_SCALES[ZOOM_SCALES.length - 1]}"
-                          ></app-menu-item>
-                          <app-menu-item
-                            value="zoom-reset"
-                            label="${t.viewer.cmdZoomReset}"
-                            shortcut="Ctrl+0"
-                            ?disabled="${this.readerScale === 100}"
-                          ></app-menu-item>
-                          <app-menu-divider></app-menu-divider>
-                          <app-menu-header label="${t.viewer.textSize}"></app-menu-header>
-                          ${ZOOM_SCALES.map(
-                            (pct) => html`
-                              <app-menu-item
-                                value="${pct}"
-                                checkable
-                                .checked="${this.readerScale === pct}"
-                                label="${pct}%"
-                              ></app-menu-item>
-                            `
-                          )}
-                        </app-toolbar-button>
-
-                        <app-toolbar-button
-                          class="topbar-menu-btn is-width ${this.readerWidth !== 'standard' ? 'is-active' : ''}"
-                          aria-label="${t.viewer.viewWidth}"
-                          title="${t.viewer.viewWidth}: ${this.readerWidth === 'narrow' ? t.settings.widthNarrow : this.readerWidth === 'wide' ? t.settings.widthWide : t.settings.widthStandard}"
-                          @select="${(e: CustomEvent<{ value: string }>) => this.handleWidthMenuSelect(e)}"
-                        >
-                          <span slot="start">${iconColumnWidth(14)}</span>
-                          <span class="width-label">${this.widthBadge()}</span>
-                          <app-menu-header label="${t.settings.readingWidth}"></app-menu-header>
-                          <app-menu-item
-                            value="narrow"
-                            checkable
-                            .checked="${this.readerWidth === 'narrow'}"
-                            label="${t.settings.widthNarrow}"
-                          ></app-menu-item>
-                          <app-menu-item
-                            value="standard"
-                            checkable
-                            .checked="${this.readerWidth === 'standard'}"
-                            label="${t.settings.widthStandard}"
-                          ></app-menu-item>
-                          <app-menu-item
-                            value="wide"
-                            checkable
-                            .checked="${this.readerWidth === 'wide'}"
-                            label="${t.settings.widthWide}"
-                          ></app-menu-item>
-                        </app-toolbar-button>
-
-                        <app-toolbar-button
                           class="topbar-menu-btn ${anyStudyToolActive ? 'is-active' : ''}"
                           aria-label="${t.viewer.studyToolsMenu}"
                           title="${t.viewer.studyToolsMenu}"
@@ -667,47 +536,6 @@ export class ViewerTopbar extends LitElement {
                                   shortcut="Ctrl+Shift+L"
                                   checkable
                                   .checked="${this.catalogOpen && !this.zenMode}"
-                                ></app-menu-item>
-                              `
-                            : ''}
-                          <app-menu-item
-                            value="study"
-                            .icon="${iconGraduationCap(14)}"
-                            label="${this.studyMode ? t.viewer.studyModeActive : this.cleanLabel(t.viewer.studyMode)}"
-                            checkable
-                            .checked="${this.studyMode}"
-                          ></app-menu-item>
-                          ${this.canMarkChapter
-                            ? html`
-                                <app-menu-item
-                                  value="completed"
-                                  .icon="${iconCheckCircle(14, this.isCurrentCompleted)}"
-                                  label="${this.isCurrentCompleted ? t.viewer.completed : t.viewer.markCompleted}"
-                                  checkable
-                                  .checked="${this.isCurrentCompleted}"
-                                ></app-menu-item>
-                              `
-                            : ''}
-                          ${this.canBookmark
-                            ? html`
-                                <app-menu-item
-                                  value="bookmark"
-                                  .icon="${iconBookmark(14, this.isBookmarked)}"
-                                  label="${this.cleanLabel(this.isBookmarked ? t.viewer.bookmarkRemove : t.viewer.bookmarkAdd)}"
-                                  shortcut="Ctrl+D"
-                                  checkable
-                                  .checked="${this.isBookmarked}"
-                                ></app-menu-item>
-                              `
-                            : ''}
-                          ${this.hasDoc
-                            ? html`
-                                <app-menu-item
-                                  value="scratchpad"
-                                  .icon="${iconNotebookPen(14)}"
-                                  label="${t.scratchpad.title}"
-                                  checkable
-                                  .checked="${this.showScratchpad}"
                                 ></app-menu-item>
                               `
                             : ''}

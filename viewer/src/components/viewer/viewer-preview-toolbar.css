@@ -1,0 +1,26 @@
+/* Preview panel toolbar. The host is display: contents so the app-toolbar row
+   stays a direct flex item of .preview-shell, exactly as the editor toolbar is
+   of .editor-pane. Same compact row hooks as the editor toolbar: full-width row,
+   mono typography, slim padding, square frameless top/bottom with the vertical
+   edges drawing the panel frame. */
+:host {
+  display: contents;
+}
+
+.preview-toolbar {
+  --tb-width: 100%;
+  --tb-padding-y: 0.25rem;
+  --tb-radius: 0;
+  --tb-border-color: transparent;
+  --tb-border-x-color: var(--border-subtle, #334155);
+  --tb-btn-gap: 0.25rem;
+  --tb-font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  --tb-sep-inset: 12px;
+  --tb-sep-margin: 0.15rem;
+}
+
+/* the zoom/width readouts ride inside the dropdown buttons like the topbar ones */
+.pt-value {
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
