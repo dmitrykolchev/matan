@@ -21,6 +21,9 @@ import {
   type AiServerStatus,
 } from '../../../domain/ai';
 import { streamAiChat, type AiChatStream } from '../../../domain/api';
+import { emptyMeta, type BookMeta } from '../../../domain/book-meta';
+import { emptyBookPlan, type BookPlan } from '../../../domain/book-plan';
+import type { Toc } from '../../../domain/toc';
 import {
   iconAlertTriangle,
   iconBookOpen,
@@ -33,6 +36,7 @@ import {
   iconEdit,
   iconGitCompare,
   iconHelpCircle,
+  iconMessageSquare,
   iconNotebookPen,
   iconPanelRight,
   iconPenTool,
@@ -48,6 +52,7 @@ import {
   iconX,
 } from '../../common/icons';
 import '../../common/app-markdown/app-markdown';
+import '../viewer-ai-writing-studio/viewer-ai-writing-studio';
 import styles from './viewer-ai-drawer.css';
 
 export interface AiSaveToNotesDetail {
@@ -80,11 +85,21 @@ export class ViewerAiDrawer extends LitElement {
   @property({ attribute: false }) serverStatus: AiServerStatus = { ...EMPTY_AI_SERVER_STATUS };
   @property({ type: String }) pendingAction: AiQuickActionId | '' = '';
 
+  // Writing studio props
+  @property({ type: Boolean }) webLibrary = false;
+  @property({ type: String }) bookKey = '';
+  @property({ attribute: false }) bookMeta: BookMeta = emptyMeta();
+  @property({ attribute: false }) toc: Toc | null = null;
+  @property({ attribute: false }) bookPlan: BookPlan = emptyBookPlan();
+  @property({ type: String }) currentChapterFile = '';
+  @property({ type: String }) nextChapterFile = '';
+
   // Story / preview override props
   @property({ attribute: false }) initialMessages: AiChatMessage[] | null = null;
 
   @state() private currentLang: SupportedLang = store.customization.language;
   @state() private aiConfig = store.getAiConfig();
+  @state() private drawerMode: 'chat' | 'write' = 'chat';
   @state() private scope: AiContextScope = 'document';
   @state() private actionStripTab: 'write' | 'analyze' = 'analyze';
   @state() private messages: AiChatMessage[] = [];
@@ -163,6 +178,7 @@ export class ViewerAiDrawer extends LitElement {
     if (changed.has('pendingAction') && this.pendingAction) {
       const action = this.pendingAction;
       this.pendingAction = '';
+      this.drawerMode = 'chat';
       void this.runQuickAction(action);
     }
     if (changed.has('messages') || changed.has('loading')) {
@@ -185,6 +201,7 @@ export class ViewerAiDrawer extends LitElement {
   }
 
   public async triggerQuickAction(action: AiQuickActionId, forcedScope?: AiContextScope) {
+    this.drawerMode = 'chat';
     if (forcedScope) {
       this.scope = forcedScope;
     }
@@ -1060,6 +1077,51 @@ export class ViewerAiDrawer extends LitElement {
 
       ${this.renderQuickPopover(t)}
 
+      <div class="ai-mode-switch" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          class="ai-mode-btn ${this.drawerMode === 'chat' ? 'is-active' : ''}"
+          aria-selected="${this.drawerMode === 'chat'}"
+          @click="${() => {
+            this.drawerMode = 'chat';
+          }}"
+        >
+          ${iconMessageSquare(13)}
+          <span>${t.studio.modeChat}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="ai-mode-btn ${this.drawerMode === 'write' ? 'is-active' : ''}"
+          aria-selected="${this.drawerMode === 'write'}"
+          @click="${() => {
+            this.drawerMode = 'write';
+          }}"
+        >
+          ${iconPenTool(13)}
+          <span>${t.studio.modeWrite}</span>
+        </button>
+      </div>
+
+      ${this.drawerMode === 'write'
+        ? html`
+            <viewer-ai-writing-studio
+              .open="${this.open}"
+              .canEdit="${this.canEdit}"
+              .webLibrary="${this.webLibrary}"
+              .bookKey="${this.bookKey}"
+              .bookMeta="${this.bookMeta}"
+              .toc="${this.toc}"
+              .bookPlan="${this.bookPlan}"
+              .currentChapterFile="${this.currentChapterFile}"
+              .currentChapterTitle="${this.documentTitle}"
+              .documentText="${this.documentText}"
+              .nextChapterFile="${this.nextChapterFile}"
+              .serverStatus="${this.serverStatus}"
+            ></viewer-ai-writing-studio>
+          `
+        : html`
       <div class="ai-context-bar">
         ${hasDoc || hasSelection
           ? html`
@@ -1284,6 +1346,7 @@ export class ViewerAiDrawer extends LitElement {
               `}
         </div>
       </footer>
+      `}
     `;
   }
 }

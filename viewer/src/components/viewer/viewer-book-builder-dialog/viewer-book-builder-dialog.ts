@@ -4,11 +4,41 @@ import { createRef, ref } from 'lit/directives/ref.js';
 import { store } from '../../../state/store';
 import { getTranslation } from '../../../i18n';
 import {
+  fetchAiStatus,
   listBookMarkdown,
   readFile,
   saveBookImage,
+  streamAiChat,
   writeFile,
+  type AiChatStream,
 } from '../../../domain/api';
+import {
+  EMPTY_AI_SERVER_STATUS,
+  getAiReadiness,
+  resolveEffectiveAiConfig,
+  type AiServerStatus,
+} from '../../../domain/ai';
+import {
+  CHAPTER_STATUS_ORDER,
+  buildChapterElaborationPrompts,
+  buildOutlineAiPrompts,
+  cloneBookPlan,
+  computeBookPlanStats,
+  emptyBookPlan,
+  getChapterPlan,
+  loadBookPlan,
+  makePlanId,
+  mergeGeneratedOutline,
+  parseChapterElaboration,
+  parseGeneratedOutline,
+  saveBookPlan,
+  setChapterPlan,
+  type BookGenre,
+  type BookPlan,
+  type ChapterWritingStatus,
+  type GeneratedOutline,
+  type OutlineFocus,
+} from '../../../domain/book-plan';
 import { clearBookImageCache, coverUrl } from '../../../domain/book-images';
 import { emptyMeta, serializeBookMeta, type BookMeta } from '../../../domain/book-meta';
 import {
@@ -41,8 +71,11 @@ import {
   iconCode,
   iconImage,
   iconList,
+  iconPenTool,
   iconPlus,
   iconRefreshCw,
+  iconSparkles,
+  iconSquare,
   iconTrash,
   iconUpload,
   iconX,
@@ -52,9 +85,12 @@ import '../../common/app-checkbox/app-checkbox';
 import '../../common/app-input/app-input';
 import styles from './viewer-book-builder-dialog.css';
 
+export type BookBuilderTab = 'toc' | 'meta' | 'plan' | 'wizard';
+
 export interface BookStructureSavedDetail {
   toc: Toc;
   meta: BookMeta;
+  plan: BookPlan;
   contentsUpdated: boolean;
   createdFiles: string[];
 }
@@ -90,15 +126,19 @@ function moveItem<T>(arr: T[], index: number, delta: -1 | 1): T[] {
 @customElement('viewer-book-builder-dialog')
 export class ViewerBookBuilderDialog extends LitElement {
   @property({ type: String }) rootPath = '';
+  @property({ type: String }) bookKey = '';
+  @property({ type: Boolean }) webLibrary = false;
   @property({ type: Object }) toc: Toc | null = null;
   @property({ type: Object }) meta: BookMeta = emptyMeta();
+  @property({ type: Object }) bookPlan: BookPlan | null = null;
   @property({ type: String }) contentsFile = 'contents.md';
   @property({ type: String }) tocFile = 'toc.yaml';
-  @property({ type: String }) activeTab: 'toc' | 'meta' = 'toc';
+  @property({ type: String }) activeTab: BookBuilderTab = 'toc';
 
   @state() private currentLang = store.customization.language;
   @state() private parts: TocPart[] = [];
   @state() private metaDraft: BookMeta = emptyMeta();
+  @state() private planDraft: BookPlan = emptyBookPlan();
   @state() private authorsText = '';
   @state() private categoriesText = '';
   @state() private tagsText = '';
@@ -106,6 +146,7 @@ export class ViewerBookBuilderDialog extends LitElement {
   @state() private existingFiles: Set<string> = new Set();
   @state() private allBookMdFiles: string[] = [];
   @state() private expandedChapters: Set<TocChapter> = new Set();
+  @state() private expandedBriefs: Set<string> = new Set();
   @state() private syncContents = true;
   @state() private showYamlPreview = false;
   @state() private existingContentsMd = '';
@@ -114,6 +155,19 @@ export class ViewerBookBuilderDialog extends LitElement {
   @state() private status = '';
   @state() private statusKind: 'info' | 'ok' | 'error' = 'info';
 
+  // AI Outline Wizard & elaboration state
+  @state() private aiStatus: AiServerStatus = { ...EMPTY_AI_SERVER_STATUS };
+  @state() private wizardIdea = '';
+  @state() private wizardPartsCount = 2;
+  @state() private wizardChaptersCount = 6;
+  @state() private wizardFocus: OutlineFocus = 'balanced';
+  @state() private wizardIncludeGlossary = true;
+  @state() private wizardStreaming = false;
+  @state() private wizardRawOutput = '';
+  @state() private wizardOutline: GeneratedOutline | null = null;
+  @state() private elaboratingFile = '';
+
+  private activeWizardStream: AiChatStream | null = null;
   private coverInputRef = createRef<HTMLInputElement>();
   private unsubscribe?: () => void;
   private lastEmittedState = '';
@@ -145,6 +199,8 @@ export class ViewerBookBuilderDialog extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.activeWizardStream?.cancel();
+    this.activeWizardStream = null;
     if (this.unsubscribe) this.unsubscribe();
   }
 
@@ -191,19 +247,31 @@ export class ViewerBookBuilderDialog extends LitElement {
     this.categoriesText = this.meta.categories.join(', ');
     this.tagsText = this.meta.tags.join(', ');
     this.expandedChapters = new Set();
+    this.expandedBriefs = new Set();
     this.showYamlPreview = false;
     this.syncContents = true;
     this.status = '';
     this.statusKind = 'info';
+    this.wizardRawOutput = '';
+    this.wizardOutline = null;
+    this.elaboratingFile = '';
+    this.planDraft = this.bookPlan
+      ? cloneBookPlan(this.bookPlan)
+      : await loadBookPlan(this.bookKey, this.webLibrary);
+    if (!this.wizardIdea.trim()) {
+      this.wizardIdea = this.metaDraft.description || this.planDraft.concept.goal || '';
+    }
     this.coverPreviewUrl =
       this.rootPath && this.meta.cover
         ? await coverUrl(this.rootPath, this.meta.cover)
         : '';
 
-    const [mdList, contentsRes] = await Promise.all([
+    const [mdList, contentsRes, aiSt] = await Promise.all([
       listBookMarkdown().catch(() => [] as string[]),
       readFile(this.contentsFile).catch(() => ({ ok: false, content: '' })),
+      fetchAiStatus().catch(() => ({ ...EMPTY_AI_SERVER_STATUS })),
     ]);
+    this.aiStatus = aiSt;
     this.allBookMdFiles = mdList;
     this.existingFiles = new Set(mdList);
     this.existingContentsMd = contentsRes.ok ? contentsRes.content ?? '' : '';
@@ -649,11 +717,14 @@ export class ViewerBookBuilderDialog extends LitElement {
         }
       }
 
+      await saveBookPlan(this.bookKey, this.planDraft, this.webLibrary);
+
       this.dispatchEvent(
         new CustomEvent<BookStructureSavedDetail>('book-structure-saved', {
           detail: {
             toc,
             meta,
+            plan: cloneBookPlan(this.planDraft),
             contentsUpdated: this.syncContents,
             createdFiles,
           },
@@ -856,7 +927,28 @@ export class ViewerBookBuilderDialog extends LitElement {
                                   <span>${!cleanFile ? a.validationInvalidFile : fileExists ? a.fileExists : a.fileWillCreate}</span>
                                 </span>
 
+                                ${cleanFile
+                                  ? html`
+                                      <span class="status-chip is-${getChapterPlan(this.planDraft, cleanFile).status}">
+                                        ${this.statusLabel(getChapterPlan(this.planDraft, cleanFile).status)}
+                                      </span>
+                                      ${getChapterPlan(this.planDraft, cleanFile).summary.trim()
+                                        ? html`<span class="summary-pill">${this.t.studio.chapterSummaryBadge}</span>`
+                                        : ''}
+                                    `
+                                  : ''}
+
                                 <div class="chapter-sub-actions">
+                                  <app-button
+                                    size="xs"
+                                    variant="ghost"
+                                    ?disabled="${!cleanFile}"
+                                    @click="${() => this.toggleChapterBrief(cleanFile)}"
+                                  >
+                                    <span slot="start">${iconPenTool(12)}</span>
+                                    <span>${this.t.studio.chapterBriefToggle}</span>
+                                  </app-button>
+
                                   <app-button
                                     size="xs"
                                     variant="ghost"
@@ -896,6 +988,10 @@ export class ViewerBookBuilderDialog extends LitElement {
                                   </app-button>
                                 </div>
                               </div>
+
+                              ${cleanFile && this.expandedBriefs.has(cleanFile)
+                                ? this.renderChapterBriefDrawer(pIdx, cIdx, ch, cleanFile)
+                                : ''}
 
                               ${expanded
                                 ? html`
@@ -1144,8 +1240,913 @@ export class ViewerBookBuilderDialog extends LitElement {
     `;
   }
 
+  private statusLabel(st: ChapterWritingStatus): string {
+    const s = this.t.studio;
+    switch (st) {
+      case 'plan':
+        return s.statusPlan;
+      case 'draft':
+        return s.statusDraft;
+      case 'revision':
+        return s.statusRevision;
+      case 'done':
+        return s.statusDone;
+      default:
+        return s.statusIdea;
+    }
+  }
+
+  private toggleChapterBrief(file: string) {
+    if (!file) return;
+    const next = new Set(this.expandedBriefs);
+    if (next.has(file)) next.delete(file);
+    else next.add(file);
+    this.expandedBriefs = next;
+  }
+
+  private updateChapterPlanField(file: string, patch: Partial<ReturnType<typeof getChapterPlan>>) {
+    this.planDraft = setChapterPlan(this.planDraft, file, patch);
+  }
+
+  private updateChapterSectionBullets(file: string, sectionTitle: string, bulletsText: string) {
+    const current = getChapterPlan(this.planDraft, file);
+    const key = headingSlug(sectionTitle) || sectionTitle;
+    const bullets = bulletsText
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const idx = current.sections.findIndex((s) => s.title === sectionTitle || s.key === key);
+    const nextSections =
+      idx >= 0
+        ? current.sections.map((s, i) => (i === idx ? { ...s, title: sectionTitle, bullets } : s))
+        : [...current.sections, { key, title: sectionTitle, bullets, status: 'plan' as const }];
+    this.planDraft = setChapterPlan(this.planDraft, file, { sections: nextSections });
+  }
+
+  private async elaborateChapterWithAi(pIdx: number, cIdx: number, ch: TocChapter, cleanFile: string) {
+    const s = this.t.studio;
+    const aiCfg = store.getAiConfig();
+    const readiness = getAiReadiness(aiCfg, this.aiStatus);
+    if (readiness !== 'ready') {
+      this.setStatus(s.aiNotConfigured, 'error');
+      return;
+    }
+    const eff = resolveEffectiveAiConfig(aiCfg, this.aiStatus);
+    const chPlan = getChapterPlan(this.planDraft, cleanFile);
+    const prompts = buildChapterElaborationPrompts({
+      language: this.currentLang,
+      bookTitle: this.metaDraft.title || this.toc?.title || '',
+      chapterTitle: ch.label,
+      chapterGoal: chPlan.goal,
+      existingSections: ch.sections.map((sec) => ({
+        title: sec.label,
+        bullets: chPlan.sections.find((ps) => ps.title === sec.label)?.bullets ?? [],
+      })),
+      plan: this.planDraft,
+      toc: { title: this.metaDraft.title || '', parts: this.parts },
+    });
+
+    this.elaboratingFile = cleanFile;
+    this.setStatus(s.elaboratingChapter, 'info');
+    try {
+      const stream = streamAiChat({
+        baseUrl: eff.baseUrl,
+        model: eff.model,
+        temperature: Math.min(eff.temperature, 0.7),
+        maxTokens: Math.max(eff.maxTokens || 2048, 2048),
+        reasoningEffort: eff.reasoningEffort,
+        messages: [
+          { role: 'system', content: prompts.system },
+          { role: 'user', content: prompts.user },
+        ],
+        onDelta: () => undefined,
+      });
+      const res = await stream.result;
+      if (!res.ok || !res.content) {
+        this.setStatus(res.message || s.elaborateFailed, 'error');
+        return;
+      }
+      const parsed = parseChapterElaboration(res.content);
+      if (!parsed) {
+        this.setStatus(s.elaborateFailed, 'error');
+        return;
+      }
+      const nextTocSections: TocSection[] = parsed.sections.map((sec) => {
+        const number = sectionNumberFromLabel(sec.title);
+        return {
+          number,
+          title: number === null ? sec.title : null,
+          label: sec.title,
+          anchor: headingSlug(sec.title) || null,
+        };
+      });
+      if (nextTocSections.length > 0) {
+        this.updateChapter(pIdx, cIdx, { sections: nextTocSections });
+      }
+      this.planDraft = setChapterPlan(this.planDraft, cleanFile, {
+        status: chPlan.status === 'idea' ? 'plan' : chPlan.status,
+        goal: parsed.goal || chPlan.goal,
+        targetWords: parsed.targetWords || chPlan.targetWords,
+        sections: parsed.sections.map((sec) => ({
+          key: headingSlug(sec.title) || makePlanId('sec'),
+          title: sec.title,
+          bullets: sec.bullets,
+          status: 'plan' as const,
+        })),
+      });
+      this.setStatus(s.elaborateApplied.replace('{n}', String(parsed.sections.length)), 'ok');
+    } finally {
+      this.elaboratingFile = '';
+    }
+  }
+
+  private renderChapterBriefDrawer(pIdx: number, cIdx: number, ch: TocChapter, cleanFile: string) {
+    const s = this.t.studio;
+    const chPlan = getChapterPlan(this.planDraft, cleanFile);
+    const isElaborating = this.elaboratingFile === cleanFile;
+
+    return html`
+      <div class="brief-drawer">
+        <div class="brief-head-row">
+          <label class="field-label">
+            <span>${s.chapterStatusLabel}</span>
+            <select
+              class="select-input"
+              .value="${chPlan.status}"
+              @change="${(e: Event) =>
+                this.updateChapterPlanField(cleanFile, {
+                  status: (e.target as HTMLSelectElement).value as ChapterWritingStatus,
+                })}"
+            >
+              ${CHAPTER_STATUS_ORDER.map(
+                (st) => html`<option value="${st}" ?selected="${chPlan.status === st}">${this.statusLabel(st)}</option>`
+              )}
+            </select>
+          </label>
+          <label class="field-label">
+            <span>${s.chapterTargetWords}</span>
+            <input
+              type="number"
+              class="text-input"
+              min="100"
+              step="100"
+              .value="${String(chPlan.targetWords || 1500)}"
+              @input="${(e: InputEvent) =>
+                this.updateChapterPlanField(cleanFile, {
+                  targetWords: Math.max(0, Number((e.target as HTMLInputElement).value) || 0),
+                })}"
+            />
+          </label>
+          <div>
+            <app-button
+              size="xs"
+              variant="secondary"
+              ?disabled="${isElaborating || Boolean(this.elaboratingFile)}"
+              @click="${() => void this.elaborateChapterWithAi(pIdx, cIdx, ch, cleanFile)}"
+            >
+              <span slot="start">${iconSparkles(12)}</span>
+              <span>${isElaborating ? s.elaboratingChapter : s.elaborateChapterBtn}</span>
+            </app-button>
+          </div>
+        </div>
+
+        <label class="field-label">
+          <span>${s.chapterGoalLabel}</span>
+          <textarea
+            class="textarea"
+            rows="2"
+            placeholder="${s.chapterGoalPlaceholder}"
+            .value="${chPlan.goal}"
+            @input="${(e: InputEvent) =>
+              this.updateChapterPlanField(cleanFile, {
+                goal: (e.target as HTMLTextAreaElement).value,
+              })}"
+          ></textarea>
+        </label>
+
+        ${ch.sections.length > 0
+          ? html`
+              <div class="brief-section-list">
+                <span class="field-label">${s.chapterBulletsLabel}</span>
+                ${ch.sections.map((sec) => {
+                  const matched = chPlan.sections.find(
+                    (ps) => ps.title === sec.label || (sec.anchor && ps.key === sec.anchor)
+                  );
+                  return html`
+                    <div class="brief-sec-card">
+                      <span class="brief-sec-title">${sec.label}</span>
+                      <textarea
+                        class="textarea"
+                        rows="2"
+                        placeholder="${s.chapterBulletsPlaceholder}"
+                        .value="${(matched?.bullets ?? []).join('\n')}"
+                        @input="${(e: InputEvent) =>
+                          this.updateChapterSectionBullets(
+                            cleanFile,
+                            sec.label,
+                            (e.target as HTMLTextAreaElement).value
+                          )}"
+                      ></textarea>
+                    </div>
+                  `;
+                })}
+              </div>
+            `
+          : ''}
+
+        <label class="field-label">
+          <span>${s.chapterSummaryLabel}</span>
+          <textarea
+            class="textarea"
+            rows="2"
+            .value="${chPlan.summary}"
+            @input="${(e: InputEvent) =>
+              this.updateChapterPlanField(cleanFile, {
+                summary: (e.target as HTMLTextAreaElement).value,
+                summaryUpdatedAt: Date.now(),
+              })}"
+          ></textarea>
+        </label>
+      </div>
+    `;
+  }
+
+  private renderPlanTab() {
+    const s = this.t.studio;
+    const stats = computeBookPlanStats({ title: this.metaDraft.title || '', parts: this.parts }, this.planDraft);
+    const doneCount = stats.byStatus.done;
+
+    return html`
+      <div class="plan-scroller">
+        <div class="plan-card">
+          <div class="plan-card-head">
+            <h4 class="plan-card-title">${s.progressTitle}</h4>
+          </div>
+          <div class="progress-strip">
+            <span class="progress-stat">
+              ${s.progressChapters.replace('{done}', String(doneCount)).replace('{total}', String(stats.totalChapters))}
+            </span>
+            <span class="progress-stat">
+              ${s.progressTargetWords.replace('{n}', String(stats.totalTargetWords))}
+            </span>
+            <span class="progress-stat">
+              ${s.progressSummaries.replace('{n}', String(stats.summariesCount)).replace('{total}', String(stats.totalChapters))}
+            </span>
+            ${CHAPTER_STATUS_ORDER.map(
+              (st) => html`<span class="status-chip is-${st}">${this.statusLabel(st)}: ${stats.byStatus[st]}</span>`
+            )}
+          </div>
+        </div>
+
+        <div class="plan-card">
+          <h4 class="plan-card-title">${s.conceptTitle}</h4>
+          <div class="row-2">
+            <label class="field-label">
+              <span>${s.genreLabel}</span>
+              <select
+                class="select-input"
+                .value="${this.planDraft.concept.genre}"
+                @change="${(e: Event) =>
+                  (this.planDraft = {
+                    ...this.planDraft,
+                    concept: {
+                      ...this.planDraft.concept,
+                      genre: (e.target as HTMLSelectElement).value as BookGenre,
+                    },
+                  })}"
+              >
+                <option value="textbook">${s.genreTextbook}</option>
+                <option value="lectures">${s.genreLectures}</option>
+                <option value="nonfiction">${s.genreNonfiction}</option>
+                <option value="reference">${s.genreReference}</option>
+                <option value="fiction">${s.genreFiction}</option>
+                <option value="other">${s.genreOther}</option>
+              </select>
+            </label>
+            <label class="field-label">
+              <span>${s.targetTotalWordsLabel}</span>
+              <input
+                type="number"
+                class="text-input"
+                min="0"
+                step="500"
+                .value="${String(this.planDraft.concept.targetTotalWords || 0)}"
+                @input="${(e: InputEvent) =>
+                  (this.planDraft = {
+                    ...this.planDraft,
+                    concept: {
+                      ...this.planDraft.concept,
+                      targetTotalWords: Math.max(0, Number((e.target as HTMLInputElement).value) || 0),
+                    },
+                  })}"
+              />
+            </label>
+          </div>
+          <label class="field-label">
+            <span>${s.audienceLabel}</span>
+            <input
+              type="text"
+              class="text-input"
+              placeholder="${s.audiencePlaceholder}"
+              .value="${this.planDraft.concept.audience}"
+              @input="${(e: InputEvent) =>
+                (this.planDraft = {
+                  ...this.planDraft,
+                  concept: { ...this.planDraft.concept, audience: (e.target as HTMLInputElement).value },
+                })}"
+            />
+          </label>
+          <label class="field-label">
+            <span>${s.bookGoalLabel}</span>
+            <textarea
+              class="textarea"
+              rows="2"
+              placeholder="${s.bookGoalPlaceholder}"
+              .value="${this.planDraft.concept.goal}"
+              @input="${(e: InputEvent) =>
+                (this.planDraft = {
+                  ...this.planDraft,
+                  concept: { ...this.planDraft.concept, goal: (e.target as HTMLTextAreaElement).value },
+                })}"
+            ></textarea>
+          </label>
+        </div>
+
+        <div class="plan-card">
+          <h4 class="plan-card-title">${s.styleTitle}</h4>
+          <label class="field-label">
+            <span>${s.toneLabel}</span>
+            <input
+              type="text"
+              class="text-input"
+              placeholder="${s.tonePlaceholder}"
+              .value="${this.planDraft.style.tone}"
+              @input="${(e: InputEvent) =>
+                (this.planDraft = {
+                  ...this.planDraft,
+                  style: { ...this.planDraft.style, tone: (e.target as HTMLInputElement).value },
+                })}"
+            />
+          </label>
+          <label class="field-label">
+            <span>${s.rulesLabel}</span>
+            <textarea
+              class="textarea"
+              rows="2"
+              placeholder="${s.rulesPlaceholder}"
+              .value="${this.planDraft.style.rules}"
+              @input="${(e: InputEvent) =>
+                (this.planDraft = {
+                  ...this.planDraft,
+                  style: { ...this.planDraft.style, rules: (e.target as HTMLTextAreaElement).value },
+                })}"
+            ></textarea>
+          </label>
+          <label class="field-label">
+            <span>${s.avoidLabel}</span>
+            <input
+              type="text"
+              class="text-input"
+              placeholder="${s.avoidPlaceholder}"
+              .value="${this.planDraft.style.avoid}"
+              @input="${(e: InputEvent) =>
+                (this.planDraft = {
+                  ...this.planDraft,
+                  style: { ...this.planDraft.style, avoid: (e.target as HTMLInputElement).value },
+                })}"
+            />
+          </label>
+          <label class="field-label">
+            <span>${s.sampleLabel}</span>
+            <textarea
+              class="textarea"
+              rows="2"
+              placeholder="${s.samplePlaceholder}"
+              .value="${this.planDraft.style.sample}"
+              @input="${(e: InputEvent) =>
+                (this.planDraft = {
+                  ...this.planDraft,
+                  style: { ...this.planDraft.style, sample: (e.target as HTMLTextAreaElement).value },
+                })}"
+            ></textarea>
+          </label>
+        </div>
+
+        <div class="plan-card">
+          <div class="plan-card-head">
+            <div>
+              <h4 class="plan-card-title">${s.glossaryTitle}</h4>
+              <p class="plan-card-desc">${s.glossaryDesc}</p>
+            </div>
+            <app-button
+              size="xs"
+              variant="secondary"
+              @click="${() =>
+                (this.planDraft = {
+                  ...this.planDraft,
+                  glossary: [
+                    ...this.planDraft.glossary,
+                    { id: makePlanId('term'), term: '', symbol: '', definition: '' },
+                  ],
+                })}"
+            >
+              <span slot="start">${iconPlus(12)}</span>
+              <span>${s.glossaryAdd}</span>
+            </app-button>
+          </div>
+          ${this.planDraft.glossary.length === 0
+            ? html`<p class="empty-hint">${s.glossaryEmpty}</p>`
+            : html`
+                <div class="entry-list">
+                  ${this.planDraft.glossary.map(
+                    (g, idx) => html`
+                      <div class="glossary-row">
+                        <input
+                          type="text"
+                          class="text-input"
+                          placeholder="${s.glossaryTerm}"
+                          .value="${g.term}"
+                          @input="${(e: InputEvent) =>
+                            (this.planDraft = {
+                              ...this.planDraft,
+                              glossary: this.planDraft.glossary.map((item, k) =>
+                                k === idx ? { ...item, term: (e.target as HTMLInputElement).value } : item
+                              ),
+                            })}"
+                        />
+                        <input
+                          type="text"
+                          class="text-input"
+                          placeholder="${s.glossarySymbol}"
+                          .value="${g.symbol ?? ''}"
+                          @input="${(e: InputEvent) =>
+                            (this.planDraft = {
+                              ...this.planDraft,
+                              glossary: this.planDraft.glossary.map((item, k) =>
+                                k === idx ? { ...item, symbol: (e.target as HTMLInputElement).value } : item
+                              ),
+                            })}"
+                        />
+                        <input
+                          type="text"
+                          class="text-input"
+                          placeholder="${s.glossaryDefinition}"
+                          .value="${g.definition}"
+                          @input="${(e: InputEvent) =>
+                            (this.planDraft = {
+                              ...this.planDraft,
+                              glossary: this.planDraft.glossary.map((item, k) =>
+                                k === idx ? { ...item, definition: (e.target as HTMLInputElement).value } : item
+                              ),
+                            })}"
+                        />
+                        <app-button
+                          size="xs"
+                          variant="ghost"
+                          @click="${() =>
+                            (this.planDraft = {
+                              ...this.planDraft,
+                              glossary: this.planDraft.glossary.filter((_, k) => k !== idx),
+                            })}"
+                        >
+                          <span slot="start">${iconTrash(12)}</span>
+                        </app-button>
+                      </div>
+                    `
+                  )}
+                </div>
+              `}
+        </div>
+
+        <div class="plan-card">
+          <div class="plan-card-head">
+            <div>
+              <h4 class="plan-card-title">${s.entitiesTitle}</h4>
+              <p class="plan-card-desc">${s.entitiesDesc}</p>
+            </div>
+            <app-button
+              size="xs"
+              variant="secondary"
+              @click="${() =>
+                (this.planDraft = {
+                  ...this.planDraft,
+                  entities: [
+                    ...this.planDraft.entities,
+                    { id: makePlanId('ent'), name: '', role: '', description: '' },
+                  ],
+                })}"
+            >
+              <span slot="start">${iconPlus(12)}</span>
+              <span>${s.entitiesAdd}</span>
+            </app-button>
+          </div>
+          ${this.planDraft.entities.length === 0
+            ? html`<p class="empty-hint">${s.entitiesEmpty}</p>`
+            : html`
+                <div class="entry-list">
+                  ${this.planDraft.entities.map(
+                    (ent, idx) => html`
+                      <div class="entity-row">
+                        <input
+                          type="text"
+                          class="text-input"
+                          placeholder="${s.entitiesName}"
+                          .value="${ent.name}"
+                          @input="${(e: InputEvent) =>
+                            (this.planDraft = {
+                              ...this.planDraft,
+                              entities: this.planDraft.entities.map((item, k) =>
+                                k === idx ? { ...item, name: (e.target as HTMLInputElement).value } : item
+                              ),
+                            })}"
+                        />
+                        <input
+                          type="text"
+                          class="text-input"
+                          placeholder="${s.entitiesRole}"
+                          .value="${ent.role}"
+                          @input="${(e: InputEvent) =>
+                            (this.planDraft = {
+                              ...this.planDraft,
+                              entities: this.planDraft.entities.map((item, k) =>
+                                k === idx ? { ...item, role: (e.target as HTMLInputElement).value } : item
+                              ),
+                            })}"
+                        />
+                        <input
+                          type="text"
+                          class="text-input"
+                          placeholder="${s.entitiesDescription}"
+                          .value="${ent.description}"
+                          @input="${(e: InputEvent) =>
+                            (this.planDraft = {
+                              ...this.planDraft,
+                              entities: this.planDraft.entities.map((item, k) =>
+                                k === idx ? { ...item, description: (e.target as HTMLInputElement).value } : item
+                              ),
+                            })}"
+                        />
+                        <app-button
+                          size="xs"
+                          variant="ghost"
+                          @click="${() =>
+                            (this.planDraft = {
+                              ...this.planDraft,
+                              entities: this.planDraft.entities.filter((_, k) => k !== idx),
+                            })}"
+                        >
+                          <span slot="start">${iconTrash(12)}</span>
+                        </app-button>
+                      </div>
+                    `
+                  )}
+                </div>
+              `}
+        </div>
+      </div>
+    `;
+  }
+
+  private async runOutlineWizard() {
+    const s = this.t.studio;
+    if (this.wizardStreaming || !this.wizardIdea.trim()) return;
+    const aiCfg = store.getAiConfig();
+    if (getAiReadiness(aiCfg, this.aiStatus) !== 'ready') {
+      this.setStatus(s.aiNotConfigured, 'error');
+      return;
+    }
+    const eff = resolveEffectiveAiConfig(aiCfg, this.aiStatus);
+    const prompts = buildOutlineAiPrompts({
+      language: this.currentLang,
+      title: this.metaDraft.title || this.toc?.title || '',
+      idea: this.wizardIdea,
+      partsCount: this.wizardPartsCount,
+      chaptersCount: this.wizardChaptersCount,
+      focus: this.wizardFocus,
+      includeGlossary: this.wizardIncludeGlossary,
+      existingPlan: this.planDraft,
+    });
+
+    this.wizardStreaming = true;
+    this.wizardRawOutput = '';
+    this.wizardOutline = null;
+    this.setStatus(s.wizardGenerating, 'info');
+
+    const stream = streamAiChat({
+      baseUrl: eff.baseUrl,
+      model: eff.model,
+      temperature: Math.min(eff.temperature, 0.7),
+      maxTokens: Math.max(eff.maxTokens || 4096, 4096),
+      reasoningEffort: eff.reasoningEffort,
+      messages: [
+        { role: 'system', content: prompts.system },
+        { role: 'user', content: prompts.user },
+      ],
+      onDelta: (chunk) => {
+        this.wizardRawOutput += chunk;
+      },
+    });
+    this.activeWizardStream = stream;
+    try {
+      const res = await stream.result;
+      if (this.activeWizardStream !== stream) return;
+      this.activeWizardStream = null;
+      if (!res.ok) {
+        if (res.code !== 'canceled') {
+          this.setStatus(res.message || s.wizardParseError, 'error');
+        }
+        return;
+      }
+      const raw = res.content || this.wizardRawOutput;
+      this.wizardRawOutput = raw;
+      const parsed = parseGeneratedOutline(raw);
+      if (!parsed) {
+        this.setStatus(s.wizardParseError, 'error');
+        return;
+      }
+      this.wizardOutline = parsed;
+      this.setStatus('', 'info');
+    } finally {
+      this.wizardStreaming = false;
+      this.activeWizardStream = null;
+    }
+  }
+
+  private applyWizardOutline(mode: 'append' | 'replace-empty') {
+    if (!this.wizardOutline) return;
+    const merged = mergeGeneratedOutline(
+      this.parts,
+      this.planDraft,
+      this.wizardOutline,
+      mode,
+      this.existingFiles
+    );
+    this.parts = merged.parts;
+    this.planDraft = merged.plan;
+    this.activeTab = 'toc';
+    this.setStatus(
+      this.t.studio.wizardApplied
+        .replace('{c}', String(merged.addedChapters))
+        .replace('{g}', String(merged.addedTerms)),
+      'ok'
+    );
+  }
+
+  private renderWizardTab() {
+    const s = this.t.studio;
+    const ready = getAiReadiness(store.getAiConfig(), this.aiStatus) === 'ready';
+    const outline = this.wizardOutline;
+    const partsCount = outline?.parts.filter((p) => p.include).length ?? 0;
+    const chaptersCount =
+      outline?.parts
+        .filter((p) => p.include)
+        .reduce((sum, p) => sum + p.chapters.filter((c) => c.include).length, 0) ?? 0;
+
+    return html`
+      <div class="wizard-scroller">
+        ${!ready
+          ? html`
+              <div class="wizard-ai-banner">
+                <span>${s.aiNotConfigured}</span>
+                <app-button
+                  size="xs"
+                  variant="secondary"
+                  @click="${() =>
+                    this.dispatchEvent(new CustomEvent('open-ai-settings', { bubbles: true, composed: true }))}"
+                >
+                  ${s.openAiSettings}
+                </app-button>
+              </div>
+            `
+          : ''}
+
+        <div class="plan-card">
+          <div>
+            <h4 class="plan-card-title">${s.wizardTitle}</h4>
+            <p class="plan-card-desc">${s.wizardDesc}</p>
+          </div>
+          <label class="field-label">
+            <span>${s.wizardIdeaLabel}</span>
+            <textarea
+              class="textarea"
+              rows="3"
+              placeholder="${s.wizardIdeaPlaceholder}"
+              .value="${this.wizardIdea}"
+              @input="${(e: InputEvent) => (this.wizardIdea = (e.target as HTMLTextAreaElement).value)}"
+            ></textarea>
+          </label>
+          <div class="wizard-params">
+            <label class="field-label">
+              <span>${s.wizardPartsCount}</span>
+              <input
+                type="number"
+                class="text-input"
+                min="1"
+                max="10"
+                .value="${String(this.wizardPartsCount)}"
+                @input="${(e: InputEvent) =>
+                  (this.wizardPartsCount = Math.max(1, Math.min(10, Number((e.target as HTMLInputElement).value) || 2)))}"
+              />
+            </label>
+            <label class="field-label">
+              <span>${s.wizardChaptersCount}</span>
+              <input
+                type="number"
+                class="text-input"
+                min="1"
+                max="30"
+                .value="${String(this.wizardChaptersCount)}"
+                @input="${(e: InputEvent) =>
+                  (this.wizardChaptersCount = Math.max(1, Math.min(30, Number((e.target as HTMLInputElement).value) || 6)))}"
+              />
+            </label>
+            <label class="field-label">
+              <span>${s.wizardFocusLabel}</span>
+              <select
+                class="select-input"
+                .value="${this.wizardFocus}"
+                @change="${(e: Event) =>
+                  (this.wizardFocus = (e.target as HTMLSelectElement).value as OutlineFocus)}"
+              >
+                <option value="balanced">${s.focusBalanced}</option>
+                <option value="theory">${s.focusTheory}</option>
+                <option value="practice">${s.focusPractice}</option>
+                <option value="narrative">${s.focusNarrative}</option>
+              </select>
+            </label>
+          </div>
+
+          <app-checkbox
+            ?checked="${this.wizardIncludeGlossary}"
+            label="${s.wizardIncludeGlossary}"
+            @change="${(e: CustomEvent<CheckboxChangeDetail>) =>
+              (this.wizardIncludeGlossary = e.detail.checked)}"
+          ></app-checkbox>
+
+          <div class="wizard-actions">
+            ${this.wizardStreaming
+              ? html`
+                  <app-button
+                    size="sm"
+                    variant="secondary"
+                    @click="${() => {
+                      this.activeWizardStream?.cancel();
+                      this.activeWizardStream = null;
+                      this.wizardStreaming = false;
+                    }}"
+                  >
+                    <span slot="start">${iconSquare(12)}</span>
+                    <span>${s.wizardStopBtn}</span>
+                  </app-button>
+                `
+              : html`
+                  <app-button
+                    size="sm"
+                    variant="primary"
+                    ?disabled="${!ready || !this.wizardIdea.trim()}"
+                    @click="${() => void this.runOutlineWizard()}"
+                  >
+                    <span slot="start">${iconSparkles(13)}</span>
+                    <span>${s.wizardGenerateBtn}</span>
+                  </app-button>
+                `}
+          </div>
+        </div>
+
+        ${outline
+          ? html`
+              <div class="plan-card">
+                <div class="plan-card-head">
+                  <h4 class="plan-card-title">
+                    ${s.wizardPreviewTitle
+                      .replace('{p}', String(partsCount))
+                      .replace('{c}', String(chaptersCount))}
+                  </h4>
+                  <div class="toolbar-group">
+                    <app-button
+                      size="xs"
+                      variant="primary"
+                      ?disabled="${chaptersCount === 0}"
+                      @click="${() => this.applyWizardOutline('append')}"
+                    >
+                      ${s.wizardApplyAppend}
+                    </app-button>
+                    <app-button
+                      size="xs"
+                      variant="outline"
+                      ?disabled="${chaptersCount === 0}"
+                      @click="${() => this.applyWizardOutline('replace-empty')}"
+                    >
+                      ${s.wizardApplyReplaceEmpty}
+                    </app-button>
+                  </div>
+                </div>
+
+                ${outline.styleHint
+                  ? html`<p class="plan-card-desc"><strong>${s.wizardStyleHintLabel}:</strong> ${outline.styleHint}</p>`
+                  : ''}
+
+                ${outline.parts.map(
+                  (part, pIdx) => html`
+                    <div class="wizard-preview-part">
+                      <label class="wizard-part-head">
+                        <input
+                          type="checkbox"
+                          .checked="${part.include}"
+                          @change="${(e: Event) => {
+                            const checked = (e.target as HTMLInputElement).checked;
+                            this.wizardOutline = {
+                              ...outline,
+                              parts: outline.parts.map((p, i) => (i === pIdx ? { ...p, include: checked } : p)),
+                            };
+                          }}"
+                        />
+                        <span>${part.title}</span>
+                      </label>
+                      ${part.chapters.map(
+                        (ch, cIdx) => html`
+                          <div class="wizard-chapter-item">
+                            <label class="wizard-ch-head">
+                              <input
+                                type="checkbox"
+                                .checked="${ch.include}"
+                                @change="${(e: Event) => {
+                                  const checked = (e.target as HTMLInputElement).checked;
+                                  this.wizardOutline = {
+                                    ...outline,
+                                    parts: outline.parts.map((p, i) =>
+                                      i === pIdx
+                                        ? {
+                                            ...p,
+                                            chapters: p.chapters.map((c, j) =>
+                                              j === cIdx ? { ...c, include: checked } : c
+                                            ),
+                                          }
+                                        : p
+                                    ),
+                                  };
+                                }}"
+                              />
+                              <span>${ch.title}</span>
+                            </label>
+                            ${ch.goal ? html`<div class="wizard-ch-goal">${ch.goal}</div>` : ''}
+                            ${ch.sections.length > 0
+                              ? html`
+                                  <ul class="wizard-sec-list">
+                                    ${ch.sections.map((sec) => html`<li>${sec.title}</li>`)}
+                                  </ul>
+                                `
+                              : ''}
+                          </div>
+                        `
+                      )}
+                    </div>
+                  `
+                )}
+
+                ${outline.glossary.length > 0
+                  ? html`
+                      <div>
+                        <p class="plan-card-desc">
+                          ${s.wizardGlossaryPreview.replace('{n}', String(outline.glossary.length))}
+                        </p>
+                        <div class="wizard-glossary-grid">
+                          ${outline.glossary.map(
+                            (g, gIdx) => html`
+                              <label class="wizard-term-chip">
+                                <input
+                                  type="checkbox"
+                                  .checked="${g.include}"
+                                  @change="${(e: Event) => {
+                                    const checked = (e.target as HTMLInputElement).checked;
+                                    this.wizardOutline = {
+                                      ...outline,
+                                      glossary: outline.glossary.map((item, k) =>
+                                        k === gIdx ? { ...item, include: checked } : item
+                                      ),
+                                    };
+                                  }}"
+                                />
+                                <span><strong>${g.term}</strong>${g.symbol ? ` (${g.symbol})` : ''}</span>
+                              </label>
+                            `
+                          )}
+                        </div>
+                      </div>
+                    `
+                  : ''}
+              </div>
+            `
+          : this.wizardStreaming || this.wizardRawOutput
+            ? html`<pre class="wizard-raw-stream">${this.wizardRawOutput || s.wizardGenerating}</pre>`
+            : ''}
+      </div>
+    `;
+  }
+
   render() {
     const a = this.t.authoring;
+    const s = this.t.studio;
     return html`
       <div class="studio">
         <div class="studio-tabs">
@@ -1162,6 +2163,24 @@ export class ViewerBookBuilderDialog extends LitElement {
             <button
               type="button"
               role="tab"
+              aria-selected="${this.activeTab === 'plan'}"
+              class="tab-btn ${this.activeTab === 'plan' ? 'is-active' : ''}"
+              @click="${() => (this.activeTab = 'plan')}"
+            >
+              ${s.tabPlan}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="${this.activeTab === 'wizard'}"
+              class="tab-btn ${this.activeTab === 'wizard' ? 'is-active' : ''}"
+              @click="${() => (this.activeTab = 'wizard')}"
+            >
+              ${s.tabWizard}
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected="${this.activeTab === 'meta'}"
               class="tab-btn ${this.activeTab === 'meta' ? 'is-active' : ''}"
               @click="${() => (this.activeTab = 'meta')}"
@@ -1171,7 +2190,13 @@ export class ViewerBookBuilderDialog extends LitElement {
           </div>
         </div>
 
-        ${this.activeTab === 'toc' ? this.renderTocTab() : this.renderMetaTab()}
+        ${this.activeTab === 'toc'
+          ? this.renderTocTab()
+          : this.activeTab === 'plan'
+            ? this.renderPlanTab()
+            : this.activeTab === 'wizard'
+              ? this.renderWizardTab()
+              : this.renderMetaTab()}
         ${this.status
           ? html`<div class="status-line is-${this.statusKind}" role="status">${this.status}</div>`
           : ''}

@@ -157,8 +157,16 @@ import type { BookImportDetail, BookOpenDetail } from './viewer-open-book-dialog
 import type { BookCreatedDetail, CreateBookStateDetail } from './viewer-create-book-dialog/viewer-create-book-dialog';
 import type {
   BookBuilderStateDetail,
+  BookBuilderTab,
   BookStructureSavedDetail,
 } from './viewer-book-builder-dialog/viewer-book-builder-dialog';
+import {
+  emptyBookPlan,
+  loadBookPlan,
+  migrateBookPlanStorage,
+  saveBookPlan,
+  type BookPlan,
+} from '../../domain/book-plan';
 import {
   iconArrowLeft,
   iconArrowRight,
@@ -371,6 +379,8 @@ export class AppViewer extends LitElement {
   @state() private books: BookEntry[] = [];
   // the metadata of the open book (book.yaml of its folder), for the topbar title
   @state() private bookMeta: BookMeta = emptyMeta();
+  // book writing plan, style guide, glossary, entities and chapter summaries (book-plan.json)
+  @state() private bookPlan: BookPlan = emptyBookPlan();
   // the metadata card: a tile whose book.yaml the reader opened via the info control
   @state() private metaOpen = false;
   @state() private metaTile: BookTile | null = null;
@@ -431,7 +441,7 @@ export class AppViewer extends LitElement {
   @state() private createBookCanSubmit = false;
   @state() private createBookBusy = false;
   @state() private bookBuilderOpen = false;
-  @state() private bookBuilderTab: 'toc' | 'meta' = 'toc';
+  @state() private bookBuilderTab: BookBuilderTab = 'toc';
   @state() private bookBuilderCanSave = false;
   @state() private bookBuilderBusy = false;
   // the files the reader opened with the dialog (absolute paths), kept by the shell
@@ -1451,6 +1461,85 @@ export class AppViewer extends LitElement {
     const text = String(detail.markdown || '').trim();
     if (!text) return;
     await this.launchRewriteDiff({ initialProposedText: text });
+  }
+
+  private async handleAiAppendToDoc(detail: AiTextTransferDetail) {
+    if (!this.canEditDoc || !this.doc || this.missing) return;
+    const text = String(detail.markdown || '').trim();
+    if (!text) return;
+    const tr = getTranslation(this.currentLang);
+    if (this.mode === 'view') {
+      this.setMode('split');
+      await this.updateComplete;
+      await new Promise((r) => window.requestAnimationFrame(r));
+    }
+    const base = this.editorValue.trimEnd();
+    const next = base ? `${base}\n\n${text}\n` : `${text}\n`;
+    this.editorValue = next;
+    this.setDirty(next !== this.savedContent);
+    void this.setPreview(next);
+    const ed = this.editorEl();
+    if (ed) ed.focusEditor();
+    this.showNotice(tr.studio.appendedToDoc);
+  }
+
+  private async handleAiFillEmptyDoc(detail: AiTextTransferDetail) {
+    if (!this.canEditDoc || !this.doc || this.missing) return;
+    const text = String(detail.markdown || '').trim();
+    if (!text) return;
+    const tr = getTranslation(this.currentLang);
+    if (this.mode === 'view') {
+      this.setMode('split');
+      await this.updateComplete;
+      await new Promise((r) => window.requestAnimationFrame(r));
+    }
+    const next = `${text}\n`;
+    this.editorValue = next;
+    this.setDirty(next !== this.savedContent);
+    void this.setPreview(next);
+    const ed = this.editorEl();
+    if (ed) ed.focusEditor();
+    this.showNotice(tr.studio.filledEmptyDoc);
+  }
+
+  private async handleCompareFullDoc(detail: AiTextTransferDetail) {
+    const text = String(detail.markdown || '').trim();
+    if (!text) return;
+    if (!this.editorValue.trim()) {
+      await this.handleAiFillEmptyDoc(detail);
+      return;
+    }
+    const normDoc = this.editorValue.replace(/\r\n/g, '\n');
+    const lines = normDoc.split('\n');
+    const explicitTarget: CodeEditorRewriteTarget = {
+      text: this.editorValue,
+      startLine: 1,
+      startColumn: 1,
+      endLine: lines.length,
+      endColumn: (lines[lines.length - 1]?.length ?? 0) + 1,
+      isParagraphFallback: false,
+    };
+    await this.launchRewriteDiff({
+      goal: 'polish',
+      initialProposedText: text,
+      explicitTarget,
+    });
+  }
+
+  private async handleSaveBookPlan(detail: { plan: BookPlan }) {
+    if (!detail?.plan) return;
+    this.bookPlan = detail.plan;
+    const tr = getTranslation(this.currentLang);
+    const res = await saveBookPlan(this.bookKey, detail.plan, this.webLibrary);
+    this.showNotice(res.persistedToFile ? tr.studio.planSaved : tr.studio.planSavedLocal);
+  }
+
+  private handleOpenNextChapterFromStudio(detail: { file: string }) {
+    const file = String(detail?.file || '').trim();
+    if (!file) return;
+    const ch = this.toc?.parts.flatMap((p) => p.chapters).find((c) => c.file === file);
+    if (ch) this.documentOpener.openDoc(ch);
+    else this.documentOpener.openBookFile(file);
   }
 
   private async handleAcceptRewriteDiff(detail: RewriteDiffAcceptDetail) {
@@ -2981,6 +3070,10 @@ export class AppViewer extends LitElement {
       this.loadCompletedChapters();
       this.refreshChapterAnnCounts();
       this.bookmarks = loadBookmarks(this.bookKey);
+      const loadedKey = this.bookKey;
+      void loadBookPlan(loadedKey, this.webLibrary).then((plan) => {
+        if (this.bookKey === loadedKey) this.bookPlan = plan;
+      });
     })().finally(() => {
       this.bookPreloadPromise = null;
     });
@@ -3031,6 +3124,7 @@ export class AppViewer extends LitElement {
     this.syncNavHistoryState();
     this.style.setProperty('--read-progress', '0');
     this.bookMeta = emptyMeta();
+    this.bookPlan = emptyBookPlan();
     // the editor is cleared along with the document, so its change event must not
     // read the previous file as an unsaved edit against the old savedContent
     this.savedContent = '';
@@ -3054,6 +3148,10 @@ export class AppViewer extends LitElement {
     this.loadCompletedChapters();
     this.refreshChapterAnnCounts();
     this.bookmarks = loadBookmarks(this.bookKey);
+    const planBookKey = this.bookKey;
+    void loadBookPlan(planBookKey, this.webLibrary).then((plan) => {
+      if (this.bookKey === planBookKey) this.bookPlan = plan;
+    });
     // this.toc is narrowed to null by the reset above, so the outline is read through
     // a typed local after buildToc has filled it
     const toc = this.toc as Toc | null;
@@ -3235,7 +3333,7 @@ export class AppViewer extends LitElement {
     );
   }
 
-  private async openBookBuilder(tab: 'toc' | 'meta' = 'toc') {
+  private async openBookBuilder(tab: BookBuilderTab = 'toc') {
     if (this.webLibrary || !this.rootPath) return;
     this.bookBuilderTab = tab;
     this.bookBuilderOpen = true;
@@ -3250,10 +3348,12 @@ export class AppViewer extends LitElement {
     this.bookFilesCache = null;
     this.bookCatalog = [];
     this.bookMeta = detail.meta;
+    this.bookPlan = detail.plan;
     this.toc = detail.toc;
     this.rootFound = true;
     const newKey = computeBookKey(detail.meta.title, '', detail.toc, this.rootPath);
     migrateBookKeyStorage(oldKey, newKey);
+    migrateBookPlanStorage(oldKey, newKey);
     this.bookKey = newKey;
     await this.buildToc();
     this.loadCollapsedParts();
@@ -5672,8 +5772,11 @@ export class AppViewer extends LitElement {
         .lang="${this.currentLang}"
         .open="${this.bookBuilderOpen}"
         .rootPath="${this.rootPath}"
+        .bookKey="${this.bookKey}"
+        .webLibrary="${this.webLibrary}"
         .toc="${this.toc}"
         .meta="${this.bookMeta}"
+        .bookPlan="${this.bookPlan}"
         .contentsFile="${this.contentsFile}"
         .tocFile="${this.tocFile}"
         .activeTab="${this.bookBuilderTab}"
@@ -5689,6 +5792,10 @@ export class AppViewer extends LitElement {
           void this.handleBookStructureSaved(e.detail)}"
         @open-chapter="${(e: CustomEvent<{ file: string }>) =>
           this.handleBuilderOpenChapter(e.detail.file)}"
+        @open-ai-settings="${() => {
+          this.bookBuilderOpen = false;
+          this.openAiSettings();
+        }}"
       ></viewer-book-builder-modal>
 
       <viewer-path-modal
@@ -6161,6 +6268,10 @@ export class AppViewer extends LitElement {
     const docKey = hasDoc && this.doc ? buildScratchpadDraftKey(this.bookKey, this.doc) : null;
     const documentText = hasDoc ? (this.mode !== 'view' ? this.editorValue : this.previewContent) : '';
     const documentTitle = hasDoc && this.doc ? this.doc.label : '';
+    const currentChapterFile =
+      hasDoc && this.doc && !this.doc.external && this.doc.id !== 'contents' ? this.doc.file : '';
+    const { next } = this.adjacentChapters();
+    const nextChapterFile = next && next.kind === 'chapter' ? next.chapter.file : '';
     return html`
       <aside
         class="ai-panel is-${panelMode}"
@@ -6181,6 +6292,13 @@ export class AppViewer extends LitElement {
           .selectedLine="${this.aiSelectedLine}"
           .serverStatus="${this.aiServerStatus}"
           .pendingAction="${this.aiPendingAction}"
+          .webLibrary="${this.webLibrary}"
+          .bookKey="${this.bookKey}"
+          .bookMeta="${this.bookMeta}"
+          .toc="${this.toc}"
+          .bookPlan="${this.bookPlan}"
+          .currentChapterFile="${currentChapterFile}"
+          .nextChapterFile="${nextChapterFile}"
           @close="${() => this.closeAi()}"
           @toggle-dock="${() => this.toggleAiDock()}"
           @open-settings="${() => this.openAiSettings()}"
@@ -6192,8 +6310,16 @@ export class AppViewer extends LitElement {
           @save-to-notes="${(e: CustomEvent<AiSaveToNotesDetail>) => void this.handleAiSaveToNotes(e.detail)}"
           @send-to-scratchpad="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleAiSendToScratchpad(e.detail)}"
           @insert-into-doc="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleAiInsertIntoDoc(e.detail)}"
+          @append-to-doc="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleAiAppendToDoc(e.detail)}"
+          @fill-empty-doc="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleAiFillEmptyDoc(e.detail)}"
           @replace-in-doc="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleAiReplaceSelectionInDoc(e.detail)}"
           @compare-in-doc="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleCompareAiInDoc(e.detail)}"
+          @compare-full-doc="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleCompareFullDoc(e.detail)}"
+          @save-book-plan="${(e: CustomEvent<{ plan: BookPlan }>) => void this.handleSaveBookPlan(e.detail)}"
+          @open-book-builder="${(e: CustomEvent<{ tab: BookBuilderTab }>) =>
+            void this.openBookBuilder(e.detail?.tab ?? 'plan')}"
+          @open-next-chapter="${(e: CustomEvent<{ file: string }>) =>
+            this.handleOpenNextChapterFromStudio(e.detail)}"
         ></viewer-ai-drawer>
       </aside>
     `;
