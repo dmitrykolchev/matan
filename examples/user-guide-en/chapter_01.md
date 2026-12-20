@@ -57,7 +57,9 @@ edits (otherwise the app asks to save them first).
 
 ## 1.2. The start screen
 
-The library greets you with tiles: one per book.
+The library greets you with tiles: one per book. Tiles are compact 4:5: the
+cover fills the card, while the title, authors, progress and actions sit on a
+translucent matte overlay at the bottom that densifies on hover and focus.
 
 ![The library start screen](images/gs-start.png)
 

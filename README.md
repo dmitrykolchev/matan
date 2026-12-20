@@ -341,12 +341,13 @@ the environment variable `MATAN_ROOT`.
 
 ### Start screen and book library
 
-- The app opens on the **start screen**: a tile for every book of the
-  library — the book cover (or the first letter of the name, if there is no
-  cover), the title from `book.yaml` (or the first heading of
-  `contents.md`), the authors, the number of chapters and the “Open” mark.
-  Clicking a tile opens the book (through the unsaved-changes dialog, like a
-  chapter switch).
+- The app opens on the **start screen**: a compact 4:5 tile for every book
+  of the library — the cover fills the card (or the first letter of the name,
+  if there is no cover), while the title from `book.yaml` (or the first
+  heading of `contents.md`), the authors, the progress and the actions sit on
+  a translucent matte overlay at the bottom that densifies on hover and
+  focus. Clicking a tile opens the book (through the unsaved-changes dialog,
+  like a chapter switch).
 - Above the tiles there is a library search field and a row of sort buttons:
   “Recent”, “Title”, “Progress” (`libraryFilter`, `librarySort`).
   Search keeps the tiles where the query appears in the title, the authors or
