@@ -443,7 +443,7 @@ export class AppViewer extends LitElement {
   // the stable per-book key (title + chapter files hash): reader data persists
   // under it, so moving the book folder does not orphan annotations and progress
   private bookKey = '';
-  @state() private lightbox: { src: string; alt: string } | null = null;
+  @state() private lightbox: { src: string; alt: string; cover?: boolean } | null = null;
   @state() private expandedDiagram: MermaidExpandDetail | null = null;
   @state() private studyMode = false;
   @state() private searchOpen = false;
@@ -5161,6 +5161,9 @@ export class AppViewer extends LitElement {
                           const match = this.tiles.find((x) => x.root === e.detail.tile.root);
                           if (match) this.openMeta(match);
                         }}"
+                        @preview-cover="${(e: CustomEvent<{ src: string; alt: string }>) => {
+                          this.lightbox = { src: e.detail.src, alt: e.detail.alt, cover: true };
+                        }}"
                         @filter-change="${(e: CustomEvent<{ value: string }>) => {
                           this.libraryFilter = e.detail.value;
                         }}"
@@ -5192,6 +5195,9 @@ export class AppViewer extends LitElement {
                         @open-book="${(e: CustomEvent<{ root: string }>) => this.documentOpener.openBook(e.detail.root)}"
                         @remove-tile="${(e: CustomEvent<{ tile: BookTile }>) => this.removeTile(e.detail.tile)}"
                         @open-meta="${(e: CustomEvent<{ tile: BookTile }>) => this.openMeta(e.detail.tile)}"
+                        @preview-cover="${(e: CustomEvent<{ src: string; alt: string }>) => {
+                          this.lightbox = { src: e.detail.src, alt: e.detail.alt, cover: true };
+                        }}"
                         @reveal-folder="${(e: CustomEvent<{ root: string }>) => void revealBookDir(e.detail.root)}"
                         @check-demo-updates="${() => void this.openDemoUpdatesManager()}"
                         @new-file="${() => this.documentOpener.createNewFile()}"
@@ -5547,6 +5553,9 @@ export class AppViewer extends LitElement {
         @meta-reveal="${() => {
           if (this.metaTile) void revealBookDir(this.metaTile.root);
         }}"
+        @preview-cover="${(e: CustomEvent<{ src: string; alt: string }>) => {
+          this.lightbox = { src: e.detail.src, alt: e.detail.alt, cover: true };
+        }}"
       ></viewer-meta-modal>
 
       <!-- taking a book out of the library is confirmed the same way as an
@@ -5670,6 +5679,7 @@ export class AppViewer extends LitElement {
         .open="${Boolean(this.lightbox)}"
         .src="${this.lightbox?.src ?? ''}"
         .alt="${this.lightbox?.alt ?? ''}"
+        .cover="${Boolean(this.lightbox?.cover)}"
         @lightbox-close="${() => (this.lightbox = null)}"
       ></viewer-lightbox>
 

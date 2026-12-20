@@ -168,6 +168,9 @@ export interface TranslationType {
     bookOpenFailed: string;
     printDoc: string;
     closeImage: string;
+    imageZoomIn: string;
+    imageZoomOut: string;
+    imageZoomReset: string;
     bookSearch: string;
     bookSearchTitle: string;
     bookSearchPlaceholder: string;
@@ -485,6 +488,7 @@ export interface TranslationType {
     current: string;
     remove: string;
     info: string;
+    zoomCover: string;
     removeTitle: string;
     removeConfirm: string;
     metaTitle: string;

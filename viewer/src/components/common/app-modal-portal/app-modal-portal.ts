@@ -115,6 +115,7 @@ export class AppModalPortal extends LitElement {
         return;
       }
     }
+    if (document.documentElement.classList.contains('has-open-lightbox')) return;
     const topEntry = this.getTopActiveEntry();
     if (!topEntry) return;
     e.preventDefault();

@@ -71,13 +71,43 @@
 }
 
 .meta-cover {
+  position: relative;
+  appearance: none;
+  padding: 0;
   flex-shrink: 0;
-  width: 88px;
-  height: 124px;
+  width: 96px;
+  height: 132px;
   border-radius: var(--radius-md, 8px);
+  background-color: var(--bg-subtle, #0f172a);
   background-size: cover;
   background-position: center;
   border: 1px solid var(--border-subtle, #334155);
+  overflow: hidden;
+  cursor: zoom-in;
+  transition: border-color var(--transition-fast, 150ms ease), transform var(--transition-fast, 150ms ease);
+}
+
+.meta-cover:hover,
+.meta-cover:focus-visible {
+  border-color: var(--accent-primary, #6366f1);
+  outline: none;
+}
+
+.meta-cover-zoom {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 14, 24, 0.45);
+  color: #f8fafc;
+  opacity: 0;
+  transition: opacity var(--transition-fast, 150ms ease);
+}
+
+.meta-cover:hover .meta-cover-zoom,
+.meta-cover:focus-visible .meta-cover-zoom {
+  opacity: 1;
 }
 
 .meta-list {

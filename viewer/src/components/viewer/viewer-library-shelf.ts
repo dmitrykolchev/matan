@@ -17,6 +17,7 @@ import {
   iconRefreshCw,
   iconSearch,
   iconX,
+  iconZoomIn,
 } from '../common/icons';
 import '../common/app-button/app-button';
 import baseStyles from '../../styles/base.css';
@@ -162,6 +163,24 @@ export class ViewerLibraryShelf extends LitElement {
                   style="${tile.cover ? `background-image: url(${tile.cover})` : ''}"
                 >${tile.cover ? '' : tile.name.slice(0, 1).toUpperCase()}</span>
               </button>
+              ${tile.cover
+                ? html`
+                    <app-button
+                      class="tile-zoom"
+                      size="xs"
+                      variant="ghost"
+                      aria-label="${t.library.zoomCover}"
+                      title="${t.library.zoomCover}"
+                      @click="${() =>
+                        this.emit('preview-cover', {
+                          src: tile.cover,
+                          alt: tile.title || tile.name,
+                        })}"
+                    >
+                      <span slot="start">${iconZoomIn(14)}</span>
+                    </app-button>
+                  `
+                : ''}
               <app-button
                 class="tile-remove"
                 size="xs"

@@ -25,6 +25,7 @@ import {
   iconShieldCheck,
   iconTrash,
   iconUpload,
+  iconZoomIn,
 } from '../../common/icons';
 import '../../common/app-button/app-button';
 import '../../common/app-input/app-input';
@@ -868,6 +869,28 @@ export class ViewerWebWelcome extends LitElement {
                           ? html`<img src="${tile.cover}" alt="${tile.title}" loading="lazy" />`
                           : html`<span class="shelf-monogram">${initials}</span>`}
                         <div class="shelf-card-actions">
+                          ${tile.cover
+                            ? html`
+                                <button
+                                  type="button"
+                                  class="shelf-icon-btn"
+                                  title="${t.library.zoomCover}"
+                                  aria-label="${t.library.zoomCover}"
+                                  @click="${(e: Event) => {
+                                    e.stopPropagation();
+                                    this.dispatchEvent(
+                                      new CustomEvent('preview-cover', {
+                                        detail: { src: tile.cover, alt: tile.title },
+                                        bubbles: true,
+                                        composed: true,
+                                      })
+                                    );
+                                  }}"
+                                >
+                                  ${iconZoomIn(14)}
+                                </button>
+                              `
+                            : nothing}
                           <button
                             type="button"
                             class="shelf-icon-btn"

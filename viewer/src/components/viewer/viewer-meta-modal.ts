@@ -7,7 +7,7 @@ import type { BookMeta } from '../../domain/book-meta';
 import type { BookTile } from '../../domain/library-tiles';
 import { hasMeta } from '../../domain/library-tiles';
 import { isLocalZipWebRoot } from '../../domain/web-library-storage';
-import { iconCheck, iconEdit, iconFolderOpen, iconLayers } from '../common/icons';
+import { iconCheck, iconEdit, iconFolderOpen, iconLayers, iconZoomIn } from '../common/icons';
 import type { InputChangeDetail } from '../common/app-input/app-input';
 import '../common/app-button/app-button';
 import '../common/app-input/app-input';
@@ -149,7 +149,22 @@ export class ViewerMetaModal extends LitElement {
             : html`
                 <div class="meta-card">
                   ${tile.cover
-                    ? html`<div class="meta-cover" style="background-image: url(${tile.cover})"></div>`
+                    ? html`
+                        <button
+                          type="button"
+                          class="meta-cover"
+                          style="background-image: url(${tile.cover})"
+                          aria-label="${t.library.zoomCover}"
+                          title="${t.library.zoomCover}"
+                          @click="${() =>
+                            this.emit('preview-cover', {
+                              src: tile.cover,
+                              alt: tile.meta.title || tile.title || tile.name,
+                            })}"
+                        >
+                          <span class="meta-cover-zoom" aria-hidden="true">${iconZoomIn(16)}</span>
+                        </button>
+                      `
                     : ''}
                   <div class="meta-body">
                     ${hasMeta(tile)

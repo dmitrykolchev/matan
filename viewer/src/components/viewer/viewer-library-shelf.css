@@ -403,10 +403,10 @@
   white-space: nowrap;
 }
 
+.tile-zoom,
 .tile-remove {
   position: absolute;
   top: 0.45rem;
-  right: 0.45rem;
   z-index: 3;
   color: var(--text-secondary, #94a3b8);
   background: color-mix(in srgb, var(--bg-surface, #0f172a) 68%, transparent);
@@ -417,10 +417,25 @@
   transition: opacity 160ms ease, background 160ms ease, color 160ms ease;
 }
 
+.tile-zoom {
+  left: 0.45rem;
+}
+
+.tile-remove {
+  right: 0.45rem;
+}
+
+.tile:hover .tile-zoom,
+.tile:focus-within .tile-zoom,
 .tile:hover .tile-remove,
 .tile:focus-within .tile-remove {
   opacity: 1;
   background: color-mix(in srgb, var(--bg-surface, #0f172a) 90%, transparent);
+}
+
+.tile-zoom:hover {
+  --bg-hover: var(--accent-soft, rgba(99, 102, 241, 0.22));
+  --text-primary: var(--accent-primary, #6366f1);
 }
 
 .tile-remove:hover {
@@ -429,6 +444,7 @@
 }
 
 @media (hover: none) {
+  .tile-zoom,
   .tile-remove {
     opacity: 0.92;
   }
