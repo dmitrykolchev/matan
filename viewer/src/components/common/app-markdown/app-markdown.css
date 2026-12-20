@@ -511,6 +511,14 @@ slot {
     break-after: avoid;
     page-break-after: avoid;
   }
+  /* a lone bold label paragraph (the section-contents header) stays glued to
+     the block that follows it — it must not end a page; the wrapper selector
+     covers the annotatable case where the paragraph sits in a .prose-block */
+  .prose p:has(> strong:only-child),
+  .prose-block:has(> .prose-block-body > p > strong:only-child) {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
   .prose-quote,
   .prose-callout,
   .math-wrap,
