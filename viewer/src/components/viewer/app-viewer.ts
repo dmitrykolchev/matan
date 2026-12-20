@@ -2262,10 +2262,42 @@ export class AppViewer extends LitElement {
         source: 'outline',
       });
       await this.scrollToAnchor(anchor);
+      // in edit and split the editor follows the outline too
+      if (this.mode === 'edit' || this.mode === 'split') {
+        const line = this.editorLineForAnchor(anchor);
+        if (line) this.editorEl()?.revealLine(line);
+      }
       this.updateReadingProgress();
     } finally {
       this.scrollMemory.endProgrammaticScroll(900);
     }
+  }
+
+  // the 1-based Monaco line of the heading the anchor points at; the keys
+  // mirror scrollToAnchor: the section number («2.3») or the heading slug
+  private editorLineForAnchor(rawAnchor: string): number | null {
+    let decoded = rawAnchor;
+    try {
+      decoded = decodeURIComponent(rawAnchor);
+    } catch {
+      decoded = rawAnchor;
+    }
+    const number = /^(?:\d+(?:\.\d+)+|[А-Яа-яA-Za-z]\.\d+(?:\.\d+)*)$/.test(decoded) ? decoded : null;
+    const targetSlug = headingSlug(decoded) || decoded.toLowerCase().trim();
+    const lines = this.editorValue.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i += 1) {
+      const m = lines[i].match(/^#{1,6}\s+(.*)$/);
+      if (!m) continue;
+      if (number && plainHeadingText(m[1]).startsWith(`${number}.`)) return i + 1;
+      if (headingSlug(m[1]) === targetSlug) return i + 1;
+    }
+    for (let i = 0; i < lines.length; i += 1) {
+      const m = lines[i].match(/^#{1,6}\s+(.*)$/);
+      if (!m) continue;
+      const slug = headingSlug(m[1]);
+      if (slug.startsWith(targetSlug) || targetSlug.startsWith(slug)) return i + 1;
+    }
+    return null;
   }
 
   private handleDocLink(href: string) {
@@ -4858,6 +4890,7 @@ export class AppViewer extends LitElement {
     if (this.activeChapterId === chapter.id) {
       // re-clicking the active link scrolls the reader back to the top
       this.scrollToTop();
+      if (this.mode === 'edit' || this.mode === 'split') this.editorEl()?.revealLine(1);
       return;
     }
     this.documentOpener.openDoc(chapter);
