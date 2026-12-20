@@ -1193,7 +1193,7 @@ export class AppCodeEditor extends LitElement {
   private mirrorStylesFn: (() => void) | null = null;
   private themeRefreshRaf: number | null = null;
   private currentBaseTheme: Monaco.editor.BuiltinTheme = 'vs-dark';
-  private internalValueSet = false;
+  private suppressContentEcho = false;
   private suppressScrollEvent = false;
   private pendingRevealLine: number | null = null;
   private pendingFocus = false;
@@ -1392,7 +1392,12 @@ export class AppCodeEditor extends LitElement {
 
     editor.onDidChangeModelContent(() => {
       const v = editor.getValue();
-      this.internalValueSet = true;
+      // the echo of our own setValue must not reach the shell: it would look
+      // like an edit and swallow the next external value update
+      if (this.suppressContentEcho) {
+        this.suppressContentEcho = false;
+        return;
+      }
       this.value = v;
       this.dispatchEvent(
         new CustomEvent<CodeEditorChangeDetail>('change', {
@@ -1504,9 +1509,8 @@ export class AppCodeEditor extends LitElement {
     if (!this.editor) return;
 
     if (changed.has('value')) {
-      if (this.internalValueSet) {
-        this.internalValueSet = false;
-      } else if (this.editor.getValue() !== this.value) {
+      if (this.editor.getValue() !== this.value) {
+        this.suppressContentEcho = true;
         this.editor.setValue(this.value);
       }
     }
