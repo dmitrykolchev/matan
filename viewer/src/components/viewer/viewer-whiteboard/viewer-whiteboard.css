@@ -431,6 +431,21 @@
   cursor: grabbing;
 }
 
+.wb-canvas.is-eraser {
+  cursor: none;
+}
+
+.wb-eraser-cursor {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 999px;
+  border: 1.5px solid var(--wb-text);
+  background: color-mix(in srgb, var(--wb-bg) 40%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--wb-bg) 80%, transparent);
+  transform: translate(-50%, -50%);
+  z-index: 6;
+}
+
 .wb-formula-layer {
   position: absolute;
   inset: 0;
@@ -821,6 +836,63 @@
   border-color: color-mix(in srgb, var(--accent-primary, #6366f1) 45%, transparent);
   background: color-mix(in srgb, var(--accent-primary, #6366f1) 16%, transparent);
   color: var(--accent-primary, #6366f1);
+}
+
+.wb-eraser-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  flex-shrink: 0;
+  padding: 0 0.2rem;
+}
+
+.wb-eraser-dot-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--wb-muted);
+  cursor: pointer;
+}
+
+.wb-eraser-dot-btn:hover {
+  background: color-mix(in srgb, var(--wb-text) 8%, transparent);
+  color: var(--wb-text);
+}
+
+.wb-eraser-dot-btn.is-active {
+  border-color: color-mix(in srgb, var(--accent-primary, #6366f1) 48%, transparent);
+  background: color-mix(in srgb, var(--accent-primary, #6366f1) 16%, transparent);
+  color: var(--accent-primary, #6366f1);
+}
+
+.wb-eraser-dot {
+  display: block;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.wb-eraser-range {
+  width: 72px;
+  height: 4px;
+  accent-color: var(--accent-primary, #6366f1);
+  cursor: pointer;
+}
+
+.wb-eraser-value {
+  min-width: 34px;
+  text-align: right;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--wb-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 900px) {

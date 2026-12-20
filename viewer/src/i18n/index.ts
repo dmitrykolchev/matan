@@ -960,6 +960,7 @@ export interface TranslationType {
     smoothingHigh: string;
     smoothingNotice: string;
     inlineSaveHint: string;
+    eraserSize: string;
   };
   ai: {
     title: string;

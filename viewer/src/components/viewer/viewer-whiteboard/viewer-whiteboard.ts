@@ -20,6 +20,8 @@ import {
   type WhiteboardStrokeElement,
   type WhiteboardTextElement,
   type WhiteboardTool,
+  DEFAULT_ERASER_SIZE,
+  ERASER_SIZE_OPTIONS,
   WHITEBOARD_GRID_STEP,
   WHITEBOARD_LOGICAL_HEIGHT,
   WHITEBOARD_LOGICAL_WIDTH,
@@ -181,6 +183,8 @@ export class ViewerWhiteboard extends LitElement {
   @state() private tool: WhiteboardTool = 'pen';
   @state() private inkIndex = 0;
   @state() private strokeWidth = 2.5;
+  @state() private eraserSize = this.loadEraserSize();
+  @state() private eraserCursor: { x: number; y: number } | null = null;
   @state() private dashedLine = false;
   @state() private snapToGrid = false;
   @state() private autoAlign = false;
@@ -226,6 +230,40 @@ export class ViewerWhiteboard extends LitElement {
 
   private undoStacks = new Map<string, SlideSnapshot[]>();
   private redoStacks = new Map<string, SlideSnapshot[]>();
+
+  private loadEraserSize(): number {
+    try {
+      const raw = Number(localStorage.getItem('matanviewer_wb_eraser_size_v1'));
+      if (Number.isFinite(raw) && raw >= 8 && raw <= 72) return Math.round(raw);
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_ERASER_SIZE;
+  }
+
+  private setEraserSize(size: number) {
+    const clamped = Math.max(8, Math.min(72, Math.round(size)));
+    this.eraserSize = clamped;
+    try {
+      localStorage.setItem('matanviewer_wb_eraser_size_v1', String(clamped));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private updateEraserCursor(e: PointerEvent) {
+    if (this.tool !== 'eraser') {
+      if (this.eraserCursor) this.eraserCursor = null;
+      return;
+    }
+    const canvas = this.canvasRef.value;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    this.eraserCursor = {
+      x: Math.min(rect.width, Math.max(0, e.clientX - rect.left)),
+      y: Math.min(rect.height, Math.max(0, e.clientY - rect.top)),
+    };
+  }
 
   private syncAppDarkFlag() {
     const colors = store.getEffectiveBaseColors();
@@ -717,13 +755,14 @@ export class ViewerWhiteboard extends LitElement {
     }
 
     this.pushUndoSnapshot();
+    const isEraser = this.tool === 'eraser';
     const stroke: WhiteboardStrokeElement = {
       kind: 'stroke',
       id: createWhiteboardId('str'),
-      tool: this.tool === 'eraser' ? 'eraser' : 'pen',
+      tool: isEraser ? 'eraser' : 'pen',
       colorIndex: this.inkIndex,
-      width: this.strokeWidth,
-      dashed: this.tool === 'pen' ? this.dashedLine : false,
+      width: isEraser ? this.eraserSize : this.strokeWidth,
+      dashed: isEraser ? false : this.dashedLine,
       points: [pt],
     };
     this.activeStroke = stroke;
@@ -735,6 +774,7 @@ export class ViewerWhiteboard extends LitElement {
   }
 
   private handleCanvasPointerMove(e: PointerEvent) {
+    this.updateEraserCursor(e);
     if (this.activePointerId !== e.pointerId) {
       if (this.activePointerId === null && this.tool === 'select' && this.selected?.kind === 'shape') {
         const rawPt = this.pointerToNorm(e);
@@ -1828,12 +1868,27 @@ export class ViewerWhiteboard extends LitElement {
           <div ${ref(this.canvasWrapRef)} class="wb-canvas-wrap">
             <canvas
               ${ref(this.canvasRef)}
-              class="wb-canvas ${this.tool === 'select' ? 'is-select' : this.tool === 'formula' ? 'is-formula' : this.tool === 'text' ? 'is-text' : ''} ${this.rotatingActive ? 'is-rotating' : this.hoveringRotateHandle ? 'is-rotate-hover' : ''}"
-              @pointerdown="${(e: PointerEvent) => this.handleCanvasPointerDown(e)}"
+              class="wb-canvas ${this.tool === 'select' ? 'is-select' : this.tool === 'formula' ? 'is-formula' : this.tool === 'text' ? 'is-text' : this.tool === 'eraser' ? 'is-eraser' : ''} ${this.rotatingActive ? 'is-rotating' : this.hoveringRotateHandle ? 'is-rotate-hover' : ''}"
+              @pointerdown="${(e: PointerEvent) => {
+                this.updateEraserCursor(e);
+                this.handleCanvasPointerDown(e);
+              }}"
               @pointermove="${(e: PointerEvent) => this.handleCanvasPointerMove(e)}"
+              @pointerleave="${() => {
+                this.eraserCursor = null;
+              }}"
               @pointerup="${(e: PointerEvent) => this.handleCanvasPointerUp(e, false)}"
               @pointercancel="${(e: PointerEvent) => this.handleCanvasPointerUp(e, true)}"
             ></canvas>
+
+            ${this.tool === 'eraser' && this.eraserCursor
+              ? html`
+                  <div
+                    class="wb-eraser-cursor"
+                    style="left: ${this.eraserCursor.x}px; top: ${this.eraserCursor.y}px; width: ${Math.max(8, this.eraserSize * vp.scale)}px; height: ${Math.max(8, this.eraserSize * vp.scale)}px;"
+                  ></div>
+                `
+              : nothing}
 
             <div class="wb-formula-layer">
               ${slide.formulas.map((f) => {
@@ -2195,50 +2250,93 @@ export class ViewerWhiteboard extends LitElement {
 
               <div class="wb-divider" aria-hidden="true"></div>
 
-              <div class="wb-dock-group">
-                ${palette.inks.map(
-                  (color, idx) => html`
-                    <button
-                      type="button"
-                      class="wb-color-dot ${this.tool !== 'eraser' && this.inkIndex === idx ? 'is-active' : ''}"
-                      style="background: ${color};"
-                      aria-label="${tr.scratchpad.inkColor} ${idx + 1}"
-                      title="${tr.scratchpad.inkColor} ${idx + 1}"
-                      @click="${() => this.applyColorToSelected(idx)}"
-                    ></button>
-                  `
-                )}
-              </div>
-
-              <div class="wb-divider" aria-hidden="true"></div>
-
-              <div class="wb-dock-group">
-                ${([
-                  { w: 1, label: 'S' },
-                  { w: 2.5, label: 'M' },
-                  { w: 5.5, label: 'L' },
-                ] as const).map(
-                  (sz) => html`
-                    <button
-                      type="button"
-                      class="wb-size-btn ${Math.abs(this.strokeWidth - sz.w) < 0.25 ? 'is-active' : ''}"
-                      @click="${() => this.applyWidthToSelected(sz.w)}"
+              ${this.tool === 'eraser'
+                ? html`
+                    <div
+                      class="wb-eraser-group"
+                      role="group"
+                      aria-label="${w.eraserSize}"
+                      title="${w.eraserSize}"
                     >
-                      ${sz.label}
-                    </button>
+                      ${ERASER_SIZE_OPTIONS.map((sz, idx) => {
+                        const dotPx = [7, 11, 15, 19][idx] ?? 12;
+                        const active = Math.abs(this.eraserSize - sz) < 1;
+                        return html`
+                          <button
+                            type="button"
+                            class="wb-eraser-dot-btn ${active ? 'is-active' : ''}"
+                            title="${w.eraserSize}: ${sz} px"
+                            aria-label="${w.eraserSize} ${sz} px"
+                            aria-pressed="${active ? 'true' : 'false'}"
+                            @click="${() => this.setEraserSize(sz)}"
+                          >
+                            <span
+                              class="wb-eraser-dot"
+                              style="width: ${dotPx}px; height: ${dotPx}px;"
+                            ></span>
+                          </button>
+                        `;
+                      })}
+                      <input
+                        type="range"
+                        class="wb-eraser-range"
+                        min="8"
+                        max="72"
+                        step="1"
+                        .value="${String(this.eraserSize)}"
+                        aria-label="${w.eraserSize}"
+                        @input="${(e: Event) =>
+                          this.setEraserSize(Number((e.target as HTMLInputElement).value))}"
+                      />
+                      <span class="wb-eraser-value">${this.eraserSize}px</span>
+                    </div>
                   `
-                )}
-                <button
-                  type="button"
-                  class="wb-btn ${this.dashedLine ? 'is-active' : ''}"
-                  title="${tr.scratchpad.dashedToggle}"
-                  aria-label="${tr.scratchpad.dashedToggle}"
-                  aria-pressed="${this.dashedLine ? 'true' : 'false'}"
-                  @click="${() => this.toggleDashed()}"
-                >
-                  ${iconDashedLine(15)}
-                </button>
-              </div>
+                : html`
+                    <div class="wb-dock-group">
+                      ${palette.inks.map(
+                        (color, idx) => html`
+                          <button
+                            type="button"
+                            class="wb-color-dot ${this.inkIndex === idx ? 'is-active' : ''}"
+                            style="background: ${color};"
+                            aria-label="${tr.scratchpad.inkColor} ${idx + 1}"
+                            title="${tr.scratchpad.inkColor} ${idx + 1}"
+                            @click="${() => this.applyColorToSelected(idx)}"
+                          ></button>
+                        `
+                      )}
+                    </div>
+
+                    <div class="wb-divider" aria-hidden="true"></div>
+
+                    <div class="wb-dock-group">
+                      ${([
+                        { w: 1, label: 'S' },
+                        { w: 2.5, label: 'M' },
+                        { w: 5.5, label: 'L' },
+                      ] as const).map(
+                        (sz) => html`
+                          <button
+                            type="button"
+                            class="wb-size-btn ${Math.abs(this.strokeWidth - sz.w) < 0.25 ? 'is-active' : ''}"
+                            @click="${() => this.applyWidthToSelected(sz.w)}"
+                          >
+                            ${sz.label}
+                          </button>
+                        `
+                      )}
+                      <button
+                        type="button"
+                        class="wb-btn ${this.dashedLine ? 'is-active' : ''}"
+                        title="${tr.scratchpad.dashedToggle}"
+                        aria-label="${tr.scratchpad.dashedToggle}"
+                        aria-pressed="${this.dashedLine ? 'true' : 'false'}"
+                        @click="${() => this.toggleDashed()}"
+                      >
+                        ${iconDashedLine(15)}
+                      </button>
+                    </div>
+                  `}
 
               ${this.tool === 'pen'
                 ? html`

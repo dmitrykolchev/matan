@@ -111,6 +111,18 @@ export const WHITEBOARD_STORAGE_KEY = 'matanviewer_whiteboard_deck_v1';
 export const WHITEBOARD_GRID_STEP = 26;
 export const WHITEBOARD_LOGICAL_WIDTH = 1200;
 export const WHITEBOARD_LOGICAL_HEIGHT = 750;
+export const ERASER_SIZE_OPTIONS = [12, 22, 36, 56] as const;
+export const DEFAULT_ERASER_SIZE = 22;
+
+/**
+ * Returns the logical stroke diameter for an eraser stroke.
+ * Legacy saved decks stored pen-scale widths (1 / 2.5 / 5.5); newer strokes store
+ * explicit logical pixel diameters (>= 8).
+ */
+export function getEraserStrokeWidth(rawWidth: number): number {
+  const safe = Number.isFinite(rawWidth) && rawWidth > 0 ? rawWidth : 2.5;
+  return safe >= 8 ? safe : Math.max(10, safe * 3.4);
+}
 
 export interface WhiteboardViewport {
   width: number;
@@ -1680,11 +1692,35 @@ export function renderWhiteboardScene(
 
   renderWhiteboardGrid(ctx, grid, width, height, palette.gridColor, palette.textMuted);
 
-  ctx.save();
-  ctx.translate(vp.offsetX, vp.offsetY);
-  ctx.scale(vp.scale, vp.scale);
+  const hasEraser = elements.some(
+    (el) => el.kind === 'stroke' && el.tool === 'eraser' && el.points.length > 0
+  );
+
+  // Use a transparent offscreen layer when eraser strokes are present so
+  // `destination-out` removes ink and shapes without ever erasing the grid.
+  let layerCanvas: HTMLCanvasElement | null = null;
+  let drawCtx: CanvasRenderingContext2D = ctx;
+  let layerDprX = 1;
+  let layerDprY = 1;
+
+  if (hasEraser && typeof document !== 'undefined') {
+    const maybeCanvas = document.createElement('canvas');
+    const maybeCtx = maybeCanvas.getContext('2d');
+    if (maybeCtx) {
+      if (typeof ctx.getTransform === 'function') {
+        const t = ctx.getTransform();
+        layerDprX = Math.max(1, Math.hypot(t.a, t.b));
+        layerDprY = Math.max(1, Math.hypot(t.c, t.d));
+      }
+      maybeCanvas.width = Math.max(1, Math.round(width * layerDprX));
+      maybeCanvas.height = Math.max(1, Math.round(height * layerDprY));
+      layerCanvas = maybeCanvas;
+      drawCtx = maybeCtx;
+    }
+  }
 
   const drawSelectionOverlay = (
+    targetCtx: CanvasRenderingContext2D,
     box: { left: number; top: number; right: number; bottom: number },
     strokeWidth = 1.5
   ) => {
@@ -1696,35 +1732,47 @@ export function renderWhiteboardScene(
     const topEdge = box.top - 6;
     const knobY = topEdge - stemLen;
 
-    ctx.save();
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = strokeWidth * invScale;
-    ctx.setLineDash([5 * invScale, 4 * invScale]);
-    ctx.strokeRect(
+    targetCtx.save();
+    targetCtx.strokeStyle = accent;
+    targetCtx.lineWidth = strokeWidth * invScale;
+    targetCtx.setLineDash([5 * invScale, 4 * invScale]);
+    targetCtx.strokeRect(
       box.left - 6,
       box.top - 6,
       box.right - box.left + 12,
       box.bottom - box.top + 12
     );
 
-    ctx.setLineDash([]);
-    ctx.beginPath();
-    ctx.moveTo(cx, topEdge);
-    ctx.lineTo(cx, knobY + knobR);
-    ctx.stroke();
+    targetCtx.setLineDash([]);
+    targetCtx.beginPath();
+    targetCtx.moveTo(cx, topEdge);
+    targetCtx.lineTo(cx, knobY + knobR);
+    targetCtx.stroke();
 
-    ctx.fillStyle = palette.bgCanvas;
-    ctx.beginPath();
-    ctx.arc(cx, knobY, knobR, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    targetCtx.fillStyle = palette.bgCanvas;
+    targetCtx.beginPath();
+    targetCtx.arc(cx, knobY, knobR, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.stroke();
 
-    ctx.fillStyle = accent;
-    ctx.beginPath();
-    ctx.arc(cx, knobY, 1.8 * invScale, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    targetCtx.fillStyle = accent;
+    targetCtx.beginPath();
+    targetCtx.arc(cx, knobY, 1.8 * invScale, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.restore();
   };
+
+  drawCtx.save();
+  if (layerCanvas) {
+    drawCtx.scale(layerDprX, layerDprY);
+  }
+  drawCtx.translate(vp.offsetX, vp.offsetY);
+  drawCtx.scale(vp.scale, vp.scale);
+
+  let pendingSelection: {
+    box: { left: number; top: number; right: number; bottom: number };
+    angle: number;
+  } | null = null;
 
   for (let i = 0; i < elements.length; i++) {
     const el = elements[i];
@@ -1735,38 +1783,45 @@ export function renderWhiteboardScene(
         : null;
       const angle = el.tool === 'pen' ? el.rotation ?? 0 : 0;
 
-      ctx.save();
+      drawCtx.save();
       if (box && angle) {
         const cx = (box.left + box.right) / 2;
         const cy = (box.top + box.bottom) / 2;
-        ctx.translate(cx, cy);
-        ctx.rotate(angle);
-        ctx.translate(-cx, -cy);
+        drawCtx.translate(cx, cy);
+        drawCtx.rotate(angle);
+        drawCtx.translate(-cx, -cy);
       }
 
-      ctx.save();
-      ctx.lineCap = el.dashed && el.tool !== 'eraser' ? 'butt' : 'round';
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle =
-        el.tool === 'eraser' ? palette.bgCanvas : palette.inks[el.colorIndex] ?? palette.inks[0];
-      ctx.lineWidth = el.tool === 'eraser' ? Math.max(10, el.width * 3.4) : el.width;
-      if (el.tool !== 'eraser') {
-        applyDashPattern(ctx, el.dashed, el.width);
+      drawCtx.save();
+      drawCtx.lineCap = el.dashed && el.tool !== 'eraser' ? 'butt' : 'round';
+      drawCtx.lineJoin = 'round';
+      if (el.tool === 'eraser') {
+        if (layerCanvas) {
+          drawCtx.globalCompositeOperation = 'destination-out';
+          drawCtx.strokeStyle = 'rgba(0, 0, 0, 1)';
+        } else {
+          drawCtx.strokeStyle = palette.bgCanvas;
+        }
+        drawCtx.lineWidth = getEraserStrokeWidth(el.width);
+      } else {
+        drawCtx.strokeStyle = palette.inks[el.colorIndex] ?? palette.inks[0];
+        drawCtx.lineWidth = el.width;
+        applyDashPattern(drawCtx, el.dashed, el.width);
       }
 
       if (el.points.length === 1) {
         const p = el.points[0];
-        ctx.fillStyle = ctx.strokeStyle;
-        ctx.beginPath();
-        ctx.arc(p.x * W, p.y * H, ctx.lineWidth / 2, 0, Math.PI * 2);
-        ctx.fill();
+        drawCtx.fillStyle = drawCtx.strokeStyle;
+        drawCtx.beginPath();
+        drawCtx.arc(p.x * W, p.y * H, drawCtx.lineWidth / 2, 0, Math.PI * 2);
+        drawCtx.fill();
       } else {
-        ctx.beginPath();
-        ctx.moveTo(el.points[0].x * W, el.points[0].y * H);
+        drawCtx.beginPath();
+        drawCtx.moveTo(el.points[0].x * W, el.points[0].y * H);
         if (el.segments && el.segments.length === el.points.length - 1) {
           for (let k = 0; k < el.segments.length; k++) {
             const seg = el.segments[k];
-            ctx.bezierCurveTo(
+            drawCtx.bezierCurveTo(
               seg.cp1.x * W,
               seg.cp1.y * H,
               seg.cp2.x * W,
@@ -1777,46 +1832,65 @@ export function renderWhiteboardScene(
           }
         } else {
           for (let k = 1; k < el.points.length; k++) {
-            ctx.lineTo(el.points[k].x * W, el.points[k].y * H);
+            drawCtx.lineTo(el.points[k].x * W, el.points[k].y * H);
           }
         }
-        ctx.stroke();
+        drawCtx.stroke();
       }
-      ctx.restore();
+      drawCtx.restore();
+      drawCtx.restore();
 
       if (selectedShapeIndex === i && el.tool === 'pen' && box) {
-        drawSelectionOverlay(box);
+        pendingSelection = { box, angle };
       }
-      ctx.restore();
     } else {
       const color = palette.inks[el.colorIndex] ?? palette.inks[0];
       const box = el.rotation || selectedShapeIndex === i ? getShapeBoundingBoxLogical(el) : null;
       const angle = el.rotation ?? 0;
 
-      ctx.save();
+      drawCtx.save();
       if (box && angle) {
         const cx = (box.left + box.right) / 2;
         const cy = (box.top + box.bottom) / 2;
-        ctx.translate(cx, cy);
-        ctx.rotate(angle);
-        ctx.translate(-cx, -cy);
+        drawCtx.translate(cx, cy);
+        drawCtx.rotate(angle);
+        drawCtx.translate(-cx, -cy);
       }
 
-      renderWhiteboardShape(ctx, el, W, H, color, false);
+      renderWhiteboardShape(drawCtx, el, W, H, color, false);
+      drawCtx.restore();
 
       if (selectedShapeIndex === i && box) {
-        drawSelectionOverlay(box);
+        pendingSelection = { box, angle };
       }
-      ctx.restore();
     }
   }
 
   if (previewElement) {
     const color = palette.inks[previewElement.colorIndex] ?? palette.inks[0];
-    renderWhiteboardShape(ctx, previewElement, W, H, color, true);
+    renderWhiteboardShape(drawCtx, previewElement, W, H, color, true);
   }
 
-  ctx.restore();
+  drawCtx.restore();
+
+  if (layerCanvas) {
+    ctx.drawImage(layerCanvas, 0, 0, width, height);
+  }
+
+  if (pendingSelection) {
+    ctx.save();
+    ctx.translate(vp.offsetX, vp.offsetY);
+    ctx.scale(vp.scale, vp.scale);
+    if (pendingSelection.angle) {
+      const cx = (pendingSelection.box.left + pendingSelection.box.right) / 2;
+      const cy = (pendingSelection.box.top + pendingSelection.box.bottom) / 2;
+      ctx.translate(cx, cy);
+      ctx.rotate(pendingSelection.angle);
+      ctx.translate(-cx, -cy);
+    }
+    drawSelectionOverlay(ctx, pendingSelection.box);
+    ctx.restore();
+  }
 }
 
 export function formatLatexForExport(latex: string): string {

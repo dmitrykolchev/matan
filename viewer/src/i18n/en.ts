@@ -967,6 +967,7 @@ export const en: TranslationType = {
     smoothingHigh: 'High',
     smoothingNotice: 'Path simplified: {from} → {to} pts',
     inlineSaveHint: 'Ctrl+Enter to save · Esc to cancel',
+    eraserSize: 'Eraser size',
   },
   ai: {
     title: 'AI Assistant',

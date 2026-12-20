@@ -967,6 +967,7 @@ export const ru: TranslationType = {
     smoothingHigh: 'Сильн.',
     smoothingNotice: 'Контур упрощён: {from} → {to} т.',
     inlineSaveHint: 'Ctrl+Enter — готово · Esc — отмена',
+    eraserSize: 'Размер ластика',
   },
   ai: {
     title: 'ИИ-помощник',

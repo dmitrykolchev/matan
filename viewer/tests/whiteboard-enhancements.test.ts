@@ -6,11 +6,14 @@ import {
   STROKE_SMOOTHING_STORAGE_KEY,
 } from '../src/domain/stroke-simplify';
 import {
+  DEFAULT_ERASER_SIZE,
+  ERASER_SIZE_OPTIONS,
   WHITEBOARD_LOGICAL_WIDTH,
   WHITEBOARD_LOGICAL_HEIGHT,
   WHITEBOARD_STORAGE_KEY,
   createEmptySlide,
   duplicateSlideInDeck,
+  getEraserStrokeWidth,
   getRotateHandlePosLogical,
   getStrokeBoundingBoxLogical,
   hitTestWhiteboardRotateHandle,
@@ -19,6 +22,8 @@ import {
   isWhiteboardShapeTool,
   loadWhiteboardDeck,
   normalizeAngleRad,
+  renderWhiteboardScene,
+  resolveWhiteboardPalette,
   translateWhiteboardElement,
   translateWhiteboardShape,
   translateWhiteboardStroke,
@@ -475,5 +480,97 @@ describe('shape & stroke rotation', () => {
     const centerLogicalY = ((moved.start.y + moved.end.y) / 2) * H;
     // After 90deg rotation, vertical half-extent is 180px, so center stops at 750 - 180 = 570
     expect(centerLogicalY).toBeCloseTo(H - 180, 1);
+  });
+});
+
+describe('eraser size & non-destructive grid erasing', () => {
+  it('maps explicit eraser diameters directly while staying compatible with legacy widths', () => {
+    expect(ERASER_SIZE_OPTIONS).toContain(DEFAULT_ERASER_SIZE);
+    for (const sz of ERASER_SIZE_OPTIONS) {
+      expect(getEraserStrokeWidth(sz)).toBe(sz);
+    }
+    expect(getEraserStrokeWidth(1)).toBe(10);
+    expect(getEraserStrokeWidth(2.5)).toBe(10);
+    expect(getEraserStrokeWidth(5.5)).toBeCloseTo(18.7, 4);
+  });
+
+  it('uses an offscreen layer with destination-out when rendering eraser strokes over a grid', () => {
+    const ops: Array<{ type: string; value?: unknown }> = [];
+    const makeCtx = () => {
+      const ctx = {
+        fillStyle: '',
+        strokeStyle: '',
+        lineWidth: 1,
+        lineCap: 'butt',
+        lineJoin: 'miter',
+        globalAlpha: 1,
+        font: '',
+        get globalCompositeOperation() {
+          return 'source-over';
+        },
+        set globalCompositeOperation(v: string) {
+          ops.push({ type: 'composite', value: v });
+        },
+        save: () => {},
+        restore: () => {},
+        scale: () => {},
+        translate: () => {},
+        rotate: () => {},
+        fillRect: () => {},
+        strokeRect: () => {},
+        beginPath: () => {},
+        closePath: () => {},
+        moveTo: () => {},
+        lineTo: () => {},
+        bezierCurveTo: () => {},
+        arc: () => {},
+        fill: () => {},
+        stroke: () => {},
+        setLineDash: () => {},
+        fillText: () => {},
+        getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
+        drawImage: () => {
+          ops.push({ type: 'drawImage' });
+        },
+      };
+      return ctx as unknown as CanvasRenderingContext2D;
+    };
+
+    const layerCtx = makeCtx();
+    const mainCtx = makeCtx();
+    vi.stubGlobal('document', {
+      createElement: () => ({
+        width: 0,
+        height: 0,
+        getContext: () => layerCtx,
+      }),
+    });
+
+    try {
+      const palette = resolveWhiteboardPalette('dark', true);
+      const eraserStroke: WhiteboardStrokeElement = {
+        kind: 'stroke',
+        tool: 'eraser',
+        colorIndex: 0,
+        width: 36,
+        points: [
+          { x: 0.2, y: 0.2 },
+          { x: 0.5, y: 0.5 },
+        ],
+      };
+
+      renderWhiteboardScene(mainCtx, {
+        width: 800,
+        height: 500,
+        palette,
+        grid: 'grid',
+        elements: [eraserStroke],
+      });
+
+      expect(ops.some((o) => o.type === 'composite' && o.value === 'destination-out')).toBe(true);
+      expect(ops.some((o) => o.type === 'drawImage')).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
