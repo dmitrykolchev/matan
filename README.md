@@ -363,6 +363,10 @@ the environment variable `MATAN_ROOT`.
   chapter, the relative date and a «Completed» badge. On touch screens the
   zoom and delete buttons stay visible; tiles carry bookmark and note
   counters and a «With notes» filter.
+- A «Tiles / List» view switch (remembered) gives compact rows: cover
+  thumbnail, title, authors, last chapter, progress, opened date and
+  bookmark/note counters; the pin icon keeps a book at the top of the
+  shelf under any sorting.
 - **One way into a book**: the “Open a book…” tile (the same icon-button in
   the header, the command palette, `Ctrl+Shift+G`). The dialog takes one
   field — a GitHub repository URL, a path to a book folder or a path to a
@@ -508,7 +512,9 @@ The mode switchers:
   text. The editor status line (`analyzeMarkdownDocument`) counts words,
   reading time and formulas and checks the balance of `$`, `$$`, `\[`, `\]`
   and braces; on a problem it names the line and the reason, and clicking it
-  moves the cursor to the next problem (`diagIndex`).
+  moves the cursor to the next problem (`diagIndex`). While reading, the
+  reading time and word count also appear at the top of the chapter and in
+  the structure panel.
 - **Split** — reader and editor side by side, the divider is dragged;
 - **Open book…**, **Close the book** and **Save as…** stand in the «Files &
   book» menu (and the palette); **Settings** (the gear, `Ctrl+,`) — themes,

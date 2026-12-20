@@ -13,7 +13,9 @@ chapter 12).
 At the bottom of the window is the chapter status line: the number of words,
 the approximate reading time and the number of formulas; next to it the
 message of the formula check (if the markup has an unclosed bracket, the app
-names the line). The right panel highlights the heading you have read to.
+names the line). The right panel highlights the heading you have read to; the reading
+time and word count also appear at the top of the chapter and in the
+structure panel, not only in the editor status line.
 
 ## 4.1. Zoom and focus mode
 

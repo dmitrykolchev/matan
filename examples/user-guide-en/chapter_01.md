@@ -72,6 +72,10 @@ Beside it a reading-status switch with counters — «All», «In progress»,
 the empty state offers to reset the filters. Cards show the last opened
 chapter, the relative date and a «Completed» badge. On touch screens the zoom and delete buttons stay
 visible; tiles carry bookmark and note counters and a «With notes» filter.
+Above the grid sits the «Tiles / List» view switch — the choice is
+remembered; list rows show the cover thumbnail, title, authors, last
+chapter, progress, opened date and bookmark/note counters. The pin icon
+keeps a book at the top of the shelf under any sorting.
 
 ![The library start screen](images/gs-start.png)
 
