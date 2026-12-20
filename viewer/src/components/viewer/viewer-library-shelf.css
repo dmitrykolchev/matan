@@ -643,6 +643,12 @@
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border-radius: var(--radius-sm, 6px);
+  /* the inner app-button must share the chip radius, otherwise its hover
+     fill (default --radius-md) reads as a different shape than the chip */
+  --btn-radius-tl: var(--radius-sm, 6px);
+  --btn-radius-tr: var(--radius-sm, 6px);
+  --btn-radius-bl: var(--radius-sm, 6px);
+  --btn-radius-br: var(--radius-sm, 6px);
   opacity: 0;
   transition: opacity 160ms ease, background 160ms ease, color 160ms ease;
 }
