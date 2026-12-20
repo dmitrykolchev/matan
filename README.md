@@ -263,12 +263,17 @@ shows the error message.
 ### Interactive whiteboard (`Alt+B`)
 
 The whiteboard is a full-screen deck of slides for hand work over the book:
-pen, eraser, line, arrow, rectangle, diamond, ellipse, triangle, axes and
-LaTeX formulas (live-preview composer with snippets), on a grid (none,
-square, dots, ruled, axes) with an auto/light/dark background. Hand-drawn
-primitives auto-align; undo/redo `Ctrl+Z` / `Ctrl+Y`, «Clear slide» and PNG
-export. The slide list (create, duplicate, rename, delete) is a side drawer;
-the deck persists in `localStorage` (`matanviewer_whiteboard_deck_v1`).
+pen, eraser, line, arrow, rectangle, diamond, ellipse, triangle, axes,
+LaTeX formulas and text blocks with inline `$…$` math — formulas and text
+open an inline composer at the click point (live preview, snippets, bold,
+scale), and pen strokes are vectorized (corner-preserving simplification
+plus Bézier smoothing, Off/Low/Med/High). Hand-drawn primitives
+auto-align; shapes and strokes rotate (Shift snaps to 15°), overlapping
+objects cycle layers (`Ctrl+[` / `Ctrl+]`), and the eraser has preset and
+slider sizes that erase ink only. Undo/redo `Ctrl+Z` / `Ctrl+Y`,
+«Clear slide» and PNG export. The slide list (create, duplicate, rename,
+delete) is a side drawer; the deck persists in `localStorage`
+(`matanviewer_whiteboard_deck_v1`).
 
 ### Example book: examples/cover-book
 

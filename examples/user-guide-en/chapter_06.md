@@ -74,11 +74,29 @@ restarts.
 
 The bottom toolbar holds the tools: select and move (`V`), pen, eraser,
 line segment, arrow, double arrow, rectangle, diamond, ellipse/circle,
-triangle, right triangle, coordinate axes and a LaTeX formula. Next to them
-are the ink-colour palette (light and dark themes), the stroke widths S/M/L
-and the dashed line. A LaTeX formula: click anywhere on the board, type it
-in the window with a live preview and snippets, pick the size, place it;
-double-click a placed formula to edit it.
+triangle, right triangle, coordinate axes, a LaTeX formula and a text
+block. Next to them are the ink-colour palette (light and dark themes),
+the stroke widths S/M/L and the dashed line.
+
+Text and formulas are embedded right on the board: click where you want
+them and a compact editor with a live preview appears at that spot (the
+formula one carries snippets, the text one bold and scale; inline `$…$`
+formulas work inside text). `Ctrl+Enter` places it, `Esc` cancels, and
+clicking outside softly saves a non-empty draft; after placing, the tool
+switches to «Select», and double-clicking a block edits it.
+
+The pen smooths and simplifies every stroke: Off / Low / Med / High levels
+in the toolbar (Med by default), corners and key geometry preserved, with
+a «Path simplified: N → M pts» hint; «Auto-shapes» still take priority.
+
+A selected shape or stroke can be rotated: the handle above the selection,
+drag to rotate around the centre, `Shift` snaps to 15°; selection uses the
+rotated object's real bounds. The eraser has its own size: 12/22/36/56
+presets and an 8–72 px slider, a round cursor shows the erased area; only
+ink and shapes are erased (the ruling stays), and the size is remembered.
+Overlapping objects: clicking the same spot again (or `Alt`-click) cycles
+the layer — a «Layer X of Y» hint; «Send to back» (`Ctrl+[`) and «Bring to
+front» (`Ctrl+]`) reorder the selection.
 
 Hand-drawn primitives auto-align: draw a line, circle, rectangle, diamond
 or triangle in one stroke and the shape straightens (`Ctrl+Z` brings the
