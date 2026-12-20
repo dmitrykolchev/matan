@@ -589,6 +589,30 @@ export function parseMarkdownBlocks(raw: string): MarkdownBlock[] {
   return blocks;
 }
 
+/**
+ * Return the exact raw Markdown source (with inline `$...$` and display `$$...$$`
+ * LaTeX preserved verbatim) spanning from the first to the last covered block
+ * start line, stopping right before the next top-level block.
+ */
+export function extractMarkdownBlocksSlice(
+  source: string,
+  blocks: readonly MarkdownBlock[],
+  coveredLines: readonly number[]
+): string {
+  if (!source) return '';
+  const validLines = coveredLines.filter((n) => Number.isFinite(n) && n > 0);
+  if (validLines.length === 0) return '';
+  const srcLines = source.replace(/\r\n/g, '\n').split('\n');
+  const first = Math.min(...validLines);
+  const last = Math.max(...validLines);
+  if (first > srcLines.length) return '';
+  let endLine = srcLines.length;
+  const next = blocks.find((b) => (b.startLine ?? 0) > last);
+  if (next?.startLine) endLine = next.startLine - 1;
+  endLine = Math.max(Math.min(endLine, srcLines.length), Math.min(last, srcLines.length));
+  return srcLines.slice(Math.max(0, first - 1), endLine).join('\n').trim();
+}
+
 function isSafeExternalHref(url: string): boolean {
   const trimmed = url.trim();
   return (

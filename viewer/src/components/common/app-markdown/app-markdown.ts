@@ -27,6 +27,7 @@ import {
   iconTrash,
 } from '../icons';
 import {
+  extractMarkdownBlocksSlice,
   parseMarkdownBlocks,
   renderInlineMarkdown,
   renderMath,
@@ -889,22 +890,24 @@ export class AppMarkdown extends LitElement {
     const docSel = document.getSelection();
     if (docSel) {
       const anyDocSel = docSel as Selection & {
-        getComposedRanges?: (...roots: ShadowRoot[]) => StaticRange[];
+        getComposedRanges?: (...args: unknown[]) => StaticRange[];
       };
       if (typeof anyDocSel.getComposedRanges === 'function') {
-        try {
-          const composed = anyDocSel.getComposedRanges(sr);
-          if (composed && composed.length > 0) {
-            const st = composed[0];
-            if (!st.collapsed && sr.contains(st.startContainer) && sr.contains(st.endContainer)) {
-              const r = document.createRange();
-              r.setStart(st.startContainer, st.startOffset);
-              r.setEnd(st.endContainer, st.endOffset);
-              return r;
+        for (const callArg of [{ shadowRoots: [sr] }, sr]) {
+          try {
+            const composed = anyDocSel.getComposedRanges(callArg);
+            if (composed && composed.length > 0) {
+              const st = composed[0];
+              if (!st.collapsed && sr.contains(st.startContainer) && sr.contains(st.endContainer)) {
+                const r = document.createRange();
+                r.setStart(st.startContainer, st.startOffset);
+                r.setEnd(st.endContainer, st.endOffset);
+                return r;
+              }
             }
+          } catch {
+            // try alternate signature / fallback below
           }
-        } catch {
-          // fallback below
         }
       }
       const fromDoc = trySelection(docSel);
@@ -943,18 +946,12 @@ export class AppMarkdown extends LitElement {
       return;
     }
 
-    // every annotatable block the selection touches, in document order: a
-    // selection may span blocks, and its boundaries must not depend on the
-    // rendered text (KaTeX replaces formula sources with markup)
+    // every visible annotatable block the selection actually covers, in
+    // document order: a selection may span blocks (including display KaTeX),
+    // and its boundaries must not pull in an adjacent untouched block at offset 0
     const covered = (Array.from(
       this.shadowRoot?.querySelectorAll('.prose-block[data-ann-block]') ?? []
-    ) as HTMLElement[]).filter((el) => {
-      try {
-        return range.intersectsNode(el);
-      } catch {
-        return false;
-      }
-    });
+    ) as HTMLElement[]).filter((el) => this.blockIntersectsRange(range, el));
     if (covered.length === 0) {
       this.selectionBar = null;
       return;
@@ -969,13 +966,16 @@ export class AppMarkdown extends LitElement {
     }
 
     // the AI gets the exact markdown source of every covered block: formulas
-    // stay as $$…$$ source, lists and quotes keep their structure
+    // stay as $…$ / $$…$$ source, lists and quotes keep their structure
     const rawText = this.rawMarkdownForCoveredBlocks(covered);
 
     // phrase for the annotation composer: rendered text of the first block,
     // best effort — formula-heavy selections may not map onto rendered text
     const { fullText, runs } = collectProseTextRuns(blockBody);
     const clamped = range.cloneRange();
+    if (!blockBody.contains(clamped.startContainer)) {
+      clamped.setStart(blockBody, 0);
+    }
     if (!blockBody.contains(clamped.endContainer)) {
       clamped.setEnd(blockBody, blockBody.childNodes.length);
     }
@@ -1001,7 +1001,13 @@ export class AppMarkdown extends LitElement {
       return;
     }
 
-    const rect = clamped.getBoundingClientRect();
+    let rect = clamped.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      rect = range.getBoundingClientRect();
+    }
+    if (rect.width === 0 && rect.height === 0) {
+      rect = blockEl.getBoundingClientRect();
+    }
     const hostRect = this.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) {
       this.selectionBar = null;
@@ -1029,25 +1035,53 @@ export class AppMarkdown extends LitElement {
     };
   }
 
+  private blockIntersectsRange(range: Range, el: HTMLElement): boolean {
+    if (el.closest('[hidden]')) return false;
+    try {
+      if (!range.intersectsNode(el)) return false;
+    } catch {
+      return false;
+    }
+    // Exclude blocks touched only at offset 0 (e.g. triple-click ending at start of next block)
+    if (el.contains(range.endContainer)) {
+      try {
+        const lead = document.createRange();
+        lead.setStart(el, 0);
+        lead.setEnd(range.endContainer, range.endOffset);
+        if (lead.collapsed) return false;
+        if (!lead.toString() && !lead.cloneContents().querySelector('.katex, img, svg')) {
+          return false;
+        }
+      } catch {
+        // keep intersection
+      }
+    }
+    // Exclude blocks touched only at their trailing boundary
+    if (el.contains(range.startContainer)) {
+      try {
+        const tail = document.createRange();
+        tail.setStart(range.startContainer, range.startOffset);
+        tail.setEnd(el, el.childNodes.length);
+        if (tail.collapsed) return false;
+        if (!tail.toString() && !tail.cloneContents().querySelector('.katex, img, svg')) {
+          return false;
+        }
+      } catch {
+        // keep intersection
+      }
+    }
+    return true;
+  }
+
   /** The exact markdown source of the covered blocks: source lines from the
    *  first to the last covered block (up to the start of the next parsed
    *  block), so lists, quotes, tables and KaTeX formulas reach the AI as
    *  source, not as rendered text. */
   private rawMarkdownForCoveredBlocks(covered: HTMLElement[]): string {
-    const source = this.lastSourceText;
-    if (!source) return '';
     const lines = covered
       .map((el) => Number(el.dataset.annBlock))
       .filter((n) => Number.isFinite(n) && n > 0);
-    if (lines.length === 0) return '';
-    const srcLines = source.split('\n');
-    const first = Math.min(...lines);
-    const last = Math.max(...lines);
-    let endLine = srcLines.length;
-    const next = this.parsedBlocks.find((b) => (b.startLine ?? 0) > last);
-    if (next?.startLine) endLine = next.startLine - 1;
-    endLine = Math.max(endLine, last);
-    return srcLines.slice(first - 1, endLine).join('\n').trim();
+    return extractMarkdownBlocksSlice(this.lastSourceText, this.parsedBlocks, lines);
   }
 
   private cleanupPhraseDom() {

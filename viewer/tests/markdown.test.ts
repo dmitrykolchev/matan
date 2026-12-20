@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TemplateResult } from 'lit'
-import { parseMarkdownBlocks, renderInlineMarkdown } from '../src/components/common/markdown'
+import { extractMarkdownBlocksSlice, parseMarkdownBlocks, renderInlineMarkdown } from '../src/components/common/markdown'
 
 /** Flattened text of a rendered inline result: literal strings of templates
  * interleaved with plain string values (nested templates are traversed,
@@ -254,5 +254,57 @@ describe('mermaid markdown extension', () => {
     expect(blocks[0].blocks?.[0].type).toBe('mermaid')
     expect(blocks[0].blocks?.[0].mermaid?.kind).toBe('sequence')
     expect(blocks[1].mermaid?.kind).toBe('state')
+  })
+})
+
+describe('extractMarkdownBlocksSlice', () => {
+  it('preserves inline and display KaTeX formulas verbatim across covered blocks', () => {
+    const src = [
+      '**Теорема 1.1.** Пусть $x_n \\to a$ и $y_n \\to b$.',
+      '',
+      '$$',
+      '\\lim_{n \\to \\infty} (x_n + y_n) = a + b',
+      '$$',
+      '',
+      'Доказательство следует из $|(x_n + y_n) - (a + b)| \\le |x_n - a| + |y_n - b|$.',
+      '',
+      'Следующий абзац.',
+    ].join('\n')
+    const blocks = parseMarkdownBlocks(src)
+    expect(blocks.map((b) => b.startLine)).toEqual([1, 3, 7, 9])
+
+    const slice = extractMarkdownBlocksSlice(src, blocks, [1, 3, 7])
+    expect(slice).toContain('$x_n \\to a$')
+    expect(slice).toContain('$$\n\\lim_{n \\to \\infty} (x_n + y_n) = a + b\n$$')
+    expect(slice).toContain('$|(x_n + y_n) - (a + b)| \\le |x_n - a| + |y_n - b|$')
+    expect(slice).not.toContain('Следующий абзац.')
+  })
+
+  it('normalizes CRLF files and handles unsorted/duplicate lines and blockquotes with math', () => {
+    const src = [
+      '# Заголовок',
+      '',
+      '> **Замечание.** Формула:',
+      '> $$',
+      '> \\sum_{k=1}^n k = \\frac{n(n+1)}{2}',
+      '> $$',
+      '',
+      'Финальный абзац с $e^{i\\pi} + 1 = 0$.',
+    ].join('\r\n')
+    const blocks = parseMarkdownBlocks(src)
+    const quoteSlice = extractMarkdownBlocksSlice(src, blocks, [3, 3])
+    expect(quoteSlice).not.toContain('\r')
+    expect(quoteSlice).toContain('> \\sum_{k=1}^n k = \\frac{n(n+1)}{2}')
+    expect(quoteSlice).not.toContain('Финальный абзац')
+
+    const tailSlice = extractMarkdownBlocksSlice(src, blocks, [8])
+    expect(tailSlice).toBe('Финальный абзац с $e^{i\\pi} + 1 = 0$.')
+  })
+
+  it('extracts a single standalone display math block accurately', () => {
+    const src = ['До.', '', '\\[', '\\int_0^1 x^2\\,dx = \\frac{1}{3}', '\\]', '', 'После.'].join('\n')
+    const blocks = parseMarkdownBlocks(src)
+    expect(extractMarkdownBlocksSlice(src, blocks, [3])).toBe('\\[\n\\int_0^1 x^2\\,dx = \\frac{1}{3}\n\\]')
+    expect(extractMarkdownBlocksSlice(src, blocks, [])).toBe('')
   })
 })

@@ -354,6 +354,41 @@
 .ai-excerpt-preview {
   color: var(--text-secondary, #cbd5e1);
   font-style: italic;
+  word-break: break-word;
+}
+
+.ai-excerpt-preview.is-toggle {
+  appearance: none;
+  display: block;
+  width: 100%;
+  padding: 0.22rem 0.4rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transition-fast, 150ms ease), border-color var(--transition-fast, 150ms ease);
+}
+
+.ai-excerpt-preview.is-toggle:hover,
+.ai-excerpt-preview.is-toggle:focus-visible {
+  background: color-mix(in srgb, var(--bg-surface, #111827) 80%, transparent);
+  border-color: var(--border-subtle, #334155);
+  outline: none;
+}
+
+.ai-excerpt-preview.is-expanded {
+  max-height: 160px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-style: normal;
+  background: var(--bg-surface, #111827);
+  border-color: var(--border-subtle, #334155);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 .ai-editor-hint {

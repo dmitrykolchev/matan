@@ -100,6 +100,7 @@ export class ViewerAiDrawer extends LitElement {
   @state() private scratchSentId: string | null = null;
   @state() private insertedId: string | null = null;
   @state() private replacedId: string | null = null;
+  @state() private excerptExpanded = false;
 
   private threadByDoc = new Map<string, AiChatMessage[]>();
   private userCollapsedThinking = new Set<string>();
@@ -157,6 +158,7 @@ export class ViewerAiDrawer extends LitElement {
     }
     if (changed.has('selectedExcerpt')) {
       this.scope = this.selectedExcerpt.trim() ? 'selection' : 'document';
+      this.excerptExpanded = false;
     }
     if (changed.has('pendingAction') && this.pendingAction) {
       const action = this.pendingAction;
@@ -1123,7 +1125,25 @@ export class ViewerAiDrawer extends LitElement {
                   : nothing}
               </div>
               ${this.scope === 'selection' && hasSelection
-                ? html`<div class="ai-excerpt-preview">«${this.selectedExcerpt.trim().slice(0, 140)}${this.selectedExcerpt.trim().length > 140 ? '…' : ''}»</div>`
+                ? (() => {
+                    const excerpt = this.selectedExcerpt.trim();
+                    const collapsible = excerpt.length > 140 || excerpt.includes('\n');
+                    return collapsible
+                      ? html`
+                          <button
+                            type="button"
+                            class="ai-excerpt-preview is-toggle ${this.excerptExpanded ? 'is-expanded' : ''}"
+                            title="${excerpt}"
+                            aria-expanded="${this.excerptExpanded ? 'true' : 'false'}"
+                            @click="${() => {
+                              this.excerptExpanded = !this.excerptExpanded;
+                            }}"
+                          >
+                            ${this.excerptExpanded ? excerpt : `«${excerpt.slice(0, 140)}…»`}
+                          </button>
+                        `
+                      : html`<div class="ai-excerpt-preview" title="${excerpt}">«${excerpt}»</div>`;
+                  })()
                 : this.documentTitle || (this.editing && hasDoc)
                   ? html`
                       <div class="ai-doc-name">
