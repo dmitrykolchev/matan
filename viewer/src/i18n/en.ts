@@ -377,8 +377,8 @@ export const en: TranslationType = {
     },
   },
   settings: {
-    title: 'Interface Settings',
-    subtitle: 'Personalize appearance, surface background, density, and language',
+    title: 'Settings',
+    subtitle: 'Personalize appearance, reading, editor, library and the AI provider',
     theme: 'Theme Mode',
     themeDark: 'Dark Theme (Recommended)',
     themeDarkDesc: 'Deep dark tones for comfortable low-light focus',
