@@ -63,12 +63,13 @@ describe('footnote definitions', () => {
     ])
   })
 
-  it('stops the definition at a non-indented line after a blank line', () => {
+  it('stops the definition at a non-indented line after a blank line (and parses 4-space indented line as code block)', () => {
     const src = ['[^1]: definition text', '', 'Normal paragraph after', '', '    indented again'].join('\n')
     const blocks = parseMarkdownBlocks(src)
-    expect(blocks.map((b) => b.type)).toEqual(['footnote', 'p', 'p'])
+    expect(blocks.map((b) => b.type)).toEqual(['footnote', 'p', 'code'])
     expect(blocks[0].blocks?.[0].text).toBe('definition text')
     expect(blocks[1].text).toBe('Normal paragraph after')
+    expect(blocks[2].text).toBe('indented again')
   })
 
   it('joins lazy continuation lines into the first paragraph', () => {
@@ -89,11 +90,10 @@ describe('footnote definitions', () => {
     expect(blocks.map((b) => b.label)).toEqual(['1', '2'])
   })
 
-  it('forbids lazy continuation after a blank line inside the definition', () => {
+  it('allows cmark-gfm lazy continuation on paragraphs inside a footnote definition', () => {
     const blocks = parseMarkdownBlocks('[^1]: First\n\n    Second.\nThird.')
-    expect(blocks.map((b) => b.type)).toEqual(['footnote', 'p'])
-    expect(blocks[0].blocks?.map((b) => b.text)).toEqual(['First', 'Second.'])
-    expect(blocks[1].text).toBe('Third.')
+    expect(blocks.map((b) => b.type)).toEqual(['footnote'])
+    expect(blocks[0].blocks?.map((b) => b.text)).toEqual(['First', 'Second. Third.'])
   })
 
   it('breaks a running paragraph before a definition', () => {
@@ -306,5 +306,169 @@ describe('extractMarkdownBlocksSlice', () => {
     const blocks = parseMarkdownBlocks(src)
     expect(extractMarkdownBlocksSlice(src, blocks, [3])).toBe('\\[\n\\int_0^1 x^2\\,dx = \\frac{1}{3}\n\\]')
     expect(extractMarkdownBlocksSlice(src, blocks, [])).toBe('')
+  })
+})
+
+describe('GFM emphasis, escapes, entities, and code', () => {
+  it('supports nested emphasis, underscores, and triple asterisks', () => {
+    const text = partsText(renderInlineMarkdown('**жирный *с курсивом* внутри** и _подчёрк_ и __двойной__ и ***оба***'))
+    expect(text).toContain('<strong>жирный ')
+    expect(text).toContain('<em>с курсивом</em>')
+    expect(text).toContain('<em>подчёрк</em>')
+    expect(text).toContain('<strong>двойной</strong>')
+    expect(text).toContain('<em><strong>оба</strong></em>')
+  })
+
+  it('keeps single tilde literal and renders double tilde strikethrough', () => {
+    const text = partsText(renderInlineMarkdown('примерно ~10 и ~20, а ~~удалено~~.'))
+    expect(text).toContain('~10 и ~20')
+    expect(text).toContain('<del>удалено</del>')
+  })
+
+  it('unescapes CommonMark backslash escapes and HTML entities', () => {
+    const text = partsText(renderInlineMarkdown('\\*не курсив\\* \\_не\\_ \\\\слеш &mdash; &copy;'))
+    expect(text).toContain('*не курсив* _не_ \\слеш')
+    expect(text).toContain('—')
+    expect(text).toContain('©')
+    expect(text).not.toContain('<em>')
+  })
+
+  it('supports multi-backtick inline code spans and tilde/long fenced blocks', () => {
+    const inline = partsText(renderInlineMarkdown('``код с `внутри` и $x$``'))
+    expect(inline).toContain('<code>код с `внутри` и $x$</code>')
+    expect(inline).not.toContain('math-inline')
+
+    const src = ['~~~ts', 'const a = 1;', '~~~', '', '````md', '```', 'nested', '```', '````'].join('\n')
+    const blocks = parseMarkdownBlocks(src)
+    expect(blocks.map((b) => b.type)).toEqual(['code', 'code'])
+    expect(blocks[0].lang).toBe('ts')
+    expect(blocks[0].text).toBe('const a = 1;')
+    expect(blocks[1].text).toContain('```')
+  })
+
+  it('supports ATX closing hashes and setext headings', () => {
+    const blocks = parseMarkdownBlocks('# Заголовок #\n\nПодзаголовок\n---')
+    expect(blocks.map((b) => b.type)).toEqual(['h1', 'h2'])
+    expect(blocks[0].text).toBe('Заголовок')
+    expect(blocks[1].text).toBe('Подзаголовок')
+  })
+})
+
+describe('GFM tables with math and code pipes', () => {
+  it('keeps | inside inline math and inline code without splitting cells', () => {
+    const src = [
+      '| Формула | Код | Описание |',
+      '| :--- | :---: | ---: |',
+      '| $|x_n - a| < \\varepsilon$ | `a || b` | Модуль |',
+      '| $\\|v\\|$ | `x\\|y` | Норма |',
+    ].join('\n')
+    const blocks = parseMarkdownBlocks(src)
+    expect(blocks).toHaveLength(1)
+    expect(blocks[0].type).toBe('table')
+    expect(blocks[0].header?.map((c) => c.align)).toEqual(['left', 'center', 'right'])
+    expect(blocks[0].rows?.[0]).toHaveLength(3)
+    expect(blocks[0].rows?.[0][0].text).toBe('$|x_n - a| < \\varepsilon$')
+    expect(blocks[0].rows?.[0][1].text).toBe('`a || b`')
+    expect(blocks[0].rows?.[0][2].text).toBe('Модуль')
+    expect(blocks[0].rows?.[1][0].text).toBe('$\\|v\\|$')
+    expect(blocks[0].rows?.[1][2].text).toBe('Норма')
+
+    const renderedMathCell = partsText(
+      renderInlineMarkdown(blocks[0].rows![0][0].text, 0, { inlineNodes: blocks[0].rows![0][0].inline })
+    )
+    expect(renderedMathCell).toContain('math-inline')
+    expect(renderedMathCell).not.toContain('\uE000')
+  })
+
+  it('supports pipe tables without outer pipes and pads short rows', () => {
+    const src = ['A | B | C', '--- | --- | ---', '1 | 2'].join('\n')
+    const blocks = parseMarkdownBlocks(src)
+    expect(blocks[0].type).toBe('table')
+    expect(blocks[0].header?.map((c) => c.text)).toEqual(['A', 'B', 'C'])
+    expect(blocks[0].rows?.[0].map((c) => c.text)).toEqual(['1', '2', ''])
+  })
+})
+
+describe('GFM lists and multi-block items', () => {
+  it('supports +, 1), task lists with *, and preserves extra blocks inside list items', () => {
+    const src = [
+      '+ первый',
+      '',
+      '  второй абзац внутри',
+      '',
+      '  ```js',
+      '  x = 1',
+      '  ```',
+      '',
+      '1) один',
+      '2) два',
+      '',
+      '* [x] готово',
+      '* [ ] план',
+    ].join('\n')
+    const blocks = parseMarkdownBlocks(src)
+    expect(blocks.map((b) => b.type)).toEqual(['ul', 'ol', 'checklist'])
+    expect(blocks[0].items?.[0].text).toBe('первый')
+    expect(blocks[0].items?.[0].extraBlocks?.map((b) => b.type)).toEqual(['p', 'code'])
+    expect(blocks[2].items?.map((i) => i.checked)).toEqual([true, false])
+  })
+})
+
+describe('reference links, autolinks, balanced URLs, and safe inline HTML', () => {
+  it('resolves reference links across the document case-insensitively', async () => {
+    const { getParsedLinkDefinitions } = await import('../src/components/common/markdown')
+    const src = ['Смотри [Теорию][WikiRef] и [ещё раз][wikiref].', '', '[WIKIREF]: https://en.wikipedia.org/wiki/Limit_(mathematics) "Предел"'].join('\n')
+    const blocks = parseMarkdownBlocks(src)
+    expect(blocks).toHaveLength(1)
+    const defs = getParsedLinkDefinitions(blocks)
+    expect(defs?.get('wikiref')?.url).toBe('https://en.wikipedia.org/wiki/Limit_(mathematics)')
+    const rendered = partsText(renderInlineMarkdown(blocks[0].text || '', 0, { definitions: defs, inlineNodes: blocks[0].inline }))
+    expect(rendered).toContain('href="https://en.wikipedia.org/wiki/Limit_(mathematics)"')
+    expect(rendered).toContain('Теорию')
+  })
+
+  it('supports angle and bare URL autolinks while keeping mailto blocked', () => {
+    const text = partsText(renderInlineMarkdown('Сайт <https://example.com> и https://github.com/test и user@example.com'))
+    expect(text).toContain('href="https://example.com"')
+    expect(text).toContain('href="https://github.com/test"')
+    expect(text).not.toContain('mailto:')
+  })
+
+  it('supports balanced parentheses in inline links', () => {
+    const text = partsText(renderInlineMarkdown('[Предел](https://en.wikipedia.org/wiki/Limit_(mathematics))'))
+    expect(text).toContain('href="https://en.wikipedia.org/wiki/Limit_(mathematics)"')
+  })
+
+  it('renders only <br>, <sup>, <sub>, <kbd> as HTML elements and escapes everything else', () => {
+    const safe = partsText(renderInlineMarkdown('H<sub>2</sub>O и x<sup>2</sup><br><kbd>Ctrl</kbd>'))
+    expect(safe).toContain('<sub>2</sub>')
+    expect(safe).toContain('<sup>2</sup>')
+    expect(safe).toContain('<br />')
+    expect(safe).toContain('<kbd>Ctrl</kbd>')
+
+    const templateStrings = (parts: unknown[]): string =>
+      parts
+        .map((p) => {
+          if (p && typeof p === 'object' && Array.isArray((p as TemplateResult).strings)) {
+            const tpl = p as TemplateResult
+            return tpl.strings.join('') + templateStrings((tpl.values ?? []) as unknown[])
+          }
+          return ''
+        })
+        .join('')
+    const unsafeParts = renderInlineMarkdown('<script>alert(1)</script> <img src=x onerror=y>')
+    const rawHtml = templateStrings(unsafeParts)
+    expect(rawHtml).not.toContain('<script>')
+    expect(rawHtml).not.toContain('<img ')
+  })
+
+  it('keeps standalone \\(...\\) display math separate from inline \\(...\\) in paragraphs', () => {
+    const src = ['\\(x^2 + 1 = 0\\)', '', '\\(x\\) положительно и \\(y\\) тоже.'].join('\n')
+    const blocks = parseMarkdownBlocks(src)
+    expect(blocks.map((b) => b.type)).toEqual(['math', 'p'])
+    expect(blocks[0].text).toBe('x^2 + 1 = 0')
+    const inline = partsText(renderInlineMarkdown(blocks[1].text || '', 0, { inlineNodes: blocks[1].inline }))
+    expect(inline).toContain('math-inline')
+    expect(inline).toContain('положительно')
   })
 })

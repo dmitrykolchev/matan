@@ -1,54 +1,112 @@
 import { html, TemplateResult } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { renderToString } from 'katex';
+import { fromMarkdown } from 'mdast-util-from-markdown';
+import { gfm } from 'micromark-extension-gfm';
+import { gfmFromMarkdown } from 'mdast-util-gfm';
+import type {
+  Blockquote,
+  Code,
+  Content,
+  Definition,
+  FootnoteDefinition,
+  Heading,
+  Html,
+  Image,
+  ImageReference,
+  Link,
+  LinkReference,
+  List,
+  ListItem,
+  Paragraph,
+  PhrasingContent,
+  Root,
+  Table,
+  TableCell,
+} from 'mdast';
 import { findInlineRefs } from '../../domain/book-tools';
 import { parseMermaidDiagram, type MermaidParseResult } from '../../domain/mermaid';
+import {
+  latexMath,
+  latexMathFromMarkdown,
+  preprocessTablePipes,
+  restoreTablePipes,
+  type InlineMathNode,
+  type MathFlowNode,
+} from './markdown-extensions';
 
 export interface MarkdownCell {
   text: string;
   align: 'left' | 'center' | 'right';
+  /** Pre-parsed phrasing AST nodes from the document parser. */
+  inline?: PhrasingContent[];
 }
 
 export interface MarkdownListItem {
   text: string;
   checked?: boolean;
   line?: number;
-  /** Nesting depth (0 = top level); 2 leading spaces = one level, tab counts as 4. */
+  /** Nesting depth (0 = top level). */
   level?: number;
-  /** Numbered marker (`1.`) for this item — a nested list keeps its own marker type. */
+  /** Numbered marker (`1.` / `1)`) for this item. */
   ordered?: boolean;
-  /** The literal number of an ordered item (`3.` → 3): the rendered <ol> starts
-      from it, so a list that begins at «3.» in the source is not renumbered to 1. */
+  /** The literal number of an ordered item (`3.` → 3). */
   num?: number;
+  /** Pre-parsed phrasing AST nodes for the item's primary paragraph. */
+  inline?: PhrasingContent[];
+  /** Additional GFM blocks inside this item (extra paragraphs, code, math, quotes, tables). */
+  extraBlocks?: MarkdownBlock[];
 }
 
 export interface MarkdownBlock {
-  type: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'quote' | 'ul' | 'ol' | 'checklist' | 'code' | 'mermaid' | 'table' | 'math' | 'hr' | 'image' | 'footnote';
+  type:
+    | 'h1'
+    | 'h2'
+    | 'h3'
+    | 'h4'
+    | 'h5'
+    | 'h6'
+    | 'p'
+    | 'quote'
+    | 'ul'
+    | 'ol'
+    | 'checklist'
+    | 'code'
+    | 'mermaid'
+    | 'table'
+    | 'math'
+    | 'hr'
+    | 'image'
+    | 'footnote';
   /** 1-based source line where this block starts. */
   startLine?: number;
-  /** a blank source line separates this block from the previous one: statement
-      callouts (definitions, theorems) span every block up to the first blank line */
+  /** A blank source line separates this block from the previous one: statement
+      callouts (definitions, theorems) span every block up to the first blank line. */
   blankBefore?: boolean;
   text?: string;
   lang?: string;
   /** Parsed Mermaid diagram layout & diagnostics when `type === 'mermaid'`. */
   mermaid?: MermaidParseResult;
-  // image block: alt text (figcaption), text carries the src
+  // image block: alt text (figcaption), text carries the src, title carries optional title
   alt?: string;
+  title?: string;
   items?: MarkdownListItem[];
   header?: MarkdownCell[];
   rows?: MarkdownCell[][];
-  /** Nested blocks of a blockquote: the `>` prefix is stripped from every
-      consecutive quote line (the empty quote line `>` keeps the run together as a
-      blank inner line) and the inner lines parse as blocks of their own
-      (paragraphs, `$$` math, lists, nested quotes). An empty quote line between
-      blocks becomes an empty paragraph (`text: ''`), rendered as a blank line. */
+  /** Nested blocks of a blockquote or footnote definition. */
   blocks?: MarkdownBlock[];
-  /** Footnote definition (`[^label]: …`): the label an inline `[^label]`
-   * reference jumps to. The definition content parses into `blocks` (like a
-   * blockquote's); `text` stays empty. */
+  /** Footnote definition (`[^label]: …`): original label text for `#fn-...` / `#fnref-...`. */
   label?: string;
+  /** Pre-parsed phrasing AST nodes for headings and paragraphs. */
+  inline?: PhrasingContent[];
 }
+
+export interface MarkdownLinkDefinition {
+  url: string;
+  title?: string;
+}
+
+export type MarkdownLinkDefinitions = Map<string, MarkdownLinkDefinition>;
 
 export interface MarkdownFenceExtension {
   id: string;
@@ -87,95 +145,26 @@ export function getMarkdownFenceExtensions(): readonly MarkdownFenceExtension[] 
   return fenceExtensions;
 }
 
-/** List item line: bullet, numbered or checklist marker (after trim). */
-const LIST_MARKER = /^([-*] |\d+\. |- \[[xX ]\] )/;
-
-/** Footnote definition marker: `[^label]: text` — the label holds no spaces or `]`. */
-const FOOTNOTE_DEF_RE = /^\[\^([^\]\s]+)\]:[ \t]?(.*)$/;
-
-function classifyListItem(trimmed: string): 'check' | 'ul' | 'ol' {
-  if (/^- \[[xX ]\] /.test(trimmed)) return 'check';
-  if (/^\d+\. /.test(trimmed)) return 'ol';
-  return 'ul';
+/** Normalize a reference identifier according to CommonMark (case-insensitive, collapsed whitespace). */
+function normalizeRefId(id: string): string {
+  return id.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-function stripListMarker(trimmed: string): string {
-  if (classifyListItem(trimmed) === 'check') return trimmed.slice(6);
-  const num = /^\d+\./.exec(trimmed);
-  return trimmed.slice((num ? num[0].length : 1) + 1);
+function normalizeNewlines(raw: string): string {
+  return (raw || '').replace(/\r\n?/g, '\n');
 }
 
-/** Leading indentation in spaces (tab counts as 4); 2 spaces = one nesting level. */
-function leadingIndent(raw: string): number {
-  const m = /^[ \t]+/.exec(raw);
-  return m ? m[0].replace(/\t/g, '    ').length : 0;
-}
-
-/** GFM pipe-table row: `| a | b |` — cells split on pipes, outer pipes stripped. */
-function splitTableRow(trimmed: string): string[] {
-  let body = trimmed;
-  if (body.startsWith('|')) body = body.slice(1);
-  if (body.endsWith('|')) body = body.slice(0, -1);
-  return body.split('|').map((cell) => cell.trim());
-}
-
-/** Separator row `|---|:-:|` marks a table; per-cell colons set the alignment. */
-function isTableSeparator(trimmed: string): boolean {
-  if (!trimmed.startsWith('|') || trimmed.length < 3) return false;
-  const cells = splitTableRow(trimmed);
-  return cells.length > 0 && cells.every((cell) => /^:?-+:?$/.test(cell));
-}
-
-function cellAlignsFromSeparator(trimmed: string): MarkdownCell['align'][] {
-  return splitTableRow(trimmed).map((cell) => {
-    if (cell.startsWith(':') && cell.endsWith(':')) return 'center';
-    if (cell.endsWith(':')) return 'right';
-    return 'left';
+function parseMdast(normalizedSource: string): Root {
+  const masked = preprocessTablePipes(normalizedSource);
+  return fromMarkdown(masked.text, {
+    extensions: [gfm({ singleTilde: false }), latexMath()],
+    mdastExtensions: [gfmFromMarkdown(), latexMathFromMarkdown()],
   });
 }
 
-/** Blockquote line: `> text`, a nested `> > text`, and the empty quote line `>`
- * (a blank paragraph inside the quote). Every consecutive quote line belongs to
- * one blockquote block. */
-function isQuoteLine(trimmed: string): boolean {
-  return trimmed.startsWith('>');
-}
-
-/** Strip the `>` marker and the one space that may follow it: a bare `>` becomes
- * an empty line, which separates the inner paragraphs when the quote is parsed.
- * Deeper indentation after the marker is kept, so a list nested inside a quote
- * (`>   - item`) keeps its nesting level. */
-function stripQuotePrefix(trimmed: string): string {
-  return trimmed.replace(/^> ?/, '');
-}
-
-/**
- * Display math fence `$$ ... $$` / `\[ ... \]`: a single-line fence closes on
- * the same line, otherwise lines are collected up to the closing delimiter.
- */
-function readMathFence(
-  lines: string[],
-  start: number,
-  open: string,
-  close: string
-): { text: string; next: number } {
-  const first = lines[start].trim().slice(open.length);
-  if (first.endsWith(close) && first.length > close.length) {
-    return { text: first.slice(0, -close.length), next: start + 1 };
-  }
-  const mathLines: string[] = [];
-  let j = start + 1;
-  while (j < lines.length && !lines[j].trim().endsWith(close)) {
-    mathLines.push(lines[j]);
-    j += 1;
-  }
-  if (j < lines.length) {
-    const last = lines[j].trim();
-    mathLines.push(last.length > close.length ? last.slice(0, -close.length) : '');
-    j += 1;
-  }
-  return { text: mathLines.join('\n'), next: j };
-}
+// ---------------------------------------------------------------------------
+// KaTeX math rendering (cached, offline, punctuation-gluing)
+// ---------------------------------------------------------------------------
 
 const MATH_CACHE_MAX = 4000;
 const mathHtmlCache = new Map<string, string>();
@@ -272,315 +261,442 @@ function renderMathWithPunct(
   }
 }
 
+// ---------------------------------------------------------------------------
+// AST -> MarkdownBlock adapter (preserves all existing contracts + positions)
+// ---------------------------------------------------------------------------
+
+function rawNodeSlice(source: string, node: { position?: { start: { offset?: number }; end: { offset?: number } } }): string {
+  const start = node.position?.start.offset;
+  const end = node.position?.end.offset;
+  if (typeof start !== 'number' || typeof end !== 'number') return '';
+  return source.slice(start, end);
+}
+
 /**
- * Split markdown lines into blocks: headings, paragraphs, quotes, bullet /
- * numbered lists, checklists, fenced code and GFM pipe tables. Inline markup is
- * left intact for `renderInlineMarkdown`; `offset` is the index of the first line
- * in the original source, so checklist items keep their real line numbers when a
- * nested block (a blockquote) is parsed recursively. `inQuote` is set for the
- * inner lines of a blockquote: there an empty line (the source `>` line with no
- * content) is an empty paragraph of its own, not just a block separator.
+ * Restore any table-pipe sentinels inside a parsed phrasing/block AST node
+ * subtree so rendering never leaks `\uE000`.
  */
-function parseBlocks(lines: string[], offset: number, inQuote = false): MarkdownBlock[] {
-  const blocks: MarkdownBlock[] = [];
-  let i = 0;
-  // whether a blank line separates the next pushed block from the previous one:
-  // statement callouts in the renderer span every block up to the first blank line
-  let blankPending = !inQuote;
-  const push = (block: MarkdownBlock) => {
-    block.blankBefore = blankPending;
-    blankPending = false;
-    blocks.push(block);
-  };
+function restoreAstPipes<T>(node: T): T {
+  if (!node || typeof node !== 'object') return node;
+  const rec = node as Record<string, unknown>;
+  if (typeof rec.value === 'string' && rec.value.includes('\uE000')) {
+    rec.value = restoreTablePipes(rec.value);
+  }
+  if (typeof rec.url === 'string' && rec.url.includes('\uE000')) {
+    rec.url = restoreTablePipes(rec.url);
+  }
+  if (typeof rec.alt === 'string' && rec.alt.includes('\uE000')) {
+    rec.alt = restoreTablePipes(rec.alt);
+  }
+  if (typeof rec.title === 'string' && rec.title.includes('\uE000')) {
+    rec.title = restoreTablePipes(rec.title);
+  }
+  if (Array.isArray(rec.children)) {
+    for (const child of rec.children) restoreAstPipes(child);
+  }
+  return node;
+}
 
-  while (i < lines.length) {
-    const line = lines[i];
-    const trimmed = line.trim();
+/** Strip container prefixes (`> `, footnote indent) from a multi-line raw paragraph slice and join lines with spaces. */
+function cleanParagraphText(raw: string, quoteDepth: number): string {
+  const lines = raw.split('\n').map((line) => {
+    let s = line;
+    for (let d = 0; d < quoteDepth; d += 1) {
+      s = s.replace(/^\s{0,3}>\s?/, '');
+    }
+    return s.trim();
+  });
+  return restoreTablePipes(lines.filter((l) => l.length > 0).join(' '));
+}
 
-    if (!trimmed) {
-      blankPending = true;
-      // inside a quote the empty `>` line is a blank paragraph: keep it as an
-      // empty paragraph block so the rendered quote shows the empty line between
-      // its paragraphs. Consecutive empty quote lines collapse into one, and a
-      // quote that starts with an empty `>` line gets no leading blank line
-      if (inQuote && blocks.length) {
-        const last = blocks[blocks.length - 1];
-        if (last.type !== 'p' || last.text) {
-          push({ type: 'p', text: '' });
-        }
+function headingContentText(source: string, node: Heading, quoteDepth: number): string {
+  if (node.children.length > 0) {
+    const first = node.children[0].position?.start.offset;
+    const last = node.children[node.children.length - 1].position?.end.offset;
+    if (typeof first === 'number' && typeof last === 'number') {
+      return cleanParagraphText(source.slice(first, last), quoteDepth);
+    }
+  }
+  return cleanParagraphText(rawNodeSlice(source, node).replace(/^#{1,6}\s*/, '').replace(/\s+#+\s*$/, ''), quoteDepth);
+}
+
+function collectLinkDefinitions(root: Root): MarkdownLinkDefinitions {
+  const defs: MarkdownLinkDefinitions = new Map();
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== 'object') return;
+    const rec = node as { type?: string; children?: unknown[] };
+    if (rec.type === 'definition') {
+      const def = node as Definition;
+      const key = normalizeRefId(def.identifier);
+      if (key && !defs.has(key)) {
+        defs.set(key, {
+          url: restoreTablePipes(def.url || ''),
+          title: def.title ? restoreTablePipes(def.title) : undefined,
+        });
       }
-      i += 1;
-      continue;
+      return;
+    }
+    if (Array.isArray(rec.children)) {
+      for (const child of rec.children) walk(child);
+    }
+  };
+  walk(root);
+  return defs;
+}
+
+function isStandaloneImageParagraph(
+  node: Paragraph,
+  defs: MarkdownLinkDefinitions
+): { url: string; alt: string; title?: string } | null {
+  if (node.children.length !== 1) return null;
+  const only = node.children[0];
+  if (only.type === 'image') {
+    const img = only as Image;
+    return {
+      url: restoreTablePipes(img.url || ''),
+      alt: restoreTablePipes(img.alt || ''),
+      title: img.title ? restoreTablePipes(img.title) : undefined,
+    };
+  }
+  if (only.type === 'imageReference') {
+    const ref = only as ImageReference;
+    const def = defs.get(normalizeRefId(ref.identifier));
+    if (!def) return null;
+    return {
+      url: def.url,
+      alt: restoreTablePipes(ref.alt || ''),
+      title: def.title,
+    };
+  }
+  return null;
+}
+
+function flattenListNode(
+  listNode: List,
+  level: number,
+  source: string,
+  defs: MarkdownLinkDefinitions,
+  quoteDepth: number,
+  out: MarkdownListItem[]
+): void {
+  const isOrdered = Boolean(listNode.ordered);
+  let nextNum = typeof listNode.start === 'number' ? listNode.start : 1;
+
+  for (const child of listNode.children) {
+    if (child.type !== 'listItem') continue;
+    const li = child as ListItem;
+    const line = li.position?.start.line ? li.position.start.line - 1 : undefined;
+    const checked = typeof li.checked === 'boolean' ? li.checked : undefined;
+    const itemNum = isOrdered ? nextNum++ : undefined;
+
+    let text = '';
+    let inline: PhrasingContent[] | undefined;
+    const extraBlocks: MarkdownBlock[] = [];
+    const nestedLists: List[] = [];
+    let consumedPrimary = false;
+
+    for (let cIdx = 0; cIdx < li.children.length; cIdx += 1) {
+      const sub = li.children[cIdx];
+      if (!consumedPrimary && sub.type === 'paragraph') {
+        const para = sub as Paragraph;
+        text = cleanParagraphText(rawNodeSlice(source, para), quoteDepth);
+        inline = restoreAstPipes(para.children.slice());
+        consumedPrimary = true;
+        continue;
+      }
+      if (sub.type === 'list' && extraBlocks.length === 0) {
+        nestedLists.push(sub as List);
+        consumedPrimary = true;
+        continue;
+      }
+      consumedPrimary = true;
+      const converted = convertBlockNode(sub, source, defs, quoteDepth, cIdx === 0);
+      if (converted) extraBlocks.push(converted);
     }
 
-    if (trimmed.startsWith('```')) {
-      const startLine = offset + i + 1;
-      const lang = trimmed.slice(3).trim();
-      const codeLines: string[] = [];
-      i += 1;
-      while (i < lines.length && !lines[i].trim().startsWith('```')) {
-        codeLines.push(lines[i]);
-        i += 1;
-      }
-      i += 1;
-      const body = codeLines.join('\n');
+    const item: MarkdownListItem = {
+      text,
+      checked,
+      line,
+      level,
+      ordered: isOrdered,
+      num: itemNum,
+      inline,
+      extraBlocks: extraBlocks.length > 0 ? extraBlocks : undefined,
+    };
+    out.push(item);
+
+    for (const nested of nestedLists) {
+      flattenListNode(nested, level + 1, source, defs, quoteDepth, out);
+    }
+  }
+}
+
+function tableCellText(cell: TableCell, source: string): string {
+  if (cell.children.length === 0) return '';
+  const first = cell.children[0].position?.start.offset;
+  const last = cell.children[cell.children.length - 1].position?.end.offset;
+  if (typeof first === 'number' && typeof last === 'number') {
+    return restoreTablePipes(source.slice(first, last).trim());
+  }
+  return '';
+}
+
+function convertBlockNode(
+  node: Content | MathFlowNode,
+  source: string,
+  defs: MarkdownLinkDefinitions,
+  quoteDepth: number,
+  blankBefore: boolean
+): MarkdownBlock | null {
+  const startLine = node.position?.start.line;
+
+  switch (node.type) {
+    case 'definition':
+      // Reference link definitions are collected document-wide and do not render visually.
+      return null;
+
+    case 'heading': {
+      const h = node as Heading;
+      const depth = Math.min(6, Math.max(1, h.depth));
+      return {
+        type: `h${depth}` as MarkdownBlock['type'],
+        text: headingContentText(source, h, quoteDepth),
+        inline: restoreAstPipes(h.children.slice()),
+        startLine,
+        blankBefore,
+      };
+    }
+
+    case 'thematicBreak':
+      return { type: 'hr', startLine, blankBefore };
+
+    case 'code': {
+      const c = node as Code;
+      const lang = (c.lang || '').trim();
+      const body = restoreTablePipes(c.value || '');
       let extBlock: MarkdownBlock | null = null;
       for (const ext of fenceExtensions) {
         if (ext.match(lang, body)) {
-          extBlock = ext.parse({ lang, text: body, startLine });
+          extBlock = ext.parse({ lang, text: body, startLine: startLine ?? 1 });
           if (extBlock) break;
         }
       }
-      push(extBlock ?? { type: 'code', lang, text: body, startLine });
-      continue;
-    }
-
-    // a line that is exactly one image is its own block: figure with the alt text
-    // as caption, not inline math/link inside a paragraph
-    const imageLine = /^!\[([^\]\n]*)\]\(([^)\s\n]+)\)$/.exec(trimmed);
-    if (imageLine) {
-      push({ type: 'image', text: imageLine[2], alt: imageLine[1], startLine: offset + i + 1 });
-      i += 1;
-      continue;
-    }
-
-    if (trimmed.startsWith('$$')) {
-      const startLine = offset + i + 1;
-      const fence = readMathFence(lines, i, '$$', '$$');
-      push({ type: 'math', text: fence.text, startLine });
-      i = fence.next;
-      continue;
-    }
-
-    if (trimmed.startsWith('\\[')) {
-      const startLine = offset + i + 1;
-      const fence = readMathFence(lines, i, '\\[', '\\]');
-      push({ type: 'math', text: fence.text, startLine });
-      i = fence.next;
-      continue;
-    }
-
-    // a line that opens with \( is a display formula: the LaTeX convention used
-    // for standalone equations (\( ... \) spanning lines, closing on the last line)
-    if (trimmed.startsWith('\\(')) {
-      const startLine = offset + i + 1;
-      const fence = readMathFence(lines, i, '\\(', '\\)');
-      push({ type: 'math', text: fence.text, startLine });
-      i = fence.next;
-      continue;
-    }
-
-    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
-      push({ type: 'hr', startLine: offset + i + 1 });
-      i += 1;
-      continue;
-    }
-
-    // ATX heading: `# ` .. `###### `, level = hash count (7+ hashes stay a paragraph)
-    const headingMatch = /^(#{1,6}) (.*)$/.exec(trimmed);
-    if (headingMatch) {
-      push({
-        type: `h${headingMatch[1].length}` as MarkdownBlock['type'],
-        text: headingMatch[2],
-        startLine: offset + i + 1,
-      });
-      i += 1;
-      continue;
-    }
-
-    if (isQuoteLine(trimmed)) {
-      const quoteLines: string[] = [];
-      const start = i;
-      while (i < lines.length && isQuoteLine(lines[i].trim())) {
-        quoteLines.push(stripQuotePrefix(lines[i].trim()));
-        i += 1;
+      if (extBlock) {
+        extBlock.blankBefore = blankBefore;
+        return extBlock;
       }
-      const innerBlocks = parseBlocks(quoteLines, offset + start, true);
-      // a quote that ends with empty `>` lines gets no trailing blank line
-      while (innerBlocks.length && innerBlocks[innerBlocks.length - 1].type === 'p' && !innerBlocks[innerBlocks.length - 1].text) {
+      return { type: 'code', lang, text: body, startLine, blankBefore };
+    }
+
+    case 'math': {
+      const m = node as unknown as MathFlowNode;
+      return {
+        type: 'math',
+        text: restoreTablePipes(m.value || ''),
+        startLine,
+        blankBefore,
+      };
+    }
+
+    case 'paragraph': {
+      const p = node as Paragraph;
+      const standaloneImg = isStandaloneImageParagraph(p, defs);
+      if (standaloneImg) {
+        return {
+          type: 'image',
+          text: standaloneImg.url,
+          alt: standaloneImg.alt,
+          title: standaloneImg.title,
+          startLine,
+          blankBefore,
+        };
+      }
+      return {
+        type: 'p',
+        text: cleanParagraphText(rawNodeSlice(source, p), quoteDepth),
+        inline: restoreAstPipes(p.children.slice()),
+        startLine,
+        blankBefore,
+      };
+    }
+
+    case 'blockquote': {
+      const bq = node as Blockquote;
+      const innerBlocks = convertBlockList(bq.children, source, defs, quoteDepth + 1, true);
+      while (
+        innerBlocks.length &&
+        innerBlocks[innerBlocks.length - 1].type === 'p' &&
+        !innerBlocks[innerBlocks.length - 1].text
+      ) {
         innerBlocks.pop();
       }
-      // a quote made only of empty `>` lines has nothing to render: consume the lines
-      if (innerBlocks.length) {
-        push({
-          type: 'quote',
-          text: quoteLines.filter((line) => line).join(' '),
-          blocks: innerBlocks,
-          startLine: offset + start + 1,
-        });
-      }
-      continue;
-    }
-
-    if (LIST_MARKER.test(trimmed)) {
-      const startLine = offset + i + 1;
-      const items: MarkdownListItem[] = [];
-      const firstKind = classifyListItem(trimmed);
-      let prevLevel = 0;
-      while (i < lines.length) {
-        const raw = lines[i];
-        const cur = raw.trim();
-        if (!cur || !LIST_MARKER.test(cur)) {
-          // a non-marker line indented under the previous item continues it (the
-          // paragraph-joining space keeps inline markup valid); a line at the list
-          // margin ends the list
-          if (cur && items.length > 0 && leadingIndent(raw) >= 2) {
-            items[items.length - 1].text += ` ${cur}`;
-            i += 1;
-            continue;
-          }
-          break;
-        }
-        const level = Math.min(prevLevel + 1, Math.floor(leadingIndent(raw) / 2));
-        const kind = classifyListItem(cur);
-        if (level === 0 && kind !== firstKind) break;
-        const numMatch = /^(\d+)\./.exec(cur);
-        items.push({
-          text: stripListMarker(cur),
-          checked: kind === 'check' ? cur[3].toLowerCase() === 'x' : undefined,
-          line: offset + i,
-          level,
-          ordered: kind === 'ol',
-          num: numMatch ? Number(numMatch[1]) : undefined,
-        });
-        prevLevel = level;
-        i += 1;
-      }
-      push(
-        firstKind === 'check'
-          ? { type: 'checklist', items, startLine }
-          : firstKind === 'ol'
-            ? { type: 'ol', items, startLine }
-            : { type: 'ul', items, startLine },
-      );
-      continue;
-    }
-
-    if (trimmed.startsWith('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1].trim())) {
-      const startLine = offset + i + 1;
-      const aligns = cellAlignsFromSeparator(lines[i + 1].trim());
-      const headerCells = splitTableRow(trimmed);
-      const header: MarkdownCell[] = headerCells.map((text, cIdx) => ({
-        text,
-        align: aligns[cIdx] || 'left',
-      }));
-      i += 2;
-      const rows: MarkdownCell[][] = [];
-      while (i < lines.length && lines[i].trim().startsWith('|')) {
-        const cells = splitTableRow(lines[i].trim());
-        rows.push(cells.map((text, cIdx) => ({ text, align: aligns[cIdx] || 'left' })));
-        i += 1;
-      }
-      push({ type: 'table', header, rows, startLine });
-      continue;
-    }
-
-    // GitHub-style footnote definition `[^label]: text`: continuation lines are
-    // indented by 4 spaces (a blank line keeps the definition open only when an
-    // indented line follows), so the content parses as blocks of its own — like
-    // a blockquote. The first paragraph also takes lazy continuation lines
-    // (unindented text joins it, as in a normal paragraph, cmark-gfm behaviour);
-    // headings, lists, fences, quotes and the next definition interrupt it.
-    // Books keep the definitions at the end of the file, where the blocks
-    // render in place.
-    const fnMatch = FOOTNOTE_DEF_RE.exec(trimmed);
-    if (fnMatch) {
-      const startLine = offset + i + 1;
-      const innerLines: string[] = [fnMatch[2]];
-      let lazyOk = true;
-      i += 1;
-      while (i < lines.length) {
-        const raw = lines[i];
-        if (!raw.trim()) {
-          let k = i;
-          while (k < lines.length && !lines[k].trim()) k += 1;
-          if (k < lines.length && leadingIndent(lines[k]) >= 4) {
-            for (; i < k; i += 1) innerLines.push('');
-            lazyOk = false;
-            continue;
-          }
-          break;
-        }
-        const lineTrimmed = raw.trim();
-        if (leadingIndent(raw) < 4) {
-          const interrupts =
-            lineTrimmed.startsWith('#') ||
-            lineTrimmed.startsWith('>') ||
-            lineTrimmed.startsWith('```') ||
-            lineTrimmed.startsWith('|') ||
-            lineTrimmed.startsWith('$$') ||
-            lineTrimmed.startsWith('\\[') ||
-            lineTrimmed.startsWith('\\(') ||
-            lineTrimmed.startsWith('![') ||
-            /^(-{3,}|\*{3,}|_{3,})$/.test(lineTrimmed) ||
-            /^[-*] /.test(lineTrimmed) ||
-            /^\d+\. /.test(lineTrimmed) ||
-            FOOTNOTE_DEF_RE.test(lineTrimmed);
-          if (!lazyOk || interrupts) break;
-          innerLines.push(lineTrimmed);
-          i += 1;
-          continue;
-        }
-        innerLines.push(raw.startsWith('    ') ? raw.slice(4) : raw.replace(/^[ \t]+/, ''));
-        i += 1;
-      }
-      while (innerLines.length && !innerLines[innerLines.length - 1].trim()) innerLines.pop();
-      push({
-        type: 'footnote',
-        label: fnMatch[1],
-        blocks: parseBlocks(innerLines, startLine - 1),
+      if (innerBlocks.length === 0) return null;
+      const summary = innerBlocks
+        .map((b) => b.text || '')
+        .filter((s) => s.length > 0)
+        .join(' ');
+      return {
+        type: 'quote',
+        text: summary,
+        blocks: innerBlocks,
         startLine,
-      });
-      continue;
+        blankBefore,
+      };
     }
 
-    const startLine = offset + i + 1;
-    const paraLines: string[] = [trimmed];
-    i += 1;
-    while (
-      i < lines.length &&
-      lines[i].trim() &&
-      !lines[i].trim().startsWith('#') &&
-      !lines[i].trim().startsWith('>') &&
-      !lines[i].trim().startsWith('```') &&
-      !lines[i].trim().startsWith('|') &&
-      !lines[i].trim().startsWith('$$') &&
-      !lines[i].trim().startsWith('\\[') &&
-      // a line opening with \( is a display formula: it must break the paragraph
-      // so the equation becomes its own centered block, not inline math
-      !lines[i].trim().startsWith('\\(') &&
-      // a line opening with ![ is an image: its own figure block, not paragraph text
-      !lines[i].trim().startsWith('![') &&
-      // a footnote definition `[^label]: …` opens a block of its own
-      !FOOTNOTE_DEF_RE.test(lines[i].trim()) &&
-      !/^(-{3,}|\*{3,}|_{3,})$/.test(lines[i].trim()) &&
-      !/^[-*] /.test(lines[i].trim()) &&
-      !/^\d+\. /.test(lines[i].trim())
-    ) {
-      paraLines.push(lines[i].trim());
-      i += 1;
+    case 'list': {
+      const list = node as List;
+      const items: MarkdownListItem[] = [];
+      flattenListNode(list, 0, source, defs, quoteDepth, items);
+      const hasTask = items.some((it) => it.level === 0 && it.checked !== undefined);
+      const type: MarkdownBlock['type'] = hasTask ? 'checklist' : list.ordered ? 'ol' : 'ul';
+      return {
+        type,
+        items,
+        startLine,
+        blankBefore,
+      };
     }
-    push({ type: 'p', text: paraLines.join(' '), startLine });
+
+    case 'table': {
+      const tbl = node as Table;
+      const colCount = tbl.children[0]?.children.length ?? 0;
+      const aligns: MarkdownCell['align'][] = [];
+      for (let i = 0; i < colCount; i += 1) {
+        const a = tbl.align?.[i];
+        aligns.push(a === 'center' ? 'center' : a === 'right' ? 'right' : 'left');
+      }
+      const headerRow = tbl.children[0];
+      const header: MarkdownCell[] = headerRow
+        ? headerRow.children.map((cell, cIdx) => ({
+            text: tableCellText(cell, source),
+            align: aligns[cIdx] || 'left',
+            inline: restoreAstPipes(cell.children.slice()),
+          }))
+        : [];
+      const rows: MarkdownCell[][] = tbl.children.slice(1).map((row) => {
+        const cells: MarkdownCell[] = [];
+        for (let cIdx = 0; cIdx < colCount; cIdx += 1) {
+          const cell = row.children[cIdx];
+          if (cell) {
+            cells.push({
+              text: tableCellText(cell, source),
+              align: aligns[cIdx] || 'left',
+              inline: restoreAstPipes(cell.children.slice()),
+            });
+          } else {
+            cells.push({ text: '', align: aligns[cIdx] || 'left', inline: [] });
+          }
+        }
+        return cells;
+      });
+      return { type: 'table', header, rows, startLine, blankBefore };
+    }
+
+    case 'footnoteDefinition': {
+      const fn = node as FootnoteDefinition;
+      const innerBlocks = convertBlockList(fn.children, source, defs, quoteDepth, false);
+      return {
+        type: 'footnote',
+        label: restoreTablePipes(fn.label || fn.identifier || ''),
+        blocks: innerBlocks,
+        startLine,
+        blankBefore,
+      };
+    }
+
+    case 'html': {
+      const rawHtml = (node as Html).value || '';
+      const trimmed = rawHtml.trim();
+      // Preserve `<br>` / `<br/>` / `<br />` block lines as empty spacer paragraph;
+      // all other raw HTML blocks stay safely escaped as literal paragraph text.
+      if (/^<br\s*\/?>$/i.test(trimmed)) {
+        return { type: 'p', text: '', startLine, blankBefore };
+      }
+      return {
+        type: 'p',
+        text: trimmed,
+        inline: [{ type: 'text', value: trimmed }],
+        startLine,
+        blankBefore,
+      };
+    }
+
+    default:
+      return null;
+  }
+}
+
+function convertBlockList(
+  nodes: readonly (Content | MathFlowNode)[],
+  source: string,
+  defs: MarkdownLinkDefinitions,
+  quoteDepth: number,
+  inQuote: boolean
+): MarkdownBlock[] {
+  const out: MarkdownBlock[] = [];
+  let prevEndLine: number | null = null;
+  let pendingBlank = !inQuote;
+
+  for (const node of nodes) {
+    if (node.type === 'definition') {
+      continue;
+    }
+    const startLine = node.position?.start.line ?? null;
+    const endLine = node.position?.end.line ?? startLine;
+
+    const hasBlankGap = prevEndLine !== null && startLine !== null && startLine > prevEndLine + 1;
+    if (hasBlankGap && prevEndLine !== null) {
+      pendingBlank = true;
+      // Preserve empty `>` separator lines inside blockquotes identically to prior renderer
+      if (inQuote && out.length > 0) {
+        const last = out[out.length - 1];
+        if (last.type !== 'p' || last.text) {
+          out.push({ type: 'p', text: '', startLine: prevEndLine + 1, blankBefore: true });
+          pendingBlank = false;
+        }
+      }
+    }
+
+    const block = convertBlockNode(node, source, defs, quoteDepth, pendingBlank);
+    if (block) {
+      out.push(block);
+      pendingBlank = false;
+    }
+    if (endLine !== null) {
+      prevEndLine = endLine;
+    }
   }
 
-  return blocks;
+  return out;
 }
 
 const PARSED_BLOCKS_CACHE_MAX = 12;
 const parsedBlocksCache = new Map<string, MarkdownBlock[]>();
+const blocksDefinitionsMap = new WeakMap<readonly MarkdownBlock[], MarkdownLinkDefinitions>();
+
+/** Retrieve the document-wide reference-link definitions associated with a parsed block array. */
+export function getParsedLinkDefinitions(blocks: readonly MarkdownBlock[]): MarkdownLinkDefinitions | undefined {
+  return blocksDefinitionsMap.get(blocks);
+}
 
 /**
- * Split raw markdown into top-level blocks for the renderer (memoized across callers).
+ * Parse raw markdown into top-level blocks using micromark + mdast + GFM + LaTeX math
+ * (memoized across callers).
  */
 export function parseMarkdownBlocks(raw: string): MarkdownBlock[] {
-  const normalized = raw || '';
+  const normalized = normalizeNewlines(raw);
   const cached = parsedBlocksCache.get(normalized);
   if (cached !== undefined) {
     parsedBlocksCache.delete(normalized);
     parsedBlocksCache.set(normalized, cached);
     return cached;
   }
-  const blocks = parseBlocks(normalized.split('\n'), 0);
+  const tree = parseMdast(normalized);
+  const defs = collectLinkDefinitions(tree);
+  const blocks = convertBlockList(tree.children as (Content | MathFlowNode)[], normalized, defs, 0, false);
+  blocksDefinitionsMap.set(blocks, defs);
   if (parsedBlocksCache.size >= PARSED_BLOCKS_CACHE_MAX) {
     const oldest = parsedBlocksCache.keys().next().value;
     if (oldest !== undefined) parsedBlocksCache.delete(oldest);
@@ -602,7 +718,7 @@ export function extractMarkdownBlocksSlice(
   if (!source) return '';
   const validLines = coveredLines.filter((n) => Number.isFinite(n) && n > 0);
   if (validLines.length === 0) return '';
-  const srcLines = source.replace(/\r\n/g, '\n').split('\n');
+  const srcLines = normalizeNewlines(source).split('\n');
   const first = Math.min(...validLines);
   const last = Math.max(...validLines);
   if (first > srcLines.length) return '';
@@ -612,6 +728,10 @@ export function extractMarkdownBlocksSlice(
   endLine = Math.max(Math.min(endLine, srcLines.length), Math.min(last, srcLines.length));
   return srcLines.slice(Math.max(0, first - 1), endLine).join('\n').trim();
 }
+
+// ---------------------------------------------------------------------------
+// URL & HTML security policy (strictly unchanged)
+// ---------------------------------------------------------------------------
 
 function isSafeExternalHref(url: string): boolean {
   const trimmed = url.trim();
@@ -645,29 +765,89 @@ export function isSafeImageSrc(url: string): boolean {
   return isSafeExternalHref(trimmed) || trimmed.startsWith('data:image/');
 }
 
-/** Nesting limit for inline markup parsed inside bold / italic / strike spans. */
-const MAX_INLINE_DEPTH = 6;
+// ---------------------------------------------------------------------------
+// Safe inline HTML subset (`<br>`, `<sup>`, `<sub>`, `<kbd>`) — no unsafeHTML
+// ---------------------------------------------------------------------------
 
-/** Inline markdown: `code` spans, **bold**, *italic*, ~~strike~~, [links](url),
- * footnote refs `[^label]`, escaped `\$` (a literal dollar sign that never
- * opens a math span), and `$...$` / `\( ... \)` math. A `$$ ... $$` pair is
- * matched first: inline
- * `$ ... $` must never start or end on a `$` that belongs to a display fence,
- * otherwise the prose after a fence gets paired into a math span and rendered by
- * KaTeX (which collapses the spaces of the text it is fed). The content of a
- * bold / italic / strike span is parsed again, so markup nested inside formatting
- * (`**Непрерывность $f$ в точке $c$**`) keeps working. */
+type SafeHtmlTag = 'sup' | 'sub' | 'kbd';
+type SafeBrNode = { type: 'safeBr' };
+type SafeHtmlElementNode = { type: 'safeHtmlEl'; tag: SafeHtmlTag; children: InlineAstNode[] };
+type InlineAstNode = PhrasingContent | InlineMathNode | SafeBrNode | SafeHtmlElementNode;
+
+const SAFE_BR_RE = /^<br\s*\/?>$/i;
+const SAFE_OPEN_TAG_RE = /^<(sup|sub|kbd)(?:\s[^<>]*)?>$/i;
+const SAFE_CLOSE_TAG_RE = /^<\/(sup|sub|kbd)\s*>$/i;
+
+function groupSafeInlineHtml(nodes: readonly (PhrasingContent | InlineMathNode)[]): InlineAstNode[] {
+  const root: InlineAstNode[] = [];
+  const stack: { tag: SafeHtmlTag; children: InlineAstNode[]; rawOpen: string; parent: InlineAstNode[] }[] = [];
+
+  const currentList = () => (stack.length > 0 ? stack[stack.length - 1].children : root);
+
+  for (const node of nodes) {
+    if (node.type === 'html') {
+      const raw = (node as Html).value || '';
+      const trimmed = raw.trim();
+      if (SAFE_BR_RE.test(trimmed)) {
+        currentList().push({ type: 'safeBr' });
+        continue;
+      }
+      const openMatch = SAFE_OPEN_TAG_RE.exec(trimmed);
+      if (openMatch) {
+        const tag = openMatch[1].toLowerCase() as SafeHtmlTag;
+        stack.push({ tag, children: [], rawOpen: raw, parent: currentList() });
+        continue;
+      }
+      const closeMatch = SAFE_CLOSE_TAG_RE.exec(trimmed);
+      if (closeMatch) {
+        const closeTag = closeMatch[1].toLowerCase() as SafeHtmlTag;
+        const matchIdx = stack.map((s) => s.tag).lastIndexOf(closeTag);
+        if (matchIdx >= 0) {
+          // Unwind any unclosed inner safe tags as literal text first
+          while (stack.length - 1 > matchIdx) {
+            const unclosed = stack.pop()!;
+            unclosed.parent.push({ type: 'text', value: unclosed.rawOpen });
+            unclosed.parent.push(...unclosed.children);
+          }
+          const matched = stack.pop()!;
+          matched.parent.push({ type: 'safeHtmlEl', tag: matched.tag, children: matched.children });
+          continue;
+        }
+      }
+      // Disallowed or unmatched HTML tag stays escaped literal text
+      currentList().push({ type: 'text', value: raw });
+      continue;
+    }
+
+    currentList().push(node);
+  }
+
+  // Unwind any remaining unclosed safe tags as literal text
+  while (stack.length > 0) {
+    const unclosed = stack.pop()!;
+    unclosed.parent.push({ type: 'text', value: unclosed.rawOpen });
+    unclosed.parent.push(...unclosed.children);
+  }
+
+  return root;
+}
+
+// ---------------------------------------------------------------------------
+// Inline AST renderer (preserves KaTeX punctuation gluing, cross-refs, dashes)
+// ---------------------------------------------------------------------------
+
+const MAX_INLINE_DEPTH = 12;
+
 export interface InlineRenderOptions {
   knownRefs?: Set<string> | null;
   skipRefKey?: string | null;
   inLink?: boolean;
+  /** Document-level reference link definitions (`[id]: url`). */
+  definitions?: MarkdownLinkDefinitions | null;
+  /** Optional pre-parsed mdast phrasing AST nodes (avoids re-parsing). */
+  inlineNodes?: PhrasingContent[] | null;
 }
 
-const INLINE_SPLIT_RE =
-  /(!\[[^\]\n]*\]\([^)\s\n]+\)|\[\^[^\]\s]+\]|`[^`]+`|\[[^\]\n]+\]\([^)\s\n]+\)|\*\*[^*]+\*\*|~~[^~]+~~|\*[^*\n]+\*|\\\$|\$\$[^$\n]*\$\$|\$(?!\$)[^$\n]*\$(?!\$)|\\\((?:\\.|[^\n\\])*?\\\))/g;
-const INLINE_IMAGE_RE = /^!\[([^\]\n]*)\]\(([^)\s\n]+)\)$/;
-const INLINE_LINK_RE = /^\[([^\]\n]+)\]\(([^)\s\n]+)\)$/;
-const FOOTNOTE_REF_RE = /^\[\^([^\]\s]+)\]$/;
 const HAS_DIGIT_RE = /\d/;
 const HAS_WHITESPACE_RE = /\s/;
 const LEAD_PUNCT_RE = /([(\[{«„“‘№]+|(?:^|(?<=[\s(\[{«„“‘—–-]))["']+)$/;
@@ -695,18 +875,56 @@ function bindPlainDashes(text: string): string {
   return text.replace(PLAIN_DASH_RE, '$1\u00A0$2');
 }
 
+const STANDALONE_FOOTNOTE_REF_RE = /\[\^([^\]\s]+)\]/g;
+
+function renderPlainWithFootnoteRefs(text: string, opts?: InlineRenderOptions): string | (string | TemplateResult)[] {
+  if (!text.includes('[^')) return renderPlainWithRefs(text, opts);
+  const out: (string | TemplateResult)[] = [];
+  let cursor = 0;
+  STANDALONE_FOOTNOTE_REF_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = STANDALONE_FOOTNOTE_REF_RE.exec(text)) !== null) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const label = match[1];
+    const rawPre = text.slice(cursor, start);
+    const leadMatch = LEAD_PUNCT_RE.exec(rawPre);
+    const lead = leadMatch ? leadMatch[1] : '';
+    const preRest = lead ? rawPre.slice(0, rawPre.length - lead.length) : rawPre;
+    if (preRest) {
+      const prev = renderPlainWithRefs(preRest, opts);
+      if (Array.isArray(prev)) out.push(...prev);
+      else if (prev) out.push(prev);
+    }
+    const rawPost = text.slice(end);
+    const trailMatch = TRAIL_PUNCT_RE.exec(rawPost);
+    const trail = trailMatch ? trailMatch[0] : '';
+    const sup = html`<sup class="footnote-ref" id="fnref-${label}"
+      ><a href="#fn-${label}">${label}</a></sup
+    >`;
+    out.push(lead || trail ? html`<span class="prose-nowrap">${lead}${sup}${trail}</span>` : sup);
+    cursor = end + trail.length;
+    STANDALONE_FOOTNOTE_REF_RE.lastIndex = cursor;
+  }
+  if (cursor < text.length) {
+    const tail = renderPlainWithRefs(text.slice(cursor), opts);
+    if (Array.isArray(tail)) out.push(...tail);
+    else if (tail) out.push(tail);
+  }
+  return out.length > 0 ? out : renderPlainWithRefs(text, opts);
+}
+
 function renderPlainWithRefs(text: string, opts?: InlineRenderOptions): string | (string | TemplateResult)[] {
   const boundText = bindPlainDashes(text);
   const known = opts?.knownRefs;
   if (!known || known.size === 0 || opts?.inLink) return boundText;
-  // Every inline cross-reference requires a number (e.g. "1.2"); skip plain fragments without digits.
   if (boundText.length < 6 || !HAS_DIGIT_RE.test(boundText)) return boundText;
   const hits = findInlineRefs(boundText).filter((h) => h.key !== opts?.skipRefKey && known.has(h.key));
   if (hits.length === 0) return boundText;
 
   const out: (string | TemplateResult)[] = [];
   let cursor = 0;
-  for (let i = 0; i < hits.length; i++) {
+  for (let i = 0; i < hits.length; i += 1) {
     const hit = hits[i];
     const rawPre = boundText.slice(cursor, hit.start);
     const leadMatch = LEAD_PUNCT_RE.exec(rawPre);
@@ -721,9 +939,7 @@ function renderPlainWithRefs(text: string, opts?: InlineRenderOptions): string |
 
     const btn = html`<button type="button" class="prose-ref" data-ref="${hit.key}">${hit.text}</button>`;
     out.push(
-      lead || trail
-        ? html`<span class="prose-nowrap">${lead}${btn}${trail}</span>`
-        : btn
+      lead || trail ? html`<span class="prose-nowrap">${lead}${btn}${trail}</span>` : btn
     );
     cursor = hit.end + trail.length;
   }
@@ -731,33 +947,291 @@ function renderPlainWithRefs(text: string, opts?: InlineRenderOptions): string |
   return out;
 }
 
-function inlineTokenCanBindPunct(part: string): boolean {
-  if (
-    (part.startsWith('$') && part.endsWith('$') && part.length >= 3) ||
-    (part.startsWith('\\(') && part.endsWith('\\)') && part.length >= 4)
-  ) {
-    return true;
+function plainTextFromNodes(nodes: readonly PhrasingContent[]): string {
+  let out = '';
+  for (const n of nodes) {
+    if ('value' in n && typeof n.value === 'string') out += n.value;
+    else if ('children' in n && Array.isArray(n.children)) out += plainTextFromNodes(n.children as PhrasingContent[]);
   }
-  if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
-    return !HAS_WHITESPACE_RE.test(part.slice(1, -1));
+  return out;
+}
+
+function nodeCanBindPunct(node: InlineAstNode): boolean {
+  switch (node.type) {
+    case 'inlineMath':
+      return !(node as InlineMathNode).display;
+    case 'footnoteReference':
+      return true;
+    case 'inlineCode':
+      return !HAS_WHITESPACE_RE.test(node.value || '');
+    case 'strong':
+    case 'emphasis':
+    case 'delete':
+      return !HAS_WHITESPACE_RE.test(plainTextFromNodes(node.children));
+    case 'link':
+    case 'linkReference':
+      return !HAS_WHITESPACE_RE.test(plainTextFromNodes(node.children));
+    default:
+      return false;
   }
-  if (
-    (part.startsWith('**') && part.endsWith('**') && part.length >= 4) ||
-    (part.startsWith('~~') && part.endsWith('~~') && part.length >= 4)
-  ) {
-    return !HAS_WHITESPACE_RE.test(part.slice(2, -2));
+}
+
+function renderLinkHref(
+  href: string,
+  title: string | undefined,
+  children: PhrasingContent[],
+  depth: number,
+  opts?: InlineRenderOptions
+): TemplateResult | (string | TemplateResult)[] {
+  const trimmed = href.trim();
+  const linkOpts: InlineRenderOptions = opts
+    ? { ...opts, inLink: true, inlineNodes: null }
+    : { inLink: true };
+  const labelNodes = renderAstInlineNodes(children, depth + 1, linkOpts);
+  const titleAttr = title || undefined;
+
+  if (isInternalDocHref(trimmed)) {
+    return html`<a
+      class="prose-link is-internal"
+      href="${trimmed}"
+      data-internal-href="${trimmed}"
+      title="${titleAttr ?? ''}"
+      >${labelNodes}</a
+    >`;
   }
-  if (part.startsWith('*') && part.endsWith('*') && part.length >= 3) {
-    return !HAS_WHITESPACE_RE.test(part.slice(1, -1));
+  if (isSafeHref(trimmed)) {
+    const isExternal = trimmed.startsWith('http://') || trimmed.startsWith('https://');
+    return html`<a
+      class="prose-link"
+      href="${trimmed}"
+      title="${titleAttr ?? ''}"
+      target="${isExternal ? '_blank' : '_self'}"
+      rel="${isExternal ? 'noopener noreferrer' : ''}"
+      >${labelNodes}</a
+    >`;
   }
-  if (FOOTNOTE_REF_RE.test(part)) {
-    return true;
+  // Blocked schemes (e.g. javascript:, mailto:) render as literal text
+  return labelNodes;
+}
+
+function renderAstInlineNodes(
+  rawNodes: readonly (PhrasingContent | InlineMathNode)[],
+  depth: number,
+  opts?: InlineRenderOptions
+): (string | TemplateResult)[] {
+  if (!rawNodes || rawNodes.length === 0) return [''];
+  if (depth > MAX_INLINE_DEPTH) {
+    return [plainTextFromNodes(rawNodes as PhrasingContent[])];
   }
-  const linkMatch = INLINE_LINK_RE.exec(part);
-  if (linkMatch) {
-    return !HAS_WHITESPACE_RE.test(linkMatch[1]);
+
+  const nodes = groupSafeInlineHtml(rawNodes);
+  // Pre-slice leading/trailing punctuation off adjacent plain text nodes so formulas,
+  // footnote superscripts, and short inline tokens never orphan punctuation across lines.
+  const textOverrides = new Map<number, string>();
+  const leads = new Array<string>(nodes.length).fill('');
+  const trails = new Array<string>(nodes.length).fill('');
+
+  const getText = (idx: number): string | null => {
+    if (textOverrides.has(idx)) return textOverrides.get(idx)!;
+    const n = nodes[idx];
+    return n && n.type === 'text' ? n.value : null;
+  };
+
+  for (let i = 0; i < nodes.length; i += 1) {
+    if (!nodeCanBindPunct(nodes[i])) continue;
+
+    if (i > 0) {
+      const prev = getText(i - 1);
+      if (prev) {
+        const leadMatch = LEAD_PUNCT_RE.exec(prev);
+        if (leadMatch) {
+          leads[i] = leadMatch[1];
+          textOverrides.set(i - 1, prev.slice(0, prev.length - leadMatch[1].length));
+        }
+      }
+    }
+
+    if (i + 1 < nodes.length) {
+      const next = getText(i + 1);
+      if (next) {
+        const trailMatch = TRAIL_PUNCT_RE.exec(next);
+        if (trailMatch) {
+          trails[i] = trailMatch[0];
+          textOverrides.set(i + 1, next.slice(trailMatch[0].length));
+        }
+      }
+    }
   }
-  return false;
+
+  const nested = (children: readonly (PhrasingContent | InlineMathNode)[], nextOpts?: InlineRenderOptions) =>
+    depth < MAX_INLINE_DEPTH
+      ? renderAstInlineNodes(children, depth + 1, nextOpts ?? opts)
+      : [plainTextFromNodes(children as PhrasingContent[])];
+
+  const defs = opts?.definitions;
+  const result: (string | TemplateResult)[] = [];
+
+  for (let i = 0; i < nodes.length; i += 1) {
+    const node = nodes[i];
+    const lead = leads[i];
+    const trail = trails[i];
+    const wrapEdge = (tpl: TemplateResult | (string | TemplateResult)[]) =>
+      lead || trail ? html`<span class="prose-nowrap">${lead}${tpl}${trail}</span>` : tpl;
+
+    switch (node.type) {
+      case 'text': {
+        const val = textOverrides.has(i) ? textOverrides.get(i)! : node.value;
+        if (!val) break;
+        const withRefs = renderPlainWithFootnoteRefs(val, opts);
+        if (Array.isArray(withRefs)) result.push(...withRefs);
+        else if (withRefs) result.push(withRefs);
+        break;
+      }
+
+      case 'break':
+      case 'safeBr':
+        result.push(html`<br />`);
+        break;
+
+      case 'safeHtmlEl': {
+        const inner = nested(node.children as PhrasingContent[]);
+        if (node.tag === 'sup') result.push(html`<sup>${inner}</sup>`);
+        else if (node.tag === 'sub') result.push(html`<sub>${inner}</sub>`);
+        else result.push(html`<kbd>${inner}</kbd>`);
+        break;
+      }
+
+      case 'inlineCode':
+        result.push(wrapEdge(html`<code>${node.value}</code>`) as TemplateResult);
+        break;
+
+      case 'strong':
+        result.push(wrapEdge(html`<strong>${nested(node.children)}</strong>`) as TemplateResult);
+        break;
+
+      case 'emphasis':
+        result.push(wrapEdge(html`<em>${nested(node.children)}</em>`) as TemplateResult);
+        break;
+
+      case 'delete':
+        result.push(wrapEdge(html`<del>${nested(node.children)}</del>`) as TemplateResult);
+        break;
+
+      case 'inlineMath': {
+        const mathNode = node as InlineMathNode;
+        if (mathNode.display) {
+          result.push(renderMath(mathNode.value, true));
+        } else {
+          const rendered = renderMathWithPunct(mathNode.value, lead, trail);
+          if (Array.isArray(rendered)) result.push(...rendered);
+          else result.push(rendered);
+        }
+        break;
+      }
+
+      case 'footnoteReference': {
+        const label = node.label || node.identifier || '';
+        result.push(
+          wrapEdge(
+            html`<sup class="footnote-ref" id="fnref-${label}"
+              ><a href="#fn-${label}">${label}</a></sup
+            >`
+          ) as TemplateResult
+        );
+        break;
+      }
+
+      case 'image': {
+        const img = node as Image;
+        const src = (img.url || '').trim();
+        if (isSafeImageSrc(src)) {
+          result.push(
+            html`<img class="prose-img" src="${src}" alt="${img.alt || ''}" title="${img.title ?? ''}" loading="lazy" />`
+          );
+        } else if (img.alt) {
+          result.push(img.alt);
+        }
+        break;
+      }
+
+      case 'imageReference': {
+        const ref = node as ImageReference;
+        const def = defs?.get(normalizeRefId(ref.identifier));
+        if (def && isSafeImageSrc(def.url)) {
+          result.push(
+            html`<img class="prose-img" src="${def.url.trim()}" alt="${ref.alt || ''}" title="${def.title ?? ''}" loading="lazy" />`
+          );
+        } else if (def && ref.alt) {
+          result.push(ref.alt);
+        } else {
+          const label = ref.label || ref.identifier || '';
+          const suffix =
+            ref.referenceType === 'shortcut' ? '' : ref.referenceType === 'collapsed' ? '[]' : `[${label}]`;
+          result.push(`![${ref.alt || ''}]${suffix}`);
+        }
+        break;
+      }
+
+      case 'link': {
+        const lnk = node as Link;
+        const rendered = renderLinkHref(lnk.url || '', lnk.title ?? undefined, lnk.children, depth, opts);
+        const wrapped = wrapEdge(rendered);
+        if (Array.isArray(wrapped)) result.push(...wrapped);
+        else result.push(wrapped);
+        break;
+      }
+
+      case 'linkReference': {
+        const ref = node as LinkReference;
+        const def = defs?.get(normalizeRefId(ref.identifier));
+        if (!def) {
+          // Undefined reference renders faithfully as plain bracketed text
+          const label = ref.label || ref.identifier || '';
+          const inner = nested(ref.children);
+          result.push('[');
+          result.push(...inner);
+          result.push(
+            ref.referenceType === 'shortcut'
+              ? ']'
+              : ref.referenceType === 'collapsed'
+                ? '][]'
+                : `][${label}]`
+          );
+          break;
+        }
+        const rendered = renderLinkHref(def.url, def.title, ref.children, depth, opts);
+        const wrapped = wrapEdge(rendered);
+        if (Array.isArray(wrapped)) result.push(...wrapped);
+        else result.push(wrapped);
+        break;
+      }
+
+      default:
+        break;
+    }
+  }
+
+  return result;
+}
+
+function parseInlinePhrasing(text: string): PhrasingContent[] {
+  const tree = parseMdast(normalizeNewlines(text));
+  if (tree.children.length === 1 && tree.children[0].type === 'paragraph') {
+    return restoreAstPipes((tree.children[0] as Paragraph).children);
+  }
+  const out: PhrasingContent[] = [];
+  for (const child of tree.children) {
+    if (child.type === 'paragraph') {
+      out.push(...restoreAstPipes((child as Paragraph).children));
+    } else if (child.type === 'math') {
+      const m = child as unknown as MathFlowNode;
+      out.push({ type: 'inlineMath', value: restoreTablePipes(m.value), display: true } as unknown as PhrasingContent);
+    } else {
+      const raw = text.slice(child.position?.start.offset ?? 0, child.position?.end.offset ?? text.length);
+      if (raw) out.push({ type: 'text', value: restoreTablePipes(raw) });
+    }
+  }
+  return out;
 }
 
 export function renderInlineMarkdown(
@@ -765,9 +1239,13 @@ export function renderInlineMarkdown(
   depth = 0,
   opts?: InlineRenderOptions
 ): (string | TemplateResult)[] {
+  if (opts?.inlineNodes && opts.inlineNodes.length > 0) {
+    return renderAstInlineNodes(opts.inlineNodes, depth, opts);
+  }
   if (!text) return [''];
 
-  const canCache = depth === 0 && !opts?.inLink;
+  const hasDefs = Boolean(opts?.definitions && opts.definitions.size > 0);
+  const canCache = depth === 0 && !opts?.inLink && !hasDefs;
   let cacheKey = '';
   if (canCache) {
     const refsId = getKnownRefsCacheId(opts?.knownRefs);
@@ -782,151 +1260,8 @@ export function renderInlineMarkdown(
     }
   }
 
-  const tokens = text.split(INLINE_SPLIT_RE);
-  const tokenLeads = new Array<string>(tokens.length).fill('');
-  const tokenTrails = new Array<string>(tokens.length).fill('');
-
-  for (let i = 1; i < tokens.length; i += 2) {
-    const part = tokens[i];
-    if (!part || !inlineTokenCanBindPunct(part)) continue;
-
-    const prev = tokens[i - 1] || '';
-    if (prev) {
-      const leadMatch = LEAD_PUNCT_RE.exec(prev);
-      if (leadMatch) {
-        tokenLeads[i] = leadMatch[1];
-        tokens[i - 1] = prev.slice(0, prev.length - leadMatch[1].length);
-      }
-    }
-
-    const next = tokens[i + 1] || '';
-    if (next) {
-      const trailMatch = TRAIL_PUNCT_RE.exec(next);
-      if (trailMatch) {
-        tokenTrails[i] = trailMatch[0];
-        tokens[i + 1] = next.slice(trailMatch[0].length);
-      }
-    }
-  }
-
-  const nested = (inner: string, nextOpts?: InlineRenderOptions) =>
-    depth < MAX_INLINE_DEPTH ? renderInlineMarkdown(inner, depth + 1, nextOpts ?? opts) : [inner];
-
-  const result: (string | TemplateResult)[] = [];
-  for (let i = 0; i < tokens.length; i++) {
-    const part = tokens[i];
-    if (!part) continue;
-
-    if (i % 2 === 0) {
-      const withRefs = renderPlainWithRefs(part, opts);
-      if (Array.isArray(withRefs)) result.push(...withRefs);
-      else if (withRefs) result.push(withRefs);
-      continue;
-    }
-
-    const lead = tokenLeads[i];
-    const trail = tokenTrails[i];
-    const wrapEdge = (tpl: TemplateResult) =>
-      lead || trail ? html`<span class="prose-nowrap">${lead}${tpl}${trail}</span>` : tpl;
-
-    const imageMatch = INLINE_IMAGE_RE.exec(part);
-    if (imageMatch) {
-      const [, alt, src] = imageMatch;
-      if (isSafeImageSrc(src)) {
-        result.push(html`<img class="prose-img" src="${src.trim()}" alt="${alt}" loading="lazy" />`);
-      } else if (alt) {
-        result.push(alt);
-      }
-      continue;
-    }
-    const fnRefMatch = FOOTNOTE_REF_RE.exec(part);
-    if (fnRefMatch) {
-      const label = fnRefMatch[1];
-      result.push(
-        wrapEdge(
-          html`<sup class="footnote-ref" id="fnref-${label}"
-            ><a href="#fn-${label}">${label}</a></sup
-          >`
-        )
-      );
-      continue;
-    }
-    if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
-      result.push(wrapEdge(html`<code>${part.slice(1, -1)}</code>`));
-      continue;
-    }
-    // an escaped dollar `\$` is literal text: it never opens or closes a
-    // math span, so currency amounts ("5\$ до 10\$") survive KaTeX
-    if (part === '\\$') {
-      result.push('$');
-      continue;
-    }
-    const linkMatch = INLINE_LINK_RE.exec(part);
-    if (linkMatch) {
-      const [, label, rawHref] = linkMatch;
-      const href = rawHref.trim();
-      const linkOpts = opts ? { ...opts, inLink: true } : { inLink: true };
-      if (isInternalDocHref(href)) {
-        result.push(
-          wrapEdge(
-            html`<a
-              class="prose-link is-internal"
-              href="${href}"
-              data-internal-href="${href}"
-              >${nested(label, linkOpts)}</a
-            >`
-          )
-        );
-      } else if (isSafeHref(href)) {
-        const isExternal = href.startsWith('http://') || href.startsWith('https://');
-        result.push(
-          wrapEdge(
-            html`<a
-              class="prose-link"
-              href="${href}"
-              target="${isExternal ? '_blank' : '_self'}"
-              rel="${isExternal ? 'noopener noreferrer' : ''}"
-              >${nested(label, linkOpts)}</a
-            >`
-          )
-        );
-      } else if (label) {
-        result.push(label);
-      }
-      continue;
-    }
-    if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
-      result.push(wrapEdge(html`<strong>${nested(part.slice(2, -2))}</strong>`));
-      continue;
-    }
-    if (part.startsWith('~~') && part.endsWith('~~') && part.length >= 4) {
-      result.push(wrapEdge(html`<del>${nested(part.slice(2, -2))}</del>`));
-      continue;
-    }
-    if (part.startsWith('*') && part.endsWith('*') && part.length >= 3) {
-      result.push(wrapEdge(html`<em>${nested(part.slice(1, -1))}</em>`));
-      continue;
-    }
-    if (part.startsWith('$$') && part.endsWith('$$') && part.length >= 5) {
-      result.push(renderMath(part.slice(2, -2), true));
-      continue;
-    }
-    if (part.startsWith('$') && part.endsWith('$') && part.length >= 3) {
-      const mathNodes = renderMathWithPunct(part.slice(1, -1), lead, trail);
-      if (Array.isArray(mathNodes)) result.push(...mathNodes);
-      else result.push(mathNodes);
-      continue;
-    }
-    if (part.startsWith('\\(') && part.endsWith('\\)') && part.length >= 4) {
-      const mathNodes = renderMathWithPunct(part.slice(2, -2), lead, trail);
-      if (Array.isArray(mathNodes)) result.push(...mathNodes);
-      else result.push(mathNodes);
-      continue;
-    }
-    const withRefs = renderPlainWithRefs(part, opts);
-    if (Array.isArray(withRefs)) result.push(...withRefs);
-    else if (withRefs) result.push(withRefs);
-  }
+  const nodes = parseInlinePhrasing(text);
+  const result = renderAstInlineNodes(nodes, depth, opts);
 
   if (canCache) {
     if (inlineCache.size >= INLINE_CACHE_MAX) {

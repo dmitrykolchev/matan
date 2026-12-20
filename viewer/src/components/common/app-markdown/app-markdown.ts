@@ -28,6 +28,7 @@ import {
 } from '../icons';
 import {
   extractMarkdownBlocksSlice,
+  getParsedLinkDefinitions,
   parseMarkdownBlocks,
   renderInlineMarkdown,
   renderMath,
@@ -35,6 +36,7 @@ import {
   InlineRenderOptions,
   MarkdownBlock,
   MarkdownCell,
+  MarkdownLinkDefinitions,
   MarkdownListItem,
 } from '../markdown';
 import '../app-button/app-button';
@@ -407,6 +409,7 @@ export class AppMarkdown extends LitElement {
   private resolvedAnnLineById: Map<string, number> = new Map();
   private selectionCheckTimer: number | null = null;
   private parsedBlocks: MarkdownBlock[] = [];
+  private linkDefs: MarkdownLinkDefinitions | undefined;
   private renderUnits: RenderUnit[] = [];
   private totalChunks = 0;
   private chunkCache = new Map<number, { sig: string; tpl: TemplateResult }>();
@@ -504,6 +507,7 @@ export class AppMarkdown extends LitElement {
       const prevSource = this.lastSourceText;
       this.lastSourceText = source;
       this.parsedBlocks = parseMarkdownBlocks(source);
+      this.linkDefs = getParsedLinkDefinitions(this.parsedBlocks);
       this.buildRenderUnits(this.parsedBlocks);
       this.chunkCache.clear();
 
@@ -1482,9 +1486,20 @@ export class AppMarkdown extends LitElement {
     );
   }
 
-  private inlineOpts(skipRefKey: string | null = null): InlineRenderOptions | undefined {
-    if (!this.knownRefs || this.knownRefs.size === 0) return undefined;
-    return { knownRefs: this.knownRefs, skipRefKey };
+  private inlineOpts(
+    skipRefKey: string | null = null,
+    inlineNodes?: InlineRenderOptions['inlineNodes']
+  ): InlineRenderOptions | undefined {
+    const hasRefs = Boolean(this.knownRefs && this.knownRefs.size > 0);
+    const hasDefs = Boolean(this.linkDefs && this.linkDefs.size > 0);
+    const hasInline = Boolean(inlineNodes && inlineNodes.length > 0);
+    if (!hasRefs && !hasDefs && !hasInline) return undefined;
+    return {
+      knownRefs: hasRefs ? this.knownRefs : undefined,
+      skipRefKey,
+      definitions: hasDefs ? this.linkDefs : undefined,
+      inlineNodes: hasInline ? inlineNodes : undefined,
+    };
   }
 
   /** Stack-based nesting from the parser levels: each item attaches to the deepest open parent. */
@@ -1532,7 +1547,11 @@ export class AppMarkdown extends LitElement {
           node.children[0].item.checked !== undefined
         )
       : '';
-    if (checklist) {
+    const extra = it.extraBlocks?.length
+      ? it.extraBlocks.map((b, bIdx) => this.renderInnerBlock(b, `li-${it.line ?? 0}-${bIdx}`))
+      : '';
+    const primary = it.text || it.inline?.length ? renderInlineMarkdown(it.text, 0, this.inlineOpts(null, it.inline)) : '';
+    if (checklist || it.checked !== undefined) {
       return html`
         <li class="checklist-row ${it.checked ? 'is-checked' : ''}">
           <app-checkbox
@@ -1542,13 +1561,14 @@ export class AppMarkdown extends LitElement {
               if (it.line !== undefined) this.emitChecklistToggle(it.line, e.detail.checked);
             }}"
           >
-            <span>${renderInlineMarkdown(it.text, 0, this.inlineOpts())}</span>
+            <span>${primary}</span>
           </app-checkbox>
+          ${extra}
           ${nested}
         </li>
       `;
     }
-    return html`<li>${renderInlineMarkdown(it.text, 0, this.inlineOpts())}${nested}</li>`;
+    return html`<li>${primary}${extra}${nested}</li>`;
   }
 
   private renderMathCopyBtn(block: MarkdownBlock, key: string): TemplateResult {
@@ -1576,27 +1596,27 @@ export class AppMarkdown extends LitElement {
     switch (block.type) {
       case 'h1': {
         const slug = headingSlug(block.text || '');
-        return html`<h1 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '')}</h1>`;
+        return html`<h1 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '', 0, this.inlineOpts(null, block.inline))}</h1>`;
       }
       case 'h2': {
         const slug = headingSlug(block.text || '');
-        return html`<h2 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '')}</h2>`;
+        return html`<h2 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '', 0, this.inlineOpts(null, block.inline))}</h2>`;
       }
       case 'h3': {
         const slug = headingSlug(block.text || '');
-        return html`<h3 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '')}</h3>`;
+        return html`<h3 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '', 0, this.inlineOpts(null, block.inline))}</h3>`;
       }
       case 'h4': {
         const slug = headingSlug(block.text || '');
-        return html`<h4 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '')}</h4>`;
+        return html`<h4 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '', 0, this.inlineOpts(null, block.inline))}</h4>`;
       }
       case 'h5': {
         const slug = headingSlug(block.text || '');
-        return html`<h5 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '')}</h5>`;
+        return html`<h5 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '', 0, this.inlineOpts(null, block.inline))}</h5>`;
       }
       case 'h6': {
         const slug = headingSlug(block.text || '');
-        return html`<h6 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '')}</h6>`;
+        return html`<h6 id="${slug}" data-slug="${slug}" data-line="${lineAttr}">${renderInlineMarkdown(block.text || '', 0, this.inlineOpts(null, block.inline))}</h6>`;
       }
       case 'hr':
         return html`<hr class="prose-hr" data-line="${lineAttr}" />`;
@@ -1626,6 +1646,7 @@ export class AppMarkdown extends LitElement {
               class="prose-img"
               src="${src}"
               alt="${block.alt || ''}"
+              title="${block.title ?? nothing}"
               loading="${src.startsWith('data:') ? 'eager' : 'lazy'}"
             />
             ${block.alt ? html`<figcaption class="image-caption">${block.alt}</figcaption>` : ''}
@@ -1673,7 +1694,7 @@ export class AppMarkdown extends LitElement {
                   ${(block.header || []).map(
                     (cell) =>
                       html`<th class="${alignClass(cell.align)}">
-                        ${renderInlineMarkdown(cell.text, 0, this.inlineOpts())}
+                        ${renderInlineMarkdown(cell.text, 0, this.inlineOpts(null, cell.inline))}
                       </th>`
                   )}
                 </tr>
@@ -1685,7 +1706,7 @@ export class AppMarkdown extends LitElement {
                       ${row.map(
                         (cell) =>
                           html`<td class="${alignClass(cell.align)}">
-                            ${renderInlineMarkdown(cell.text, 0, this.inlineOpts())}
+                            ${renderInlineMarkdown(cell.text, 0, this.inlineOpts(null, cell.inline))}
                           </td>`
                       )}
                     </tr>
@@ -1746,7 +1767,7 @@ export class AppMarkdown extends LitElement {
         // callout group, not the paragraph itself
         const meta = classifyParagraph(block.text);
         const hasAnswer = Boolean(meta.exerciseNum && this.knownRefs?.has(`ans:${meta.exerciseNum}`));
-        const opts = this.inlineOpts(meta.ownRefKey);
+        const opts = this.inlineOpts(meta.ownRefKey, block.inline);
         return html`
           <p data-line="${lineAttr}">
             ${renderInlineMarkdown(block.text, 0, opts)}
@@ -1767,7 +1788,7 @@ export class AppMarkdown extends LitElement {
         `;
       }
       default:
-        return html`<p data-line="${lineAttr}">${renderInlineMarkdown(block.text || '', 0, this.inlineOpts())}</p>`;
+        return html`<p data-line="${lineAttr}">${renderInlineMarkdown(block.text || '', 0, this.inlineOpts(null, block.inline))}</p>`;
     }
   }
 
@@ -1935,7 +1956,7 @@ export class AppMarkdown extends LitElement {
     if (block.type === 'p' && skipRefKey) {
       const lineAttr = block.startLine ?? '';
       if (!block.text) return html`<p class="empty-line" aria-hidden="true" data-line="${lineAttr}"></p>`;
-      return html`<p data-line="${lineAttr}">${renderInlineMarkdown(block.text, 0, this.inlineOpts(skipRefKey))}</p>`;
+      return html`<p data-line="${lineAttr}">${renderInlineMarkdown(block.text, 0, this.inlineOpts(skipRefKey, block.inline))}</p>`;
     }
     return this.renderInnerBlock(block, key);
   }
