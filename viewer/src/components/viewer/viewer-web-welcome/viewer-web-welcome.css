@@ -363,7 +363,7 @@
 
 .shelf-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
   gap: 1rem;
 }
 
@@ -371,43 +371,74 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  aspect-ratio: 4 / 5;
   border: 1px solid var(--border-subtle, #1e293b);
   border-radius: var(--radius-lg, 12px);
   background: var(--bg-surface, #111827);
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.shelf-card:hover {
+.shelf-card:hover,
+.shelf-card:focus-within {
   transform: translateY(-2px);
-  border-color: var(--accent-border, rgba(99, 102, 241, 0.45));
-  box-shadow: 0 12px 26px -18px rgba(0, 0, 0, 0.7);
+  border-color: color-mix(in srgb, var(--accent-primary, #6366f1) 60%, var(--border-subtle, #334155));
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.5);
 }
 
 .shelf-cover {
-  position: relative;
-  height: 150px;
-  background: var(--bg-subtle, #0f172a);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding-bottom: 42%;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent-primary, #6366f1) 14%, var(--bg-subtle, #0f172a)),
+    var(--bg-subtle, #0f172a)
+  );
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-bottom: 1px solid var(--border-subtle, #1e293b);
 }
 
 .shelf-cover img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center top;
   display: block;
+  transition: transform 280ms ease;
+}
+
+.shelf-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.36) 0%,
+    rgba(0, 0, 0, 0.08) 48%,
+    transparent 74%
+  );
+  pointer-events: none;
+}
+
+.shelf-card:hover .shelf-cover img {
+  transform: scale(1.035);
 }
 
 .shelf-monogram {
-  font-size: 2.3rem;
+  position: relative;
+  z-index: 1;
+  font-size: 2.8rem;
   font-weight: 700;
   letter-spacing: -0.04em;
-  color: var(--accent-primary, #6366f1);
+  color: color-mix(in srgb, var(--accent-primary, #6366f1) 70%, var(--text-muted, #94a3b8));
   user-select: none;
 }
 
@@ -415,10 +446,11 @@
   position: absolute;
   top: 0.45rem;
   right: 0.45rem;
+  z-index: 3;
   display: flex;
   gap: 0.3rem;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity 0.16s ease;
 }
 
 .shelf-card:hover .shelf-card-actions,
@@ -434,14 +466,17 @@
   width: 26px;
   height: 26px;
   border-radius: var(--radius-sm, 6px);
-  border: 1px solid var(--border-subtle, #334155);
-  background: var(--bg-surface, #111827);
+  border: 1px solid color-mix(in srgb, var(--border-subtle, #334155) 75%, transparent);
+  background: color-mix(in srgb, var(--bg-surface, #111827) 84%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   color: var(--text-secondary, #cbd5e1);
   cursor: pointer;
 }
 
 .shelf-icon-btn:hover {
   color: var(--text-primary, #f8fafc);
+  background: var(--bg-surface, #111827);
   border-color: var(--border-strong, #475569);
 }
 
@@ -451,52 +486,71 @@
 }
 
 .shelf-card-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 0.32rem;
-  padding: 0.8rem 0.9rem 0.9rem;
-  flex: 1;
+  gap: 0.2rem;
+  padding: 0.62rem 0.78rem 0.68rem;
+  background: color-mix(in srgb, var(--bg-surface, #111827) 68%, transparent);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  border-top: 1px solid color-mix(in srgb, var(--border-subtle, #1e293b) 55%, transparent);
+  transition: background 180ms ease, border-top-color 180ms ease;
+}
+
+.shelf-card:hover .shelf-card-body,
+.shelf-card:focus-within .shelf-card-body {
+  background: color-mix(in srgb, var(--bg-surface, #111827) 92%, transparent);
+  border-top-color: color-mix(in srgb, var(--accent-primary, #6366f1) 35%, var(--border-subtle, #334155));
 }
 
 .shelf-card-title {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.88rem;
   font-weight: 600;
   color: var(--text-primary, #f1f5f9);
-  line-height: 1.3;
-}
-
-.shelf-card-sub {
-  margin: 0;
-  font-size: 0.78rem;
-  color: var(--text-secondary, #94a3b8);
-  line-height: 1.4;
+  line-height: 1.28;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.shelf-card-meta {
-  margin-top: auto;
-  padding-top: 0.4rem;
+.shelf-card-sub {
+  margin: 0;
   font-size: 0.74rem;
-  color: var(--text-muted, #64748b);
+  color: var(--text-secondary, #94a3b8);
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.shelf-card-meta {
+  margin-top: 0.2rem;
+  font-size: 0.7rem;
+  color: var(--text-secondary, #94a3b8);
   font-variant-numeric: tabular-nums;
 }
 
 .shelf-progress-track {
   height: 3px;
   width: 100%;
-  border-radius: 2px;
-  background: var(--bg-subtle, #1e293b);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-muted, #94a3b8) 28%, transparent);
   overflow: hidden;
-  margin-top: 0.25rem;
+  margin-top: 0.14rem;
 }
 
 .shelf-progress-fill {
   height: 100%;
-  background: var(--accent-primary, #6366f1);
+  border-radius: 999px;
+  background: var(--color-success, #10b981);
   transition: width 0.2s ease;
 }
 

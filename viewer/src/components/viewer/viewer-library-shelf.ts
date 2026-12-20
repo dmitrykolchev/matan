@@ -150,32 +150,17 @@ export class ViewerLibraryShelf extends LitElement {
       <div class="tiles">
         ${this.tiles.map(
           (tile) => html`
-            <div class="tile" title="${tile.name}">
-              <button type="button" class="tile-open" @click="${() => this.emit('open-book', { root: tile.root })}">
+            <div class="tile ${tile.current ? 'is-current' : ''}" title="${tile.name}">
+              <button
+                type="button"
+                class="tile-open"
+                aria-label="${tile.title || tile.name}"
+                @click="${() => this.emit('open-book', { root: tile.root })}"
+              >
                 <span
                   class="tile-cover ${tile.cover ? 'has-image' : ''}"
                   style="${tile.cover ? `background-image: url(${tile.cover})` : ''}"
                 >${tile.cover ? '' : tile.name.slice(0, 1).toUpperCase()}</span>
-                <span class="tile-title">${tile.title || tile.name}</span>
-                ${tile.authors ? html`<span class="tile-authors">${tile.authors}</span>` : ''}
-                <span class="tile-meta">
-                  ${t.library.chapters.replace('{n}', String(tile.chapters))}
-                </span>
-                ${tile.chapters > 0
-                  ? html`
-                      <span class="tile-progress">
-                        <span class="tile-progress-row">
-                          <span>${t.library.tileProgress
-                            .replace('{done}', String(tile.doneChapters))
-                            .replace('{total}', String(tile.chapters))}</span>
-                          <span class="mono">${tile.progressPct}%</span>
-                        </span>
-                        <span class="tile-progress-track">
-                          <span class="tile-progress-fill" style="width: ${tile.progressPct}%"></span>
-                        </span>
-                      </span>
-                    `
-                  : ''}
               </button>
               <app-button
                 class="tile-remove"
@@ -187,44 +172,73 @@ export class ViewerLibraryShelf extends LitElement {
               >
                 <span slot="start">${iconX(14)}</span>
               </app-button>
-              <div class="tile-footer">
-                <span class="tile-footer-left">
-                  ${tile.current ? html`<span class="tile-current">${t.library.current}</span>` : ''}
-                </span>
-                <div class="tile-footer-actions">
-                  ${isTauri()
+              <div class="tile-overlay">
+                <div class="tile-overlay-info">
+                  <span class="tile-title">${tile.title || tile.name}</span>
+                  ${tile.authors ? html`<span class="tile-authors">${tile.authors}</span>` : ''}
+                  ${tile.chapters > 0
                     ? html`
-                        <app-button
-                          class="tile-footer-btn"
-                          size="xs"
-                          variant="ghost"
-                          aria-label="${t.library.revealFolder}"
-                          title="${t.library.revealFolder}"
-                          @click="${() => this.emit('reveal-folder', { root: tile.root })}"
-                        >
-                          <span slot="start">${iconFolderOpen(14)}</span>
-                        </app-button>
+                        <span class="tile-progress">
+                          <span class="tile-progress-row">
+                            <span class="tile-progress-label">${t.library.tileProgress
+                              .replace('{done}', String(tile.doneChapters))
+                              .replace('{total}', String(tile.chapters))}</span>
+                            <span class="mono tile-progress-pct">${tile.progressPct}%</span>
+                          </span>
+                          <span class="tile-progress-track">
+                            <span class="tile-progress-fill" style="width: ${tile.progressPct}%"></span>
+                          </span>
+                        </span>
                       `
-                    : ''}
-                  <app-button
-                    class="tile-footer-btn"
-                    size="xs"
-                    variant="ghost"
-                    aria-label="${t.library.info}"
-                    title="${t.library.info}"
-                    @click="${() => this.emit('open-meta', { tile })}"
-                  >
-                    <span slot="start">${hasMeta(tile) ? iconInfo(14) : iconEdit(14)}</span>
-                  </app-button>
+                    : html`
+                        <span class="tile-meta">
+                          ${t.library.chapters.replace('{n}', String(tile.chapters))}
+                        </span>
+                      `}
+                </div>
+                <div class="tile-footer">
+                  <span class="tile-footer-left">
+                    ${tile.current
+                      ? html`<span class="tile-current">${t.library.current}</span>`
+                      : html`<span class="tile-meta-inline">${t.library.chapters.replace('{n}', String(tile.chapters))}</span>`}
+                  </span>
+                  <div class="tile-footer-actions">
+                    ${isTauri()
+                      ? html`
+                          <app-button
+                            class="tile-footer-btn"
+                            size="xs"
+                            variant="ghost"
+                            aria-label="${t.library.revealFolder}"
+                            title="${t.library.revealFolder}"
+                            @click="${() => this.emit('reveal-folder', { root: tile.root })}"
+                          >
+                            <span slot="start">${iconFolderOpen(14)}</span>
+                          </app-button>
+                        `
+                      : ''}
+                    <app-button
+                      class="tile-footer-btn"
+                      size="xs"
+                      variant="ghost"
+                      aria-label="${t.library.info}"
+                      title="${t.library.info}"
+                      @click="${() => this.emit('open-meta', { tile })}"
+                    >
+                      <span slot="start">${hasMeta(tile) ? iconInfo(14) : iconEdit(14)}</span>
+                    </app-button>
+                  </div>
                 </div>
               </div>
             </div>
           `
         )}
         <button type="button" class="tile tile-action" @click="${() => this.emit('open-dialog')}">
-          <span class="tile-cover">${iconFolder(28)}</span>
-          <span class="tile-title">${t.library.open}</span>
-          <span class="tile-meta">${t.library.openHint}</span>
+          <span class="tile-action-inner">
+            <span class="tile-action-icon">${iconFolder(28)}</span>
+            <span class="tile-title">${t.library.open}</span>
+            <span class="tile-meta">${t.library.openHint}</span>
+          </span>
         </button>
       </div>
       ${this.tileCount === 0
