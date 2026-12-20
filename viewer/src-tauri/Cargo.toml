@@ -1,6 +1,6 @@
 [package]
 name = "matan-viewer"
-version = "1.28.0"
+version = "1.29.0"
 description = "Math textbook viewer and editor"
 authors = ["Dmitry Kolchev"]
 edition = "2021"
