@@ -9,8 +9,8 @@ read on the right; the divider is dragged.
 
 The top bar became compact: the scattered buttons are joined into logical
 groups with separators, and the rarer ones are gathered into a themed
-menu with hotkey hints — «Files & book» (new file, open file, «Save as…»,
-open book, book folder, close book, command palette, print/PDF,
+menu with hotkey hints — «Files & book» (new file, open file, open book,
+«Save as…», book folder, print/PDF, close book, command palette,
 settings). Reading and study controls live in the preview-panel toolbar:
 text size, text width, study mode, mark chapter, bookmark, scratchpad and
 the statements & problems catalog; the interactive whiteboard is a direct

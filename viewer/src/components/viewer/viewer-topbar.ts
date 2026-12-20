@@ -547,6 +547,12 @@ export class ViewerTopbar extends LitElement {
                             label="${t.viewer.openFile}"
                             shortcut="Ctrl+Shift+O"
                           ></app-menu-item>
+                          <app-menu-item
+                            value="open-book"
+                            .icon="${iconFolder(14)}"
+                            label="${t.library.open}"
+                            shortcut="Ctrl+Shift+G"
+                          ></app-menu-item>
                           ${this.canEdit
                             ? html`
                                 <app-menu-item
@@ -558,12 +564,6 @@ export class ViewerTopbar extends LitElement {
                               `
                             : ''}
                           <app-menu-divider></app-menu-divider>
-                          <app-menu-item
-                            value="open-book"
-                            .icon="${iconFolder(14)}"
-                            label="${t.library.open}"
-                            shortcut="Ctrl+Shift+G"
-                          ></app-menu-item>
                           ${isTauri() && this.rootPath
                             ? html`
                                 <app-menu-item
@@ -574,11 +574,19 @@ export class ViewerTopbar extends LitElement {
                               `
                             : ''}
                           <app-menu-item
+                            value="print"
+                            .icon="${iconPrinter(14)}"
+                            label="${this.cleanLabel(t.viewer.printDoc)}"
+                            shortcut="Ctrl+P"
+                            ?disabled="${!this.hasDoc || this.mode === 'edit'}"
+                          ></app-menu-item>
+                          <app-menu-item
                             value="close-book"
                             .icon="${iconLogOut(14)}"
                             label="${this.cleanLabel(t.viewer.closeBook)}"
                             shortcut="Ctrl+W"
                           ></app-menu-item>
+                          <app-menu-divider></app-menu-divider>
                           <app-menu-item
                             value="palette"
                             .icon="${iconCommand(14)}"
@@ -590,13 +598,6 @@ export class ViewerTopbar extends LitElement {
                             .icon="${iconCommand(14)}"
                             label="${t.shortcuts.title}"
                             shortcut="?"
-                          ></app-menu-item>
-                          <app-menu-item
-                            value="print"
-                            .icon="${iconPrinter(14)}"
-                            label="${this.cleanLabel(t.viewer.printDoc)}"
-                            shortcut="Ctrl+P"
-                            ?disabled="${!this.hasDoc || this.mode === 'edit'}"
                           ></app-menu-item>
                           <app-menu-divider></app-menu-divider>
                           <app-menu-item

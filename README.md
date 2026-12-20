@@ -474,8 +474,8 @@ the environment variable `MATAN_ROOT`.
 
 The top bar is compact: the actions stand in logical groups separated by
 dividers, and the rarer ones live in a dropdown menu with hotkey hints —
-«Files & book» (new file, open file, save as…, open book, reveal the
-book folder, close book, command palette, print/PDF, shortcuts cheat
+«Files & book» (new file, open file, open book, save as…, reveal the
+book folder, print/PDF, close book, command palette, shortcuts cheat
 sheet, settings). Reading and study controls live in the preview-panel
 toolbar: text size, column width (Narrow 60 / Standard 76 / Full width),
 study mode, mark chapter as completed, bookmark, scratchpad and the
