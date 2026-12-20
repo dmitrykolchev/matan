@@ -4202,6 +4202,7 @@ export class AppViewer extends LitElement {
   private handleEditorSettings(value: string) {
     if (value === 'line-numbers') this.toggleEditorOption('lineNumbers');
     else if (value === 'word-wrap') this.toggleEditorOption('wordWrap');
+    else if (value === 'options') void this.openEditorOptions();
   }
 
   private schedulePreview() {
@@ -4784,6 +4785,12 @@ export class AppViewer extends LitElement {
         break;
       case 'checklist':
         this.applyToolbarSnippet('\n- [ ] ', '\n', b.checklist);
+        break;
+      case 'code':
+        this.applyToolbarSnippet('`', '`', b.codePlaceholder);
+        break;
+      case 'code-block':
+        this.applyToolbarSnippet('\n```\n', '\n```\n', b.codePlaceholder);
         break;
       case 'link':
         this.applyToolbarSnippet('[', '](https://example.com)', b.link);

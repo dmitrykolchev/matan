@@ -88,19 +88,7 @@ export class ViewerEditorToolbar extends LitElement {
           aria-label="${tips.italic}"
           @click="${() => this.emit('editor-snippet', { prefix: '*', suffix: '*', placeholder: b.italic })}"
         ><em>${b.italic}</em></app-toolbar-button>
-        <app-toolbar-button
-          aria-label="${tips.code}"
-          @click="${() => this.emit('editor-snippet', { prefix: '`', suffix: '`', placeholder: b.codePlaceholder })}"
-        >
-          <span slot="start">${iconCode(13)}</span>
-          <span>${b.code}</span>
-        </app-toolbar-button>
-        <app-toolbar-button
-          aria-label="${tips.codeBlock}"
-          @click="${() => this.emit('editor-snippet', { prefix: '\n```\n', suffix: '\n```\n', placeholder: b.codePlaceholder })}"
-        >
-          <span>${b.codeBlock}</span>
-        </app-toolbar-button>
+        <!-- code and code block moved into the «More» menu -->
         <app-toolbar-separator></app-toolbar-separator>
         <app-toolbar-button
           aria-label="${tips.formula}"
@@ -146,6 +134,9 @@ export class ViewerEditorToolbar extends LitElement {
           <app-menu-item value="quote" .icon="${iconQuote(14)}" label="${b.quote}"></app-menu-item>
           <app-menu-item value="list" .icon="${iconList(14)}" label="${b.list}"></app-menu-item>
           <app-menu-item value="checklist" .icon="${iconCheck(14)}" label="${b.checklist}"></app-menu-item>
+          <app-menu-divider></app-menu-divider>
+          <app-menu-item value="code" .icon="${iconCode(14)}" label="${b.code}"></app-menu-item>
+          <app-menu-item value="code-block" .icon="${iconCode(14)}" label="${b.codeBlock}"></app-menu-item>
           <app-menu-divider></app-menu-divider>
           <app-menu-item value="link" .icon="${iconLink(14)}" label="${b.link}"></app-menu-item>
           <app-menu-item value="image" .icon="${iconImage(14)}" label="${b.image}"></app-menu-item>
@@ -195,6 +186,9 @@ export class ViewerEditorToolbar extends LitElement {
             .checked="${this.mdWordWrap === 'on'}"
             label="${b.wordWrap}"
           ></app-menu-item>
+          <app-menu-divider></app-menu-divider>
+          <!-- the Monaco options modal opens from here as well -->
+          <app-menu-item value="options" label="${t.settings.editorOptionsBtn}"></app-menu-item>
         </app-toolbar-button>
         <app-toolbar-separator></app-toolbar-separator>
         <!-- the document action left the topbar: save lives with the editor -->
