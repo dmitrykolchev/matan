@@ -31,6 +31,8 @@ export interface ShapeElement {
   dashed?: boolean;
   /** Horizontal offset of a triangle base relative to its apex, normalized to canvas width. */
   baseOffset?: number;
+  /** Clockwise rotation angle around the shape center in radians. */
+  rotation?: number;
 }
 
 export type CanvasElement = StrokeElement | ShapeElement;

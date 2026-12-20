@@ -423,6 +423,14 @@
   cursor: text;
 }
 
+.wb-canvas.is-rotate-hover {
+  cursor: grab;
+}
+
+.wb-canvas.is-rotating {
+  cursor: grabbing;
+}
+
 .wb-formula-layer {
   position: absolute;
   inset: 0;

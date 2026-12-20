@@ -33,6 +33,7 @@ export interface WhiteboardShapeElement {
   constrain?: boolean;
   dashed?: boolean;
   baseOffset?: number;
+  rotation?: number;
 }
 
 export interface WhiteboardStrokeElement {
@@ -44,6 +45,7 @@ export interface WhiteboardStrokeElement {
   dashed?: boolean;
   points: NormalizedPoint[];
   segments?: BezierSegment[];
+  rotation?: number;
 }
 
 export type WhiteboardDrawElement =
@@ -487,16 +489,132 @@ function clampDeltaToBounds(
   return { dx: clampedDx, dy: clampedDy };
 }
 
+export function normalizeAngleRad(angle: number): number {
+  let a = angle;
+  while (a <= -Math.PI) a += Math.PI * 2;
+  while (a > Math.PI) a -= Math.PI * 2;
+  return Object.is(a, -0) ? 0 : a;
+}
+
+export function rotatePointLogical(
+  x: number,
+  y: number,
+  cx: number,
+  cy: number,
+  angle: number
+): PixelPoint {
+  if (!angle) return { x, y };
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const dx = x - cx;
+  const dy = y - cy;
+  return {
+    x: cx + dx * cos - dy * sin,
+    y: cy + dx * sin + dy * cos,
+  };
+}
+
+export function getElementBoundingBoxLogical(
+  el: ShapeElement | WhiteboardShapeElement | WhiteboardStrokeElement
+): { left: number; top: number; right: number; bottom: number } {
+  return isShapeDrawElement(el)
+    ? getShapeBoundingBoxLogical(el)
+    : getStrokeBoundingBoxLogical(el);
+}
+
+export function getElementCenterLogical(
+  el: ShapeElement | WhiteboardShapeElement | WhiteboardStrokeElement
+): PixelPoint {
+  const box = getElementBoundingBoxLogical(el);
+  return {
+    x: (box.left + box.right) / 2,
+    y: (box.top + box.bottom) / 2,
+  };
+}
+
+function getRotatedBoxBoundsLogical(
+  box: { left: number; top: number; right: number; bottom: number },
+  angle: number
+): { left: number; top: number; right: number; bottom: number } {
+  if (!angle) return box;
+  const cx = (box.left + box.right) / 2;
+  const cy = (box.top + box.bottom) / 2;
+  const corners = [
+    rotatePointLogical(box.left, box.top, cx, cy, angle),
+    rotatePointLogical(box.right, box.top, cx, cy, angle),
+    rotatePointLogical(box.right, box.bottom, cx, cy, angle),
+    rotatePointLogical(box.left, box.bottom, cx, cy, angle),
+  ];
+  return {
+    left: Math.min(corners[0].x, corners[1].x, corners[2].x, corners[3].x),
+    top: Math.min(corners[0].y, corners[1].y, corners[2].y, corners[3].y),
+    right: Math.max(corners[0].x, corners[1].x, corners[2].x, corners[3].x),
+    bottom: Math.max(corners[0].y, corners[1].y, corners[2].y, corners[3].y),
+  };
+}
+
+export function getRotateHandlePosLogical(
+  el: ShapeElement | WhiteboardShapeElement | WhiteboardStrokeElement,
+  vpScale = 1
+): { stemStart: PixelPoint; knob: PixelPoint; knobRadius: number } {
+  const box = getElementBoundingBoxLogical(el);
+  const cx = (box.left + box.right) / 2;
+  const cy = (box.top + box.bottom) / 2;
+  const invScale = 1 / Math.max(0.25, vpScale);
+  const stemLen = 24 * invScale;
+  const angle = el.rotation ?? 0;
+  return {
+    stemStart: rotatePointLogical(cx, box.top - 6, cx, cy, angle),
+    knob: rotatePointLogical(cx, box.top - 6 - stemLen, cx, cy, angle),
+    knobRadius: 5.5 * invScale,
+  };
+}
+
+export function hitTestWhiteboardRotateHandle(
+  elements: readonly WhiteboardDrawElement[],
+  selectedIndex: number | null,
+  pt: NormalizedPoint,
+  width: number,
+  height: number,
+  hitRadiusPx = 14
+): boolean {
+  if (selectedIndex === null || selectedIndex < 0 || selectedIndex >= elements.length) {
+    return false;
+  }
+  const el = elements[selectedIndex];
+  if (!isSelectableDrawElement(el)) return false;
+  const vp = computeWhiteboardViewport(width, height);
+  const { knob } = getRotateHandlePosLogical(el, vp.scale);
+  const knobPxX = vp.offsetX + knob.x * vp.scale;
+  const knobPxY = vp.offsetY + knob.y * vp.scale;
+  const ptPxX = vp.offsetX + pt.x * vp.stageWidth;
+  const ptPxY = vp.offsetY + pt.y * vp.stageHeight;
+  return Math.hypot(ptPxX - knobPxX, ptPxY - knobPxY) <= hitRadiusPx;
+}
+
 export function translateWhiteboardShape(
   el: ShapeElement | WhiteboardShapeElement,
   dx: number,
   dy: number,
   bounds: WhiteboardBounds = { minX: 0, maxX: 1, minY: 0, maxY: 1 }
 ): ShapeElement | WhiteboardShapeElement {
-  const minX = Math.min(el.start.x, el.end.x);
-  const maxX = Math.max(el.start.x, el.end.x);
-  const minY = Math.min(el.start.y, el.end.y);
-  const maxY = Math.max(el.start.y, el.end.y);
+  const angle = el.rotation ?? 0;
+  let minX: number;
+  let maxX: number;
+  let minY: number;
+  let maxY: number;
+  if (angle) {
+    const rBox = getRotatedBoxBoundsLogical(getShapeBoundingBoxLogical(el), angle);
+    minX = rBox.left / WHITEBOARD_LOGICAL_WIDTH;
+    maxX = rBox.right / WHITEBOARD_LOGICAL_WIDTH;
+    minY = rBox.top / WHITEBOARD_LOGICAL_HEIGHT;
+    maxY = rBox.bottom / WHITEBOARD_LOGICAL_HEIGHT;
+  } else {
+    minX = Math.min(el.start.x, el.end.x);
+    maxX = Math.max(el.start.x, el.end.x);
+    minY = Math.min(el.start.y, el.end.y);
+    maxY = Math.max(el.start.y, el.end.y);
+  }
   const { dx: clampedDx, dy: clampedDy } = clampDeltaToBounds(
     minX,
     maxX,
@@ -621,7 +739,8 @@ export function translateWhiteboardStroke(
   bounds: WhiteboardBounds = { minX: 0, maxX: 1, minY: 0, maxY: 1 }
 ): WhiteboardStrokeElement {
   if (el.points.length === 0) return el;
-  const box = getStrokeBoundingBoxLogical(el);
+  const rawBox = getStrokeBoundingBoxLogical(el);
+  const box = el.rotation ? getRotatedBoxBoundsLogical(rawBox, el.rotation) : rawBox;
   const { dx: clampedDx, dy: clampedDy } = clampDeltaToBounds(
     box.left / WHITEBOARD_LOGICAL_WIDTH,
     box.right / WHITEBOARD_LOGICAL_WIDTH,
@@ -785,17 +904,20 @@ export function hitTestWhiteboardShape(
       if (el.points.length === 0) continue;
       const threshold = tolLogical + Math.max(el.width / 2, 2);
       const box = getStrokeBoundingBoxLogical(el);
+      const cx = (box.left + box.right) / 2;
+      const cy = (box.top + box.bottom) / 2;
+      const local = el.rotation ? rotatePointLogical(lx, ly, cx, cy, -el.rotation) : { x: lx, y: ly };
       if (
-        lx < box.left - threshold ||
-        lx > box.right + threshold ||
-        ly < box.top - threshold ||
-        ly > box.bottom + threshold
+        local.x < box.left - threshold ||
+        local.x > box.right + threshold ||
+        local.y < box.top - threshold ||
+        local.y > box.bottom + threshold
       ) {
         continue;
       }
 
       if (el.points.length === 1) {
-        if (Math.hypot(lx - el.points[0].x * W, ly - el.points[0].y * H) <= threshold) {
+        if (Math.hypot(local.x - el.points[0].x * W, local.y - el.points[0].y * H) <= threshold) {
           return i;
         }
         continue;
@@ -823,7 +945,7 @@ export function hitTestWhiteboardShape(
             const t = s / steps;
             const curX = cubicBezier1D(p0x, cp1x, cp2x, endX, t);
             const curY = cubicBezier1D(p0y, cp1y, cp2y, endY, t);
-            if (pointToSegmentDist(lx, ly, prevX, prevY, curX, curY) <= threshold) {
+            if (pointToSegmentDist(local.x, local.y, prevX, prevY, curX, curY) <= threshold) {
               return i;
             }
             prevX = curX;
@@ -836,7 +958,7 @@ export function hitTestWhiteboardShape(
       for (let k = 1; k < el.points.length; k++) {
         const a = el.points[k - 1];
         const b = el.points[k];
-        if (pointToSegmentDist(lx, ly, a.x * W, a.y * H, b.x * W, b.y * H) <= threshold) {
+        if (pointToSegmentDist(local.x, local.y, a.x * W, a.y * H, b.x * W, b.y * H) <= threshold) {
           return i;
         }
       }
@@ -844,23 +966,26 @@ export function hitTestWhiteboardShape(
     }
 
     if (!isShapeDrawElement(el)) continue;
+    const box = getShapeBoundingBoxLogical(el);
+    const cx = (box.left + box.right) / 2;
+    const cy = (box.top + box.bottom) / 2;
+    const local = el.rotation ? rotatePointLogical(lx, ly, cx, cy, -el.rotation) : { x: lx, y: ly };
     const p1 = { x: el.start.x * W, y: el.start.y * H };
     let p2 = { x: el.end.x * W, y: el.end.y * H };
 
     if (el.shape === 'line' || el.shape === 'arrow' || el.shape === 'doubleArrow') {
       if (el.constrain) p2 = snapAngleEndpoint(p1, p2);
-      if (pointToSegmentDist(lx, ly, p1.x, p1.y, p2.x, p2.y) <= tolLogical + el.width) {
+      if (pointToSegmentDist(local.x, local.y, p1.x, p1.y, p2.x, p2.y) <= tolLogical + el.width) {
         return i;
       }
       continue;
     }
 
-    const box = getShapeBoundingBoxLogical(el);
     if (
-      lx >= box.left - tolLogical &&
-      lx <= box.right + tolLogical &&
-      ly >= box.top - tolLogical &&
-      ly <= box.bottom + tolLogical
+      local.x >= box.left - tolLogical &&
+      local.x <= box.right + tolLogical &&
+      local.y >= box.top - tolLogical &&
+      local.y <= box.bottom + tolLogical
     ) {
       return i;
     }
@@ -1559,10 +1684,66 @@ export function renderWhiteboardScene(
   ctx.translate(vp.offsetX, vp.offsetY);
   ctx.scale(vp.scale, vp.scale);
 
+  const drawSelectionOverlay = (
+    box: { left: number; top: number; right: number; bottom: number },
+    strokeWidth = 1.5
+  ) => {
+    const accent = accentColor || palette.inks[1] || '#6366f1';
+    const invScale = 1 / Math.max(0.25, vp.scale);
+    const stemLen = 24 * invScale;
+    const knobR = 5.5 * invScale;
+    const cx = (box.left + box.right) / 2;
+    const topEdge = box.top - 6;
+    const knobY = topEdge - stemLen;
+
+    ctx.save();
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = strokeWidth * invScale;
+    ctx.setLineDash([5 * invScale, 4 * invScale]);
+    ctx.strokeRect(
+      box.left - 6,
+      box.top - 6,
+      box.right - box.left + 12,
+      box.bottom - box.top + 12
+    );
+
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(cx, topEdge);
+    ctx.lineTo(cx, knobY + knobR);
+    ctx.stroke();
+
+    ctx.fillStyle = palette.bgCanvas;
+    ctx.beginPath();
+    ctx.arc(cx, knobY, knobR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(cx, knobY, 1.8 * invScale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
   for (let i = 0; i < elements.length; i++) {
     const el = elements[i];
     if (el.kind === 'stroke') {
       if (el.points.length === 0) continue;
+      const box = el.tool === 'pen' && (el.rotation || selectedShapeIndex === i)
+        ? getStrokeBoundingBoxLogical(el)
+        : null;
+      const angle = el.tool === 'pen' ? el.rotation ?? 0 : 0;
+
+      ctx.save();
+      if (box && angle) {
+        const cx = (box.left + box.right) / 2;
+        const cy = (box.top + box.bottom) / 2;
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+        ctx.translate(-cx, -cy);
+      }
+
       ctx.save();
       ctx.lineCap = el.dashed && el.tool !== 'eraser' ? 'butt' : 'round';
       ctx.lineJoin = 'round';
@@ -1603,33 +1784,30 @@ export function renderWhiteboardScene(
       }
       ctx.restore();
 
-      if (selectedShapeIndex === i && el.tool === 'pen') {
-        const box = getStrokeBoundingBoxLogical(el);
-        ctx.save();
-        ctx.strokeStyle = accentColor || palette.inks[1] || '#6366f1';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([5, 4]);
-        ctx.strokeRect(
-          box.left - 6,
-          box.top - 6,
-          box.right - box.left + 12,
-          box.bottom - box.top + 12
-        );
-        ctx.restore();
+      if (selectedShapeIndex === i && el.tool === 'pen' && box) {
+        drawSelectionOverlay(box);
       }
+      ctx.restore();
     } else {
       const color = palette.inks[el.colorIndex] ?? palette.inks[0];
+      const box = el.rotation || selectedShapeIndex === i ? getShapeBoundingBoxLogical(el) : null;
+      const angle = el.rotation ?? 0;
+
+      ctx.save();
+      if (box && angle) {
+        const cx = (box.left + box.right) / 2;
+        const cy = (box.top + box.bottom) / 2;
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+        ctx.translate(-cx, -cy);
+      }
+
       renderWhiteboardShape(ctx, el, W, H, color, false);
 
-      if (selectedShapeIndex === i) {
-        const box = getShapeBoundingBoxLogical(el);
-        ctx.save();
-        ctx.strokeStyle = accentColor || palette.inks[1] || '#6366f1';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([5, 4]);
-        ctx.strokeRect(box.left - 6, box.top - 6, box.right - box.left + 12, box.bottom - box.top + 12);
-        ctx.restore();
+      if (selectedShapeIndex === i && box) {
+        drawSelectionOverlay(box);
       }
+      ctx.restore();
     }
   }
 

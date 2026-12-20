@@ -11,14 +11,19 @@ import {
   WHITEBOARD_STORAGE_KEY,
   createEmptySlide,
   duplicateSlideInDeck,
+  getRotateHandlePosLogical,
   getStrokeBoundingBoxLogical,
+  hitTestWhiteboardRotateHandle,
   hitTestWhiteboardShape,
   isSelectableDrawElement,
   isWhiteboardShapeTool,
   loadWhiteboardDeck,
+  normalizeAngleRad,
   translateWhiteboardElement,
+  translateWhiteboardShape,
   translateWhiteboardStroke,
   type WhiteboardDeck,
+  type WhiteboardShapeElement,
   type WhiteboardStrokeElement,
 } from '../src/domain/whiteboard';
 
@@ -360,5 +365,115 @@ describe('pen stroke selection, bounding box & translation', () => {
     expect(clampedBox.right / W).toBeCloseTo(1, 6);
     expect(clampedBox.bottom / H).toBeCloseTo(1, 6);
     expect(Math.max(...clamped.points.map((p) => p.y))).toBeLessThan(1);
+  });
+});
+
+describe('shape & stroke rotation', () => {
+  it('normalizes angles to (-PI, PI] and preserves rotation when duplicating slides', () => {
+    expect(normalizeAngleRad(Math.PI * 2)).toBeCloseTo(0, 6);
+    expect(normalizeAngleRad(-Math.PI * 1.5)).toBeCloseTo(Math.PI / 2, 6);
+    expect(normalizeAngleRad(Math.PI * 1.5)).toBeCloseTo(-Math.PI / 2, 6);
+
+    const slide = createEmptySlide('Rotate');
+    slide.elements.push({
+      kind: 'wb-shape',
+      id: 'shp_r',
+      shape: 'rect',
+      colorIndex: 0,
+      width: 2,
+      start: { x: 0.3, y: 0.3 },
+      end: { x: 0.5, y: 0.5 },
+      rotation: Math.PI / 4,
+    });
+    const deck: WhiteboardDeck = { activeSlideId: slide.id, slides: [slide] };
+    const dup = duplicateSlideInDeck(deck, slide.id, 'Copy');
+    const cloned = dup.slides[1].elements[0];
+    expect(cloned.kind === 'wb-shape' ? cloned.rotation : 0).toBeCloseTo(Math.PI / 4, 6);
+  });
+
+  it('hit-tests rotated rectangles and pen strokes accurately in local space', () => {
+    // Wide horizontal rectangle centered at (0.5, 0.5), rotated 90 deg -> becomes tall vertical rectangle
+    const rect: WhiteboardShapeElement = {
+      kind: 'wb-shape',
+      id: 'shp_1',
+      shape: 'rect',
+      colorIndex: 0,
+      width: 2,
+      start: { x: 0.35, y: 0.45 }, // width = 0.3 * 1200 = 360px
+      end: { x: 0.65, y: 0.55 },   // height = 0.1 * 750 = 75px
+      rotation: Math.PI / 2,
+    };
+
+    // Point (600, 375 + 140) is inside the rotated vertical bar, outside the original horizontal bar
+    expect(hitTestWhiteboardShape([rect], { x: 600 / W, y: (375 + 140) / H }, W, H)).toBe(0);
+    // Point (600 + 140, 375) was inside the unrotated bar, now outside the rotated vertical bar
+    expect(hitTestWhiteboardShape([rect], { x: (600 + 140) / W, y: 375 / H }, W, H)).toBe(-1);
+
+    // Horizontal stroke rotated 90 deg around (0.5, 0.5)
+    const stroke: WhiteboardStrokeElement = {
+      kind: 'stroke',
+      tool: 'pen',
+      colorIndex: 1,
+      width: 3,
+      points: [
+        { x: 0.4, y: 0.5 },
+        { x: 0.6, y: 0.5 },
+      ],
+      rotation: Math.PI / 2,
+    };
+    expect(hitTestWhiteboardShape([stroke], { x: 600 / W, y: (375 + 80) / H }, W, H)).toBe(0);
+    expect(hitTestWhiteboardShape([stroke], { x: (600 + 80) / W, y: 375 / H }, W, H)).toBe(-1);
+  });
+
+  it('positions and hit-tests the rotate handle in rotated space', () => {
+    const rect: WhiteboardShapeElement = {
+      kind: 'wb-shape',
+      id: 'shp_h',
+      shape: 'rect',
+      colorIndex: 0,
+      width: 2,
+      start: { x: 0.4, y: 0.4 },
+      end: { x: 0.6, y: 0.6 },
+      rotation: Math.PI / 2,
+    };
+
+    const { knob } = getRotateHandlePosLogical(rect, 1);
+    // At +90deg clockwise, top handle (0.1 * H + 6 + 24 = 105px above center) moves 105px right of center (705)
+    expect(knob.x).toBeCloseTo(0.5 * W + 0.1 * H + 30, 1);
+    expect(knob.y).toBeCloseTo(0.5 * H, 1);
+
+    expect(
+      hitTestWhiteboardRotateHandle([rect], 0, { x: knob.x / W, y: knob.y / H }, W, H)
+    ).toBe(true);
+    expect(
+      hitTestWhiteboardRotateHandle([rect], 0, { x: 0.5, y: 0.5 }, W, H)
+    ).toBe(false);
+    expect(
+      hitTestWhiteboardRotateHandle([rect], null, { x: knob.x / W, y: knob.y / H }, W, H)
+    ).toBe(false);
+  });
+
+  it('preserves rotation and clamps rotated bounding box during translation', () => {
+    const wideRect: WhiteboardShapeElement = {
+      kind: 'wb-shape',
+      id: 'shp_c',
+      shape: 'rect',
+      colorIndex: 0,
+      width: 2,
+      start: { x: 0.35, y: 0.45 }, // halfW = 180px
+      end: { x: 0.65, y: 0.55 },   // halfH = 37.5px
+      rotation: Math.PI / 2,
+    };
+
+    const moved = translateWhiteboardShape(wideRect, 0, 0.9, {
+      minX: 0,
+      maxX: 1,
+      minY: 0,
+      maxY: 1,
+    });
+    expect(moved.rotation).toBeCloseTo(Math.PI / 2, 6);
+    const centerLogicalY = ((moved.start.y + moved.end.y) / 2) * H;
+    // After 90deg rotation, vertical half-extent is 180px, so center stops at 750 - 180 = 570
+    expect(centerLogicalY).toBeCloseTo(H - 180, 1);
   });
 });

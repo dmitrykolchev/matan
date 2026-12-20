@@ -29,11 +29,14 @@ import {
   deleteSlideFromDeck,
   duplicateSlideInDeck,
   formatWhiteboardTelemetry,
+  getElementCenterLogical,
   getWhiteboardVisibleBounds,
+  hitTestWhiteboardRotateHandle,
   hitTestWhiteboardShape,
   isSelectableDrawElement,
   isWhiteboardShapeTool,
   loadWhiteboardDeck,
+  normalizeAngleRad,
   recognizeFreehandPrimitive,
   renameSlideInDeck,
   renderWhiteboardForExport,
@@ -188,6 +191,8 @@ export class ViewerWhiteboard extends LitElement {
   @state() private renamingSlideId: string | null = null;
   @state() private renameDraft = '';
   @state() private hudText = '';
+  @state() private hoveringRotateHandle = false;
+  @state() private rotatingActive = false;
   @state() private undoVersion = 0;
   @state() private canvasWidth = WHITEBOARD_LOGICAL_WIDTH;
   @state() private canvasHeight = WHITEBOARD_LOGICAL_HEIGHT;
@@ -207,6 +212,10 @@ export class ViewerWhiteboard extends LitElement {
   private lastShapePointer: NormalizedPoint | null = null;
   private draggingShapeIdx: number | null = null;
   private shapeDragMoved = false;
+  private rotatingShapeIdx: number | null = null;
+  private rotatePivotLogical: { x: number; y: number } | null = null;
+  private rotateStartPointerAngle = 0;
+  private rotateStartAngle = 0;
 
   private draggingNode: { kind: 'formula' | 'text'; id: string } | null = null;
   private nodeDragPointerId: number | null = null;
@@ -567,6 +576,10 @@ export class ViewerWhiteboard extends LitElement {
     this.lastShapePointer = null;
     this.draggingShapeIdx = null;
     this.shapeDragMoved = false;
+    this.rotatingShapeIdx = null;
+    this.rotatePivotLogical = null;
+    this.rotatingActive = false;
+    this.hoveringRotateHandle = false;
 
     if (this.activeShapePreview) {
       this.activeShapePreview = null;
@@ -631,6 +644,35 @@ export class ViewerWhiteboard extends LitElement {
     this.activePointerId = e.pointerId;
 
     if (this.tool === 'select') {
+      if (this.selected?.kind === 'shape') {
+        const selIdx = this.selected.index;
+        const selEl = this.activeSlide.elements[selIdx];
+        if (
+          selEl &&
+          isSelectableDrawElement(selEl) &&
+          hitTestWhiteboardRotateHandle(
+            this.activeSlide.elements,
+            selIdx,
+            rawPt,
+            this.canvasWidth,
+            this.canvasHeight
+          )
+        ) {
+          const pivot = getElementCenterLogical(selEl);
+          const lx = rawPt.x * WHITEBOARD_LOGICAL_WIDTH;
+          const ly = rawPt.y * WHITEBOARD_LOGICAL_HEIGHT;
+          this.rotatingShapeIdx = selIdx;
+          this.rotatePivotLogical = pivot;
+          this.rotateStartPointerAngle = Math.atan2(ly - pivot.y, lx - pivot.x);
+          this.rotateStartAngle = selEl.rotation ?? 0;
+          this.rotatingActive = true;
+          this.dragSnapshotPushed = false;
+          const deg = Math.round(((selEl.rotation ?? 0) * 180) / Math.PI);
+          this.flashHud(`${Object.is(deg, -0) ? 0 : deg}°`);
+          return;
+        }
+      }
+
       const idx = hitTestWhiteboardShape(
         this.activeSlide.elements,
         rawPt,
@@ -693,8 +735,65 @@ export class ViewerWhiteboard extends LitElement {
   }
 
   private handleCanvasPointerMove(e: PointerEvent) {
-    if (this.activePointerId !== e.pointerId) return;
+    if (this.activePointerId !== e.pointerId) {
+      if (this.activePointerId === null && this.tool === 'select' && this.selected?.kind === 'shape') {
+        const rawPt = this.pointerToNorm(e);
+        const hovering = Boolean(
+          rawPt &&
+            hitTestWhiteboardRotateHandle(
+              this.activeSlide.elements,
+              this.selected.index,
+              rawPt,
+              this.canvasWidth,
+              this.canvasHeight
+            )
+        );
+        if (hovering !== this.hoveringRotateHandle) this.hoveringRotateHandle = hovering;
+      } else if (this.hoveringRotateHandle) {
+        this.hoveringRotateHandle = false;
+      }
+      return;
+    }
     const vp = computeWhiteboardViewport(this.canvasWidth, this.canvasHeight);
+
+    if (this.tool === 'select' && this.rotatingShapeIdx !== null && this.rotatePivotLogical) {
+      const rawPt = this.pointerToNorm(e);
+      if (!rawPt) return;
+      const lx = rawPt.x * WHITEBOARD_LOGICAL_WIDTH;
+      const ly = rawPt.y * WHITEBOARD_LOGICAL_HEIGHT;
+      const curAngle = Math.atan2(
+        ly - this.rotatePivotLogical.y,
+        lx - this.rotatePivotLogical.x
+      );
+      let nextRotation = normalizeAngleRad(
+        this.rotateStartAngle + (curAngle - this.rotateStartPointerAngle)
+      );
+      if (e.shiftKey) {
+        const step = Math.PI / 12; // 15 deg
+        nextRotation = normalizeAngleRad(Math.round(nextRotation / step) * step);
+      } else if (Math.abs(nextRotation) < (2 * Math.PI) / 180) {
+        nextRotation = 0;
+      }
+
+      if (!this.dragSnapshotPushed) {
+        this.pushUndoSnapshot();
+        this.dragSnapshotPushed = true;
+      }
+
+      const idx = this.rotatingShapeIdx;
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        elements: s.elements.map((el, i) =>
+          i === idx && isSelectableDrawElement(el)
+            ? { ...el, rotation: nextRotation || undefined }
+            : el
+        ),
+      }));
+      const deg = Math.round((nextRotation * 180) / Math.PI);
+      this.flashHud(`${Object.is(deg, -0) ? 0 : deg}°`);
+      return;
+    }
 
     if (this.tool === 'select' && this.draggingShapeIdx !== null) {
       const rawPt = this.pointerToNorm(e);
@@ -797,6 +896,12 @@ export class ViewerWhiteboard extends LitElement {
     this.lastShapePointer = null;
 
     if (this.tool === 'select') {
+      if (this.rotatingShapeIdx !== null) {
+        this.rotatingShapeIdx = null;
+        this.rotatePivotLogical = null;
+        this.rotatingActive = false;
+        this.flashHud('');
+      }
       this.draggingShapeIdx = null;
       this.shapeDragMoved = false;
       this.dragSnapshotPushed = false;
@@ -1723,7 +1828,7 @@ export class ViewerWhiteboard extends LitElement {
           <div ${ref(this.canvasWrapRef)} class="wb-canvas-wrap">
             <canvas
               ${ref(this.canvasRef)}
-              class="wb-canvas ${this.tool === 'select' ? 'is-select' : this.tool === 'formula' ? 'is-formula' : this.tool === 'text' ? 'is-text' : ''}"
+              class="wb-canvas ${this.tool === 'select' ? 'is-select' : this.tool === 'formula' ? 'is-formula' : this.tool === 'text' ? 'is-text' : ''} ${this.rotatingActive ? 'is-rotating' : this.hoveringRotateHandle ? 'is-rotate-hover' : ''}"
               @pointerdown="${(e: PointerEvent) => this.handleCanvasPointerDown(e)}"
               @pointermove="${(e: PointerEvent) => this.handleCanvasPointerMove(e)}"
               @pointerup="${(e: PointerEvent) => this.handleCanvasPointerUp(e, false)}"
