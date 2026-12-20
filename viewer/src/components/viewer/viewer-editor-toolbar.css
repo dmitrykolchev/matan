@@ -8,11 +8,13 @@
 
 /* the editor toolbar is a canonical app-toolbar row at size sm, with the same
    consumer hooks as the BusinessUI blog editor: full-width row, mono typography,
-   0.25rem icon gap, separators with a 12px inset and 0.15rem breathing room,
-   row padding 0.45rem 0.6rem */
+   0.25rem icon gap, separators with a 12px inset and 0.15rem breathing room;
+   edit mode drops the padding band and the rounded frame */
 .editor-toolbar {
   --tb-width: 100%;
-  --tb-padding-y: 0.45rem;
+  /* edit mode is space-first: no padding band, square frame */
+  --tb-padding-y: 0;
+  --tb-radius: 0;
   --tb-btn-gap: 0.25rem;
   --tb-font-family: var(--font-mono, 'JetBrains Mono', monospace);
   --tb-sep-inset: 12px;
