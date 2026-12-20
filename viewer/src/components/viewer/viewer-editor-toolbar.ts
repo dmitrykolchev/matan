@@ -114,7 +114,6 @@ export class ViewerEditorToolbar extends LitElement {
           @select="${(e: CustomEvent<MenuItemSelectDetail>) => this.emit('editor-textbook', { value: e.detail.value })}"
         >
           <span slot="start">${iconGraduationCap(13)}</span>
-          <span>${b.matan}</span>
           <app-menu-header label="${sn.headerBlocks}"></app-menu-header>
           <app-menu-item value="definition" label="${sn.definition}"></app-menu-item>
           <app-menu-item value="theorem" label="${sn.theorem}"></app-menu-item>
@@ -141,7 +140,6 @@ export class ViewerEditorToolbar extends LitElement {
           @select="${(e: CustomEvent<MenuItemSelectDetail>) => this.emit('editor-more', { value: e.detail.value })}"
         >
           <span slot="start">${iconMoreHorizontal(13)}</span>
-          <span>${b.more}</span>
           <app-menu-item value="quote" .icon="${iconQuote(14)}" label="${b.quote}"></app-menu-item>
           <app-menu-item value="list" .icon="${iconList(14)}" label="${b.list}"></app-menu-item>
           <app-menu-item value="checklist" .icon="${iconCheck(14)}" label="${b.checklist}"></app-menu-item>

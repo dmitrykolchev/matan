@@ -30,7 +30,8 @@ ready-made textbook callouts (definition, theorem, proof, remark, example,
 exercise, function plot) and mathematical symbols (sets, quantifiers,
 limits, sums, integrals, fractions, cases). The rarer elements — «Quote»,
 «List», «Checklist», «Link», «Image», «Table» and «Divider» — live in the
-«More» dropdown so the toolbar does not sprawl. Next to them is the «AI»
+«More» dropdown so the toolbar does not sprawl; the «Textbook» and «More»
+buttons are icons with tooltips. Next to them is the «AI»
 menu («AI writing helper»): «Continue writing», «Rewrite & polish»,
 «Format Markdown / LaTeX», «Draft section / example», «Check rigor &
 formulas», «Improve / rewrite (Diff)» and «Ask AI about selection»
