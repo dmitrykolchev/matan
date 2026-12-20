@@ -12,7 +12,10 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   padding: 0.25rem 0.5rem;
+  /* the editor's bottom border is the collapsed separator: no top border here,
+     so the line between editor and statusbar stays 1px, not doubled */
   border: 1px solid var(--border-subtle, #334155);
+  border-top: 0;
   border-radius: 0;
   background: var(--bg-surface, #111827);
   font-size: 0.75rem;

@@ -12,10 +12,13 @@
    edit mode drops the padding band and the rounded frame */
 .editor-toolbar {
   --tb-width: 100%;
-  /* edit mode is space-first: slim vertical padding, square frameless row */
+  /* edit mode is space-first: slim vertical padding, square row; the top and
+     bottom edges stay frameless (the topbar line closes the top, the editor's
+     frame the separator), while the vertical edges draw the panel frame */
   --tb-padding-y: 0.25rem;
   --tb-radius: 0;
   --tb-border-color: transparent;
+  --tb-border-x-color: var(--border-subtle, #334155);
   --tb-btn-gap: 0.25rem;
   --tb-font-family: var(--font-mono, 'JetBrains Mono', monospace);
   --tb-sep-inset: 12px;

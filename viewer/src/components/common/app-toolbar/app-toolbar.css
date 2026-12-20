@@ -24,6 +24,11 @@
   border-radius: var(--tb-radius, var(--radius-md, 8px));
   background: var(--bg-subtle, #1a2438);
   border: 1px solid var(--tb-border-color, var(--border-subtle, #1e293b));
+  /* per-side override for consumers that want only the row's vertical edges
+     (the editor toolbar draws the panel frame): defaults to the main border
+     colour, so every existing consumer stays pixel-identical */
+  border-left-color: var(--tb-border-x-color, var(--tb-border-color, var(--border-subtle, #1e293b)));
+  border-right-color: var(--tb-border-x-color, var(--tb-border-color, var(--border-subtle, #1e293b)));
 }
 
 /* appearances (the default frame keeps every consumer pixel-identical):
