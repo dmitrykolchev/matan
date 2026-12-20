@@ -24,8 +24,22 @@ export interface BookTile {
   lastOpenedAt: number;
   lastChapterFile?: string;
   lastChapterLabel?: string;
+  bookmarkCount?: number;
+  annotationCount?: number;
   bookKey: string;
   meta: BookMeta;
+}
+
+export function hasBookmarksOrNotes(tile: BookTile): boolean {
+  return (tile.bookmarkCount ?? 0) + (tile.annotationCount ?? 0) > 0;
+}
+
+export function countBooksWithNotes(tiles: BookTile[]): number {
+  let count = 0;
+  for (const tile of tiles) {
+    if (hasBookmarksOrNotes(tile)) count += 1;
+  }
+  return count;
 }
 
 export function tileStatus(tile: BookTile): Exclude<LibraryStatus, 'all'> {
@@ -127,6 +141,7 @@ export function filteredAndSortedTiles(
     filter: string;
     category: string;
     status?: LibraryStatus;
+    onlyWithNotes?: boolean;
     sort: LibrarySort;
     lang: SupportedLang;
   }
@@ -153,21 +168,22 @@ export function filteredAndSortedTiles(
     : filtered;
   const byStatus =
     status === 'all' ? byCategory : byCategory.filter((tile) => tileStatus(tile) === status);
+  const byNotes = opts.onlyWithNotes ? byStatus.filter(hasBookmarksOrNotes) : byStatus;
 
   if (opts.sort === 'title') {
-    return byStatus.sort((a, b) =>
+    return byNotes.sort((a, b) =>
       (a.title || a.name).localeCompare(b.title || b.name, opts.lang)
     );
   }
   if (opts.sort === 'progress') {
-    return byStatus.sort(
+    return byNotes.sort(
       (a, b) =>
         b.progressPct - a.progressPct ||
         b.doneChapters - a.doneChapters ||
         (a.title || a.name).localeCompare(b.title || b.name, opts.lang)
     );
   }
-  return byStatus.sort(
+  return byNotes.sort(
     (a, b) =>
       b.lastOpenedAt - a.lastOpenedAt ||
       (b.current ? 1 : 0) - (a.current ? 1 : 0) ||

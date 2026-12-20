@@ -6,8 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { emptyMeta } from '../src/domain/book-meta';
 import {
   continueReadingTile,
+  countBooksWithNotes,
   filteredAndSortedTiles,
   formatRelativeOpened,
+  hasBookmarksOrNotes,
   hasMeta,
   libraryCategories,
   libraryStatusCounts,
@@ -142,6 +144,25 @@ describe('filteredAndSortedTiles', () => {
         (t) => t.name
       )
     ).toEqual(['d']);
+  });
+
+  it('counts and filters books with bookmarks or notes', () => {
+    const plain = tile({ name: 'plain' });
+    const withBm = tile({ name: 'bm', bookmarkCount: 2, annotationCount: 0 });
+    const withNote = tile({ name: 'note', bookmarkCount: 0, annotationCount: 1 });
+    expect(hasBookmarksOrNotes(plain)).toBe(false);
+    expect(hasBookmarksOrNotes(withBm)).toBe(true);
+    expect(hasBookmarksOrNotes(withNote)).toBe(true);
+    expect(countBooksWithNotes([plain, withBm, withNote])).toBe(2);
+    expect(
+      filteredAndSortedTiles([plain, withBm, withNote], {
+        filter: '',
+        category: '',
+        onlyWithNotes: true,
+        sort: 'title',
+        lang: 'ru',
+      }).map((t) => t.name)
+    ).toEqual(['bm', 'note']);
   });
 
   it('sorts by title with the locale collation', () => {

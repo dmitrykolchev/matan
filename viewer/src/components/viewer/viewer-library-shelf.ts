@@ -13,6 +13,7 @@ import {
 } from '../../domain/library-tiles';
 import {
   iconArrowRight,
+  iconBookmark,
   iconBookOpen,
   iconCheck,
   iconDownload,
@@ -22,6 +23,7 @@ import {
   iconFolder,
   iconFolderOpen,
   iconInfo,
+  iconMessageSquare,
   iconPlus,
   iconRefreshCw,
   iconRotateCcw,
@@ -52,6 +54,8 @@ export class ViewerLibraryShelf extends LitElement {
   @property() librarySort: LibrarySort = 'recent';
   @property() libraryCategory = '';
   @property() libraryStatus: LibraryStatus = 'all';
+  @property({ type: Boolean }) libraryOnlyNotes = false;
+  @property({ type: Number }) booksWithNotesCount = 0;
   @property({ attribute: false }) statusCounts: Record<LibraryStatus, number> = {
     all: 0,
     'in-progress': 0,
@@ -78,7 +82,7 @@ export class ViewerLibraryShelf extends LitElement {
       { key: 'done', label: t.library.statusDone },
     ];
     const hasActiveFilters = Boolean(
-      this.libraryFilter.trim() || this.libraryCategory || this.libraryStatus !== 'all'
+      this.libraryFilter.trim() || this.libraryCategory || this.libraryStatus !== 'all' || this.libraryOnlyNotes
     );
     const cont = this.continueTile;
     return html`
@@ -259,6 +263,16 @@ export class ViewerLibraryShelf extends LitElement {
                     </div>
                   `
                 : ''}
+              <button
+                type="button"
+                class="library-notes-toggle ${this.libraryOnlyNotes ? 'is-active' : ''}"
+                aria-pressed="${this.libraryOnlyNotes ? 'true' : 'false'}"
+                @click="${() => this.emit('notes-filter-toggle')}"
+              >
+                ${iconBookmark(12)}
+                <span>${t.library.withNotes}</span>
+                <span class="library-filter-count mono">${this.booksWithNotesCount}</span>
+              </button>
             </div>
           `
         : ''}
@@ -344,6 +358,24 @@ export class ViewerLibraryShelf extends LitElement {
                         : relOpened
                           ? html`<span class="tile-meta-inline">${relOpened}</span>`
                           : html`<span class="tile-meta-inline">${t.library.chapters.replace('{n}', String(tile.chapters))}</span>`}
+                    ${(tile.bookmarkCount ?? 0) > 0 || (tile.annotationCount ?? 0) > 0
+                      ? html`
+                          <span class="tile-notes-stats">
+                            ${(tile.bookmarkCount ?? 0) > 0
+                              ? html`<span
+                                  class="tile-stat"
+                                  title="${t.library.bookmarksCount.replace('{n}', String(tile.bookmarkCount ?? 0))}"
+                                >${iconBookmark(11)}<span>${tile.bookmarkCount}</span></span>`
+                              : ''}
+                            ${(tile.annotationCount ?? 0) > 0
+                              ? html`<span
+                                  class="tile-stat"
+                                  title="${t.library.notesCount.replace('{n}', String(tile.annotationCount ?? 0))}"
+                                >${iconMessageSquare(11)}<span>${tile.annotationCount}</span></span>`
+                              : ''}
+                          </span>
+                        `
+                      : ''}
                   </span>
                   <div class="tile-footer-actions">
                     ${isTauri()
@@ -403,11 +435,13 @@ export class ViewerLibraryShelf extends LitElement {
         : this.tiles.length === 0
           ? html`
               <div class="start-empty">
-                ${this.libraryStatus !== 'all' || (this.libraryCategory && this.libraryFilter.trim())
-                  ? t.library.filterEmpty
-                  : this.libraryCategory
-                    ? t.library.categoryEmpty
-                    : t.library.searchEmpty}
+                ${this.libraryOnlyNotes && !this.libraryFilter.trim() && !this.libraryCategory && this.libraryStatus === 'all'
+                  ? t.library.notesFilterEmpty
+                  : this.libraryOnlyNotes || this.libraryStatus !== 'all' || (this.libraryCategory && this.libraryFilter.trim())
+                    ? t.library.filterEmpty
+                    : this.libraryCategory
+                      ? t.library.categoryEmpty
+                      : t.library.searchEmpty}
               </div>
               ${hasActiveFilters
                 ? html`

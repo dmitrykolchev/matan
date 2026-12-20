@@ -15,6 +15,7 @@ import {
   iconChevronsUp,
   iconColumnWidth,
   iconColumns,
+  iconCommand,
   iconCornerUpLeft,
   iconContrast,
   iconCopy,
@@ -151,6 +152,7 @@ export interface CommandPaletteContext {
   reloadWindow(): void;
   quitApp(): void;
   openSettings(): void;
+  openShortcuts?: () => void;
   setLanguage(lang: SupportedLang): void;
   setTheme(theme: ThemeMode): void;
   openDoc(chapter: TocChapter): void;
@@ -762,6 +764,19 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
       icon: iconSettings(15),
       action: () => ctx.openSettings(),
     },
+    ...(ctx.openShortcuts
+      ? [
+          {
+            id: 'shortcuts',
+            category: v.cmdCatAppearance,
+            label: t.shortcuts.title,
+            shortcut: '?',
+            keywords: 'shortcuts hotkeys keyboard help cheat sheet клавиши шорткаты справка',
+            icon: iconCommand(15),
+            action: () => ctx.openShortcuts?.(),
+          },
+        ]
+      : []),
     {
       id: 'toggle-lang',
       category: v.cmdCatAppearance,

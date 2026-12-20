@@ -190,6 +190,9 @@ export class ViewerTopbar extends LitElement {
       case 'palette':
         this.emit('toggle-command-palette');
         break;
+      case 'shortcuts':
+        this.emit('open-shortcuts');
+        break;
       case 'print':
         this.emit('print');
         break;
@@ -795,6 +798,12 @@ export class ViewerTopbar extends LitElement {
                             .icon="${iconCommand(14)}"
                             label="${this.cleanLabel(t.viewer.commandPalette)}"
                             shortcut="Ctrl+K"
+                          ></app-menu-item>
+                          <app-menu-item
+                            value="shortcuts"
+                            .icon="${iconCommand(14)}"
+                            label="${t.shortcuts.title}"
+                            shortcut="?"
                           ></app-menu-item>
                           <app-menu-item
                             value="print"

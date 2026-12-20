@@ -528,6 +528,10 @@ export interface TranslationType {
     openedToday: string;
     openedYesterday: string;
     completedBadge: string;
+    withNotes: string;
+    notesFilterEmpty: string;
+    bookmarksCount: string;
+    notesCount: string;
     revealFolder: string;
     metaEdit: string;
     metaSave: string;
@@ -1116,6 +1120,37 @@ export interface TranslationType {
     compareDiffEditor: string;
     rewriteAddedRemoved: string;
     rewriteWaitingHint: string;
+  };
+  shortcuts: {
+    title: string;
+    hint: string;
+    groupGeneral: string;
+    groupReading: string;
+    groupTools: string;
+    commandPalette: string;
+    openHelp: string;
+    settings: string;
+    newFile: string;
+    openFile: string;
+    openBook: string;
+    closeBook: string;
+    escape: string;
+    toggleSidebar: string;
+    openContents: string;
+    bookSearch: string;
+    toggleCatalog: string;
+    prevNextChapter: string;
+    historyBackForward: string;
+    zenMode: string;
+    toggleBookmark: string;
+    printDoc: string;
+    zoomStep: string;
+    zoomReset: string;
+    save: string;
+    saveAs: string;
+    toggleAi: string;
+    toggleWhiteboard: string;
+    quickNewFile: string;
   };
   viewTexts: {
     settings: {

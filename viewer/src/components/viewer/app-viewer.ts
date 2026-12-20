@@ -88,6 +88,7 @@ import { emptyMeta, parseBookMeta, serializeBookMeta } from '../../domain/book-m
 import type { BookMeta } from '../../domain/book-meta';
 import {
   continueReadingTile as computeContinueReadingTile,
+  countBooksWithNotes as computeBooksWithNotesCount,
   filteredAndSortedTiles as computeFilteredAndSortedTiles,
   hasMeta as computeHasMeta,
   libraryCategories as computeLibraryCategories,
@@ -266,6 +267,7 @@ import './viewer-ref-popover';
 import type { RefPopoverEntryDetail } from './viewer-ref-popover';
 import './viewer-library-shelf';
 import './viewer-meta-modal';
+import './viewer-shortcuts-modal/viewer-shortcuts-modal';
 import type { MetaFieldChangeDetail, MetaListChangeDetail } from './viewer-meta-modal';
 import './viewer-search-modal';
 import type { SearchJumpDetail } from './viewer-search-modal';
@@ -410,6 +412,8 @@ export class AppViewer extends LitElement {
   // not persisted — the set of categories belongs to the current library
   @state() private libraryCategory = '';
   @state() private libraryStatus: LibraryStatus = 'all';
+  @state() private libraryOnlyNotes = false;
+  @state() private shortcutsOpen = false;
   // the last book switch result, shown under the switcher for a few seconds
 
   // the «Открыть книгу» dialog (GitHub URL, book folder path, or Web Library catalog)
@@ -2459,6 +2463,7 @@ export class AppViewer extends LitElement {
     }
     const modalBusy =
       this.commandPaletteOpen ||
+      this.shortcutsOpen ||
       this.whiteboardOpen ||
       this.settingsOpen ||
       this.bookOpen ||
@@ -2473,6 +2478,21 @@ export class AppViewer extends LitElement {
       Boolean(this.lightbox) ||
       Boolean(this.expandedDiagram) ||
       Boolean(this.annotationModal);
+
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === '?' && !modalBusy) {
+      const target = (e.composedPath()[0] as HTMLElement | undefined) ?? null;
+      const inEditable =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable ||
+        Boolean(target?.closest?.('.monaco-editor'));
+      if (!inEditable) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.shortcutsOpen = true;
+        return;
+      }
+    }
 
     if (
       e.altKey &&
@@ -3031,6 +3051,11 @@ export class AppViewer extends LitElement {
       const lastChapterLabel = lastChapterFile
         ? allChapters.find((ch) => ch.file === lastChapterFile)?.label ?? ''
         : '';
+      const bookmarkCount = loadBookmarks(tileBookKey).length;
+      const annotationCount = chapterFiles.reduce(
+        (sum, file) => sum + countChapterAnnotations(tileBookKey, entry.root, file),
+        0
+      );
       // the metadata wins over the name of the folder and the heading of contents.md;
       // the cover the metadata names wins over the cover.* file found in the folder
       const title = meta.title || bookTitle(contents.content ?? '');
@@ -3049,6 +3074,8 @@ export class AppViewer extends LitElement {
         lastOpenedAt,
         lastChapterFile: lastChapterLabel ? lastChapterFile : '',
         lastChapterLabel,
+        bookmarkCount,
+        annotationCount,
         bookKey: tileBookKey,
         meta,
       });
@@ -3237,6 +3264,7 @@ export class AppViewer extends LitElement {
       filter: this.libraryFilter,
       category: this.libraryCategory,
       status: this.libraryStatus,
+      onlyWithNotes: this.libraryOnlyNotes,
       sort: this.librarySort,
       lang: this.currentLang,
     });
@@ -3246,10 +3274,16 @@ export class AppViewer extends LitElement {
     this.libraryFilter = '';
     this.libraryCategory = '';
     this.libraryStatus = 'all';
+    this.libraryOnlyNotes = false;
   }
 
   private continueReadingTile(): BookTile | null {
-    if (this.libraryFilter.trim() || this.libraryCategory || this.libraryStatus !== 'all') {
+    if (
+      this.libraryFilter.trim() ||
+      this.libraryCategory ||
+      this.libraryStatus !== 'all' ||
+      this.libraryOnlyNotes
+    ) {
       return null;
     }
     return computeContinueReadingTile(this.tiles);
@@ -4977,6 +5011,7 @@ export class AppViewer extends LitElement {
         @toggle-study="${() => this.toggleStudyMode()}"
         @toggle-mobile-menu="${() => this.toggleMobileMenu()}"
         @toggle-command-palette="${() => (this.commandPaletteOpen = !this.commandPaletteOpen)}"
+        @open-shortcuts="${() => (this.shortcutsOpen = true)}"
         @set-mode="${(e: CustomEvent<{ mode: 'view' | 'split' | 'edit' }>) => this.setMode(e.detail.mode)}"
         @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => store.setReaderWidth(e.detail.width)}"
         @save="${() => void this.save()}"
@@ -5182,6 +5217,8 @@ export class AppViewer extends LitElement {
                         .librarySort="${this.librarySort}"
                         .libraryCategory="${this.libraryCategory}"
                         .libraryStatus="${this.libraryStatus}"
+                        .libraryOnlyNotes="${this.libraryOnlyNotes}"
+                        .booksWithNotesCount="${computeBooksWithNotesCount(this.tiles)}"
                         .statusCounts="${computeLibraryStatusCounts(this.tiles)}"
                         .continueTile="${this.continueReadingTile()}"
                         .categories="${this.libraryCategories()}"
@@ -5212,6 +5249,9 @@ export class AppViewer extends LitElement {
                         @status-change="${(e: CustomEvent<{ status: LibraryStatus }>) => {
                           this.libraryStatus = e.detail.status;
                         }}"
+                        @notes-filter-toggle="${() => {
+                          this.libraryOnlyNotes = !this.libraryOnlyNotes;
+                        }}"
                         @reset-filters="${() => this.resetLibraryFilters()}"
                       ></viewer-web-welcome>
                     `
@@ -5225,6 +5265,8 @@ export class AppViewer extends LitElement {
                         .librarySort="${this.librarySort}"
                         .libraryCategory="${this.libraryCategory}"
                         .libraryStatus="${this.libraryStatus}"
+                        .libraryOnlyNotes="${this.libraryOnlyNotes}"
+                        .booksWithNotesCount="${computeBooksWithNotesCount(this.tiles)}"
                         .statusCounts="${computeLibraryStatusCounts(this.tiles)}"
                         .continueTile="${this.continueReadingTile()}"
                         .demoUpdatesCount="${this.demoUpdatesCount}"
@@ -5238,6 +5280,9 @@ export class AppViewer extends LitElement {
                         }}"
                         @status-change="${(e: CustomEvent<{ status: LibraryStatus }>) => {
                           this.libraryStatus = e.detail.status;
+                        }}"
+                        @notes-filter-toggle="${() => {
+                          this.libraryOnlyNotes = !this.libraryOnlyNotes;
                         }}"
                         @reset-filters="${() => this.resetLibraryFilters()}"
                         @open-book="${(e: CustomEvent<{ root: string }>) => this.documentOpener.openBook(e.detail.root)}"
@@ -5605,6 +5650,12 @@ export class AppViewer extends LitElement {
           this.lightbox = { src: e.detail.src, alt: e.detail.alt, cover: true };
         }}"
       ></viewer-meta-modal>
+
+      <viewer-shortcuts-modal
+        .lang="${this.currentLang}"
+        .open="${this.shortcutsOpen}"
+        @shortcuts-close="${() => (this.shortcutsOpen = false)}"
+      ></viewer-shortcuts-modal>
 
       <!-- taking a book out of the library is confirmed the same way as an
            unsaved switch: a small app-modal with the yes/no pair -->
@@ -6541,6 +6592,9 @@ export class AppViewer extends LitElement {
       quitApp: () => void quitApp(),
       openSettings: () => {
         this.settingsOpen = true;
+      },
+      openShortcuts: () => {
+        this.shortcutsOpen = true;
       },
       setLanguage: (lang) => store.setLanguage(lang),
       setTheme: (theme) => store.setTheme(theme),

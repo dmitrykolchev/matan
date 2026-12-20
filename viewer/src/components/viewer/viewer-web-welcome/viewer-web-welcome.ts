@@ -12,6 +12,7 @@ import {
 import {
   iconArrowRight,
   iconArrowUpRight,
+  iconBookmark,
   iconBookOpen,
   iconCatalog,
   iconCheck,
@@ -24,6 +25,7 @@ import {
   iconInfo,
   iconLayers,
   iconLock,
+  iconMessageSquare,
   iconPause,
   iconPlay,
   iconRefreshCw,
@@ -50,6 +52,8 @@ export interface WelcomeBookTile {
   lastOpenedAt?: number;
   lastChapterFile?: string;
   lastChapterLabel?: string;
+  bookmarkCount?: number;
+  annotationCount?: number;
   cover: string;
   meta: BookMeta;
 }
@@ -178,6 +182,8 @@ export class ViewerWebWelcome extends LitElement {
   @property({ type: String }) librarySort: 'recent' | 'title' | 'progress' = 'recent';
   @property({ type: String }) libraryCategory = '';
   @property({ type: String }) libraryStatus: LibraryStatus = 'all';
+  @property({ type: Boolean }) libraryOnlyNotes = false;
+  @property({ type: Number }) booksWithNotesCount = 0;
   @property({ attribute: false }) statusCounts: Record<LibraryStatus, number> = {
     all: 0,
     'in-progress': 0,
@@ -726,7 +732,7 @@ export class ViewerWebWelcome extends LitElement {
       { key: 'done', label: t.library.statusDone },
     ];
     const hasActiveFilters = Boolean(
-      this.libraryFilter.trim() || this.libraryCategory || this.libraryStatus !== 'all'
+      this.libraryFilter.trim() || this.libraryCategory || this.libraryStatus !== 'all' || this.libraryOnlyNotes
     );
     const cont = this.continueTile;
     const contPct = cont
@@ -968,6 +974,20 @@ export class ViewerWebWelcome extends LitElement {
                       </div>
                     `
                   : nothing}
+
+                <button
+                  type="button"
+                  class="seg-btn seg-notes-btn ${this.libraryOnlyNotes ? 'is-active' : ''}"
+                  aria-pressed="${this.libraryOnlyNotes ? 'true' : 'false'}"
+                  @click="${() =>
+                    this.dispatchEvent(
+                      new CustomEvent('notes-filter-toggle', { bubbles: true, composed: true })
+                    )}"
+                >
+                  ${iconBookmark(12)}
+                  <span>${t.library.withNotes}</span>
+                  <span class="seg-count">${this.booksWithNotesCount}</span>
+                </button>
               </div>
 
               ${this.tiles.length > 0
@@ -1088,6 +1108,24 @@ export class ViewerWebWelcome extends LitElement {
                                     ? html`<span class="shelf-card-time">${relOpened}</span>`
                                     : nothing}
                               </div>
+                              ${(tile.bookmarkCount ?? 0) > 0 || (tile.annotationCount ?? 0) > 0
+                                ? html`
+                                    <div class="shelf-card-notes">
+                                      ${(tile.bookmarkCount ?? 0) > 0
+                                        ? html`<span
+                                            class="shelf-stat"
+                                            title="${t.library.bookmarksCount.replace('{n}', String(tile.bookmarkCount ?? 0))}"
+                                          >${iconBookmark(11)}<span>${tile.bookmarkCount}</span></span>`
+                                        : nothing}
+                                      ${(tile.annotationCount ?? 0) > 0
+                                        ? html`<span
+                                            class="shelf-stat"
+                                            title="${t.library.notesCount.replace('{n}', String(tile.annotationCount ?? 0))}"
+                                          >${iconMessageSquare(11)}<span>${tile.annotationCount}</span></span>`
+                                        : nothing}
+                                    </div>
+                                  `
+                                : nothing}
                               <div class="shelf-progress-track">
                                 <div class="shelf-progress-fill" style="width: ${pct}%;"></div>
                               </div>
@@ -1100,11 +1138,13 @@ export class ViewerWebWelcome extends LitElement {
                 : html`
                     <div class="shelf-empty">
                       <h3 class="shelf-empty-title">
-                        ${this.libraryStatus !== 'all' || (this.libraryCategory && this.libraryFilter.trim())
-                          ? t.library.filterEmpty
-                          : this.libraryCategory
-                            ? t.library.categoryEmpty
-                            : t.library.searchEmpty}
+                        ${this.libraryOnlyNotes && !this.libraryFilter.trim() && !this.libraryCategory && this.libraryStatus === 'all'
+                          ? t.library.notesFilterEmpty
+                          : this.libraryOnlyNotes || this.libraryStatus !== 'all' || (this.libraryCategory && this.libraryFilter.trim())
+                            ? t.library.filterEmpty
+                            : this.libraryCategory
+                              ? t.library.categoryEmpty
+                              : t.library.searchEmpty}
                       </h3>
                       ${hasActiveFilters
                         ? html`
