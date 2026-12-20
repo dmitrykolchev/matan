@@ -82,9 +82,11 @@ authors or folder name contain the query; sorting rearranges them, and
 
 ![Library search and sorting](images/gs-library-filter.png)
 
-A tile has four places of control:
+A tile has five places of control:
 
 * clicking the tile opens the book;
+* the magnifier button (when the book has a cover) — the cover full-screen
+  with zoom (see above);
 * the `(i)` icon in the bottom right corner — the book metadata card (title,
   subtitle, authors, edition, description, language, license, version,
   updated date, number of chapters and folder). The icon shows only for books

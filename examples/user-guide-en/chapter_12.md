@@ -154,6 +154,7 @@ versions (chapter 1).
 * `Alt+B` — the interactive whiteboard (chapter 6);
 * `Alt+A` — the AI assistant (chapter 4);
 * `Ctrl+B` — the table-of-contents panel;
+* `Ctrl+O` — jump to the book contents;
 * `F11` / `Esc` — focus mode;
 * `Alt+→`, `Alt+←` — chapters;
 * `Ctrl+=`, `Ctrl+-`, `Ctrl+0` — text zoom;
