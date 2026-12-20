@@ -19,8 +19,6 @@ import {
   iconCheck,
   iconDownload,
   iconEdit,
-  iconFilePlus,
-  iconFileText,
   iconFolder,
   iconFolderOpen,
   iconGrid,
@@ -234,14 +232,6 @@ export class ViewerLibraryShelf extends LitElement {
                 <span>${this.demoUpdatesCount > 0
                   ? t.library.demoCheckBtnCount.replace('{n}', String(this.demoUpdatesCount))
                   : t.library.demoCheckBtn}</span>
-              </app-button>
-              <app-button size="sm" variant="secondary" @click="${() => this.emit('new-file')}">
-                <span slot="start">${iconFilePlus(14)}</span>
-                <span>${t.viewer.newFile}</span>
-              </app-button>
-              <app-button size="sm" variant="secondary" @click="${() => this.emit('pick-file')}">
-                <span slot="start">${iconFileText(14)}</span>
-                <span>${t.viewer.openFile}</span>
               </app-button>
               <app-button size="sm" variant="primary" @click="${() => this.emit('create-book')}">
                 <span slot="start">${iconPlus(14)}</span>
