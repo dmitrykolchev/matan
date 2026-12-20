@@ -6,6 +6,11 @@ import { getTranslation } from '../../../i18n';
 import type { BookMeta } from '../../../domain/book-meta';
 import type { InputChangeDetail } from '../../common/app-input/app-input';
 import {
+  formatRelativeOpened,
+  type LibraryStatus,
+} from '../../../domain/library-tiles';
+import {
+  iconArrowRight,
   iconArrowUpRight,
   iconBookOpen,
   iconCatalog,
@@ -22,6 +27,7 @@ import {
   iconPause,
   iconPlay,
   iconRefreshCw,
+  iconRotateCcw,
   iconShieldCheck,
   iconTrash,
   iconUpload,
@@ -42,6 +48,8 @@ export interface WelcomeBookTile {
   doneChapters: number;
   progressPct?: number;
   lastOpenedAt?: number;
+  lastChapterFile?: string;
+  lastChapterLabel?: string;
   cover: string;
   meta: BookMeta;
 }
@@ -165,9 +173,18 @@ function evalSurface(surface: SurfaceId, u: number, v: number, morph: number, ph
 @customElement('viewer-web-welcome')
 export class ViewerWebWelcome extends LitElement {
   @property({ type: Array }) tiles: WelcomeBookTile[] = [];
+  @property({ type: Number }) totalTileCount = -1;
   @property({ type: String }) libraryFilter = '';
   @property({ type: String }) librarySort: 'recent' | 'title' | 'progress' = 'recent';
   @property({ type: String }) libraryCategory = '';
+  @property({ type: String }) libraryStatus: LibraryStatus = 'all';
+  @property({ attribute: false }) statusCounts: Record<LibraryStatus, number> = {
+    all: 0,
+    'in-progress': 0,
+    unread: 0,
+    done: 0,
+  };
+  @property({ attribute: false }) continueTile: WelcomeBookTile | null = null;
   @property({ type: Array }) categories: string[] = [];
   @property({ type: String }) appVersion = '0.0.0';
 
@@ -700,7 +717,21 @@ export class ViewerWebWelcome extends LitElement {
   private renderShelf() {
     const t = this.t;
     const wl = t.webLibrary;
-    const hasBooks = this.tiles.length > 0;
+    const hasBooks = (this.totalTileCount >= 0 ? this.totalTileCount : this.tiles.length) > 0;
+    const relativeLabels = { today: t.library.openedToday, yesterday: t.library.openedYesterday };
+    const statusItems: Array<{ key: LibraryStatus; label: string }> = [
+      { key: 'all', label: t.library.statusAll },
+      { key: 'in-progress', label: t.library.statusInProgress },
+      { key: 'unread', label: t.library.statusUnread },
+      { key: 'done', label: t.library.statusDone },
+    ];
+    const hasActiveFilters = Boolean(
+      this.libraryFilter.trim() || this.libraryCategory || this.libraryStatus !== 'all'
+    );
+    const cont = this.continueTile;
+    const contPct = cont
+      ? cont.progressPct ?? (cont.chapters ? Math.round((cont.doneChapters / cont.chapters) * 100) : 0)
+      : 0;
 
     return html`
       <section class="section-block" aria-labelledby="shelf-heading">
@@ -751,6 +782,83 @@ export class ViewerWebWelcome extends LitElement {
 
         ${hasBooks
           ? html`
+              ${cont
+                ? html`
+                    <div class="continue-banner" aria-label="${t.library.continueReading}">
+                      ${cont.cover
+                        ? html`
+                            <button
+                              type="button"
+                              class="continue-cover"
+                              style="background-image: url(${cont.cover})"
+                              aria-label="${t.library.zoomCover}"
+                              title="${t.library.zoomCover}"
+                              @click="${() =>
+                                this.dispatchEvent(
+                                  new CustomEvent('preview-cover', {
+                                    detail: { src: cont.cover, alt: cont.title },
+                                    bubbles: true,
+                                    composed: true,
+                                  })
+                                )}"
+                            >
+                              <span class="continue-cover-zoom" aria-hidden="true">${iconZoomIn(14)}</span>
+                            </button>
+                          `
+                        : html`
+                            <span class="continue-cover is-monogram" aria-hidden="true">
+                              ${cont.title.trim().slice(0, 2).toUpperCase() || 'MT'}
+                            </span>
+                          `}
+                      <div class="continue-body">
+                        <div class="continue-kicker">
+                          ${iconBookOpen(13)}
+                          <span>${t.library.continueReading}</span>
+                          ${cont.lastOpenedAt && cont.lastOpenedAt > 0
+                            ? html`<span class="continue-time">· ${formatRelativeOpened(cont.lastOpenedAt, this.currentLang, relativeLabels)}</span>`
+                            : nothing}
+                        </div>
+                        <div class="continue-title">${cont.title}</div>
+                        ${cont.lastChapterLabel
+                          ? html`<div class="continue-chapter" title="${cont.lastChapterLabel}">${cont.lastChapterLabel}</div>`
+                          : cont.meta.authors?.length
+                            ? html`<div class="continue-chapter">${cont.meta.authors.join(', ')}</div>`
+                            : nothing}
+                        ${cont.chapters > 0
+                          ? html`
+                              <div class="continue-progress">
+                                <div class="shelf-progress-track">
+                                  <div class="shelf-progress-fill" style="width: ${contPct}%;"></div>
+                                </div>
+                                <span class="continue-progress-label">
+                                  ${t.library.tileProgress
+                                    .replace('{done}', String(cont.doneChapters))
+                                    .replace('{total}', String(cont.chapters))} · ${contPct}%
+                                </span>
+                              </div>
+                            `
+                          : nothing}
+                      </div>
+                      <app-button
+                        class="continue-cta"
+                        size="sm"
+                        variant="primary"
+                        @click="${() =>
+                          this.dispatchEvent(
+                            new CustomEvent('open-book', {
+                              detail: { root: cont.root },
+                              bubbles: true,
+                              composed: true,
+                            })
+                          )}"
+                      >
+                        <span>${t.library.continueBtn}</span>
+                        ${iconArrowRight(14)}
+                      </app-button>
+                    </div>
+                  `
+                : nothing}
+
               <div class="shelf-toolbar">
                 <div class="shelf-search">
                   <app-input
@@ -796,157 +904,227 @@ export class ViewerWebWelcome extends LitElement {
                 </div>
               </div>
 
-              ${this.categories.length >= 2
-                ? html`
-                    <div class="shelf-categories">
+              <div class="shelf-filters-row">
+                <div class="shelf-categories" role="group" aria-label="${t.library.statusLabel}">
+                  ${statusItems.map(
+                    (item) => html`
                       <button
                         type="button"
-                        class="seg-btn ${this.libraryCategory === '' ? 'is-active' : ''}"
+                        class="seg-btn ${this.libraryStatus === item.key ? 'is-active' : ''}"
+                        aria-pressed="${this.libraryStatus === item.key ? 'true' : 'false'}"
                         @click="${() =>
                           this.dispatchEvent(
-                            new CustomEvent('category-change', {
-                              detail: { category: '' },
+                            new CustomEvent('status-change', {
+                              detail: { status: item.key },
                               bubbles: true,
                               composed: true,
                             })
                           )}"
                       >
-                        ${t.library.allCategories}
+                        <span>${item.label}</span>
+                        <span class="seg-count">${this.statusCounts[item.key] ?? 0}</span>
                       </button>
-                      ${this.categories.map(
-                        (cat) => html`
-                          <button
-                            type="button"
-                            class="seg-btn ${this.libraryCategory === cat ? 'is-active' : ''}"
+                    `
+                  )}
+                </div>
+
+                ${this.categories.length >= 2
+                  ? html`
+                      <div class="shelf-categories" role="group" aria-label="${t.library.categoriesLabel}">
+                        <button
+                          type="button"
+                          class="seg-btn ${this.libraryCategory === '' ? 'is-active' : ''}"
+                          aria-pressed="${this.libraryCategory === '' ? 'true' : 'false'}"
+                          @click="${() =>
+                            this.dispatchEvent(
+                              new CustomEvent('category-change', {
+                                detail: { category: '' },
+                                bubbles: true,
+                                composed: true,
+                              })
+                            )}"
+                        >
+                          ${t.library.allCategories}
+                        </button>
+                        ${this.categories.map(
+                          (cat) => html`
+                            <button
+                              type="button"
+                              class="seg-btn ${this.libraryCategory === cat ? 'is-active' : ''}"
+                              aria-pressed="${this.libraryCategory === cat ? 'true' : 'false'}"
+                              @click="${() =>
+                                this.dispatchEvent(
+                                  new CustomEvent('category-change', {
+                                    detail: { category: cat },
+                                    bubbles: true,
+                                    composed: true,
+                                  })
+                                )}"
+                            >
+                              ${cat}
+                            </button>
+                          `
+                        )}
+                      </div>
+                    `
+                  : nothing}
+              </div>
+
+              ${this.tiles.length > 0
+                ? html`
+                    <div class="shelf-grid">
+                      ${this.tiles.map((tile) => {
+                        const pct = tile.progressPct ?? (tile.chapters ? Math.round((tile.doneChapters / tile.chapters) * 100) : 0);
+                        const initials = tile.title.trim().slice(0, 2).toUpperCase() || 'MT';
+                        const isDone = tile.chapters > 0 && tile.doneChapters >= tile.chapters;
+                        const relOpened = formatRelativeOpened(tile.lastOpenedAt ?? 0, this.currentLang, relativeLabels);
+                        return html`
+                          <article
+                            class="shelf-card ${isDone ? 'is-done' : ''}"
+                            tabindex="0"
                             @click="${() =>
                               this.dispatchEvent(
-                                new CustomEvent('category-change', {
-                                  detail: { category: cat },
+                                new CustomEvent('open-book', {
+                                  detail: { root: tile.root },
                                   bubbles: true,
                                   composed: true,
                                 })
                               )}"
+                            @keydown="${(e: KeyboardEvent) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                this.dispatchEvent(
+                                  new CustomEvent('open-book', {
+                                    detail: { root: tile.root },
+                                    bubbles: true,
+                                    composed: true,
+                                  })
+                                );
+                              }
+                            }}"
                           >
-                            ${cat}
-                          </button>
-                        `
-                      )}
-                    </div>
-                  `
-                : nothing}
-
-              <div class="shelf-grid">
-                ${this.tiles.map((tile) => {
-                  const pct = tile.progressPct ?? (tile.chapters ? Math.round((tile.doneChapters / tile.chapters) * 100) : 0);
-                  const initials = tile.title.trim().slice(0, 2).toUpperCase() || 'MT';
-                  return html`
-                    <article
-                      class="shelf-card"
-                      tabindex="0"
-                      @click="${() =>
-                        this.dispatchEvent(
-                          new CustomEvent('open-book', {
-                            detail: { root: tile.root },
-                            bubbles: true,
-                            composed: true,
-                          })
-                        )}"
-                      @keydown="${(e: KeyboardEvent) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          this.dispatchEvent(
-                            new CustomEvent('open-book', {
-                              detail: { root: tile.root },
-                              bubbles: true,
-                              composed: true,
-                            })
-                          );
-                        }
-                      }}"
-                    >
-                      <div class="shelf-cover">
-                        ${tile.cover
-                          ? html`<img src="${tile.cover}" alt="${tile.title}" loading="lazy" />`
-                          : html`<span class="shelf-monogram">${initials}</span>`}
-                        <div class="shelf-card-actions">
-                          ${tile.cover
-                            ? html`
+                            <div class="shelf-cover">
+                              ${tile.cover
+                                ? html`<img src="${tile.cover}" alt="${tile.title}" loading="lazy" />`
+                                : html`<span class="shelf-monogram">${initials}</span>`}
+                              <div class="shelf-card-actions">
+                                ${tile.cover
+                                  ? html`
+                                      <button
+                                        type="button"
+                                        class="shelf-icon-btn"
+                                        title="${t.library.zoomCover}"
+                                        aria-label="${t.library.zoomCover}"
+                                        @click="${(e: Event) => {
+                                          e.stopPropagation();
+                                          this.dispatchEvent(
+                                            new CustomEvent('preview-cover', {
+                                              detail: { src: tile.cover, alt: tile.title },
+                                              bubbles: true,
+                                              composed: true,
+                                            })
+                                          );
+                                        }}"
+                                      >
+                                        ${iconZoomIn(14)}
+                                      </button>
+                                    `
+                                  : nothing}
                                 <button
                                   type="button"
                                   class="shelf-icon-btn"
-                                  title="${t.library.zoomCover}"
-                                  aria-label="${t.library.zoomCover}"
+                                  title="${t.library.info}"
                                   @click="${(e: Event) => {
                                     e.stopPropagation();
                                     this.dispatchEvent(
-                                      new CustomEvent('preview-cover', {
-                                        detail: { src: tile.cover, alt: tile.title },
+                                      new CustomEvent('open-meta', {
+                                        detail: { tile },
                                         bubbles: true,
                                         composed: true,
                                       })
                                     );
                                   }}"
                                 >
-                                  ${iconZoomIn(14)}
+                                  ${iconInfo(14)}
                                 </button>
-                              `
-                            : nothing}
-                          <button
-                            type="button"
-                            class="shelf-icon-btn"
-                            title="${t.library.info}"
-                            @click="${(e: Event) => {
-                              e.stopPropagation();
-                              this.dispatchEvent(
-                                new CustomEvent('open-meta', {
-                                  detail: { tile },
-                                  bubbles: true,
-                                  composed: true,
-                                })
-                              );
-                            }}"
-                          >
-                            ${iconInfo(14)}
-                          </button>
-                          <button
-                            type="button"
-                            class="shelf-icon-btn is-danger"
-                            title="${t.library.remove}"
-                            @click="${(e: Event) => {
-                              e.stopPropagation();
-                              this.dispatchEvent(
-                                new CustomEvent('remove-tile', {
-                                  detail: { tile },
-                                  bubbles: true,
-                                  composed: true,
-                                })
-                              );
-                            }}"
-                          >
-                            ${iconTrash(14)}
-                          </button>
-                        </div>
-                      </div>
+                                <button
+                                  type="button"
+                                  class="shelf-icon-btn is-danger"
+                                  title="${t.library.remove}"
+                                  @click="${(e: Event) => {
+                                    e.stopPropagation();
+                                    this.dispatchEvent(
+                                      new CustomEvent('remove-tile', {
+                                        detail: { tile },
+                                        bubbles: true,
+                                        composed: true,
+                                      })
+                                    );
+                                  }}"
+                                >
+                                  ${iconTrash(14)}
+                                </button>
+                              </div>
+                            </div>
 
-                      <div class="shelf-card-body">
-                        <h3 class="shelf-card-title">${tile.title}</h3>
-                        ${tile.meta.authors?.length
-                          ? html`<p class="shelf-card-sub">${tile.meta.authors.join(', ')}</p>`
-                          : tile.meta.subtitle
-                            ? html`<p class="shelf-card-sub">${tile.meta.subtitle}</p>`
-                            : nothing}
+                            <div class="shelf-card-body">
+                              <h3 class="shelf-card-title">${tile.title}</h3>
+                              ${tile.meta.authors?.length
+                                ? html`<p class="shelf-card-sub">${tile.meta.authors.join(', ')}</p>`
+                                : tile.meta.subtitle
+                                  ? html`<p class="shelf-card-sub">${tile.meta.subtitle}</p>`
+                                  : nothing}
+                              ${tile.lastChapterLabel
+                                ? html`<p class="shelf-card-chapter" title="${tile.lastChapterLabel}">${tile.lastChapterLabel}</p>`
+                                : nothing}
 
-                        <div class="shelf-card-meta">
-                          ${t.library.tileProgress.replace('{done}', String(tile.doneChapters)).replace('{total}', String(tile.chapters))} · ${pct}%
-                        </div>
-                        <div class="shelf-progress-track">
-                          <div class="shelf-progress-fill" style="width: ${pct}%;"></div>
-                        </div>
-                      </div>
-                    </article>
-                  `;
-                })}
-              </div>
+                              <div class="shelf-card-meta-row">
+                                <span class="shelf-card-meta">
+                                  ${t.library.tileProgress.replace('{done}', String(tile.doneChapters)).replace('{total}', String(tile.chapters))} · ${pct}%
+                                </span>
+                                ${isDone
+                                  ? html`<span class="shelf-done-badge">${iconCheck(11)}<span>${t.library.completedBadge}</span></span>`
+                                  : relOpened
+                                    ? html`<span class="shelf-card-time">${relOpened}</span>`
+                                    : nothing}
+                              </div>
+                              <div class="shelf-progress-track">
+                                <div class="shelf-progress-fill" style="width: ${pct}%;"></div>
+                              </div>
+                            </div>
+                          </article>
+                        `;
+                      })}
+                    </div>
+                  `
+                : html`
+                    <div class="shelf-empty">
+                      <h3 class="shelf-empty-title">
+                        ${this.libraryStatus !== 'all' || (this.libraryCategory && this.libraryFilter.trim())
+                          ? t.library.filterEmpty
+                          : this.libraryCategory
+                            ? t.library.categoryEmpty
+                            : t.library.searchEmpty}
+                      </h3>
+                      ${hasActiveFilters
+                        ? html`
+                            <div class="shelf-empty-actions">
+                              <app-button
+                                variant="secondary"
+                                size="sm"
+                                @click="${() =>
+                                  this.dispatchEvent(
+                                    new CustomEvent('reset-filters', { bubbles: true, composed: true })
+                                  )}"
+                              >
+                                ${iconRotateCcw(14)}
+                                <span>${t.library.resetFilters}</span>
+                              </app-button>
+                            </div>
+                          `
+                        : nothing}
+                    </div>
+                  `}
             `
           : html`
               <div class="shelf-empty">

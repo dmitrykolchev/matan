@@ -180,6 +180,7 @@ export interface TranslationType {
     studyMode: string;
     studyModeActive: string;
     markCompleted: string;
+    markAndNext: string;
     completed: string;
     readingProgress: string;
     refModalTitle: string;
@@ -515,6 +516,18 @@ export interface TranslationType {
     sortTitle: string;
     sortProgress: string;
     tileProgress: string;
+    continueReading: string;
+    continueBtn: string;
+    statusLabel: string;
+    statusAll: string;
+    statusInProgress: string;
+    statusUnread: string;
+    statusDone: string;
+    resetFilters: string;
+    filterEmpty: string;
+    openedToday: string;
+    openedYesterday: string;
+    completedBadge: string;
     revealFolder: string;
     metaEdit: string;
     metaSave: string;

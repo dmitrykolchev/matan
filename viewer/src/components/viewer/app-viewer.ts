@@ -87,11 +87,14 @@ import { clearBookImageCache, coverUrl, resolveImages } from '../../domain/book-
 import { emptyMeta, parseBookMeta, serializeBookMeta } from '../../domain/book-meta';
 import type { BookMeta } from '../../domain/book-meta';
 import {
+  continueReadingTile as computeContinueReadingTile,
   filteredAndSortedTiles as computeFilteredAndSortedTiles,
   hasMeta as computeHasMeta,
   libraryCategories as computeLibraryCategories,
+  libraryStatusCounts as computeLibraryStatusCounts,
   type BookTile,
   type LibrarySort,
+  type LibraryStatus,
 } from '../../domain/library-tiles';
 import {
   analyzeMarkdownDocument,
@@ -406,6 +409,7 @@ export class AppViewer extends LitElement {
   // the category the library is filtered by ('' shows every book); the choice is
   // not persisted — the set of categories belongs to the current library
   @state() private libraryCategory = '';
+  @state() private libraryStatus: LibraryStatus = 'all';
   // the last book switch result, shown under the switcher for a few seconds
 
   // the «Открыть книгу» dialog (GitHub URL, book folder path, or Web Library catalog)
@@ -3006,7 +3010,8 @@ export class AppViewer extends LitElement {
       ]);
       const source = toc.ok ? toc.content ?? '' : contents.content ?? '';
       const parsedToc = toc.ok ? tocFromYaml(source) : parseContents(source);
-      const chapterFiles = parsedToc.parts.flatMap((part) => part.chapters.map((ch) => ch.file));
+      const allChapters = parsedToc.parts.flatMap((part) => part.chapters);
+      const chapterFiles = allChapters.map((ch) => ch.file);
       const chapters = chapterFiles.length;
       const tileBookKey = computeBookKey(meta.title, contents.content ?? '', parsedToc, entry.root);
       const doneSet = readCompletedSet(tileBookKey, entry.root);
@@ -3014,6 +3019,18 @@ export class AppViewer extends LitElement {
       const progressPct = chapters > 0 ? Math.round((doneChapters / chapters) * 100) : 0;
       const lastOpenedAt =
         lastOpenedMap[tileBookKey] ?? lastOpenedMap[entry.root] ?? (entry.current ? Date.now() : 0);
+      let lastChapterFile = '';
+      try {
+        lastChapterFile =
+          localStorage.getItem(lastFileKey(tileBookKey)) ??
+          localStorage.getItem(lastFileKey(entry.root)) ??
+          '';
+      } catch {
+        lastChapterFile = '';
+      }
+      const lastChapterLabel = lastChapterFile
+        ? allChapters.find((ch) => ch.file === lastChapterFile)?.label ?? ''
+        : '';
       // the metadata wins over the name of the folder and the heading of contents.md;
       // the cover the metadata names wins over the cover.* file found in the folder
       const title = meta.title || bookTitle(contents.content ?? '');
@@ -3030,6 +3047,8 @@ export class AppViewer extends LitElement {
         doneChapters,
         progressPct,
         lastOpenedAt,
+        lastChapterFile: lastChapterLabel ? lastChapterFile : '',
+        lastChapterLabel,
         bookKey: tileBookKey,
         meta,
       });
@@ -3217,9 +3236,23 @@ export class AppViewer extends LitElement {
     return computeFilteredAndSortedTiles(this.tiles, {
       filter: this.libraryFilter,
       category: this.libraryCategory,
+      status: this.libraryStatus,
       sort: this.librarySort,
       lang: this.currentLang,
     });
+  }
+
+  private resetLibraryFilters() {
+    this.libraryFilter = '';
+    this.libraryCategory = '';
+    this.libraryStatus = 'all';
+  }
+
+  private continueReadingTile(): BookTile | null {
+    if (this.libraryFilter.trim() || this.libraryCategory || this.libraryStatus !== 'all') {
+      return null;
+    }
+    return computeContinueReadingTile(this.tiles);
   }
 
   private openMeta(tile: BookTile, editMode = false) {
@@ -5144,9 +5177,13 @@ export class AppViewer extends LitElement {
                   ? html`
                       <viewer-web-welcome
                         .tiles="${this.filteredAndSortedTiles()}"
+                        .totalTileCount="${this.tiles.length}"
                         .libraryFilter="${this.libraryFilter}"
                         .librarySort="${this.librarySort}"
                         .libraryCategory="${this.libraryCategory}"
+                        .libraryStatus="${this.libraryStatus}"
+                        .statusCounts="${computeLibraryStatusCounts(this.tiles)}"
+                        .continueTile="${this.continueReadingTile()}"
                         .categories="${this.libraryCategories()}"
                         .appVersion="${this.appVersion}"
                         @open-library="${() => void this.openBookDialog()}"
@@ -5172,6 +5209,10 @@ export class AppViewer extends LitElement {
                         @category-change="${(e: CustomEvent<{ category: string }>) => {
                           this.libraryCategory = e.detail.category;
                         }}"
+                        @status-change="${(e: CustomEvent<{ status: LibraryStatus }>) => {
+                          this.libraryStatus = e.detail.status;
+                        }}"
+                        @reset-filters="${() => this.resetLibraryFilters()}"
                       ></viewer-web-welcome>
                     `
                   : html`
@@ -5183,6 +5224,9 @@ export class AppViewer extends LitElement {
                         .libraryFilter="${this.libraryFilter}"
                         .librarySort="${this.librarySort}"
                         .libraryCategory="${this.libraryCategory}"
+                        .libraryStatus="${this.libraryStatus}"
+                        .statusCounts="${computeLibraryStatusCounts(this.tiles)}"
+                        .continueTile="${this.continueReadingTile()}"
                         .demoUpdatesCount="${this.demoUpdatesCount}"
                         .demoChecking="${this.demoChecking}"
                         @filter-change="${(e: CustomEvent<{ value: string }>) => (this.libraryFilter = e.detail.value)}"
@@ -5192,6 +5236,10 @@ export class AppViewer extends LitElement {
                         @category-change="${(e: CustomEvent<{ category: string }>) => {
                           this.libraryCategory = e.detail.category;
                         }}"
+                        @status-change="${(e: CustomEvent<{ status: LibraryStatus }>) => {
+                          this.libraryStatus = e.detail.status;
+                        }}"
+                        @reset-filters="${() => this.resetLibraryFilters()}"
                         @open-book="${(e: CustomEvent<{ root: string }>) => this.documentOpener.openBook(e.detail.root)}"
                         @remove-tile="${(e: CustomEvent<{ tile: BookTile }>) => this.removeTile(e.detail.tile)}"
                         @open-meta="${(e: CustomEvent<{ tile: BookTile }>) => this.openMeta(e.detail.tile)}"
@@ -5929,14 +5977,32 @@ export class AppViewer extends LitElement {
       <div class="chapter-footer">
         ${canMark
           ? html`
-              <button
-                type="button"
-                class="chapter-complete-btn ${isDone ? 'is-done' : ''}"
-                @click="${() => this.toggleChapterCompleted(this.doc!.file)}"
-              >
-                ${iconCheckCircle(15, isDone)}
-                <span>${isDone ? t.viewer.completed : t.viewer.markCompleted}</span>
-              </button>
+              <div class="chapter-footer-actions">
+                <button
+                  type="button"
+                  class="chapter-complete-btn ${isDone ? 'is-done' : ''}"
+                  @click="${() => this.toggleChapterCompleted(this.doc!.file)}"
+                >
+                  ${iconCheckCircle(15, isDone)}
+                  <span>${isDone ? t.viewer.completed : t.viewer.markCompleted}</span>
+                </button>
+                ${!isDone && next
+                  ? html`
+                      <button
+                        type="button"
+                        class="chapter-complete-next-btn"
+                        @click="${() => {
+                          this.toggleChapterCompleted(this.doc!.file);
+                          this.navigateChapter(next);
+                        }}"
+                      >
+                        ${iconCheckCircle(15)}
+                        <span>${t.viewer.markAndNext}</span>
+                        ${iconArrowRight(14)}
+                      </button>
+                    `
+                  : ''}
+              </div>
             `
           : ''}
         ${prev || next

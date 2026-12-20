@@ -667,16 +667,20 @@
   max-width: none;
 }
 
-.chapter-complete-btn {
-  align-self: flex-start;
+.chapter-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.chapter-complete-btn,
+.chapter-complete-next-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
   padding: 0.42rem 0.8rem;
   border-radius: var(--radius-md, 8px);
-  border: 1px solid var(--border-subtle, #334155);
-  background: var(--bg-subtle, #1a2438);
-  color: var(--text-secondary, #cbd5e1);
   font-family: inherit;
   font-size: 0.82rem;
   font-weight: 600;
@@ -684,6 +688,12 @@
   transition: border-color var(--transition-fast, 150ms ease),
               color var(--transition-fast, 150ms ease),
               background var(--transition-fast, 150ms ease);
+}
+
+.chapter-complete-btn {
+  border: 1px solid var(--border-subtle, #334155);
+  background: var(--bg-subtle, #1a2438);
+  color: var(--text-secondary, #cbd5e1);
 }
 
 .chapter-complete-btn:hover {
@@ -695,6 +705,18 @@
   border-color: color-mix(in srgb, var(--color-success, #10b981) 55%, transparent);
   background: color-mix(in srgb, var(--color-success, #10b981) 12%, transparent);
   color: var(--color-success, #10b981);
+}
+
+.chapter-complete-next-btn {
+  border: 1px solid color-mix(in srgb, var(--accent-primary, #6366f1) 55%, transparent);
+  background: color-mix(in srgb, var(--accent-primary, #6366f1) 14%, transparent);
+  color: var(--accent-primary, #818cf8);
+}
+
+.chapter-complete-next-btn:hover {
+  border-color: var(--accent-primary, #6366f1);
+  background: color-mix(in srgb, var(--accent-primary, #6366f1) 24%, transparent);
+  color: var(--text-primary, #f8fafc);
 }
 
 /* ============================================================

@@ -5,9 +5,13 @@ import { describe, expect, it } from 'vitest';
 
 import { emptyMeta } from '../src/domain/book-meta';
 import {
+  continueReadingTile,
   filteredAndSortedTiles,
+  formatRelativeOpened,
   hasMeta,
   libraryCategories,
+  libraryStatusCounts,
+  tileStatus,
   type BookTile,
 } from '../src/domain/library-tiles';
 
@@ -50,6 +54,48 @@ describe('libraryCategories', () => {
   });
 });
 
+describe('tileStatus and libraryStatusCounts', () => {
+  it('classifies unread, in-progress, and done books accurately', () => {
+    const unread = tile({ name: 'u', chapters: 5, doneChapters: 0 });
+    const startedByFile = tile({ name: 'sf', chapters: 5, doneChapters: 0, lastChapterFile: 'ch1.md' });
+    const startedByDone = tile({ name: 'sd', chapters: 5, doneChapters: 2 });
+    const done = tile({ name: 'd', chapters: 5, doneChapters: 5, progressPct: 100 });
+    expect(tileStatus(unread)).toBe('unread');
+    expect(tileStatus(startedByFile)).toBe('in-progress');
+    expect(tileStatus(startedByDone)).toBe('in-progress');
+    expect(tileStatus(done)).toBe('done');
+    expect(libraryStatusCounts([unread, startedByFile, startedByDone, done])).toEqual({
+      all: 4,
+      'in-progress': 2,
+      unread: 1,
+      done: 1,
+    });
+  });
+});
+
+describe('continueReadingTile', () => {
+  it('returns the most recently opened unfinished book or null when none qualify', () => {
+    const doneRecent = tile({ name: 'done', chapters: 3, doneChapters: 3, lastOpenedAt: 500 });
+    const wipOlder = tile({ name: 'wip-old', chapters: 3, doneChapters: 1, lastOpenedAt: 100 });
+    const wipNewer = tile({ name: 'wip-new', chapters: 3, doneChapters: 1, lastOpenedAt: 300 });
+    const neverOpened = tile({ name: 'never', chapters: 3, doneChapters: 0, lastOpenedAt: 0 });
+    expect(continueReadingTile([doneRecent, wipOlder, wipNewer, neverOpened])?.name).toBe('wip-new');
+    expect(continueReadingTile([doneRecent, neverOpened])).toBeNull();
+  });
+});
+
+describe('formatRelativeOpened', () => {
+  it('formats today, yesterday, and empty timestamps cleanly', () => {
+    const now = new Date(2026, 11, 20, 14, 0, 0).getTime();
+    const today = new Date(2026, 11, 20, 9, 0, 0).getTime();
+    const yesterday = new Date(2026, 11, 19, 22, 0, 0).getTime();
+    const labels = { today: 'Today', yesterday: 'Yesterday' };
+    expect(formatRelativeOpened(0, 'en', labels, now)).toBe('');
+    expect(formatRelativeOpened(today, 'en', labels, now)).toBe('Today');
+    expect(formatRelativeOpened(yesterday, 'en', labels, now)).toBe('Yesterday');
+  });
+});
+
 describe('filteredAndSortedTiles', () => {
   it('filters by title, authors, tags and description', () => {
     const tiles = [
@@ -78,6 +124,24 @@ describe('filteredAndSortedTiles', () => {
       lang: 'ru',
     });
     expect(res.map((t) => t.name)).toEqual(['a']);
+  });
+
+  it('filters by reading status', () => {
+    const tiles = [
+      tile({ name: 'u', chapters: 4, doneChapters: 0 }),
+      tile({ name: 'p', chapters: 4, doneChapters: 1 }),
+      tile({ name: 'd', chapters: 4, doneChapters: 4 }),
+    ];
+    expect(
+      filteredAndSortedTiles(tiles, { filter: '', category: '', status: 'in-progress', sort: 'title', lang: 'ru' }).map(
+        (t) => t.name
+      )
+    ).toEqual(['p']);
+    expect(
+      filteredAndSortedTiles(tiles, { filter: '', category: '', status: 'done', sort: 'title', lang: 'ru' }).map(
+        (t) => t.name
+      )
+    ).toEqual(['d']);
   });
 
   it('sorts by title with the locale collation', () => {

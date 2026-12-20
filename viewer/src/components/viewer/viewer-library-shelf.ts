@@ -3,9 +3,18 @@ import { customElement, property } from 'lit/decorators.js';
 import { getTranslation } from '../../i18n';
 import type { SupportedLang } from '../../types';
 import { isTauri } from '../../domain/api';
-import type { BookTile, LibrarySort } from '../../domain/library-tiles';
-import { hasMeta } from '../../domain/library-tiles';
 import {
+  formatRelativeOpened,
+  hasMeta,
+  tileStatus,
+  type BookTile,
+  type LibrarySort,
+  type LibraryStatus,
+} from '../../domain/library-tiles';
+import {
+  iconArrowRight,
+  iconBookOpen,
+  iconCheck,
   iconDownload,
   iconEdit,
   iconFilePlus,
@@ -15,6 +24,7 @@ import {
   iconInfo,
   iconPlus,
   iconRefreshCw,
+  iconRotateCcw,
   iconSearch,
   iconX,
   iconZoomIn,
@@ -41,6 +51,14 @@ export class ViewerLibraryShelf extends LitElement {
   @property() libraryFilter = '';
   @property() librarySort: LibrarySort = 'recent';
   @property() libraryCategory = '';
+  @property() libraryStatus: LibraryStatus = 'all';
+  @property({ attribute: false }) statusCounts: Record<LibraryStatus, number> = {
+    all: 0,
+    'in-progress': 0,
+    unread: 0,
+    done: 0,
+  };
+  @property({ attribute: false }) continueTile: BookTile | null = null;
   @property({ type: Number }) demoUpdatesCount = 0;
   @property({ type: Boolean }) demoChecking = false;
 
@@ -52,7 +70,84 @@ export class ViewerLibraryShelf extends LitElement {
 
   render() {
     const t = getTranslation(this.lang);
+    const relativeLabels = { today: t.library.openedToday, yesterday: t.library.openedYesterday };
+    const statusItems: Array<{ key: LibraryStatus; label: string }> = [
+      { key: 'all', label: t.library.statusAll },
+      { key: 'in-progress', label: t.library.statusInProgress },
+      { key: 'unread', label: t.library.statusUnread },
+      { key: 'done', label: t.library.statusDone },
+    ];
+    const hasActiveFilters = Boolean(
+      this.libraryFilter.trim() || this.libraryCategory || this.libraryStatus !== 'all'
+    );
+    const cont = this.continueTile;
     return html`
+      ${cont
+        ? html`
+            <section class="continue-banner" aria-label="${t.library.continueReading}">
+              ${cont.cover
+                ? html`
+                    <button
+                      type="button"
+                      class="continue-cover"
+                      style="background-image: url(${cont.cover})"
+                      aria-label="${t.library.zoomCover}"
+                      title="${t.library.zoomCover}"
+                      @click="${() =>
+                        this.emit('preview-cover', {
+                          src: cont.cover,
+                          alt: cont.title || cont.name,
+                        })}"
+                    >
+                      <span class="continue-cover-zoom" aria-hidden="true">${iconZoomIn(14)}</span>
+                    </button>
+                  `
+                : html`
+                    <span class="continue-cover is-monogram" aria-hidden="true">
+                      ${(cont.title || cont.name).slice(0, 1).toUpperCase()}
+                    </span>
+                  `}
+              <div class="continue-body">
+                <div class="continue-kicker">
+                  ${iconBookOpen(13)}
+                  <span>${t.library.continueReading}</span>
+                  ${cont.lastOpenedAt > 0
+                    ? html`<span class="continue-time">· ${formatRelativeOpened(cont.lastOpenedAt, this.lang, relativeLabels)}</span>`
+                    : ''}
+                </div>
+                <div class="continue-title">${cont.title || cont.name}</div>
+                ${cont.lastChapterLabel
+                  ? html`<div class="continue-chapter" title="${cont.lastChapterLabel}">${cont.lastChapterLabel}</div>`
+                  : cont.authors
+                    ? html`<div class="continue-chapter">${cont.authors}</div>`
+                    : ''}
+                ${cont.chapters > 0
+                  ? html`
+                      <div class="continue-progress">
+                        <span class="tile-progress-track">
+                          <span class="tile-progress-fill" style="width: ${cont.progressPct}%"></span>
+                        </span>
+                        <span class="mono continue-progress-label">
+                          ${t.library.tileProgress
+                            .replace('{done}', String(cont.doneChapters))
+                            .replace('{total}', String(cont.chapters))} · ${cont.progressPct}%
+                        </span>
+                      </div>
+                    `
+                  : ''}
+              </div>
+              <app-button
+                class="continue-cta"
+                size="sm"
+                variant="primary"
+                @click="${() => this.emit('open-book', { root: cont.root })}"
+              >
+                <span>${t.library.continueBtn}</span>
+                <span slot="end">${iconArrowRight(14)}</span>
+              </app-button>
+            </section>
+          `
+        : ''}
       ${this.tileCount > 0
         ? html`
             <div class="library-toolbar">
@@ -122,36 +217,58 @@ export class ViewerLibraryShelf extends LitElement {
                 <span>${t.authoring.createBook}</span>
               </app-button>
             </div>
-            ${this.categories.length >= 2
-              ? html`
-                  <div class="library-categories" role="group" aria-label="${t.library.categoriesLabel}">
+            <div class="library-filters-row">
+              <div class="library-status" role="group" aria-label="${t.library.statusLabel}">
+                ${statusItems.map(
+                  (item) => html`
                     <button
                       type="button"
-                      class="library-cat-btn ${this.libraryCategory === '' ? 'is-active' : ''}"
-                      @click="${() => this.emit('category-change', { category: '' })}"
+                      class="library-cat-btn ${this.libraryStatus === item.key ? 'is-active' : ''}"
+                      aria-pressed="${this.libraryStatus === item.key ? 'true' : 'false'}"
+                      @click="${() => this.emit('status-change', { status: item.key })}"
                     >
-                      ${t.library.allCategories}
+                      <span>${item.label}</span>
+                      <span class="library-filter-count mono">${this.statusCounts[item.key] ?? 0}</span>
                     </button>
-                    ${this.categories.map(
-                      (category) => html`
-                        <button
-                          type="button"
-                          class="library-cat-btn ${this.libraryCategory === category ? 'is-active' : ''}"
-                          @click="${() => this.emit('category-change', { category })}"
-                        >
-                          ${category}
-                        </button>
-                      `
-                    )}
-                  </div>
-                `
-              : ''}
+                  `
+                )}
+              </div>
+              ${this.categories.length >= 2
+                ? html`
+                    <div class="library-categories" role="group" aria-label="${t.library.categoriesLabel}">
+                      <button
+                        type="button"
+                        class="library-cat-btn ${this.libraryCategory === '' ? 'is-active' : ''}"
+                        aria-pressed="${this.libraryCategory === '' ? 'true' : 'false'}"
+                        @click="${() => this.emit('category-change', { category: '' })}"
+                      >
+                        ${t.library.allCategories}
+                      </button>
+                      ${this.categories.map(
+                        (category) => html`
+                          <button
+                            type="button"
+                            class="library-cat-btn ${this.libraryCategory === category ? 'is-active' : ''}"
+                            aria-pressed="${this.libraryCategory === category ? 'true' : 'false'}"
+                            @click="${() => this.emit('category-change', { category })}"
+                          >
+                            ${category}
+                          </button>
+                        `
+                      )}
+                    </div>
+                  `
+                : ''}
+            </div>
           `
         : ''}
       <div class="tiles">
         ${this.tiles.map(
-          (tile) => html`
-            <div class="tile ${tile.current ? 'is-current' : ''}" title="${tile.name}">
+          (tile) => {
+            const isDone = tileStatus(tile) === 'done';
+            const relOpened = formatRelativeOpened(tile.lastOpenedAt, this.lang, relativeLabels);
+            return html`
+            <div class="tile ${tile.current ? 'is-current' : ''} ${isDone ? 'is-done' : ''}" title="${tile.name}">
               <button
                 type="button"
                 class="tile-open"
@@ -195,6 +312,9 @@ export class ViewerLibraryShelf extends LitElement {
                 <div class="tile-overlay-info">
                   <span class="tile-title">${tile.title || tile.name}</span>
                   ${tile.authors ? html`<span class="tile-authors">${tile.authors}</span>` : ''}
+                  ${tile.lastChapterLabel
+                    ? html`<span class="tile-last-chapter" title="${tile.lastChapterLabel}">${tile.lastChapterLabel}</span>`
+                    : ''}
                   ${tile.chapters > 0
                     ? html`
                         <span class="tile-progress">
@@ -217,9 +337,13 @@ export class ViewerLibraryShelf extends LitElement {
                 </div>
                 <div class="tile-footer">
                   <span class="tile-footer-left">
-                    ${tile.current
-                      ? html`<span class="tile-current">${t.library.current}</span>`
-                      : html`<span class="tile-meta-inline">${t.library.chapters.replace('{n}', String(tile.chapters))}</span>`}
+                    ${isDone
+                      ? html`<span class="tile-done-badge">${iconCheck(11)}<span>${t.library.completedBadge}</span></span>`
+                      : tile.current
+                        ? html`<span class="tile-current">${t.library.current}${relOpened ? ` · ${relOpened}` : ''}</span>`
+                        : relOpened
+                          ? html`<span class="tile-meta-inline">${relOpened}</span>`
+                          : html`<span class="tile-meta-inline">${t.library.chapters.replace('{n}', String(tile.chapters))}</span>`}
                   </span>
                   <div class="tile-footer-actions">
                     ${isTauri()
@@ -250,7 +374,8 @@ export class ViewerLibraryShelf extends LitElement {
                 </div>
               </div>
             </div>
-          `
+          `;
+          }
         )}
         <button type="button" class="tile tile-action" @click="${() => this.emit('open-dialog')}">
           <span class="tile-action-inner">
@@ -276,7 +401,25 @@ export class ViewerLibraryShelf extends LitElement {
             </div>
           `
         : this.tiles.length === 0
-          ? html`<div class="start-empty">${this.libraryCategory ? t.library.categoryEmpty : t.library.searchEmpty}</div>`
+          ? html`
+              <div class="start-empty">
+                ${this.libraryStatus !== 'all' || (this.libraryCategory && this.libraryFilter.trim())
+                  ? t.library.filterEmpty
+                  : this.libraryCategory
+                    ? t.library.categoryEmpty
+                    : t.library.searchEmpty}
+              </div>
+              ${hasActiveFilters
+                ? html`
+                    <div class="start-empty-actions">
+                      <app-button size="sm" variant="secondary" @click="${() => this.emit('reset-filters')}">
+                        <span slot="start">${iconRotateCcw(14)}</span>
+                        <span>${t.library.resetFilters}</span>
+                      </app-button>
+                    </div>
+                  `
+                : ''}
+            `
           : ''}
     `;
   }
