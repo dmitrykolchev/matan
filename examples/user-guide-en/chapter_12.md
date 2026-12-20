@@ -8,13 +8,15 @@ side), and editor. In split mode the chapter text is typed on the left and
 read on the right; the divider is dragged.
 
 The top bar became compact: the scattered buttons are joined into logical
-groups with separators, and the rarer ones are gathered into three themed
-menus with hotkey hints — «Text size» (zoom), «Study & tools» (catalog,
-study mode, mark chapter, bookmark, scratchpad, whiteboard) and «Files &
-book» (new file, open file, «Save as…», open book, book folder, close
-book, command palette, print/PDF, settings). The main actions of the book
-screen stay one click away: the side panels, focus mode, search, the mode
-switch, save and the AI assistant (chapter 4).
+groups with separators, and the rarer ones are gathered into a themed
+menu with hotkey hints — «Files & book» (new file, open file, «Save as…»,
+open book, book folder, close book, command palette, print/PDF,
+settings). Reading and study controls live in the preview-panel toolbar:
+text size, text width, study mode, mark chapter, bookmark, scratchpad and
+the statements & problems catalog; the interactive whiteboard is a direct
+top-bar button. The main actions of the book screen stay one click away:
+the side panels, focus mode, search, the mode switch and the AI assistant
+(chapter 4).
 
 ![Split mode: reader and editor](images/gs-split.png)
 
@@ -24,20 +26,21 @@ links the modes: clicking a heading of the chapter's table of contents puts
 the editor cursor on the line of that heading, and vice versa, editing the
 contents is visible at once.
 
-The editor toolbar is compact: headings H2–H4, bold, italic, code and a code
-block, the `$...$` formula and the `$$...$$` block, the «Textbook» menu with
+The editor toolbar is compact: headings H2–H4, bold, italic,
+the `$...$` formula and the `$$...$$` block, the «Textbook» menu with
 ready-made textbook callouts (definition, theorem, proof, remark, example,
 exercise, function plot) and mathematical symbols (sets, quantifiers,
 limits, sums, integrals, fractions, cases). The rarer elements — «Quote»,
-«List», «Checklist», «Link», «Image», «Table» and «Divider» — live in the
-«More» dropdown so the toolbar does not sprawl; the «Textbook» and «More»
-buttons are icons with tooltips. Next to them is the «AI»
-menu («AI writing helper»): «Continue writing», «Rewrite & polish»,
+«List», «Checklist», «Link», «Image», «Table», «Divider», «Code» and «Code
+block» — live in the «More» dropdown so the toolbar does not sprawl; the
+«Textbook» and «More» buttons are icons with tooltips. Next to them is the
+«AI» menu («AI writing helper»): «Continue writing», «Rewrite & polish»,
 «Format Markdown / LaTeX», «Draft section / example», «Check rigor &
 formulas», «Improve / rewrite (Diff)» and «Ask AI about selection»
 (chapter 4). Then the in-document
-search and the gear with the editor settings (line numbers,
-wrapping): icon only, without a label, with a tooltip.
+search, the gear with the editor settings (line numbers, wrapping,
+«Monaco options (JSON)…») and the «Save» button at the end of the row:
+icon only, without a label, with a tooltip.
 
 A separate Markdown or text file opens right from the running viewer: the
 button in the top bar, the palette command

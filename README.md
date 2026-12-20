@@ -473,14 +473,15 @@ the environment variable `MATAN_ROOT`.
 ### Modes
 
 The top bar is compact: the actions stand in logical groups separated by
-dividers, and the rarer ones live in three dropdown menus with hotkey hints —
-«Text size» (zoom in/out/reset and the presets), the column-width switch (Narrow 60 / Standard 76 / Full width), «Study & tools» (catalog,
-study mode, mark chapter as completed, bookmark, scratchpad, whiteboard)
-and «Files & book» (new file, open file, save as…, open book, reveal the
+dividers, and the rarer ones live in a dropdown menu with hotkey hints —
+«Files & book» (new file, open file, save as…, open book, reveal the
 book folder, close book, command palette, print/PDF, shortcuts cheat
-sheet, settings). On the
-book screen the main actions stay one click away: the side panels, focus
-mode, the book search, the «View / Split / Editor» mode switch, save and
+sheet, settings). Reading and study controls live in the preview-panel
+toolbar: text size, column width (Narrow 60 / Standard 76 / Full width),
+study mode, mark chapter as completed, bookmark, scratchpad and the
+statements & problems catalog; the whiteboard is a direct top-bar button.
+On the book screen the main actions stay one click away: the side panels,
+focus mode, the book search, the «View / Split / Editor» mode switch and
 the AI assistant.
 The mobile header keeps only the essentials (the document title, the AI
 assistant and «Menu & tools»), freeing room for the document name.
@@ -734,8 +735,9 @@ the book next to it shows its table of contents. Only
 - `Ctrl+Plus` / `Ctrl+Minus` / `Ctrl+0` — increase/decrease/reset.
 - The zoom is remembered between launches.
 - The column-width switch («Narrow (60 ch)», «Standard (76 ch)», «Full
-  width») stands in the top bar next to the zoom, is duplicated in the
-  mobile menu and the command palette, and is remembered between launches.
+  width») stands in the preview-panel toolbar next to the zoom, is
+  duplicated in the mobile menu and the command palette, and is remembered
+  between launches.
 
 ### Theme and settings
 

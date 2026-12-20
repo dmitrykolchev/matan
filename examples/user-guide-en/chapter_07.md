@@ -49,8 +49,8 @@ is read in a row without clicking every note.
 
 ## 7.2. Bookmarks and exporting the study notes
 
-A bookmark marks the place where you stopped: the bookmark button (an icon in
-the header) and `Ctrl+D` save the current place of the chapter, the bookmark
+A bookmark marks the place where you stopped: the bookmark button (in the
+preview-panel toolbar) and `Ctrl+D` save the current place of the chapter, the bookmark
 goes into the right panel (the «Bookmarks» tab) with the chapter and heading
 label, and it returns you to the same place. A bookmark is removed by the same
 button (`Ctrl+D`).

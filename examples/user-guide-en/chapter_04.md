@@ -19,14 +19,14 @@ structure panel, not only in the editor status line.
 
 ## 4.1. Zoom and focus mode
 
-Text zoom is changed by the «Text size» menu in the header: it shows the
+Text zoom is changed by the preview-panel toolbar: it shows the
 current percent, the zoom in/out buttons and the presets; the keys
 `Ctrl+=`, `Ctrl+-` and `Ctrl+0` do the same, and the choice is saved between
 launches. Next to the zoom stands the **text-width switch**: «Narrow (60
 ch)», «Standard (76 ch)» or «Full width»; the mobile menu and the command
 palette carry the same switch. When everything extra gets in the way,
 switch on **focus mode**:
-`F11` (or `Esc` to exit; it also lives in the «Study & tools» menu). The
+`F11` (or `Esc` to exit; the focus button lives in the top bar). The
 table of contents and panels are removed, and only a clean strip of text
 remains.
 
@@ -42,9 +42,12 @@ diagram, and you exit with the `Esc` key or a click outside the image.
 
 ![An image full screen](images/gs-lightbox.png)
 
-The book can be printed: `Ctrl+P` prints the current document as a page. The
-print layout keeps the structure: headings, formulas and callouts move
-whole, never torn between sheets.
+The book can be printed: `Ctrl+P` prints the current document as a page.
+The print layout behaves like a book: from the second page on, the running
+header at the top left carries the chapter title and the bottom centre
+shows the page counter «N / M»; the first page has no header because the
+chapter opens with its own heading. The layout keeps the structure:
+headings, formulas and callouts move whole, never torn between sheets.
 
 ## 4.2. Checklists
 

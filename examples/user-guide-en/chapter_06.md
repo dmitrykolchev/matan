@@ -60,8 +60,8 @@ the annotation, the sketch — as an image (chapter 7).
 
 The **Interactive whiteboard** is a deck of slides for working through
 material by hand: diagrams, formulas and constructions on a grid. It opens
-as a full-screen layer over the app (`Alt+B`, the «Study & tools» menu
-item, the mobile menu, the palette command «Open interactive whiteboard»);
+as a full-screen layer over the app (`Alt+B`, the top-bar button,
+the mobile menu, the palette command «Open interactive whiteboard»);
 `Esc` or the close button in the whiteboard header returns to the book.
 
 ![The interactive whiteboard: shapes, an arrow and a LaTeX formula](images/gs-whiteboard.png)

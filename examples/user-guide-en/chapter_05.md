@@ -48,7 +48,8 @@ The catalog gathers all of them in one place: definitions, theorems, lemmas,
 corollaries, propositions, examples, problems, exercises and remarks — with
 numbers, titles and a piece of text.
 
-It opens with the header button, a palette command or `Ctrl+Shift+L`, and
+It opens with the preview-panel toolbar button, a palette command or
+`Ctrl+Shift+L`, and
 closes with `Esc`. On top are the search row and the filters: by callout
 type, by difficulty (●, ◐, ★ — when the book marks it) and by chapter or
 file. A card shows the type, the number, the title and a preview with
