@@ -1,0 +1,364 @@
+import { describe, expect, it, beforeEach, vi } from 'vitest';
+import {
+  simplifyAndSmoothStroke,
+  loadStrokeSmoothingLevel,
+  saveStrokeSmoothingLevel,
+  STROKE_SMOOTHING_STORAGE_KEY,
+} from '../src/domain/stroke-simplify';
+import {
+  WHITEBOARD_LOGICAL_WIDTH,
+  WHITEBOARD_LOGICAL_HEIGHT,
+  WHITEBOARD_STORAGE_KEY,
+  createEmptySlide,
+  duplicateSlideInDeck,
+  getStrokeBoundingBoxLogical,
+  hitTestWhiteboardShape,
+  isSelectableDrawElement,
+  isWhiteboardShapeTool,
+  loadWhiteboardDeck,
+  translateWhiteboardElement,
+  translateWhiteboardStroke,
+  type WhiteboardDeck,
+  type WhiteboardStrokeElement,
+} from '../src/domain/whiteboard';
+
+function installMemoryStorage() {
+  const store = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      store.set(key, String(value));
+    },
+    removeItem: (key: string) => {
+      store.delete(key);
+    },
+    clear: () => {
+      store.clear();
+    },
+  });
+}
+
+const W = WHITEBOARD_LOGICAL_WIDTH;
+const H = WHITEBOARD_LOGICAL_HEIGHT;
+
+function makeNoisyLine(count: number, noiseAmpPx: number) {
+  const pts = [];
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1);
+    const x = 100 + t * 800;
+    const jitter = i === 0 || i === count - 1 ? 0 : Math.sin(i * 1.9) * noiseAmpPx;
+    const y = 300 + jitter;
+    pts.push({ x: x / W, y: y / H });
+  }
+  return pts;
+}
+
+function makeLShape(legPoints = 30) {
+  const pts = [];
+  for (let i = 0; i < legPoints; i++) {
+    const t = i / (legPoints - 1);
+    pts.push({ x: (150 + t * 300) / W, y: 200 / H });
+  }
+  for (let i = 1; i < legPoints; i++) {
+    const t = i / (legPoints - 1);
+    pts.push({ x: 450 / W, y: (200 + t * 300) / H });
+  }
+  return pts;
+}
+
+function makeNoisySineCurve(count: number, noiseAmpPx: number) {
+  const pts = [];
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1);
+    const x = 100 + t * 900;
+    const jitter = i === 0 || i === count - 1 ? 0 : Math.cos(i * 2.7) * noiseAmpPx;
+    const y = 375 + Math.sin(t * Math.PI * 2) * 140 + jitter;
+    pts.push({ x: x / W, y: y / H });
+  }
+  return pts;
+}
+
+describe('stroke-simplify staged vector pipeline', () => {
+  beforeEach(() => {
+    installMemoryStorage();
+  });
+
+  it('returns identical points and empty segments when level is off', () => {
+    const raw = makeNoisyLine(25, 1.5);
+    const res = simplifyAndSmoothStroke(raw, 'off', W, H);
+    expect(res.points).toHaveLength(raw.length);
+    expect(res.segments).toHaveLength(0);
+    expect(res.cornerCount).toBe(0);
+    expect(res.rawCount).toBe(raw.length);
+    expect(res.simplifiedCount).toBe(raw.length);
+  });
+
+  it('collapses a noisy straight line to very few points with valid Bezier segments', () => {
+    const raw = makeNoisyLine(60, 1.2);
+    const res = simplifyAndSmoothStroke(raw, 'medium', W, H);
+    expect(res.simplifiedCount).toBeLessThanOrEqual(4);
+    expect(res.segments.length).toBe(res.points.length - 1);
+    for (const seg of res.segments) {
+      expect(Number.isFinite(seg.cp1.x)).toBe(true);
+      expect(Number.isFinite(seg.cp1.y)).toBe(true);
+      expect(Number.isFinite(seg.cp2.x)).toBe(true);
+      expect(Number.isFinite(seg.cp2.y)).toBe(true);
+      expect(Number.isFinite(seg.end.x)).toBe(true);
+      expect(Number.isFinite(seg.end.y)).toBe(true);
+    }
+  });
+
+  it('detects and preserves a sharp L-shape corner accurately', () => {
+    const raw = makeLShape(35);
+    const res = simplifyAndSmoothStroke(raw, 'medium', W, H);
+    expect(res.cornerCount).toBeGreaterThanOrEqual(1);
+    expect(res.segments.length).toBe(res.points.length - 1);
+
+    const cornerPx = { x: 450, y: 200 };
+    const closestDist = Math.min(
+      ...res.points.map((p) => Math.hypot(p.x * W - cornerPx.x, p.y * H - cornerPx.y))
+    );
+    expect(closestDist).toBeLessThanOrEqual(2);
+    expect(res.simplifiedCount).toBeLessThan(raw.length / 5);
+  });
+
+  it('simplifies smooth curves monotonically with higher smoothing levels', () => {
+    const raw = makeNoisySineCurve(140, 1.4);
+    const low = simplifyAndSmoothStroke(raw, 'low', W, H);
+    const medium = simplifyAndSmoothStroke(raw, 'medium', W, H);
+    const high = simplifyAndSmoothStroke(raw, 'high', W, H);
+
+    expect(low.simplifiedCount).toBeLessThan(raw.length);
+    expect(medium.simplifiedCount).toBeLessThanOrEqual(low.simplifiedCount);
+    expect(high.simplifiedCount).toBeLessThanOrEqual(medium.simplifiedCount);
+
+    for (const res of [low, medium, high]) {
+      expect(res.segments.length).toBe(res.points.length - 1);
+      for (const seg of res.segments) {
+        expect(Number.isFinite(seg.cp1.x) && Number.isFinite(seg.cp1.y)).toBe(true);
+        expect(Number.isFinite(seg.cp2.x) && Number.isFinite(seg.cp2.y)).toBe(true);
+        expect(Number.isFinite(seg.end.x) && Number.isFinite(seg.end.y)).toBe(true);
+      }
+    }
+  });
+
+  it('persists and restores smoothing level from localStorage', () => {
+    expect(loadStrokeSmoothingLevel()).toBe('medium');
+    saveStrokeSmoothingLevel('high');
+    expect(localStorage.getItem(STROKE_SMOOTHING_STORAGE_KEY)).toBe('high');
+    expect(loadStrokeSmoothingLevel()).toBe('high');
+    localStorage.setItem(STROKE_SMOOTHING_STORAGE_KEY, 'invalid-value');
+    expect(loadStrokeSmoothingLevel()).toBe('medium');
+  });
+});
+
+describe('whiteboard text blocks & vector stroke deck compatibility', () => {
+  beforeEach(() => {
+    installMemoryStorage();
+  });
+
+  it('treats text tool as a non-shape tool and initializes empty texts array', () => {
+    expect(isWhiteboardShapeTool('text')).toBe(false);
+    expect(isWhiteboardShapeTool('formula')).toBe(false);
+    expect(isWhiteboardShapeTool('rect')).toBe(true);
+    const slide = createEmptySlide('Test');
+    expect(slide.texts).toEqual([]);
+  });
+
+  it('normalizes legacy saved decks missing texts arrays', () => {
+    const legacy = {
+      activeSlideId: 's1',
+      slides: [
+        {
+          id: 's1',
+          title: 'Legacy',
+          updatedAt: 100,
+          background: 'auto',
+          grid: 'grid',
+          elements: [],
+          formulas: [],
+        },
+      ],
+    };
+    localStorage.setItem(WHITEBOARD_STORAGE_KEY, JSON.stringify(legacy));
+    const loaded = loadWhiteboardDeck();
+    expect(loaded.slides).toHaveLength(1);
+    expect(loaded.slides[0].texts).toEqual([]);
+  });
+
+  it('deep-clones text elements and stroke Bezier segments when duplicating a slide', () => {
+    const slide = createEmptySlide('Source');
+    slide.elements.push({
+      kind: 'stroke',
+      tool: 'pen',
+      colorIndex: 1,
+      width: 2.5,
+      points: [
+        { x: 0.1, y: 0.1 },
+        { x: 0.5, y: 0.5 },
+      ],
+      segments: [
+        {
+          cp1: { x: 0.2, y: 0.2 },
+          cp2: { x: 0.4, y: 0.4 },
+          end: { x: 0.5, y: 0.5 },
+        },
+      ],
+    });
+    slide.texts.push({
+      kind: 'text',
+      id: 'txt_orig',
+      x: 0.25,
+      y: 0.35,
+      text: 'Theorem $\\epsilon > 0$',
+      colorIndex: 0,
+      scale: 1.2,
+      bold: true,
+    });
+
+    const deck: WhiteboardDeck = {
+      activeSlideId: slide.id,
+      slides: [slide],
+    };
+
+    const next = duplicateSlideInDeck(deck, slide.id, 'Copy');
+    expect(next.slides).toHaveLength(2);
+    const copy = next.slides[1];
+    expect(copy.texts).toHaveLength(1);
+    expect(copy.texts[0].id).not.toBe('txt_orig');
+    expect(copy.texts[0].text).toBe('Theorem $\\epsilon > 0$');
+    expect(copy.texts[0].bold).toBe(true);
+
+    const origStroke = slide.elements[0];
+    const copyStroke = copy.elements[0];
+    if (origStroke.kind === 'stroke' && copyStroke.kind === 'stroke') {
+      expect(copyStroke.segments).toHaveLength(1);
+      expect(copyStroke.segments).not.toBe(origStroke.segments);
+      copyStroke.segments![0].cp1.x = 0.99;
+      expect(origStroke.segments![0].cp1.x).toBe(0.2);
+    } else {
+      throw new Error('Expected stroke elements');
+    }
+  });
+});
+
+describe('pen stroke selection, bounding box & translation', () => {
+  it('hit-tests polyline and single-point pen strokes while ignoring eraser strokes', () => {
+    const lineStroke: WhiteboardStrokeElement = {
+      kind: 'stroke',
+      tool: 'pen',
+      colorIndex: 0,
+      width: 3,
+      points: [
+        { x: 0.2, y: 0.2 },
+        { x: 0.6, y: 0.2 },
+      ],
+    };
+    const dotStroke: WhiteboardStrokeElement = {
+      kind: 'stroke',
+      tool: 'pen',
+      colorIndex: 1,
+      width: 4,
+      points: [{ x: 0.8, y: 0.7 }],
+    };
+    const eraserStroke: WhiteboardStrokeElement = {
+      kind: 'stroke',
+      tool: 'eraser',
+      colorIndex: 0,
+      width: 4,
+      points: [
+        { x: 0.2, y: 0.2 },
+        { x: 0.6, y: 0.2 },
+      ],
+    };
+
+    expect(isSelectableDrawElement(lineStroke)).toBe(true);
+    expect(isSelectableDrawElement(eraserStroke)).toBe(false);
+
+    // Eraser sitting above the pen stroke must NOT intercept the hit
+    const elements = [lineStroke, dotStroke, eraserStroke];
+    expect(hitTestWhiteboardShape(elements, { x: 0.4, y: 0.2 }, W, H)).toBe(0);
+    expect(hitTestWhiteboardShape(elements, { x: 0.8, y: 0.7 }, W, H)).toBe(1);
+    expect(hitTestWhiteboardShape(elements, { x: 0.4, y: 0.5 }, W, H)).toBe(-1);
+  });
+
+  it('hit-tests smoothed cubic Bezier curves accurately along the arc and ignores chord midpoint', () => {
+    const arch: WhiteboardStrokeElement = {
+      kind: 'stroke',
+      tool: 'pen',
+      colorIndex: 2,
+      width: 3,
+      points: [
+        { x: 0.2, y: 0.6 },
+        { x: 0.6, y: 0.6 },
+      ],
+      segments: [
+        {
+          cp1: { x: 0.2, y: 0.1 },
+          cp2: { x: 0.6, y: 0.1 },
+          end: { x: 0.6, y: 0.6 },
+        },
+      ],
+    };
+
+    // At t = 0.5, B(0.5).x = 0.4, B(0.5).y = 0.125*0.6 + 0.375*0.1 + 0.375*0.1 + 0.125*0.6 = 0.225
+    expect(hitTestWhiteboardShape([arch], { x: 0.4, y: 0.225 }, W, H)).toBe(0);
+    // Straight chord midpoint (0.4, 0.6) is far from the actual curve arc
+    expect(hitTestWhiteboardShape([arch], { x: 0.4, y: 0.6 }, W, H)).toBe(-1);
+
+    // Tight Bezier bounding box captures curve apex (~0.225 * H) rather than control point (0.1 * H)
+    const box = getStrokeBoundingBoxLogical(arch);
+    expect(box.top).toBeCloseTo(0.225 * H, 1);
+    expect(box.bottom).toBeCloseTo(0.6 * H, 1);
+    expect(box.left).toBeCloseTo(0.2 * W, 1);
+    expect(box.right).toBeCloseTo(0.6 * W, 1);
+  });
+
+  it('translates both points and Bezier control points and clamps inside bounds', () => {
+    const stroke: WhiteboardStrokeElement = {
+      kind: 'stroke',
+      tool: 'pen',
+      colorIndex: 1,
+      width: 2.5,
+      points: [
+        { x: 0.2, y: 0.3 },
+        { x: 0.5, y: 0.5 },
+      ],
+      segments: [
+        {
+          cp1: { x: 0.3, y: 0.2 },
+          cp2: { x: 0.4, y: 0.6 },
+          end: { x: 0.5, y: 0.5 },
+        },
+      ],
+    };
+
+    const moved = translateWhiteboardElement(stroke, 0.1, -0.05) as WhiteboardStrokeElement;
+    expect(moved.points[0].x).toBeCloseTo(0.3, 6);
+    expect(moved.points[0].y).toBeCloseTo(0.25, 6);
+    expect(moved.points[1].x).toBeCloseTo(0.6, 6);
+    expect(moved.points[1].y).toBeCloseTo(0.45, 6);
+    expect(moved.segments![0].cp1.x).toBeCloseTo(0.4, 6);
+    expect(moved.segments![0].cp1.y).toBeCloseTo(0.15, 6);
+    expect(moved.segments![0].cp2.x).toBeCloseTo(0.5, 6);
+    expect(moved.segments![0].cp2.y).toBeCloseTo(0.55, 6);
+    expect(moved.segments![0].end.x).toBeCloseTo(0.6, 6);
+    expect(moved.segments![0].end.y).toBeCloseTo(0.45, 6);
+
+    // Original stroke remains unmutated
+    expect(stroke.points[0].x).toBeCloseTo(0.2, 6);
+    expect(stroke.segments![0].cp1.x).toBeCloseTo(0.3, 6);
+
+    // Clamping to [0, 1] prevents pushing stroke past canvas edge
+    const clamped = translateWhiteboardStroke(stroke, 0.9, 0.9, {
+      minX: 0,
+      maxX: 1,
+      minY: 0,
+      maxY: 1,
+    });
+    const clampedBox = getStrokeBoundingBoxLogical(clamped);
+    expect(clampedBox.right / W).toBeCloseTo(1, 6);
+    expect(clampedBox.bottom / H).toBeCloseTo(1, 6);
+    expect(Math.max(...clamped.points.map((p) => p.y))).toBeLessThan(1);
+  });
+});

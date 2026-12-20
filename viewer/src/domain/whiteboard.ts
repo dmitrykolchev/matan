@@ -9,6 +9,7 @@ import {
   computeTriangleVertices,
   snapAngleEndpoint,
 } from './scratchpad-draw';
+import type { BezierSegment } from './stroke-simplify';
 
 export type WhiteboardShapeKind =
   | ShapeKind
@@ -16,7 +17,7 @@ export type WhiteboardShapeKind =
   | 'diamond'
   | 'rightTriangle';
 
-export type WhiteboardTool = 'select' | 'pen' | 'eraser' | WhiteboardShapeKind | 'formula';
+export type WhiteboardTool = 'select' | 'pen' | 'eraser' | WhiteboardShapeKind | 'formula' | 'text';
 
 export type WhiteboardBackground = 'auto' | 'light' | 'dark';
 export type WhiteboardGrid = 'none' | 'grid' | 'dots' | 'ruled' | 'axes';
@@ -42,6 +43,7 @@ export interface WhiteboardStrokeElement {
   width: number;
   dashed?: boolean;
   points: NormalizedPoint[];
+  segments?: BezierSegment[];
 }
 
 export type WhiteboardDrawElement =
@@ -59,9 +61,21 @@ export interface WhiteboardFormulaElement {
   scale: number;
 }
 
+export interface WhiteboardTextElement {
+  kind: 'text';
+  id: string;
+  x: number;
+  y: number;
+  text: string;
+  colorIndex: number;
+  scale: number;
+  bold?: boolean;
+}
+
 export type WhiteboardSelectedTarget =
   | { kind: 'shape'; index: number }
-  | { kind: 'formula'; id: string };
+  | { kind: 'formula'; id: string }
+  | { kind: 'text'; id: string };
 
 export interface WhiteboardSlide {
   id: string;
@@ -71,6 +85,7 @@ export interface WhiteboardSlide {
   grid: WhiteboardGrid;
   elements: WhiteboardDrawElement[];
   formulas: WhiteboardFormulaElement[];
+  texts: WhiteboardTextElement[];
 }
 
 export interface WhiteboardDeck {
@@ -204,6 +219,7 @@ export function createEmptySlide(title: string, background: WhiteboardBackground
     grid,
     elements: [],
     formulas: [],
+    texts: [],
   };
 }
 
@@ -240,6 +256,18 @@ function normalizeSlide(raw: Partial<WhiteboardSlide>, fallbackTitle: string): W
         scale: typeof f.scale === 'number' && Number.isFinite(f.scale) ? Math.min(2.5, Math.max(0.6, f.scale)) : 1,
       }))
     : [];
+  const texts = Array.isArray(raw.texts)
+    ? (raw.texts as WhiteboardTextElement[]).map((t) => ({
+        kind: 'text' as const,
+        id: typeof t.id === 'string' && t.id ? t.id : createWhiteboardId('txt'),
+        x: clampWorldCoord(typeof t.x === 'number' ? t.x : 0.5),
+        y: clampWorldCoord(typeof t.y === 'number' ? t.y : 0.5),
+        text: typeof t.text === 'string' ? t.text : '',
+        colorIndex: typeof t.colorIndex === 'number' && Number.isFinite(t.colorIndex) ? t.colorIndex : 0,
+        scale: typeof t.scale === 'number' && Number.isFinite(t.scale) ? Math.min(2.5, Math.max(0.6, t.scale)) : 1,
+        ...(t.bold ? { bold: true } : {}),
+      }))
+    : [];
 
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : createWhiteboardId('slide'),
@@ -249,6 +277,7 @@ function normalizeSlide(raw: Partial<WhiteboardSlide>, fallbackTitle: string): W
     grid,
     elements,
     formulas,
+    texts,
   };
 }
 
@@ -310,10 +339,23 @@ export function duplicateSlideInDeck(
     updatedAt: Date.now(),
     elements: src.elements.map((el) =>
       el.kind === 'stroke'
-        ? { ...el, points: el.points.map((p) => ({ ...p })) }
+        ? {
+            ...el,
+            points: el.points.map((p) => ({ ...p })),
+            ...(el.segments
+              ? {
+                  segments: el.segments.map((seg) => ({
+                    cp1: { ...seg.cp1 },
+                    cp2: { ...seg.cp2 },
+                    end: { ...seg.end },
+                  })),
+                }
+              : {}),
+          }
         : { ...el, start: { ...el.start }, end: { ...el.end } }
     ),
     formulas: src.formulas.map((f) => ({ ...f, id: createWhiteboardId('fml') })),
+    texts: (src.texts ?? []).map((t) => ({ ...t, id: createWhiteboardId('txt') })),
   };
   const slides = [...deck.slides.slice(0, idx + 1), clone, ...deck.slides.slice(idx + 1)];
   return { activeSlideId: clone.id, slides };
@@ -388,7 +430,13 @@ export function resolveWhiteboardPalette(
 }
 
 export function isWhiteboardShapeTool(tool: WhiteboardTool): tool is WhiteboardShapeKind {
-  return tool !== 'select' && tool !== 'pen' && tool !== 'eraser' && tool !== 'formula';
+  return (
+    tool !== 'select' &&
+    tool !== 'pen' &&
+    tool !== 'eraser' &&
+    tool !== 'formula' &&
+    tool !== 'text'
+  );
 }
 
 export function isShapeDrawElement(
@@ -397,17 +445,27 @@ export function isShapeDrawElement(
   return el.kind === 'shape' || el.kind === 'wb-shape';
 }
 
-export function translateWhiteboardShape(
-  el: ShapeElement | WhiteboardShapeElement,
+export function isPenStrokeElement(
+  el: WhiteboardDrawElement
+): el is WhiteboardStrokeElement {
+  return el.kind === 'stroke' && el.tool === 'pen';
+}
+
+export function isSelectableDrawElement(
+  el: WhiteboardDrawElement
+): el is ShapeElement | WhiteboardShapeElement | WhiteboardStrokeElement {
+  return isShapeDrawElement(el) || isPenStrokeElement(el);
+}
+
+function clampDeltaToBounds(
+  minX: number,
+  maxX: number,
+  minY: number,
+  maxY: number,
   dx: number,
   dy: number,
-  bounds: WhiteboardBounds = { minX: 0, maxX: 1, minY: 0, maxY: 1 }
-): ShapeElement | WhiteboardShapeElement {
-  const minX = Math.min(el.start.x, el.end.x);
-  const maxX = Math.max(el.start.x, el.end.x);
-  const minY = Math.min(el.start.y, el.end.y);
-  const maxY = Math.max(el.start.y, el.end.y);
-
+  bounds: WhiteboardBounds
+): { dx: number; dy: number } {
   const lowDx = bounds.minX - minX;
   const highDx = bounds.maxX - maxX;
   const lowDy = bounds.minY - minY;
@@ -426,11 +484,178 @@ export function translateWhiteboardShape(
         ? Math.max(lowDy, dy)
         : Math.min(highDy, dy);
 
+  return { dx: clampedDx, dy: clampedDy };
+}
+
+export function translateWhiteboardShape(
+  el: ShapeElement | WhiteboardShapeElement,
+  dx: number,
+  dy: number,
+  bounds: WhiteboardBounds = { minX: 0, maxX: 1, minY: 0, maxY: 1 }
+): ShapeElement | WhiteboardShapeElement {
+  const minX = Math.min(el.start.x, el.end.x);
+  const maxX = Math.max(el.start.x, el.end.x);
+  const minY = Math.min(el.start.y, el.end.y);
+  const maxY = Math.max(el.start.y, el.end.y);
+  const { dx: clampedDx, dy: clampedDy } = clampDeltaToBounds(
+    minX,
+    maxX,
+    minY,
+    maxY,
+    dx,
+    dy,
+    bounds
+  );
+
   return {
     ...el,
     start: { x: el.start.x + clampedDx, y: el.start.y + clampedDy },
     end: { x: el.end.x + clampedDx, y: el.end.y + clampedDy },
   };
+}
+
+function cubicBezier1D(p0: number, p1: number, p2: number, p3: number, t: number): number {
+  const mt = 1 - t;
+  return mt * mt * mt * p0 + 3 * mt * mt * t * p1 + 3 * mt * t * t * p2 + t * t * t * p3;
+}
+
+function cubicBezierBounds1D(
+  p0: number,
+  p1: number,
+  p2: number,
+  p3: number
+): [number, number] {
+  let min = Math.min(p0, p3);
+  let max = Math.max(p0, p3);
+  const a = -3 * p0 + 9 * p1 - 9 * p2 + 3 * p3;
+  const b = 6 * p0 - 12 * p1 + 6 * p2;
+  const c = 3 * p1 - 3 * p0;
+
+  if (Math.abs(a) < 1e-9) {
+    if (Math.abs(b) > 1e-9) {
+      const t = -c / b;
+      if (t > 0 && t < 1) {
+        const v = cubicBezier1D(p0, p1, p2, p3, t);
+        if (v < min) min = v;
+        if (v > max) max = v;
+      }
+    }
+    return [min, max];
+  }
+
+  const disc = b * b - 4 * a * c;
+  if (disc >= 0) {
+    const sqrtDisc = Math.sqrt(disc);
+    const t1 = (-b - sqrtDisc) / (2 * a);
+    const t2 = (-b + sqrtDisc) / (2 * a);
+    for (const t of [t1, t2]) {
+      if (t > 0 && t < 1) {
+        const v = cubicBezier1D(p0, p1, p2, p3, t);
+        if (v < min) min = v;
+        if (v > max) max = v;
+      }
+    }
+  }
+  return [min, max];
+}
+
+export function getStrokeBoundingBoxLogical(
+  el: WhiteboardStrokeElement
+): { left: number; top: number; right: number; bottom: number } {
+  const W = WHITEBOARD_LOGICAL_WIDTH;
+  const H = WHITEBOARD_LOGICAL_HEIGHT;
+  if (el.points.length === 0) {
+    return { left: 0, top: 0, right: 0, bottom: 0 };
+  }
+  if (el.points.length === 1) {
+    const r = Math.max(1, el.width / 2);
+    const x = el.points[0].x * W;
+    const y = el.points[0].y * H;
+    return { left: x - r, top: y - r, right: x + r, bottom: y + r };
+  }
+
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+
+  if (el.segments && el.segments.length === el.points.length - 1) {
+    for (let i = 0; i < el.segments.length; i++) {
+      const p0 = el.points[i];
+      const seg = el.segments[i];
+      const [minX, maxX] = cubicBezierBounds1D(
+        p0.x * W,
+        seg.cp1.x * W,
+        seg.cp2.x * W,
+        seg.end.x * W
+      );
+      const [minY, maxY] = cubicBezierBounds1D(
+        p0.y * H,
+        seg.cp1.y * H,
+        seg.cp2.y * H,
+        seg.end.y * H
+      );
+      if (minX < left) left = minX;
+      if (maxX > right) right = maxX;
+      if (minY < top) top = minY;
+      if (maxY > bottom) bottom = maxY;
+    }
+  } else {
+    for (const p of el.points) {
+      const x = p.x * W;
+      const y = p.y * H;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      if (y > bottom) bottom = y;
+    }
+  }
+
+  return { left, top, right, bottom };
+}
+
+export function translateWhiteboardStroke(
+  el: WhiteboardStrokeElement,
+  dx: number,
+  dy: number,
+  bounds: WhiteboardBounds = { minX: 0, maxX: 1, minY: 0, maxY: 1 }
+): WhiteboardStrokeElement {
+  if (el.points.length === 0) return el;
+  const box = getStrokeBoundingBoxLogical(el);
+  const { dx: clampedDx, dy: clampedDy } = clampDeltaToBounds(
+    box.left / WHITEBOARD_LOGICAL_WIDTH,
+    box.right / WHITEBOARD_LOGICAL_WIDTH,
+    box.top / WHITEBOARD_LOGICAL_HEIGHT,
+    box.bottom / WHITEBOARD_LOGICAL_HEIGHT,
+    dx,
+    dy,
+    bounds
+  );
+
+  return {
+    ...el,
+    points: el.points.map((p) => ({ x: p.x + clampedDx, y: p.y + clampedDy })),
+    ...(el.segments
+      ? {
+          segments: el.segments.map((seg) => ({
+            cp1: { x: seg.cp1.x + clampedDx, y: seg.cp1.y + clampedDy },
+            cp2: { x: seg.cp2.x + clampedDx, y: seg.cp2.y + clampedDy },
+            end: { x: seg.end.x + clampedDx, y: seg.end.y + clampedDy },
+          })),
+        }
+      : {}),
+  };
+}
+
+export function translateWhiteboardElement(
+  el: ShapeElement | WhiteboardShapeElement | WhiteboardStrokeElement,
+  dx: number,
+  dy: number,
+  bounds: WhiteboardBounds = { minX: 0, maxX: 1, minY: 0, maxY: 1 }
+): ShapeElement | WhiteboardShapeElement | WhiteboardStrokeElement {
+  return isShapeDrawElement(el)
+    ? translateWhiteboardShape(el, dx, dy, bounds)
+    : translateWhiteboardStroke(el, dx, dy, bounds);
 }
 
 export function computeDiamondVertices(
@@ -556,6 +781,68 @@ export function hitTestWhiteboardShape(
 
   for (let i = elements.length - 1; i >= 0; i--) {
     const el = elements[i];
+    if (isPenStrokeElement(el)) {
+      if (el.points.length === 0) continue;
+      const threshold = tolLogical + Math.max(el.width / 2, 2);
+      const box = getStrokeBoundingBoxLogical(el);
+      if (
+        lx < box.left - threshold ||
+        lx > box.right + threshold ||
+        ly < box.top - threshold ||
+        ly > box.bottom + threshold
+      ) {
+        continue;
+      }
+
+      if (el.points.length === 1) {
+        if (Math.hypot(lx - el.points[0].x * W, ly - el.points[0].y * H) <= threshold) {
+          return i;
+        }
+        continue;
+      }
+
+      if (el.segments && el.segments.length === el.points.length - 1) {
+        for (let k = 0; k < el.segments.length; k++) {
+          const p0x = el.points[k].x * W;
+          const p0y = el.points[k].y * H;
+          const seg = el.segments[k];
+          const cp1x = seg.cp1.x * W;
+          const cp1y = seg.cp1.y * H;
+          const cp2x = seg.cp2.x * W;
+          const cp2y = seg.cp2.y * H;
+          const endX = seg.end.x * W;
+          const endY = seg.end.y * H;
+          const chord =
+            Math.hypot(cp1x - p0x, cp1y - p0y) +
+            Math.hypot(cp2x - cp1x, cp2y - cp1y) +
+            Math.hypot(endX - cp2x, endY - cp2y);
+          const steps = Math.max(6, Math.min(28, Math.ceil(chord / 12)));
+          let prevX = p0x;
+          let prevY = p0y;
+          for (let s = 1; s <= steps; s++) {
+            const t = s / steps;
+            const curX = cubicBezier1D(p0x, cp1x, cp2x, endX, t);
+            const curY = cubicBezier1D(p0y, cp1y, cp2y, endY, t);
+            if (pointToSegmentDist(lx, ly, prevX, prevY, curX, curY) <= threshold) {
+              return i;
+            }
+            prevX = curX;
+            prevY = curY;
+          }
+        }
+        continue;
+      }
+
+      for (let k = 1; k < el.points.length; k++) {
+        const a = el.points[k - 1];
+        const b = el.points[k];
+        if (pointToSegmentDist(lx, ly, a.x * W, a.y * H, b.x * W, b.y * H) <= threshold) {
+          return i;
+        }
+      }
+      continue;
+    }
+
     if (!isShapeDrawElement(el)) continue;
     const p1 = { x: el.start.x * W, y: el.start.y * H };
     let p2 = { x: el.end.x * W, y: el.end.y * H };
@@ -1295,12 +1582,41 @@ export function renderWhiteboardScene(
       } else {
         ctx.beginPath();
         ctx.moveTo(el.points[0].x * W, el.points[0].y * H);
-        for (let k = 1; k < el.points.length; k++) {
-          ctx.lineTo(el.points[k].x * W, el.points[k].y * H);
+        if (el.segments && el.segments.length === el.points.length - 1) {
+          for (let k = 0; k < el.segments.length; k++) {
+            const seg = el.segments[k];
+            ctx.bezierCurveTo(
+              seg.cp1.x * W,
+              seg.cp1.y * H,
+              seg.cp2.x * W,
+              seg.cp2.y * H,
+              seg.end.x * W,
+              seg.end.y * H
+            );
+          }
+        } else {
+          for (let k = 1; k < el.points.length; k++) {
+            ctx.lineTo(el.points[k].x * W, el.points[k].y * H);
+          }
         }
         ctx.stroke();
       }
       ctx.restore();
+
+      if (selectedShapeIndex === i && el.tool === 'pen') {
+        const box = getStrokeBoundingBoxLogical(el);
+        ctx.save();
+        ctx.strokeStyle = accentColor || palette.inks[1] || '#6366f1';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeRect(
+          box.left - 6,
+          box.top - 6,
+          box.right - box.left + 12,
+          box.bottom - box.top + 12
+        );
+        ctx.restore();
+      }
     } else {
       const color = palette.inks[el.colorIndex] ?? palette.inks[0];
       renderWhiteboardShape(ctx, el, W, H, color, false);
@@ -1440,6 +1756,53 @@ export function renderWhiteboardForExport(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, left + boxW / 2, top + boxH / 2);
+    ctx.restore();
+  }
+
+  // Render multiline text blocks on top
+  for (const tb of slide.texts ?? []) {
+    if (!tb.text.trim()) continue;
+    const x = vp.offsetX + tb.x * vp.stageWidth;
+    const y = vp.offsetY + tb.y * vp.stageHeight;
+    const fontSize = Math.max(10, Math.round(16 * (tb.scale || 1) * vp.scale));
+    const lineHeight = fontSize * 1.42;
+    const weight = tb.bold ? '700' : '400';
+    const color = palette.inks[tb.colorIndex] ?? palette.inks[0];
+
+    const lines = tb.text
+      .split(/\r?\n/)
+      .map((line) => line.replace(/\$([^$]+)\$/g, (_, m: string) => formatLatexForExport(m)));
+
+    ctx.save();
+    ctx.font = `${weight} ${fontSize}px "Inter", system-ui, -apple-system, sans-serif`;
+    let maxW = 0;
+    for (const line of lines) {
+      const m = ctx.measureText(line);
+      if (m.width > maxW) maxW = m.width;
+    }
+    const padX = 12 * vp.scale;
+    const padY = 8 * vp.scale;
+    const boxW = Math.max(fontSize, maxW + padX * 2);
+    const boxH = lines.length * lineHeight + padY * 2;
+    const left = Math.min(Math.max(8, x - boxW / 2), width - boxW - 8);
+    const top = Math.min(Math.max(8, y - boxH / 2), height - boxH - 8);
+
+    ctx.fillStyle = palette.bgSurface;
+    ctx.strokeStyle = palette.borderSubtle;
+    ctx.lineWidth = Math.max(1, 1.1 * vp.scale);
+    ctx.globalAlpha = 0.92;
+    ctx.beginPath();
+    ctx.roundRect(left, top, boxW, boxH, Math.max(4, 7 * vp.scale));
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = color;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    lines.forEach((line, idx) => {
+      ctx.fillText(line, left + padX, top + padY + lineHeight * (idx + 0.5));
+    });
     ctx.restore();
   }
 }

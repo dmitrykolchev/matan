@@ -414,8 +414,13 @@
   cursor: default;
 }
 
-.wb-canvas.is-formula {
+.wb-canvas.is-formula,
+.wb-canvas.is-text {
   cursor: cell;
+}
+
+.wb-canvas.is-text {
+  cursor: text;
 }
 
 .wb-formula-layer {
@@ -479,23 +484,117 @@
   box-shadow: 0 4px 12px rgba(2, 6, 23, 0.25);
 }
 
-/* Formula composer popover */
-.wb-formula-modal {
+.wb-text-rendered {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 16px;
+  line-height: 1.42;
+  max-width: 440px;
+}
+
+.wb-text-rendered.is-bold {
+  font-weight: 700;
+}
+
+.wb-text-rendered .katex {
+  font-size: 1.04em;
+}
+
+.wb-mini-btn.is-active {
+  background: color-mix(in srgb, var(--accent-primary, #6366f1) 18%, transparent);
+  color: var(--accent-primary, #6366f1);
+}
+
+.wb-mini-bold {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* Anchored inline formula / text composer */
+.wb-inline-composer {
   position: absolute;
-  left: 50%;
-  top: 1.25rem;
-  transform: translateX(-50%);
   z-index: 20;
-  width: min(92vw, 500px);
+  width: min(92vw, 430px);
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  padding: 0.85rem;
-  border: 1px solid var(--wb-border);
+  gap: 0.48rem;
+  padding: 0.72rem;
+  border: 1px solid color-mix(in srgb, var(--accent-primary, #6366f1) 55%, var(--wb-border));
   border-radius: 12px;
   background: var(--wb-surface);
   color: var(--wb-text);
   box-shadow: 0 18px 44px rgba(2, 6, 23, 0.42);
+  animation: wb-composer-in 120ms ease-out;
+}
+
+.wb-inline-composer.is-text {
+  width: min(92vw, 360px);
+}
+
+@keyframes wb-composer-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.wb-inline-hint {
+  font-size: 0.68rem;
+  color: var(--wb-muted);
+}
+
+.wb-smooth-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  flex-shrink: 0;
+}
+
+.wb-smooth-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--wb-muted);
+  padding: 0 0.15rem;
+}
+
+.wb-smooth-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid var(--wb-border);
+  border-radius: 7px;
+  background: var(--wb-subtle);
+}
+
+.wb-smooth-btn {
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--wb-muted);
+  font-family: inherit;
+  font-size: 0.69rem;
+  font-weight: 600;
+  height: 22px;
+  padding: 0 0.4rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 110ms ease, color 110ms ease;
+}
+
+.wb-smooth-btn:hover {
+  color: var(--wb-text);
+}
+
+.wb-smooth-btn.is-active {
+  background: var(--accent-primary, #6366f1);
+  color: var(--text-on-accent, #ffffff);
 }
 
 .wb-formula-modal-head {
@@ -563,6 +662,16 @@
   justify-content: center;
 }
 
+.wb-formula-preview.is-text-preview {
+  display: block;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-sans, 'Inter', system-ui, -apple-system, sans-serif);
+  font-size: 0.9rem;
+  line-height: 1.42;
+}
+
 .wb-formula-preview-empty {
   font-size: 0.76rem;
   color: var(--wb-muted);
@@ -585,7 +694,7 @@
   border: 1px solid var(--accent-primary, #6366f1);
   border-radius: 7px;
   background: var(--accent-primary, #6366f1);
-  color: #ffffff;
+  color: var(--text-on-accent, #ffffff);
   font-family: inherit;
   font-size: 0.77rem;
   font-weight: 600;

@@ -18,6 +18,7 @@ import {
   type WhiteboardShapeKind,
   type WhiteboardSlide,
   type WhiteboardStrokeElement,
+  type WhiteboardTextElement,
   type WhiteboardTool,
   WHITEBOARD_GRID_STEP,
   WHITEBOARD_LOGICAL_HEIGHT,
@@ -30,7 +31,7 @@ import {
   formatWhiteboardTelemetry,
   getWhiteboardVisibleBounds,
   hitTestWhiteboardShape,
-  isShapeDrawElement,
+  isSelectableDrawElement,
   isWhiteboardShapeTool,
   loadWhiteboardDeck,
   recognizeFreehandPrimitive,
@@ -41,13 +42,22 @@ import {
   sanitizeSlideFilename,
   saveWhiteboardDeck,
   snapWhiteboardPointToGrid,
+  translateWhiteboardElement,
   translateWhiteboardShape,
 } from '../../../domain/whiteboard';
+import {
+  STROKE_SMOOTHING_LEVELS,
+  type StrokeSmoothingLevel,
+  loadStrokeSmoothingLevel,
+  saveStrokeSmoothingLevel,
+  simplifyAndSmoothStroke,
+} from '../../../domain/stroke-simplify';
 import {
   iconArrowLeft,
   iconArrowRight,
   iconArrowUpRight,
   iconAxes,
+  iconBezierCurve,
   iconCheck,
   iconCopy,
   iconDashedLine,
@@ -74,6 +84,7 @@ import {
   iconSun,
   iconTrash,
   iconTriangle,
+  iconType,
   iconX,
 } from '../../common/icons';
 import styles from './viewer-whiteboard.css';
@@ -81,15 +92,18 @@ import styles from './viewer-whiteboard.css';
 interface SlideSnapshot {
   elements: WhiteboardDrawElement[];
   formulas: WhiteboardFormulaElement[];
+  texts: WhiteboardTextElement[];
 }
 
-interface FormulaComposerState {
+interface InlineComposerState {
+  mode: 'formula' | 'text';
   editingId: string | null;
   x: number;
   y: number;
-  latex: string;
+  content: string;
   colorIndex: number;
   scale: number;
+  bold: boolean;
 }
 
 const FORMULA_SNIPPETS = [
@@ -104,18 +118,52 @@ const FORMULA_SNIPPETS = [
   { label: '→', prefix: ' \\to ', suffix: '', placeholder: '' },
 ];
 
-const FORMULA_SCALES = [0.85, 1, 1.25, 1.6, 2] as const;
+const BLOCK_SCALES = [0.85, 1, 1.25, 1.6, 2] as const;
 
 function cloneElements(els: readonly WhiteboardDrawElement[]): WhiteboardDrawElement[] {
   return els.map((el) =>
     el.kind === 'stroke'
-      ? { ...el, points: el.points.map((p) => ({ ...p })) }
+      ? {
+          ...el,
+          points: el.points.map((p) => ({ ...p })),
+          ...(el.segments
+            ? {
+                segments: el.segments.map((seg) => ({
+                  cp1: { ...seg.cp1 },
+                  cp2: { ...seg.cp2 },
+                  end: { ...seg.end },
+                })),
+              }
+            : {}),
+        }
       : { ...el, start: { ...el.start }, end: { ...el.end } }
   );
 }
 
 function cloneFormulas(list: readonly WhiteboardFormulaElement[]): WhiteboardFormulaElement[] {
   return list.map((f) => ({ ...f }));
+}
+
+function cloneTexts(list: readonly WhiteboardTextElement[]): WhiteboardTextElement[] {
+  return (list ?? []).map((t) => ({ ...t }));
+}
+
+function renderInlineMathText(raw: string) {
+  const parts: Array<string | ReturnType<typeof renderMath>> = [];
+  const re = /\$([^$\n]+)\$/g;
+  let lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(raw)) !== null) {
+    if (m.index > lastIndex) {
+      parts.push(raw.slice(lastIndex, m.index));
+    }
+    parts.push(renderMath(m[1], false));
+    lastIndex = m.index + m[0].length;
+  }
+  if (lastIndex < raw.length) {
+    parts.push(raw.slice(lastIndex));
+  }
+  return parts;
 }
 
 @customElement('viewer-whiteboard')
@@ -133,9 +181,10 @@ export class ViewerWhiteboard extends LitElement {
   @state() private dashedLine = false;
   @state() private snapToGrid = false;
   @state() private autoAlign = false;
+  @state() private smoothingLevel: StrokeSmoothingLevel = loadStrokeSmoothingLevel();
   @state() private appIsDark = true;
   @state() private selected: WhiteboardSelectedTarget | null = null;
-  @state() private formulaComposer: FormulaComposerState | null = null;
+  @state() private inlineComposer: InlineComposerState | null = null;
   @state() private renamingSlideId: string | null = null;
   @state() private renameDraft = '';
   @state() private hudText = '';
@@ -145,7 +194,7 @@ export class ViewerWhiteboard extends LitElement {
 
   private canvasRef = createRef<HTMLCanvasElement>();
   private canvasWrapRef = createRef<HTMLDivElement>();
-  private formulaTextareaRef = createRef<HTMLTextAreaElement>();
+  private composerTextareaRef = createRef<HTMLTextAreaElement>();
 
   private resizeObserver: ResizeObserver | null = null;
   private unsubscribeStore?: () => void;
@@ -159,11 +208,11 @@ export class ViewerWhiteboard extends LitElement {
   private draggingShapeIdx: number | null = null;
   private shapeDragMoved = false;
 
-  private draggingFormulaId: string | null = null;
-  private formulaDragPointerId: number | null = null;
-  private formulaDragStartClient = { x: 0, y: 0 };
-  private formulaDragStartNorm = { x: 0, y: 0 };
-  private formulaDragMoved = false;
+  private draggingNode: { kind: 'formula' | 'text'; id: string } | null = null;
+  private nodeDragPointerId: number | null = null;
+  private nodeDragStartClient = { x: 0, y: 0 };
+  private nodeDragStartNorm = { x: 0, y: 0 };
+  private nodeDragMoved = false;
   private dragSnapshotPushed = false;
 
   private undoStacks = new Map<string, SlideSnapshot[]>();
@@ -212,6 +261,7 @@ export class ViewerWhiteboard extends LitElement {
     stack.push({
       elements: cloneElements(slide.elements),
       formulas: cloneFormulas(slide.formulas),
+      texts: cloneTexts(slide.texts),
     });
     if (stack.length > 60) stack.shift();
     if (clearRedo) {
@@ -261,10 +311,10 @@ export class ViewerWhiteboard extends LitElement {
         this.cancelActiveDrawing();
         return;
       }
-      if (this.formulaComposer) {
+      if (this.inlineComposer) {
         e.preventDefault();
         e.stopPropagation();
-        this.formulaComposer = null;
+        this.inlineComposer = null;
         return;
       }
       if (this.renamingSlideId) {
@@ -394,7 +444,7 @@ export class ViewerWhiteboard extends LitElement {
         this.resizeObserver?.disconnect();
         this.resizeObserver = null;
         queueMicrotask(() => {
-          this.formulaComposer = null;
+          this.inlineComposer = null;
         });
       }
     } else if (this.open && (changed.has('deck') || changed.has('drawerOpen') || changed.has('appIsDark') || changed.has('selected'))) {
@@ -543,14 +593,36 @@ export class ViewerWhiteboard extends LitElement {
     const canvas = this.canvasRef.value;
     if (!rawPt || !pt || !canvas) return;
 
+    // Soft-commit an open inline composer when clicking elsewhere on canvas
+    if (this.inlineComposer) {
+      this.saveInlineComposer();
+      return;
+    }
+
     if (this.tool === 'formula') {
-      this.openFormulaComposer({
+      this.openInlineComposer({
+        mode: 'formula',
         editingId: null,
         x: rawPt.x,
         y: rawPt.y,
-        latex: '',
+        content: '',
         colorIndex: this.inkIndex,
         scale: 1.15,
+        bold: false,
+      });
+      return;
+    }
+
+    if (this.tool === 'text') {
+      this.openInlineComposer({
+        mode: 'text',
+        editingId: null,
+        x: rawPt.x,
+        y: rawPt.y,
+        content: '',
+        colorIndex: this.inkIndex,
+        scale: 1,
+        bold: false,
       });
       return;
     }
@@ -644,8 +716,8 @@ export class ViewerWhiteboard extends LitElement {
         ...s,
         updatedAt: Date.now(),
         elements: s.elements.map((el, i) =>
-          i === idx && isShapeDrawElement(el)
-            ? translateWhiteboardShape(el, dx, dy, bounds)
+          i === idx && isSelectableDrawElement(el)
+            ? translateWhiteboardElement(el, dx, dy, bounds)
             : el
         ),
       }));
@@ -794,77 +866,140 @@ export class ViewerWhiteboard extends LitElement {
       }
     }
 
+    if (stroke.tool === 'pen' && this.smoothingLevel !== 'off' && stroke.points.length >= 3) {
+      const simplified = simplifyAndSmoothStroke(
+        stroke.points,
+        this.smoothingLevel,
+        WHITEBOARD_LOGICAL_WIDTH,
+        WHITEBOARD_LOGICAL_HEIGHT
+      );
+      if (simplified.segments.length > 0) {
+        const nextStroke: WhiteboardStrokeElement = {
+          ...stroke,
+          points: simplified.points,
+          segments: simplified.segments,
+        };
+        this.updateActiveSlide((s) => ({
+          ...s,
+          updatedAt: Date.now(),
+          elements: s.elements.map((el) => (el === stroke ? nextStroke : el)),
+        }));
+        if (simplified.simplifiedCount < simplified.rawCount) {
+          this.flashHud(
+            getTranslation(this.lang).whiteboard.smoothingNotice
+              .replace('{from}', String(simplified.rawCount))
+              .replace('{to}', String(simplified.simplifiedCount)),
+            1800
+          );
+        }
+        return;
+      }
+    }
+
     saveWhiteboardDeck(this.deck);
     this.scheduleRedraw();
   }
 
-  private handleFormulaPointerDown(e: PointerEvent, formula: WhiteboardFormulaElement) {
+  private handleNodePointerDown(
+    e: PointerEvent,
+    node: WhiteboardFormulaElement | WhiteboardTextElement
+  ) {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     e.stopPropagation();
     const target = e.currentTarget as HTMLElement;
     target.setPointerCapture(e.pointerId);
 
-    this.selected = { kind: 'formula', id: formula.id };
-    this.draggingFormulaId = formula.id;
-    this.formulaDragPointerId = e.pointerId;
-    this.formulaDragStartClient = { x: e.clientX, y: e.clientY };
-    this.formulaDragStartNorm = { x: formula.x, y: formula.y };
-    this.formulaDragMoved = false;
+    this.selected =
+      node.kind === 'formula'
+        ? { kind: 'formula', id: node.id }
+        : { kind: 'text', id: node.id };
+    this.draggingNode = { kind: node.kind, id: node.id };
+    this.nodeDragPointerId = e.pointerId;
+    this.nodeDragStartClient = { x: e.clientX, y: e.clientY };
+    this.nodeDragStartNorm = { x: node.x, y: node.y };
+    this.nodeDragMoved = false;
     this.dragSnapshotPushed = false;
     this.scheduleRedraw();
   }
 
-  private handleFormulaPointerMove(e: PointerEvent) {
-    if (!this.draggingFormulaId || this.formulaDragPointerId !== e.pointerId) return;
-    const dxPx = e.clientX - this.formulaDragStartClient.x;
-    const dyPx = e.clientY - this.formulaDragStartClient.y;
-    if (!this.formulaDragMoved && Math.hypot(dxPx, dyPx) < 4) return;
+  private handleNodePointerMove(e: PointerEvent) {
+    if (!this.draggingNode || this.nodeDragPointerId !== e.pointerId) return;
+    const dxPx = e.clientX - this.nodeDragStartClient.x;
+    const dyPx = e.clientY - this.nodeDragStartClient.y;
+    if (!this.nodeDragMoved && Math.hypot(dxPx, dyPx) < 4) return;
     if (!this.dragSnapshotPushed) {
       this.pushUndoSnapshot();
       this.dragSnapshotPushed = true;
     }
-    this.formulaDragMoved = true;
+    this.nodeDragMoved = true;
 
     const vp = computeWhiteboardViewport(this.canvasWidth, this.canvasHeight);
     const bounds = getWhiteboardVisibleBounds(this.canvasWidth, this.canvasHeight);
-    const nextX = Math.min(bounds.maxX, Math.max(bounds.minX, this.formulaDragStartNorm.x + dxPx / vp.stageWidth));
-    const nextY = Math.min(bounds.maxY, Math.max(bounds.minY, this.formulaDragStartNorm.y + dyPx / vp.stageHeight));
-    const targetId = this.draggingFormulaId;
-    this.updateActiveSlide((s) => ({
-      ...s,
-      updatedAt: Date.now(),
-      formulas: s.formulas.map((f) =>
-        f.id === targetId ? { ...f, x: nextX, y: nextY } : f
-      ),
-    }));
+    const nextX = Math.min(bounds.maxX, Math.max(bounds.minX, this.nodeDragStartNorm.x + dxPx / vp.stageWidth));
+    const nextY = Math.min(bounds.maxY, Math.max(bounds.minY, this.nodeDragStartNorm.y + dyPx / vp.stageHeight));
+    const drag = this.draggingNode;
+    if (drag.kind === 'formula') {
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        formulas: s.formulas.map((f) =>
+          f.id === drag.id ? { ...f, x: nextX, y: nextY } : f
+        ),
+      }));
+    } else {
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        texts: (s.texts ?? []).map((t) =>
+          t.id === drag.id ? { ...t, x: nextX, y: nextY } : t
+        ),
+      }));
+    }
   }
 
-  private handleFormulaPointerUp(e: PointerEvent) {
-    if (this.formulaDragPointerId !== e.pointerId) return;
+  private handleNodePointerUp(e: PointerEvent) {
+    if (this.nodeDragPointerId !== e.pointerId) return;
     const target = e.currentTarget as HTMLElement;
     if (target.hasPointerCapture(e.pointerId)) {
       target.releasePointerCapture(e.pointerId);
     }
-    this.draggingFormulaId = null;
-    this.formulaDragPointerId = null;
+    this.draggingNode = null;
+    this.nodeDragPointerId = null;
     this.dragSnapshotPushed = false;
-    this.formulaDragMoved = false;
+    this.nodeDragMoved = false;
   }
 
-  private openFormulaComposer(initial: FormulaComposerState) {
-    this.formulaComposer = initial;
+  private openInlineComposer(initial: InlineComposerState) {
+    this.inlineComposer = initial;
     void this.updateComplete.then(() => {
-      this.formulaTextareaRef.value?.focus();
+      this.composerTextareaRef.value?.focus();
     });
   }
 
+  private computeComposerPosition(c: InlineComposerState): { left: number; top: number } {
+    const vp = computeWhiteboardViewport(this.canvasWidth, this.canvasHeight);
+    const rawX = vp.offsetX + c.x * vp.stageWidth;
+    const rawY = vp.offsetY + c.y * vp.stageHeight;
+    const boxW = Math.min(this.canvasWidth - 24, c.mode === 'text' ? 360 : 430);
+    const estH = c.mode === 'text' ? 235 : 300;
+    const dockClearance = 82;
+
+    const left = Math.max(12, Math.min(this.canvasWidth - boxW - 12, rawX - Math.min(boxW * 0.25, 96)));
+    let top = rawY + 10;
+    if (top + estH > this.canvasHeight - dockClearance) {
+      top = Math.max(12, rawY - estH - 10);
+    }
+    top = Math.max(12, Math.min(this.canvasHeight - estH - 12, top));
+    return { left: Math.round(left), top: Math.round(top) };
+  }
+
   private insertFormulaSnippet(prefix: string, suffix: string, placeholder: string) {
-    if (!this.formulaComposer) return;
-    const ta = this.formulaTextareaRef.value;
+    if (!this.inlineComposer || this.inlineComposer.mode !== 'formula') return;
+    const ta = this.composerTextareaRef.value;
     if (!ta) {
-      this.formulaComposer = {
-        ...this.formulaComposer,
-        latex: `${this.formulaComposer.latex}${prefix}${placeholder}${suffix}`,
+      this.inlineComposer = {
+        ...this.inlineComposer,
+        content: `${this.inlineComposer.content}${prefix}${placeholder}${suffix}`,
       };
       return;
     }
@@ -872,7 +1007,7 @@ export class ViewerWhiteboard extends LitElement {
     const end = ta.selectionEnd ?? ta.value.length;
     const sel = ta.value.slice(start, end) || placeholder;
     const next = `${ta.value.slice(0, start)}${prefix}${sel}${suffix}${ta.value.slice(end)}`;
-    this.formulaComposer = { ...this.formulaComposer, latex: next };
+    this.inlineComposer = { ...this.inlineComposer, content: next };
     requestAnimationFrame(() => {
       ta.focus();
       const pos = start + prefix.length;
@@ -880,49 +1015,85 @@ export class ViewerWhiteboard extends LitElement {
     });
   }
 
-  private saveFormulaComposer() {
-    const c = this.formulaComposer;
+  private saveInlineComposer() {
+    const c = this.inlineComposer;
     if (!c) return;
-    const latex = c.latex.trim();
-    if (!latex) {
-      this.formulaComposer = null;
+    const content = c.mode === 'formula' ? c.content.trim() : c.content.replace(/\r\n/g, '\n').trim();
+    if (!content) {
+      this.inlineComposer = null;
       return;
     }
 
     this.pushUndoSnapshot();
-    if (c.editingId) {
-      const editId = c.editingId;
-      this.updateActiveSlide((s) => ({
-        ...s,
-        updatedAt: Date.now(),
-        formulas: s.formulas.map((f) =>
-          f.id === editId
-            ? { ...f, latex, colorIndex: c.colorIndex, scale: c.scale }
-            : f
-        ),
-      }));
-      this.selected = { kind: 'formula', id: editId };
+    if (c.mode === 'formula') {
+      if (c.editingId) {
+        const editId = c.editingId;
+        this.updateActiveSlide((s) => ({
+          ...s,
+          updatedAt: Date.now(),
+          formulas: s.formulas.map((f) =>
+            f.id === editId
+              ? { ...f, latex: content, colorIndex: c.colorIndex, scale: c.scale }
+              : f
+          ),
+        }));
+        this.selected = { kind: 'formula', id: editId };
+      } else {
+        const created: WhiteboardFormulaElement = {
+          kind: 'formula',
+          id: createWhiteboardId('fml'),
+          x: c.x,
+          y: c.y,
+          latex: content,
+          colorIndex: c.colorIndex,
+          scale: c.scale,
+        };
+        this.updateActiveSlide((s) => ({
+          ...s,
+          updatedAt: Date.now(),
+          formulas: [...s.formulas, created],
+        }));
+        this.selected = { kind: 'formula', id: created.id };
+        if (this.tool === 'formula') {
+          this.tool = 'select';
+        }
+      }
     } else {
-      const created: WhiteboardFormulaElement = {
-        kind: 'formula',
-        id: createWhiteboardId('fml'),
-        x: c.x,
-        y: c.y,
-        latex,
-        colorIndex: c.colorIndex,
-        scale: c.scale,
-      };
-      this.updateActiveSlide((s) => ({
-        ...s,
-        updatedAt: Date.now(),
-        formulas: [...s.formulas, created],
-      }));
-      this.selected = { kind: 'formula', id: created.id };
-      if (this.tool === 'formula') {
-        this.tool = 'select';
+      if (c.editingId) {
+        const editId = c.editingId;
+        this.updateActiveSlide((s) => ({
+          ...s,
+          updatedAt: Date.now(),
+          texts: (s.texts ?? []).map((t) =>
+            t.id === editId
+              ? { ...t, text: content, colorIndex: c.colorIndex, scale: c.scale, bold: c.bold || undefined }
+              : t
+          ),
+        }));
+        this.selected = { kind: 'text', id: editId };
+      } else {
+        const created: WhiteboardTextElement = {
+          kind: 'text',
+          id: createWhiteboardId('txt'),
+          x: c.x,
+          y: c.y,
+          text: content,
+          colorIndex: c.colorIndex,
+          scale: c.scale,
+          ...(c.bold ? { bold: true } : {}),
+        };
+        this.updateActiveSlide((s) => ({
+          ...s,
+          updatedAt: Date.now(),
+          texts: [...(s.texts ?? []), created],
+        }));
+        this.selected = { kind: 'text', id: created.id };
+        if (this.tool === 'text') {
+          this.tool = 'select';
+        }
       }
     }
-    this.formulaComposer = null;
+    this.inlineComposer = null;
   }
 
   private adjustFormulaScale(id: string, delta: number) {
@@ -938,6 +1109,35 @@ export class ViewerWhiteboard extends LitElement {
     }));
   }
 
+  private adjustTextScale(id: string, delta: number) {
+    this.pushUndoSnapshot();
+    this.updateActiveSlide((s) => ({
+      ...s,
+      updatedAt: Date.now(),
+      texts: (s.texts ?? []).map((t) =>
+        t.id === id
+          ? { ...t, scale: Math.min(2.4, Math.max(0.6, Math.round((t.scale + delta) * 100) / 100)) }
+          : t
+      ),
+    }));
+  }
+
+  private toggleTextBold(id: string) {
+    this.pushUndoSnapshot();
+    this.updateActiveSlide((s) => ({
+      ...s,
+      updatedAt: Date.now(),
+      texts: (s.texts ?? []).map((t) =>
+        t.id === id ? { ...t, bold: t.bold ? undefined : true } : t
+      ),
+    }));
+  }
+
+  private setSmoothingLevel(level: StrokeSmoothingLevel) {
+    this.smoothingLevel = level;
+    saveStrokeSmoothingLevel(level);
+  }
+
   private deleteSelected() {
     if (!this.selected) return;
     this.pushUndoSnapshot();
@@ -949,11 +1149,17 @@ export class ViewerWhiteboard extends LitElement {
         updatedAt: Date.now(),
         elements: s.elements.filter((_, i) => i !== sel.index),
       }));
-    } else {
+    } else if (sel.kind === 'formula') {
       this.updateActiveSlide((s) => ({
         ...s,
         updatedAt: Date.now(),
         formulas: s.formulas.filter((f) => f.id !== sel.id),
+      }));
+    } else {
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        texts: (s.texts ?? []).filter((t) => t.id !== sel.id),
       }));
     }
   }
@@ -966,6 +1172,7 @@ export class ViewerWhiteboard extends LitElement {
     this.redoStack.push({
       elements: cloneElements(slide.elements),
       formulas: cloneFormulas(slide.formulas),
+      texts: cloneTexts(slide.texts),
     });
     this.selected = null;
     this.undoVersion += 1;
@@ -974,6 +1181,7 @@ export class ViewerWhiteboard extends LitElement {
       updatedAt: Date.now(),
       elements: prev.elements,
       formulas: prev.formulas,
+      texts: prev.texts ?? [],
     }));
   }
 
@@ -985,6 +1193,7 @@ export class ViewerWhiteboard extends LitElement {
     this.undoStack.push({
       elements: cloneElements(slide.elements),
       formulas: cloneFormulas(slide.formulas),
+      texts: cloneTexts(slide.texts),
     });
     this.selected = null;
     this.undoVersion += 1;
@@ -993,12 +1202,13 @@ export class ViewerWhiteboard extends LitElement {
       updatedAt: Date.now(),
       elements: next.elements,
       formulas: next.formulas,
+      texts: next.texts ?? [],
     }));
   }
 
   private clearActiveSlide() {
     const slide = this.activeSlide;
-    if (slide.elements.length === 0 && slide.formulas.length === 0) return;
+    if (slide.elements.length === 0 && slide.formulas.length === 0 && (slide.texts?.length ?? 0) === 0) return;
     this.pushUndoSnapshot();
     this.selected = null;
     this.updateActiveSlide((s) => ({
@@ -1006,6 +1216,7 @@ export class ViewerWhiteboard extends LitElement {
       updatedAt: Date.now(),
       elements: [],
       formulas: [],
+      texts: [],
     }));
   }
 
@@ -1020,7 +1231,7 @@ export class ViewerWhiteboard extends LitElement {
   private selectSlide(id: string) {
     if (id === this.deck.activeSlideId) return;
     this.selected = null;
-    this.formulaComposer = null;
+    this.inlineComposer = null;
     this.deck = { ...this.deck, activeSlideId: id };
     saveWhiteboardDeck(this.deck);
   }
@@ -1035,7 +1246,7 @@ export class ViewerWhiteboard extends LitElement {
     const w = getTranslation(this.lang).whiteboard;
     const title = `${w.defaultSlidePrefix} ${this.deck.slides.length + 1}`;
     this.selected = null;
-    this.formulaComposer = null;
+    this.inlineComposer = null;
     this.deck = addSlideToDeck(this.deck, title, this.activeSlide);
     saveWhiteboardDeck(this.deck);
   }
@@ -1043,7 +1254,7 @@ export class ViewerWhiteboard extends LitElement {
   private duplicateSlide(id = this.activeSlide.id) {
     const w = getTranslation(this.lang).whiteboard;
     this.selected = null;
-    this.formulaComposer = null;
+    this.inlineComposer = null;
     this.deck = duplicateSlideInDeck(this.deck, id, w.copySuffix);
     saveWhiteboardDeck(this.deck);
   }
@@ -1051,7 +1262,7 @@ export class ViewerWhiteboard extends LitElement {
   private deleteSlide(id = this.activeSlide.id) {
     const w = getTranslation(this.lang).whiteboard;
     this.selected = null;
-    this.formulaComposer = null;
+    this.inlineComposer = null;
     this.undoStacks.delete(id);
     this.redoStacks.delete(id);
     this.deck = deleteSlideFromDeck(this.deck, id, `${w.defaultSlidePrefix} 1`);
@@ -1105,11 +1316,17 @@ export class ViewerWhiteboard extends LitElement {
         updatedAt: Date.now(),
         elements: s.elements.map((el, i) => (i === sel.index ? { ...el, colorIndex: idx } : el)),
       }));
-    } else {
+    } else if (sel.kind === 'formula') {
       this.updateActiveSlide((s) => ({
         ...s,
         updatedAt: Date.now(),
         formulas: s.formulas.map((f) => (f.id === sel.id ? { ...f, colorIndex: idx } : f)),
+      }));
+    } else {
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        texts: (s.texts ?? []).map((t) => (t.id === sel.id ? { ...t, colorIndex: idx } : t)),
       }));
     }
   }
@@ -1135,7 +1352,7 @@ export class ViewerWhiteboard extends LitElement {
       ...s,
       updatedAt: Date.now(),
       elements: s.elements.map((el, i) =>
-        i === idx && isShapeDrawElement(el) ? { ...el, dashed: this.dashedLine } : el
+        i === idx && isSelectableDrawElement(el) ? { ...el, dashed: this.dashedLine } : el
       ),
     }));
   }
@@ -1153,7 +1370,7 @@ export class ViewerWhiteboard extends LitElement {
     const vp = computeWhiteboardViewport(this.canvasWidth, this.canvasHeight);
     const canUndo = this.undoStack.length > 0;
     const canRedo = this.redoStack.length > 0;
-    const hasContent = slide.elements.length > 0 || slide.formulas.length > 0;
+    const hasContent = slide.elements.length > 0 || slide.formulas.length > 0 || (slide.texts?.length ?? 0) > 0;
 
     const hostVars = [
       `--wb-canvas: ${palette.bgCanvas}`,
@@ -1182,22 +1399,25 @@ export class ViewerWhiteboard extends LitElement {
       { id: 'rightTriangle', label: w.toolRightTriangle, icon: iconRightTriangle(15) },
       { id: 'axes', label: w.toolAxes, icon: iconAxes(15) },
       { id: 'formula', label: w.toolFormula, icon: iconSigma(15) },
+      { id: 'text', label: w.toolText, icon: iconType(15) },
     ];
 
     const hintText =
       this.tool === 'formula'
         ? w.formulaPlaceHint
-        : this.tool === 'select'
-          ? w.selectHint
-          : this.tool === 'triangle'
-            ? tr.scratchpad.triangleHint
-            : this.tool === 'ellipse'
-              ? tr.scratchpad.ellipseHint
-              : isWhiteboardShapeTool(this.tool)
-                ? tr.scratchpad.shapeHint
-                : this.autoAlign && this.tool === 'pen'
-                  ? w.autoAlignHint
-                  : '';
+        : this.tool === 'text'
+          ? w.textPlaceHint
+          : this.tool === 'select'
+            ? w.selectHint
+            : this.tool === 'triangle'
+              ? tr.scratchpad.triangleHint
+              : this.tool === 'ellipse'
+                ? tr.scratchpad.ellipseHint
+                : isWhiteboardShapeTool(this.tool)
+                  ? tr.scratchpad.shapeHint
+                  : this.autoAlign && this.tool === 'pen'
+                    ? w.autoAlignHint
+                    : '';
 
     return html`
       <div
@@ -1420,7 +1640,7 @@ export class ViewerWhiteboard extends LitElement {
                   <div class="wb-drawer-list">
                     ${this.deck.slides.map((item, idx) => {
                       const isActive = item.id === slide.id;
-                      const objCount = item.elements.length + item.formulas.length;
+                      const objCount = item.elements.length + item.formulas.length + (item.texts?.length ?? 0);
                       const bgText =
                         item.background === 'light'
                           ? w.bgLight
@@ -1503,7 +1723,7 @@ export class ViewerWhiteboard extends LitElement {
           <div ${ref(this.canvasWrapRef)} class="wb-canvas-wrap">
             <canvas
               ${ref(this.canvasRef)}
-              class="wb-canvas ${this.tool === 'select' ? 'is-select' : this.tool === 'formula' ? 'is-formula' : ''}"
+              class="wb-canvas ${this.tool === 'select' ? 'is-select' : this.tool === 'formula' ? 'is-formula' : this.tool === 'text' ? 'is-text' : ''}"
               @pointerdown="${(e: PointerEvent) => this.handleCanvasPointerDown(e)}"
               @pointermove="${(e: PointerEvent) => this.handleCanvasPointerMove(e)}"
               @pointerup="${(e: PointerEvent) => this.handleCanvasPointerUp(e, false)}"
@@ -1521,19 +1741,21 @@ export class ViewerWhiteboard extends LitElement {
                   <div
                     class="wb-formula-node ${isSel ? 'is-selected' : ''}"
                     style="left: ${pxX}px; top: ${pxY}px; color: ${ink}; transform: translate(-50%, -50%) scale(${effectiveScale});"
-                    @pointerdown="${(e: PointerEvent) => this.handleFormulaPointerDown(e, f)}"
-                    @pointermove="${(e: PointerEvent) => this.handleFormulaPointerMove(e)}"
-                    @pointerup="${(e: PointerEvent) => this.handleFormulaPointerUp(e)}"
-                    @pointercancel="${(e: PointerEvent) => this.handleFormulaPointerUp(e)}"
+                    @pointerdown="${(e: PointerEvent) => this.handleNodePointerDown(e, f)}"
+                    @pointermove="${(e: PointerEvent) => this.handleNodePointerMove(e)}"
+                    @pointerup="${(e: PointerEvent) => this.handleNodePointerUp(e)}"
+                    @pointercancel="${(e: PointerEvent) => this.handleNodePointerUp(e)}"
                     @dblclick="${(e: MouseEvent) => {
                       e.stopPropagation();
-                      this.openFormulaComposer({
+                      this.openInlineComposer({
+                        mode: 'formula',
                         editingId: f.id,
                         x: f.x,
                         y: f.y,
-                        latex: f.latex,
+                        content: f.latex,
                         colorIndex: f.colorIndex,
                         scale: f.scale,
+                        bold: false,
                       });
                     }}"
                   >
@@ -1546,13 +1768,15 @@ export class ViewerWhiteboard extends LitElement {
                               title="${w.editFormula}"
                               aria-label="${w.editFormula}"
                               @click="${() =>
-                                this.openFormulaComposer({
+                                this.openInlineComposer({
+                                  mode: 'formula',
                                   editingId: f.id,
                                   x: f.x,
                                   y: f.y,
-                                  latex: f.latex,
+                                  content: f.latex,
                                   colorIndex: f.colorIndex,
                                   scale: f.scale,
+                                  bold: false,
                                 })}"
                             >
                               ${iconEdit(12)}
@@ -1591,111 +1815,247 @@ export class ViewerWhiteboard extends LitElement {
                   </div>
                 `;
               })}
-            </div>
 
-            ${this.formulaComposer
-              ? html`
+              ${(slide.texts ?? []).map((tb) => {
+                const isSel = this.selected?.kind === 'text' && this.selected.id === tb.id;
+                const ink = palette.inks[tb.colorIndex] ?? palette.inks[0];
+                const pxX = vp.offsetX + tb.x * vp.stageWidth;
+                const pxY = vp.offsetY + tb.y * vp.stageHeight;
+                const effectiveScale = tb.scale * vp.scale;
+                return html`
                   <div
-                    class="wb-formula-modal"
-                    role="dialog"
-                    aria-label="${w.formulaModalTitle}"
-                    @pointerdown="${(e: Event) => e.stopPropagation()}"
+                    class="wb-formula-node ${isSel ? 'is-selected' : ''}"
+                    style="left: ${pxX}px; top: ${pxY}px; color: ${ink}; transform: translate(-50%, -50%) scale(${effectiveScale});"
+                    @pointerdown="${(e: PointerEvent) => this.handleNodePointerDown(e, tb)}"
+                    @pointermove="${(e: PointerEvent) => this.handleNodePointerMove(e)}"
+                    @pointerup="${(e: PointerEvent) => this.handleNodePointerUp(e)}"
+                    @pointercancel="${(e: PointerEvent) => this.handleNodePointerUp(e)}"
+                    @dblclick="${(e: MouseEvent) => {
+                      e.stopPropagation();
+                      this.openInlineComposer({
+                        mode: 'text',
+                        editingId: tb.id,
+                        x: tb.x,
+                        y: tb.y,
+                        content: tb.text,
+                        colorIndex: tb.colorIndex,
+                        scale: tb.scale,
+                        bold: Boolean(tb.bold),
+                      });
+                    }}"
                   >
-                    <div class="wb-formula-modal-head">
-                      <span>${this.formulaComposer.editingId ? w.editFormula : w.addFormula}</span>
-                      <button
-                        type="button"
-                        class="wb-mini-btn"
-                        aria-label="${tr.common.close}"
-                        @click="${() => (this.formulaComposer = null)}"
-                      >
-                        ${iconX(14)}
-                      </button>
-                    </div>
-
-                    <div class="wb-snippets">
-                      ${FORMULA_SNIPPETS.map(
-                        (snip) => html`
-                          <button
-                            type="button"
-                            class="wb-snip-btn"
-                            @click="${() => this.insertFormulaSnippet(snip.prefix, snip.suffix, snip.placeholder)}"
-                          >
-                            ${snip.label}
-                          </button>
-                        `
-                      )}
-                    </div>
-
-                    <textarea
-                      ${ref(this.formulaTextareaRef)}
-                      class="wb-formula-input"
-                      .value="${this.formulaComposer.latex}"
-                      placeholder="${w.formulaPlaceholder}"
-                      @input="${(e: InputEvent) => {
-                        if (!this.formulaComposer) return;
-                        this.formulaComposer = {
-                          ...this.formulaComposer,
-                          latex: (e.target as HTMLTextAreaElement).value,
-                        };
-                      }}"
-                      @keydown="${(e: KeyboardEvent) => {
-                        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-                          e.preventDefault();
-                          this.saveFormulaComposer();
-                        }
-                      }}"
-                    ></textarea>
-
-                    <div
-                      class="wb-formula-preview"
-                      style="color: ${palette.inks[this.formulaComposer.colorIndex] ?? palette.inks[0]};"
-                    >
-                      ${this.formulaComposer.latex.trim()
-                        ? renderMath(this.formulaComposer.latex, true)
-                        : html`<span class="wb-formula-preview-empty">${tr.scratchpad.previewEmpty}</span>`}
-                    </div>
-
-                    <div class="wb-formula-footer">
-                      <div class="wb-dock-group">
-                        ${FORMULA_SCALES.map(
-                          (sc) => html`
+                    ${isSel
+                      ? html`
+                          <div class="wb-formula-actions" @pointerdown="${(e: Event) => e.stopPropagation()}">
                             <button
                               type="button"
-                              class="wb-size-btn ${Math.abs((this.formulaComposer?.scale ?? 1) - sc) < 0.08 ? 'is-active' : ''}"
-                              @click="${() => {
-                                if (this.formulaComposer) {
-                                  this.formulaComposer = { ...this.formulaComposer, scale: sc };
-                                }
-                              }}"
+                              class="wb-mini-btn"
+                              title="${w.editText}"
+                              aria-label="${w.editText}"
+                              @click="${() =>
+                                this.openInlineComposer({
+                                  mode: 'text',
+                                  editingId: tb.id,
+                                  x: tb.x,
+                                  y: tb.y,
+                                  content: tb.text,
+                                  colorIndex: tb.colorIndex,
+                                  scale: tb.scale,
+                                  bold: Boolean(tb.bold),
+                                })}"
                             >
-                              ${sc}×
+                              ${iconEdit(12)}
                             </button>
-                          `
-                        )}
+                            <button
+                              type="button"
+                              class="wb-mini-btn wb-mini-bold ${tb.bold ? 'is-active' : ''}"
+                              title="${w.textBold}"
+                              aria-label="${w.textBold}"
+                              @click="${() => this.toggleTextBold(tb.id)}"
+                            >
+                              B
+                            </button>
+                            <button
+                              type="button"
+                              class="wb-mini-btn"
+                              title="${w.scaleDown}"
+                              aria-label="${w.scaleDown}"
+                              @click="${() => this.adjustTextScale(tb.id, -0.15)}"
+                            >
+                              −
+                            </button>
+                            <button
+                              type="button"
+                              class="wb-mini-btn"
+                              title="${w.scaleUp}"
+                              aria-label="${w.scaleUp}"
+                              @click="${() => this.adjustTextScale(tb.id, 0.15)}"
+                            >
+                              +
+                            </button>
+                            <button
+                              type="button"
+                              class="wb-mini-btn"
+                              title="${w.deleteSelected}"
+                              aria-label="${w.deleteSelected}"
+                              @click="${() => this.deleteSelected()}"
+                            >
+                              ${iconTrash(12)}
+                            </button>
+                          </div>
+                        `
+                      : nothing}
+                    <div class="wb-text-rendered ${tb.bold ? 'is-bold' : ''}">${renderInlineMathText(tb.text)}</div>
+                  </div>
+                `;
+              })}
+            </div>
+
+            ${this.inlineComposer
+              ? (() => {
+                  const c = this.inlineComposer;
+                  const pos = this.computeComposerPosition(c);
+                  const isFormula = c.mode === 'formula';
+                  const titleText = isFormula
+                    ? c.editingId
+                      ? w.editFormula
+                      : w.addFormula
+                    : c.editingId
+                      ? w.editText
+                      : w.addText;
+                  const submitText = isFormula ? w.insertFormula : w.insertText;
+                  return html`
+                    <div
+                      class="wb-inline-composer ${isFormula ? '' : 'is-text'}"
+                      style="left: ${pos.left}px; top: ${pos.top}px;"
+                      role="dialog"
+                      aria-label="${titleText}"
+                      @pointerdown="${(e: Event) => e.stopPropagation()}"
+                    >
+                      <div class="wb-formula-modal-head">
+                        <span>${titleText}</span>
+                        <span class="wb-inline-hint">${w.inlineSaveHint}</span>
+                        <button
+                          type="button"
+                          class="wb-mini-btn"
+                          aria-label="${tr.common.close}"
+                          @click="${() => (this.inlineComposer = null)}"
+                        >
+                          ${iconX(14)}
+                        </button>
                       </div>
 
-                      <div class="wb-dock-group">
-                        <button
-                          type="button"
-                          class="wb-btn"
-                          @click="${() => (this.formulaComposer = null)}"
-                        >
-                          ${tr.viewer.cancel}
-                        </button>
-                        <button
-                          type="button"
-                          class="wb-primary-btn"
-                          ?disabled="${!this.formulaComposer.latex.trim()}"
-                          @click="${() => this.saveFormulaComposer()}"
-                        >
-                          ${iconCheck(14)}
-                          <span>${w.insertFormula}</span>
-                        </button>
+                      ${isFormula
+                        ? html`
+                            <div class="wb-snippets">
+                              ${FORMULA_SNIPPETS.map(
+                                (snip) => html`
+                                  <button
+                                    type="button"
+                                    class="wb-snip-btn"
+                                    @click="${() =>
+                                      this.insertFormulaSnippet(snip.prefix, snip.suffix, snip.placeholder)}"
+                                  >
+                                    ${snip.label}
+                                  </button>
+                                `
+                              )}
+                            </div>
+                          `
+                        : nothing}
+
+                      <textarea
+                        ${ref(this.composerTextareaRef)}
+                        class="wb-formula-input"
+                        .value="${c.content}"
+                        placeholder="${isFormula ? w.formulaPlaceholder : w.textPlaceholder}"
+                        @input="${(e: InputEvent) => {
+                          if (!this.inlineComposer) return;
+                          this.inlineComposer = {
+                            ...this.inlineComposer,
+                            content: (e.target as HTMLTextAreaElement).value,
+                          };
+                        }}"
+                        @keydown="${(e: KeyboardEvent) => {
+                          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                            e.preventDefault();
+                            this.saveInlineComposer();
+                          }
+                        }}"
+                      ></textarea>
+
+                      <div
+                        class="wb-formula-preview ${isFormula ? '' : 'is-text-preview'}"
+                        style="color: ${palette.inks[c.colorIndex] ?? palette.inks[0]}; font-weight: ${!isFormula && c.bold ? '700' : '400'};"
+                      >
+                        ${c.content.trim()
+                          ? isFormula
+                            ? renderMath(c.content, true)
+                            : renderInlineMathText(c.content)
+                          : html`<span class="wb-formula-preview-empty">${isFormula ? tr.scratchpad.previewEmpty : w.textPreviewEmpty}</span>`}
+                      </div>
+
+                      <div class="wb-formula-footer">
+                        <div class="wb-dock-group">
+                          ${!isFormula
+                            ? html`
+                                <button
+                                  type="button"
+                                  class="wb-size-btn wb-mini-bold ${c.bold ? 'is-active' : ''}"
+                                  title="${w.textBold}"
+                                  aria-label="${w.textBold}"
+                                  @click="${() => {
+                                    if (this.inlineComposer) {
+                                      this.inlineComposer = {
+                                        ...this.inlineComposer,
+                                        bold: !this.inlineComposer.bold,
+                                      };
+                                    }
+                                  }}"
+                                >
+                                  B
+                                </button>
+                              `
+                            : nothing}
+                          ${BLOCK_SCALES.map(
+                            (sc) => html`
+                              <button
+                                type="button"
+                                class="wb-size-btn ${Math.abs(c.scale - sc) < 0.08 ? 'is-active' : ''}"
+                                @click="${() => {
+                                  if (this.inlineComposer) {
+                                    this.inlineComposer = { ...this.inlineComposer, scale: sc };
+                                  }
+                                }}"
+                              >
+                                ${sc}×
+                              </button>
+                            `
+                          )}
+                        </div>
+
+                        <div class="wb-dock-group">
+                          <button
+                            type="button"
+                            class="wb-btn"
+                            @click="${() => (this.inlineComposer = null)}"
+                          >
+                            ${tr.viewer.cancel}
+                          </button>
+                          <button
+                            type="button"
+                            class="wb-primary-btn"
+                            ?disabled="${!c.content.trim()}"
+                            @click="${() => this.saveInlineComposer()}"
+                          >
+                            ${iconCheck(14)}
+                            <span>${submitText}</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                `
+                  `;
+                })()
               : nothing}
 
             ${this.hudText
@@ -1774,6 +2134,42 @@ export class ViewerWhiteboard extends LitElement {
                   ${iconDashedLine(15)}
                 </button>
               </div>
+
+              ${this.tool === 'pen'
+                ? html`
+                    <div class="wb-divider" aria-hidden="true"></div>
+                    <div
+                      class="wb-smooth-group"
+                      role="group"
+                      aria-label="${w.smoothingLabel}"
+                      title="${w.smoothingLabel}"
+                    >
+                      <span class="wb-smooth-icon">${iconBezierCurve(14)}</span>
+                      <div class="wb-smooth-seg">
+                        ${STROKE_SMOOTHING_LEVELS.map((lvl) => {
+                          const label =
+                            lvl === 'off'
+                              ? w.smoothingOff
+                              : lvl === 'low'
+                                ? w.smoothingLow
+                                : lvl === 'medium'
+                                  ? w.smoothingMedium
+                                  : w.smoothingHigh;
+                          return html`
+                            <button
+                              type="button"
+                              class="wb-smooth-btn ${this.smoothingLevel === lvl ? 'is-active' : ''}"
+                              aria-pressed="${this.smoothingLevel === lvl ? 'true' : 'false'}"
+                              @click="${() => this.setSmoothingLevel(lvl)}"
+                            >
+                              ${label}
+                            </button>
+                          `;
+                        })}
+                      </div>
+                    </div>
+                  `
+                : nothing}
 
               ${this.selected
                 ? html`

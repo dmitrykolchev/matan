@@ -945,6 +945,21 @@ export interface TranslationType {
     scaleUp: string;
     scaleDown: string;
     deleteSelected: string;
+    toolText: string;
+    textPlaceHint: string;
+    addText: string;
+    editText: string;
+    textPlaceholder: string;
+    insertText: string;
+    textBold: string;
+    textPreviewEmpty: string;
+    smoothingLabel: string;
+    smoothingOff: string;
+    smoothingLow: string;
+    smoothingMedium: string;
+    smoothingHigh: string;
+    smoothingNotice: string;
+    inlineSaveHint: string;
   };
   ai: {
     title: string;
