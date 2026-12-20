@@ -23,7 +23,7 @@
   padding: var(--tb-padding-y, 0.4rem) var(--tb-padding-x, 0.6rem);
   border-radius: var(--tb-radius, var(--radius-md, 8px));
   background: var(--bg-subtle, #1a2438);
-  border: 1px solid var(--border-subtle, #1e293b);
+  border: 1px solid var(--tb-border-color, var(--border-subtle, #1e293b));
 }
 
 /* appearances (the default frame keeps every consumer pixel-identical):
