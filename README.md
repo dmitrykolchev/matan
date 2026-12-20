@@ -355,6 +355,12 @@ the environment variable `MATAN_ROOT`.
   Search keeps the tiles where the query appears in the title, the authors or
   the folder name; sorting rearranges the tiles, “Progress” puts first the
   books with the most chapters marked as read.
+- Above the grid sits the «Continue reading» strip: the last unfinished book
+  with its last opened chapter, a relative date, the progress and a
+  «Continue» button. The reading-status switch with counters («All», «In
+  progress», «Not started», «Completed») works with search and sorting; the
+  empty state offers to reset the filters. Cards show the last opened
+  chapter, the relative date and a «Completed» badge.
 - **One way into a book**: the “Open a book…” tile (the same icon-button in
   the header, the command palette, `Ctrl+Shift+G`). The dialog takes one
   field — a GitHub repository URL, a path to a book folder or a path to a

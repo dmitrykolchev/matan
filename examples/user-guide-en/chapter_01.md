@@ -64,7 +64,13 @@ The cover opens full-screen with zoom: the magnifier button on a tile (when a
 cover exists) and a click on the cover thumbnail in the metadata card; the
 100–300% scale changes with buttons, the mouse wheel and the +/-/0 keys, an
 enlarged cover can be dragged, and Escape closes the preview over the
-metadata window without closing the window itself.
+metadata window without closing the window itself. Above the grid sits the
+«Continue reading» strip: the last unfinished book with its last opened
+chapter, a relative opened date, the progress and a «Continue» button.
+Beside it a reading-status switch with counters — «All», «In progress»,
+«Not started», «Completed» — works together with search and sorting, and
+the empty state offers to reset the filters. Cards show the last opened
+chapter, the relative date and a «Completed» badge.
 
 ![The library start screen](images/gs-start.png)
 
