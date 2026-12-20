@@ -24,3 +24,9 @@
   --tb-sep-inset: 12px;
   --tb-sep-margin: 0.15rem;
 }
+
+/* unsaved changes tint the save button, the topbar pending state it replaced */
+.editor-toolbar .save-btn.is-save-pending {
+  --tb-btn-color: var(--color-warning, #f59e0b);
+  --tb-btn-border: var(--color-warning-border, rgba(245, 158, 11, 0.45));
+}

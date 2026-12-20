@@ -5102,7 +5102,6 @@ export class AppViewer extends LitElement {
         @open-shortcuts="${() => (this.shortcutsOpen = true)}"
         @set-mode="${(e: CustomEvent<{ mode: 'view' | 'split' | 'edit' }>) => this.setMode(e.detail.mode)}"
         @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => store.setReaderWidth(e.detail.width)}"
-        @save="${() => void this.save()}"
         @save-as="${() => void this.saveAs()}"
         @go-back="${() => this.goHistory('back')}"
         @go-forward="${() => this.goHistory('forward')}"
@@ -6279,6 +6278,9 @@ export class AppViewer extends LitElement {
         .lang="${this.currentLang}"
         .mdLineNumbers="${this.mdLineNumbers}"
         .mdWordWrap="${this.mdWordWrap}"
+        .dirty="${this.dirty}"
+        .isDraft="${Boolean(this.doc?.draft)}"
+        @save="${() => void this.save()}"
         @editor-snippet="${(e: CustomEvent<EditorSnippetDetail>) =>
           this.applyToolbarSnippet(e.detail.prefix, e.detail.suffix, e.detail.placeholder)}"
         @editor-textbook="${(e: CustomEvent<{ value: string }>) => this.insertTextbookSnippet(e.detail.value)}"

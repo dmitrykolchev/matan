@@ -489,17 +489,7 @@ export class ViewerTopbar extends LitElement {
                                 <span slot="start">${iconEdit(14)}</span>
                               </app-button>
                             </div>
-                            <app-button
-                              class="mode-btn ${this.dirty || this.isDraft ? 'is-save-pending' : ''}"
-                              size="sm"
-                              variant="icon"
-                              aria-label="${t.viewer.save}"
-                              title="${t.viewer.save} (Ctrl+S)"
-                              ?disabled="${!this.dirty && !this.isDraft}"
-                              @click="${() => this.emit('save')}"
-                            >
-                              <span slot="start">${iconSave(15)}</span>
-                            </app-button>
+
                           `
                         : ''}
 

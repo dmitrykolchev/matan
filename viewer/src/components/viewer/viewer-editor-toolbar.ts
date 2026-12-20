@@ -16,6 +16,7 @@ import {
   iconTable,
   iconSeparator,
   iconSearch,
+  iconSave,
   iconSettings,
   iconSparkles,
   iconShieldCheck,
@@ -50,6 +51,8 @@ export class ViewerEditorToolbar extends LitElement {
   @property() lang: SupportedLang = 'en';
   @property() mdLineNumbers: 'on' | 'off' = 'off';
   @property() mdWordWrap: 'on' | 'off' = 'on';
+  @property({ type: Boolean }) dirty = false;
+  @property({ type: Boolean }) isDraft = false;
 
   static styles = [baseStyles, styles];
 
@@ -192,6 +195,17 @@ export class ViewerEditorToolbar extends LitElement {
             .checked="${this.mdWordWrap === 'on'}"
             label="${b.wordWrap}"
           ></app-menu-item>
+        </app-toolbar-button>
+        <app-toolbar-separator></app-toolbar-separator>
+        <!-- the document action left the topbar: save lives with the editor -->
+        <app-toolbar-button
+          class="save-btn ${this.dirty || this.isDraft ? 'is-save-pending' : ''}"
+          aria-label="${t.viewer.save}"
+          title="${t.viewer.save} (Ctrl+S)"
+          ?disabled="${!this.dirty && !this.isDraft}"
+          @click="${() => this.emit('save')}"
+        >
+          <span slot="start">${iconSave(14)}</span>
         </app-toolbar-button>
       </app-toolbar>
     `;
