@@ -4,6 +4,7 @@ import { getTranslation } from '../../i18n';
 import type { ReaderWidth, SupportedLang } from '../../types';
 import {
   iconBookmark,
+  iconCatalog,
   iconCheckCircle,
   iconColumnWidth,
   iconGraduationCap,
@@ -37,6 +38,8 @@ export class ViewerPreviewToolbar extends LitElement {
   @property({ type: Boolean }) isCurrentCompleted = false;
   @property({ type: Boolean }) canBookmark = false;
   @property({ type: Boolean }) isBookmarked = false;
+  @property({ type: Boolean }) canBrowseBook = false;
+  @property({ type: Boolean }) catalogActive = false;
 
   static styles = [baseStyles, styles];
 
@@ -154,6 +157,20 @@ export class ViewerPreviewToolbar extends LitElement {
         </app-toolbar-button>
 
         <app-toolbar-separator></app-toolbar-separator>
+
+        ${this.canBrowseBook
+          ? html`
+              <app-toolbar-button
+                type="toggle"
+                .pressed="${this.catalogActive}"
+                aria-label="${t.catalog.title}"
+                title="${t.catalog.title} (Ctrl+Shift+L)"
+                @change="${() => this.emit('toggle-catalog')}"
+              >
+                <span slot="start">${iconCatalog(14)}</span>
+              </app-toolbar-button>
+            `
+          : ''}
 
         <app-toolbar-button
           type="toggle"

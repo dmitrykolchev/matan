@@ -7,7 +7,6 @@ import {
   iconAlertTriangle,
   iconArrowLeft,
   iconArrowRight,
-  iconCatalog,
   iconColumns,
   iconCommand,
   iconCopy,
@@ -18,7 +17,6 @@ import {
   iconFileText,
   iconFolder,
   iconFolderOpen,
-  iconGraduationCap,
   iconLogOut,
   iconMaximize,
   iconMinimize,
@@ -64,7 +62,7 @@ export class ViewerTopbar extends LitElement {
   @property({ type: Boolean }) hasDoc = false;
   @property({ type: Boolean }) zenMode = false;
   @property() mode: 'view' | 'split' | 'edit' = 'view';
-  @property({ type: Boolean }) catalogOpen = false;
+
   @property({ type: Boolean }) commandPaletteOpen = false;
   @property({ type: Boolean }) webLibrary = false;
   @property({ type: Boolean }) canEdit = false;
@@ -94,18 +92,7 @@ export class ViewerTopbar extends LitElement {
     return label.replace(/\s*\([^)]*\)$/, '');
   }
 
-  // the zoom/width/study controls moved to the preview panel toolbar; the study
-  // menu keeps the tools that are not reader-pane actions
-  private handleStudyMenuSelect(e: CustomEvent<{ value: string }>) {
-    switch (e.detail.value) {
-      case 'catalog':
-        this.emit('toggle-catalog');
-        break;
-      case 'whiteboard':
-        this.emit('toggle-whiteboard');
-        break;
-    }
-  }
+
 
   private handleFilesMenuSelect(e: CustomEvent<{ value: string }>) {
     switch (e.detail.value) {
@@ -163,8 +150,7 @@ export class ViewerTopbar extends LitElement {
     const forwardTooltip = this.navForwardLabel
       ? t.viewer.navForwardHint.replace('{target}', this.navForwardLabel)
       : t.viewer.navForward;
-    const anyStudyToolActive =
-      (this.catalogOpen && !this.zenMode) || this.whiteboardOpen || this.zenMode;
+
 
     return html`
       <header class="topbar ${this.mobile ? 'is-mobile' : ''}">
@@ -518,37 +504,19 @@ export class ViewerTopbar extends LitElement {
                         : ''}
 
                       <span class="topbar-sep" aria-hidden="true"></span>
-                      <app-toolbar size="sm" appearance="bare" class="topbar-dropdowns">
-                        <app-toolbar-button
-                          class="topbar-menu-btn ${anyStudyToolActive ? 'is-active' : ''}"
-                          aria-label="${t.viewer.studyToolsMenu}"
-                          title="${t.viewer.studyToolsMenu}"
-                          @select="${(e: CustomEvent<{ value: string }>) => this.handleStudyMenuSelect(e)}"
-                        >
-                          <span slot="start">${iconGraduationCap(15)}</span>
-                          <app-menu-header label="${t.viewer.mobileStudyGroup}"></app-menu-header>
-                          ${this.canBrowseBook
-                            ? html`
-                                <app-menu-item
-                                  value="catalog"
-                                  .icon="${iconCatalog(14)}"
-                                  label="${t.catalog.title}"
-                                  shortcut="Ctrl+Shift+L"
-                                  checkable
-                                  .checked="${this.catalogOpen && !this.zenMode}"
-                                ></app-menu-item>
-                              `
-                            : ''}
-                          <app-menu-item
-                            value="whiteboard"
-                            .icon="${iconPresentation(14)}"
-                            label="${this.cleanLabel(t.viewer.toggleWhiteboard)}"
-                            shortcut="Alt+B"
-                            checkable
-                            .checked="${this.whiteboardOpen}"
-                          ></app-menu-item>
-                        </app-toolbar-button>
-                      </app-toolbar>
+                      <!-- the whiteboard lives one level up as its own button; the
+                           study menu is gone and the catalog moved to the preview
+                           panel toolbar -->
+                      <app-button
+                        class="mode-btn ${this.whiteboardOpen ? 'is-active' : ''}"
+                        size="sm"
+                        variant="icon"
+                        aria-label="${t.viewer.toggleWhiteboard}"
+                        title="${this.cleanLabel(t.viewer.toggleWhiteboard)} (Alt+B)"
+                        @click="${() => this.emit('toggle-whiteboard')}"
+                      >
+                        <span slot="start">${iconPresentation(15)}</span>
+                      </app-button>
 
                       <app-button
                         class="mode-btn ai-btn ${this.aiOpen ? 'is-active' : ''} ${this.aiReady ? 'is-ai-ready' : ''}"
