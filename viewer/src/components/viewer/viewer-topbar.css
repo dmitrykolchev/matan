@@ -44,6 +44,26 @@
   padding: 0.25rem max(0.4rem, env(safe-area-inset-right, 0px)) 0.25rem max(0.4rem, env(safe-area-inset-left, 0px));
 }
 
+/* topbar buttons mirror the panel toolbars: the compact sm scale (28px row,
+   0.74rem text, 14px icons), mono typography and the flat idle border with the
+   toolbar hover fill; the segmented track keeps its own denser scale */
+.topbar:not(.is-mobile) {
+  --control-height-sm: 28px;
+  --control-font-sm: 0.74rem;
+  --control-icon-sm: 14px;
+  --control-padding-x-sm: 0.5rem;
+  --btn-font-weight: 600;
+  --btn-radius-tl: var(--radius-sm, 6px);
+  --btn-radius-tr: var(--radius-sm, 6px);
+  --btn-radius-bl: var(--radius-sm, 6px);
+  --btn-radius-br: var(--radius-sm, 6px);
+  --icon-btn-font: var(--font-mono, 'JetBrains Mono', monospace);
+  --tb-font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  --icon-btn-border: transparent;
+  --icon-btn-hover-bg: var(--bg-hover, #223049);
+  --icon-btn-hover-border: var(--border-strong, #475569);
+}
+
 .mobile-nav-cluster {
   display: inline-flex;
   align-items: center;
@@ -351,7 +371,7 @@ button.save-indicator.is-draft-action:focus-visible {
   color: var(--accent-primary, #818cf8);
 }
 
-/* Dropdown trigger buttons aligned cleanly with 30px app-button row */
+/* Dropdown trigger buttons aligned cleanly with the 28px app-toolbar-button row */
 .topbar-dropdowns {
   display: inline-flex;
   align-items: center;
@@ -361,8 +381,8 @@ button.save-indicator.is-draft-action:focus-visible {
 
 .topbar-menu-btn {
   --tb-btn-height: var(--control-height-sm, 30px);
-  --tb-btn-radius: var(--radius-md, 8px);
-  --tb-btn-border: var(--border-subtle, #334155);
+  --tb-btn-radius: var(--radius-sm, 6px);
+  --tb-btn-border: transparent;
   --tb-btn-bg: transparent;
   --tb-btn-color: var(--text-secondary, #94a3b8);
   --tb-btn-hover-bg: var(--bg-hover, #223049);
