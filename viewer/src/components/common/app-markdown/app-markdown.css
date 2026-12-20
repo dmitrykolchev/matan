@@ -511,6 +511,7 @@ slot {
     break-after: avoid;
     page-break-after: avoid;
   }
+  .prose-quote,
   .math-wrap,
   .math-block,
   .image-figure,
