@@ -61,6 +61,9 @@ export class ViewerPreviewToolbar extends LitElement {
   @property({ type: Boolean }) isBookmarked = false;
   @property({ type: Boolean }) canBrowseBook = false;
   @property({ type: Boolean }) catalogActive = false;
+  // study mode and the scratchpad are book features: a library file gets
+  // neither button
+  @property({ type: Boolean }) isLibraryDoc = false;
 
   static styles = [baseStyles, styles];
 
@@ -346,15 +349,19 @@ export class ViewerPreviewToolbar extends LitElement {
             `
           : ''}
 
-        <app-toolbar-button
-          type="toggle"
-          .pressed="${this.studyMode}"
-          aria-label="${this.studyMode ? t.viewer.studyModeActive : this.cleanLabel(t.viewer.studyMode)}"
-          title="${this.studyMode ? t.viewer.studyModeActive : this.cleanLabel(t.viewer.studyMode)}"
-          @change="${() => this.emit('toggle-study')}"
-        >
-          <span slot="start">${iconGraduationCap(14)}</span>
-        </app-toolbar-button>
+        ${this.isLibraryDoc
+          ? ''
+          : html`
+              <app-toolbar-button
+                type="toggle"
+                .pressed="${this.studyMode}"
+                aria-label="${this.studyMode ? t.viewer.studyModeActive : this.cleanLabel(t.viewer.studyMode)}"
+                title="${this.studyMode ? t.viewer.studyModeActive : this.cleanLabel(t.viewer.studyMode)}"
+                @change="${() => this.emit('toggle-study')}"
+              >
+                <span slot="start">${iconGraduationCap(14)}</span>
+              </app-toolbar-button>
+            `}
 
         ${this.canMarkChapter
           ? html`
@@ -384,17 +391,23 @@ export class ViewerPreviewToolbar extends LitElement {
             `
           : ''}
 
-        <app-toolbar-button
-          type="toggle"
-          .pressed="${this.showScratchpad}"
-          aria-label="${t.scratchpad.title}"
-          title="${t.scratchpad.title}"
-          @change="${() => this.emit('toggle-scratchpad')}"
-        >
-          <span slot="start">${iconNotebookPen(14)}</span>
-        </app-toolbar-button>
+        ${this.isLibraryDoc
+          ? ''
+          : html`
+              <app-toolbar-button
+                type="toggle"
+                .pressed="${this.showScratchpad}"
+                aria-label="${t.scratchpad.title}"
+                title="${t.scratchpad.title}"
+                @change="${() => this.emit('toggle-scratchpad')}"
+              >
+                <span slot="start">${iconNotebookPen(14)}</span>
+              </app-toolbar-button>
+            `}
 
-        <app-toolbar-separator></app-toolbar-separator>
+        ${!this.isLibraryDoc || this.canMarkChapter || this.canBookmark || this.canBrowseBook
+          ? html`<app-toolbar-separator></app-toolbar-separator>`
+          : ''}
 
         <app-toolbar-button
           aria-label="${t.viewer.copyMarkdown}"

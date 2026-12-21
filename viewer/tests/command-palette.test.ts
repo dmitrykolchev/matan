@@ -291,4 +291,13 @@ describe('buildCommandPaletteItems', () => {
     expect(byId(external.items, 'toggle-completed')).toBeUndefined();
     expect(byId(external.items, 'book-search')).toBeUndefined();
   });
+
+  it('disables study mode and the scratchpad for library files', () => {
+    const lib = build({ doc: { id: 'lib:x', label: 'note.md', file: 'lib:lib-1::notes/note.md' } });
+    expect(byId(lib.items, 'study-mode')?.disabled).toBe(true);
+    expect(byId(lib.items, 'toggle-scratchpad')?.disabled).toBe(true);
+    const { items } = build();
+    expect(byId(items, 'study-mode')?.disabled).toBe(false);
+    expect(byId(items, 'toggle-scratchpad')?.disabled).toBe(false);
+  });
 });

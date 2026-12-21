@@ -1190,7 +1190,7 @@ export class AppViewer extends LitElement {
     } else if (name === 'toggle-sidebar') {
       if (this.screen === 'book' && !this.shellBindings.dedupeShortcut('toggle-sidebar')) this.toggleSidebar();
     } else if (name === 'study-mode') {
-      if (this.screen === 'book') this.toggleStudyMode();
+      if (this.screen === 'book' && !this.isLibraryDoc) this.toggleStudyMode();
     } else if (name === 'toggle-completed') {
       if (this.screen === 'book' && this.doc && !this.doc.external && this.doc.id !== 'contents') {
         this.toggleChapterCompleted(this.doc.file);
@@ -6135,6 +6135,12 @@ export class AppViewer extends LitElement {
     return Boolean(this.toc && !this.isExternalDoc);
   }
 
+  // study mode and the scratchpad belong to books: a library file carries
+  // neither (no toolbar buttons, no study shortcut, palette entries disabled)
+  private get isLibraryDoc(): boolean {
+    return Boolean(this.doc && isLibraryDocPath(this.doc.file));
+  }
+
   private get canMarkChapter(): boolean {
     return Boolean(this.doc && !this.doc.external && this.doc.id !== 'contents');
   }
@@ -6661,6 +6667,7 @@ export class AppViewer extends LitElement {
               .dirty="${this.dirty}"
               .externalDoc="${this.isExternalDoc}"
               .canBrowseBook="${this.canBrowseBook}"
+              .isLibraryDoc="${this.isLibraryDoc}"
               .hasActiveBook="${this.hasActiveBook}"
               .webLibrary="${this.webLibrary}"
               .canEdit="${this.canEditDoc}"
@@ -7405,6 +7412,7 @@ export class AppViewer extends LitElement {
             .canBookmark="${this.canBookmark}"
             .isBookmarked="${this.isBookmarked}"
             .canBrowseBook="${this.canBrowseBook}"
+            .isLibraryDoc="${this.isLibraryDoc}"
             .catalogActive="${this.catalogOpen && !this.zenMode}"
             @toggle-catalog="${() => this.toggleCatalog()}"
             @zoom-step="${(e: CustomEvent<{ delta: number }>) => this.zoomStep(e.detail.delta)}"

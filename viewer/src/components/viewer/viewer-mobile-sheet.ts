@@ -79,6 +79,9 @@ export class ViewerMobileSheet extends LitElement {
   @property({ type: Boolean }) externalDoc = false;
   @property({ type: Boolean }) isDraft = false;
   @property({ type: Boolean }) canBrowseBook = false;
+  // study mode and the scratchpad are book features: a library file gets
+  // neither button
+  @property({ type: Boolean }) isLibraryDoc = false;
   @property({ type: Boolean }) hasActiveBook = false;
   @property({ type: Boolean }) webLibrary = false;
   @property({ type: Boolean }) canEdit = false;
@@ -337,14 +340,18 @@ export class ViewerMobileSheet extends LitElement {
                 <div class="mobile-sheet-section">
                   <div class="mobile-sheet-section-title">${t.viewer.mobileStudyGroup}</div>
                   <div class="mobile-sheet-grid">
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn ${this.studyMode ? 'is-active' : ''}"
-                      @click="${() => this.emit('toggle-study')}"
-                    >
-                      ${iconGraduationCap(16)}
-                      <span>${this.studyMode ? t.viewer.studyModeActive : this.cleanLabel(t.viewer.studyMode)}</span>
-                    </button>
+                    ${this.isLibraryDoc
+                      ? ''
+                      : html`
+                          <button
+                            type="button"
+                            class="mobile-sheet-btn ${this.studyMode ? 'is-active' : ''}"
+                            @click="${() => this.emit('toggle-study')}"
+                          >
+                            ${iconGraduationCap(16)}
+                            <span>${this.studyMode ? t.viewer.studyModeActive : this.cleanLabel(t.viewer.studyMode)}</span>
+                          </button>
+                        `}
                     ${this.canMarkChapter
                       ? html`
                           <button
@@ -369,14 +376,18 @@ export class ViewerMobileSheet extends LitElement {
                           </button>
                         `
                       : ''}
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn ${this.scratchpadOpen ? 'is-active' : ''}"
-                      @click="${() => this.emit('toggle-scratchpad')}"
-                    >
-                      ${iconNotebookPen(16)}
-                      <span>${t.scratchpad.title}</span>
-                    </button>
+                    ${this.isLibraryDoc
+                      ? ''
+                      : html`
+                          <button
+                            type="button"
+                            class="mobile-sheet-btn ${this.scratchpadOpen ? 'is-active' : ''}"
+                            @click="${() => this.emit('toggle-scratchpad')}"
+                          >
+                            ${iconNotebookPen(16)}
+                            <span>${t.scratchpad.title}</span>
+                          </button>
+                        `}
                     <button
                       type="button"
                       class="mobile-sheet-btn"

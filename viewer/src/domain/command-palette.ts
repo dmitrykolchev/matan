@@ -52,6 +52,7 @@ import {
 } from '../components/common/icons';
 import type { TranslationType } from '../i18n';
 import type { ReaderWidth, SupportedLang, ThemeMode } from '../types';
+import { isLibraryDocPath } from './libraries';
 import type { Toc, TocChapter } from './toc';
 
 // a navigation destination: the contents page or a TOC chapter
@@ -171,6 +172,8 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
   const canMarkChapter = Boolean(onBook && ctx.doc && !ctx.doc.external && ctx.doc.id !== 'contents');
   const isCompleted = canMarkChapter && ctx.completedChapters.includes(ctx.doc!.file);
   const isBookmarked = Boolean(onBook && ctx.doc && !ctx.doc.external && ctx.isCurrentBookmarked);
+  // study mode and the scratchpad are book features: disabled for library files
+  const libDoc = Boolean(ctx.doc && isLibraryDocPath(ctx.doc.file));
   const { prev, next } = ctx.adjacent;
 
   if (onBook) {
@@ -342,6 +345,7 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
         keywords: 'study self check proof спойлер самопроверка',
         icon: iconGraduationCap(15),
         active: ctx.studyMode,
+        disabled: libDoc,
         action: () => ctx.toggleStudyMode(),
       },
       {
@@ -351,7 +355,7 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
         keywords: 'scratchpad latex draw sketch notes черновик выкладки заметки эскиз',
         icon: iconNotebookPen(15),
         active: ctx.scratchpadOpen,
-        disabled: !ctx.doc || ctx.missing,
+        disabled: !ctx.doc || ctx.missing || libDoc,
         action: () => ctx.toggleScratchpad(),
       }
     );
