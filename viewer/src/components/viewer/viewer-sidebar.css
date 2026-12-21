@@ -61,6 +61,164 @@
   border: 1px solid var(--border-subtle, #334155);
 }
 
+/* the library selection block under the tabs (libraries tab only): switcher,
+   meta row and the name filter; the tree is the only panel-body content */
+.sb-lib-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 0.65rem;
+  padding: 0 2px;
+}
+
+.sb-lib-switcher-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sb-lib-switcher-row .sb-lib-select {
+  /* the component host is width:100% by default; in the switcher row it shares
+     space with the icon buttons */
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.sb-lib-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.sb-lib-icon-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.sb-lib-icon-btn.is-primary {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #fff;
+}
+
+.sb-lib-icon-btn.is-primary:hover {
+  filter: brightness(1.08);
+}
+
+.sb-lib-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.sb-lib-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono, monospace);
+}
+
+.sb-lib-count {
+  flex: 0 0 auto;
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-lib-meta-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.sb-lib-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.sb-lib-mini-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.sb-lib-mini-btn.is-danger:hover {
+  color: #ef4444;
+}
+
+.sb-lib-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.sb-lib-search-icon {
+  position: absolute;
+  left: 9px;
+  display: inline-flex;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.sb-lib-search-input {
+  width: 100%;
+  height: 30px;
+  padding: 0 26px 0 29px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.sb-lib-search-input:focus {
+  border-color: var(--accent-primary);
+  background: var(--bg-surface);
+}
+
+.sb-lib-search-clear {
+  position: absolute;
+  right: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.sb-lib-search-clear:hover {
+  color: var(--text-primary);
+  background: var(--bg-surface);
+}
+
 .sidebar-tab {
   display: inline-flex;
   align-items: center;

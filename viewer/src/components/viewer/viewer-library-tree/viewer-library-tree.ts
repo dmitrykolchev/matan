@@ -13,7 +13,6 @@ import {
   iconArrowUpRight,
   iconChevronDown,
   iconChevronRight,
-  iconEdit,
   iconFile,
   iconFileCode,
   iconFilePlus,
@@ -23,13 +22,8 @@ import {
   iconImage,
   iconPlus,
   iconRefreshCw,
-  iconSearch,
   iconTable,
-  iconTrash,
-  iconX,
 } from '../../common/icons';
-import '../../common/app-select/app-select';
-import type { SelectChangeDetail } from '../../common/app-select/app-select';
 import baseStyles from '../../../styles/base.css';
 import styles from './viewer-library-tree.css';
 
@@ -49,7 +43,6 @@ export class ViewerLibraryTree extends LitElement {
   @property({ attribute: false }) loadingDirs: string[] = [];
   @property({ attribute: false }) truncatedDirs: string[] = [];
   @property({ type: Boolean }) searchTruncated = false;
-  @property({ type: Number }) totalFiles = 0;
   @property({ attribute: false }) customPluginExts: string[] = [];
   // the «new file» prompt the shell opened for one folder (null closes it)
   @property({ attribute: false }) newFileDialog: { dir: string } | null = null;
@@ -75,15 +68,6 @@ export class ViewerLibraryTree extends LitElement {
       const input = this.renderRoot.querySelector<HTMLInputElement>('.tree-new-file-input');
       if (input) input.focus();
     }
-  }
-
-  private renderRefreshIcon() {
-    return html`
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-        <polyline points="21 3 21 9 15 9" />
-      </svg>
-    `;
   }
 
   private renderFileIcon(relPath: string) {
@@ -142,61 +126,6 @@ export class ViewerLibraryTree extends LitElement {
 
     return html`
       <div class="lib-panel">
-        <div class="lib-switcher-row">
-          <app-select
-            class="lib-select"
-            size="sm"
-            .options="${this.libraries.map((entry) => ({ value: entry.id, label: entry.name }))}"
-            .value="${activeLib.id}"
-            @change="${(e: CustomEvent<SelectChangeDetail>) => {
-              this.emit('lib-select', { id: e.detail.value });
-            }}"
-          ></app-select>
-          <button
-            type="button"
-            class="lib-icon-btn is-primary"
-            title="${lib.addAction}"
-            aria-label="${lib.addAction}"
-            @click="${() => this.emit('lib-add')}"
-          >
-            ${iconPlus(14)}
-          </button>
-          <button
-            type="button"
-            class="lib-icon-btn"
-            title="${lib.refreshAction}"
-            aria-label="${lib.refreshAction}"
-            @click="${() => this.emit('lib-refresh', { id: activeLib.id })}"
-          >
-            ${this.renderRefreshIcon()}
-          </button>
-        </div>
-
-        <div class="lib-meta-row">
-          <span class="lib-path" title="${activeLib.path}">${activeLib.path}</span>
-          <span class="lib-count">${this.filter.trim() ? this.matchCount : this.totalFiles}</span>
-          <span class="lib-meta-actions">
-            <button
-              type="button"
-              class="lib-mini-btn"
-              title="${lib.renameAction}"
-              aria-label="${lib.renameAction}"
-              @click="${() => this.emit('lib-edit', { library: activeLib })}"
-            >
-              ${iconEdit(12)}
-            </button>
-            <button
-              type="button"
-              class="lib-mini-btn is-danger"
-              title="${lib.removeAction}"
-              aria-label="${lib.removeAction}"
-              @click="${() => this.emit('lib-remove', { id: activeLib.id })}"
-            >
-              ${iconTrash(12)}
-            </button>
-          </span>
-        </div>
-
         ${!activeLib.exists
           ? html`
               <div class="lib-missing">
@@ -216,32 +145,6 @@ export class ViewerLibraryTree extends LitElement {
               </div>
             `
           : html`
-              <div class="lib-search">
-                <span class="lib-search-icon">${iconSearch(13)}</span>
-                <input
-                  type="search"
-                  class="lib-search-input"
-                  .value="${this.filter}"
-                  placeholder="${lib.filterPlaceholder}"
-                  aria-label="${lib.filterPlaceholder}"
-                  @input="${(e: InputEvent) => {
-                    this.emit('lib-filter', { value: (e.target as HTMLInputElement).value });
-                  }}"
-                />
-                ${this.filter
-                  ? html`
-                      <button
-                        type="button"
-                        class="lib-search-clear"
-                        aria-label="${t.common.close}"
-                        @click="${() => this.emit('lib-filter', { value: '' })}"
-                      >
-                        ${iconX(12)}
-                      </button>
-                    `
-                  : nothing}
-              </div>
-
               ${this.loading
                 ? html`
                     <div class="lib-skeleton" aria-busy="true">

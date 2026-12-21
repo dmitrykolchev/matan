@@ -9,6 +9,7 @@ import {
   iconCheck,
   iconChevronDown,
   iconChevronRight,
+  iconEdit,
   iconFilePlus,
   iconFileText,
   iconFolderOpen,
@@ -16,9 +17,12 @@ import {
   iconMessageSquare,
   iconPlus,
   iconSearch,
+  iconTrash,
   iconX,
 } from '../common/icons';
 import '../common/app-button/app-button';
+import '../common/app-select/app-select';
+import type { SelectChangeDetail } from '../common/app-select/app-select';
 import './viewer-library-tree/viewer-library-tree';
 import type { OpenFile } from '../../domain/api';
 import type { FileLibrary, LibraryDisplayRow } from '../../domain/libraries';
@@ -76,6 +80,107 @@ export class ViewerSidebar extends LitElement {
 
   private emit(name: string, detail?: unknown) {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+  }
+
+  private renderRefreshIcon() {
+    return html`
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+        <polyline points="21 3 21 9 15 9" />
+      </svg>
+    `;
+  }
+
+  // the library selection block lives in the sidebar header (under the tabs) and
+  // only shows for the libraries tab: switcher, meta row and the name filter —
+  // the tree itself is the only thing left in the panel body
+  private renderLibSwitcher(t: TranslationType) {
+    const lib = t.libraries;
+    const activeLib = this.libraries.find((l) => l.id === this.activeLibraryId) ?? this.libraries[0];
+    return html`
+      <div class="sb-lib-block">
+        <div class="sb-lib-switcher-row">
+          <app-select
+            class="sb-lib-select"
+            size="sm"
+            .options="${this.libraries.map((entry) => ({ value: entry.id, label: entry.name }))}"
+            .value="${activeLib.id}"
+            @change="${(e: CustomEvent<SelectChangeDetail>) => {
+              this.emit('lib-select', { id: e.detail.value });
+            }}"
+          ></app-select>
+          <button
+            type="button"
+            class="sb-lib-icon-btn is-primary"
+            title="${lib.addAction}"
+            aria-label="${lib.addAction}"
+            @click="${() => this.emit('lib-add')}"
+          >
+            ${iconPlus(14)}
+          </button>
+          <button
+            type="button"
+            class="sb-lib-icon-btn"
+            title="${lib.refreshAction}"
+            aria-label="${lib.refreshAction}"
+            @click="${() => this.emit('lib-refresh', { id: activeLib.id })}"
+          >
+            ${this.renderRefreshIcon()}
+          </button>
+        </div>
+
+        <div class="sb-lib-meta-row">
+          <span class="sb-lib-path" title="${activeLib.path}">${activeLib.path}</span>
+          <span class="sb-lib-count">${this.libraryFilter.trim() ? this.libraryMatchCount : this.libraryTotalFiles}</span>
+          <span class="sb-lib-meta-actions">
+            <button
+              type="button"
+              class="sb-lib-mini-btn"
+              title="${lib.renameAction}"
+              aria-label="${lib.renameAction}"
+              @click="${() => this.emit('lib-edit', { library: activeLib })}"
+            >
+              ${iconEdit(12)}
+            </button>
+            <button
+              type="button"
+              class="sb-lib-mini-btn is-danger"
+              title="${lib.removeAction}"
+              aria-label="${lib.removeAction}"
+              @click="${() => this.emit('lib-remove', { id: activeLib.id })}"
+            >
+              ${iconTrash(12)}
+            </button>
+          </span>
+        </div>
+
+        <div class="sb-lib-search">
+          <span class="sb-lib-search-icon">${iconSearch(13)}</span>
+          <input
+            type="search"
+            class="sb-lib-search-input"
+            .value="${this.libraryFilter}"
+            placeholder="${lib.filterPlaceholder}"
+            aria-label="${lib.filterPlaceholder}"
+            @input="${(e: InputEvent) => {
+              this.emit('lib-filter', { value: (e.target as HTMLInputElement).value });
+            }}"
+          />
+          ${this.libraryFilter
+            ? html`
+                <button
+                  type="button"
+                  class="sb-lib-search-clear"
+                  aria-label="${t.common.close}"
+                  @click="${() => this.emit('lib-filter', { value: '' })}"
+                >
+                  ${iconX(12)}
+                </button>
+              `
+            : nothing}
+        </div>
+      </div>
+    `;
   }
 
   render() {
@@ -145,6 +250,10 @@ export class ViewerSidebar extends LitElement {
             : ''}
         </div>
 
+        ${activeTab === 'libraries' && !this.webLibrary && this.libraries.length > 0
+          ? this.renderLibSwitcher(t)
+          : nothing}
+
         ${activeTab === 'libraries'
           ? html`
               <section
@@ -166,7 +275,6 @@ export class ViewerSidebar extends LitElement {
                   .loadingDirs="${this.libraryLoadingDirs}"
                   .truncatedDirs="${this.libraryTruncatedDirs}"
                   .searchTruncated="${this.librarySearchTruncated}"
-                  .totalFiles="${this.libraryTotalFiles}"
                   .customPluginExts="${this.customPluginExts}"
                   .newFileDialog="${this.libraryNewFileDialog}"
                   .newFileError="${this.libraryNewFileError}"
