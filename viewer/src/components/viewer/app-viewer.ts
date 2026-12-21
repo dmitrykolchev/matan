@@ -6230,6 +6230,7 @@ export class AppViewer extends LitElement {
         @open-shortcuts="${() => (this.shortcutsOpen = true)}"
         @set-mode="${(e: CustomEvent<{ mode: 'view' | 'split' | 'edit' }>) => this.setMode(e.detail.mode)}"
         @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => this.setViewWidth(e.detail.width)}"
+        @save="${() => void this.save()}"
         @save-as="${() => void this.saveAs()}"
         @go-back="${() => this.goHistory('back')}"
         @go-forward="${() => this.goHistory('forward')}"
