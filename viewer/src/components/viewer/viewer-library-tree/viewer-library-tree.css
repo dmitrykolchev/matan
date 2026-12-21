@@ -4,6 +4,16 @@
   min-height: 0;
   flex: 1 1 auto;
   color: var(--text-primary);
+  /* the tree sits in the narrow sidebar panel: undo the list-view host
+     geometry composed from base.css (page padding, scrollbar gutter,
+     canvas background) — the sidebar already frames and scrolls the panel */
+  height: auto;
+  width: 100%;
+  padding: 0;
+  gap: 0;
+  overflow: visible;
+  background: transparent;
+  scrollbar-gutter: auto;
 }
 
 .lib-panel {
@@ -12,7 +22,7 @@
   min-height: 0;
   flex: 1 1 auto;
   gap: 8px;
-  padding: 10px;
+  padding: 0;
 }
 
 .lib-switcher-row {
