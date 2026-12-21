@@ -101,12 +101,19 @@
 - Отвечать по-русски; в отчётах после раунда правок — кратко: что внесено,
   какие проверки пройдены, хеш коммита.
 
-## 7. Релизы (процесс и release notes обязательны)
+## 7. Релизы (процесс, release notes и доки обязательны)
 
 Релиз = bump версии + тег; CI (`.github/workflows/release.yml`) по тегу `v*`
 собирает установщики через tauri-action, создаёт GitHub-релиз
 «Matan Viewer vX.Y.Z» и грузит ассеты с attestation.
 
+- **Перед каждым выпуском (до bump и тега):**
+  1. **Release notes** — составить черновик `tmp/release-notes-X.Y.Z.md` по
+     `git log vPREV..HEAD` (структура — ниже); после появления релиза в CI
+     применить `gh release edit`.
+  2. **Актуализация документов** — если изменилось поведение, отразить его в
+     пользовательских руководствах (`examples/user-guide*/`, оба языка) и
+     пересобрать `library/user-guide*.zip`.
 - Версия: фичи → minor, фиксы → patch. Bump в шести местах (образец — коммит
   `1e339fc`): `viewer/package.json` + `package-lock.json`
   (`npm version X.Y.Z --no-git-tag-version` в `viewer/`),
