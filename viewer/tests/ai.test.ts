@@ -5,8 +5,10 @@ import {
   AI_PROVIDER_PRESETS,
   EMPTY_AI_SERVER_STATUS,
   ThinkingTagStreamParser,
+  buildAiAttachmentSections,
   buildAiQuickActionPrompt,
   buildAiSystemPrompt,
+  buildAiUserMessageContent,
   buildRewriteDiffSystemPrompt,
   buildRewriteDiffUserPrompt,
   estimateAiContextStats,
@@ -26,6 +28,7 @@ import {
   writeStoredTranslateLang,
 } from '../src/domain/ai';
 import { isForbiddenIp, normalizeAiBaseUrl as serverNormalizeBaseUrl, validateAiUpstreamBaseUrl } from '../server.js';
+import type { AiAttachment } from '../src/domain/ai';
 import type { AiProviderConfig } from '../src/types';
 
 function makeConfig(overrides: Partial<AiProviderConfig> = {}): AiProviderConfig {
@@ -400,6 +403,34 @@ describe('AI domain helpers', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('AI context attachments', () => {
+  it('builds labelled sections for text attachments per UI language', () => {
+    const atts: AiAttachment[] = [
+      { id: 'a', name: 'notes.md', kind: 'text', mime: 'text/markdown', size: 10, text: '# Notes' },
+      { id: 'b', name: 'skip.png', kind: 'image', mime: 'image/png', size: 10 },
+    ];
+    expect(buildAiAttachmentSections(atts, 'ru')).toBe('[Вложение: notes.md]\n# Notes');
+    expect(buildAiAttachmentSections(atts, 'en')).toBe('[Attachment: notes.md]\n# Notes');
+    expect(buildAiAttachmentSections([], 'ru')).toBe('');
+  });
+
+  it('keeps plain prompts plain and turns image prompts into content parts', () => {
+    expect(buildAiUserMessageContent('hi', [])).toBe('hi');
+    const img: AiAttachment = {
+      id: 'a',
+      name: 'pic.png',
+      kind: 'image',
+      mime: 'image/png',
+      size: 10,
+      dataUrl: 'data:image/png;base64,AAA',
+    };
+    expect(buildAiUserMessageContent('look', [img])).toEqual([
+      { type: 'text', text: 'look' },
+      { type: 'image_url', image_url: { url: 'data:image/png;base64,AAA' } },
+    ]);
   });
 });
 

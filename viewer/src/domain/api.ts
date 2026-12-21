@@ -1083,7 +1083,7 @@ export async function sendAiChat(params: {
   temperature: number;
   maxTokens?: number;
   reasoningEffort?: AiReasoningEffort;
-  messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
+  messages: Array<{ role: 'system' | 'user' | 'assistant'; content: AiMessageContent }>;
 }): Promise<AiChatResult> {
   if (isTauri()) {
     const check = validateDesktopAiBaseUrl(params.baseUrl);
@@ -1105,12 +1105,14 @@ export async function sendAiChat(params: {
           (m) =>
             m &&
             (m.role === 'system' || m.role === 'user' || m.role === 'assistant') &&
-            typeof m.content === 'string' &&
-            m.content.trim().length > 0
+            (typeof m.content === 'string'
+              ? m.content.trim().length > 0
+              : Array.isArray(m.content) && m.content.length > 0)
         )
         .map((m) => ({
           role: m.role,
-          content: m.content.slice(0, 140000),
+          content:
+            typeof m.content === 'string' ? m.content.slice(0, 140000) : m.content,
         }));
       if (!messages.length) {
         return { ok: false, code: 'invalid_request', message: 'Messages array is empty' };
@@ -1216,13 +1218,22 @@ export interface AiChatStream {
   cancel(): void;
 }
 
+// a message payload: plain text, or OpenAI-style parts (text + image_url) when
+// the user attached images to the assistant's context
+export type AiMessageContent =
+  | string
+  | Array<
+      | { type: 'text'; text: string }
+      | { type: 'image_url'; image_url: { url: string } }
+    >;
+
 interface AiChatStreamParams {
   baseUrl: string;
   model: string;
   temperature: number;
   maxTokens?: number;
   reasoningEffort?: AiReasoningEffort;
-  messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
+  messages: Array<{ role: 'system' | 'user' | 'assistant'; content: AiMessageContent }>;
   onDelta: (text: string) => void;
   onReasoning?: (text: string) => void;
 }

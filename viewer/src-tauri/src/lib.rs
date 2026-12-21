@@ -2305,11 +2305,30 @@ async fn ai_chat_stream(app: AppHandle, request: serde_json::Value) -> Result<()
     if let Some(arr) = request.get("messages").and_then(|v| v.as_array()) {
         for m in arr.iter().rev().take(40) {
             let role = m.get("role").and_then(|v| v.as_str()).unwrap_or("");
-            let content = m.get("content").and_then(|v| v.as_str()).unwrap_or("");
-            if (role == "system" || role == "user" || role == "assistant") && !content.trim().is_empty() {
+            // content is a plain string or OpenAI-style parts (text + image_url)
+            // when the user attached images to the assistant's context
+            let content = match m.get("content") {
+                Some(v) if v.is_array() => {
+                    if v.as_array().map(|a| a.is_empty()).unwrap_or(true) {
+                        None
+                    } else {
+                        Some(v.clone())
+                    }
+                }
+                Some(v) if v.is_string() => {
+                    let s = v.as_str().unwrap_or("");
+                    if s.trim().is_empty() {
+                        None
+                    } else {
+                        Some(json!(s.chars().take(140000).collect::<String>()))
+                    }
+                }
+                _ => None,
+            };
+            if (role == "system" || role == "user" || role == "assistant") && content.is_some() {
                 messages.push(json!({
                     "role": role,
-                    "content": content.chars().take(140000).collect::<String>(),
+                    "content": content.unwrap(),
                 }));
             }
         }

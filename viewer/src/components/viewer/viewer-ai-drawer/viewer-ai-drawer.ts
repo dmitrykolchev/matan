@@ -6,21 +6,24 @@ import { getTranslation, TranslationType } from '../../../i18n';
 import type { AiReasoningEffort, SupportedLang } from '../../../types';
 import {
   EMPTY_AI_SERVER_STATUS,
+  buildAiAttachmentSections,
   buildAiQuickActionPrompt,
   buildAiSystemPrompt,
+  buildAiUserMessageContent,
   estimateAiContextStats,
   getAiReadiness,
   getPresetDefinition,
   loadStoredAiThread,
   resolveEffectiveAiConfig,
   saveStoredAiThread,
+  type AiAttachment,
   type AiChatMessage,
   type AiContextScope,
   type AiQuickActionId,
   type AiReadinessState,
   type AiServerStatus,
 } from '../../../domain/ai';
-import { streamAiChat, type AiChatStream } from '../../../domain/api';
+import { streamAiChat, type AiChatStream, type AiMessageContent } from '../../../domain/api';
 import { emptyMeta, type BookMeta } from '../../../domain/book-meta';
 import { emptyBookPlan, type BookPlan } from '../../../domain/book-plan';
 import type { Toc } from '../../../domain/toc';
@@ -36,8 +39,11 @@ import {
   iconEdit,
   iconGitCompare,
   iconHelpCircle,
+  iconFileText,
+  iconImage,
   iconMessageSquare,
   iconNotebookPen,
+  iconPaperclip,
   iconPanelRight,
   iconPenTool,
   iconRefreshCw,
@@ -116,11 +122,16 @@ export class ViewerAiDrawer extends LitElement {
   @state() private insertedId: string | null = null;
   @state() private replacedId: string | null = null;
   @state() private excerptExpanded = false;
+  // files attached to the assistant's context this session (documents inline
+  // into the prompt, images go as multimodal parts); never persisted
+  @state() private attachments: AiAttachment[] = [];
+  @state() private attachError = '';
 
   private threadByDoc = new Map<string, AiChatMessage[]>();
   private userCollapsedThinking = new Set<string>();
   private messagesEndRef = createRef<HTMLDivElement>();
   private inputRef = createRef<HTMLTextAreaElement>();
+  private attachInputRef = createRef<HTMLInputElement>();
   private unsubscribeStore?: () => void;
   private copyTimer: number | null = null;
   private saveTimer: number | null = null;
@@ -362,6 +373,9 @@ export class ViewerAiDrawer extends LitElement {
       content: promptText,
       action,
       scope: activeScope,
+      ...(this.attachments.length
+        ? { attachmentNames: this.attachments.map((a) => a.name) }
+        : {}),
       createdAt: Date.now(),
     };
     this.commitMessages([...this.messages, userMsg], true);
@@ -372,10 +386,14 @@ export class ViewerAiDrawer extends LitElement {
     }
 
     const eff = resolveEffectiveAiConfig(this.aiConfig, this.serverStatus);
-    const contextText =
+    const baseContext =
       activeScope === 'selection' && this.selectedExcerpt.trim()
         ? this.selectedExcerpt.trim()
         : this.documentText;
+    // text attachments ride along as labelled sections after the document text;
+    // when the context budget runs out they are the part that gets cut
+    const attachmentSections = buildAiAttachmentSections(this.attachments, this.currentLang);
+    const contextText = attachmentSections ? `${baseContext}\n\n${attachmentSections}` : baseContext;
 
     const systemPrompt = buildAiSystemPrompt({
       language: this.currentLang,
@@ -387,7 +405,7 @@ export class ViewerAiDrawer extends LitElement {
       editing: this.editing,
     });
 
-    const history = this.messages
+    const history: Array<{ role: 'user' | 'assistant'; content: AiMessageContent }> = this.messages
       .filter((m) => !m.isNotice && (m.content.trim() || m.role === 'user'))
       .slice(-10)
       .map((m) => ({ role: m.role, content: m.content }));
@@ -411,6 +429,26 @@ export class ViewerAiDrawer extends LitElement {
       createdAt: startedAt,
     };
     this.commitMessages([...this.messages, placeholder], false);
+
+    // image attachments turn the last user message into OpenAI-style content
+    // parts: the prompt text first, then one image_url part per image
+    const imageAttachments = this.attachments.filter((a) => a.kind === 'image' && a.dataUrl);
+    const requestMessages: Array<{ role: 'system' | 'user' | 'assistant'; content: AiMessageContent }> = [
+      { role: 'system', content: systemPrompt },
+      ...history,
+    ];
+    if (imageAttachments.length) {
+      for (let i = requestMessages.length - 1; i >= 0; i--) {
+        if (requestMessages[i].role === 'user') {
+          const current = requestMessages[i].content;
+          requestMessages[i] = {
+            role: 'user',
+            content: buildAiUserMessageContent(typeof current === 'string' ? current : '', imageAttachments),
+          };
+          break;
+        }
+      }
+    }
 
     let accContent = '';
     let accReasoning = '';
@@ -447,7 +485,7 @@ export class ViewerAiDrawer extends LitElement {
       temperature: eff.temperature,
       maxTokens: eff.maxTokens,
       reasoningEffort: eff.reasoningEffort,
-      messages: [{ role: 'system', content: systemPrompt }, ...history],
+      messages: requestMessages,
       onReasoning: (chunk) => {
         accReasoning += chunk;
         if (!accContent) {
@@ -602,6 +640,89 @@ export class ViewerAiDrawer extends LitElement {
   private clearConversation() {
     this.activeStream?.cancel();
     this.commitMessages([], true);
+    this.attachments = [];
+    this.attachError = '';
+  }
+
+  // attachment limits: image data URLs stay inside the request body cap, text
+  // documents are sliced to a sane share of the context budget
+  private static readonly ATTACH_IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp']);
+  private static readonly ATTACH_TEXT_EXTS = new Set([
+    'md', 'markdown', 'txt', 'text', 'json', 'csv', 'tsv', 'yaml', 'yml', 'toml',
+    'xml', 'html', 'htm', 'css', 'log', 'tex', 'py', 'js', 'ts', 'jsx', 'tsx',
+    'go', 'rs', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'rb', 'php', 'sh', 'sql',
+  ]);
+  private static readonly ATTACH_MAX_FILES = 8;
+  private static readonly ATTACH_MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+  private static readonly ATTACH_MAX_TEXT_CHARS = 200000;
+
+  private readFileAsDataUrl(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(reader.error ?? new Error('read failed'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  private readFileAsText(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(reader.error ?? new Error('read failed'));
+      reader.readAsText(file);
+    });
+  }
+
+  private async handleAttachFiles(files: File[]) {
+    const t = getTranslation(this.currentLang);
+    const next = [...this.attachments];
+    let error = '';
+    for (const file of files) {
+      if (next.length >= ViewerAiDrawer.ATTACH_MAX_FILES) {
+        error = t.ai.attachLimit;
+        break;
+      }
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      const isImage =
+        ViewerAiDrawer.ATTACH_IMAGE_EXTS.has(ext) ||
+        (file.type.startsWith('image/') && !file.type.includes('svg'));
+      const isText = !isImage && (ViewerAiDrawer.ATTACH_TEXT_EXTS.has(ext) || file.type.startsWith('text/'));
+      if (!isImage && !isText) {
+        error = t.ai.attachError;
+        continue;
+      }
+      try {
+        if (isImage) {
+          if (file.size > ViewerAiDrawer.ATTACH_MAX_IMAGE_BYTES) {
+            error = t.ai.attachTooLarge;
+            continue;
+          }
+          next.push({
+            id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            name: file.name,
+            kind: 'image',
+            mime: file.type || 'image/*',
+            size: file.size,
+            dataUrl: await this.readFileAsDataUrl(file),
+          });
+        } else {
+          const text = await this.readFileAsText(file);
+          next.push({
+            id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            name: file.name,
+            kind: 'text',
+            mime: file.type || 'text/plain',
+            size: file.size,
+            text: text.slice(0, ViewerAiDrawer.ATTACH_MAX_TEXT_CHARS),
+          });
+        }
+      } catch {
+        error = t.ai.attachError;
+      }
+    }
+    this.attachments = next;
+    this.attachError = error;
   }
 
   private formatDuration(ms: number): string {
@@ -1287,6 +1408,19 @@ export class ViewerAiDrawer extends LitElement {
                     ? html`
                         <div class="ai-msg is-user">
                           <div class="ai-msg-bubble">${msg.content}</div>
+                          ${msg.attachmentNames?.length
+                            ? html`
+                                <div class="ai-msg-attachments">
+                                  ${msg.attachmentNames.map(
+                                    (name) => html`
+                                      <span class="ai-attach-chip is-sent">
+                                        ${iconPaperclip(10)} ${name}
+                                      </span>
+                                    `
+                                  )}
+                                </div>
+                              `
+                            : nothing}
                         </div>
                       `
                     : this.renderAssistantMessage(msg, t, eff.showThinking)
@@ -1297,6 +1431,54 @@ export class ViewerAiDrawer extends LitElement {
       </div>
 
       <footer class="ai-composer">
+        ${this.attachments.length || this.attachError
+          ? html`
+              <div class="ai-attach-area">
+                ${this.attachments.length
+                  ? html`
+                      <div class="ai-attach-chips">
+                        ${this.attachments.map(
+                          (a) => html`
+                            <span class="ai-attach-chip">
+                              ${a.kind === 'image' ? iconImage(11) : iconFileText(11)}
+                              <span class="ai-attach-name" title="${a.name}">${a.name}</span>
+                              <button
+                                type="button"
+                                class="ai-attach-remove"
+                                title="${t.ai.attachRemove}"
+                                aria-label="${t.ai.attachRemove}"
+                                @click="${() => {
+                                  this.attachments = this.attachments.filter((x) => x.id !== a.id);
+                                  this.attachError = '';
+                                }}"
+                              >
+                                ${iconX(10)}
+                              </button>
+                            </span>
+                          `
+                        )}
+                      </div>
+                    `
+                  : nothing}
+                ${this.attachError
+                  ? html`<div class="ai-attach-error">${this.attachError}</div>`
+                  : nothing}
+              </div>
+            `
+          : nothing}
+        <input
+          ${ref(this.attachInputRef)}
+          type="file"
+          multiple
+          class="ai-attach-input"
+          accept="image/png,image/jpeg,image/gif,image/webp,.md,.markdown,.txt,.json,.csv,.tsv,.yaml,.yml,.toml,.xml,.html,.htm,.css,.log,.tex,.py,.js,.ts,.jsx,.tsx,.go,.rs,.java,.c,.cpp,.h,.hpp,.cs,.rb,.php,.sh,.sql"
+          @change="${(e: Event) => {
+            const input = e.target as HTMLInputElement;
+            const files = Array.from(input.files || []);
+            input.value = '';
+            if (files.length) void this.handleAttachFiles(files);
+          }}"
+        />
         <div class="ai-composer-row">
           <textarea
             ${ref(this.inputRef)}
@@ -1317,15 +1499,26 @@ export class ViewerAiDrawer extends LitElement {
           ></textarea>
         </div>
         <div class="ai-composer-bar">
-          <button
-            type="button"
-            class="ai-clear-btn"
-            ?disabled="${this.messages.length === 0}"
-            @click="${() => this.clearConversation()}"
-          >
-            ${iconTrash(13)}
-            <span>${t.ai.clearChat}</span>
-          </button>
+          <span class="ai-composer-left">
+            <button
+              type="button"
+              class="ai-attach-btn"
+              title="${t.ai.attachAction}"
+              aria-label="${t.ai.attachAction}"
+              @click="${() => this.attachInputRef.value?.click()}"
+            >
+              ${iconPaperclip(13)}
+            </button>
+            <button
+              type="button"
+              class="ai-clear-btn"
+              ?disabled="${this.messages.length === 0}"
+              @click="${() => this.clearConversation()}"
+            >
+              ${iconTrash(13)}
+              <span>${t.ai.clearChat}</span>
+            </button>
+          </span>
           ${this.loading
             ? html`
                 <button type="button" class="ai-send-btn is-stop" @click="${() => this.stopStreaming()}">

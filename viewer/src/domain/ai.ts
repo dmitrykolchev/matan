@@ -274,8 +274,28 @@ export interface AiChatMessage {
   scope?: AiContextScope;
   model?: string;
   isNotice?: boolean;
+  // names of the files attached to this message, shown as chips (the payloads
+  // live only in the drawer session, never in the persisted thread)
+  attachmentNames?: string[];
   createdAt: number;
 }
+
+// one external file added to the assistant's context: a text document is
+// inlined into the system prompt, an image is sent as a multimodal part
+export interface AiAttachment {
+  id: string;
+  name: string;
+  kind: 'text' | 'image';
+  mime: string;
+  size: number;
+  text?: string;
+  dataUrl?: string;
+}
+
+// OpenAI-style message content parts: plain text or an image by data URL
+export type AiContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } };
 
 export const EMPTY_AI_SERVER_STATUS: AiServerStatus = {
   checked: false,
@@ -537,6 +557,38 @@ export function buildAiSystemPrompt(opts: {
     title ? `Document: "${title}" (${scopeLabelEn}${truncNoteEn}).` : `Context (${scopeLabelEn}${truncNoteEn}).`,
     '```markdown\n' + text + '\n```',
   ]).join('\n\n');
+}
+
+// Text attachments become labeled sections appended to the context; the
+// headers follow the UI language so the model sees familiar markers
+export function buildAiAttachmentSections(
+  attachments: readonly AiAttachment[],
+  language: SupportedLang
+): string {
+  const isRu = language !== 'en';
+  const parts: string[] = [];
+  for (const att of attachments) {
+    if (att.kind !== 'text' || !att.text) continue;
+    const header = isRu ? `[Вложение: ${att.name}]` : `[Attachment: ${att.name}]`;
+    parts.push(`${header}\n${att.text}`);
+  }
+  return parts.join('\n\n');
+}
+
+// A user message with image attachments becomes multimodal content: the prompt
+// text first, then one image_url part per image (data URLs)
+export function buildAiUserMessageContent(
+  prompt: string,
+  images: readonly AiAttachment[]
+): string | AiContentPart[] {
+  if (!images.length) return prompt;
+  const parts: AiContentPart[] = [{ type: 'text', text: prompt }];
+  for (const att of images) {
+    if (att.kind === 'image' && att.dataUrl) {
+      parts.push({ type: 'image_url', image_url: { url: att.dataUrl } });
+    }
+  }
+  return parts;
 }
 
 export function buildAiQuickActionPrompt(

@@ -951,6 +951,97 @@
   cursor: default;
 }
 
+/* attachments: paperclip in the composer bar, chips above it */
+.ai-composer-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ai-attach-btn {
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.36rem 0.5rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-subtle, #334155);
+  background: transparent;
+  color: var(--text-secondary, #cbd5e1);
+  cursor: pointer;
+}
+
+.ai-attach-btn:hover {
+  border-color: var(--accent-primary, #6366f1);
+  color: var(--accent-primary, #6366f1);
+}
+
+.ai-attach-input {
+  display: none;
+}
+
+.ai-attach-area {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.4rem;
+}
+
+.ai-attach-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.ai-attach-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 220px;
+  padding: 0.22rem 0.45rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-subtle, #334155);
+  background: var(--bg-subtle, #1a2438);
+  color: var(--text-secondary, #cbd5e1);
+  font-size: 0.72rem;
+}
+
+.ai-attach-chip.is-sent {
+  background: transparent;
+  border-style: dashed;
+}
+
+.ai-attach-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-attach-remove {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-muted, #94a3b8);
+  cursor: pointer;
+}
+
+.ai-attach-remove:hover {
+  color: var(--color-danger, #ef4444);
+}
+
+.ai-attach-error {
+  font-size: 0.72rem;
+  color: var(--color-danger, #ef4444);
+}
+
+.ai-msg-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: flex-end;
+}
+
 .ai-send-btn {
   font-family: inherit;
   display: inline-flex;

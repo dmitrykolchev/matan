@@ -1128,7 +1128,8 @@ export function startServer({
       }
 
       if (url.pathname === '/api/ai/chat' && req.method === 'POST') {
-        readJson(req, DEFAULT_JSON_LIMIT).then(async (body) => {
+        // the larger limit leaves room for base64 image attachments
+        readJson(req, EDIT_JSON_LIMIT).then(async (body) => {
           if (!body || body.__tooLarge) {
             json(res, body?.__tooLarge ? 413 : 400, { ok: false, code: 'invalid_request', message: 'Invalid request body' });
             return;
@@ -1169,12 +1170,15 @@ export function startServer({
               (m) =>
                 m &&
                 (m.role === 'system' || m.role === 'user' || m.role === 'assistant') &&
-                typeof m.content === 'string' &&
-                m.content.trim().length > 0
+                (typeof m.content === 'string'
+                  ? m.content.trim().length > 0
+                  : Array.isArray(m.content) && m.content.length > 0)
             )
             .map((m) => ({
               role: m.role,
-              content: m.content.slice(0, 140000),
+              // plain text is capped; part arrays (text + image_url) pass through
+              content:
+                typeof m.content === 'string' ? m.content.slice(0, 140000) : m.content,
             }));
           if (!messages.length) {
             json(res, 400, { ok: false, code: 'invalid_request', message: 'Messages array is empty' });

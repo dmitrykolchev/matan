@@ -1116,6 +1116,11 @@ export interface TranslationType {
     thinkingSectionTitle: string;
     waitingOutputHint: string;
     clearChat: string;
+    attachAction: string;
+    attachRemove: string;
+    attachError: string;
+    attachTooLarge: string;
+    attachLimit: string;
     copyAnswer: string;
     copiedAnswer: string;
     regenerateBtn: string;
