@@ -1437,6 +1437,11 @@ export interface TranslationType {
     browseAction: string;
     addError: string;
     readOnlyBinary: string;
+    openDirAction: string;
+    refreshDirAction: string;
+    newFileAction: string;
+    newFilePlaceholder: string;
+    newFileError: string;
   };
   imagePreview: {
     zoomIn: string;

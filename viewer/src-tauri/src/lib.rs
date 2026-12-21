@@ -1889,12 +1889,15 @@ async fn read_library_file(
     .map_err(|e| e.to_string())?
 }
 
+// create_only refuses to overwrite an existing file: the «new file» action of
+// the library tree creates a file without ever clobbering one
 #[tauri::command]
 async fn write_library_file(
     app: AppHandle,
     id: String,
     path: String,
     content: String,
+    create_only: Option<bool>,
 ) -> Result<LibraryFileResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let fail = || LibraryFileResult {
@@ -1914,6 +1917,9 @@ async fn write_library_file(
         let Some(abs) = resolve_library_file(Path::new(&root), &path) else {
             return Ok(fail());
         };
+        if create_only.unwrap_or(false) && abs.exists() {
+            return Ok(fail());
+        }
         if let Some(parent) = abs.parent() {
             if std::fs::create_dir_all(parent).is_err() {
                 return Ok(fail());
@@ -2002,6 +2008,27 @@ async fn read_library_binary_slice(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+// open a library folder in the system file manager (Explorer / Finder)
+#[tauri::command]
+fn open_library_dir(app: AppHandle, id: String, dir: String) -> Result<(), String> {
+    let Some(root) = library_by_id(&app, &id) else {
+        return Err("библиотека не найдена".to_string());
+    };
+    let rel = lib_rel_normalize(&dir);
+    let target = if rel.is_empty() {
+        PathBuf::from(&root)
+    } else {
+        match resolve_library_file(Path::new(&root), &rel) {
+            Some(p) => p,
+            None => return Err("папка не найдена".to_string()),
+        }
+    };
+    if !target.is_dir() {
+        return Err("папка не найдена".to_string());
+    }
+    open_folder(&target)
 }
 
 // the desktop has no /api/lib/raw server: images travel as base64 and the
@@ -2588,7 +2615,7 @@ async fn remove_book(app: AppHandle, state: State<'_, AppState>, root: String) -
 
 fn open_folder(dir: &Path) -> Result<(), String> {
     if dir.as_os_str().is_empty() || !dir.exists() {
-        return Err("папка книги не найдена".to_string());
+        return Err("папка не найдена".to_string());
     }
     let spawned = {
         #[cfg(target_os = "windows")]
@@ -3000,6 +3027,7 @@ pub fn run() {
             write_library_file,
             read_library_binary_slice,
             read_library_image,
+            open_library_dir,
             get_editor_options,
             save_editor_options,
             reveal_editor_options,

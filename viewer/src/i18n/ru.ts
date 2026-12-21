@@ -1475,6 +1475,11 @@ export const ru: TranslationType = {
     browseAction: 'Обзор…',
     addError: 'Не удалось добавить библиотеку',
     readOnlyBinary: 'Бинарный файл открыт в режиме просмотра.',
+    openDirAction: 'Открыть папку в проводнике',
+    refreshDirAction: 'Обновить папку',
+    newFileAction: 'Новый файл',
+    newFilePlaceholder: 'Имя нового файла',
+    newFileError: 'Не удалось создать файл',
   },
   imagePreview: {
     zoomIn: 'Увеличить',

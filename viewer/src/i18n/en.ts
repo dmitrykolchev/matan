@@ -1475,6 +1475,11 @@ export const en: TranslationType = {
     browseAction: 'Browse…',
     addError: 'Could not add library',
     readOnlyBinary: 'Binary file opened in read-only view.',
+    openDirAction: 'Open folder in file manager',
+    refreshDirAction: 'Refresh folder',
+    newFileAction: 'New file',
+    newFilePlaceholder: 'New file name',
+    newFileError: 'Could not create the file',
   },
   imagePreview: {
     zoomIn: 'Zoom in',

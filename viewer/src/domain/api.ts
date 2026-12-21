@@ -1632,10 +1632,16 @@ export async function writeLibraryFile(
   id: string,
   relPath: string,
   content: string,
+  createOnly = false,
 ): Promise<FileResult> {
   if (isTauri()) {
     try {
-      return await invoke<FileResult>('write_library_file', { id, path: relPath, content });
+      return await invoke<FileResult>('write_library_file', {
+        id,
+        path: relPath,
+        content,
+        createOnly,
+      });
     } catch {
       return { ok: false };
     }
@@ -1644,10 +1650,32 @@ export async function writeLibraryFile(
   const res = await fetch('/api/lib/file', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id, path: relPath, content }),
+    body: JSON.stringify({ id, path: relPath, content, createOnly }),
   });
   if (!res.ok) return { ok: false };
   return res.json();
+}
+
+// open a library folder in the system file manager (Explorer / Finder)
+export async function openLibraryDir(id: string, dir: string): Promise<boolean> {
+  if (!id) return false;
+  if (isTauri()) {
+    try {
+      await invoke('open_library_dir', { id, dir });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  if (isWebLibraryMode()) return false;
+  try {
+    const res = await fetch(
+      '/api/lib/open?id=' + encodeURIComponent(id) + '&dir=' + encodeURIComponent(dir),
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function readLibraryBinarySlice(

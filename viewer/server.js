@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import dns from 'node:dns/promises';
 import fs from 'fs';
 import http from 'http';
@@ -977,6 +978,7 @@ export function startServer({
       '/api/lib/search',
       '/api/lib/file',
       '/api/lib/binary',
+      '/api/lib/open',
       '/api/lib/raw',
       '/api/anyraw',
     ]);
@@ -1618,6 +1620,11 @@ export function startServer({
               return;
             }
             try {
+              // the «new file» action must never clobber an existing file
+              if (body.createOnly && fs.existsSync(abs)) {
+                json(res, 409, { ok: false, message: 'file already exists' });
+                return;
+              }
               fs.mkdirSync(path.dirname(abs), { recursive: true });
               fs.writeFileSync(abs, typeof body.content === 'string' ? body.content : '', 'utf-8');
               const st = fs.statSync(abs);
@@ -1686,6 +1693,32 @@ export function startServer({
         } catch {
           json(res, 500, { ok: false });
         }
+        return;
+      }
+
+      // open a library folder in the system file manager (the server runs on the
+      // machine that holds the files, like the desktop reveal command)
+      if (url.pathname === '/api/lib/open' && req.method === 'GET') {
+        const id = url.searchParams.get('id') || '';
+        const dir = url.searchParams.get('dir') || '';
+        const lib = readLibrariesList(readSettings).find((item) => item.id === id);
+        if (!lib) {
+          json(res, 404, { ok: false });
+          return;
+        }
+        const abs = resolveLibraryFileSafe(lib.path, dir || '.');
+        if (!abs || !fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) {
+          json(res, 404, { ok: false });
+          return;
+        }
+        const spawned = (() => {
+          if (process.platform === 'win32') return spawn('explorer', [abs]);
+          if (process.platform === 'darwin') return spawn('open', [abs]);
+          return spawn('xdg-open', [abs]);
+        })();
+        spawned.on('error', () => {});
+        spawned.unref();
+        json(res, 200, { ok: true });
         return;
       }
 

@@ -63,6 +63,7 @@ import {
   inspectDroppedPath,
   isTauri,
   libraryRawImageUrl,
+  openLibraryDir,
   openReleases,
   openViewerWindow,
   quitApp,
@@ -518,6 +519,9 @@ export class AppViewer extends LitElement {
   @state() private libraryDialogOpen = false;
   @state() private libraryDialogEditing: FileLibrary | null = null;
   @state() private libraryDialogError = '';
+  // the «new file» prompt of the library tree: one folder at a time
+  @state() private libraryNewFileDialog: { libraryId: string; dir: string } | null = null;
+  @state() private libraryNewFileError = '';
   @state() private storybookOpen = false;
   @state() private converterConfig: ConverterConfigState = loadConverterConfig();
   @state() private activeFileKind: FileViewKind = 'markdown';
@@ -1315,6 +1319,8 @@ export class AppViewer extends LitElement {
     this.libraryTruncatedDirs = new Set();
     this.librarySearch = null;
     this.libraryTotalFiles = 0;
+    this.libraryNewFileDialog = null;
+    this.libraryNewFileError = '';
   }
 
   // the root listing of a library; the collapsed set comes from the reader's
@@ -1377,6 +1383,8 @@ export class AppViewer extends LitElement {
     this.activeLibraryId = id;
     saveActiveLibraryId(id);
     this.fileLibraryFilter = '';
+    this.libraryNewFileDialog = null;
+    this.libraryNewFileError = '';
     if (this.librarySearchTimer) {
       clearTimeout(this.librarySearchTimer);
       this.librarySearchTimer = null;
@@ -1400,6 +1408,42 @@ export class AppViewer extends LitElement {
     saveCollapsedDirs(libraryId, next);
     // expanding pulls that folder and only that folder
     if (isCollapsed) void this.ensureLibraryDirLoaded(libraryId, dirPath);
+  }
+
+  // per-folder actions of the library tree: open the folder in the system file
+  // manager, or create a new file inside it (never overwriting an existing one)
+  private async handleLibraryDirOpen(libraryId: string, dir: string) {
+    await openLibraryDir(libraryId, dir);
+  }
+
+  private handleLibraryNewFileOpen(libraryId: string, dir: string) {
+    this.libraryNewFileDialog = { libraryId, dir };
+    this.libraryNewFileError = '';
+  }
+
+  private handleLibraryNewFileCancel() {
+    this.libraryNewFileDialog = null;
+    this.libraryNewFileError = '';
+  }
+
+  private async handleLibraryNewFileSubmit(name: string) {
+    const dialog = this.libraryNewFileDialog;
+    if (!dialog) return;
+    const libT = getTranslation(this.currentLang).libraries;
+    const trimmed = name.trim();
+    if (!trimmed || trimmed.includes('/') || trimmed.includes('\\')) {
+      this.libraryNewFileError = libT.newFileError;
+      return;
+    }
+    const relPath = dialog.dir ? `${dialog.dir}/${trimmed}` : trimmed;
+    const res = await writeLibraryFile(dialog.libraryId, relPath, '', true);
+    if (!res.ok) {
+      this.libraryNewFileError = libT.newFileError;
+      return;
+    }
+    this.libraryNewFileDialog = null;
+    this.libraryNewFileError = '';
+    await this.ensureLibraryDirLoaded(dialog.libraryId, dialog.dir, true);
   }
 
   // the name filter runs a server-side search (the lazy tree only holds the
@@ -6095,6 +6139,8 @@ export class AppViewer extends LitElement {
           .librarySearchTruncated="${this.librarySearch?.truncated ?? false}"
           .libraryTotalFiles="${this.libraryTotalFiles}"
           .customPluginExts="${this.customPluginExtList}"
+          .libraryNewFileDialog="${this.libraryNewFileDialog ? { dir: this.libraryNewFileDialog.dir } : null}"
+          .libraryNewFileError="${this.libraryNewFileError}"
           @set-sidebar-tab="${(e: CustomEvent<{ tab: 'book' | 'libraries' | 'files' }>) => this.setSidebarTab(e.detail.tab)}"
           @new-file="${() => this.documentOpener.createNewFile()}"
           @open-file="${() => void this.pickMdFile()}"
@@ -6130,6 +6176,15 @@ export class AppViewer extends LitElement {
             this.handleToggleLibraryDir(e.detail.libraryId, e.detail.path)}"
           @lib-open-file="${(e: CustomEvent<{ libraryId: string; relPath: string; name: string; size: number }>) =>
             void this.openLibraryFile(e.detail.libraryId, e.detail.relPath, e.detail.name, e.detail.size)}"
+          @lib-dir-refresh="${(e: CustomEvent<{ libraryId: string; path: string }>) =>
+            void this.ensureLibraryDirLoaded(e.detail.libraryId, e.detail.path, true)}"
+          @lib-dir-open="${(e: CustomEvent<{ libraryId: string; path: string }>) =>
+            void this.handleLibraryDirOpen(e.detail.libraryId, e.detail.path)}"
+          @lib-new-file-open="${(e: CustomEvent<{ libraryId: string; dir: string }>) =>
+            this.handleLibraryNewFileOpen(e.detail.libraryId, e.detail.dir)}"
+          @lib-new-file-submit="${(e: CustomEvent<{ name: string }>) =>
+            void this.handleLibraryNewFileSubmit(e.detail.name)}"
+          @lib-new-file-cancel="${() => this.handleLibraryNewFileCancel()}"
         ></viewer-sidebar>
         <div
           class="resizer is-sidebar ${this.resizingKind === 'sidebar' ? 'is-dragging' : ''}"

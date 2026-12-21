@@ -10,16 +10,19 @@ import {
 } from '../../../domain/libraries';
 import {
   iconAlertTriangle,
+  iconArrowUpRight,
   iconChevronDown,
   iconChevronRight,
   iconEdit,
   iconFile,
   iconFileCode,
+  iconFilePlus,
   iconFileText,
   iconFolder,
   iconFolderOpen,
   iconImage,
   iconPlus,
+  iconRefreshCw,
   iconSearch,
   iconTable,
   iconTrash,
@@ -48,11 +51,30 @@ export class ViewerLibraryTree extends LitElement {
   @property({ type: Boolean }) searchTruncated = false;
   @property({ type: Number }) totalFiles = 0;
   @property({ attribute: false }) customPluginExts: string[] = [];
+  // the «new file» prompt the shell opened for one folder (null closes it)
+  @property({ attribute: false }) newFileDialog: { dir: string } | null = null;
+  @property() newFileError = '';
 
   static styles = [baseStyles, styles];
 
   private emit(name: string, detail?: unknown) {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+  }
+
+  // the name input takes focus once per opened folder
+  private newFileFocusedDir: string | null = null;
+
+  updated() {
+    const dir = this.newFileDialog?.dir ?? null;
+    if (dir === null) {
+      this.newFileFocusedDir = null;
+      return;
+    }
+    if (this.newFileFocusedDir !== dir) {
+      this.newFileFocusedDir = dir;
+      const input = this.renderRoot.querySelector<HTMLInputElement>('.tree-new-file-input');
+      if (input) input.focus();
+    }
   }
 
   private renderRefreshIcon() {
@@ -241,15 +263,26 @@ export class ViewerLibraryTree extends LitElement {
                         ${rows.map((row) => {
                           const indentPx = 8 + row.depth * 14;
                           if (row.kind === 'dir') {
+                            const toggle = () =>
+                              this.emit('lib-toggle-dir', {
+                                libraryId: activeLib.id,
+                                path: row.path,
+                              });
                             return html`
-                              <button
-                                type="button"
+                              <div
                                 role="treeitem"
+                                tabindex="0"
                                 aria-expanded="${row.collapsed ? 'false' : 'true'}"
                                 class="tree-row is-dir"
                                 style="padding-left: ${indentPx}px"
                                 title="${row.path}"
-                                @click="${() => this.emit('lib-toggle-dir', { libraryId: activeLib.id, path: row.path })}"
+                                @click="${toggle}"
+                                @keydown="${(e: KeyboardEvent) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    toggle();
+                                  }
+                                }}"
                               >
                                 <span class="tree-chevron">
                                   ${row.collapsed ? iconChevronRight(12) : iconChevronDown(12)}
@@ -258,7 +291,81 @@ export class ViewerLibraryTree extends LitElement {
                                   ${row.collapsed ? iconFolder(14) : iconFolderOpen(14)}
                                 </span>
                                 <span class="tree-name">${row.name}</span>
-                              </button>
+                                <span class="tree-row-actions">
+                                  <button
+                                    type="button"
+                                    class="tree-action-btn"
+                                    title="${lib.refreshDirAction}"
+                                    aria-label="${lib.refreshDirAction}"
+                                    @click="${(e: MouseEvent) => {
+                                      e.stopPropagation();
+                                      this.emit('lib-dir-refresh', {
+                                        libraryId: activeLib.id,
+                                        path: row.path,
+                                      });
+                                    }}"
+                                  >
+                                    ${iconRefreshCw(12)}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="tree-action-btn"
+                                    title="${lib.openDirAction}"
+                                    aria-label="${lib.openDirAction}"
+                                    @click="${(e: MouseEvent) => {
+                                      e.stopPropagation();
+                                      this.emit('lib-dir-open', {
+                                        libraryId: activeLib.id,
+                                        path: row.path,
+                                      });
+                                    }}"
+                                  >
+                                    ${iconArrowUpRight(12)}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="tree-action-btn"
+                                    title="${lib.newFileAction}"
+                                    aria-label="${lib.newFileAction}"
+                                    @click="${(e: MouseEvent) => {
+                                      e.stopPropagation();
+                                      this.emit('lib-new-file-open', {
+                                        libraryId: activeLib.id,
+                                        dir: row.path,
+                                      });
+                                    }}"
+                                  >
+                                    ${iconFilePlus(12)}
+                                  </button>
+                                </span>
+                              </div>
+                              ${this.newFileDialog && this.newFileDialog.dir === row.path
+                                ? html`
+                                    <div class="tree-new-file" style="padding-left: ${indentPx + 14}px">
+                                      <input
+                                        class="tree-new-file-input"
+                                        type="text"
+                                        placeholder="${lib.newFilePlaceholder}"
+                                        aria-label="${lib.newFilePlaceholder}"
+                                        @keydown="${(e: KeyboardEvent) => {
+                                          if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            this.emit('lib-new-file-submit', {
+                                              name: (e.target as HTMLInputElement).value,
+                                            });
+                                          } else if (e.key === 'Escape') {
+                                            this.emit('lib-new-file-cancel');
+                                          }
+                                        }}"
+                                      />
+                                      ${this.newFileError
+                                        ? html`
+                                            <span class="tree-new-file-error">${this.newFileError}</span>
+                                          `
+                                        : nothing}
+                                    </div>
+                                  `
+                                : nothing}
                               ${!row.collapsed && this.loadingDirs.includes(row.path)
                                 ? html`
                                     <div
