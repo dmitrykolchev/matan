@@ -91,6 +91,11 @@
   font-weight: 500;
 }
 
+/* the library root row is not collapsible: its click does nothing */
+.tree-row.is-root {
+  cursor: default;
+}
+
 .tree-chevron {
   display: inline-flex;
   align-items: center;

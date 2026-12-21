@@ -89,6 +89,105 @@ export class ViewerLibraryTree extends LitElement {
     }
   }
 
+  // the «new file» name prompt shown under a folder row (root row included)
+  private renderNewFilePrompt(indentPx: number) {
+    const lib = getTranslation(this.lang).libraries;
+    return html`
+      <div class="tree-new-file" style="padding-left: ${indentPx + 14}px">
+        <input
+          class="tree-new-file-input"
+          type="text"
+          placeholder="${lib.newFilePlaceholder}"
+          aria-label="${lib.newFilePlaceholder}"
+          @keydown="${(e: KeyboardEvent) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              this.emit('lib-new-file-submit', {
+                name: (e.target as HTMLInputElement).value,
+              });
+            } else if (e.key === 'Escape') {
+              this.emit('lib-new-file-cancel');
+            }
+          }}"
+        />
+        ${this.newFileError
+          ? html`
+              <span class="tree-new-file-error">${this.newFileError}</span>
+            `
+          : nothing}
+      </div>
+    `;
+  }
+
+  // the library root folder as the tree's root node: it carries the folder
+  // actions too, so a file can be created at the library root itself, not only
+  // inside its subfolders
+  private renderRootRow(activeLib: FileLibrary) {
+    const lib = getTranslation(this.lang).libraries;
+    return html`
+      <div
+        role="treeitem"
+        aria-expanded="true"
+        class="tree-row is-dir is-root"
+        style="padding-left: 8px"
+        title="${activeLib.path}"
+      >
+        <span class="tree-chevron">${iconFolderOpen(12)}</span>
+        <span class="tree-icon">${iconFolderOpen(14)}</span>
+        <span class="tree-name">${activeLib.name}</span>
+        <span class="tree-row-actions">
+          <button
+            type="button"
+            class="tree-action-btn"
+            title="${lib.refreshDirAction}"
+            aria-label="${lib.refreshDirAction}"
+            @click="${(e: MouseEvent) => {
+              e.stopPropagation();
+              this.emit('lib-dir-refresh', { libraryId: activeLib.id, path: '' });
+            }}"
+          >
+            ${iconRefreshCw(12)}
+          </button>
+          <button
+            type="button"
+            class="tree-action-btn"
+            title="${lib.openDirAction}"
+            aria-label="${lib.openDirAction}"
+            @click="${(e: MouseEvent) => {
+              e.stopPropagation();
+              this.emit('lib-dir-open', { libraryId: activeLib.id, path: '' });
+            }}"
+          >
+            ${iconArrowUpRight(12)}
+          </button>
+          <button
+            type="button"
+            class="tree-action-btn"
+            title="${lib.newFileAction}"
+            aria-label="${lib.newFileAction}"
+            @click="${(e: MouseEvent) => {
+              e.stopPropagation();
+              this.emit('lib-new-file-open', { libraryId: activeLib.id, dir: '' });
+            }}"
+          >
+            ${iconFilePlus(12)}
+          </button>
+        </span>
+      </div>
+      ${this.newFileDialog && this.newFileDialog.dir === '' ? this.renderNewFilePrompt(8) : nothing}
+      ${this.loadingDirs.includes('')
+        ? html`
+            <div class="tree-dir-loading" style="padding-left: 22px" aria-hidden="true">
+              <div class="lib-skeleton-row"></div>
+            </div>
+          `
+        : nothing}
+      ${this.truncatedDirs.includes('')
+        ? html`<div class="tree-notice">${lib.truncatedNotice}</div>`
+        : nothing}
+    `;
+  }
+
   render() {
     const t = getTranslation(this.lang);
     const lib = t.libraries;
@@ -155,16 +254,17 @@ export class ViewerLibraryTree extends LitElement {
                       <div class="lib-skeleton-row"></div>
                     </div>
                   `
-                : rows.length === 0
-                  ? html`
-                      <div class="tree-notice">
-                        ${this.filter.trim() ? lib.noMatches : lib.emptyFolder}
-                      </div>
-                    `
-                  : html`
-                      <div class="lib-tree-scroll" role="tree" aria-label="${activeLib.name}">
-                        ${rows.map((row) => {
-                          const indentPx = 8 + row.depth * 14;
+                : html`
+                    <div class="lib-tree-scroll" role="tree" aria-label="${activeLib.name}">
+                      ${this.renderRootRow(activeLib)}
+                      ${rows.length === 0
+                        ? html`
+                            <div class="tree-notice">
+                              ${this.filter.trim() ? lib.noMatches : lib.emptyFolder}
+                            </div>
+                          `
+                        : rows.map((row) => {
+                          const indentPx = 8 + (row.depth + 1) * 14;
                           if (row.kind === 'dir') {
                             const toggle = () =>
                               this.emit('lib-toggle-dir', {
@@ -243,31 +343,7 @@ export class ViewerLibraryTree extends LitElement {
                                 </span>
                               </div>
                               ${this.newFileDialog && this.newFileDialog.dir === row.path
-                                ? html`
-                                    <div class="tree-new-file" style="padding-left: ${indentPx + 14}px">
-                                      <input
-                                        class="tree-new-file-input"
-                                        type="text"
-                                        placeholder="${lib.newFilePlaceholder}"
-                                        aria-label="${lib.newFilePlaceholder}"
-                                        @keydown="${(e: KeyboardEvent) => {
-                                          if (e.key === 'Enter') {
-                                            e.preventDefault();
-                                            this.emit('lib-new-file-submit', {
-                                              name: (e.target as HTMLInputElement).value,
-                                            });
-                                          } else if (e.key === 'Escape') {
-                                            this.emit('lib-new-file-cancel');
-                                          }
-                                        }}"
-                                      />
-                                      ${this.newFileError
-                                        ? html`
-                                            <span class="tree-new-file-error">${this.newFileError}</span>
-                                          `
-                                        : nothing}
-                                    </div>
-                                  `
+                                ? this.renderNewFilePrompt(indentPx)
                                 : nothing}
                               ${!row.collapsed && this.loadingDirs.includes(row.path)
                                 ? html`
