@@ -1504,6 +1504,8 @@ export const ru: TranslationType = {
     builtinPeDesc: 'Читает заголовки DOS/COFF/Optional Header (PE32/PE32+), таблицу секций, директории и импортируемые DLL.',
     builtinJsonYamlTitle: 'Структурированный JSON и YAML',
     builtinJsonYamlDesc: 'Показывает сводку ключей, таблицы однородных массивов и форматированный исходник.',
+    builtinIpynbTitle: 'Jupyter Notebook (.ipynb)',
+    builtinIpynbDesc: 'Разворачивает ячейки notebook в Markdown: markdown-ячейки как есть, код и выводы (текст, таблицы, изображения) в блоках.',
     builtinHexTitle: 'Hex-дамп бинарных файлов',
     builtinHexDesc: 'Постраничный просмотр смещений, шестнадцатеричных байтов и ASCII-представления.',
     pluginsSectionTitle: 'Локальные JS-плагины',

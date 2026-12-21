@@ -153,6 +153,7 @@ export class ViewerConvertersPanel extends LitElement {
       case 'csv-tsv': return { name: c.builtinCsvTitle, desc: c.builtinCsvDesc };
       case 'pe-dump': return { name: c.builtinPeTitle, desc: c.builtinPeDesc };
       case 'json-yaml': return { name: c.builtinJsonYamlTitle, desc: c.builtinJsonYamlDesc };
+      case 'ipynb': return { name: c.builtinIpynbTitle, desc: c.builtinIpynbDesc };
       case 'hex-dump': return { name: c.builtinHexTitle, desc: c.builtinHexDesc };
     }
   }

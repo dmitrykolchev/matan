@@ -3,7 +3,7 @@
 
 import { fileExtension, formatFileSize } from './file-types';
 
-export type BuiltInConverterId = 'csv-tsv' | 'pe-dump' | 'hex-dump' | 'json-yaml';
+export type BuiltInConverterId = 'csv-tsv' | 'pe-dump' | 'hex-dump' | 'json-yaml' | 'ipynb';
 
 export interface ConverterInput {
   fileName: string;
@@ -35,6 +35,7 @@ export interface BuiltInConverterMeta {
 
 export const BUILTIN_CONVERTERS: BuiltInConverterMeta[] = [
   { id: 'csv-tsv', extensions: ['.csv', '.tsv'], mode: 'text' },
+  { id: 'ipynb', extensions: ['.ipynb'], mode: 'text' },
   { id: 'pe-dump', extensions: ['.exe', '.dll', '.sys', '.ocx', '.cpl', '.scr'], mode: 'binary' },
   { id: 'json-yaml', extensions: ['.json', '.jsonc', '.yaml', '.yml'], mode: 'text' },
   { id: 'hex-dump', extensions: ['*'], mode: 'binary', isFallback: true },
@@ -1045,6 +1046,188 @@ export function convertJsonYamlToMarkdown(input: ConverterInput): ConverterOutpu
   }
 }
 
+// ---------- 5. Jupyter notebook (.ipynb) -> Markdown ----------
+const IPYNB_MAX_CELLS = 200;
+const IPYNB_MAX_OUTPUT_CHARS = 8000;
+const IPYNB_MAX_IMAGE_BASE64 = 1_500_000;
+const IPYNB_MAX_IMAGES = 20;
+
+function ipynbTextOf(value: unknown): string {
+  if (Array.isArray(value)) return value.join('');
+  return typeof value === 'string' ? value : '';
+}
+
+function ipynbOutputFence(text: string): string {
+  const clipped =
+    text.length > IPYNB_MAX_OUTPUT_CHARS
+      ? text.slice(0, IPYNB_MAX_OUTPUT_CHARS) + '\n… (усечено)'
+      : text;
+  const fence = escapeFence(clipped);
+  return `${fence}text\n${clipped.trimEnd() || '(пусто)'}\n${fence}`;
+}
+
+export function convertIpynbToMarkdown(input: ConverterInput): ConverterOutput {
+  const raw = input.text ?? '';
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const fence = escapeFence(raw.slice(0, 8000));
+    return {
+      converterId: 'ipynb',
+      title: input.fileName,
+      summary: 'Ошибка разбора JSON',
+      markdown: [
+        `# ${input.fileName}`,
+        '',
+        `> Не удалось разобрать notebook: \`${escapeMdCell(message)}\``,
+        '',
+        `${fence}json`,
+        raw.slice(0, 8000),
+        fence,
+      ].join('\n'),
+      warnings: [message],
+    };
+  }
+
+  const obj = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+  if (!obj || !Array.isArray(obj.cells)) {
+    const fence = escapeFence(raw.slice(0, 8000));
+    return {
+      converterId: 'ipynb',
+      title: input.fileName,
+      summary: 'Не формат .ipynb',
+      markdown: [
+        `# ${input.fileName}`,
+        '',
+        '> В файле нет массива `cells` — это не Jupyter notebook. Переключитесь в «Код», чтобы просмотреть исходник.',
+        '',
+        `${fence}json`,
+        raw.slice(0, 8000),
+        fence,
+      ].join('\n'),
+      warnings: ['no cells array'],
+    };
+  }
+
+  const metadata =
+    obj.metadata && typeof obj.metadata === 'object' ? (obj.metadata as Record<string, unknown>) : {};
+  const kernelspec =
+    metadata.kernelspec && typeof metadata.kernelspec === 'object'
+      ? (metadata.kernelspec as Record<string, unknown>)
+      : {};
+  const kernelName = typeof kernelspec.name === 'string' ? kernelspec.name : '';
+  const kernelLang =
+    typeof kernelspec.language === 'string' ? kernelspec.language : 'python';
+  const nbformat = typeof obj.nbformat === 'number' ? obj.nbformat : '?';
+  const nbformatMinor = typeof obj.nbformat_minor === 'number' ? obj.nbformat_minor : 0;
+
+  const cellsRaw = obj.cells as unknown[];
+  const truncatedCells = cellsRaw.length > IPYNB_MAX_CELLS;
+  const cells = truncatedCells ? cellsRaw.slice(0, IPYNB_MAX_CELLS) : cellsRaw;
+  const warnings: string[] = [];
+  let mdCount = 0;
+  let codeCount = 0;
+  let imageCount = 0;
+  const lines: string[] = [];
+
+  for (const cellRaw of cells) {
+    if (!cellRaw || typeof cellRaw !== 'object') continue;
+    const cell = cellRaw as Record<string, unknown>;
+    const cellType = typeof cell.cell_type === 'string' ? cell.cell_type : 'code';
+    const source = ipynbTextOf(cell.source);
+
+    if (cellType === 'markdown') {
+      mdCount++;
+      if (source.trim()) lines.push(source.trimEnd(), '');
+      continue;
+    }
+    if (cellType !== 'code') {
+      warnings.push(`Неизвестный тип ячейки: ${cellType}`);
+      continue;
+    }
+
+    codeCount++;
+    const exec = typeof cell.execution_count === 'number' ? cell.execution_count : null;
+    lines.push(exec === null ? '**[ ]** код (не выполнялся)' : `**[${exec}]**`, '');
+    const codeFence = escapeFence(source);
+    lines.push(
+      `${codeFence}${kernelLang}`,
+      source.trimEnd() || '# (пустая ячейка)',
+      codeFence,
+      '',
+    );
+
+    const outputs = Array.isArray(cell.outputs) ? (cell.outputs as unknown[]) : [];
+    for (const outRaw of outputs) {
+      if (!outRaw || typeof outRaw !== 'object') continue;
+      const out = outRaw as Record<string, unknown>;
+      const outType = typeof out.output_type === 'string' ? out.output_type : '';
+      const data =
+        out.data && typeof out.data === 'object' ? (out.data as Record<string, unknown>) : {};
+
+      if (outType === 'stream') {
+        const text = ipynbTextOf(data.text);
+        if (text.trim()) lines.push(ipynbOutputFence(text), '');
+        continue;
+      }
+      if (outType === 'error') {
+        const ename = typeof out.ename === 'string' ? out.ename : 'Error';
+        const evalue = typeof out.evalue === 'string' ? out.evalue : '';
+        lines.push(`⚠ \`${escapeMdCell(ename)}\`: ${escapeMdCell(evalue.slice(0, 400))}`, '');
+        continue;
+      }
+
+      const png = typeof data['image/png'] === 'string' ? (data['image/png'] as string) : '';
+      const jpeg = typeof data['image/jpeg'] === 'string' ? (data['image/jpeg'] as string) : '';
+      const svg = typeof data['image/svg+xml'] === 'string' ? (data['image/svg+xml'] as string) : '';
+      const image = png || jpeg || svg;
+      if (image && imageCount < IPYNB_MAX_IMAGES) {
+        const mime = png ? 'image/png' : jpeg ? 'image/jpeg' : 'image/svg+xml';
+        const clipped = image.slice(0, IPYNB_MAX_IMAGE_BASE64);
+        lines.push(`![вывод](data:${mime};base64,${clipped})`, '');
+        imageCount++;
+        if (image.length > IPYNB_MAX_IMAGE_BASE64) warnings.push('Изображение в выводе усечено.');
+        continue;
+      }
+      if (image) {
+        warnings.push(`Показаны первые ${IPYNB_MAX_IMAGES} изображений выводов.`);
+        continue;
+      }
+
+      const plain = ipynbTextOf(data['text/plain']);
+      if (plain.trim()) {
+        lines.push(ipynbOutputFence(plain), '');
+        continue;
+      }
+      if (data['text/html']) warnings.push('HTML-вывод ячейки пропущен.');
+    }
+    lines.push('---', '');
+  }
+
+  if (truncatedCells) warnings.push(`Показаны первые ${IPYNB_MAX_CELLS} ячеек из ${cellsRaw.length}.`);
+
+  const header = [
+    `# ${input.fileName} — Jupyter Notebook`,
+    '',
+    `> Ядро: \`${kernelName || kernelLang}\` · Формат: nbformat ${nbformat}.${nbformatMinor} · Ячеек: **${cellsRaw.length}** (markdown ${mdCount} · код ${codeCount}) · Размер: **${formatFileSize(input.size)}**`,
+    '',
+  ];
+  if (mdCount === 0 && codeCount === 0) {
+    lines.push('*В notebook нет ячеек.*');
+  }
+
+  return {
+    converterId: 'ipynb',
+    title: input.fileName,
+    summary: `${kernelName || kernelLang} · ${cellsRaw.length} ячеек`,
+    markdown: [...header, ...lines].join('\n'),
+    warnings,
+    truncated: truncatedCells,
+  };
+}
+
 export function runBuiltInConverter(
   converterId: BuiltInConverterId,
   input: ConverterInput,
@@ -1052,6 +1235,8 @@ export function runBuiltInConverter(
   switch (converterId) {
     case 'csv-tsv':
       return convertCsvToMarkdown(input);
+    case 'ipynb':
+      return convertIpynbToMarkdown(input);
     case 'pe-dump':
       return convertPeToMarkdown(input);
     case 'json-yaml':

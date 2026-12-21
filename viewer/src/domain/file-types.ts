@@ -11,7 +11,7 @@ export const MARKDOWN_EXTENSIONS = new Set([
 ]);
 
 export const CONVERTIBLE_TEXT_EXTENSIONS = new Set([
-  '.csv', '.tsv', '.json', '.jsonc', '.yaml', '.yml',
+  '.csv', '.tsv', '.json', '.jsonc', '.yaml', '.yml', '.ipynb',
 ]);
 
 export const CONVERTIBLE_BINARY_EXTENSIONS = new Set([
@@ -20,7 +20,7 @@ export const CONVERTIBLE_BINARY_EXTENSIONS = new Set([
 
 export const TEXT_EDIT_EXTENSIONS = new Set([
   '.md', '.markdown', '.mdx', '.txt', '.log',
-  '.csv', '.tsv', '.json', '.jsonc', '.yaml', '.yml',
+  '.csv', '.tsv', '.json', '.jsonc', '.yaml', '.yml', '.ipynb',
   '.toml', '.ini', '.cfg', '.conf', '.env', '.xml',
   '.html', '.htm', '.css', '.scss', '.less', '.svg',
   '.js', '.mjs', '.cjs', '.ts', '.mts', '.cts', '.jsx', '.tsx',
@@ -50,6 +50,7 @@ const EXT_TO_MONACO_LANG: Record<string, string> = {
   '.tsx': 'typescript',
   '.json': 'json',
   '.jsonc': 'json',
+  '.ipynb': 'json',
   '.yaml': 'yaml',
   '.yml': 'yaml',
   '.xml': 'xml',
@@ -127,6 +128,7 @@ const EXT_BADGE: Record<string, string> = {
   '.svg': 'SVG',
   '.json': 'JSON',
   '.jsonc': 'JSON',
+  '.ipynb': 'IPYNB',
   '.yaml': 'YAML',
   '.yml': 'YAML',
   '.toml': 'TOML',

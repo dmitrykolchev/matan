@@ -1586,8 +1586,8 @@ fn resolve_library_file(root: &Path, rel: &str) -> Option<PathBuf> {
 
 // the text formats the reader can edit, mirroring the web server's allow list
 fn is_editable_text_path(rel: &str) -> bool {
-    const EDIT_EXT: [&str; 63] = [
-        "md", "markdown", "mdx", "txt", "log", "csv", "tsv", "json", "jsonc",
+    const EDIT_EXT: [&str; 64] = [
+        "md", "markdown", "mdx", "txt", "log", "csv", "tsv", "json", "jsonc", "ipynb",
         "yaml", "yml", "toml", "ini", "cfg", "conf", "env", "xml", "html",
         "htm", "css", "scss", "less", "svg", "js", "mjs", "cjs", "ts", "mts",
         "cts", "jsx", "tsx", "py", "rs", "go", "java", "kt", "cs", "c", "cpp",

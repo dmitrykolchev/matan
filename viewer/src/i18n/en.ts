@@ -1502,6 +1502,8 @@ export const en: TranslationType = {
     builtinCsvDesc: 'Auto-detects delimiters (comma, semicolon, tab) and renders a Markdown table capped at 500 rows.',
     builtinPeTitle: 'PE dump (EXE / DLL)',
     builtinPeDesc: 'Parses DOS/COFF/Optional Headers (PE32/PE32+), section table, data directories, and imported DLLs.',
+    builtinIpynbTitle: 'Jupyter Notebook (.ipynb)',
+    builtinIpynbDesc: 'Expands notebook cells into Markdown: markdown cells as-is, code and outputs (text, tables, images) in blocks.',
     builtinJsonYamlTitle: 'Structured JSON & YAML',
     builtinJsonYamlDesc: 'Shows root summaries, tables for object arrays, and formatted source blocks.',
     builtinHexTitle: 'Binary hex dump',

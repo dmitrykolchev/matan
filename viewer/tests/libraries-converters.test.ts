@@ -17,6 +17,7 @@ import {
 import {
   convertCsvToMarkdown,
   convertHexDumpToMarkdown,
+  convertIpynbToMarkdown,
   convertJsonYamlToMarkdown,
   convertPeToMarkdown,
   findMatchingBuiltIn,
@@ -139,6 +140,65 @@ describe('converters', () => {
       text: 'col1\tcol2\n1\t2',
     });
     expect(tsv.markdown).toContain('| col1 | col2 |');
+  });
+
+  it('expands an ipynb notebook into markdown cells and outputs', () => {
+    const notebook = {
+      nbformat: 4,
+      nbformat_minor: 5,
+      metadata: { kernelspec: { name: 'python3', language: 'python' } },
+      cells: [
+        { cell_type: 'markdown', source: '# Заголовок\n\nТекст' },
+        {
+          cell_type: 'code',
+          execution_count: 7,
+          source: ['print("hi")\n'],
+          outputs: [
+            { output_type: 'stream', name: 'stdout', text: ['hi\n'] },
+            { output_type: 'execute_result', data: { 'text/plain': ['42'] } },
+            { output_type: 'display_data', data: { 'image/png': 'AAAA' } },
+            { output_type: 'error', ename: 'ValueError', evalue: 'bad value' },
+          ],
+        },
+        { cell_type: 'code', execution_count: null, source: '', outputs: [] },
+      ],
+    };
+    const out = convertIpynbToMarkdown({
+      fileName: 'nb.ipynb',
+      extension: '.ipynb',
+      size: 512,
+      text: JSON.stringify(notebook),
+    });
+    expect(out.converterId).toBe('ipynb');
+    expect(out.markdown).toContain('python3');
+    expect(out.markdown).toContain('# Заголовок');
+    expect(out.markdown).toContain('**[7]**');
+    expect(out.markdown).toContain('```python');
+    expect(out.markdown).toContain('hi');
+    expect(out.markdown).toContain('data:image/png;base64,AAAA');
+    expect(out.markdown).toContain('ValueError');
+    expect(out.markdown).toContain('**[ ]**');
+    expect(out.warnings).toHaveLength(0);
+
+    const broken = convertIpynbToMarkdown({
+      fileName: 'bad.ipynb',
+      extension: '.ipynb',
+      size: 8,
+      text: '{oops',
+    });
+    expect(broken.warnings.length).toBeGreaterThan(0);
+
+    const notNotebook = convertIpynbToMarkdown({
+      fileName: 'plain.ipynb',
+      extension: '.ipynb',
+      size: 12,
+      text: JSON.stringify({ hello: 1 }),
+    });
+    expect(notNotebook.summary).toContain('.ipynb');
+
+    expect(classifyFileKind('nb.ipynb')).toBe('convertible-text');
+    const config: ConverterConfigState = { disabledBuiltins: [], plugins: [] };
+    expect(findMatchingBuiltIn('nb.ipynb', config, false)?.id).toBe('ipynb');
   });
 
   it('dumps synthetic PE32+ headers and rejects invalid bytes', () => {

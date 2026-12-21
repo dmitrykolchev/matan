@@ -57,7 +57,7 @@ const IMAGE_MIME_MAP = new Map([
 
 const TEXT_EDIT_EXTENSIONS = new Set([
   '.md', '.markdown', '.mdx', '.txt', '.log',
-  '.csv', '.tsv', '.json', '.jsonc', '.yaml', '.yml',
+  '.csv', '.tsv', '.json', '.jsonc', '.yaml', '.yml', '.ipynb',
   '.toml', '.ini', '.cfg', '.conf', '.env', '.xml',
   '.html', '.htm', '.css', '.scss', '.less', '.svg',
   '.js', '.mjs', '.cjs', '.ts', '.mts', '.cts', '.jsx', '.tsx',
