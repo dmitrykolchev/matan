@@ -232,6 +232,11 @@ export class ViewerPreviewToolbar extends LitElement {
             `
           : nothing}
 
+        ${this.canPreview || this.showPaging
+          ? html`<app-toolbar-separator></app-toolbar-separator>`
+          : nothing}
+        ${this.renderReaderControls(t)}
+
         <app-toolbar-separator></app-toolbar-separator>
 
         <app-toolbar-button
@@ -245,76 +250,85 @@ export class ViewerPreviewToolbar extends LitElement {
     `;
   }
 
+  // reader controls shared by the text and binary previews: the text-size zoom
+  // menu and the reading-width menu — the binary pane renders app-markdown too,
+  // so the same zoom/width bindings drive it
+  private renderReaderControls(t: TranslationType) {
+    return html`
+      <app-toolbar-button
+        aria-label="${t.viewer.textSize}"
+        title="${t.viewer.textSize}"
+        @select="${(e: CustomEvent<{ value: string }>) => this.handleZoomMenuSelect(e)}"
+      >
+        <span class="pt-value">${this.readerScale}%</span>
+        <app-menu-item
+          value="zoom-out"
+          .icon="${iconZoomOut(14)}"
+          label="${t.viewer.zoomOut}"
+          shortcut="Ctrl+-"
+          ?disabled="${this.readerScale <= ZOOM_SCALES[0]}"
+        ></app-menu-item>
+        <app-menu-item
+          value="zoom-in"
+          .icon="${iconZoomIn(14)}"
+          label="${t.viewer.zoomIn}"
+          shortcut="Ctrl++"
+          ?disabled="${this.readerScale >= ZOOM_SCALES[ZOOM_SCALES.length - 1]}"
+        ></app-menu-item>
+        <app-menu-item
+          value="zoom-reset"
+          label="${t.viewer.cmdZoomReset}"
+          shortcut="Ctrl+0"
+          ?disabled="${this.readerScale === 100}"
+        ></app-menu-item>
+        <app-menu-divider></app-menu-divider>
+        <app-menu-header label="${t.viewer.textSize}"></app-menu-header>
+        ${ZOOM_SCALES.map(
+          (pct) => html`
+            <app-menu-item
+              value="${pct}"
+              checkable
+              .checked="${this.readerScale === pct}"
+              label="${pct}%"
+            ></app-menu-item>
+          `
+        )}
+      </app-toolbar-button>
+
+      <app-toolbar-button
+        aria-label="${t.viewer.viewWidth}"
+        title="${t.viewer.viewWidth}: ${this.readerWidth === 'narrow' ? t.settings.widthNarrow : this.readerWidth === 'wide' ? t.settings.widthWide : t.settings.widthStandard}"
+        @select="${(e: CustomEvent<{ value: string }>) => this.handleWidthMenuSelect(e)}"
+      >
+        <span slot="start">${iconColumnWidth(14)}</span>
+        <span class="pt-value">${this.widthBadge()}</span>
+        <app-menu-header label="${t.settings.readingWidth}"></app-menu-header>
+        <app-menu-item
+          value="narrow"
+          checkable
+          .checked="${this.readerWidth === 'narrow'}"
+          label="${t.settings.widthNarrow}"
+        ></app-menu-item>
+        <app-menu-item
+          value="standard"
+          checkable
+          .checked="${this.readerWidth === 'standard'}"
+          label="${t.settings.widthStandard}"
+        ></app-menu-item>
+        <app-menu-item
+          value="wide"
+          checkable
+          .checked="${this.readerWidth === 'wide'}"
+          label="${t.settings.widthWide}"
+        ></app-menu-item>
+      </app-toolbar-button>
+    `;
+  }
+
   private renderTextControls(t: TranslationType) {
     return html`
       <app-toolbar class="preview-toolbar" size="sm">
-        <app-toolbar-button
-          aria-label="${t.viewer.textSize}"
-          title="${t.viewer.textSize}"
-          @select="${(e: CustomEvent<{ value: string }>) => this.handleZoomMenuSelect(e)}"
-        >
-          <span class="pt-value">${this.readerScale}%</span>
-          <app-menu-item
-            value="zoom-out"
-            .icon="${iconZoomOut(14)}"
-            label="${t.viewer.zoomOut}"
-            shortcut="Ctrl+-"
-            ?disabled="${this.readerScale <= ZOOM_SCALES[0]}"
-          ></app-menu-item>
-          <app-menu-item
-            value="zoom-in"
-            .icon="${iconZoomIn(14)}"
-            label="${t.viewer.zoomIn}"
-            shortcut="Ctrl++"
-            ?disabled="${this.readerScale >= ZOOM_SCALES[ZOOM_SCALES.length - 1]}"
-          ></app-menu-item>
-          <app-menu-item
-            value="zoom-reset"
-            label="${t.viewer.cmdZoomReset}"
-            shortcut="Ctrl+0"
-            ?disabled="${this.readerScale === 100}"
-          ></app-menu-item>
-          <app-menu-divider></app-menu-divider>
-          <app-menu-header label="${t.viewer.textSize}"></app-menu-header>
-          ${ZOOM_SCALES.map(
-            (pct) => html`
-              <app-menu-item
-                value="${pct}"
-                checkable
-                .checked="${this.readerScale === pct}"
-                label="${pct}%"
-              ></app-menu-item>
-            `
-          )}
-        </app-toolbar-button>
-
-        <app-toolbar-button
-          aria-label="${t.viewer.viewWidth}"
-          title="${t.viewer.viewWidth}: ${this.readerWidth === 'narrow' ? t.settings.widthNarrow : this.readerWidth === 'wide' ? t.settings.widthWide : t.settings.widthStandard}"
-          @select="${(e: CustomEvent<{ value: string }>) => this.handleWidthMenuSelect(e)}"
-        >
-          <span slot="start">${iconColumnWidth(14)}</span>
-          <span class="pt-value">${this.widthBadge()}</span>
-          <app-menu-header label="${t.settings.readingWidth}"></app-menu-header>
-          <app-menu-item
-            value="narrow"
-            checkable
-            .checked="${this.readerWidth === 'narrow'}"
-            label="${t.settings.widthNarrow}"
-          ></app-menu-item>
-          <app-menu-item
-            value="standard"
-            checkable
-            .checked="${this.readerWidth === 'standard'}"
-            label="${t.settings.widthStandard}"
-          ></app-menu-item>
-          <app-menu-item
-            value="wide"
-            checkable
-            .checked="${this.readerWidth === 'wide'}"
-            label="${t.settings.widthWide}"
-          ></app-menu-item>
-        </app-toolbar-button>
+        ${this.renderReaderControls(t)}
 
         <app-toolbar-separator></app-toolbar-separator>
 

@@ -357,6 +357,10 @@ import { ZOOM_SCALES } from './viewer-topbar';
 const ZOOM_STEP = 5;
 
 const ZOOM_KEY = 'matanviewer_zoom';
+// per-file-kind view params: { kind: { scale, width } } — every file kind keeps
+// its own zoom and reading width; kinds without an entry fall back to the
+// legacy global zoom (ZOOM_KEY) and the global width setting
+const VIEW_PARAMS_KEY = 'matanviewer_viewparams_v1';
 const LAYOUT_KEY = 'matanviewer_layout_v1';
 const STUDY_MODE_KEY = 'matanviewer_studymode';
 const LIBRARY_SORT_KEY = 'matanviewer_library_sort_v1';
@@ -418,6 +422,10 @@ export class AppViewer extends LitElement {
   @state() private splitRatio = 0.5;
   @state() private resizingKind: 'sidebar' | 'outline' | 'split' | null = null;
   @state() private readerScale = 100;
+  // reading-width override for the current file kind (null = the global setting)
+  @state() private viewWidth: ReaderWidth | null = null;
+  // legacy global zoom: the fallback for file kinds without stored params
+  private legacyZoom = 100;
   @state() private settingsOpen = false;
   @state() private confirmOpen = false;
   @state() private activeChapterId: string | null = null;
@@ -969,6 +977,9 @@ export class AppViewer extends LitElement {
     if (changed.has('previewContent')) {
       this.scratchpadTargets = extractDocumentTargets(this.previewContent);
     }
+    if (changed.has('activeFileKind')) {
+      this.applyViewParamsForKind();
+    }
     if (changed.has('doc') || changed.has('screen')) {
       if (this.doc) this.readingAreaHint = false;
       this.clearHoverPreview();
@@ -1030,7 +1041,8 @@ export class AppViewer extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     const storedZoom = Number(localStorage.getItem(ZOOM_KEY));
-    if (ZOOM_SCALES.includes(storedZoom)) this.readerScale = storedZoom;
+    this.legacyZoom = ZOOM_SCALES.includes(storedZoom) ? storedZoom : 100;
+    this.readerScale = this.legacyZoom;
     this.studyMode = localStorage.getItem(STUDY_MODE_KEY) === '1';
     const storedSort = localStorage.getItem(LIBRARY_SORT_KEY);
     if (storedSort === 'recent' || storedSort === 'title' || storedSort === 'progress') {
@@ -3766,13 +3778,62 @@ export class AppViewer extends LitElement {
     const next = Math.max(min, Math.min(max, this.readerScale + delta * ZOOM_STEP));
     if (next === this.readerScale) return;
     this.readerScale = next;
-    localStorage.setItem(ZOOM_KEY, String(next));
+    this.saveViewParams();
   }
 
   private zoomTo(pct: number) {
     if (!ZOOM_SCALES.includes(pct)) return;
     this.readerScale = pct;
-    localStorage.setItem(ZOOM_KEY, String(pct));
+    this.saveViewParams();
+  }
+
+  // view params (zoom + reading width) are stored per file kind, so switching
+  // between markdown, tables and binary previews keeps each kind's own settings
+  private viewParamsForKind(kind: string): { scale?: number; width?: ReaderWidth } | null {
+    try {
+      const map = JSON.parse(localStorage.getItem(VIEW_PARAMS_KEY) ?? '{}') as Record<
+        string,
+        { scale?: number; width?: ReaderWidth }
+      >;
+      return map[kind] ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private saveViewParams() {
+    try {
+      const map = JSON.parse(localStorage.getItem(VIEW_PARAMS_KEY) ?? '{}') as Record<
+        string,
+        { scale?: number; width?: ReaderWidth }
+      >;
+      map[this.activeFileKind] = {
+        scale: this.readerScale,
+        width: this.viewWidth ?? store.customization.readerWidth,
+      };
+      localStorage.setItem(VIEW_PARAMS_KEY, JSON.stringify(map));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  // apply the stored params of the file kind that just opened: kinds without
+  // an entry fall back to the legacy global zoom and the global width setting
+  private applyViewParamsForKind() {
+    const params = this.viewParamsForKind(this.activeFileKind);
+    const scale = params?.scale;
+    this.readerScale = scale !== undefined && ZOOM_SCALES.includes(scale) ? scale : this.legacyZoom;
+    const width = params?.width;
+    this.viewWidth = width === 'narrow' || width === 'standard' || width === 'wide' ? width : null;
+    store.applyReaderWidth(this.viewWidth ?? store.customization.readerWidth ?? 'standard');
+  }
+
+  // the reading width is a per-file-kind param: store it for the current kind
+  // and apply it without moving the global default the settings panel owns
+  private setViewWidth(width: ReaderWidth) {
+    this.viewWidth = width;
+    store.applyReaderWidth(width);
+    this.saveViewParams();
   }
 
   // the last opened chapter is remembered per book (the key carries the stable
@@ -6118,7 +6179,7 @@ export class AppViewer extends LitElement {
         @toggle-command-palette="${() => (this.commandPaletteOpen = !this.commandPaletteOpen)}"
         @open-shortcuts="${() => (this.shortcutsOpen = true)}"
         @set-mode="${(e: CustomEvent<{ mode: 'view' | 'split' | 'edit' }>) => this.setMode(e.detail.mode)}"
-        @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => store.setReaderWidth(e.detail.width)}"
+        @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => this.setViewWidth(e.detail.width)}"
         @save-as="${() => void this.saveAs()}"
         @go-back="${() => this.goHistory('back')}"
         @go-forward="${() => this.goHistory('forward')}"
@@ -6550,7 +6611,7 @@ export class AppViewer extends LitElement {
               .zenMode="${this.zenMode}"
               .mode="${this.mode}"
               .readerScale="${this.readerScale}"
-              .readerWidth="${store.customization.readerWidth}"
+              .readerWidth="${this.viewWidth ?? store.customization.readerWidth}"
               .dirty="${this.dirty}"
               .externalDoc="${this.isExternalDoc}"
               .canBrowseBook="${this.canBrowseBook}"
@@ -6585,7 +6646,7 @@ export class AppViewer extends LitElement {
               }}"
               @zoom-step="${(e: CustomEvent<{ delta: number }>) => this.zoomStep(e.detail.delta)}"
               @zoom-reset="${() => this.zoomTo(100)}"
-              @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => store.setReaderWidth(e.detail.width)}"
+              @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => this.setViewWidth(e.detail.width)}"
               @set-mode="${(e: CustomEvent<{ mode: 'view' | 'split' | 'edit' }>) => {
                 this.mobileMenuOpen = false;
                 this.setMode(e.detail.mode);
@@ -7238,10 +7299,15 @@ export class AppViewer extends LitElement {
             .pageOffset="${this.activeHexOffset}"
             .pageSize="${HEX_PAGE_SIZE}"
             .totalSize="${this.activeHexTotalSize}"
+            .readerScale="${this.readerScale}"
+            .readerWidth="${this.viewWidth ?? store.customization.readerWidth}"
             @conv-mode="${(e: CustomEvent<{ mode: 'converted' | 'raw' | 'hex' }>) =>
               void this.handleConverterMode(e.detail.mode)}"
             @conv-page="${(e: CustomEvent<{ offset: number }>) =>
               void this.handleConverterPage(e.detail.offset)}"
+            @zoom-step="${(e: CustomEvent<{ delta: number }>) => this.zoomStep(e.detail.delta)}"
+            @zoom-set="${(e: CustomEvent<{ pct: number }>) => this.zoomTo(e.detail.pct)}"
+            @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => this.setViewWidth(e.detail.width)}"
             @copy-markdown="${() => this.handleCopyMarkdown()}"
           ></viewer-preview-toolbar>
         `,
@@ -7275,7 +7341,7 @@ export class AppViewer extends LitElement {
           <viewer-preview-toolbar
             .lang="${this.currentLang}"
             .readerScale="${this.readerScale}"
-            .readerWidth="${store.customization.readerWidth}"
+            .readerWidth="${this.viewWidth ?? store.customization.readerWidth}"
             .studyMode="${this.studyMode}"
             .showScratchpad="${this.showScratchpad}"
             .canMarkChapter="${this.canMarkChapter}"
@@ -7287,7 +7353,7 @@ export class AppViewer extends LitElement {
             @toggle-catalog="${() => this.toggleCatalog()}"
             @zoom-step="${(e: CustomEvent<{ delta: number }>) => this.zoomStep(e.detail.delta)}"
             @zoom-set="${(e: CustomEvent<{ pct: number }>) => this.zoomTo(e.detail.pct)}"
-            @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => store.setReaderWidth(e.detail.width)}"
+            @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => this.setViewWidth(e.detail.width)}"
             @toggle-study="${() => this.toggleStudyMode()}"
             @mark-completed="${() => this.doc && this.toggleChapterCompleted(this.doc.file)}"
             @toggle-bookmark="${() => this.toggleBookmark()}"

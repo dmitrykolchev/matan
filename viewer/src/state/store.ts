@@ -319,6 +319,12 @@ const DYNAMIC_THEME_VARS = [
   '--scrollbar-thumb-hover',
 ];
 
+const READER_WIDTH_MAP: Record<ReaderWidth, string> = {
+  narrow: '60ch',
+  standard: '76ch',
+  wide: '100%',
+};
+
 type Listener = () => void;
 
 class ViewerStore {
@@ -637,11 +643,6 @@ class ViewerStore {
     root.style.setProperty('--control-icon-md', '20px');
     root.style.setProperty('--control-icon-lg', '24px');
 
-    const widthMap: Record<ReaderWidth, string> = {
-      narrow: '60ch',
-      standard: '76ch',
-      wide: '100%',
-    };
     const fontMap: Record<ReaderFont, string> = {
       sans: 'var(--font-sans, inherit)',
       serif: "Georgia, 'Times New Roman', Cambria, serif",
@@ -649,7 +650,7 @@ class ViewerStore {
     };
     const rw = this.customization.readerWidth || 'standard';
     const rf = this.customization.readerFont || 'sans';
-    root.style.setProperty('--reader-max-width', widthMap[rw] ?? '76ch');
+    root.style.setProperty('--reader-max-width', READER_WIDTH_MAP[rw] ?? '76ch');
     root.style.setProperty('--reader-font-family', fontMap[rf] ?? fontMap.sans);
   }
 
@@ -823,6 +824,12 @@ class ViewerStore {
     this.applyThemeAndCustomization();
     this.saveCustomization();
     this.notify();
+  }
+
+  // apply the reading width CSS variable without touching the stored default —
+  // the per-file-kind view params override the width for one file kind only
+  public applyReaderWidth(width: ReaderWidth): void {
+    document.documentElement.style.setProperty('--reader-max-width', READER_WIDTH_MAP[width] ?? '76ch');
   }
 
   public setReaderFont(font: ReaderFont): void {
