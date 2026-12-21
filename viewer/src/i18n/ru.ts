@@ -1173,6 +1173,7 @@ export const ru: TranslationType = {
     rewriteAppliedNotice: 'Правка ИИ принята и вставлена в документ',
     compareDiffBtn: 'Сравнить (Diff)',
     compareDiffEditor: 'Улучшить / переписать (Diff)',
+    translateEditor: 'Перевести…',
     rewriteAddedRemoved: '+{add} / -{rem}',
     rewriteWaitingHint: 'Формируем улучшенный вариант фрагмента…',
   },

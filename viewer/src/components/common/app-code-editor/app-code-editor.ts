@@ -1178,6 +1178,8 @@ export class AppCodeEditor extends LitElement {
   @property({ type: String, attribute: 'ask-ai-label' }) askAiLabel: string = 'Ask AI';
   // label for the editor's context-menu "Improve / rewrite (Diff)" action
   @property({ type: String, attribute: 'rewrite-diff-label' }) rewriteDiffLabel: string = 'Improve / rewrite (Diff)';
+  // label for the editor's context-menu "Translate…" action
+  @property({ type: String, attribute: 'translate-label' }) translateLabel: string = 'Translate…';
   // advanced editor options from the JSON config (already sanitized by the
   // caller; sanitized again here as a safety net); dotted keys are expanded
   // into Monaco's nested form and win over the app defaults below
@@ -1200,6 +1202,7 @@ export class AppCodeEditor extends LitElement {
   private pasteCleanup: (() => void) | null = null;
   private askAiActionDisposable: Monaco.IDisposable | null = null;
   private rewriteDiffActionDisposable: Monaco.IDisposable | null = null;
+  private translateActionDisposable: Monaco.IDisposable | null = null;
   private selectionDisposable: Monaco.IDisposable | null = null;
   // per-instance Monaco theme name (theme definitions are global in Monaco)
   private themeName = '';
@@ -1544,7 +1547,7 @@ export class AppCodeEditor extends LitElement {
         folding: this.folding,
       });
     }
-    if (changed.has('askAiLabel') || changed.has('rewriteDiffLabel')) {
+    if (changed.has('askAiLabel') || changed.has('rewriteDiffLabel') || changed.has('translateLabel')) {
       this.registerAskAiAction();
     }
     if (changed.has('editorOptions')) {
@@ -1557,6 +1560,8 @@ export class AppCodeEditor extends LitElement {
     this.askAiActionDisposable = null;
     this.rewriteDiffActionDisposable?.dispose();
     this.rewriteDiffActionDisposable = null;
+    this.translateActionDisposable?.dispose();
+    this.translateActionDisposable = null;
     if (!this.editor) return;
     this.askAiActionDisposable = this.editor.addAction({
       id: 'matan-ask-ai-selection',
@@ -1586,6 +1591,23 @@ export class AppCodeEditor extends LitElement {
         const target = this.getRewriteTarget();
         this.dispatchEvent(
           new CustomEvent<CodeEditorRewriteTarget | null>('ai-rewrite-diff', {
+            detail: target,
+            bubbles: true,
+            composed: true,
+          })
+        );
+      },
+    });
+    this.translateActionDisposable = this.editor.addAction({
+      id: 'matan-translate-selection',
+      label: this.translateLabel || 'Translate…',
+      contextMenuGroupId: '9_cutcopypaste',
+      contextMenuOrder: 1.45,
+      precondition: '!editorReadonly',
+      run: () => {
+        const target = this.getRewriteTarget();
+        this.dispatchEvent(
+          new CustomEvent<CodeEditorRewriteTarget | null>('ai-translate', {
             detail: target,
             bubbles: true,
             composed: true,
@@ -1852,6 +1874,8 @@ export class AppCodeEditor extends LitElement {
     this.askAiActionDisposable = null;
     this.rewriteDiffActionDisposable?.dispose();
     this.rewriteDiffActionDisposable = null;
+    this.translateActionDisposable?.dispose();
+    this.translateActionDisposable = null;
     this.selectionDisposable?.dispose();
     this.selectionDisposable = null;
     this.pasteCleanup?.();

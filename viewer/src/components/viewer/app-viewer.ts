@@ -2345,7 +2345,9 @@ export class AppViewer extends LitElement {
 
   // «Перевести…» opens the same diff dialog in translate mode: the goal
   // buttons are replaced by a target-language picker (last choice remembered)
-  private async launchTranslateDiff() {
+  private async launchTranslateDiff(opts?: {
+    explicitTarget?: CodeEditorRewriteTarget | null;
+  }) {
     if (!this.canEditDoc || !this.doc || this.missing) return;
     const tr = getTranslation(this.currentLang);
     if (this.mode === 'view') {
@@ -2354,7 +2356,15 @@ export class AppViewer extends LitElement {
       await new Promise((r) => window.requestAnimationFrame(r));
     }
 
-    const target = this.editorEl()?.getRewriteTarget() ?? null;
+    let target: CodeEditorRewriteTarget | null = null;
+    if (opts && 'explicitTarget' in opts) {
+      target = opts.explicitTarget ?? null;
+    } else {
+      target = this.editorEl()?.getRewriteTarget() ?? null;
+      if (!target && this.aiSelectedExcerpt.trim()) {
+        target = this.findExcerptRangeInEditor(this.aiSelectedExcerpt);
+      }
+    }
     if (!target || !target.text.trim()) {
       this.showNotice(tr.ai.rewriteNoTarget);
       return;
@@ -7801,6 +7811,7 @@ export class AppViewer extends LitElement {
         .editorOptions="${this.editorOptions}"
         ask-ai-label="${t.ai.askAboutSelectionEditor}"
         rewrite-diff-label="${t.ai.compareDiffEditor}"
+        translate-label="${t.ai.translateEditor}"
         title="${t.viewer.findInText}"
         @editor-scroll="${(e: CustomEvent<{ fraction: number; centerLine: number }>) => this.handleEditorScroll(e.detail)}"
         @editor-selection-change="${(e: CustomEvent<CodeEditorSelectionDetail>) => {
@@ -7809,6 +7820,8 @@ export class AppViewer extends LitElement {
         @ai-ask-selection="${(e: CustomEvent<CodeEditorAskAiDetail>) => this.openAiWithSelection(e.detail)}"
         @ai-rewrite-diff="${(e: CustomEvent<CodeEditorRewriteTarget | null>) =>
           void this.launchRewriteDiff({ explicitTarget: e.detail })}"
+        @ai-translate="${(e: CustomEvent<CodeEditorRewriteTarget | null>) =>
+          void this.launchTranslateDiff({ explicitTarget: e.detail })}"
         @image-paste="${(e: CustomEvent<CodeEditorImagePasteDetail>) =>
           void this.insertImageAsset(e.detail.name, e.detail.base64)}"
         @change="${(e: CustomEvent<{ value: string }>) => {

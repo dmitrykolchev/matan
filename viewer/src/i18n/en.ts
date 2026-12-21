@@ -1173,6 +1173,7 @@ export const en: TranslationType = {
     rewriteAppliedNotice: 'AI revision applied to document',
     compareDiffBtn: 'Compare (Diff)',
     compareDiffEditor: 'Improve / rewrite (Diff)',
+    translateEditor: 'Translate…',
     rewriteAddedRemoved: '+{add} / -{rem}',
     rewriteWaitingHint: 'Generating proposed revision…',
   },

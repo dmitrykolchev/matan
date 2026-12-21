@@ -1166,6 +1166,7 @@ export interface TranslationType {
     rewriteAppliedNotice: string;
     compareDiffBtn: string;
     compareDiffEditor: string;
+    translateEditor: string;
     rewriteAddedRemoved: string;
     rewriteWaitingHint: string;
   };
