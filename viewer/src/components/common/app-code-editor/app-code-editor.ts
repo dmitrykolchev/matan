@@ -132,7 +132,7 @@ const monacoThemeOverridesCss = `
 }
 `;
 
-function injectMonacoStyles(shadowRoot: ShadowRoot) {
+export function injectMonacoStyles(shadowRoot: ShadowRoot) {
   // re-initialization after a portal reconnect must not stack duplicates
   shadowRoot.querySelector('style[data-monaco-base]')?.remove();
   shadowRoot.querySelector('style[data-monaco-overrides]')?.remove();
@@ -321,7 +321,7 @@ function startHeadObserver() {
   observer.observe(document.head, { childList: true, subtree: true, characterData: true });
 }
 
-function registerShadowRoot(shadowRoot: ShadowRoot) {
+export function registerShadowRoot(shadowRoot: ShadowRoot) {
   editorShadowRoots.add(shadowRoot);
   startHeadObserver();
   ensureContextViewLayer();
@@ -974,7 +974,7 @@ let themeSeq = 0;
 
 // Each instance owns its theme name: monaco.editor.defineTheme is global, so
 // per-instance names keep independent theme properties isolated when needed.
-function defineAppTheme(
+export function defineAppTheme(
   monaco: typeof Monaco,
   host: HTMLElement,
   darkHint: boolean,
@@ -1143,7 +1143,7 @@ function registerLatexCompletions(monaco: typeof Monaco) {
   });
 }
 
-function configureWorkerEnv() {
+export function configureWorkerEnv() {
   const env = self as { MonacoEnvironment?: unknown };
   if (workerEnvConfigured || env.MonacoEnvironment) return;
   env.MonacoEnvironment = {

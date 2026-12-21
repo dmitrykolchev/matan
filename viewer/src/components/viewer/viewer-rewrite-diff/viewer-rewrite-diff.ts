@@ -17,12 +17,8 @@ import {
   type AiServerStatus,
 } from '../../../domain/ai';
 import { streamAiChat, type AiChatStream } from '../../../domain/api';
-import {
-  buildSideBySideRows,
-  computeLineDiff,
-  summarizeDiffStats,
-  type DiffSpan,
-} from '../../../domain/text-diff';
+import { computeLineDiff, summarizeDiffStats } from '../../../domain/text-diff';
+import '../../common/app-monaco-diff/app-monaco-diff';
 import {
   iconAlertTriangle,
   iconCheck,
@@ -73,6 +69,9 @@ export class ViewerRewriteDiff extends LitElement {
   @property({ type: String }) translateTo = '';
   @property({ type: Number }) requestNonce = 0;
   @property({ attribute: false }) serverStatus: AiServerStatus = { ...EMPTY_AI_SERVER_STATUS };
+  // base theme hint for the embedded Monaco diff editors (the document's live
+  // theme tokens stay the source of truth, like every other editor surface)
+  @property({ type: String, reflect: true }) theme: 'dark' | 'light' = 'dark';
   @property({ type: String }) initialProposedText: string | undefined = undefined;
   @property({ type: String }) initialReasoning: string | undefined = undefined;
   @property({ type: Boolean }) mockStreaming = false;
@@ -399,26 +398,6 @@ export class ViewerRewriteDiff extends LitElement {
     }
   }
 
-  private renderSpans(spans: readonly DiffSpan[] | undefined, fallbackText: string) {
-    // a translation rewords every line, so word-level diff highlighting would
-    // mark almost everything and add noise: the lines render as plain text
-    if (this.activeTranslateLang) {
-      return fallbackText || '\u00a0';
-    }
-    if (!spans || spans.length === 0) {
-      return fallbackText || '\u00a0';
-    }
-    return spans.map((sp) => {
-      if (sp.type === 'removed') {
-        return html`<span class="rd-tok-removed">${sp.text}</span>`;
-      }
-      if (sp.type === 'added') {
-        return html`<span class="rd-tok-added">${sp.text}</span>`;
-      }
-      return sp.text;
-    });
-  }
-
   private renderReadinessBanner(readiness: AiReadinessState, t: TranslationType) {
     if (readiness === 'ready') return nothing;
     const eff = resolveEffectiveAiConfig(this.aiConfig, this.serverStatus);
@@ -509,8 +488,6 @@ export class ViewerRewriteDiff extends LitElement {
         : this.phase === 'thinking'
           ? t.ai.phaseThinking
           : t.ai.phaseAnswering;
-
-    const splitRows = this.viewMode === 'split' ? buildSideBySideRows(diffLines) : [];
 
     return html`
       <header class="rd-header">
@@ -700,42 +677,22 @@ export class ViewerRewriteDiff extends LitElement {
           ? html`<div class="rd-note-banner">${t.ai.rewriteNoChanges}</div>`
           : nothing}
 
-        ${this.viewMode === 'diff'
+        ${this.viewMode === 'diff' || this.viewMode === 'split'
           ? html`
-              <div class="rd-diff-table" role="region" aria-label="${t.ai.rewriteViewDiff}">
-                ${diffLines.map((line) => {
-                  const num = line.type === 'remove' ? line.oldLine : line.newLine ?? line.oldLine;
-                  const sign = line.type === 'remove' ? '−' : line.type === 'add' ? '+' : ' ';
-                  return html`
-                    <div class="rd-diff-row is-${line.type}">
-                      <span class="rd-ln">${num ?? ''}</span>
-                      <span class="rd-sign">${sign}</span>
-                      <span class="rd-code">${this.renderSpans(line.spans, line.text)}</span>
-                    </div>
-                  `;
-                })}
+              <div
+                class="rd-diff-host"
+                role="region"
+                aria-label="${this.viewMode === 'diff' ? t.ai.rewriteViewDiff : t.ai.rewriteViewSplit}"
+              >
+                <app-monaco-diff
+                  .original="${this.originalText}"
+                  .modified="${diffTarget}"
+                  .sideBySide="${this.viewMode === 'split'}"
+                  .theme="${this.theme}"
+                ></app-monaco-diff>
               </div>
             `
-          : this.viewMode === 'split'
-            ? html`
-                <div class="rd-split-grid">
-                  <div class="rd-split-colhead">${t.ai.rewriteBeforeLabel}</div>
-                  <div class="rd-split-colhead">${t.ai.rewriteAfterLabel}</div>
-                  ${splitRows.map(
-                    (row) => html`
-                      <div class="rd-split-cell is-left is-${row.left.type}">
-                        <span class="rd-ln">${row.left.line ?? ''}</span>
-                        <span class="rd-code">${this.renderSpans(row.left.spans, row.left.text)}</span>
-                      </div>
-                      <div class="rd-split-cell is-${row.right.type}">
-                        <span class="rd-ln">${row.right.line ?? ''}</span>
-                        <span class="rd-code">${this.renderSpans(row.right.spans, row.right.text)}</span>
-                      </div>
-                    `
-                  )}
-                </div>
-              `
-            : html`
+          : html`
                 <div class="rd-rendered-grid">
                   <div class="rd-rendered-card">
                     <div class="rd-rendered-head">${t.ai.rewriteBeforeLabel}</div>

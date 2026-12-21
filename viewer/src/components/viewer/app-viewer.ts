@@ -7934,6 +7934,7 @@ export class AppViewer extends LitElement {
             <viewer-rewrite-diff
               .open="${true}"
               .lang="${this.currentLang}"
+              theme="${dark ? 'dark' : 'light'}"
               .documentTitle="${this.doc?.label ?? ''}"
               .documentContext="${this.editorValue}"
               .originalText="${this.rewriteDiff.target.text}"

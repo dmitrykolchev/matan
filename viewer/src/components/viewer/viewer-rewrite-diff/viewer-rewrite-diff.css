@@ -440,126 +440,14 @@
 }
 
 /* Unified diff table */
-.rd-diff-table {
+/* Monaco DiffEditor host: the editor owns its scrolling, so it fills the
+   remaining body height with a sane minimum for short fragments */
+.rd-diff-host {
+  flex: 1;
+  min-height: 320px;
   border: 1px solid var(--border-subtle, #334155);
   border-radius: var(--radius-sm, 6px);
-  background: var(--bg-canvas, #090d16);
-  font-family: var(--font-mono);
-  font-size: 0.77rem;
-  line-height: 1.5;
   overflow: hidden;
-}
-
-.rd-diff-row {
-  display: grid;
-  grid-template-columns: 2.6rem 1.35rem minmax(0, 1fr);
-  border-bottom: 1px solid color-mix(in srgb, var(--border-subtle, #334155) 45%, transparent);
-}
-
-.rd-diff-row:last-child {
-  border-bottom: none;
-}
-
-.rd-diff-row.is-remove {
-  background: color-mix(in srgb, var(--color-danger, #ef4444) 12%, transparent);
-}
-
-.rd-diff-row.is-add {
-  background: color-mix(in srgb, var(--color-success, #10b981) 12%, transparent);
-}
-
-.rd-ln {
-  padding: 0.16rem 0.4rem;
-  text-align: right;
-  font-size: 0.69rem;
-  color: var(--text-muted, #64748b);
-  user-select: none;
-  font-variant-numeric: tabular-nums;
-  border-right: 1px solid color-mix(in srgb, var(--border-subtle, #334155) 60%, transparent);
-}
-
-.rd-sign {
-  padding: 0.16rem 0;
-  text-align: center;
-  font-weight: 700;
-  user-select: none;
-  color: var(--text-muted, #64748b);
-}
-
-.rd-diff-row.is-remove .rd-sign {
-  color: var(--color-danger, #f87171);
-}
-
-.rd-diff-row.is-add .rd-sign {
-  color: var(--color-success, #34d399);
-}
-
-.rd-code {
-  padding: 0.16rem 0.6rem;
-  white-space: pre-wrap;
-  word-break: break-word;
-  color: var(--text-primary, #f8fafc);
-}
-
-.rd-tok-removed {
-  background: color-mix(in srgb, var(--color-danger, #ef4444) 30%, transparent);
-  border-radius: 3px;
-  text-decoration: underline wavy color-mix(in srgb, var(--color-danger, #ef4444) 75%, transparent);
-  text-underline-offset: 2px;
-}
-
-.rd-tok-added {
-  background: color-mix(in srgb, var(--color-success, #10b981) 28%, transparent);
-  border-radius: 3px;
-}
-
-/* Side-by-side raw comparison */
-.rd-split-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  border: 1px solid var(--border-subtle, #334155);
-  border-radius: var(--radius-sm, 6px);
-  background: var(--bg-canvas, #090d16);
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1.48;
-}
-
-.rd-split-colhead {
-  padding: 0.34rem 0.6rem;
-  font-family: var(--font-sans);
-  font-size: 0.71rem;
-  font-weight: 700;
-  color: var(--text-secondary, #cbd5e1);
-  background: var(--bg-subtle, #1a2438);
-  border-bottom: 1px solid var(--border-subtle, #334155);
-}
-
-.rd-split-colhead:first-child {
-  border-right: 1px solid var(--border-subtle, #334155);
-}
-
-.rd-split-cell {
-  display: grid;
-  grid-template-columns: 2.3rem minmax(0, 1fr);
-  border-bottom: 1px solid color-mix(in srgb, var(--border-subtle, #334155) 45%, transparent);
-}
-
-.rd-split-cell.is-left {
-  border-right: 1px solid var(--border-subtle, #334155);
-}
-
-.rd-split-cell.is-remove {
-  background: color-mix(in srgb, var(--color-danger, #ef4444) 12%, transparent);
-}
-
-.rd-split-cell.is-add {
-  background: color-mix(in srgb, var(--color-success, #10b981) 12%, transparent);
-}
-
-.rd-split-cell.is-empty {
-  background: color-mix(in srgb, var(--bg-subtle, #1a2438) 45%, transparent);
 }
 
 /* Rendered Markdown + LaTeX comparison */
@@ -695,13 +583,7 @@
 }
 
 @media (max-width: 720px) {
-  .rd-rendered-grid,
-  .rd-split-grid {
+  .rd-rendered-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .rd-split-colhead:first-child,
-  .rd-split-cell.is-left {
-    border-right: none;
   }
 }
