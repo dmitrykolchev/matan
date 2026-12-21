@@ -19,6 +19,7 @@ import {
   normalizeMarkdownBlocksConfig,
   type MarkdownBlocksConfig,
 } from '../domain/markdown-blocks';
+import { applyMonacoLocale } from './monaco-locale';
 
 // Theme constants and the theme-application pipeline are copied verbatim from
 // BusinessUI src/state/store.ts — the viewer renders every BusinessUI visual
@@ -501,6 +502,11 @@ class ViewerStore {
     root.setAttribute('data-accent', this.customization.accentColor);
     root.setAttribute('data-bg', this.customization.backgroundPreset || 'default');
     root.setAttribute('lang', this.customization.language);
+
+    // Monaco localizes through the global NLS table (see monaco-locale.ts);
+    // keep it in step with the interface language. localize() reads the table
+    // live, so widgets already on screen pick the new strings up on next open.
+    void applyMonacoLocale(this.customization.language);
 
     // Clear previously injected dynamic theme vars cleanly
     for (const v of DYNAMIC_THEME_VARS) {
