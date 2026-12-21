@@ -4,7 +4,6 @@ import { getTranslation } from '../../../i18n';
 import type { SupportedLang } from '../../../types';
 import { fileBadgeLabel, formatFileSize } from '../../../domain/file-types';
 import { iconAlertTriangle } from '../../common/icons';
-import baseStyles from '../../../styles/base.css';
 import styles from './viewer-image-preview.css';
 
 // Renders images strictly through <img> so SVG assets remain isolated from the app DOM.
@@ -21,7 +20,7 @@ export class ViewerImagePreview extends LitElement {
   @state() private naturalH = 0;
   @state() private loadError = false;
 
-  static styles = [baseStyles, styles];
+  static styles = [styles];
 
   protected updated(changed: Map<string, unknown>) {
     if (changed.has('src')) {
