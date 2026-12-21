@@ -41,9 +41,11 @@ export class ViewerPreviewToolbar extends LitElement {
   // image zoom state (lifted to the shell so the statusbar can show the readout)
   @property({ type: Number }) imageZoom = 1;
   @property({ type: Boolean }) imageFit = true;
-  // binary converter state
+  // binary converter state; the mode segment only renders when a real
+  // (non-hex-fallback) converter matches the file — for hex-only files the
+  // mode buttons would be dead switches
   @property() viewMode: 'converted' | 'raw' | 'hex' = 'converted';
-  @property({ type: Boolean }) canViewRawText = false;
+  @property({ type: Boolean }) canPreview = false;
   @property({ type: Boolean }) showPaging = false;
   @property({ type: Number }) pageOffset = 0;
   @property({ type: Number }) pageSize = 0;
@@ -102,6 +104,17 @@ export class ViewerPreviewToolbar extends LitElement {
     return '76';
   }
 
+  // the toggle buttons flip pressed on their own; the shell only re-renders (and
+  // the binding restores the flag) when the value actually changes, so a click
+  // on the already-active control would leave a stale pressed state — re-assert
+  // the radio semantics from the current prop instead
+  private reassertPressed(e: Event, when: boolean) {
+    const btn = e.target as EventTarget & { pressed?: boolean };
+    requestAnimationFrame(() => {
+      if (when && btn.pressed !== true) btn.pressed = true;
+    });
+  }
+
   render() {
     const t = getTranslation(this.lang);
     if (this.fileKind === 'image') return this.renderImageControls(t);
@@ -141,7 +154,10 @@ export class ViewerPreviewToolbar extends LitElement {
           .pressed="${this.imageFit}"
           aria-label="${imgT.fit}"
           title="${imgT.fit}"
-          @change="${() => this.emit('image-zoom', { action: 'fit' })}"
+          @change="${(e: Event) => {
+            this.emit('image-zoom', { action: 'fit' });
+            this.reassertPressed(e, this.imageFit);
+          }}"
         >
           <span slot="start">${iconMaximize(14)}</span>
         </app-toolbar-button>
@@ -159,36 +175,41 @@ export class ViewerPreviewToolbar extends LitElement {
     const totalPages = Math.max(1, Math.ceil(this.totalSize / Math.max(1, this.pageSize)));
     return html`
       <app-toolbar class="preview-toolbar" size="sm">
-        <app-toolbar-button
-          type="toggle"
-          .pressed="${this.viewMode === 'converted'}"
-          @change="${() => this.emit('conv-mode', { mode: 'converted' })}"
-        >
-          <span slot="start">${iconEye(14)}</span>
-          <span>${c.modePreview}</span>
-        </app-toolbar-button>
-        <app-toolbar-button
-          type="toggle"
-          .pressed="${this.viewMode === 'hex'}"
-          @change="${() => this.emit('conv-mode', { mode: 'hex' })}"
-        >
-          <span>Hex</span>
-        </app-toolbar-button>
-        ${this.canViewRawText
+        ${this.canPreview
           ? html`
               <app-toolbar-button
                 type="toggle"
-                .pressed="${this.viewMode === 'raw'}"
-                @change="${() => this.emit('conv-mode', { mode: 'raw' })}"
+                .pressed="${this.viewMode === 'converted'}"
+                aria-label="${c.modePreview}"
+                title="${c.modePreviewTip}"
+                @change="${(e: Event) => {
+                  this.emit('conv-mode', { mode: 'converted' });
+                  this.reassertPressed(e, this.viewMode === 'converted');
+                }}"
               >
-                <span>${c.modeSource}</span>
+                <span slot="start">${iconEye(14)}</span>
+                <span>${c.modePreview}</span>
               </app-toolbar-button>
+              <app-toolbar-button
+                type="toggle"
+                .pressed="${this.viewMode === 'hex'}"
+                aria-label="Hex"
+                title="${c.modeHexTip}"
+                @change="${(e: Event) => {
+                  this.emit('conv-mode', { mode: 'hex' });
+                  this.reassertPressed(e, this.viewMode === 'hex');
+                }}"
+              >
+                <span>Hex</span>
+              </app-toolbar-button>
+              ${this.showPaging
+                ? html`<app-toolbar-separator></app-toolbar-separator>`
+                : nothing}
             `
           : nothing}
 
         ${this.showPaging
           ? html`
-              <app-toolbar-separator></app-toolbar-separator>
               <app-toolbar-button
                 ?disabled="${!hasPrev}"
                 aria-label="${c.prevPage}"

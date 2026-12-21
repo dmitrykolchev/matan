@@ -1485,7 +1485,9 @@ export const en: TranslationType = {
   converters: {
     previewBadge: 'Converter',
     modePreview: 'Preview',
+    modePreviewTip: 'Converted view: converter summary and tables',
     modeSource: 'Source',
+    modeHexTip: 'Hexadecimal dump with page-by-page navigation',
     prevPage: 'Previous page',
     nextPage: 'Next page',
     builtinSectionTitle: 'Built-in converters',

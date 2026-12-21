@@ -6988,12 +6988,20 @@ export class AppViewer extends LitElement {
     const notice = this.activeConverterError
       ? [this.activeConverterError]
       : this.activeConverterWarnings;
+    // the preview mode exists only when a real converter matches the file: the
+    // hex-dump fallback has nothing to "preview", so its mode buttons would be
+    // dead switches (the shell then shows the hex paging alone)
+    const fileName = this.activeBinaryRef?.fileName ?? this.doc?.label ?? '';
+    const plugin = findMatchingCustomPlugin(fileName, this.converterConfig);
+    const builtIn = findMatchingBuiltIn(fileName, this.converterConfig, true);
+    const canPreview = Boolean(plugin) || Boolean(builtIn && builtIn.id !== 'hex-dump');
     return this.renderFileShell(
       {
         toolbar: html`
           <viewer-preview-toolbar
             fileKind="binary"
             .lang="${this.currentLang}"
+            .canPreview="${canPreview}"
             .viewMode="${this.activeConverterViewMode}"
             .showPaging="${this.activeConverterViewMode === 'hex'}"
             .pageOffset="${this.activeHexOffset}"

@@ -1447,7 +1447,9 @@ export interface TranslationType {
   converters: {
     previewBadge: string;
     modePreview: string;
+    modePreviewTip: string;
     modeSource: string;
+    modeHexTip: string;
     prevPage: string;
     nextPage: string;
     builtinSectionTitle: string;

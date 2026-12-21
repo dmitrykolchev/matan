@@ -1485,7 +1485,9 @@ export const ru: TranslationType = {
   converters: {
     previewBadge: 'Конвертер',
     modePreview: 'Превью',
+    modePreviewTip: 'Конвертированный вид: сводка конвертера и таблицы',
     modeSource: 'Исходник',
+    modeHexTip: 'Шестнадцатеричный дамп с постраничной навигацией',
     prevPage: 'Предыдущая страница',
     nextPage: 'Следующая страница',
     builtinSectionTitle: 'Встроенные конвертеры',
