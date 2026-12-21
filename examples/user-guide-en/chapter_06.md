@@ -66,8 +66,9 @@ the mobile menu, the palette command «Open interactive whiteboard»);
 
 ![The interactive whiteboard: shapes, an arrow and a LaTeX formula](images/gs-whiteboard.png)
 
-The slides are managed in the side drawer «Slides»: create, duplicate,
-rename, delete. The deck is stored in the app storage and survives
+The slides are managed in the side drawer «Slides»: create (new slides
+automatically get a unique number), duplicate, rename, delete (with
+confirmation). The deck is stored in the app storage and survives
 restarts.
 
 ![The «Slides» drawer: the deck's slide list](images/gs-whiteboard-slides.png)
@@ -103,5 +104,5 @@ or triangle in one stroke and the shape straightens (`Ctrl+Z` brings the
 original stroke back). Board marking: none, grid, dots, ruled lines,
 coordinate axes; the background is auto (follows the app theme), light or
 dark. `Ctrl+Z` / `Ctrl+Y` undo and redo, `Del` deletes the selection,
-«Clear slide» wipes the slide, «Export PNG» saves the current slide as an
-image.
+«Clear slide» wipes the slide (with confirmation, `Ctrl+Z` brings it
+back), «Export PNG» saves the current slide as an image.
