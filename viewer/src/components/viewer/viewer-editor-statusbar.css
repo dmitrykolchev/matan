@@ -22,11 +22,42 @@
   color: var(--text-muted, #94a3b8);
 }
 
+.editor-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
 .editor-stats {
   display: inline-flex;
   align-items: center;
   gap: 0.85rem;
   font-variant-numeric: tabular-nums;
+}
+
+/* file metadata cluster (size, converter summary, badge): dots between items,
+   muted mono type so it reads as reference info next to the stats */
+.editor-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.72rem;
+  color: var(--text-muted, #94a3b8);
+}
+
+.editor-meta span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-meta span + span::before {
+  content: '·';
+  margin-right: 0.5rem;
+  color: var(--border-subtle, #334155);
 }
 
 .editor-diag {

@@ -267,8 +267,10 @@ import type { ViewerLibraryDialog } from './viewer-library-dialog/viewer-library
 import './viewer-storybook-modal/viewer-storybook-modal';
 import {
   classifyFileKind,
+  fileBadgeLabel,
   fileBaseName,
   fileExtension,
+  formatFileSize,
   monacoLanguageForFile,
   type FileViewKind,
 } from '../../domain/file-types';
@@ -1476,19 +1478,9 @@ export class AppViewer extends LitElement {
     this.previewContent = out.markdown;
   }
 
+  // the text-converter raw/converted switch lives in the topbar mode switcher
+  // (setMode); the bar remains only for binary files, where it also pages hex
   private async handleConverterMode(mode: 'converted' | 'raw' | 'hex') {
-    if (this.activeFileKind === 'convertible-text') {
-      this.activeConverterViewMode = mode;
-      if (mode === 'raw') {
-        this.mode = 'edit';
-      } else if (mode === 'converted') {
-        if (this.mode === 'edit') this.mode = 'view';
-        if (this.doc) {
-          await this.runTextConverter(this.doc.label, this.editorValue, this.editorValue.length);
-        }
-      }
-      return;
-    }
     if (this.activeBinaryRef && (mode === 'converted' || mode === 'hex')) {
       await this.renderBinaryView(this.activeBinaryRef, mode, mode === 'hex' ? this.activeHexOffset : 0);
     }
@@ -1690,6 +1682,24 @@ export class AppViewer extends LitElement {
 
     this.openFiles = await this.syncOpenFilesList('add', absPath, name);
     return true;
+  }
+
+  // statusbar metadata for the file viewers: the file size and the converter
+  // summary (or the extension badge when the converter produced none)
+  private fileMetaItems(): string[] {
+    const items: string[] = [];
+    if (this.activeFileSize > 0) items.push(formatFileSize(this.activeFileSize));
+    if (this.activeConverterSummary) {
+      items.push(this.activeConverterSummary);
+    } else if (
+      this.doc &&
+      this.activeFileKind !== 'markdown' &&
+      this.activeFileKind !== 'code'
+    ) {
+      const badge = fileBadgeLabel(this.doc.label);
+      if (badge) items.push(badge);
+    }
+    return items;
   }
 
   private saveLayout() {
@@ -5978,17 +5988,6 @@ export class AppViewer extends LitElement {
                   : this.activeFileKind === 'convertible-text'
                     ? html`
                         <div class="unified-file-pane">
-                          <viewer-converter-bar
-                            .lang="${this.currentLang}"
-                            .converterLabel="${this.activeConverterLabel}"
-                            .summary="${this.activeConverterSummary}"
-                            .viewMode="${this.activeConverterViewMode}"
-                            .canViewRawText="${true}"
-                            .warnings="${this.activeConverterWarnings}"
-                            .errorText="${this.activeConverterError}"
-                            @conv-mode="${(e: CustomEvent<{ mode: 'converted' | 'raw' | 'hex' }>) =>
-                              void this.handleConverterMode(e.detail.mode)}"
-                          ></viewer-converter-bar>
                           ${this.activeConverterViewMode === 'raw' || this.mode === 'edit'
                             ? html`<div class="editor-pane">${this.renderEditor()}</div>`
                             : this.mode === 'split'
@@ -6946,6 +6945,7 @@ export class AppViewer extends LitElement {
         <viewer-editor-statusbar
           .lang="${this.currentLang}"
           .stats="${panelStats}"
+          .fileMeta="${this.fileMetaItems()}"
           .diagIndex="${this.diagIndex}"
           @editor-diag-click="${(e: CustomEvent<EditorDiagClickDetail>) => {
             this.editorEl()?.revealLine(e.detail.line);
@@ -7253,6 +7253,7 @@ export class AppViewer extends LitElement {
       <viewer-editor-statusbar
         .lang="${this.currentLang}"
         .stats="${stats}"
+        .fileMeta="${this.fileMetaItems()}"
         .diagIndex="${this.diagIndex}"
         @editor-diag-click="${(e: CustomEvent<EditorDiagClickDetail>) => {
           this.editorEl()?.revealLine(e.detail.line);

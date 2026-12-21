@@ -1,4 +1,4 @@
-import { LitElement, html } from 'lit';
+import { LitElement, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { getTranslation } from '../../i18n';
 import type { SupportedLang } from '../../types';
@@ -29,6 +29,9 @@ export class ViewerEditorStatusbar extends LitElement {
     issues: [],
   };
   @property({ type: Number }) diagIndex = 0;
+  // file-viewer metadata (size, converter summary, extension badge): the
+  // converter bar is gone from text files, so the stats row carries it now
+  @property({ attribute: false }) fileMeta: string[] = [];
 
   static styles = [baseStyles, styles];
 
@@ -49,10 +52,19 @@ export class ViewerEditorStatusbar extends LitElement {
           : t.viewer.mathUnmatchedBrace;
     return html`
       <div class="editor-statusbar">
-        <div class="editor-stats">
-          <span>${t.viewer.wordsCount.replace('{n}', String(stats.words))}</span>
-          <span>${t.viewer.readTime.replace('{n}', String(stats.readingMinutes))}</span>
-          <span>${t.viewer.formulasCount.replace('{n}', String(stats.formulas))}</span>
+        <div class="editor-left">
+          <div class="editor-stats">
+            <span>${t.viewer.wordsCount.replace('{n}', String(stats.words))}</span>
+            <span>${t.viewer.readTime.replace('{n}', String(stats.readingMinutes))}</span>
+            <span>${t.viewer.formulasCount.replace('{n}', String(stats.formulas))}</span>
+          </div>
+          ${this.fileMeta.length
+            ? html`
+                <div class="editor-meta">
+                  ${this.fileMeta.map((item) => html`<span>${item}</span>`)}
+                </div>
+              `
+            : nothing}
         </div>
         ${issue
           ? html`
