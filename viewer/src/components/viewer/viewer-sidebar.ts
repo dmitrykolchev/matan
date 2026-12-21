@@ -190,6 +190,7 @@ export class ViewerSidebar extends LitElement {
 
     return html`
       <aside class="sidebar ${this.externalDoc ? 'is-external-mode' : ''}">
+        <div class="sidebar-topbar">
         <div class="sidebar-header">
           <div class="sidebar-tabs" role="tablist" aria-label="${t.viewer.tocTitle}">
             <button
@@ -253,6 +254,7 @@ export class ViewerSidebar extends LitElement {
         ${activeTab === 'libraries' && !this.webLibrary && this.libraries.length > 0
           ? this.renderLibSwitcher(t)
           : nothing}
+        </div>
 
         ${activeTab === 'libraries'
           ? html`
