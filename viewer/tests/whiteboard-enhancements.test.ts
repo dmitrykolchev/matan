@@ -16,6 +16,7 @@ import {
   eraseWhiteboardElementsAlongSegment,
   getEraserStrokeWidth,
   getRotateHandlePosLogical,
+  getShapeBoundingBoxLogical,
   getStrokeBoundingBoxLogical,
   hitTestWhiteboardRotateHandle,
   hitTestWhiteboardShape,
@@ -27,6 +28,7 @@ import {
   renderWhiteboardScene,
   reorderWhiteboardElement,
   resolveWhiteboardPalette,
+  rotatePointLogical,
   translateWhiteboardElement,
   translateWhiteboardShape,
   translateWhiteboardStroke,
@@ -397,6 +399,36 @@ describe('shape & stroke rotation', () => {
     const dup = duplicateSlideInDeck(deck, slide.id, 'Copy');
     const cloned = dup.slides[1].elements[0];
     expect(cloned.kind === 'wb-shape' ? cloned.rotation : 0).toBeCloseTo(Math.PI / 4, 6);
+  });
+
+  it('keeps the rotated bounding box of a shape on the board when dragged past an edge', () => {
+    const shape: WhiteboardShapeElement = {
+      kind: 'wb-shape',
+      id: 'shp_clamp',
+      shape: 'diamond',
+      colorIndex: 0,
+      width: 2,
+      start: { x: 0.45, y: 0.45 },
+      end: { x: 0.55, y: 0.55 },
+      rotation: Math.PI / 4,
+    };
+    // the drag overshoots the board in both axes; the clamp uses the rotated
+    // bounding box, so the diamond stops with its rotated AABB flush at the
+    // right/bottom edge and never crosses it
+    const moved = translateWhiteboardShape(shape, 0.9, 0.9) as WhiteboardShapeElement;
+    const box = getShapeBoundingBoxLogical(moved);
+    const cx = (box.left + box.right) / 2;
+    const cy = (box.top + box.bottom) / 2;
+    const corners = [
+      [box.left, box.top],
+      [box.right, box.top],
+      [box.right, box.bottom],
+      [box.left, box.bottom],
+    ].map(([x, y]) => rotatePointLogical(x, y, cx, cy, moved.rotation ?? 0));
+    expect(Math.max(...corners.map((c) => c.x))).toBeCloseTo(W, 3);
+    expect(Math.max(...corners.map((c) => c.y))).toBeCloseTo(H, 3);
+    expect(Math.min(...corners.map((c) => c.x))).toBeGreaterThanOrEqual(-1e-6);
+    expect(Math.min(...corners.map((c) => c.y))).toBeGreaterThanOrEqual(-1e-6);
   });
 
   it('hit-tests rotated rectangles and pen strokes accurately in local space', () => {

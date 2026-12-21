@@ -13,7 +13,6 @@ import {
   formatLatexForExport,
   formatWhiteboardTelemetry,
   getShapeBoundingBoxPx,
-  getWhiteboardVisibleBounds,
   hitTestWhiteboardShape,
   loadWhiteboardDeck,
   recognizeFreehandPrimitive,
@@ -396,10 +395,12 @@ describe('whiteboard resize-invariant viewport & coordinate mapping', () => {
     expect(backMargin.x).toBeCloseTo(wideMarginPx.x, 5);
     expect(backMargin.y).toBeCloseTo(wideMarginPx.y, 5);
 
-    const bounds = getWhiteboardVisibleBounds(1920, 750);
-    const movedIntoMargin = translateWhiteboardShape(circle, -0.35, 0, bounds);
-    expect(movedIntoMargin.start.x).toBeLessThan(0);
-    expect(movedIntoMargin.start.x).toBeGreaterThanOrEqual(bounds.minX - 1e-6);
+    // Board clamp: dragging past an edge stops the bounding box at the board
+    // border — the letterbox margin around the stage is never a drag target
+    const movedLeft = translateWhiteboardShape(circle, -0.35, 0);
+    expect(movedLeft.start.x).toBeCloseTo(0);
+    const movedRight = translateWhiteboardShape(circle, 0.9, 0);
+    expect(movedRight.end.x).toBeCloseTo(1);
 
     // Persisting a formula placed in margin preserves coordinates across reload
     const deck = createDefaultDeck('Slide');

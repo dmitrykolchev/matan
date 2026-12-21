@@ -33,7 +33,7 @@ import {
   eraseWhiteboardElementsAlongSegment,
   formatWhiteboardTelemetry,
   getElementCenterLogical,
-  getWhiteboardVisibleBounds,
+  type WhiteboardBounds,
   type WhiteboardZOrderOp,
   hitTestWhiteboardRotateHandle,
   hitTestWhiteboardShapeAll,
@@ -177,6 +177,10 @@ function renderInlineMathText(raw: string) {
   }
   return parts;
 }
+
+// the drag clamp keeps a shape's bounding box fully inside the board
+// (logical 0..1), never in the letterbox margins around the stage
+const BOARD_BOUNDS: WhiteboardBounds = { minX: 0, maxX: 1, minY: 0, maxY: 1 };
 
 @customElement('viewer-whiteboard')
 export class ViewerWhiteboard extends LitElement {
@@ -946,7 +950,7 @@ export class ViewerWhiteboard extends LitElement {
       this.shapeDragMoved = true;
       this.lastShapePointer = rawPt;
       const idx = this.draggingShapeIdx;
-      const bounds = getWhiteboardVisibleBounds(this.canvasWidth, this.canvasHeight);
+      const bounds = BOARD_BOUNDS;
       this.updateActiveSlide((s) => ({
         ...s,
         updatedAt: Date.now(),
@@ -975,7 +979,7 @@ export class ViewerWhiteboard extends LitElement {
       if (e.altKey) {
         const dx = this.lastShapePointer ? rawPt.x - this.lastShapePointer.x : 0;
         const dy = this.lastShapePointer ? rawPt.y - this.lastShapePointer.y : 0;
-        const bounds = getWhiteboardVisibleBounds(this.canvasWidth, this.canvasHeight);
+        const bounds = BOARD_BOUNDS;
         this.activeShapePreview = translateWhiteboardShape(
           { ...cur, constrain: e.shiftKey },
           dx,
@@ -1209,7 +1213,7 @@ export class ViewerWhiteboard extends LitElement {
     this.nodeDragMoved = true;
 
     const vp = computeWhiteboardViewport(this.canvasWidth, this.canvasHeight);
-    const bounds = getWhiteboardVisibleBounds(this.canvasWidth, this.canvasHeight);
+    const bounds = BOARD_BOUNDS;
     const nextX = Math.min(bounds.maxX, Math.max(bounds.minX, this.nodeDragStartNorm.x + dxPx / vp.stageWidth));
     const nextY = Math.min(bounds.maxY, Math.max(bounds.minY, this.nodeDragStartNorm.y + dyPx / vp.stageHeight));
     const drag = this.draggingNode;
