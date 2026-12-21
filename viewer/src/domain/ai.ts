@@ -594,6 +594,45 @@ export function buildAiQuickActionPrompt(
 
 export type AiRewriteGoal = 'polish' | 'latex' | 'rigor' | 'concise' | 'custom';
 
+// translation target languages: the native names go into the prompt as-is
+// (models follow native names best) and the picker shows them unchanged
+export const TRANSLATE_LANGUAGES: Array<{ code: string; label: string }> = [
+  { code: 'en', label: 'English' },
+  { code: 'ru', label: 'Русский' },
+  { code: 'de', label: 'Deutsch' },
+  { code: 'fr', label: 'Français' },
+  { code: 'es', label: 'Español' },
+  { code: 'it', label: 'Italiano' },
+  { code: 'zh', label: '中文' },
+  { code: 'ja', label: '日本語' },
+];
+
+export function translateLanguageLabel(code: string): string {
+  return TRANSLATE_LANGUAGES.find((lang) => lang.code === code)?.label ?? String(code || '');
+}
+
+// the last translation target, remembered between runs
+const STORAGE_KEY_TRANSLATE_LANG = 'matanviewer_translate_lang_v1';
+
+export function readStoredTranslateLang(fallback: string): string {
+  if (typeof localStorage === 'undefined') return fallback;
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY_TRANSLATE_LANG);
+    return stored && TRANSLATE_LANGUAGES.some((lang) => lang.code === stored) ? stored : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function writeStoredTranslateLang(code: string): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(STORAGE_KEY_TRANSLATE_LANG, code);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function stripOuterMarkdownFence(raw: string, original = ''): string {
   const trimmed = String(raw || '').trim();
   if (!trimmed) return '';
@@ -616,18 +655,22 @@ export function buildRewriteDiffSystemPrompt(opts: {
   customInstruction?: string;
   maxContextChars: number;
   extraInstructions?: string;
+  translateTo?: string;
 }): string {
   const isRu = opts.language !== 'en';
   const title = (opts.documentTitle || '').trim();
   const extra = (opts.extraInstructions || '').trim();
   const custom = (opts.customInstruction || '').trim();
+  const translateTo = (opts.translateTo || '').trim();
+  const translateLabel = translateTo ? translateLanguageLabel(translateTo) : '';
   const { text: docCtx, truncated } = truncateContextText(
     opts.documentContext || '',
     Math.min(opts.maxContextChars, 12000)
   );
 
-  const goalRuleRu =
-    opts.goal === 'latex'
+  const goalRuleRu = translateTo
+    ? `Главная цель: перевести фрагмент на язык «${translateLabel}», сохранив математический смысл, формулы и обозначения.`
+    : opts.goal === 'latex'
       ? 'Главная цель: привести разметку к чистому Markdown и аккуратному LaTeX ($...$ и $$...$$), поправить синтаксис формул, списков и теорем/определений.'
       : opts.goal === 'rigor'
         ? 'Главная цель: проверить математическую строгость, выявить и исправить скрытые предположения, граничные случаи, логические скачки, неточности и опечатки в доказательстве или формулировке.'
@@ -637,8 +680,9 @@ export function buildRewriteDiffSystemPrompt(opts: {
             ? 'Главная цель: точно выполнить указание пользователя к этому фрагменту, сохранив стиль и обозначения документа.'
             : 'Главная цель: улучшить академический стиль, ясность формулировок и плавность переходов, сохранив точный смысл, структуру и LaTeX-формулы.';
 
-  const goalRuleEn =
-    opts.goal === 'latex'
+  const goalRuleEn = translateTo
+    ? `Primary goal: translate the excerpt into ${translateLabel}, preserving the mathematical meaning, formulas, and notation.`
+    : opts.goal === 'latex'
       ? 'Primary goal: normalize the excerpt into clean Markdown and valid LaTeX ($...$ inline, $$...$$ display), fixing math syntax, lists, and theorem/definition formatting.'
       : opts.goal === 'rigor'
         ? 'Primary goal: inspect mathematical rigor and fix gaps, missing hypotheses, edge-case slips, typos, or unclear steps in the statement/proof.'
@@ -651,24 +695,32 @@ export function buildRewriteDiffSystemPrompt(opts: {
   const parts: string[] = isRu
     ? [
         'Ты — точный научный редактор математических и технических Markdown-документов в Matan Viewer.',
-        'Задача: предложить улучшенную версию выделенного фрагмента для сравнения по строкам (Diff-предпросмотр) и прямой замены в редакторе.',
+        translateTo
+          ? `Задача: перевести выделенный фрагмент на язык «${translateLabel}» для сравнения по строкам (Diff-предпросмотр) и прямой замены в редакторе.`
+          : 'Задача: предложить улучшенную версию выделенного фрагмента для сравнения по строкам (Diff-предпросмотр) и прямой замены в редакторе.',
         goalRuleRu,
         [
           'Строгие правила формата:',
           '- Верни ТОЛЬКО готовый исправленный фрагмент в Markdown + LaTeX.',
           '- Не добавляй вступлений («Вот улучшенный вариант:»), пояснений после текста или обрамления всего ответа в ```markdown ... ``` (если только сам исходный фрагмент не является блоком кода).',
-          '- Сохраняй принятые в документе обозначения, язык текста и уровень нумерации.',
+          translateTo
+            ? '- Формулы LaTeX ($...$ и $$...$$), обозначения, нумерацию и разметку Markdown сохрани без изменений — переводи только текст.'
+            : '- Сохраняй принятые в документе обозначения, язык текста и уровень нумерации.',
         ].join('\n'),
       ]
     : [
         'You are a careful technical editor for mathematical and scientific Markdown documents in Matan Viewer.',
-        'Task: produce an improved version of the provided excerpt for side-by-side Diff comparison and direct in-editor replacement.',
+        translateTo
+          ? `Task: translate the provided excerpt into ${translateLabel} for side-by-side Diff comparison and direct in-editor replacement.`
+          : 'Task: produce an improved version of the provided excerpt for side-by-side Diff comparison and direct in-editor replacement.',
         goalRuleEn,
         [
           'Strict output format rules:',
           '- Return ONLY the revised Markdown + LaTeX fragment.',
           '- Do NOT add conversational preambles, post-notes, or wrap the entire reply in ```markdown ... ``` (unless the input fragment itself is a fenced code block).',
-          '- Preserve the document’s existing notation, language, and numbering conventions.',
+          translateTo
+            ? '- Keep LaTeX math ($...$ and $$...$$), notation, numbering, and Markdown structure unchanged — translate only the prose.'
+            : '- Preserve the document’s existing notation, language, and numbering conventions.',
         ].join('\n'),
       ];
 
@@ -699,16 +751,23 @@ export function buildRewriteDiffUserPrompt(opts: {
   selectedText: string;
   goal: AiRewriteGoal;
   customInstruction?: string;
+  translateTo?: string;
 }): string {
   const isRu = opts.language !== 'en';
   const custom = (opts.customInstruction || '').trim();
+  const translateTo = (opts.translateTo || '').trim();
+  const translateLabel = translateTo ? translateLanguageLabel(translateTo) : '';
   const header = isRu
-    ? custom
-      ? `Отредактируй следующий фрагмент с учётом пожелания («${custom}»). Верни только итоговый фрагмент:`
-      : 'Предложи улучшенную версию следующего фрагмента. Верни только итоговый фрагмент без комментариев:'
-    : custom
-      ? `Revise the following excerpt according to the instruction ("${custom}"). Return only the revised fragment:`
-      : 'Propose an improved version of the following excerpt. Return only the revised fragment without commentary:';
+    ? translateTo
+      ? `Переведи следующий фрагмент на язык «${translateLabel}». Формулы LaTeX и разметку Markdown не меняй. Верни только переведённый фрагмент:`
+      : custom
+        ? `Отредактируй следующий фрагмент с учётом пожелания («${custom}»). Верни только итоговый фрагмент:`
+        : 'Предложи улучшенную версию следующего фрагмента. Верни только итоговый фрагмент без комментариев:'
+    : translateTo
+      ? `Translate the following excerpt into ${translateLabel}. Keep LaTeX math and Markdown structure unchanged. Return only the translated fragment:`
+      : custom
+        ? `Revise the following excerpt according to the instruction ("${custom}"). Return only the revised fragment:`
+        : 'Propose an improved version of the following excerpt. Return only the revised fragment without commentary:';
 
   return `${header}\n\n<fragment>\n${opts.selectedText}\n</fragment>`;
 }

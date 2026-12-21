@@ -16,11 +16,14 @@ import {
   loadStoredAiThread,
   normalizeAiBaseUrl,
   parseAiStreamPayload,
+  readStoredTranslateLang,
   resolveEffectiveAiConfig,
   saveStoredAiThread,
   splitThinkingTags,
   stripOuterMarkdownFence,
+  translateLanguageLabel,
   truncateContextText,
+  writeStoredTranslateLang,
 } from '../src/domain/ai';
 import { isForbiddenIp, normalizeAiBaseUrl as serverNormalizeBaseUrl, validateAiUpstreamBaseUrl } from '../server.js';
 import type { AiProviderConfig } from '../src/types';
@@ -329,6 +332,48 @@ describe('AI domain helpers', () => {
     });
     expect(userEn).toContain('Make it concise');
     expect(userEn).toContain('Let x_n -> a.');
+  });
+
+  it('builds translate-mode rewrite prompts and remembers the language choice', () => {
+    const sysRu = buildRewriteDiffSystemPrompt({
+      language: 'ru',
+      goal: 'polish',
+      maxContextChars: 4000,
+      translateTo: 'en',
+    });
+    expect(sysRu).toContain('перевести выделенный фрагмент на язык «English»');
+    expect(sysRu).toContain('переводи только текст');
+
+    const sysEn = buildRewriteDiffSystemPrompt({
+      language: 'en',
+      goal: 'polish',
+      maxContextChars: 4000,
+      translateTo: 'de',
+    });
+    expect(sysEn).toContain('translate the provided excerpt into Deutsch');
+
+    const userRu = buildRewriteDiffUserPrompt({
+      language: 'ru',
+      selectedText: 'Пусть $x_n -> a$.',
+      goal: 'polish',
+      translateTo: 'en',
+    });
+    expect(userRu).toContain('Переведи следующий фрагмент на язык «English»');
+    expect(userRu).toContain('Пусть $x_n -> a$.');
+
+    expect(translateLanguageLabel('ja')).toBe('日本語');
+    const storeMap = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => storeMap.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        storeMap.set(k, v);
+      },
+    });
+    writeStoredTranslateLang('fr');
+    expect(readStoredTranslateLang('en')).toBe('fr');
+    writeStoredTranslateLang('not-a-lang');
+    expect(readStoredTranslateLang('en')).toBe('en');
+    vi.unstubAllGlobals();
   });
 
   it('persists per-document AI threads without keeping transient notice bubbles', () => {

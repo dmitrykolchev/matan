@@ -165,6 +165,7 @@ import {
 import {
   EMPTY_AI_SERVER_STATUS,
   getAiReadiness,
+  readStoredTranslateLang,
   type AiQuickActionId,
   type AiRewriteGoal,
   type AiServerStatus,
@@ -626,6 +627,7 @@ export class AppViewer extends LitElement {
     goal: AiRewriteGoal;
     nonce: number;
     initialProposedText?: string;
+    translateTo?: string;
   } | null = null;
   private rewriteNonceSeq = 0;
   @state() private whiteboardOpen = false;
@@ -2157,6 +2159,10 @@ export class AppViewer extends LitElement {
       void this.launchRewriteDiff();
       return;
     }
+    if (value === 'translate') {
+      void this.launchTranslateDiff();
+      return;
+    }
     const sel = this.editorEl()?.getSelectionInfo();
     if (sel?.hasSelection && sel.text.trim()) {
       this.aiSelectedExcerpt = sel.text.trim();
@@ -2334,6 +2340,35 @@ export class AppViewer extends LitElement {
       goal: opts?.goal ?? 'polish',
       nonce: this.rewriteNonceSeq,
       initialProposedText: opts?.initialProposedText,
+    };
+  }
+
+  // «Перевести…» opens the same diff dialog in translate mode: the goal
+  // buttons are replaced by a target-language picker (last choice remembered)
+  private async launchTranslateDiff() {
+    if (!this.canEditDoc || !this.doc || this.missing) return;
+    const tr = getTranslation(this.currentLang);
+    if (this.mode === 'view') {
+      this.setMode('split');
+      await this.updateComplete;
+      await new Promise((r) => window.requestAnimationFrame(r));
+    }
+
+    const target = this.editorEl()?.getRewriteTarget() ?? null;
+    if (!target || !target.text.trim()) {
+      this.showNotice(tr.ai.rewriteNoTarget);
+      return;
+    }
+
+    // first run defaults to the language the UI is not using (the ru<->en pair)
+    const fallback = this.currentLang === 'ru' ? 'en' : 'ru';
+    void this.refreshAiStatus();
+    this.rewriteNonceSeq += 1;
+    this.rewriteDiff = {
+      target,
+      goal: 'polish',
+      nonce: this.rewriteNonceSeq,
+      translateTo: readStoredTranslateLang(fallback),
     };
   }
 
@@ -7743,6 +7778,7 @@ export class AppViewer extends LitElement {
               .endColumn="${this.rewriteDiff.target.endColumn}"
               .isParagraphFallback="${this.rewriteDiff.target.isParagraphFallback}"
               .goal="${this.rewriteDiff.goal}"
+              .translateTo="${this.rewriteDiff.translateTo ?? ''}"
               .requestNonce="${this.rewriteDiff.nonce}"
               .serverStatus="${this.aiServerStatus}"
               .initialProposedText="${this.rewriteDiff.initialProposedText}"

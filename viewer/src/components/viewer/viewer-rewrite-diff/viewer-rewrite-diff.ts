@@ -10,6 +10,8 @@ import {
   getAiReadiness,
   resolveEffectiveAiConfig,
   stripOuterMarkdownFence,
+  writeStoredTranslateLang,
+  TRANSLATE_LANGUAGES,
   type AiReadinessState,
   type AiRewriteGoal,
   type AiServerStatus,
@@ -66,6 +68,9 @@ export class ViewerRewriteDiff extends LitElement {
   @property({ type: Number }) endColumn = 1;
   @property({ type: Boolean }) isParagraphFallback = false;
   @property({ type: String }) goal: AiRewriteGoal = 'polish';
+  // translate mode: when set (a language code), the goal buttons are replaced
+  // by a target-language picker and the run produces a translation
+  @property({ type: String }) translateTo = '';
   @property({ type: Number }) requestNonce = 0;
   @property({ attribute: false }) serverStatus: AiServerStatus = { ...EMPTY_AI_SERVER_STATUS };
   @property({ type: String }) initialProposedText: string | undefined = undefined;
@@ -74,6 +79,7 @@ export class ViewerRewriteDiff extends LitElement {
 
   @state() private aiConfig = store.getAiConfig();
   @state() private activeGoal: AiRewriteGoal = 'polish';
+  @state() private activeTranslateLang = '';
   @state() private customInstruction = '';
   @state() private viewMode: RewriteDiffViewMode = 'diff';
   @state() private proposedText = '';
@@ -111,6 +117,7 @@ export class ViewerRewriteDiff extends LitElement {
     super.connectedCallback();
     this.aiConfig = store.getAiConfig();
     this.activeGoal = this.goal || 'polish';
+    this.activeTranslateLang = this.translateTo || '';
     this.unsubscribeStore = store.subscribe(() => {
       this.aiConfig = store.getAiConfig();
     });
@@ -131,6 +138,9 @@ export class ViewerRewriteDiff extends LitElement {
   protected updated(changed: Map<string, unknown>) {
     if (changed.has('goal')) {
       this.activeGoal = this.goal || 'polish';
+    }
+    if (changed.has('translateTo')) {
+      this.activeTranslateLang = this.translateTo || '';
     }
     if (
       changed.has('open') ||
@@ -221,6 +231,13 @@ export class ViewerRewriteDiff extends LitElement {
     void this.runRewrite();
   }
 
+  private selectTranslateLang(code: string) {
+    if (this.streaming) return;
+    this.activeTranslateLang = code;
+    writeStoredTranslateLang(code);
+    void this.runRewrite();
+  }
+
   private stopStreaming() {
     this.activeStream?.cancel();
   }
@@ -280,6 +297,7 @@ export class ViewerRewriteDiff extends LitElement {
       customInstruction: custom,
       maxContextChars: eff.maxContextChars,
       extraInstructions: eff.systemPromptExtra,
+      translateTo: this.activeTranslateLang,
     });
 
     const userPrompt = buildRewriteDiffUserPrompt({
@@ -287,6 +305,7 @@ export class ViewerRewriteDiff extends LitElement {
       selectedText: this.originalText,
       goal: effectiveGoal,
       customInstruction: custom,
+      translateTo: this.activeTranslateLang,
     });
 
     const startedAt = Date.now();
@@ -559,18 +578,38 @@ export class ViewerRewriteDiff extends LitElement {
 
       <div class="rd-controls">
         <div class="rd-goals">
-          ${goals.map(
-            (g) => html`
-              <button
-                type="button"
-                class="rd-goal-btn ${this.activeGoal === g.id ? 'is-active' : ''}"
-                ?disabled="${this.streaming}"
-                @click="${() => this.selectGoal(g.id)}"
-              >
-                ${g.label}
-              </button>
-            `
-          )}
+          ${this.activeTranslateLang
+            ? html`
+                <label class="rd-lang-label" for="rd-lang-select">${t.ai.translateToLabel}</label>
+                <select
+                  id="rd-lang-select"
+                  class="rd-lang-select"
+                  .value="${this.activeTranslateLang}"
+                  ?disabled="${this.streaming}"
+                  @change="${(e: Event) =>
+                    this.selectTranslateLang((e.target as HTMLSelectElement).value)}"
+                >
+                  ${TRANSLATE_LANGUAGES.map(
+                    (lang) => html`
+                      <option value="${lang.code}" ?selected="${lang.code === this.activeTranslateLang}">
+                        ${lang.label}
+                      </option>
+                    `
+                  )}
+                </select>
+              `
+            : goals.map(
+                (g) => html`
+                  <button
+                    type="button"
+                    class="rd-goal-btn ${this.activeGoal === g.id ? 'is-active' : ''}"
+                    ?disabled="${this.streaming}"
+                    @click="${() => this.selectGoal(g.id)}"
+                  >
+                    ${g.label}
+                  </button>
+                `
+              )}
         </div>
         <div class="rd-custom-row">
           <input

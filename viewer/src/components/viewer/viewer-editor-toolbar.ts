@@ -21,6 +21,7 @@ import {
   iconSparkles,
   iconShieldCheck,
   iconGitCompare,
+  iconGlobe,
 } from '../common/icons';
 import '../common/app-toolbar/app-toolbar';
 import '../common/app-toolbar-button/app-toolbar-button';
@@ -158,6 +159,7 @@ export class ViewerEditorToolbar extends LitElement {
           <app-menu-item value="rewrite" label="${b.aiRewrite}" title="${b.aiRewriteDesc}"></app-menu-item>
           <app-menu-item value="formatLatex" label="${b.aiFormatLatex}" title="${b.aiFormatLatexDesc}"></app-menu-item>
           <app-menu-item value="generate" label="${b.aiGenerate}" title="${b.aiGenerateDesc}"></app-menu-item>
+          <app-menu-item value="translate" .icon="${iconGlobe(14)}" label="${b.aiTranslate}" title="${b.aiTranslateDesc}"></app-menu-item>
           <app-menu-divider></app-menu-divider>
           <app-menu-item value="verify" .icon="${iconShieldCheck(14)}" label="${b.aiVerify}"></app-menu-item>
           <app-menu-item value="ask-selection" .icon="${iconSparkles(14)}" label="${b.aiAskSelection}"></app-menu-item>

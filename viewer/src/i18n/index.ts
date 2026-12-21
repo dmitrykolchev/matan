@@ -321,6 +321,8 @@ export interface TranslationType {
       aiFormatLatexDesc: string;
       aiGenerate: string;
       aiGenerateDesc: string;
+      aiTranslate: string;
+      aiTranslateDesc: string;
       aiVerify: string;
       aiAskSelection: string;
       search: string;
@@ -1149,6 +1151,7 @@ export interface TranslationType {
     rewriteGoalLatex: string;
     rewriteGoalRigor: string;
     rewriteGoalConcise: string;
+    translateToLabel: string;
     rewriteCustomPlaceholder: string;
     rewriteRunBtn: string;
     rewriteViewDiff: string;
