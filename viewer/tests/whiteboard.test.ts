@@ -18,6 +18,7 @@ import {
   getWhiteboardVisibleBounds,
   hitTestWhiteboardShape,
   loadWhiteboardDeck,
+  nextWhiteboardSlideTitle,
   recognizeFreehandPrimitive,
   renameSlideInDeck,
   resolveWhiteboardPalette,
@@ -120,6 +121,19 @@ describe('whiteboard slide deck persistence & management', () => {
     );
     const deck = loadWhiteboardDeck('Slide');
     expect(deck.slides[0].background).toBe('auto');
+  });
+
+  it('names new slides uniquely after deletions', () => {
+    let deck = loadWhiteboardDeck('Slide'); // [Slide 1]
+    deck = addSlideToDeck(deck, 'Slide 2'); // [Slide 1, Slide 2]
+    deck = deleteSlideFromDeck(deck, deck.slides[0].id); // [Slide 2]
+    // slides.length + 1 would collide with the remaining "Slide 2"
+    expect(nextWhiteboardSlideTitle(deck, 'Slide')).toBe('Slide 3');
+    deck = addSlideToDeck(deck, nextWhiteboardSlideTitle(deck, 'Slide')); // [Slide 2, Slide 3]
+    deck = deleteSlideFromDeck(deck, deck.slides[1].id); // [Slide 2]
+    expect(nextWhiteboardSlideTitle(deck, 'Slide')).toBe('Slide 3');
+    const titles = [...deck.slides.map((s) => s.title), nextWhiteboardSlideTitle(deck, 'Slide')];
+    expect(new Set(titles).size).toBe(titles.length);
   });
 });
 

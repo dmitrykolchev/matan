@@ -40,6 +40,7 @@ import {
   isSelectableDrawElement,
   isWhiteboardShapeTool,
   loadWhiteboardDeck,
+  nextWhiteboardSlideTitle,
   normalizeAngleRad,
   recognizeFreehandPrimitive,
   renameSlideInDeck,
@@ -1543,7 +1544,7 @@ export class ViewerWhiteboard extends LitElement {
 
   private addSlide() {
     const w = getTranslation(this.lang).whiteboard;
-    const title = `${w.defaultSlidePrefix} ${this.deck.slides.length + 1}`;
+    const title = nextWhiteboardSlideTitle(this.deck, w.defaultSlidePrefix);
     this.selected = null;
     this.inlineComposer = null;
     this.deck = addSlideToDeck(this.deck, title, this.activeSlide);

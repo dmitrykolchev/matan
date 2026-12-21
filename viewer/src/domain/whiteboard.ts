@@ -400,6 +400,20 @@ export function deleteSlideFromDeck(
   return { activeSlideId: nextActive, slides };
 }
 
+// the next automatic slide title: slides.length + 1 collides with existing
+// titles after deletions (e.g. [Slide 2] -> "Slide 2" again), so the first
+// free index is used instead
+export function nextWhiteboardSlideTitle(deck: WhiteboardDeck, prefix = 'Slide'): string {
+  const used = new Set(deck.slides.map((s) => s.title));
+  let n = deck.slides.length + 1;
+  let title = `${prefix} ${n}`;
+  while (used.has(title)) {
+    n += 1;
+    title = `${prefix} ${n}`;
+  }
+  return title;
+}
+
 export function renameSlideInDeck(
   deck: WhiteboardDeck,
   slideId: string,
