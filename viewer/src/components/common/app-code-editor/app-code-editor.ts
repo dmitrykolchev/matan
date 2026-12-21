@@ -977,13 +977,22 @@ let themeSeq = 0;
 function defineAppTheme(
   monaco: typeof Monaco,
   host: HTMLElement,
-  dark: boolean,
+  darkHint: boolean,
   name: string
 ): Monaco.editor.BuiltinTheme {
+  // The document's theme attributes are the single source of truth: the store
+  // applies the classes and tokens (applyThemeAndCustomization) before it
+  // notifies components, so once data-theme is present the document is at
+  // least as current as the component's theme hint. The live tokens are read
+  // whenever the theme has been applied — this keeps first-run initialization
+  // (the editor created while the store settles) on the right side of the
+  // light/dark line instead of the hardcoded fallback palettes, which a stale
+  // hint would otherwise pick (dark editor in a light app).
+  const themed = document.documentElement.hasAttribute('data-theme');
   const isDocDark = document.documentElement.classList.contains('dark');
-  const useTokens = dark === isDocDark;
+  const dark = themed ? isDocDark : darkHint;
   const isHighContrast =
-    useTokens && document.documentElement.getAttribute('data-theme') === 'high-contrast';
+    themed && document.documentElement.getAttribute('data-theme') === 'high-contrast';
   const baseTheme: Monaco.editor.BuiltinTheme = isHighContrast
     ? dark
       ? 'hc-black'
@@ -996,7 +1005,7 @@ function defineAppTheme(
   const cs = getComputedStyle(host);
   const tok = (token: string, fb: string) => hexOf(cs.getPropertyValue(token) || fb, fb);
 
-  const p: ThemePalette = useTokens
+  const p: ThemePalette = themed
     ? {
         bg: tok('--bg-surface', fallback.bg),
         elevated: tok('--bg-surface-elevated', fallback.elevated),
