@@ -1,6 +1,6 @@
 import { html } from 'lit';
 import './viewer-library-tree';
-import type { FileLibrary, LibraryTreeNode } from '../../../domain/libraries';
+import { buildLazyLibraryRows, type FileLibrary, type LibraryTreeNode } from '../../../domain/libraries';
 
 const demoLibraries: FileLibrary[] = [
   { id: 'lib-1', name: 'Курс матанализа', path: '/workspace/examples/analysis', exists: true, addedAt: Date.now() },
@@ -19,6 +19,9 @@ const demoNodes: LibraryTreeNode[] = [
   { path: 'main.ts', name: 'main.ts', kind: 'file', size: 1320, mtimeMs: 0, ext: '.ts' },
 ];
 
+// the demo tree is lazy: the root and docs are loaded, data and bin collapsed
+const DEMO_ROWS = buildLazyLibraryRows(demoNodes, new Set(['', 'docs']), new Set(['data', 'bin'])).rows;
+
 export default {
   title: 'Viewer/LibraryTree',
   component: 'viewer-library-tree',
@@ -30,7 +33,7 @@ export const Default = () => html`
       lang="ru"
       .libraries="${demoLibraries}"
       activeLibraryId="lib-1"
-      .nodes="${demoNodes}"
+      .rows="${DEMO_ROWS}"
       .totalFiles="${6}"
       activeDocFile="lib:lib-1::docs/intro.md"
     ></viewer-library-tree>

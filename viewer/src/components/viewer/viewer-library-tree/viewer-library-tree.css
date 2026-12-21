@@ -312,6 +312,16 @@
   line-height: 1.4;
 }
 
+/* the folder being fetched: one thin skeleton row inside the expanded folder */
+.tree-dir-loading {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.tree-dir-loading .lib-skeleton-row {
+  height: 22px;
+}
+
 .lib-empty {
   display: flex;
   flex-direction: column;

@@ -21,7 +21,7 @@ import {
 import '../common/app-button/app-button';
 import './viewer-library-tree/viewer-library-tree';
 import type { OpenFile } from '../../domain/api';
-import type { FileLibrary, LibraryTreeNode } from '../../domain/libraries';
+import type { FileLibrary, LibraryDisplayRow } from '../../domain/libraries';
 import { formatParentDir } from '../../domain/open-files';
 import { sectionDepth, tocSectionKey, type Toc, type TocChapter, type TocSection } from '../../domain/toc';
 import baseStyles from '../../styles/base.css';
@@ -60,11 +60,13 @@ export class ViewerSidebar extends LitElement {
   @property({ type: Boolean }) mobile = false;
   @property({ attribute: false }) libraries: FileLibrary[] = [];
   @property() activeLibraryId = '';
-  @property({ attribute: false }) libraryNodes: LibraryTreeNode[] = [];
-  @property({ attribute: false }) libraryCollapsedDirs: string[] = [];
+  @property({ attribute: false }) libraryRows: LibraryDisplayRow[] = [];
+  @property({ type: Number }) libraryMatchCount = 0;
   @property() libraryFilter = '';
   @property({ type: Boolean }) libraryLoading = false;
-  @property({ type: Boolean }) libraryTruncated = false;
+  @property({ attribute: false }) libraryLoadingDirs: string[] = [];
+  @property({ attribute: false }) libraryTruncatedDirs: string[] = [];
+  @property({ type: Boolean }) librarySearchTruncated = false;
   @property({ type: Number }) libraryTotalFiles = 0;
   @property({ attribute: false }) customPluginExts: string[] = [];
 
@@ -154,12 +156,14 @@ export class ViewerSidebar extends LitElement {
                   .webLibrary="${this.webLibrary}"
                   .libraries="${this.libraries}"
                   .activeLibraryId="${this.activeLibraryId}"
-                  .nodes="${this.libraryNodes}"
-                  .collapsedDirs="${this.libraryCollapsedDirs}"
+                  .rows="${this.libraryRows}"
+                  .matchCount="${this.libraryMatchCount}"
                   .filter="${this.libraryFilter}"
                   .activeDocFile="${this.docFile}"
                   .loading="${this.libraryLoading}"
-                  .truncated="${this.libraryTruncated}"
+                  .loadingDirs="${this.libraryLoadingDirs}"
+                  .truncatedDirs="${this.libraryTruncatedDirs}"
+                  .searchTruncated="${this.librarySearchTruncated}"
                   .totalFiles="${this.libraryTotalFiles}"
                   .customPluginExts="${this.customPluginExts}"
                 ></viewer-library-tree>

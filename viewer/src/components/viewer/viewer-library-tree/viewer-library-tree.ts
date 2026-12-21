@@ -4,10 +4,9 @@ import { getTranslation } from '../../../i18n';
 import type { SupportedLang } from '../../../types';
 import { classifyFileKind, fileBadgeLabel, formatFileSize } from '../../../domain/file-types';
 import {
-  buildVisibleLibraryRows,
   makeLibraryDocPath,
   type FileLibrary,
-  type LibraryTreeNode,
+  type LibraryDisplayRow,
 } from '../../../domain/libraries';
 import {
   iconAlertTriangle,
@@ -37,12 +36,16 @@ export class ViewerLibraryTree extends LitElement {
   @property({ type: Boolean }) webLibrary = false;
   @property({ attribute: false }) libraries: FileLibrary[] = [];
   @property() activeLibraryId = '';
-  @property({ attribute: false }) nodes: LibraryTreeNode[] = [];
-  @property({ attribute: false }) collapsedDirs: string[] = [];
+  // the lazy tree: rows are precomputed by the shell (loaded folders only, or
+  // search results); loadingDirs/truncatedDirs drive the per-folder indicators
+  @property({ attribute: false }) rows: LibraryDisplayRow[] = [];
+  @property({ type: Number }) matchCount = 0;
   @property() filter = '';
   @property() activeDocFile = '';
   @property({ type: Boolean }) loading = false;
-  @property({ type: Boolean }) truncated = false;
+  @property({ attribute: false }) loadingDirs: string[] = [];
+  @property({ attribute: false }) truncatedDirs: string[] = [];
+  @property({ type: Boolean }) searchTruncated = false;
   @property({ type: Number }) totalFiles = 0;
   @property({ attribute: false }) customPluginExts: string[] = [];
 
@@ -113,8 +116,7 @@ export class ViewerLibraryTree extends LitElement {
     }
 
     const activeLib = this.libraries.find((l) => l.id === this.activeLibraryId) ?? this.libraries[0];
-    const collapsedSet = new Set(this.collapsedDirs);
-    const { rows, matchCount } = buildVisibleLibraryRows(this.nodes, this.filter, collapsedSet);
+    const rows = this.rows;
 
     return html`
       <div class="lib-panel">
@@ -150,7 +152,7 @@ export class ViewerLibraryTree extends LitElement {
 
         <div class="lib-meta-row">
           <span class="lib-path" title="${activeLib.path}">${activeLib.path}</span>
-          <span class="lib-count">${this.filter.trim() ? matchCount : this.totalFiles}</span>
+          <span class="lib-count">${this.filter.trim() ? this.matchCount : this.totalFiles}</span>
           <span class="lib-meta-actions">
             <button
               type="button"
@@ -257,6 +259,20 @@ export class ViewerLibraryTree extends LitElement {
                                 </span>
                                 <span class="tree-name">${row.name}</span>
                               </button>
+                              ${!row.collapsed && this.loadingDirs.includes(row.path)
+                                ? html`
+                                    <div
+                                      class="tree-dir-loading"
+                                      style="padding-left: ${indentPx + 14}px"
+                                      aria-hidden="true"
+                                    >
+                                      <div class="lib-skeleton-row"></div>
+                                    </div>
+                                  `
+                                : nothing}
+                              ${this.truncatedDirs.includes(row.path)
+                                ? html`<div class="tree-notice">${lib.truncatedNotice}</div>`
+                                : nothing}
                             `;
                           }
                           const docKey = makeLibraryDocPath(activeLib.id, row.path);
@@ -284,8 +300,12 @@ export class ViewerLibraryTree extends LitElement {
                             </button>
                           `;
                         })}
-                        ${this.truncated
-                          ? html`<div class="tree-notice">${lib.truncatedNotice}</div>`
+                        ${this.searchTruncated
+                          ? html`
+                              <div class="tree-notice">
+                                ${lib.searchTruncatedNotice.replace('{n}', String(this.matchCount))}
+                              </div>
+                            `
                           : nothing}
                       </div>
                     `}

@@ -1494,7 +1494,7 @@ function webAiChatStream(params: AiChatStreamParams): AiChatStream {
 }
 
 // ---- Multi-library directory workspace API ----
-import type { FileLibrary, LibraryTreeResult } from './libraries';
+import type { FileLibrary, LibrarySearchResult, LibraryTreeResult } from './libraries';
 
 export interface LibrarySaveResult {
   ok: boolean;
@@ -1574,19 +1574,42 @@ export async function removeLibrary(id: string): Promise<FileLibrary[]> {
   return Array.isArray(body.libraries) ? body.libraries : [];
 }
 
-export async function fetchLibraryTree(id: string): Promise<LibraryTreeResult> {
-  if (!id) return { ok: false, nodes: [], truncated: false, totalFiles: 0 };
+// one folder of the lazy library tree: the root is dir='' and every expansion
+// asks for exactly that folder, never the whole library
+export async function fetchLibraryDir(id: string, dir: string): Promise<LibraryTreeResult> {
+  const empty: LibraryTreeResult = { ok: false, nodes: [], truncated: false, totalFiles: 0 };
+  if (!id) return empty;
   if (isTauri()) {
     try {
-      return await invoke<LibraryTreeResult>('list_library_tree', { id });
+      return await invoke<LibraryTreeResult>('list_library_dir', { id, dir });
     } catch {
-      return { ok: false, nodes: [], truncated: false, totalFiles: 0 };
+      return empty;
     }
   }
-  if (isWebLibraryMode()) return { ok: false, nodes: [], truncated: false, totalFiles: 0 };
-  const res = await fetch('/api/lib/tree?id=' + encodeURIComponent(id));
-  if (!res.ok) return { ok: false, nodes: [], truncated: false, totalFiles: 0 };
-  return (await res.json().catch(() => ({ ok: false, nodes: [], truncated: false, totalFiles: 0 }))) as LibraryTreeResult;
+  if (isWebLibraryMode()) return empty;
+  const res = await fetch(
+    '/api/lib/tree?id=' + encodeURIComponent(id) + '&dir=' + encodeURIComponent(dir),
+  );
+  if (!res.ok) return empty;
+  return (await res.json().catch(() => empty)) as LibraryTreeResult;
+}
+
+export async function searchLibraryFiles(id: string, query: string): Promise<LibrarySearchResult> {
+  const empty: LibrarySearchResult = { ok: false, matches: [], total: 0, truncated: false };
+  if (!id) return empty;
+  if (isTauri()) {
+    try {
+      return await invoke<LibrarySearchResult>('search_library', { id, query });
+    } catch {
+      return empty;
+    }
+  }
+  if (isWebLibraryMode()) return empty;
+  const res = await fetch(
+    '/api/lib/search?id=' + encodeURIComponent(id) + '&q=' + encodeURIComponent(query),
+  );
+  if (!res.ok) return empty;
+  return (await res.json().catch(() => empty)) as LibrarySearchResult;
 }
 
 export async function readLibraryFile(id: string, relPath: string): Promise<FileResult> {

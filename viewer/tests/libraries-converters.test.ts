@@ -7,7 +7,8 @@ import {
   monacoLanguageForFile,
 } from '../src/domain/file-types';
 import {
-  buildVisibleLibraryRows,
+  buildLazyLibraryRows,
+  buildSearchLibraryRows,
   isLibraryDocPath,
   makeLibraryDocPath,
   parseLibraryDocPath,
@@ -88,17 +89,35 @@ describe('libraries', () => {
     expect(parseLibraryDocPath('/abs/file.md')).toBeNull();
   });
 
-  it('collapses dirs and filters rows in buildVisibleLibraryRows', () => {
+  it('builds lazy rows from loaded folders only', () => {
     const nodes: LibraryTreeNode[] = [
       { path: 'docs', name: 'docs', kind: 'dir', size: 0, mtimeMs: 0, ext: '' },
       { path: 'docs/intro.md', name: 'intro.md', kind: 'file', size: 120, mtimeMs: 0, ext: '.md' },
-      { path: 'data.csv', name: 'data.csv', kind: 'file', size: 80, mtimeMs: 0, ext: '.csv' },
+      { path: 'data', name: 'data', kind: 'dir', size: 0, mtimeMs: 0, ext: '' },
+      { path: 'data/a.csv', name: 'a.csv', kind: 'file', size: 80, mtimeMs: 0, ext: '.csv' },
     ];
-    const collapsed = buildVisibleLibraryRows(nodes, '', new Set(['docs']));
-    expect(collapsed.rows.map((r) => r.path)).toEqual(['docs', 'data.csv']);
+    // only the root is loaded: both dirs keep their chevrons, no children yet
+    const rootOnly = buildLazyLibraryRows(nodes, new Set(['']), new Set(['docs']));
+    expect(rootOnly.rows.map((r) => r.path)).toEqual(['docs', 'data']);
+    expect(rootOnly.rows[0].hasChildren).toBe(true);
 
-    const filtered = buildVisibleLibraryRows(nodes, 'intro', new Set(['docs']));
-    expect(filtered.rows.some((r) => r.path === 'docs/intro.md')).toBe(true);
+    // docs expanded and loaded: its children appear; data was never fetched,
+    // so it shows collapsed even though it is not in the collapsed set
+    const expanded = buildLazyLibraryRows(nodes, new Set(['', 'docs']), new Set());
+    expect(expanded.rows.map((r) => r.path)).toEqual(['docs', 'docs/intro.md', 'data']);
+    expect(expanded.rows.find((r) => r.path === 'docs')?.collapsed).toBe(false);
+    expect(expanded.rows.find((r) => r.path === 'data')?.collapsed).toBe(true);
+  });
+
+  it('builds search rows with ancestor folders expanded', () => {
+    const matches: LibraryTreeNode[] = [
+      { path: 'docs/sub/deep.md', name: 'deep.md', kind: 'file', size: 10, mtimeMs: 0, ext: '.md' },
+      { path: 'docs/top.md', name: 'top.md', kind: 'file', size: 20, mtimeMs: 0, ext: '.md' },
+    ];
+    const { rows, matchCount } = buildSearchLibraryRows(matches);
+    expect(matchCount).toBe(2);
+    expect(rows.map((r) => r.path)).toEqual(['docs', 'docs/sub', 'docs/sub/deep.md', 'docs/top.md']);
+    expect(rows.filter((r) => r.kind === 'dir').every((r) => r.collapsed === false)).toBe(true);
   });
 });
 

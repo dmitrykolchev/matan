@@ -78,6 +78,8 @@ const SKIP_LIBRARY_DIRS = new Set([
 ]);
 
 const MAX_TREE_NODES = 2500;
+const MAX_SEARCH_MATCHES = 500;
+const MAX_SEARCH_VISITED = 200000;
 const MAX_TEXT_READ_BYTES = 4 * 1024 * 1024;
 const MAX_BINARY_FULL_BYTES = 16 * 1024 * 1024;
 const MAX_BINARY_SLICE_BYTES = 512 * 1024;
@@ -134,64 +136,165 @@ function resolveLibraryFileSafe(libRoot, relPath) {
   return candidate;
 }
 
-function scanLibraryTree(libRoot) {
+// one directory listing: the tree is lazy, so the client asks for the folders
+// the reader actually opens instead of downloading the whole library
+function scanLibraryDir(libRoot, relDir) {
+  const fail = { ok: false, nodes: [], truncated: false, totalFiles: 0 };
   let realRoot;
   try {
     realRoot = fs.realpathSync(libRoot);
-    if (!fs.statSync(realRoot).isDirectory()) {
-      return { ok: false, nodes: [], truncated: false, totalFiles: 0 };
-    }
+    if (!fs.statSync(realRoot).isDirectory()) return fail;
   } catch {
-    return { ok: false, nodes: [], truncated: false, totalFiles: 0 };
+    return fail;
   }
+  const rel = String(relDir || '').replace(/\\/g, '/').replace(/^\/+/, '');
+  const absDir = rel ? path.resolve(realRoot, rel) : realRoot;
+  // the requested folder must stay inside the library root ('..' and friends)
+  if (absDir !== realRoot && !absDir.startsWith(realRoot + path.sep)) return fail;
+  try {
+    if (!fs.statSync(absDir).isDirectory()) return fail;
+  } catch {
+    return fail;
+  }
+
+  let dirents;
+  try {
+    dirents = fs.readdirSync(absDir, { withFileTypes: true });
+  } catch {
+    return fail;
+  }
+  dirents.sort((a, b) => {
+    const aDir = a.isDirectory() ? 0 : 1;
+    const bDir = b.isDirectory() ? 0 : 1;
+    if (aDir !== bDir) return aDir - bDir;
+    return a.name.toLowerCase().localeCompare(b.name.toLowerCase());
+  });
+
   const nodes = [];
   let totalFiles = 0;
   let truncated = false;
-
-  const walk = (absDir, relPrefix) => {
+  for (const entry of dirents) {
     if (nodes.length >= MAX_TREE_NODES) {
       truncated = true;
-      return;
+      break;
     }
+    if (entry.isSymbolicLink()) continue;
+    if (entry.isDirectory()) {
+      if (SKIP_LIBRARY_DIRS.has(entry.name)) continue;
+      const nodeRel = rel ? `${rel}/${entry.name}` : entry.name;
+      nodes.push({ path: nodeRel, name: entry.name, kind: 'dir', size: 0, mtimeMs: 0, ext: '' });
+    } else if (entry.isFile()) {
+      const nodeRel = rel ? `${rel}/${entry.name}` : entry.name;
+      let size = 0;
+      let mtimeMs = 0;
+      try {
+        const st = fs.statSync(path.join(absDir, entry.name));
+        size = st.size;
+        mtimeMs = st.mtimeMs;
+      } catch {
+        continue;
+      }
+      totalFiles++;
+      nodes.push({
+        path: nodeRel,
+        name: entry.name,
+        kind: 'file',
+        size,
+        mtimeMs,
+        ext: path.extname(entry.name).toLowerCase(),
+      });
+    }
+  }
+  return { ok: true, nodes, truncated, totalFiles };
+}
+
+// library-wide file count for the sidebar badge: a metadata-only walk, the
+// entries themselves never leave the server
+function countLibraryFiles(libRoot) {
+  let realRoot;
+  try {
+    realRoot = fs.realpathSync(libRoot);
+  } catch {
+    return 0;
+  }
+  let count = 0;
+  let visited = 0;
+  const stack = [realRoot];
+  while (stack.length > 0 && count < 1000000 && visited < 500000) {
+    const dir = stack.pop();
     let dirents;
     try {
-      dirents = fs.readdirSync(absDir, { withFileTypes: true });
+      dirents = fs.readdirSync(dir, { withFileTypes: true });
     } catch {
-      return;
+      continue;
     }
-    dirents.sort((a, b) => {
-      const aDir = a.isDirectory() ? 0 : 1;
-      const bDir = b.isDirectory() ? 0 : 1;
-      if (aDir !== bDir) return aDir - bDir;
-      return a.name.toLowerCase().localeCompare(b.name.toLowerCase());
-    });
+    visited += dirents.length;
     for (const entry of dirents) {
-      if (nodes.length >= MAX_TREE_NODES) {
-        truncated = true;
-        return;
+      if (entry.isSymbolicLink()) continue;
+      if (entry.isDirectory()) {
+        if (!SKIP_LIBRARY_DIRS.has(entry.name)) stack.push(path.join(dir, entry.name));
+      } else if (entry.isFile()) {
+        count++;
       }
+    }
+  }
+  return count;
+}
+
+// name/path search over the whole library: the walk stays server-side, only the
+// matching files (capped) are returned
+function searchLibrary(libRoot, query) {
+  const fail = { ok: false, matches: [], total: 0, truncated: false };
+  let realRoot;
+  try {
+    realRoot = fs.realpathSync(libRoot);
+    if (!fs.statSync(realRoot).isDirectory()) return fail;
+  } catch {
+    return fail;
+  }
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return { ok: true, matches: [], total: 0, truncated: false };
+
+  const matches = [];
+  let total = 0;
+  let truncated = false;
+  let visited = 0;
+  const stack = [{ abs: realRoot, rel: '' }];
+  while (stack.length > 0) {
+    const { abs, rel } = stack.pop();
+    let dirents;
+    try {
+      dirents = fs.readdirSync(abs, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    visited += dirents.length;
+    if (visited > MAX_SEARCH_VISITED) {
+      truncated = true;
+      break;
+    }
+    for (const entry of dirents) {
       if (entry.isSymbolicLink()) continue;
       if (entry.isDirectory()) {
         if (SKIP_LIBRARY_DIRS.has(entry.name)) continue;
-        const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
-        const abs = path.join(absDir, entry.name);
-        nodes.push({ path: rel, name: entry.name, kind: 'dir', size: 0, mtimeMs: 0, ext: '' });
-        walk(abs, rel);
+        stack.push({ abs: path.join(abs, entry.name), rel: rel ? `${rel}/${entry.name}` : entry.name });
       } else if (entry.isFile()) {
-        const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
-        const abs = path.join(absDir, entry.name);
+        const nodeRel = rel ? `${rel}/${entry.name}` : entry.name;
+        if (!entry.name.toLowerCase().includes(q) && !nodeRel.toLowerCase().includes(q)) continue;
+        total++;
+        if (matches.length >= MAX_SEARCH_MATCHES) continue;
         let size = 0;
         let mtimeMs = 0;
         try {
-          const st = fs.statSync(abs);
+          const st = fs.statSync(path.join(abs, entry.name));
           size = st.size;
           mtimeMs = st.mtimeMs;
         } catch {
+          total--;
           continue;
         }
-        totalFiles++;
-        nodes.push({
-          path: rel,
+        matches.push({
+          path: nodeRel,
           name: entry.name,
           kind: 'file',
           size,
@@ -200,10 +303,8 @@ function scanLibraryTree(libRoot) {
         });
       }
     }
-  };
-
-  walk(realRoot, '');
-  return { ok: true, nodes, truncated, totalFiles };
+  }
+  return { ok: true, matches, total, truncated };
 }
 
 function readFileSliceBase64(filePath, offset, length) {
@@ -873,6 +974,7 @@ export function startServer({
       '/api/updatecheck',
       '/api/libraries',
       '/api/lib/tree',
+      '/api/lib/search',
       '/api/lib/file',
       '/api/lib/binary',
       '/api/lib/raw',
@@ -1423,12 +1525,30 @@ export function startServer({
 
       if (url.pathname === '/api/lib/tree' && req.method === 'GET') {
         const id = url.searchParams.get('id') || '';
+        const dir = url.searchParams.get('dir') || '';
         const lib = readLibrariesList(readSettings).find((item) => item.id === id);
         if (!lib) {
           json(res, 404, { ok: false, nodes: [], truncated: false, totalFiles: 0 });
           return;
         }
-        json(res, 200, scanLibraryTree(lib.path));
+        const out = scanLibraryDir(lib.path, dir);
+        // the root listing also carries the library-wide file count for the badge
+        if (!String(dir).replace(/\\/g, '/').replace(/^\/+/, '')) {
+          out.totalFiles = countLibraryFiles(lib.path);
+        }
+        json(res, 200, out);
+        return;
+      }
+
+      if (url.pathname === '/api/lib/search' && req.method === 'GET') {
+        const id = url.searchParams.get('id') || '';
+        const q = url.searchParams.get('q') || '';
+        const lib = readLibrariesList(readSettings).find((item) => item.id === id);
+        if (!lib) {
+          json(res, 404, { ok: false, matches: [], total: 0, truncated: false });
+          return;
+        }
+        json(res, 200, searchLibrary(lib.path, q));
         return;
       }
 

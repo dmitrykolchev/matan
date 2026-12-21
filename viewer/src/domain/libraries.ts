@@ -25,6 +25,13 @@ export interface LibraryTreeResult {
   totalFiles: number;
 }
 
+export interface LibrarySearchResult {
+  ok: boolean;
+  matches: LibraryTreeNode[];
+  total: number;
+  truncated: boolean;
+}
+
 export interface LibraryDisplayRow {
   path: string;
   name: string;
@@ -60,75 +67,81 @@ export function parseLibraryDocPath(docPath: string): { libraryId: string; relPa
   return { libraryId, relPath };
 }
 
-export function buildVisibleLibraryRows(
+// rows of the lazy tree: only the folders present in `loadedDirs` have their
+// children in `nodes` (the client fetches a folder when it is expanded); a
+// folder that was not loaded yet keeps its chevron, so it can be opened
+export function buildLazyLibraryRows(
   nodes: LibraryTreeNode[],
-  filter: string,
+  loadedDirs: Set<string>,
   collapsedDirs: Set<string>,
-): { rows: LibraryDisplayRow[]; matchCount: number } {
-  const query = filter.trim().toLowerCase();
-  const dirHasChildren = new Set<string>();
+): { rows: LibraryDisplayRow[] } {
+  const byParent = new Map<string, LibraryTreeNode[]>();
   for (const node of nodes) {
     const slash = node.path.lastIndexOf('/');
-    if (slash > 0) {
-      dirHasChildren.add(node.path.slice(0, slash));
-    }
-  }
-
-  if (query) {
-    const matchedFiles = nodes.filter(
-      (n) =>
-        n.kind === 'file' &&
-        (n.name.toLowerCase().includes(query) || n.path.toLowerCase().includes(query)),
-    );
-    const neededDirs = new Set<string>();
-    for (const file of matchedFiles) {
-      const parts = file.path.split('/');
-      for (let i = 1; i < parts.length; i++) {
-        neededDirs.add(parts.slice(0, i).join('/'));
-      }
-    }
-    const matchedSet = new Set(matchedFiles.map((f) => f.path));
-    const rows: LibraryDisplayRow[] = [];
-    for (const node of nodes) {
-      if (node.kind === 'dir' && neededDirs.has(node.path)) {
-        rows.push({
-          ...node,
-          depth: node.path.split('/').length - 1,
-          collapsed: false,
-          hasChildren: true,
-        });
-      } else if (node.kind === 'file' && matchedSet.has(node.path)) {
-        rows.push({
-          ...node,
-          depth: node.path.split('/').length - 1,
-        });
-      }
-    }
-    return { rows, matchCount: matchedFiles.length };
+    const parent = slash > 0 ? node.path.slice(0, slash) : '';
+    const bucket = byParent.get(parent);
+    if (bucket) bucket.push(node);
+    else byParent.set(parent, [node]);
   }
 
   const rows: LibraryDisplayRow[] = [];
-  let fileCount = 0;
-  for (const node of nodes) {
-    const parts = node.path.split('/');
-    let hidden = false;
-    for (let i = 1; i < parts.length; i++) {
-      const ancestor = parts.slice(0, i).join('/');
-      if (collapsedDirs.has(ancestor)) {
-        hidden = true;
-        break;
+  const walk = (dir: string, depth: number) => {
+    const children = byParent.get(dir);
+    if (!children) return;
+    for (const node of children) {
+      if (node.kind === 'dir') {
+        const loaded = loadedDirs.has(node.path);
+        // a folder whose children were never fetched shows as collapsed: the
+        // "expanded but empty" state would look like a broken folder
+        const collapsed = !loaded || collapsedDirs.has(node.path);
+        rows.push({
+          ...node,
+          depth,
+          collapsed,
+          // an unloaded folder may hold anything: show the chevron until it is
+          // loaded and proven empty
+          hasChildren: loaded ? (byParent.get(node.path)?.length ?? 0) > 0 : true,
+        });
+        if (!collapsed && loaded) walk(node.path, depth + 1);
+      } else {
+        rows.push({ ...node, depth });
       }
     }
-    if (hidden) continue;
-    if (node.kind === 'file') fileCount++;
-    rows.push({
-      ...node,
-      depth: parts.length - 1,
-      collapsed: node.kind === 'dir' ? collapsedDirs.has(node.path) : undefined,
-      hasChildren: node.kind === 'dir' ? dirHasChildren.has(node.path) : undefined,
-    });
+  };
+  walk('', 0);
+  return { rows };
+}
+
+// rows of a server-side search: the matching files with their ancestor folders
+// (expanded), ordered depth-first by path
+export function buildSearchLibraryRows(matches: LibraryTreeNode[]): {
+  rows: LibraryDisplayRow[];
+  matchCount: number;
+} {
+  const sorted = [...matches].sort((a, b) => a.path.localeCompare(b.path));
+  const rows: LibraryDisplayRow[] = [];
+  const seenDirs = new Set<string>();
+  for (const node of sorted) {
+    const parts = node.path.split('/');
+    for (let i = 1; i < parts.length; i++) {
+      const dir = parts.slice(0, i).join('/');
+      if (seenDirs.has(dir)) continue;
+      seenDirs.add(dir);
+      rows.push({
+        path: dir,
+        name: parts[i - 1],
+        kind: 'dir',
+        depth: i - 1,
+        size: 0,
+        mtimeMs: 0,
+        ext: '',
+        collapsed: false,
+        hasChildren: true,
+      });
+    }
+    rows.push({ ...node, depth: parts.length - 1 });
   }
-  return { rows, matchCount: fileCount };
+  return { rows, matchCount: sorted.length };
 }
 
 const ACTIVE_LIB_KEY = 'matanviewer_active_library_v1';
@@ -163,8 +176,10 @@ export function loadCollapsedDirs(libraryId: string): string[] {
 }
 
 // the collapsed set for a freshly opened library: the reader's saved choice
-// when there is one, otherwise every folder collapsed (first level only)
-export function initialCollapsedDirs(libraryId: string, nodes: LibraryTreeNode[]): string[] {
+// when there is one, otherwise every top-level folder collapsed. The lazy tree
+// only knows the root entries at this point, so the default is built from the
+// root folder paths.
+export function initialCollapsedDirs(libraryId: string, rootDirPaths: string[]): string[] {
   if (!libraryId) return [];
   try {
     if (window.localStorage.getItem(COLLAPSED_DIRS_PREFIX + libraryId) !== null) {
@@ -173,7 +188,7 @@ export function initialCollapsedDirs(libraryId: string, nodes: LibraryTreeNode[]
   } catch {
     // storage unreadable: fall through to the default
   }
-  return nodes.filter((n) => n.kind === 'dir').map((n) => n.path);
+  return [...rootDirPaths];
 }
 
 export function saveCollapsedDirs(libraryId: string, dirs: string[]): void {

@@ -1424,6 +1424,7 @@ export interface TranslationType {
     missingTitle: string;
     missingDesc: string;
     truncatedNotice: string;
+    searchTruncatedNotice: string;
     webModeTitle: string;
     webModeDesc: string;
     addDialogTitle: string;

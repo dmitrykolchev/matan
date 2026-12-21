@@ -1,7 +1,7 @@
 import { LitElement, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { SupportedLang } from '../../../types';
-import type { FileLibrary, LibraryTreeNode } from '../../../domain/libraries';
+import { buildLazyLibraryRows, type FileLibrary, type LibraryTreeNode } from '../../../domain/libraries';
 import '../../common/app-modal/app-modal';
 import '../../common/app-button/app-button';
 import '../viewer-library-tree/viewer-library-tree';
@@ -36,6 +36,9 @@ const DEMO_NODES: LibraryTreeNode[] = [
   { path: 'tools.exe', name: 'tools.exe', kind: 'file', size: 96000, mtimeMs: 0, ext: '.exe' },
   { path: 'script.ts', name: 'script.ts', kind: 'file', size: 2150, mtimeMs: 0, ext: '.ts' },
 ];
+
+// the demo tree is lazy too: the root and docs are loaded, data is collapsed
+const DEMO_ROWS = buildLazyLibraryRows(DEMO_NODES, new Set(['', 'docs']), new Set(['data'])).rows;
 
 const DEMO_SVG =
   'data:image/svg+xml;charset=utf-8,' +
@@ -74,7 +77,7 @@ export class ViewerStorybookModal extends LitElement {
               .lang="${this.lang}"
               .libraries="${DEMO_LIBS}"
               activeLibraryId="demo-1"
-              .nodes="${DEMO_NODES}"
+              .rows="${DEMO_ROWS}"
               .totalFiles="${6}"
               activeDocFile="lib:demo-1::docs/chapter_01.md"
             ></viewer-library-tree>

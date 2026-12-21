@@ -55,7 +55,7 @@ import {
   fetchConfig,
   fetchDemoAsked,
   fetchLibraries,
-  fetchLibraryTree,
+  fetchLibraryDir,
   fetchOpenFiles,
   fetchUpdateCheck,
   getEditorOptions,
@@ -87,6 +87,7 @@ import {
   setDemoAsked,
   setDirtyState,
   setUpdateCheck,
+  searchLibraryFiles,
   startupFile,
   supportsBrowserSavePicker,
   updateLibrary,
@@ -274,6 +275,8 @@ import {
   type FileViewKind,
 } from '../../domain/file-types';
 import {
+  buildLazyLibraryRows,
+  buildSearchLibraryRows,
   initialCollapsedDirs,
   isLibraryDocPath,
   loadActiveLibraryId,
@@ -282,6 +285,7 @@ import {
   saveActiveLibraryId,
   saveCollapsedDirs,
   type FileLibrary,
+  type LibrarySearchResult,
   type LibraryTreeNode,
 } from '../../domain/libraries';
 import {
@@ -502,8 +506,14 @@ export class AppViewer extends LitElement {
   @state() private libraryCollapsedDirs: string[] = [];
   @state() private fileLibraryFilter = '';
   @state() private libraryLoading = false;
-  @state() private libraryTruncated = false;
   @state() private libraryTotalFiles = 0;
+  // lazy tree: folders whose contents are in the cache, folders loading right
+  // now, folders over the per-folder cap, and the latest name search results
+  @state() private libraryLoadedDirs: Set<string> = new Set();
+  @state() private libraryLoadingDirs: Set<string> = new Set();
+  @state() private libraryTruncatedDirs: Set<string> = new Set();
+  @state() private librarySearch: LibrarySearchResult | null = null;
+  private librarySearchTimer: ReturnType<typeof setTimeout> | null = null;
   @state() private libraryDialogOpen = false;
   @state() private libraryDialogEditing: FileLibrary | null = null;
   @state() private libraryDialogError = '';
@@ -1281,10 +1291,7 @@ export class AppViewer extends LitElement {
     this.libraries = list;
     if (list.length === 0) {
       this.activeLibraryId = '';
-      this.libraryNodes = [];
-      this.libraryCollapsedDirs = [];
-      this.libraryTruncated = false;
-      this.libraryTotalFiles = 0;
+      this.resetLibraryTreeState();
       saveActiveLibraryId('');
       return;
     }
@@ -1293,29 +1300,75 @@ export class AppViewer extends LitElement {
     this.activeLibraryId = resolved.id;
     saveActiveLibraryId(resolved.id);
     if (resolved.exists !== false) {
-      await this.loadLibraryTree(resolved.id);
-      // the collapsed set needs the tree: default collapses every folder
-      this.libraryCollapsedDirs = initialCollapsedDirs(resolved.id, this.libraryNodes);
+      await this.loadLibraryRoot(resolved.id);
     } else {
-      this.libraryNodes = [];
-      this.libraryCollapsedDirs = [];
-      this.libraryTruncated = false;
-      this.libraryTotalFiles = 0;
+      this.resetLibraryTreeState();
     }
   }
 
-  private async loadLibraryTree(id: string) {
+  private resetLibraryTreeState() {
+    this.libraryNodes = [];
+    this.libraryCollapsedDirs = [];
+    this.libraryLoadedDirs = new Set();
+    this.libraryLoadingDirs = new Set();
+    this.libraryTruncatedDirs = new Set();
+    this.librarySearch = null;
+    this.libraryTotalFiles = 0;
+  }
+
+  // the root listing of a library; the collapsed set comes from the reader's
+  // saved choice or defaults to every top-level folder collapsed
+  private async loadLibraryRoot(id: string) {
     if (!id || this.webLibrary) return;
     this.libraryLoading = true;
+    this.librarySearch = null;
     try {
-      const res = await fetchLibraryTree(id);
+      const res = await fetchLibraryDir(id, '');
       if (this.activeLibraryId !== id) return;
       this.libraryNodes = res.ok ? res.nodes : [];
-      this.libraryTruncated = Boolean(res.truncated);
+      this.libraryLoadedDirs = new Set(['']);
+      this.libraryTruncatedDirs = new Set(res.ok && res.truncated ? [''] : []);
       this.libraryTotalFiles = res.totalFiles ?? 0;
+      const rootDirs = this.libraryNodes.filter((n) => n.kind === 'dir').map((n) => n.path);
+      this.libraryCollapsedDirs = initialCollapsedDirs(id, rootDirs);
     } finally {
       if (this.activeLibraryId === id) this.libraryLoading = false;
     }
+  }
+
+  private libraryParentOf(nodePath: string): string {
+    const slash = nodePath.lastIndexOf('/');
+    return slash > 0 ? nodePath.slice(0, slash) : '';
+  }
+
+  // fetch one folder into the cache when it is expanded for the first time
+  private async ensureLibraryDirLoaded(id: string, dir: string, force = false) {
+    if (!id || this.webLibrary) return;
+    if (!force && this.libraryLoadedDirs.has(dir)) return;
+    this.libraryLoadingDirs = new Set([...this.libraryLoadingDirs, dir]);
+    try {
+      const res = await fetchLibraryDir(id, dir);
+      if (this.activeLibraryId !== id || !res.ok) return;
+      this.libraryNodes = [
+        ...this.libraryNodes.filter((n) => this.libraryParentOf(n.path) !== dir),
+        ...res.nodes,
+      ];
+      this.libraryLoadedDirs = new Set([...this.libraryLoadedDirs, dir]);
+      if (res.truncated) {
+        this.libraryTruncatedDirs = new Set([...this.libraryTruncatedDirs, dir]);
+      }
+    } finally {
+      const next = new Set(this.libraryLoadingDirs);
+      next.delete(dir);
+      this.libraryLoadingDirs = next;
+    }
+  }
+
+  // the refresh button: root plus every folder the reader has opened so far
+  private async refreshLibrary(id: string) {
+    const loadedDirs = [...this.libraryLoadedDirs].filter((d) => d !== '');
+    await this.loadLibraryRoot(id);
+    await Promise.all(loadedDirs.map((d) => this.ensureLibraryDirLoaded(id, d, true)));
   }
 
   private async handleSelectLibrary(id: string) {
@@ -1323,24 +1376,61 @@ export class AppViewer extends LitElement {
     this.activeLibraryId = id;
     saveActiveLibraryId(id);
     this.fileLibraryFilter = '';
+    if (this.librarySearchTimer) {
+      clearTimeout(this.librarySearchTimer);
+      this.librarySearchTimer = null;
+    }
     const lib = this.libraries.find((l) => l.id === id);
     if (lib && lib.exists !== false) {
-      await this.loadLibraryTree(id);
-      this.libraryCollapsedDirs = initialCollapsedDirs(id, this.libraryNodes);
+      await this.loadLibraryRoot(id);
     } else {
-      this.libraryNodes = [];
-      this.libraryCollapsedDirs = [];
-      this.libraryTruncated = false;
-      this.libraryTotalFiles = 0;
+      this.resetLibraryTreeState();
     }
   }
 
   private handleToggleLibraryDir(libraryId: string, dirPath: string) {
-    const next = this.libraryCollapsedDirs.includes(dirPath)
+    // an unloaded folder is shown collapsed, so its first click expands it
+    const isCollapsed =
+      !this.libraryLoadedDirs.has(dirPath) || this.libraryCollapsedDirs.includes(dirPath);
+    const next = isCollapsed
       ? this.libraryCollapsedDirs.filter((d) => d !== dirPath)
       : [...this.libraryCollapsedDirs, dirPath];
     this.libraryCollapsedDirs = next;
     saveCollapsedDirs(libraryId, next);
+    // expanding pulls that folder and only that folder
+    if (isCollapsed) void this.ensureLibraryDirLoaded(libraryId, dirPath);
+  }
+
+  // the name filter runs a server-side search (the lazy tree only holds the
+  // folders the reader opened, so client-side matching would miss the rest)
+  private handleLibraryFilter(value: string) {
+    this.fileLibraryFilter = value;
+    if (this.librarySearchTimer) {
+      clearTimeout(this.librarySearchTimer);
+      this.librarySearchTimer = null;
+    }
+    const query = value.trim();
+    const id = this.activeLibraryId;
+    if (!query || this.webLibrary) {
+      this.librarySearch = null;
+      return;
+    }
+    this.librarySearchTimer = setTimeout(() => {
+      this.librarySearchTimer = null;
+      void this.runLibrarySearch(id, query);
+    }, 200);
+  }
+
+  private async runLibrarySearch(id: string, query: string) {
+    if (!id || this.activeLibraryId !== id) return;
+    this.libraryLoading = true;
+    try {
+      const res = await searchLibraryFiles(id, query);
+      if (this.activeLibraryId !== id || this.fileLibraryFilter.trim() !== query) return;
+      this.librarySearch = res.ok ? res : null;
+    } finally {
+      if (this.activeLibraryId === id) this.libraryLoading = false;
+    }
   }
 
   private async handleLibraryDialogBrowse() {
@@ -5945,6 +6035,17 @@ export class AppViewer extends LitElement {
     const activeChapter =
       this.toc?.parts.flatMap((p) => p.chapters).find((ch) => ch.id === this.activeChapterId) ?? null;
     const sidebarActiveSectionKey = activeChapter ? this.activeSectionKey(activeChapter) : null;
+    // the library panel is either the lazy tree (folders the reader opened) or
+    // the server-side search results, depending on the name filter
+    const libraryFilterActive = this.fileLibraryFilter.trim().length > 0;
+    const librarySearchRows = libraryFilterActive
+      ? buildSearchLibraryRows(this.librarySearch?.matches ?? [])
+      : null;
+    const libraryRows = librarySearchRows
+      ? librarySearchRows.rows
+      : buildLazyLibraryRows(this.libraryNodes, this.libraryLoadedDirs, new Set(this.libraryCollapsedDirs))
+          .rows;
+    const libraryMatchCount = librarySearchRows ? librarySearchRows.matchCount : 0;
     return html`
       <div class="body ${this.resizingKind ? 'is-resizing' : ''}">
         <!-- the book screen is sidebar + reader; the start screen replaces the
@@ -5978,11 +6079,13 @@ export class AppViewer extends LitElement {
           .mobile="${this.mobileViewport}"
           .libraries="${this.libraries}"
           .activeLibraryId="${this.activeLibraryId}"
-          .libraryNodes="${this.libraryNodes}"
-          .libraryCollapsedDirs="${this.libraryCollapsedDirs}"
+          .libraryRows="${libraryRows}"
+          .libraryMatchCount="${libraryMatchCount}"
           .libraryFilter="${this.fileLibraryFilter}"
           .libraryLoading="${this.libraryLoading}"
-          .libraryTruncated="${this.libraryTruncated}"
+          .libraryLoadingDirs="${[...this.libraryLoadingDirs]}"
+          .libraryTruncatedDirs="${[...this.libraryTruncatedDirs]}"
+          .librarySearchTruncated="${this.librarySearch?.truncated ?? false}"
           .libraryTotalFiles="${this.libraryTotalFiles}"
           .customPluginExts="${this.customPluginExtList}"
           @set-sidebar-tab="${(e: CustomEvent<{ tab: 'book' | 'libraries' | 'files' }>) => this.setSidebarTab(e.detail.tab)}"
@@ -6014,8 +6117,8 @@ export class AppViewer extends LitElement {
           }}"
           @lib-remove="${(e: CustomEvent<{ id: string }>) => void this.handleRemoveLibrary(e.detail.id)}"
           @lib-select="${(e: CustomEvent<{ id: string }>) => void this.handleSelectLibrary(e.detail.id)}"
-          @lib-refresh="${(e: CustomEvent<{ id: string }>) => void this.loadLibraryTree(e.detail.id)}"
-          @lib-filter="${(e: CustomEvent<{ value: string }>) => (this.fileLibraryFilter = e.detail.value)}"
+          @lib-refresh="${(e: CustomEvent<{ id: string }>) => void this.refreshLibrary(e.detail.id)}"
+          @lib-filter="${(e: CustomEvent<{ value: string }>) => this.handleLibraryFilter(e.detail.value)}"
           @lib-toggle-dir="${(e: CustomEvent<{ libraryId: string; path: string }>) =>
             this.handleToggleLibraryDir(e.detail.libraryId, e.detail.path)}"
           @lib-open-file="${(e: CustomEvent<{ libraryId: string; relPath: string; name: string; size: number }>) =>
