@@ -3,7 +3,8 @@
 A book is learned by working with it, not by rereading it. **Study mode** is
 switched on by an item of the «Study & tools» menu in the header and saved
 between launches. In it, the book separates what you must remember from what
-you must check.
+you must check. Study mode and the scratchpad are book features: library
+files get neither button.
 
 Proofs of theorems and problem solutions fold into expandable blocks:
 «Proof.» and «Solution.» appear as buttons, the content is hidden. You state

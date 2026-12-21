@@ -35,7 +35,7 @@ limits, sums, integrals, fractions, cases). The rarer elements — «Quote»,
 block» — live in the «More» dropdown so the toolbar does not sprawl; the
 «Textbook» and «More» buttons are icons with tooltips. Next to them is the
 «AI» menu («AI writing helper»): «Continue writing», «Rewrite & polish»,
-«Format Markdown / LaTeX», «Draft section / example», «Check rigor &
+«Format Markdown / LaTeX», «Draft section / example», «Translate…», «Check rigor &
 formulas», «Improve / rewrite (Diff)» and «Ask AI about selection»
 (chapter 4). Then the in-document
 search, the gear with the editor settings (line numbers, wrapping,

@@ -131,6 +131,14 @@ fix proof» and «Make concise», with a custom-hint field and
 inserts the revision into the document, «Reject» (Esc) closes the dialog
 without changes.
 
+«Translate…» launches from the editor toolbar «AI» menu and the selection
+context menu: it opens the same dialog, but the goal presets are replaced
+by a target-language picker (native names; the last choice is remembered
+and the first run defaults to the language opposite the UI). The
+translation streams live and is shown without word-level highlighting — a
+translation rewords the whole fragment; «Accept» replaces the fragment
+with the translation, «Reject» (Esc) closes the dialog without changes.
+
 The answer arrives as the model writes it: the reply card shows the phase
 «Connecting to model…», «Reasoning…» or «Writing answer…» with a live
 timer, and the «Stop» button interrupts the generation, keeping whatever
