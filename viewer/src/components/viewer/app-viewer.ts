@@ -42,6 +42,8 @@ import {
 } from '../../domain/book-storage';
 import { parseMarkdownBlocks, MarkdownBlock } from '../common/markdown';
 import {
+  addLibrary,
+  anyRawImageUrl,
   changeOpenFile,
   chooseBookRoot,
   chooseBooksDir,
@@ -52,20 +54,28 @@ import {
   fetchBooks,
   fetchConfig,
   fetchDemoAsked,
+  fetchLibraries,
+  fetchLibraryTree,
   fetchOpenFiles,
   fetchUpdateCheck,
   getEditorOptions,
   importLocalZipBook,
   inspectDroppedPath,
   isTauri,
+  libraryRawImageUrl,
   openReleases,
   openViewerWindow,
   quitApp,
+  readAny,
+  readAnyBinarySlice,
   readBookFile,
   readBookMeta,
   listBookMarkdown,
   readFile,
+  readLibraryBinarySlice,
+  readLibraryFile,
   removeBook,
+  removeLibrary,
   revealBookDir,
   revealEditorOptions,
   saveBookImage,
@@ -79,10 +89,12 @@ import {
   setUpdateCheck,
   startupFile,
   supportsBrowserSavePicker,
+  updateLibrary,
   writeAny,
   writeBookFile,
   writeBrowserHandle,
   writeFile,
+  writeLibraryFile,
 } from '../../domain/api';
 import type { BookEntry, BrowserFileHandleLike, OpenFile } from '../../domain/api';
 import { clearBookImageCache, coverUrl, resolveImages } from '../../domain/book-images';
@@ -248,6 +260,41 @@ import './viewer-demo-modal';
 import './viewer-update-modal';
 import './viewer-lightbox';
 import './viewer-shell-overlays';
+import './viewer-image-preview/viewer-image-preview';
+import './viewer-converter-bar/viewer-converter-bar';
+import './viewer-library-dialog/viewer-library-dialog';
+import type { ViewerLibraryDialog } from './viewer-library-dialog/viewer-library-dialog';
+import './viewer-storybook-modal/viewer-storybook-modal';
+import {
+  classifyFileKind,
+  fileBaseName,
+  fileExtension,
+  monacoLanguageForFile,
+  type FileViewKind,
+} from '../../domain/file-types';
+import {
+  isLibraryDocPath,
+  loadActiveLibraryId,
+  loadCollapsedDirs,
+  makeLibraryDocPath,
+  parseLibraryDocPath,
+  saveActiveLibraryId,
+  saveCollapsedDirs,
+  type FileLibrary,
+  type LibraryTreeNode,
+} from '../../domain/libraries';
+import {
+  base64ToBytes,
+  findMatchingBuiltIn,
+  findMatchingCustomPlugin,
+  getActiveCustomPluginExtensions,
+  HEX_PAGE_SIZE,
+  loadConverterConfig,
+  PE_HEADER_READ_SIZE,
+  runBuiltInConverter,
+  type ConverterConfigState,
+} from '../../domain/converters';
+import { runCustomConverterPlugin } from '../../domain/plugin-runner';
 import { ScrollMemoryController } from './scroll-memory-controller';
 import { NavCoordinator } from './nav-coordinator';
 import { ShellBindings } from './shell-bindings';
@@ -447,7 +494,40 @@ export class AppViewer extends LitElement {
   // the files the reader opened with the dialog (absolute paths), kept by the shell
   @state() private openFiles: OpenFile[] = [];
   @state() private filesCollapsed = false;
-  @state() private sidebarTab: 'book' | 'files' = 'book';
+  @state() private sidebarTab: 'book' | 'libraries' | 'files' = 'book';
+  @state() private libraries: FileLibrary[] = [];
+  @state() private activeLibraryId = loadActiveLibraryId();
+  @state() private libraryNodes: LibraryTreeNode[] = [];
+  @state() private libraryCollapsedDirs: string[] = [];
+  @state() private fileLibraryFilter = '';
+  @state() private libraryLoading = false;
+  @state() private libraryTruncated = false;
+  @state() private libraryTotalFiles = 0;
+  @state() private libraryDialogOpen = false;
+  @state() private libraryDialogEditing: FileLibrary | null = null;
+  @state() private libraryDialogError = '';
+  @state() private storybookOpen = false;
+  @state() private converterConfig: ConverterConfigState = loadConverterConfig();
+  @state() private activeFileKind: FileViewKind = 'markdown';
+  @state() private activeCodeLanguage = 'markdown';
+  @state() private activeImageSrc = '';
+  @state() private activeFileSize = 0;
+  @state() private activeConverterViewMode: 'converted' | 'raw' | 'hex' = 'converted';
+  @state() private activeConverterLabel = '';
+  @state() private activeConverterSummary = '';
+  @state() private activeConverterWarnings: string[] = [];
+  @state() private activeConverterError = '';
+  @state() private activeHexOffset = 0;
+  @state() private activeHexTotalSize = 0;
+  private activeBinaryRef: {
+    source: 'library' | 'external' | 'local';
+    libraryId?: string;
+    relPath?: string;
+    absPath?: string;
+    localKey?: string;
+    fileName: string;
+    size: number;
+  } | null = null;
   // the path dialog of the browser dev mode: there is no system file picker
   @state() private pathOpen = false;
   @state() private pathValue = '';
@@ -532,6 +612,7 @@ export class AppViewer extends LitElement {
   private openModalRef = createRef<ViewerOpenBookModal>();
   private createBookModalRef = createRef<ViewerCreateBookModal>();
   private builderModalRef = createRef<ViewerBookBuilderModal>();
+  private libraryDialogRef = createRef<ViewerLibraryDialog>();
   private catalogRef = createRef<ViewerBookCatalog>();
   private browserLocalFiles = new Map<string, BrowserLocalFile>();
   private browserSaveHandles = new Map<string, BrowserFileHandleLike>();
@@ -679,6 +760,8 @@ export class AppViewer extends LitElement {
     unmutePush: () => this.navCoordinator.unmutePush(),
     beginProgrammaticScroll: () => this.scrollMemory.beginProgrammaticScroll(),
     endProgrammaticScroll: (tailMs) => this.scrollMemory.endProgrammaticScroll(tailMs),
+    onResetFileView: () => this.resetFileViewState(),
+    openSpecialExternalFile: (path, zen) => this.openSpecialExternalFile(path, zen),
   });
   private bookPreloadPromise: Promise<void> | null = null;
   private openMdListenerReady: Promise<void> = Promise.resolve();
@@ -1106,7 +1189,23 @@ export class AppViewer extends LitElement {
   }
 
   private get canEditDoc(): boolean {
-    return Boolean(this.doc && (!this.webLibrary || this.doc.draft || this.doc.localOnly));
+    if (!this.doc) return false;
+    if (
+      this.activeFileKind === 'image' ||
+      this.activeFileKind === 'binary' ||
+      this.activeFileKind === 'convertible-binary'
+    ) {
+      return false;
+    }
+    return !this.webLibrary || Boolean(this.doc.draft || this.doc.localOnly);
+  }
+
+  private get customPluginExtSet(): Set<string> {
+    return getActiveCustomPluginExtensions(this.converterConfig);
+  }
+
+  private get customPluginExtList(): string[] {
+    return [...this.customPluginExtSet];
   }
 
   private get hasActiveBook(): boolean {
@@ -1118,13 +1217,475 @@ export class AppViewer extends LitElement {
     this.saveLayout();
   }
 
-  private setSidebarTab(tab: 'book' | 'files') {
+  private setSidebarTab(tab: 'book' | 'libraries' | 'files') {
     if (this.sidebarTab !== tab) {
       this.sidebarTab = tab;
     }
     if (tab === 'book' && this.rootPath && !this.toc) {
       void this.ensureLastBookLoaded();
+    } else if (tab === 'libraries' && !this.webLibrary) {
+      void this.refreshLibraries(this.activeLibraryId || undefined);
     }
+  }
+
+  private resetFileViewState() {
+    this.activeFileKind = 'markdown';
+    this.activeCodeLanguage = 'markdown';
+    this.activeImageSrc = '';
+    this.activeFileSize = 0;
+    this.activeConverterViewMode = 'converted';
+    this.activeConverterLabel = '';
+    this.activeConverterSummary = '';
+    this.activeConverterWarnings = [];
+    this.activeConverterError = '';
+    this.activeHexOffset = 0;
+    this.activeHexTotalSize = 0;
+    this.activeBinaryRef = null;
+  }
+
+  private async refreshLibraries(preferId?: string) {
+    if (this.webLibrary) return;
+    const list = await fetchLibraries();
+    this.libraries = list;
+    if (list.length === 0) {
+      this.activeLibraryId = '';
+      this.libraryNodes = [];
+      this.libraryCollapsedDirs = [];
+      this.libraryTruncated = false;
+      this.libraryTotalFiles = 0;
+      saveActiveLibraryId('');
+      return;
+    }
+    const candidate = preferId || this.activeLibraryId;
+    const resolved = list.find((l) => l.id === candidate) ?? list[0];
+    this.activeLibraryId = resolved.id;
+    saveActiveLibraryId(resolved.id);
+    this.libraryCollapsedDirs = loadCollapsedDirs(resolved.id);
+    if (resolved.exists !== false) {
+      await this.loadLibraryTree(resolved.id);
+    } else {
+      this.libraryNodes = [];
+      this.libraryTruncated = false;
+      this.libraryTotalFiles = 0;
+    }
+  }
+
+  private async loadLibraryTree(id: string) {
+    if (!id || this.webLibrary) return;
+    this.libraryLoading = true;
+    try {
+      const res = await fetchLibraryTree(id);
+      if (this.activeLibraryId !== id) return;
+      this.libraryNodes = res.ok ? res.nodes : [];
+      this.libraryTruncated = Boolean(res.truncated);
+      this.libraryTotalFiles = res.totalFiles ?? 0;
+    } finally {
+      if (this.activeLibraryId === id) this.libraryLoading = false;
+    }
+  }
+
+  private async handleSelectLibrary(id: string) {
+    if (!id || id === this.activeLibraryId) return;
+    this.activeLibraryId = id;
+    saveActiveLibraryId(id);
+    this.fileLibraryFilter = '';
+    this.libraryCollapsedDirs = loadCollapsedDirs(id);
+    const lib = this.libraries.find((l) => l.id === id);
+    if (lib && lib.exists !== false) {
+      await this.loadLibraryTree(id);
+    } else {
+      this.libraryNodes = [];
+      this.libraryTruncated = false;
+      this.libraryTotalFiles = 0;
+    }
+  }
+
+  private handleToggleLibraryDir(libraryId: string, dirPath: string) {
+    const next = this.libraryCollapsedDirs.includes(dirPath)
+      ? this.libraryCollapsedDirs.filter((d) => d !== dirPath)
+      : [...this.libraryCollapsedDirs, dirPath];
+    this.libraryCollapsedDirs = next;
+    saveCollapsedDirs(libraryId, next);
+  }
+
+  private async handleLibraryDialogBrowse() {
+    const picked = await chooseBookRoot();
+    if (picked) {
+      this.libraryDialogRef.value?.setPath(picked);
+    }
+  }
+
+  private async handleLibraryDialogSave(detail: { id: string; name: string; path: string }) {
+    const libT = getTranslation(this.currentLang).libraries;
+    this.libraryDialogError = '';
+    const res = detail.id
+      ? await updateLibrary(detail.id, { name: detail.name, path: detail.path })
+      : await addLibrary(detail.path, detail.name);
+    if (!res.ok) {
+      this.libraryDialogError = res.message || libT.addError;
+      return;
+    }
+    this.libraryDialogOpen = false;
+    this.libraryDialogEditing = null;
+    if (res.libraries) this.libraries = res.libraries;
+    await this.refreshLibraries(res.library?.id ?? detail.id);
+    this.sidebarTab = 'libraries';
+  }
+
+  private async handleRemoveLibrary(id: string) {
+    const next = await removeLibrary(id);
+    this.libraries = next;
+    await this.refreshLibraries();
+  }
+
+  private async runTextConverter(fileName: string, content: string, size: number) {
+    const ext = fileExtension(fileName);
+    const plugin = findMatchingCustomPlugin(fileName, this.converterConfig);
+    const input = { fileName, extension: ext, size, text: content };
+    this.activeConverterWarnings = [];
+    this.activeConverterError = '';
+
+    if (plugin) {
+      const res = await runCustomConverterPlugin(plugin, input);
+      if (res.ok && res.output) {
+        this.activeConverterLabel = plugin.name;
+        this.activeConverterSummary = res.output.summary;
+        this.activeConverterWarnings = res.output.warnings ?? [];
+        this.previewContent = res.output.markdown;
+        return;
+      }
+      this.activeConverterError = res.error || getTranslation(this.currentLang).converters.pluginErrorBanner;
+    }
+
+    const builtIn = findMatchingBuiltIn(fileName, this.converterConfig, false);
+    if (builtIn) {
+      const out = runBuiltInConverter(builtIn.id, input);
+      this.activeConverterLabel = plugin ? `${plugin.name} → ${out.title}` : out.title;
+      this.activeConverterSummary = out.summary;
+      this.activeConverterWarnings = out.warnings ?? [];
+      this.previewContent = out.markdown;
+      return;
+    }
+
+    this.activeConverterLabel = plugin?.name ?? ext;
+    this.activeConverterSummary = '';
+    this.previewContent = `\`\`\`${monacoLanguageForFile(fileName)}\n${content.slice(0, 65536)}\n\`\`\``;
+  }
+
+  private async loadBinarySlice(
+    refObj: NonNullable<typeof this.activeBinaryRef>,
+    offset: number,
+    length: number,
+  ): Promise<{ ok: boolean; bytes: Uint8Array; totalSize: number; message?: string }> {
+    if (refObj.source === 'local' && refObj.localKey) {
+      const entry = this.browserLocalFiles.get(refObj.localKey);
+      const raw = entry?.bytes ?? new Uint8Array(0);
+      const start = Math.max(0, Math.min(offset, raw.length));
+      const slice = raw.slice(start, Math.min(raw.length, start + length));
+      return { ok: true, bytes: slice, totalSize: raw.length };
+    }
+    if (refObj.source === 'library' && refObj.libraryId && refObj.relPath) {
+      const res = await readLibraryBinarySlice(refObj.libraryId, refObj.relPath, offset, length);
+      if (!res.ok || !res.content) return { ok: false, bytes: new Uint8Array(0), totalSize: 0 };
+      return { ok: true, bytes: base64ToBytes(res.content), totalSize: res.size || refObj.size };
+    }
+    if (refObj.source === 'external' && refObj.absPath) {
+      const res = await readAnyBinarySlice(refObj.absPath, offset, length);
+      if (!res.ok || !res.content) return { ok: false, bytes: new Uint8Array(0), totalSize: 0 };
+      return { ok: true, bytes: base64ToBytes(res.content), totalSize: res.size || refObj.size };
+    }
+    return { ok: false, bytes: new Uint8Array(0), totalSize: 0 };
+  }
+
+  private async renderBinaryView(
+    refObj: NonNullable<typeof this.activeBinaryRef>,
+    viewMode: 'converted' | 'hex',
+    offset = 0,
+  ) {
+    this.activeBinaryRef = refObj;
+    this.activeConverterWarnings = [];
+    this.activeConverterError = '';
+    const ext = fileExtension(refObj.fileName);
+    const plugin = findMatchingCustomPlugin(refObj.fileName, this.converterConfig);
+    const builtIn = findMatchingBuiltIn(refObj.fileName, this.converterConfig, true);
+    const builtInId = builtIn?.id ?? null;
+
+    if (viewMode === 'hex' || (!plugin && builtInId === 'hex-dump') || (!plugin && !builtInId)) {
+      const safeOffset = Math.max(0, offset);
+      const slice = await this.loadBinarySlice(refObj, safeOffset, HEX_PAGE_SIZE);
+      if (!slice.ok) {
+        this.activeConverterError = slice.message || getTranslation(this.currentLang).viewer.fileMissing;
+        this.previewContent = '';
+        return;
+      }
+      this.activeConverterViewMode = 'hex';
+      this.activeHexOffset = safeOffset;
+      this.activeHexTotalSize = slice.totalSize;
+      const out = runBuiltInConverter('hex-dump', {
+        fileName: refObj.fileName,
+        extension: ext,
+        size: slice.totalSize,
+        offset: safeOffset,
+        bytes: slice.bytes,
+      });
+      this.activeConverterLabel = out.title;
+      this.activeConverterSummary = out.summary;
+      this.activeConverterWarnings = out.warnings ?? [];
+      this.previewContent = out.markdown;
+      return;
+    }
+
+    const readLen = builtInId === 'pe-dump' ? PE_HEADER_READ_SIZE : Math.min(refObj.size || PE_HEADER_READ_SIZE, PE_HEADER_READ_SIZE);
+    const slice = await this.loadBinarySlice(refObj, 0, readLen);
+    if (!slice.ok) {
+      this.activeConverterError = slice.message || getTranslation(this.currentLang).viewer.fileMissing;
+      this.previewContent = '';
+      return;
+    }
+    this.activeConverterViewMode = 'converted';
+    this.activeHexOffset = 0;
+    this.activeHexTotalSize = slice.totalSize;
+    const input = {
+      fileName: refObj.fileName,
+      extension: ext,
+      size: slice.totalSize,
+      offset: 0,
+      bytes: slice.bytes,
+    };
+
+    if (plugin) {
+      const res = await runCustomConverterPlugin(plugin, input);
+      if (res.ok && res.output) {
+        this.activeConverterLabel = plugin.name;
+        this.activeConverterSummary = res.output.summary;
+        this.activeConverterWarnings = res.output.warnings ?? [];
+        this.previewContent = res.output.markdown;
+        return;
+      }
+      this.activeConverterError = res.error || getTranslation(this.currentLang).converters.pluginErrorBanner;
+    }
+
+    const out = runBuiltInConverter(builtInId ?? 'hex-dump', input);
+    this.activeConverterLabel = plugin ? `${plugin.name} → ${out.title}` : out.title;
+    this.activeConverterSummary = out.summary;
+    this.activeConverterWarnings = out.warnings ?? [];
+    this.previewContent = out.markdown;
+  }
+
+  private async handleConverterMode(mode: 'converted' | 'raw' | 'hex') {
+    if (this.activeFileKind === 'convertible-text') {
+      this.activeConverterViewMode = mode;
+      if (mode === 'raw') {
+        this.mode = 'edit';
+      } else if (mode === 'converted') {
+        if (this.mode === 'edit') this.mode = 'view';
+        if (this.doc) {
+          await this.runTextConverter(this.doc.label, this.editorValue, this.editorValue.length);
+        }
+      }
+      return;
+    }
+    if (this.activeBinaryRef && (mode === 'converted' || mode === 'hex')) {
+      await this.renderBinaryView(this.activeBinaryRef, mode, mode === 'hex' ? this.activeHexOffset : 0);
+    }
+  }
+
+  private async handleConverterPage(offset: number) {
+    if (!this.activeBinaryRef) return;
+    await this.renderBinaryView(this.activeBinaryRef, 'hex', offset);
+  }
+
+  private async openLibraryFile(libraryId: string, relPath: string, name: string, size: number) {
+    if (this.dirty && !this.canStashActiveDoc()) {
+      const ok = await this.save();
+      if (!ok && this.dirty) return;
+    } else if (this.canStashActiveDoc()) {
+      this.stashActiveDoc();
+    }
+
+    if (this.mobileViewport) this.closeMobileOverlays();
+    const docPath = makeLibraryDocPath(libraryId, relPath);
+    const id = `lib:${libraryId}:${relPath}`;
+    const extSet = this.customPluginExtSet;
+    let kind = classifyFileKind(name, extSet);
+
+    this.captureDepartureScroll(true, true);
+    this.navCoordinator.cancelPendingSpy();
+    this.saveScrollPos();
+    this.resetFileViewState();
+    this.catalogOpen = false;
+    this.searchOpen = false;
+    this.screen = 'book';
+    this.sidebarTab = 'libraries';
+    this.doc = { id, label: name, file: docPath, external: true };
+    this.activeChapterId = id;
+    this.activeHeadingIndex = 0;
+    this.activeFileSize = size;
+
+    if (kind === 'image') {
+      this.activeFileKind = 'image';
+      this.activeImageSrc = libraryRawImageUrl(libraryId, relPath);
+      this.missing = false;
+      this.setDirty(false);
+      this.mode = 'view';
+      return;
+    }
+
+    if (kind === 'convertible-binary' || kind === 'binary') {
+      this.activeFileKind = kind;
+      this.missing = false;
+      this.setDirty(false);
+      this.mode = 'view';
+      this.editorValue = '';
+      this.savedContent = '';
+      await this.renderBinaryView({ source: 'library', libraryId, relPath, fileName: name, size }, 'converted', 0);
+      return;
+    }
+
+    const res = await readLibraryFile(libraryId, relPath);
+    if (!res.ok) {
+      this.activeFileKind = kind;
+      this.missing = true;
+      this.setDirty(false);
+      this.editorValue = '';
+      this.savedContent = '';
+      this.previewContent = '';
+      return;
+    }
+
+    if (res.isBinary) {
+      this.activeFileKind = 'binary';
+      this.missing = false;
+      this.setDirty(false);
+      this.mode = 'view';
+      await this.renderBinaryView({ source: 'library', libraryId, relPath, fileName: name, size }, 'hex', 0);
+      return;
+    }
+
+    const content = res.content ?? '';
+    this.activeFileKind = kind;
+    this.activeCodeLanguage = monacoLanguageForFile(name);
+    this.missing = false;
+    this.savedContent = content;
+    this.editorValue = content;
+    this.setDirty(false);
+
+    if (kind === 'markdown') {
+      this.loadDocAnnotations();
+      await this.fileContentAndPreview(content, false);
+      await this.scrollAfterLoad();
+    } else if (kind === 'code') {
+      this.mode = 'edit';
+      this.docAnnotations = [];
+      this.previewContent = '';
+    } else {
+      this.activeConverterViewMode = 'converted';
+      this.mode = 'view';
+      this.docAnnotations = [];
+      await this.runTextConverter(name, content, size || content.length);
+    }
+  }
+
+  private async openSpecialExternalFile(absPath: string, zen: boolean): Promise<boolean> {
+    const localEntry = this.browserLocalFiles.get(absPath);
+    const name = localEntry?.name ?? fileBaseName(absPath);
+    const extSet = this.customPluginExtSet;
+    const kind = classifyFileKind(name, extSet, localEntry?.isBinary);
+
+    if (kind === 'markdown' && !localEntry?.isBinary) {
+      return false;
+    }
+
+    const id = `md:${absPath}`;
+    const isLocalOnly = /^(local-file|drop):/i.test(absPath);
+    if (zen) this.zenMode = true;
+    this.resetFileViewState();
+    this.catalogOpen = false;
+    this.searchOpen = false;
+    this.screen = 'book';
+    this.sidebarTab = 'files';
+    if (this.rootPath) void this.ensureLastBookLoaded?.();
+    this.doc = { id, label: name, file: absPath, external: true, localOnly: isLocalOnly };
+    this.activeChapterId = id;
+    this.activeHeadingIndex = 0;
+    this.activeFileSize = localEntry?.size ?? 0;
+
+    if (kind === 'image') {
+      this.activeFileKind = 'image';
+      this.activeImageSrc = localEntry?.blobUrl ?? (this.webLibrary ? '' : anyRawImageUrl(absPath));
+      this.missing = false;
+      this.setDirty(false);
+      this.mode = 'view';
+      this.openFiles = await this.syncOpenFilesList('add', absPath, name);
+      return true;
+    }
+
+    if (kind === 'convertible-binary' || kind === 'binary') {
+      this.activeFileKind = kind;
+      this.missing = false;
+      this.setDirty(false);
+      this.mode = 'view';
+      this.editorValue = '';
+      this.savedContent = '';
+      const refObj = localEntry
+        ? { source: 'local' as const, localKey: absPath, fileName: name, size: localEntry.size ?? localEntry.bytes?.length ?? 0 }
+        : { source: 'external' as const, absPath, fileName: name, size: 0 };
+      await this.renderBinaryView(refObj, 'converted', 0);
+      this.openFiles = await this.syncOpenFilesList('add', absPath, name);
+      return true;
+    }
+
+    const res = localEntry
+      ? { ok: true, content: localEntry.content, isBinary: Boolean(localEntry.isBinary) }
+      : this.webLibrary
+        ? { ok: false, content: '', isBinary: false }
+        : await readAny(absPath);
+
+    if (!res.ok) {
+      this.activeFileKind = kind;
+      this.missing = true;
+      this.setDirty(false);
+      this.editorValue = '';
+      this.savedContent = '';
+      this.previewContent = '';
+      this.openFiles = await this.syncOpenFilesList('add', absPath, name);
+      return true;
+    }
+
+    if (res.isBinary) {
+      this.activeFileKind = 'binary';
+      this.missing = false;
+      this.setDirty(false);
+      this.mode = 'view';
+      const refObj = localEntry
+        ? { source: 'local' as const, localKey: absPath, fileName: name, size: localEntry.size ?? localEntry.bytes?.length ?? 0 }
+        : { source: 'external' as const, absPath, fileName: name, size: 0 };
+      await this.renderBinaryView(refObj, 'hex', 0);
+      this.openFiles = await this.syncOpenFilesList('add', absPath, name);
+      return true;
+    }
+
+    const content = res.content ?? '';
+    this.activeFileKind = kind;
+    this.activeCodeLanguage = monacoLanguageForFile(name);
+    this.missing = false;
+    this.savedContent = localEntry?.savedContent ?? content;
+    this.editorValue = content;
+    this.setDirty(content !== this.savedContent);
+
+    if (kind === 'code') {
+      this.mode = 'edit';
+      this.docAnnotations = [];
+      this.previewContent = '';
+    } else {
+      this.activeConverterViewMode = 'converted';
+      this.mode = 'view';
+      this.docAnnotations = [];
+      await this.runTextConverter(name, content, this.activeFileSize || content.length);
+    }
+
+    this.openFiles = await this.syncOpenFilesList('add', absPath, name);
+    return true;
   }
 
   private saveLayout() {
@@ -1151,6 +1712,16 @@ export class AppViewer extends LitElement {
 
   private setMode(mode: 'view' | 'split' | 'edit') {
     const targetMode = !this.canEditDoc ? 'view' : mode;
+    if (this.activeFileKind === 'convertible-text') {
+      if (targetMode === 'edit') {
+        this.activeConverterViewMode = 'raw';
+      } else {
+        this.activeConverterViewMode = 'converted';
+        if (this.doc) {
+          void this.runTextConverter(this.doc.label, this.editorValue, this.editorValue.length);
+        }
+      }
+    }
     if (this.mode === targetMode) return;
     if (this.mode !== 'edit') this.saveScrollPos();
     if (targetMode === 'view') this.rewriteDiff = null;
@@ -2949,6 +3520,7 @@ export class AppViewer extends LitElement {
       // server unavailable: the start screen stays empty
     }
     const booksReady = this.refreshBooks();
+    if (!this.webLibrary) void this.refreshLibraries(this.activeLibraryId || undefined);
     void this.refreshAiStatus();
     this.appVersion = await fetchAppVersion().catch(() => '0.0.0');
     if (!this.webLibrary) {
@@ -4355,11 +4927,15 @@ export class AppViewer extends LitElement {
       return this.saveAs();
     }
 
-    // a book file is written through the root-restricted API, a picked file is
-    // written by its absolute path
-    const res = this.doc.external
-      ? await writeAny(this.doc.file, this.editorValue)
-      : await writeFile(this.doc.file, this.editorValue);
+    // a book file is written through the root-restricted API, a library file
+    // goes through its confined library endpoint, a picked file is written by
+    // its absolute path
+    const libParsed = isLibraryDocPath(this.doc.file) ? parseLibraryDocPath(this.doc.file) : null;
+    const res = libParsed
+      ? await writeLibraryFile(libParsed.libraryId, libParsed.relPath, this.editorValue)
+      : this.doc.external
+        ? await writeAny(this.doc.file, this.editorValue)
+        : await writeFile(this.doc.file, this.editorValue);
     if (res.ok) {
       if (!this.doc.external && this.bookFilesCache && this.bookFilesRoot === this.rootPath) {
         const idx = this.bookFilesCache.findIndex((f) => f.file === this.doc!.file);
@@ -4376,7 +4952,16 @@ export class AppViewer extends LitElement {
           { file: this.doc.file, label: this.doc.label, content: this.editorValue },
         ]);
       }
-      await this.fileContentAndPreview(this.editorValue, false);
+      if (this.activeFileKind === 'code') {
+        this.savedContent = this.editorValue;
+        this.setDirty(false);
+      } else if (this.activeFileKind === 'convertible-text') {
+        this.savedContent = this.editorValue;
+        this.setDirty(false);
+        await this.runTextConverter(this.doc.label, this.editorValue, this.editorValue.length);
+      } else {
+        await this.fileContentAndPreview(this.editorValue, false);
+      }
       this.flashJustSaved();
       this.requestUpdate();
       return true;
@@ -5170,7 +5755,6 @@ export class AppViewer extends LitElement {
       <input
         ${ref(this.mdFileInputRef)}
         type="file"
-        accept=".md,.markdown,.txt,text/markdown,text/plain"
         multiple
         hidden
         @change="${(e: Event) => void this.handleMdFilePick(e)}"
@@ -5295,7 +5879,16 @@ export class AppViewer extends LitElement {
           .docFile="${this.doc?.file ?? ''}"
           .hasActiveBook="${this.hasActiveBook}"
           .mobile="${this.mobileViewport}"
-          @set-sidebar-tab="${(e: CustomEvent<{ tab: 'book' | 'files' }>) => this.setSidebarTab(e.detail.tab)}"
+          .libraries="${this.libraries}"
+          .activeLibraryId="${this.activeLibraryId}"
+          .libraryNodes="${this.libraryNodes}"
+          .libraryCollapsedDirs="${this.libraryCollapsedDirs}"
+          .libraryFilter="${this.fileLibraryFilter}"
+          .libraryLoading="${this.libraryLoading}"
+          .libraryTruncated="${this.libraryTruncated}"
+          .libraryTotalFiles="${this.libraryTotalFiles}"
+          .customPluginExts="${this.customPluginExtList}"
+          @set-sidebar-tab="${(e: CustomEvent<{ tab: 'book' | 'libraries' | 'files' }>) => this.setSidebarTab(e.detail.tab)}"
           @new-file="${() => this.documentOpener.createNewFile()}"
           @open-file="${() => void this.pickMdFile()}"
           @open-book="${() => void this.openBookDialog()}"
@@ -5312,6 +5905,24 @@ export class AppViewer extends LitElement {
           @toggle-chapter="${(e: CustomEvent<{ id: string }>) => this.toggleChapterCollapsed(e.detail.id)}"
           @open-chapter="${(e: CustomEvent<{ chapter: TocChapter }>) => this.handleSidebarOpenChapter(e.detail.chapter)}"
           @open-section="${(e: CustomEvent<{ chapter: TocChapter; target?: string; label: string }>) => this.handleSidebarOpenSection(e.detail)}"
+          @lib-add="${() => {
+            this.libraryDialogEditing = null;
+            this.libraryDialogError = '';
+            this.libraryDialogOpen = true;
+          }}"
+          @lib-edit="${(e: CustomEvent<{ library: FileLibrary }>) => {
+            this.libraryDialogEditing = e.detail.library;
+            this.libraryDialogError = '';
+            this.libraryDialogOpen = true;
+          }}"
+          @lib-remove="${(e: CustomEvent<{ id: string }>) => void this.handleRemoveLibrary(e.detail.id)}"
+          @lib-select="${(e: CustomEvent<{ id: string }>) => void this.handleSelectLibrary(e.detail.id)}"
+          @lib-refresh="${(e: CustomEvent<{ id: string }>) => void this.loadLibraryTree(e.detail.id)}"
+          @lib-filter="${(e: CustomEvent<{ value: string }>) => (this.fileLibraryFilter = e.detail.value)}"
+          @lib-toggle-dir="${(e: CustomEvent<{ libraryId: string; path: string }>) =>
+            this.handleToggleLibraryDir(e.detail.libraryId, e.detail.path)}"
+          @lib-open-file="${(e: CustomEvent<{ libraryId: string; relPath: string; name: string; size: number }>) =>
+            void this.openLibraryFile(e.detail.libraryId, e.detail.relPath, e.detail.name, e.detail.size)}"
         ></viewer-sidebar>
         <div
           class="resizer is-sidebar ${this.resizingKind === 'sidebar' ? 'is-dragging' : ''}"
@@ -5329,20 +5940,88 @@ export class AppViewer extends LitElement {
         >
           <div class="workspace-main">
             <div class="workspace-panes">
-              ${this.mode === 'view'
-                ? this.renderPreviewShell(t)
-                : this.mode === 'split'
-                  ? html`
-                      <div class="editor-pane">${this.renderEditor()}</div>
-                      <div
-                        class="resizer is-split ${this.resizingKind === 'split' ? 'is-dragging' : ''}"
-                        role="separator"
-                        aria-orientation="vertical"
-                        @pointerdown="${(e: PointerEvent) => this.startResize('split', e)}"
-                      ></div>
-                      ${this.renderPreviewShell(t)}
-                    `
-                  : html`<div class="editor-pane">${this.renderEditor()}</div>`}
+              ${this.activeFileKind === 'image'
+                ? html`
+                    <div class="unified-file-pane">
+                      <viewer-image-preview
+                        .lang="${this.currentLang}"
+                        .src="${this.activeImageSrc}"
+                        .fileName="${this.doc?.label ?? ''}"
+                        .fileSize="${this.activeFileSize}"
+                      ></viewer-image-preview>
+                    </div>
+                  `
+                : this.activeFileKind === 'code'
+                  ? html`<div class="editor-pane">${this.renderEditor()}</div>`
+                  : this.activeFileKind === 'convertible-text'
+                    ? html`
+                        <div class="unified-file-pane">
+                          <viewer-converter-bar
+                            .lang="${this.currentLang}"
+                            .converterLabel="${this.activeConverterLabel}"
+                            .summary="${this.activeConverterSummary}"
+                            .viewMode="${this.activeConverterViewMode}"
+                            .canViewRawText="${true}"
+                            .warnings="${this.activeConverterWarnings}"
+                            .errorText="${this.activeConverterError}"
+                            @conv-mode="${(e: CustomEvent<{ mode: 'converted' | 'raw' | 'hex' }>) =>
+                              void this.handleConverterMode(e.detail.mode)}"
+                          ></viewer-converter-bar>
+                          ${this.activeConverterViewMode === 'raw' || this.mode === 'edit'
+                            ? html`<div class="editor-pane">${this.renderEditor()}</div>`
+                            : this.mode === 'split'
+                              ? html`
+                                  <div class="unified-file-split">
+                                    <div class="editor-pane">${this.renderEditor()}</div>
+                                    <div
+                                      class="resizer is-split ${this.resizingKind === 'split' ? 'is-dragging' : ''}"
+                                      role="separator"
+                                      aria-orientation="vertical"
+                                      @pointerdown="${(e: PointerEvent) => this.startResize('split', e)}"
+                                    ></div>
+                                    ${this.renderPreviewShell(t)}
+                                  </div>
+                                `
+                              : this.renderPreviewShell(t)}
+                        </div>
+                      `
+                    : this.activeFileKind === 'convertible-binary' || this.activeFileKind === 'binary'
+                      ? html`
+                          <div class="unified-file-pane">
+                            <viewer-converter-bar
+                              .lang="${this.currentLang}"
+                              .converterLabel="${this.activeConverterLabel}"
+                              .summary="${this.activeConverterSummary}"
+                              .viewMode="${this.activeConverterViewMode}"
+                              .canSwitchHex="${true}"
+                              .showPaging="${this.activeConverterViewMode === 'hex'}"
+                              .pageOffset="${this.activeHexOffset}"
+                              .pageSize="${HEX_PAGE_SIZE}"
+                              .totalSize="${this.activeHexTotalSize}"
+                              .warnings="${this.activeConverterWarnings}"
+                              .errorText="${this.activeConverterError}"
+                              @conv-mode="${(e: CustomEvent<{ mode: 'converted' | 'raw' | 'hex' }>) =>
+                                void this.handleConverterMode(e.detail.mode)}"
+                              @conv-page="${(e: CustomEvent<{ offset: number }>) =>
+                                void this.handleConverterPage(e.detail.offset)}"
+                            ></viewer-converter-bar>
+                            ${this.renderPreviewShell(t)}
+                          </div>
+                        `
+                      : this.mode === 'view'
+                        ? this.renderPreviewShell(t)
+                        : this.mode === 'split'
+                          ? html`
+                              <div class="editor-pane">${this.renderEditor()}</div>
+                              <div
+                                class="resizer is-split ${this.resizingKind === 'split' ? 'is-dragging' : ''}"
+                                role="separator"
+                                aria-orientation="vertical"
+                                @pointerdown="${(e: PointerEvent) => this.startResize('split', e)}"
+                              ></div>
+                              ${this.renderPreviewShell(t)}
+                            `
+                          : html`<div class="editor-pane">${this.renderEditor()}</div>`}
             </div>
             ${this.showScratchpad && this.scratchpadDock === 'bottom' && !this.mobileViewport
               ? this.renderScratchpadDrawer(t)
@@ -5722,6 +6401,13 @@ export class AppViewer extends LitElement {
         @settings-check-update="${() => void this.checkForUpdate()}"
         @settings-update-books="${() => void this.openDemoUpdatesManager()}"
         @settings-editor-options="${() => void this.openEditorOptions()}"
+        @open-storybook="${() => {
+          this.settingsOpen = false;
+          this.storybookOpen = true;
+        }}"
+        @converters-change="${(e: CustomEvent<{ config: ConverterConfigState }>) => {
+          this.converterConfig = e.detail.config;
+        }}"
       ></viewer-settings-modal>
 
       <viewer-editor-options-modal
@@ -6000,6 +6686,30 @@ export class AppViewer extends LitElement {
         @ann-delete="${(e: CustomEvent<{ id: string }>) => this.deleteAnnotation(e.detail.id)}"
         @ann-save="${() => void this.saveAnnotationModal()}"
       ></viewer-annotation-modal>
+
+      <viewer-library-dialog
+        ${ref(this.libraryDialogRef)}
+        .lang="${this.currentLang}"
+        .open="${this.libraryDialogOpen}"
+        .editing="${this.libraryDialogEditing}"
+        .errorText="${this.libraryDialogError}"
+        @lib-dialog-close="${() => {
+          this.libraryDialogOpen = false;
+          this.libraryDialogEditing = null;
+          this.libraryDialogError = '';
+        }}"
+        @lib-dialog-browse="${() => void this.handleLibraryDialogBrowse()}"
+        @lib-dialog-save="${(e: CustomEvent<{ id: string; name: string; path: string }>) =>
+          void this.handleLibraryDialogSave(e.detail)}"
+      ></viewer-library-dialog>
+
+      <viewer-storybook-modal
+        .lang="${this.currentLang}"
+        .open="${this.storybookOpen}"
+        @storybook-close="${() => {
+          this.storybookOpen = false;
+        }}"
+      ></viewer-storybook-modal>
     `;
   }
 
@@ -6478,7 +7188,7 @@ export class AppViewer extends LitElement {
       <app-code-editor
         ?hidden="${Boolean(this.rewriteDiff)}"
         .value="${this.editorValue}"
-        language="markdown"
+        language="${this.activeFileKind === 'markdown' ? 'markdown' : this.activeCodeLanguage || 'plaintext'}"
         theme="${dark ? 'dark' : 'light'}"
         line-numbers="${this.mdLineNumbers}"
         word-wrap="${this.mdWordWrap}"
@@ -6501,7 +7211,19 @@ export class AppViewer extends LitElement {
           this.editorValue = e.detail.value;
           this.setDirty(e.detail.value !== this.savedContent);
           this.syncDraftMetadata(e.detail.value);
-          this.schedulePreview();
+          if (this.activeFileKind === 'markdown') {
+            this.schedulePreview();
+          } else if (this.activeFileKind === 'convertible-text' && this.mode === 'split' && this.doc) {
+            if (this.previewTimer !== null) window.clearTimeout(this.previewTimer);
+            const label = this.doc.label;
+            const nextVal = e.detail.value;
+            this.previewTimer = window.setTimeout(() => {
+              this.previewTimer = null;
+              if (this.activeFileKind === 'convertible-text' && this.doc?.label === label) {
+                void this.runTextConverter(label, nextVal, nextVal.length);
+              }
+            }, 180);
+          }
         }}"
       ></app-code-editor>
       <viewer-editor-statusbar
@@ -6966,23 +7688,18 @@ export class AppViewer extends LitElement {
   }
 
   private async handleBrowserDropFile(file: File) {
-    if (/\.(md|markdown|txt)$/i.test(file.name)) {
-      await this.documentOpener.openBrowserMdFiles([file]);
-      return;
-    }
-    if (this.webLibrary) {
-      await this.handleWebZipFile(file);
-      return;
-    }
-    const t = getTranslation(this.currentLang).viewer;
     if (/\.zip$/i.test(file.name)) {
+      if (this.webLibrary) {
+        await this.handleWebZipFile(file);
+        return;
+      }
       const buf = await file.arrayBuffer();
       this.bookOpen = true;
       await this.updateComplete;
       await this.openModalRef.value?.loadDroppedZip(file.name, new Uint8Array(buf));
       return;
     }
-    this.showNotice(t.dropUnsupported);
+    await this.documentOpener.openBrowserMdFiles([file]);
   }
 
   private async handleDroppedPaths(paths: string[]) {

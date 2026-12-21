@@ -28,6 +28,7 @@ import {
   iconPlus,
   iconSettings,
   iconSparkles,
+  iconTable,
   iconTrash,
 } from '../common/icons';
 import type { InputChangeDetail } from '../common/app-input/app-input';
@@ -35,13 +36,14 @@ import '../common/app-section-card/app-section-card';
 import '../common/app-button/app-button';
 import '../common/app-input/app-input';
 import './viewer-markdown-blocks-editor/viewer-markdown-blocks-editor';
+import './viewer-converters-panel/viewer-converters-panel';
 import baseStyles from '../../styles/base.css';
 import styles from './viewer-settings-panel.css';
 
-export type SettingsSectionId = 'general' | 'theme' | 'reading' | 'editor' | 'library' | 'ai';
+export type SettingsSectionId = 'general' | 'theme' | 'reading' | 'editor' | 'library' | 'converters' | 'ai';
 
 const SETTINGS_SECTION_STORAGE_KEY = 'matanviewer_settings_section_v1';
-const VALID_SECTIONS = new Set<SettingsSectionId>(['general', 'theme', 'reading', 'editor', 'library', 'ai']);
+const VALID_SECTIONS = new Set<SettingsSectionId>(['general', 'theme', 'reading', 'editor', 'library', 'converters', 'ai']);
 
 function loadSavedSettingsSection(): SettingsSectionId {
   try {
@@ -183,6 +185,7 @@ export class ViewerSettingsPanel extends LitElement {
       { id: 'reading', label: t.settings.tabReading, icon: iconBookOpen(16) },
       { id: 'editor', label: t.settings.tabEditor, icon: iconFileCode(16) },
       { id: 'library', label: t.settings.tabLibrary, icon: iconFolderOpen(16) },
+      { id: 'converters', label: t.settings.tabConverters, icon: iconTable(16) },
       { id: 'ai', label: t.settings.tabAi, icon: iconSparkles(16) },
     ];
     return this.webLibrary ? all.filter((s) => s.id !== 'library') : all;
@@ -669,6 +672,22 @@ export class ViewerSettingsPanel extends LitElement {
         break;
       case 'library':
         sectionContent = this.webLibrary ? renderGeneral() : renderLibrary();
+        break;
+      case 'converters':
+        sectionContent = html`
+          <viewer-converters-panel .lang="${this.custom.language}"></viewer-converters-panel>
+          <app-section-card variant="panel" caption="${t.settings.openStorybook}">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <span style="font-size:12px;color:var(--text-muted);">${t.settings.openStorybookDesc}</span>
+              <app-button
+                size="sm"
+                variant="secondary"
+                @click="${() =>
+                  this.dispatchEvent(new CustomEvent('open-storybook', { bubbles: true, composed: true }))}"
+              >${t.settings.openStorybook}</app-button>
+            </div>
+          </app-section-card>
+        `;
         break;
       case 'ai':
         sectionContent = this.renderAiSection(t);

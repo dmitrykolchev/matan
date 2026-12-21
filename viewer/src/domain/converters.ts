@@ -1,0 +1,1071 @@
+// Built-in file-to-Markdown converters (CSV/TSV, PE EXE/DLL dump, Hex dump,
+// structured JSON & YAML preview) plus registry & persistence for local JS plugins.
+
+import { fileExtension, formatFileSize } from './file-types';
+
+export type BuiltInConverterId = 'csv-tsv' | 'pe-dump' | 'hex-dump' | 'json-yaml';
+
+export interface ConverterInput {
+  fileName: string;
+  extension: string;
+  size: number;
+  offset?: number;
+  text?: string;
+  bytes?: Uint8Array;
+}
+
+export interface ConverterOutput {
+  converterId: string;
+  title: string;
+  summary: string;
+  markdown: string;
+  warnings: string[];
+  truncated?: boolean;
+  pageOffset?: number;
+  pageLength?: number;
+  totalSize?: number;
+}
+
+export interface BuiltInConverterMeta {
+  id: BuiltInConverterId;
+  extensions: string[];
+  mode: 'text' | 'binary';
+  isFallback?: boolean;
+}
+
+export const BUILTIN_CONVERTERS: BuiltInConverterMeta[] = [
+  { id: 'csv-tsv', extensions: ['.csv', '.tsv'], mode: 'text' },
+  { id: 'pe-dump', extensions: ['.exe', '.dll', '.sys', '.ocx', '.cpl', '.scr'], mode: 'binary' },
+  { id: 'json-yaml', extensions: ['.json', '.jsonc', '.yaml', '.yml'], mode: 'text' },
+  { id: 'hex-dump', extensions: ['*'], mode: 'binary', isFallback: true },
+];
+
+export interface CustomConverterPlugin {
+  id: string;
+  name: string;
+  description: string;
+  extensions: string[];
+  mode: 'text' | 'binary';
+  enabled: boolean;
+  priority: number;
+  code: string;
+  addedAt: number;
+}
+
+export interface ConverterConfigState {
+  disabledBuiltins: BuiltInConverterId[];
+  plugins: CustomConverterPlugin[];
+}
+
+export const HEX_PAGE_SIZE = 4096;
+export const PE_HEADER_READ_SIZE = 256 * 1024;
+const CSV_MAX_ROWS = 500;
+const CSV_MAX_COLS = 64;
+const CONVERTER_STORAGE_KEY = 'matanviewer_converters_v1';
+
+export function loadConverterConfig(): ConverterConfigState {
+  try {
+    const raw = window.localStorage.getItem(CONVERTER_STORAGE_KEY);
+    if (!raw) return { disabledBuiltins: [], plugins: [] };
+    const parsed = JSON.parse(raw) as Partial<ConverterConfigState>;
+    return {
+      disabledBuiltins: Array.isArray(parsed.disabledBuiltins)
+        ? parsed.disabledBuiltins.filter((id): id is BuiltInConverterId => typeof id === 'string')
+        : [],
+      plugins: Array.isArray(parsed.plugins)
+        ? parsed.plugins.filter(
+            (p): p is CustomConverterPlugin =>
+              Boolean(p && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.code === 'string'),
+          )
+        : [],
+    };
+  } catch {
+    return { disabledBuiltins: [], plugins: [] };
+  }
+}
+
+export function saveConverterConfig(state: ConverterConfigState): void {
+  try {
+    window.localStorage.setItem(CONVERTER_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function normalizeExtensions(raw: string | string[]): string[] {
+  const list = Array.isArray(raw) ? raw : String(raw || '').split(/[\s,;]+/);
+  const out = new Set<string>();
+  for (const item of list) {
+    const clean = item.trim().toLowerCase();
+    if (!clean) continue;
+    if (clean === '*') {
+      out.add('*');
+      continue;
+    }
+    const withDot = clean.startsWith('.') ? clean : `.${clean}`;
+    if (/^\.[a-z0-9._-]+$/.test(withDot)) out.add(withDot);
+  }
+  return Array.from(out);
+}
+
+export function getActiveCustomPluginExtensions(config: ConverterConfigState): Set<string> {
+  const exts = new Set<string>();
+  for (const p of config.plugins) {
+    if (!p.enabled) continue;
+    for (const ext of p.extensions) {
+      if (ext !== '*') exts.add(ext.toLowerCase());
+    }
+  }
+  return exts;
+}
+
+export function findMatchingCustomPlugin(
+  filePath: string,
+  config: ConverterConfigState,
+): CustomConverterPlugin | null {
+  const ext = fileExtension(filePath);
+  const candidates = config.plugins
+    .filter((p) => p.enabled && p.extensions.some((e) => e === '*' || e.toLowerCase() === ext))
+    .sort((a, b) => (b.priority || 0) - (a.priority || 0));
+  return candidates[0] ?? null;
+}
+
+export function findMatchingBuiltIn(
+  filePath: string,
+  config: ConverterConfigState,
+  isBinary = false,
+): BuiltInConverterMeta | null {
+  const ext = fileExtension(filePath);
+  const disabled = new Set(config.disabledBuiltins);
+  for (const conv of BUILTIN_CONVERTERS) {
+    if (conv.isFallback) continue;
+    if (disabled.has(conv.id)) continue;
+    if (conv.extensions.includes(ext)) return conv;
+  }
+  if (isBinary && !disabled.has('hex-dump')) {
+    return BUILTIN_CONVERTERS.find((c) => c.id === 'hex-dump') ?? null;
+  }
+  return null;
+}
+
+function escapeMdCell(value: string): string {
+  return String(value ?? '')
+    .replace(/\r?\n/g, ' ↵ ')
+    .replace(/\|/g, '\\|')
+    .trim();
+}
+
+function escapeFence(text: string): string {
+  const backticks = text.match(/`{3,}/g);
+  const maxLen = backticks ? Math.max(...backticks.map((m) => m.length)) : 2;
+  return '`'.repeat(Math.max(3, maxLen + 1));
+}
+
+// ---------- 1. CSV / TSV -> Markdown table ----------
+function detectCsvDelimiter(text: string, ext: string): string {
+  if (ext === '.tsv') return '\t';
+  const sample = text.split(/\r?\n/).slice(0, 10).filter((l) => l.trim().length > 0);
+  if (sample.length === 0) return ',';
+  const candidates = [',', ';', '\t', '|'];
+  let best = ',';
+  let bestScore = -1;
+  for (const delim of candidates) {
+    const counts = sample.map((line) => {
+      let c = 0;
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') inQuotes = !inQuotes;
+        else if (ch === delim && !inQuotes) c++;
+      }
+      return c;
+    });
+    const nonZero = counts.filter((c) => c > 0);
+    if (nonZero.length === 0) continue;
+    const avg = nonZero.reduce((a, b) => a + b, 0) / sample.length;
+    const variance = counts.reduce((acc, c) => acc + Math.abs(c - avg), 0) / sample.length;
+    const score = avg * 10 - variance;
+    if (score > bestScore) {
+      bestScore = score;
+      best = delim;
+    }
+  }
+  return best;
+}
+
+function parseCsvRows(text: string, delimiter: string, maxRows: number): { rows: string[][]; truncated: boolean } {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let inQuotes = false;
+  let truncated = false;
+  const src = text.replace(/^\uFEFF/, '');
+
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (src[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += ch;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === delimiter) {
+      row.push(field);
+      field = '';
+    } else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && src[i + 1] === '\n') i++;
+      row.push(field);
+      field = '';
+      if (row.some((c) => c.length > 0)) {
+        rows.push(row);
+        if (rows.length >= maxRows + 1) {
+          truncated = true;
+          break;
+        }
+      }
+      row = [];
+    } else {
+      field += ch;
+    }
+  }
+  if (!truncated && (field.length > 0 || row.length > 0)) {
+    row.push(field);
+    if (row.some((c) => c.length > 0)) rows.push(row);
+  }
+  return { rows, truncated };
+}
+
+export function convertCsvToMarkdown(input: ConverterInput): ConverterOutput {
+  const raw = input.text ?? '';
+  const delim = detectCsvDelimiter(raw, input.extension);
+  const delimLabel = delim === '\t' ? 'TAB' : delim;
+  const { rows, truncated } = parseCsvRows(raw, delim, CSV_MAX_ROWS);
+  if (rows.length === 0) {
+    return {
+      converterId: 'csv-tsv',
+      title: input.fileName,
+      summary: `0 rows · ${delimLabel}`,
+      markdown: `*Пустой файл таблицы (${delimLabel}).*`,
+      warnings: [],
+    };
+  }
+  const colCount = Math.min(CSV_MAX_COLS, Math.max(...rows.map((r) => r.length)));
+  const colsTruncated = rows.some((r) => r.length > CSV_MAX_COLS);
+  const warnings: string[] = [];
+  if (truncated) warnings.push(`Показаны первые ${CSV_MAX_ROWS} строк таблицы.`);
+  if (colsTruncated) warnings.push(`Показаны первые ${CSV_MAX_COLS} столбцов.`);
+
+  const header = rows[0];
+  const body = rows.slice(1);
+  const pad = (r: string[]) =>
+    Array.from({ length: colCount }, (_, i) => escapeMdCell(r[i] ?? '')).join(' | ');
+
+  const lines = [
+    `# ${input.fileName}`,
+    '',
+    `> Разделитель: \`${delimLabel}\` · Строк данных: **${body.length}${truncated ? '+' : ''}** · Столбцов: **${colCount}** · Размер: **${formatFileSize(input.size)}**`,
+    '',
+    `| ${pad(header)} |`,
+    `| ${Array.from({ length: colCount }, () => '---').join(' | ')} |`,
+    ...body.map((r) => `| ${pad(r)} |`),
+  ];
+
+  if (truncated) {
+    lines.push('', `> Таблица усечена до ${CSV_MAX_ROWS} строк. Переключитесь в «Код», чтобы просмотреть исходный файл целиком.`);
+  }
+
+  return {
+    converterId: 'csv-tsv',
+    title: input.fileName,
+    summary: `${body.length}${truncated ? '+' : ''} × ${colCount} · ${delimLabel}`,
+    markdown: lines.join('\n'),
+    warnings,
+    truncated,
+  };
+}
+
+// ---------- 2. PE (EXE / DLL) Header Dump ----------
+const PE_MACHINE_NAMES: Record<number, string> = {
+  0x014c: 'x86 (i386)',
+  0x8664: 'x64 (AMD64)',
+  0x01c0: 'ARM',
+  0x01c4: 'ARMv7 Thumb-2',
+  0xaa64: 'ARM64 (AArch64)',
+  0x0200: 'IA-64 (Itanium)',
+};
+
+const PE_SUBSYSTEM_NAMES: Record<number, string> = {
+  1: 'Native',
+  2: 'Windows GUI',
+  3: 'Windows CUI (Console)',
+  5: 'OS/2 CUI',
+  7: 'POSIX CUI',
+  9: 'Windows CE GUI',
+  10: 'EFI Application',
+  11: 'EFI Boot Service Driver',
+  12: 'EFI Runtime Driver',
+  16: 'Windows Boot Application',
+};
+
+const PE_DIR_NAMES = [
+  'Export Table',
+  'Import Table',
+  'Resource Table',
+  'Exception Table',
+  'Certificate Table',
+  'Base Relocation',
+  'Debug',
+  'Architecture',
+  'Global Ptr',
+  'TLS Table',
+  'Load Config',
+  'Bound Import',
+  'IAT',
+  'Delay Import',
+  'CLR Runtime (.NET)',
+  'Reserved',
+];
+
+function hex32(v: number): string {
+  return '0x' + (v >>> 0).toString(16).toUpperCase().padStart(8, '0');
+}
+
+function hex16(v: number): string {
+  return '0x' + (v & 0xffff).toString(16).toUpperCase().padStart(4, '0');
+}
+
+function readAsciiZ(bytes: Uint8Array, offset: number, maxLen = 64): string {
+  if (offset < 0 || offset >= bytes.length) return '';
+  let out = '';
+  const limit = Math.min(bytes.length, offset + maxLen);
+  for (let i = offset; i < limit; i++) {
+    const b = bytes[i];
+    if (b === 0) break;
+    out += b >= 32 && b < 127 ? String.fromCharCode(b) : '.';
+  }
+  return out;
+}
+
+function sectionFlagsText(ch: number): string {
+  const flags: string[] = [];
+  if (ch & 0x40000000) flags.push('R');
+  if (ch & 0x80000000) flags.push('W');
+  if (ch & 0x20000000) flags.push('X');
+  if (ch & 0x00000020) flags.push('CODE');
+  if (ch & 0x00000040) flags.push('IDATA');
+  if (ch & 0x00000080) flags.push('UDATA');
+  return flags.join(' ') || '—';
+}
+
+interface PeSection {
+  name: string;
+  virtualSize: number;
+  virtualAddress: number;
+  rawSize: number;
+  rawPtr: number;
+  characteristics: number;
+}
+
+function rvaToFileOffset(rva: number, sections: PeSection[]): number | null {
+  for (const s of sections) {
+    const span = Math.max(s.virtualSize, s.rawSize);
+    if (rva >= s.virtualAddress && rva < s.virtualAddress + span) {
+      return s.rawPtr + (rva - s.virtualAddress);
+    }
+  }
+  return null;
+}
+
+export function convertPeToMarkdown(input: ConverterInput): ConverterOutput {
+  const bytes = input.bytes ?? new Uint8Array();
+  const warnings: string[] = [];
+
+  if (bytes.length < 64 || bytes[0] !== 0x4d || bytes[1] !== 0x5a) {
+    return {
+      converterId: 'pe-dump',
+      title: input.fileName,
+      summary: `Не найден заголовок MZ · ${formatFileSize(input.size)}`,
+      markdown: [
+        `# ${input.fileName}`,
+        '',
+        '> Файл не содержит корректной DOS-сигнатуры `MZ` (0x4D5A). Переключитесь на **Hex-дамп**, чтобы изучить байты.',
+      ].join('\n'),
+      warnings: ['Invalid DOS MZ signature'],
+    };
+  }
+
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const peOffset = dv.getUint32(0x3c, true);
+  if (peOffset + 24 > bytes.length || dv.getUint32(peOffset, true) !== 0x00004550) {
+    return {
+      converterId: 'pe-dump',
+      title: input.fileName,
+      summary: `Не найден заголовок PE · ${formatFileSize(input.size)}`,
+      markdown: [
+        `# ${input.fileName}`,
+        '',
+        `> Найдена DOS-сигнатура \`MZ\`, но по смещению \`${hex32(peOffset)}\` отсутствует корректная сигнатура \`PE\\0\\0\`.`,
+      ].join('\n'),
+      warnings: ['Invalid PE signature'],
+    };
+  }
+
+  const coffOffset = peOffset + 4;
+  const machine = dv.getUint16(coffOffset, true);
+  const numSections = dv.getUint16(coffOffset + 2, true);
+  const timestamp = dv.getUint32(coffOffset + 4, true);
+  const sizeOfOpt = dv.getUint16(coffOffset + 16, true);
+  const coffChars = dv.getUint16(coffOffset + 18, true);
+
+  const isDll = (coffChars & 0x2000) !== 0;
+  const machineName = PE_MACHINE_NAMES[machine] || `Unknown (${hex16(machine)})`;
+  const tsDate = timestamp > 0 ? new Date(timestamp * 1000).toISOString().replace('T', ' ').slice(0, 19) + ' UTC' : '—';
+
+  const optOffset = coffOffset + 20;
+  let peFormat = 'Unknown';
+  let entryRva = 0;
+  let imageBase = '—';
+  let subsystemName = '—';
+  let numDirs = 0;
+  let dirsOffset = 0;
+  let isPePlus = false;
+
+  if (sizeOfOpt >= 2 && optOffset + 2 <= bytes.length) {
+    const magic = dv.getUint16(optOffset, true);
+    if (magic === 0x10b) {
+      peFormat = 'PE32 (32-bit)';
+      if (optOffset + 96 <= bytes.length) {
+        entryRva = dv.getUint32(optOffset + 16, true);
+        imageBase = hex32(dv.getUint32(optOffset + 28, true));
+        const subsys = dv.getUint16(optOffset + 68, true);
+        subsystemName = PE_SUBSYSTEM_NAMES[subsys] || `Unknown (${subsys})`;
+        numDirs = Math.min(16, dv.getUint32(optOffset + 92, true));
+        dirsOffset = optOffset + 96;
+      }
+    } else if (magic === 0x20b) {
+      peFormat = 'PE32+ (64-bit)';
+      isPePlus = true;
+      if (optOffset + 112 <= bytes.length) {
+        entryRva = dv.getUint32(optOffset + 16, true);
+        const low = dv.getUint32(optOffset + 24, true);
+        const high = dv.getUint32(optOffset + 28, true);
+        imageBase = `0x${high.toString(16).toUpperCase().padStart(8, '0')}${low.toString(16).toUpperCase().padStart(8, '0')}`;
+        const subsys = dv.getUint16(optOffset + 68, true);
+        subsystemName = PE_SUBSYSTEM_NAMES[subsys] || `Unknown (${subsys})`;
+        numDirs = Math.min(16, dv.getUint32(optOffset + 108, true));
+        dirsOffset = optOffset + 112;
+      }
+    }
+  }
+
+  const dataDirs: Array<{ name: string; rva: number; size: number }> = [];
+  for (let i = 0; i < numDirs; i++) {
+    const pos = dirsOffset + i * 8;
+    if (pos + 8 > bytes.length) break;
+    const rva = dv.getUint32(pos, true);
+    const sz = dv.getUint32(pos + 4, true);
+    if (rva > 0 || sz > 0) {
+      dataDirs.push({ name: PE_DIR_NAMES[i] || `Dir #${i}`, rva, size: sz });
+    }
+  }
+
+  const sections: PeSection[] = [];
+  const secStart = optOffset + sizeOfOpt;
+  for (let i = 0; i < Math.min(numSections, 96); i++) {
+    const p = secStart + i * 40;
+    if (p + 40 > bytes.length) {
+      warnings.push('Таблица секций усечена в пределах загруженного префикса.');
+      break;
+    }
+    const name = readAsciiZ(bytes, p, 8) || `(sec ${i})`;
+    sections.push({
+      name,
+      virtualSize: dv.getUint32(p + 8, true),
+      virtualAddress: dv.getUint32(p + 12, true),
+      rawSize: dv.getUint32(p + 16, true),
+      rawPtr: dv.getUint32(p + 20, true),
+      characteristics: dv.getUint32(p + 36, true),
+    });
+  }
+
+  const importedDlls: string[] = [];
+  const importDir = numDirs > 1 && dirsOffset + 16 <= bytes.length
+    ? { rva: dv.getUint32(dirsOffset + 8, true), size: dv.getUint32(dirsOffset + 12, true) }
+    : null;
+  if (importDir && importDir.rva > 0) {
+    const impOff = rvaToFileOffset(importDir.rva, sections);
+    if (impOff !== null) {
+      for (let i = 0; i < 64; i++) {
+        const entry = impOff + i * 20;
+        if (entry + 20 > bytes.length) break;
+        const nameRva = dv.getUint32(entry + 12, true);
+        if (nameRva === 0) break;
+        const nameOff = rvaToFileOffset(nameRva, sections);
+        if (nameOff !== null && nameOff < bytes.length) {
+          const dllName = readAsciiZ(bytes, nameOff, 128);
+          if (dllName) importedDlls.push(dllName);
+        }
+      }
+    }
+  }
+
+  const lines: string[] = [
+    `# ${input.fileName} — Дамп PE`,
+    '',
+    '## Общая информация',
+    '',
+    '| Параметр | Значение |',
+    '| --- | --- |',
+    `| Формат | \`${peFormat}\` (${isDll ? 'DLL / библиотека' : 'исполняемый образ'}) |`,
+    `| Архитектура | \`${machineName}\` |`,
+    `| Подсистема | ${subsystemName} |`,
+    `| Размер файла | ${formatFileSize(input.size)} (${input.size.toLocaleString('en-US')} B) |`,
+    `| Смещение заголовка PE | \`${hex32(peOffset)}\` |`,
+    `| Image Base | \`${imageBase}\` |`,
+    `| Точка входа (RVA) | \`${hex32(entryRva)}\` |`,
+    `| Временная метка | \`${tsDate}\` |`,
+    `| Число секций | ${numSections} |`,
+    `| Характеристики COFF | \`${hex16(coffChars)}\` |`,
+    '',
+    '## Секции',
+    '',
+    '| Имя | Virtual Size | Virtual Addr | Raw Size | Raw Offset | Права |',
+    '| --- | ---: | ---: | ---: | ---: | --- |',
+    ...sections.map(
+      (s) =>
+        `| \`${escapeMdCell(s.name)}\` | \`${hex32(s.virtualSize)}\` | \`${hex32(s.virtualAddress)}\` | \`${hex32(s.rawSize)}\` | \`${hex32(s.rawPtr)}\` | \`${sectionFlagsText(s.characteristics)}\` |`,
+    ),
+  ];
+
+  if (dataDirs.length > 0) {
+    lines.push(
+      '',
+      '## Data Directories',
+      '',
+      '| Директория | RVA | Размер |',
+      '| --- | ---: | ---: |',
+      ...dataDirs.map((d) => `| ${d.name} | \`${hex32(d.rva)}\` | \`${hex32(d.size)}\` |`),
+    );
+  }
+
+  if (importedDlls.length > 0) {
+    lines.push('', '## Импортируемые библиотеки (в пределах префикса)', '');
+    for (const dll of importedDlls) lines.push(`- \`${dll}\``);
+  }
+
+  return {
+    converterId: 'pe-dump',
+    title: input.fileName,
+    summary: `${isPePlus ? 'PE32+' : 'PE32'} · ${machineName} · ${sections.length} секц.`,
+    markdown: lines.join('\n'),
+    warnings,
+    totalSize: input.size,
+  };
+}
+
+// ---------- 3. Hex Dump (paged) ----------
+export function convertHexDumpToMarkdown(input: ConverterInput): ConverterOutput {
+  const bytes = input.bytes ?? new Uint8Array();
+  const baseOffset = input.offset ?? 0;
+  const rows: string[] = [];
+
+  for (let i = 0; i < bytes.length; i += 16) {
+    const addr = (baseOffset + i).toString(16).toUpperCase().padStart(8, '0');
+    const hexParts: string[] = [];
+    let ascii = '';
+    for (let j = 0; j < 16; j++) {
+      if (i + j < bytes.length) {
+        const b = bytes[i + j];
+        hexParts.push(b.toString(16).toUpperCase().padStart(2, '0'));
+        ascii += b >= 32 && b <= 126 ? String.fromCharCode(b) : '.';
+      } else {
+        hexParts.push('  ');
+        ascii += ' ';
+      }
+      if (j === 7) hexParts.push('');
+    }
+    rows.push(`${addr}  ${hexParts.join(' ')}  |${ascii}|`);
+  }
+
+  const endOffset = baseOffset + bytes.length;
+  const lines = [
+    `# ${input.fileName} — Hex-дамп`,
+    '',
+    `> Диапазон: \`0x${baseOffset.toString(16).toUpperCase().padStart(8, '0')}\` — \`0x${endOffset.toString(16).toUpperCase().padStart(8, '0')}\` (${bytes.length} B из ${formatFileSize(input.size)})`,
+    '',
+    '```text',
+    'OFFSET    00 01 02 03 04 05 06 07  08 09 0A 0B 0C 0D 0E 0F  |ASCII           |',
+    '------------------------------------------------------------------------------',
+    ...(rows.length ? rows : ['(пустой диапазон)']),
+    '```',
+  ];
+
+  return {
+    converterId: 'hex-dump',
+    title: input.fileName,
+    summary: `0x${baseOffset.toString(16).toUpperCase()}..0x${endOffset.toString(16).toUpperCase()} · ${formatFileSize(input.size)}`,
+    markdown: lines.join('\n'),
+    warnings: [],
+    pageOffset: baseOffset,
+    pageLength: bytes.length,
+    totalSize: input.size,
+  };
+}
+
+// ---------- 4. Structured JSON & YAML preview ----------
+function formatScalarForMd(val: unknown): string {
+  if (val === undefined) return '—';
+  if (val === null) return '`null`';
+  if (typeof val === 'boolean') return `\`${val}\``;
+  if (typeof val === 'number') return `\`${val}\``;
+  if (typeof val === 'string') {
+    const clipped = val.length > 120 ? val.slice(0, 117) + '…' : val;
+    return escapeMdCell(clipped) || '*""*';
+  }
+  if (Array.isArray(val)) return `Array (${val.length})`;
+  if (typeof val === 'object') return `Object (${Object.keys(val as object).length})`;
+  return escapeMdCell(String(val));
+}
+
+function renderStructuredValueMd(value: unknown, depth = 0): string[] {
+  if (depth > 4) return [formatScalarForMd(value)];
+  if (Array.isArray(value)) {
+    if (value.length === 0) return ['*Пустой массив* `[]`'];
+    const sample = value.slice(0, 200);
+    const allObjects = sample.every((item) => item && typeof item === 'object' && !Array.isArray(item));
+    if (allObjects) {
+      const keySet = new Set<string>();
+      for (const obj of sample as Array<Record<string, unknown>>) {
+        for (const k of Object.keys(obj)) keySet.add(k);
+        if (keySet.size >= 16) break;
+      }
+      const cols = Array.from(keySet).slice(0, 16);
+      if (cols.length > 0) {
+        const lines = [
+          `| ${cols.map((c) => escapeMdCell(c)).join(' | ')} |`,
+          `| ${cols.map(() => '---').join(' | ')} |`,
+          ...sample.map(
+            (item) =>
+              `| ${cols.map((c) => formatScalarForMd((item as Record<string, unknown>)[c])).join(' | ')} |`,
+          ),
+        ];
+        if (value.length > sample.length) {
+          lines.push('', `> Показаны первые ${sample.length} из ${value.length} записей.`);
+        }
+        return lines;
+      }
+    }
+    return sample.slice(0, 100).map((item, idx) => `- \`[${idx}]\` ${formatScalarForMd(item)}`);
+  }
+
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (entries.length === 0) return ['*Пустой объект* `{}`'];
+    const scalars = entries.filter(([, v]) => v === null || typeof v !== 'object');
+    const nested = entries.filter(([, v]) => v !== null && typeof v === 'object');
+    const out: string[] = [];
+    if (scalars.length > 0) {
+      out.push('| Ключ | Значение |', '| --- | --- |');
+      for (const [k, v] of scalars.slice(0, 200)) {
+        out.push(`| \`${escapeMdCell(k)}\` | ${formatScalarForMd(v)} |`);
+      }
+    }
+    for (const [k, v] of nested.slice(0, 40)) {
+      const heading = '#'.repeat(Math.min(6, depth + 2));
+      out.push('', `${heading} \`${escapeMdCell(k)}\``, '');
+      out.push(...renderStructuredValueMd(v, depth + 1));
+    }
+    return out;
+  }
+
+  return [formatScalarForMd(value)];
+}
+
+function stripJsonComments(src: string): string {
+  let out = '';
+  let inStr = false;
+  let escape = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (inStr) {
+      out += ch;
+      if (escape) escape = false;
+      else if (ch === '\\') escape = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') {
+      inStr = true;
+      out += ch;
+      continue;
+    }
+    if (ch === '/' && src[i + 1] === '/') {
+      while (i < src.length && src[i] !== '\n') i++;
+      out += '\n';
+      continue;
+    }
+    if (ch === '/' && src[i + 1] === '*') {
+      i += 2;
+      while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i++;
+      i++;
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function splitTopLevelFlow(inner: string): string[] {
+  const parts: string[] = [];
+  let cur = '';
+  let depth = 0;
+  let inQ: string | null = null;
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i];
+    if (inQ) {
+      cur += ch;
+      if (ch === inQ && inner[i - 1] !== '\\') inQ = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      inQ = ch;
+      cur += ch;
+      continue;
+    }
+    if (ch === '[' || ch === '{') {
+      depth++;
+      cur += ch;
+      continue;
+    }
+    if (ch === ']' || ch === '}') {
+      depth = Math.max(0, depth - 1);
+      cur += ch;
+      continue;
+    }
+    if (ch === ',' && depth === 0) {
+      if (cur.trim()) parts.push(cur.trim());
+      cur = '';
+      continue;
+    }
+    cur += ch;
+  }
+  if (cur.trim()) parts.push(cur.trim());
+  return parts;
+}
+
+function findYamlMappingColon(text: string): number {
+  let inQ: string | null = null;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQ) {
+      if (ch === inQ && text[i - 1] !== '\\') inQ = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      inQ = ch;
+      continue;
+    }
+    if (ch === ':' && (i === text.length - 1 || /\s/.test(text[i + 1]))) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function parseSimpleYamlScalar(raw: string): unknown {
+  const s = raw.trim();
+  if (s === '' || s === '~' || s === 'null') return null;
+  if (s === 'true') return true;
+  if (s === 'false') return false;
+  if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+  if (s.startsWith('"') && s.endsWith('"') && s.length >= 2) {
+    return s.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, '\\').replace(/\\n/g, '\n');
+  }
+  if (s.startsWith("'") && s.endsWith("'") && s.length >= 2) {
+    return s.slice(1, -1).replace(/''/g, "'");
+  }
+  if (s.startsWith('[') && s.endsWith(']')) {
+    const inner = s.slice(1, -1).trim();
+    if (!inner) return [];
+    return splitTopLevelFlow(inner).map((item) => parseSimpleYamlScalar(item));
+  }
+  if (s.startsWith('{') && s.endsWith('}')) {
+    const inner = s.slice(1, -1).trim();
+    if (!inner) return {};
+    const obj: Record<string, unknown> = {};
+    for (const entry of splitTopLevelFlow(inner)) {
+      const c = findYamlMappingColon(entry);
+      if (c > 0) {
+        const k = entry.slice(0, c).trim().replace(/^['"]|['"]$/g, '');
+        const v = entry.slice(c + 1).trim();
+        obj[k] = parseSimpleYamlScalar(v);
+      }
+    }
+    return obj;
+  }
+  return s;
+}
+
+function isBlockScalarHeader(val: string): boolean {
+  return /^[|>](?:[+-]?\d*|\d*[+-]?)$/.test(val.trim());
+}
+
+function parseSimpleYaml(text: string): unknown {
+  const rawLines = text
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .map((line) => {
+      const expanded = line.replace(/^\t+/, (m) => '  '.repeat(m.length));
+      let inQ: string | null = null;
+      let clean = expanded;
+      for (let i = 0; i < expanded.length; i++) {
+        const ch = expanded[i];
+        if (inQ) {
+          if (ch === inQ && expanded[i - 1] !== '\\') inQ = null;
+        } else if (ch === '"' || ch === "'") {
+          inQ = ch;
+        } else if (ch === '#' && (i === 0 || /\s/.test(expanded[i - 1]))) {
+          clean = expanded.slice(0, i);
+          break;
+        }
+      }
+      return {
+        raw: expanded,
+        indent: clean.match(/^[ ]*/)?.[0].length ?? 0,
+        text: clean.trim(),
+      };
+    });
+
+  const isDocSep = (t: string) => t === '---' || t === '...';
+  let idx = 0;
+  const skipBlanks = () => {
+    while (idx < rawLines.length && (rawLines[idx].text.length === 0 || isDocSep(rawLines[idx].text))) {
+      idx++;
+    }
+  };
+
+  const readBlockScalar = (parentIndent: number, header: string): string => {
+    const folded = header.startsWith('>');
+    const chomp = header.includes('-') ? 'strip' : header.includes('+') ? 'keep' : 'clip';
+    const collected: string[] = [];
+    let baseIndent: number | null = null;
+    while (idx < rawLines.length) {
+      const cur = rawLines[idx];
+      if (cur.raw.trim().length === 0) {
+        collected.push('');
+        idx++;
+        continue;
+      }
+      const lineIndent = cur.raw.match(/^[ ]*/)?.[0].length ?? 0;
+      if (lineIndent <= parentIndent) break;
+      if (baseIndent === null) baseIndent = lineIndent;
+      collected.push(cur.raw.slice(Math.min(baseIndent, cur.raw.length)));
+      idx++;
+    }
+    while (collected.length > 0 && chomp !== 'keep' && collected[collected.length - 1] === '') {
+      collected.pop();
+    }
+    if (folded) {
+      return collected
+        .reduce<string[]>((acc, line) => {
+          if (line === '') {
+            acc.push('\n');
+          } else if (acc.length === 0 || acc[acc.length - 1] === '\n') {
+            acc.push(line);
+          } else {
+            acc[acc.length - 1] = `${acc[acc.length - 1]} ${line}`;
+          }
+          return acc;
+        }, [])
+        .join('')
+        .trimEnd();
+    }
+    return collected.join('\n');
+  };
+
+  const isSeqLine = (t: string) => t === '-' || t.startsWith('- ');
+
+  const parseNode = (minIndent: number): unknown => {
+    skipBlanks();
+    if (idx >= rawLines.length) return null;
+    if (isSeqLine(rawLines[idx].text)) {
+      const arr: unknown[] = [];
+      const listIndent = rawLines[idx].indent;
+      while (idx < rawLines.length) {
+        skipBlanks();
+        if (idx >= rawLines.length || rawLines[idx].indent !== listIndent || !isSeqLine(rawLines[idx].text)) {
+          break;
+        }
+        const rest = rawLines[idx].text === '-' ? '' : rawLines[idx].text.slice(2).trim();
+        idx++;
+        const colon = rest ? findYamlMappingColon(rest) : -1;
+        if (colon > 0 && !rest.startsWith('"') && !rest.startsWith("'") && !rest.startsWith('[') && !rest.startsWith('{')) {
+          const obj: Record<string, unknown> = {};
+          const k = rest.slice(0, colon).trim().replace(/^['"]|['"]$/g, '');
+          const v = rest.slice(colon + 1).trim();
+          if (isBlockScalarHeader(v)) {
+            obj[k] = readBlockScalar(listIndent, v);
+          } else if (v) {
+            obj[k] = parseSimpleYamlScalar(v);
+          } else {
+            skipBlanks();
+            obj[k] = idx < rawLines.length && rawLines[idx].indent > listIndent ? parseNode(rawLines[idx].indent) : null;
+          }
+          while (idx < rawLines.length) {
+            skipBlanks();
+            if (idx >= rawLines.length || rawLines[idx].indent <= listIndent) break;
+            if (isSeqLine(rawLines[idx].text)) break;
+            const subLine = rawLines[idx];
+            const c = findYamlMappingColon(subLine.text);
+            if (c <= 0) break;
+            const sk = subLine.text.slice(0, c).trim().replace(/^['"]|['"]$/g, '');
+            const sv = subLine.text.slice(c + 1).trim();
+            idx++;
+            if (isBlockScalarHeader(sv)) {
+              obj[sk] = readBlockScalar(subLine.indent, sv);
+            } else if (sv) {
+              obj[sk] = parseSimpleYamlScalar(sv);
+            } else {
+              skipBlanks();
+              obj[sk] = idx < rawLines.length && rawLines[idx].indent > subLine.indent ? parseNode(rawLines[idx].indent) : null;
+            }
+          }
+          arr.push(obj);
+        } else if (isBlockScalarHeader(rest)) {
+          arr.push(readBlockScalar(listIndent, rest));
+        } else if (!rest) {
+          skipBlanks();
+          arr.push(idx < rawLines.length && rawLines[idx].indent > listIndent ? parseNode(rawLines[idx].indent) : null);
+        } else {
+          arr.push(parseSimpleYamlScalar(rest));
+        }
+      }
+      return arr;
+    }
+
+    const obj: Record<string, unknown> = {};
+    while (idx < rawLines.length) {
+      skipBlanks();
+      if (idx >= rawLines.length || rawLines[idx].indent < minIndent) break;
+      const line = rawLines[idx];
+      if (isSeqLine(line.text)) break;
+      const c = findYamlMappingColon(line.text);
+      if (c <= 0) {
+        idx++;
+        continue;
+      }
+      const key = line.text.slice(0, c).trim().replace(/^['"]|['"]$/g, '');
+      const rest = line.text.slice(c + 1).trim();
+      idx++;
+      if (isBlockScalarHeader(rest)) {
+        obj[key] = readBlockScalar(line.indent, rest);
+      } else if (!rest) {
+        skipBlanks();
+        if (idx < rawLines.length && rawLines[idx].indent > line.indent) {
+          obj[key] = parseNode(rawLines[idx].indent);
+        } else {
+          obj[key] = null;
+        }
+      } else {
+        obj[key] = parseSimpleYamlScalar(rest);
+      }
+    }
+    return obj;
+  };
+
+  skipBlanks();
+  if (idx >= rawLines.length) return {};
+  return parseNode(rawLines[idx].indent);
+}
+
+export function convertJsonYamlToMarkdown(input: ConverterInput): ConverterOutput {
+  const ext = (input.extension || fileExtension(input.fileName)).toLowerCase();
+  const isYaml = ext === '.yaml' || ext === '.yml';
+  const raw = input.text ?? '';
+  const langTag = isYaml ? 'yaml' : 'json';
+  const fence = escapeFence(raw);
+
+  try {
+    const parsed = isYaml
+      ? parseSimpleYaml(raw)
+      : JSON.parse(ext === '.jsonc' ? stripJsonComments(raw) : raw);
+    const kind = Array.isArray(parsed)
+      ? `Массив (${parsed.length})`
+      : parsed && typeof parsed === 'object'
+        ? `Объект (${Object.keys(parsed as object).length} ключ.)`
+        : typeof parsed;
+    const pretty = isYaml ? raw.trim() : JSON.stringify(parsed, null, 2);
+    const lines = [
+      `# ${input.fileName}`,
+      '',
+      `> Формат: \`${langTag.toUpperCase()}\` · Структура: **${kind}** · Размер: **${formatFileSize(input.size)}**`,
+      '',
+      ...renderStructuredValueMd(parsed),
+      '',
+      '## Исходное представление',
+      '',
+      `${fence}${langTag}`,
+      pretty.length > 24000 ? pretty.slice(0, 24000) + '\n… (усечено)' : pretty,
+      fence,
+    ];
+    return {
+      converterId: 'json-yaml',
+      title: input.fileName,
+      summary: `${langTag.toUpperCase()} · ${kind}`,
+      markdown: lines.join('\n'),
+      warnings: [],
+      truncated: pretty.length > 24000,
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return {
+      converterId: 'json-yaml',
+      title: input.fileName,
+      summary: `Ошибка разбора ${langTag.toUpperCase()}`,
+      markdown: [
+        `# ${input.fileName}`,
+        '',
+        `> Не удалось разобрать ${langTag.toUpperCase()}: \`${escapeMdCell(message)}\``,
+        '',
+        `${fence}${langTag}`,
+        raw.slice(0, 8000),
+        fence,
+      ].join('\n'),
+      warnings: [message],
+    };
+  }
+}
+
+export function runBuiltInConverter(
+  converterId: BuiltInConverterId,
+  input: ConverterInput,
+): ConverterOutput {
+  switch (converterId) {
+    case 'csv-tsv':
+      return convertCsvToMarkdown(input);
+    case 'pe-dump':
+      return convertPeToMarkdown(input);
+    case 'json-yaml':
+      return convertJsonYamlToMarkdown(input);
+    case 'hex-dump':
+    default:
+      return convertHexDumpToMarkdown(input);
+  }
+}
+
+export function base64ToBytes(b64: string): Uint8Array {
+  if (!b64) return new Uint8Array();
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}

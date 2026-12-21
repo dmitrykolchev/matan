@@ -50,6 +50,8 @@ export interface FileResult {
   content?: string;
   size?: number;
   mtimeMs?: number;
+  isBinary?: boolean;
+  truncated?: boolean;
 }
 
 // one book in the library: a folder with the book marker, and the app's current book.
@@ -76,6 +78,10 @@ export interface BinaryResult {
   ok: boolean;
   content?: string;
   size?: number;
+  offset?: number;
+  length?: number;
+  mtimeMs?: number;
+  tooLarge?: boolean;
 }
 
 export interface SaveResult {
@@ -1486,5 +1492,201 @@ function webAiChatStream(params: AiChatStreamParams): AiChatStream {
     cancel: () => ac.abort(),
   };
 }
+
+// ---- Multi-library directory workspace API ----
+import type { FileLibrary, LibraryTreeResult } from './libraries';
+
+export interface LibrarySaveResult {
+  ok: boolean;
+  library?: FileLibrary;
+  libraries?: FileLibrary[];
+  duplicate?: boolean;
+  message?: string;
+}
+
+export async function fetchLibraries(): Promise<FileLibrary[]> {
+  if (isTauri()) {
+    try {
+      return await invoke<FileLibrary[]>('list_libraries');
+    } catch {
+      return [];
+    }
+  }
+  if (isWebLibraryMode()) return [];
+  const res = await fetch('/api/libraries');
+  if (!res.ok) return [];
+  const body = (await res.json().catch(() => [])) as unknown;
+  return Array.isArray(body) ? (body as FileLibrary[]) : [];
+}
+
+export async function addLibrary(path: string, name?: string): Promise<LibrarySaveResult> {
+  if (isTauri()) {
+    try {
+      return await invoke<LibrarySaveResult>('add_library', { path, name: name ?? null });
+    } catch (e) {
+      return { ok: false, message: String(e) };
+    }
+  }
+  if (isWebLibraryMode()) return { ok: false, message: 'disabled in web library mode' };
+  const res = await fetch('/api/libraries', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path, name }),
+  });
+  return (await res.json().catch(() => ({ ok: false }))) as LibrarySaveResult;
+}
+
+export async function updateLibrary(
+  id: string,
+  patch: { name?: string; path?: string },
+): Promise<LibrarySaveResult> {
+  if (isTauri()) {
+    try {
+      return await invoke<LibrarySaveResult>('update_library', {
+        id,
+        name: patch.name ?? null,
+        path: patch.path ?? null,
+      });
+    } catch (e) {
+      return { ok: false, message: String(e) };
+    }
+  }
+  if (isWebLibraryMode()) return { ok: false, message: 'disabled in web library mode' };
+  const res = await fetch('/api/libraries', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, ...patch }),
+  });
+  return (await res.json().catch(() => ({ ok: false }))) as LibrarySaveResult;
+}
+
+export async function removeLibrary(id: string): Promise<FileLibrary[]> {
+  if (isTauri()) {
+    try {
+      return await invoke<FileLibrary[]>('remove_library', { id });
+    } catch {
+      return [];
+    }
+  }
+  if (isWebLibraryMode()) return [];
+  const res = await fetch('/api/libraries?id=' + encodeURIComponent(id), { method: 'DELETE' });
+  const body = (await res.json().catch(() => ({ libraries: [] }))) as { libraries?: FileLibrary[] };
+  return Array.isArray(body.libraries) ? body.libraries : [];
+}
+
+export async function fetchLibraryTree(id: string): Promise<LibraryTreeResult> {
+  if (!id) return { ok: false, nodes: [], truncated: false, totalFiles: 0 };
+  if (isTauri()) {
+    try {
+      return await invoke<LibraryTreeResult>('list_library_tree', { id });
+    } catch {
+      return { ok: false, nodes: [], truncated: false, totalFiles: 0 };
+    }
+  }
+  if (isWebLibraryMode()) return { ok: false, nodes: [], truncated: false, totalFiles: 0 };
+  const res = await fetch('/api/lib/tree?id=' + encodeURIComponent(id));
+  if (!res.ok) return { ok: false, nodes: [], truncated: false, totalFiles: 0 };
+  return (await res.json().catch(() => ({ ok: false, nodes: [], truncated: false, totalFiles: 0 }))) as LibraryTreeResult;
+}
+
+export async function readLibraryFile(id: string, relPath: string): Promise<FileResult> {
+  if (isTauri()) {
+    try {
+      return await invoke<FileResult>('read_library_file', { id, path: relPath });
+    } catch {
+      return { ok: false };
+    }
+  }
+  if (isWebLibraryMode()) return { ok: false };
+  const res = await fetch(
+    '/api/lib/file?id=' + encodeURIComponent(id) + '&path=' + encodeURIComponent(relPath),
+  );
+  if (!res.ok) return { ok: false };
+  return res.json();
+}
+
+export async function writeLibraryFile(
+  id: string,
+  relPath: string,
+  content: string,
+): Promise<FileResult> {
+  if (isTauri()) {
+    try {
+      return await invoke<FileResult>('write_library_file', { id, path: relPath, content });
+    } catch {
+      return { ok: false };
+    }
+  }
+  if (isWebLibraryMode()) return { ok: false };
+  const res = await fetch('/api/lib/file', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, path: relPath, content }),
+  });
+  if (!res.ok) return { ok: false };
+  return res.json();
+}
+
+export async function readLibraryBinarySlice(
+  id: string,
+  relPath: string,
+  offset: number,
+  length: number,
+): Promise<BinaryResult> {
+  if (isTauri()) {
+    try {
+      return await invoke<BinaryResult>('read_library_binary_slice', { id, path: relPath, offset, length });
+    } catch {
+      return { ok: false };
+    }
+  }
+  if (isWebLibraryMode()) return { ok: false };
+  const res = await fetch(
+    '/api/lib/binary?id=' +
+      encodeURIComponent(id) +
+      '&path=' +
+      encodeURIComponent(relPath) +
+      '&offset=' +
+      encodeURIComponent(String(Math.max(0, Math.floor(offset)))) +
+      '&length=' +
+      encodeURIComponent(String(Math.max(1, Math.floor(length)))),
+  );
+  if (!res.ok) return { ok: false };
+  return res.json();
+}
+
+export async function readAnyBinarySlice(
+  absPath: string,
+  offset: number,
+  length: number,
+): Promise<BinaryResult> {
+  if (isTauri()) {
+    try {
+      return await invoke<BinaryResult>('read_any_binary_slice', { path: absPath, offset, length });
+    } catch {
+      return { ok: false };
+    }
+  }
+  if (isWebLibraryMode()) return { ok: false };
+  const res = await fetch(
+    '/api/anybinary?path=' +
+      encodeURIComponent(absPath) +
+      '&offset=' +
+      encodeURIComponent(String(Math.max(0, Math.floor(offset)))) +
+      '&length=' +
+      encodeURIComponent(String(Math.max(1, Math.floor(length)))),
+  );
+  if (!res.ok) return { ok: false };
+  return res.json();
+}
+
+export function libraryRawImageUrl(id: string, relPath: string): string {
+  return '/api/lib/raw?id=' + encodeURIComponent(id) + '&path=' + encodeURIComponent(relPath);
+}
+
+export function anyRawImageUrl(absPath: string): string {
+  return '/api/anyraw?path=' + encodeURIComponent(absPath);
+}
+
 
 

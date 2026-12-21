@@ -11,6 +11,7 @@ import {
   iconChevronRight,
   iconFilePlus,
   iconFileText,
+  iconFolderOpen,
   iconLayers,
   iconMessageSquare,
   iconPlus,
@@ -18,7 +19,9 @@ import {
   iconX,
 } from '../common/icons';
 import '../common/app-button/app-button';
+import './viewer-library-tree/viewer-library-tree';
 import type { OpenFile } from '../../domain/api';
+import type { FileLibrary, LibraryTreeNode } from '../../domain/libraries';
 import { formatParentDir } from '../../domain/open-files';
 import { sectionDepth, tocSectionKey, type Toc, type TocChapter, type TocSection } from '../../domain/toc';
 import baseStyles from '../../styles/base.css';
@@ -51,10 +54,19 @@ export class ViewerSidebar extends LitElement {
   @property({ attribute: false }) chapterAnnCounts: Record<string, number> = {};
   @property({ attribute: false }) openFiles: OpenFile[] = [];
   @property({ type: Boolean }) filesCollapsed = false;
-  @property() activeTab: 'book' | 'files' = 'book';
+  @property() activeTab: 'book' | 'libraries' | 'files' = 'book';
   @property() docFile = '';
   @property({ type: Boolean }) hasActiveBook = false;
   @property({ type: Boolean }) mobile = false;
+  @property({ attribute: false }) libraries: FileLibrary[] = [];
+  @property() activeLibraryId = '';
+  @property({ attribute: false }) libraryNodes: LibraryTreeNode[] = [];
+  @property({ attribute: false }) libraryCollapsedDirs: string[] = [];
+  @property() libraryFilter = '';
+  @property({ type: Boolean }) libraryLoading = false;
+  @property({ type: Boolean }) libraryTruncated = false;
+  @property({ type: Number }) libraryTotalFiles = 0;
+  @property({ attribute: false }) customPluginExts: string[] = [];
 
   static styles = [baseStyles, styles];
 
@@ -64,7 +76,8 @@ export class ViewerSidebar extends LitElement {
 
   render() {
     const t = getTranslation(this.lang);
-    const activeTab = this.activeTab === 'files' ? 'files' : 'book';
+    const activeTab: 'book' | 'libraries' | 'files' =
+      this.activeTab === 'files' ? 'files' : this.activeTab === 'libraries' ? 'libraries' : 'book';
 
     return html`
       <aside class="sidebar ${this.externalDoc ? 'is-external-mode' : ''}">
@@ -81,6 +94,21 @@ export class ViewerSidebar extends LitElement {
             >
               ${iconBookOpen(14)}
               <span>${t.viewer.sidebarTabBook}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="sidebar-tab-libraries"
+              class="sidebar-tab ${activeTab === 'libraries' ? 'is-active' : ''}"
+              aria-selected="${activeTab === 'libraries' ? 'true' : 'false'}"
+              aria-controls="sidebar-panel-libraries"
+              @click="${() => this.emit('set-sidebar-tab', { tab: 'libraries' })}"
+            >
+              ${iconFolderOpen(14)}
+              <span>${t.viewer.sidebarTabLibraries}</span>
+              ${this.libraries.length > 0
+                ? html`<span class="sidebar-tab-badge">${this.libraries.length}</span>`
+                : ''}
             </button>
             <button
               type="button"
@@ -113,7 +141,31 @@ export class ViewerSidebar extends LitElement {
             : ''}
         </div>
 
-        ${activeTab === 'files'
+        ${activeTab === 'libraries'
+          ? html`
+              <section
+                id="sidebar-panel-libraries"
+                role="tabpanel"
+                aria-labelledby="sidebar-tab-libraries"
+                class="sidebar-tabpanel files-tab-panel"
+              >
+                <viewer-library-tree
+                  .lang="${this.lang}"
+                  .webLibrary="${this.webLibrary}"
+                  .libraries="${this.libraries}"
+                  .activeLibraryId="${this.activeLibraryId}"
+                  .nodes="${this.libraryNodes}"
+                  .collapsedDirs="${this.libraryCollapsedDirs}"
+                  .filter="${this.libraryFilter}"
+                  .activeDocFile="${this.docFile}"
+                  .loading="${this.libraryLoading}"
+                  .truncated="${this.libraryTruncated}"
+                  .totalFiles="${this.libraryTotalFiles}"
+                  .customPluginExts="${this.customPluginExts}"
+                ></viewer-library-tree>
+              </section>
+            `
+          : activeTab === 'files'
           ? html`
               <section
                 id="sidebar-panel-files"

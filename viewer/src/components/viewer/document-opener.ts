@@ -73,6 +73,10 @@ export interface BrowserLocalFile {
   content: string;
   savedContent?: string;
   dirty?: boolean;
+  bytes?: Uint8Array;
+  blobUrl?: string;
+  size?: number;
+  isBinary?: boolean;
 }
 
 export interface DocumentOpenerContext {
@@ -89,7 +93,7 @@ export interface DocumentOpenerContext {
   setActiveChapterId(id: string | null): void;
   setActiveHeadingIndex(index: number): void;
   setScreen(screen: 'start' | 'book'): void;
-  setSidebarTab(tab: 'book' | 'files'): void;
+  setSidebarTab(tab: 'book' | 'libraries' | 'files'): void;
   setZenMode(on: boolean): void;
   setCatalogOpen(open: boolean): void;
   setSearchOpen(open: boolean): void;
@@ -125,6 +129,8 @@ export interface DocumentOpenerContext {
   unmutePush(): void;
   beginProgrammaticScroll(): void;
   endProgrammaticScroll(tailMs?: number): void;
+  onResetFileView?: () => void;
+  openSpecialExternalFile?: (path: string, zen: boolean) => Promise<boolean>;
 }
 
 export class DocumentOpener {
@@ -227,6 +233,7 @@ export class DocumentOpener {
       });
       this.ctx.saveScrollPos();
       this.ctx.setSidebarTab('book');
+      this.ctx.onResetFileView?.();
       this.ctx.setDoc({ id: 'contents', label, file: this.ctx.getContentsFile() });
       this.ctx.ensureViewModeForReadOnly();
       this.ctx.setActiveChapterId('contents');
@@ -286,6 +293,7 @@ export class DocumentOpener {
       this.ctx.saveScrollPos();
       this.ctx.setSidebarTab('book');
       const res = await readFile(chapter.file);
+      this.ctx.onResetFileView?.();
       this.ctx.setDoc({ id: chapter.id, label: chapter.label, file: chapter.file });
       this.ctx.ensureViewModeForReadOnly();
       this.ctx.loadDocAnnotations();
@@ -346,6 +354,7 @@ export class DocumentOpener {
       this.ctx.saveScrollPos();
       this.ctx.setSidebarTab('book');
       const res = await readFile(file);
+      this.ctx.onResetFileView?.();
       this.ctx.setDoc({ id: `file:${file}`, label: file, file });
       this.ctx.ensureViewModeForReadOnly();
       this.ctx.loadDocAnnotations();
@@ -361,21 +370,57 @@ export class DocumentOpener {
   // markdown files picked in the browser (the file input and the drop): they join
   // the in-memory list and the opened-files list, the first one opens
   async openBrowserMdFiles(files: File[]) {
-    const mdFiles = files.filter((f) => /\.(md|markdown|txt)$/i.test(f.name));
-    if (mdFiles.length === 0) {
+    if (files.length === 0) {
       this.ctx.showNotice(getTranslation(this.ctx.getCurrentLang()).viewer.dropUnsupported);
       return;
     }
     const loaded = await Promise.all(
-      mdFiles.map(async (file) => ({
-        key: `local-file:${file.name}`,
-        name: file.name,
-        content: await file.text(),
-      }))
+      files.map(async (file) => {
+        const key = `local-file:${file.name}`;
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        const isImg = /^(png|jpe?g|gif|webp|svg|bmp|ico|avif)$/.test(ext);
+        if (isImg) {
+          return {
+            key,
+            name: file.name,
+            content: '',
+            blobUrl: URL.createObjectURL(file),
+            size: file.size,
+            isBinary: true,
+          };
+        }
+        const buf = new Uint8Array(await file.arrayBuffer());
+        const checkLen = Math.min(buf.length, 4096);
+        let isBinary = false;
+        for (let i = 0; i < checkLen; i++) {
+          if (buf[i] === 0) {
+            isBinary = true;
+            break;
+          }
+        }
+        const content = isBinary ? '' : new TextDecoder('utf-8', { fatal: false }).decode(buf);
+        return {
+          key,
+          name: file.name,
+          content,
+          bytes: isBinary || /^(exe|dll|sys|ocx|cpl|scr)$/.test(ext) ? buf : undefined,
+          size: file.size,
+          isBinary,
+        };
+      }),
     );
     const localFiles = this.ctx.getBrowserLocalFiles();
     for (const item of loaded) {
-      localFiles.set(item.key, { name: item.name, content: item.content, savedContent: item.content, dirty: false });
+      localFiles.set(item.key, {
+        name: item.name,
+        content: item.content,
+        savedContent: item.content,
+        dirty: false,
+        bytes: item.bytes,
+        blobUrl: item.blobUrl,
+        size: item.size,
+        isBinary: item.isBinary,
+      });
     }
     let nextOpenFiles = this.ctx.getOpenFiles();
     for (let i = loaded.length - 1; i >= 0; i--) {
@@ -468,6 +513,7 @@ export class DocumentOpener {
       this.ctx.setScreen('book');
       this.ctx.setSidebarTab('files');
       if (this.ctx.getRootPath()) void this.ctx.ensureLastBookLoaded?.();
+      this.ctx.onResetFileView?.();
       this.ctx.setDoc({ id, label: name, file: path, external: true, draft: true, localOnly: true });
       this.ctx.loadDocAnnotations();
       this.ctx.ensureEditModeForNewFile();
@@ -502,6 +548,11 @@ export class DocumentOpener {
         targetLabel: label,
         source: 'open',
       });
+      if (!isDraft && this.ctx.openSpecialExternalFile) {
+        const handled = await this.ctx.openSpecialExternalFile(path, zen);
+        if (handled) return;
+      }
+      this.ctx.onResetFileView?.();
       const res = await this.readExternalContent(path);
       this.ctx.setCatalogOpen(false);
       this.ctx.setSearchOpen(false);

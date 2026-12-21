@@ -124,9 +124,13 @@ export class ShellBindings implements ReactiveController {
     e.preventDefault();
     if (isTauri()) return;
     const list = Array.from(files);
-    const mdFiles = list.filter((f) => /\.(md|markdown|txt)$/i.test(f.name));
-    if (mdFiles.length > 0 && !/\.zip$/i.test(list[0].name)) {
-      void this.ctx.openBrowserMdFiles(mdFiles);
+    if (list.length === 1 && /\.zip$/i.test(list[0].name)) {
+      void this.ctx.handleBrowserDropFile(list[0]);
+      return;
+    }
+    const nonZip = list.filter((f) => !/\.zip$/i.test(f.name));
+    if (nonZip.length > 0) {
+      void this.ctx.openBrowserMdFiles(nonZip);
       return;
     }
     void this.ctx.handleBrowserDropFile(list[0]);

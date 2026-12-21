@@ -42,6 +42,220 @@ const COVER_EXTENSIONS = new Map([
   ['.svg', 'image/svg+xml'],
 ]);
 
+const IMAGE_MIME_MAP = new Map([
+  ['.png', 'image/png'],
+  ['.jpg', 'image/jpeg'],
+  ['.jpeg', 'image/jpeg'],
+  ['.gif', 'image/gif'],
+  ['.webp', 'image/webp'],
+  ['.svg', 'image/svg+xml'],
+  ['.bmp', 'image/bmp'],
+  ['.ico', 'image/x-icon'],
+  ['.avif', 'image/avif'],
+]);
+
+const TEXT_EDIT_EXTENSIONS = new Set([
+  '.md', '.markdown', '.mdx', '.txt', '.log',
+  '.csv', '.tsv', '.json', '.jsonc', '.yaml', '.yml',
+  '.toml', '.ini', '.cfg', '.conf', '.env', '.xml',
+  '.html', '.htm', '.css', '.scss', '.less', '.svg',
+  '.js', '.mjs', '.cjs', '.ts', '.mts', '.cts', '.jsx', '.tsx',
+  '.py', '.rs', '.go', '.java', '.kt', '.cs',
+  '.c', '.cpp', '.cc', '.cxx', '.h', '.hpp',
+  '.sh', '.bash', '.zsh', '.ps1', '.bat', '.cmd',
+  '.sql', '.graphql', '.gql', '.lua', '.rb', '.php',
+  '.swift', '.dart', '.vue', '.svelte', '.tex', '.bib', '.rst', '.adoc',
+]);
+
+const TEXT_EDIT_BASENAMES = new Set([
+  'makefile', 'dockerfile', 'readme', 'license', 'changelog',
+  '.gitignore', '.gitattributes', '.editorconfig', '.env', '.env.example',
+]);
+
+const SKIP_LIBRARY_DIRS = new Set([
+  '.git', 'node_modules', 'dist', 'build', 'target',
+  '.next', '.vite', '__pycache__', '.cache',
+]);
+
+const MAX_TREE_NODES = 2500;
+const MAX_TEXT_READ_BYTES = 4 * 1024 * 1024;
+const MAX_BINARY_FULL_BYTES = 16 * 1024 * 1024;
+const MAX_BINARY_SLICE_BYTES = 512 * 1024;
+
+function isEditableTextFile(filePath) {
+  const ext = path.extname(filePath).toLowerCase();
+  if (TEXT_EDIT_EXTENSIONS.has(ext)) return true;
+  const base = path.basename(filePath).toLowerCase();
+  return TEXT_EDIT_BASENAMES.has(base);
+}
+
+function isBufferLikelyBinary(buf) {
+  const checkLen = Math.min(buf.length, 4096);
+  for (let i = 0; i < checkLen; i++) {
+    if (buf[i] === 0) return true;
+  }
+  return false;
+}
+
+function resolveLibraryFileSafe(libRoot, relPath) {
+  if (!libRoot || typeof libRoot !== 'string') return null;
+  let realRoot;
+  try {
+    realRoot = fs.realpathSync(libRoot);
+    if (!fs.statSync(realRoot).isDirectory()) return null;
+  } catch {
+    return null;
+  }
+  const rel = String(relPath || '').replace(/\\/g, '/').replace(/^\/+/, '');
+  if (!rel || path.isAbsolute(relPath || '')) return null;
+  const candidate = path.resolve(realRoot, rel);
+  if (candidate !== realRoot && !candidate.startsWith(realRoot + path.sep)) return null;
+  if (fs.existsSync(candidate)) {
+    try {
+      const realTarget = fs.realpathSync(candidate);
+      if (realTarget !== realRoot && !realTarget.startsWith(realRoot + path.sep)) return null;
+      return realTarget;
+    } catch {
+      return null;
+    }
+  }
+  let parent = path.dirname(candidate);
+  while (parent !== realRoot && !fs.existsSync(parent)) {
+    const next = path.dirname(parent);
+    if (next === parent) return null;
+    parent = next;
+  }
+  try {
+    const realParent = fs.realpathSync(parent);
+    if (realParent !== realRoot && !realParent.startsWith(realRoot + path.sep)) return null;
+  } catch {
+    return null;
+  }
+  return candidate;
+}
+
+function scanLibraryTree(libRoot) {
+  let realRoot;
+  try {
+    realRoot = fs.realpathSync(libRoot);
+    if (!fs.statSync(realRoot).isDirectory()) {
+      return { ok: false, nodes: [], truncated: false, totalFiles: 0 };
+    }
+  } catch {
+    return { ok: false, nodes: [], truncated: false, totalFiles: 0 };
+  }
+  const nodes = [];
+  let totalFiles = 0;
+  let truncated = false;
+
+  const walk = (absDir, relPrefix) => {
+    if (nodes.length >= MAX_TREE_NODES) {
+      truncated = true;
+      return;
+    }
+    let dirents;
+    try {
+      dirents = fs.readdirSync(absDir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    dirents.sort((a, b) => {
+      const aDir = a.isDirectory() ? 0 : 1;
+      const bDir = b.isDirectory() ? 0 : 1;
+      if (aDir !== bDir) return aDir - bDir;
+      return a.name.toLowerCase().localeCompare(b.name.toLowerCase());
+    });
+    for (const entry of dirents) {
+      if (nodes.length >= MAX_TREE_NODES) {
+        truncated = true;
+        return;
+      }
+      if (entry.isSymbolicLink()) continue;
+      if (entry.isDirectory()) {
+        if (SKIP_LIBRARY_DIRS.has(entry.name)) continue;
+        const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+        const abs = path.join(absDir, entry.name);
+        nodes.push({ path: rel, name: entry.name, kind: 'dir', size: 0, mtimeMs: 0, ext: '' });
+        walk(abs, rel);
+      } else if (entry.isFile()) {
+        const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+        const abs = path.join(absDir, entry.name);
+        let size = 0;
+        let mtimeMs = 0;
+        try {
+          const st = fs.statSync(abs);
+          size = st.size;
+          mtimeMs = st.mtimeMs;
+        } catch {
+          continue;
+        }
+        totalFiles++;
+        nodes.push({
+          path: rel,
+          name: entry.name,
+          kind: 'file',
+          size,
+          mtimeMs,
+          ext: path.extname(entry.name).toLowerCase(),
+        });
+      }
+    }
+  };
+
+  walk(realRoot, '');
+  return { ok: true, nodes, truncated, totalFiles };
+}
+
+function readFileSliceBase64(filePath, offset, length) {
+  const st = fs.statSync(filePath);
+  const safeOffset = Math.max(0, Math.min(Number.isFinite(offset) ? Math.floor(offset) : 0, st.size));
+  const maxLen = Math.min(
+    Number.isFinite(length) && length > 0 ? Math.floor(length) : MAX_BINARY_FULL_BYTES,
+    MAX_BINARY_SLICE_BYTES,
+  );
+  const toRead = Math.max(0, Math.min(maxLen, st.size - safeOffset));
+  const buf = Buffer.alloc(toRead);
+  if (toRead > 0) {
+    const fd = fs.openSync(filePath, 'r');
+    try {
+      fs.readSync(fd, buf, 0, toRead, safeOffset);
+    } finally {
+      fs.closeSync(fd);
+    }
+  }
+  return {
+    ok: true,
+    content: buf.toString('base64'),
+    size: st.size,
+    offset: safeOffset,
+    length: toRead,
+    mtimeMs: st.mtimeMs,
+  };
+}
+
+function isDirExists(dirPath) {
+  try {
+    return Boolean(dirPath) && fs.existsSync(dirPath) && fs.statSync(dirPath).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function readLibrariesList(readSettings) {
+  const raw = readSettings().libraries;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item) => item && typeof item.id === 'string' && typeof item.path === 'string')
+    .map((item) => ({
+      id: item.id,
+      name: String(item.name || path.basename(item.path) || item.path),
+      path: item.path,
+      exists: isDirExists(item.path),
+      addedAt: Number(item.addedAt) || 0,
+    }));
+}
+
+
 function json(res, status, obj) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(obj));
@@ -657,6 +871,12 @@ export function startServer({
       '/api/startupfile',
       '/api/demoasked',
       '/api/updatecheck',
+      '/api/libraries',
+      '/api/lib/tree',
+      '/api/lib/file',
+      '/api/lib/binary',
+      '/api/lib/raw',
+      '/api/anyraw',
     ]);
 
     const server = http.createServer((req, res) => {
@@ -1084,8 +1304,295 @@ export function startServer({
       // the by-absolute-path endpoints read and write anywhere on the disk: they
       // answer loopback clients only. The server binds 127.0.0.1 by default, but
       // a forwarded/proxied port must not turn them into a network file API
-      if ((url.pathname === '/api/anyfile' || url.pathname === '/api/anybinary') && !isLoopback(req)) {
+      if (
+        (url.pathname === '/api/anyfile' ||
+          url.pathname === '/api/anybinary' ||
+          url.pathname === '/api/anyraw' ||
+          url.pathname === '/api/libraries' ||
+          url.pathname.startsWith('/api/lib/')) &&
+        !isLoopback(req)
+      ) {
         json(res, 403, { ok: false });
+        return;
+      }
+
+      if (url.pathname === '/api/libraries') {
+        if (req.method === 'GET') {
+          json(res, 200, readLibrariesList(readSettings));
+          return;
+        }
+        if (req.method === 'POST') {
+          readJson(req, DEFAULT_JSON_LIMIT).then((body) => {
+            if (!body || body.__tooLarge) {
+              json(res, body?.__tooLarge ? 413 : 400, { ok: false, message: 'invalid request' });
+              return;
+            }
+            const rawPath = String(body.path || '').trim();
+            if (!rawPath || !isDirExists(rawPath)) {
+              json(res, 400, { ok: false, message: 'directory does not exist' });
+              return;
+            }
+            const resolved = path.resolve(rawPath);
+            let real;
+            try {
+              real = fs.realpathSync(resolved);
+            } catch {
+              real = resolved;
+            }
+            const settings = readSettings();
+            const existing = Array.isArray(settings.libraries) ? settings.libraries : [];
+            const duplicate = existing.find((item) => {
+              if (!item || typeof item.path !== 'string') return false;
+              try {
+                return fs.realpathSync(item.path) === real;
+              } catch {
+                return path.resolve(item.path) === resolved;
+              }
+            });
+            if (duplicate) {
+              json(res, 200, {
+                ok: true,
+                library: {
+                  id: duplicate.id,
+                  name: duplicate.name || path.basename(duplicate.path),
+                  path: duplicate.path,
+                  exists: true,
+                  addedAt: Number(duplicate.addedAt) || Date.now(),
+                },
+                libraries: readLibrariesList(readSettings),
+                duplicate: true,
+              });
+              return;
+            }
+            const name = String(body.name || '').trim() || path.basename(resolved) || resolved;
+            const id = `lib-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+            const entry = { id, name, path: resolved, addedAt: Date.now() };
+            settings.libraries = [...existing, entry];
+            writeSettings(settings);
+            json(res, 200, {
+              ok: true,
+              library: { ...entry, exists: true },
+              libraries: readLibrariesList(readSettings),
+            });
+          });
+          return;
+        }
+        if (req.method === 'PATCH') {
+          readJson(req, DEFAULT_JSON_LIMIT).then((body) => {
+            if (!body || body.__tooLarge || !body.id) {
+              json(res, 400, { ok: false, message: 'invalid request' });
+              return;
+            }
+            const settings = readSettings();
+            const list = Array.isArray(settings.libraries) ? settings.libraries : [];
+            const idx = list.findIndex((item) => item && item.id === body.id);
+            if (idx < 0) {
+              json(res, 404, { ok: false, message: 'library not found' });
+              return;
+            }
+            const next = { ...list[idx] };
+            if (typeof body.name === 'string' && body.name.trim()) {
+              next.name = body.name.trim();
+            }
+            if (typeof body.path === 'string' && body.path.trim()) {
+              if (!isDirExists(body.path.trim())) {
+                json(res, 400, { ok: false, message: 'directory does not exist' });
+                return;
+              }
+              next.path = path.resolve(body.path.trim());
+            }
+            list[idx] = next;
+            settings.libraries = list;
+            writeSettings(settings);
+            json(res, 200, { ok: true, libraries: readLibrariesList(readSettings) });
+          });
+          return;
+        }
+        if (req.method === 'DELETE') {
+          const id = url.searchParams.get('id') || '';
+          const settings = readSettings();
+          const list = Array.isArray(settings.libraries) ? settings.libraries : [];
+          settings.libraries = list.filter((item) => item && item.id !== id);
+          writeSettings(settings);
+          json(res, 200, { ok: true, libraries: readLibrariesList(readSettings) });
+          return;
+        }
+        json(res, 405, { ok: false });
+        return;
+      }
+
+      if (url.pathname === '/api/lib/tree' && req.method === 'GET') {
+        const id = url.searchParams.get('id') || '';
+        const lib = readLibrariesList(readSettings).find((item) => item.id === id);
+        if (!lib) {
+          json(res, 404, { ok: false, nodes: [], truncated: false, totalFiles: 0 });
+          return;
+        }
+        json(res, 200, scanLibraryTree(lib.path));
+        return;
+      }
+
+      if (url.pathname === '/api/lib/file') {
+        if (req.method === 'GET') {
+          const id = url.searchParams.get('id') || '';
+          const rel = url.searchParams.get('path') || '';
+          const lib = readLibrariesList(readSettings).find((item) => item.id === id);
+          if (!lib) {
+            json(res, 404, { ok: false });
+            return;
+          }
+          const abs = resolveLibraryFileSafe(lib.path, rel);
+          if (!abs || !fs.existsSync(abs) || fs.statSync(abs).isDirectory()) {
+            json(res, 404, { ok: false });
+            return;
+          }
+          try {
+            const st = fs.statSync(abs);
+            const readLen = Math.min(st.size, MAX_TEXT_READ_BYTES);
+            const buf = Buffer.alloc(readLen);
+            if (readLen > 0) {
+              const fd = fs.openSync(abs, 'r');
+              try {
+                fs.readSync(fd, buf, 0, readLen, 0);
+              } finally {
+                fs.closeSync(fd);
+              }
+            }
+            const isBinary = isBufferLikelyBinary(buf);
+            if (isBinary) {
+              json(res, 200, { ok: true, isBinary: true, content: '', size: st.size, mtimeMs: st.mtimeMs });
+              return;
+            }
+            json(res, 200, {
+              ok: true,
+              isBinary: false,
+              content: buf.toString('utf-8'),
+              size: st.size,
+              mtimeMs: st.mtimeMs,
+              truncated: st.size > MAX_TEXT_READ_BYTES,
+            });
+          } catch {
+            json(res, 500, { ok: false });
+          }
+          return;
+        }
+        if (req.method === 'PUT') {
+          readJson(req, EDIT_JSON_LIMIT).then((body) => {
+            if (!body || body.__tooLarge) {
+              json(res, body?.__tooLarge ? 413 : 400, { ok: false });
+              return;
+            }
+            const lib = readLibrariesList(readSettings).find((item) => item.id === body.id);
+            if (!lib) {
+              json(res, 404, { ok: false });
+              return;
+            }
+            const rel = String(body.path || '');
+            if (!rel || !isEditableTextFile(rel)) {
+              json(res, 403, { ok: false, message: 'file type is read-only' });
+              return;
+            }
+            const abs = resolveLibraryFileSafe(lib.path, rel);
+            if (!abs) {
+              json(res, 403, { ok: false });
+              return;
+            }
+            try {
+              fs.mkdirSync(path.dirname(abs), { recursive: true });
+              fs.writeFileSync(abs, typeof body.content === 'string' ? body.content : '', 'utf-8');
+              const st = fs.statSync(abs);
+              json(res, 200, { ok: true, size: st.size, mtimeMs: st.mtimeMs });
+            } catch {
+              json(res, 500, { ok: false });
+            }
+          });
+          return;
+        }
+        json(res, 405, { ok: false });
+        return;
+      }
+
+      if (url.pathname === '/api/lib/binary' && req.method === 'GET') {
+        const id = url.searchParams.get('id') || '';
+        const rel = url.searchParams.get('path') || '';
+        const lib = readLibrariesList(readSettings).find((item) => item.id === id);
+        if (!lib) {
+          json(res, 404, { ok: false });
+          return;
+        }
+        const abs = resolveLibraryFileSafe(lib.path, rel);
+        if (!abs || !fs.existsSync(abs) || fs.statSync(abs).isDirectory()) {
+          json(res, 404, { ok: false });
+          return;
+        }
+        const offset = Number(url.searchParams.get('offset') || 0);
+        const length = Number(url.searchParams.get('length') || MAX_BINARY_SLICE_BYTES);
+        try {
+          json(res, 200, readFileSliceBase64(abs, offset, length));
+        } catch {
+          json(res, 500, { ok: false });
+        }
+        return;
+      }
+
+      if (url.pathname === '/api/lib/raw' && req.method === 'GET') {
+        const id = url.searchParams.get('id') || '';
+        const rel = url.searchParams.get('path') || '';
+        const lib = readLibrariesList(readSettings).find((item) => item.id === id);
+        if (!lib) {
+          json(res, 404, { ok: false });
+          return;
+        }
+        const abs = resolveLibraryFileSafe(lib.path, rel);
+        if (!abs || !fs.existsSync(abs) || fs.statSync(abs).isDirectory()) {
+          json(res, 404, { ok: false });
+          return;
+        }
+        const ext = path.extname(abs).toLowerCase();
+        const mime = IMAGE_MIME_MAP.get(ext);
+        if (!mime) {
+          json(res, 415, { ok: false });
+          return;
+        }
+        try {
+          const buf = fs.readFileSync(abs);
+          res.writeHead(200, {
+            'Content-Type': mime,
+            'Content-Length': String(buf.length),
+            'X-Content-Type-Options': 'nosniff',
+            'Content-Security-Policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox",
+          });
+          res.end(buf);
+        } catch {
+          json(res, 500, { ok: false });
+        }
+        return;
+      }
+
+      if (url.pathname === '/api/anyraw' && req.method === 'GET') {
+        const p = url.searchParams.get('path') || '';
+        if (!p || !fs.existsSync(p) || fs.statSync(p).isDirectory()) {
+          json(res, 404, { ok: false });
+          return;
+        }
+        const ext = path.extname(p).toLowerCase();
+        const mime = IMAGE_MIME_MAP.get(ext);
+        if (!mime) {
+          json(res, 415, { ok: false });
+          return;
+        }
+        try {
+          const buf = fs.readFileSync(p);
+          res.writeHead(200, {
+            'Content-Type': mime,
+            'Content-Length': String(buf.length),
+            'X-Content-Type-Options': 'nosniff',
+            'Content-Security-Policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox",
+          });
+          res.end(buf);
+        } catch {
+          json(res, 500, { ok: false });
+        }
         return;
       }
 
@@ -1387,22 +1894,33 @@ export function startServer({
       }
 
       // a binary file by its absolute path (the book archive): the bytes as base64,
-      // the renderer unzips them
       if (url.pathname === '/api/anybinary') {
         const p = url.searchParams.get('path') || '';
         const found = p && fs.existsSync(p) && !fs.statSync(p).isDirectory();
-        json(res, 200, found
-          ? { ok: true, content: fs.readFileSync(p).toString('base64'), size: fs.statSync(p).size }
-          : { ok: false });
+        if (!found) {
+          json(res, 200, { ok: false });
+          return;
+        }
+        const hasOffset = url.searchParams.has('offset') || url.searchParams.has('length');
+        try {
+          if (hasOffset) {
+            const offset = Number(url.searchParams.get('offset') || 0);
+            const length = Number(url.searchParams.get('length') || MAX_BINARY_SLICE_BYTES);
+            json(res, 200, readFileSliceBase64(p, offset, length));
+            return;
+          }
+          const st = fs.statSync(p);
+          if (st.size > MAX_BINARY_FULL_BYTES) {
+            json(res, 200, { ok: false, size: st.size, tooLarge: true });
+            return;
+          }
+          json(res, 200, { ok: true, content: fs.readFileSync(p).toString('base64'), size: st.size, mtimeMs: st.mtimeMs });
+        } catch {
+          json(res, 200, { ok: false });
+        }
         return;
       }
 
-      // the text formats the app writes (the reader edits markdown)
-      const EDIT_EXT = ['.md', '.markdown', '.txt'];
-
-      // a file the reader picked: it lives outside the book root, so the dev server
-      // reads and writes it by its absolute path (the system dialog is not available
-      // in the browser, the path is typed in the dialog of the app)
       if (url.pathname === '/api/anyfile') {
         if (req.method === 'GET') {
           const p = url.searchParams.get('path') || '';
@@ -1410,8 +1928,30 @@ export function startServer({
             json(res, 200, { ok: false });
             return;
           }
-          const st = fs.statSync(p);
-          json(res, 200, { ok: true, content: fs.readFileSync(p, 'utf-8'), size: st.size, mtimeMs: st.mtimeMs });
+          try {
+            const st = fs.statSync(p);
+            const readLen = Math.min(st.size, MAX_TEXT_READ_BYTES);
+            const buf = Buffer.alloc(readLen);
+            if (readLen > 0) {
+              const fd = fs.openSync(p, 'r');
+              try {
+                fs.readSync(fd, buf, 0, readLen, 0);
+              } finally {
+                fs.closeSync(fd);
+              }
+            }
+            const isBinary = isBufferLikelyBinary(buf);
+            json(res, 200, {
+              ok: true,
+              isBinary,
+              content: isBinary ? '' : buf.toString('utf-8'),
+              size: st.size,
+              mtimeMs: st.mtimeMs,
+              truncated: st.size > MAX_TEXT_READ_BYTES,
+            });
+          } catch {
+            json(res, 200, { ok: false });
+          }
           return;
         }
         if (req.method === 'PUT') {
@@ -1421,7 +1961,7 @@ export function startServer({
               return;
             }
             const file = body.path || '';
-            if (!file || !EDIT_EXT.includes(path.extname(file).toLowerCase())) {
+            if (!file || !isEditableTextFile(file)) {
               json(res, 200, { ok: false });
               return;
             }
