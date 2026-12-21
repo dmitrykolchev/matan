@@ -27,6 +27,8 @@ export class AppMonacoDiff extends LitElement {
   @property() original = '';
   @property() modified = '';
   @property({ type: Boolean }) sideBySide = false;
+  // word wrap follows the app editor's setting; both diff panes wrap alike
+  @property({ type: String }) wordWrap: 'on' | 'off' = 'on';
   @property({ type: String, reflect: true }) theme: 'dark' | 'light' = 'dark';
   @property({ type: Number, attribute: 'font-size' }) fontSize = 13;
 
@@ -64,6 +66,10 @@ export class AppMonacoDiff extends LitElement {
     }
     if (changed.has('sideBySide')) {
       this.diffEditor.updateOptions({ renderSideBySide: this.sideBySide });
+      this.forceSymmetricWordWrap();
+    }
+    if (changed.has('wordWrap')) {
+      this.diffEditor.updateOptions({ wordWrap: this.wordWrap });
     }
     if (changed.has('theme')) {
       void this.refreshTheme();
@@ -87,6 +93,7 @@ export class AppMonacoDiff extends LitElement {
     defineAppTheme(monaco, this, this.theme === 'dark', this.themeName);
 
     this.diffEditor = this.createEditor();
+    this.forceSymmetricWordWrap();
     this.syncModels();
 
     // follow the document theme like app-code-editor does (same attribute set)
@@ -110,11 +117,30 @@ export class AppMonacoDiff extends LitElement {
       fontFamily: "'JetBrains Mono', monospace",
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
-      wordWrap: 'on',
+      wordWrap: this.wordWrap,
       padding: { top: 8, bottom: 8 },
       renderOverviewRuler: false,
       scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
+      // a read-only comparison: no hover widgets, margin revert or gutter menu
+      // (their deferred renders throw once the dialog disposes the editor)
+      hover: { enabled: 'off' },
+      renderMarginRevertIcon: false,
+      renderGutterMenu: false,
     });
+  }
+
+  // Monaco leaves wordWrapOverride2 stale on the original side when the editor
+  // was constructed in inline mode (override2='off' there) and switched to
+  // side-by-side later, so the left pane would not wrap while the right one
+  // does. Pin both sides to 'inherit': the base wordWrap then applies alike.
+  private forceSymmetricWordWrap() {
+    if (!this.diffEditor) return;
+    const overrides: { wordWrapOverride1: 'inherit'; wordWrapOverride2: 'inherit' } = {
+      wordWrapOverride1: 'inherit',
+      wordWrapOverride2: 'inherit',
+    };
+    this.diffEditor.getOriginalEditor().updateOptions(overrides);
+    this.diffEditor.getModifiedEditor().updateOptions(overrides);
   }
 
   private syncModels() {
@@ -144,6 +170,7 @@ export class AppMonacoDiff extends LitElement {
     model?.original.dispose();
     model?.modified.dispose();
     this.diffEditor = this.createEditor();
+    this.forceSymmetricWordWrap();
     this.diffEditor.setModel({
       original: monaco.editor.createModel(original, 'markdown'),
       modified: monaco.editor.createModel(modified, 'markdown'),

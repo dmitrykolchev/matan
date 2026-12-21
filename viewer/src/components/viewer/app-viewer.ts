@@ -7935,6 +7935,7 @@ export class AppViewer extends LitElement {
               .open="${true}"
               .lang="${this.currentLang}"
               theme="${dark ? 'dark' : 'light'}"
+              wordWrap="${this.mdWordWrap}"
               .documentTitle="${this.doc?.label ?? ''}"
               .documentContext="${this.editorValue}"
               .originalText="${this.rewriteDiff.target.text}"

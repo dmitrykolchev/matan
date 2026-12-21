@@ -72,6 +72,8 @@ export class ViewerRewriteDiff extends LitElement {
   // base theme hint for the embedded Monaco diff editors (the document's live
   // theme tokens stay the source of truth, like every other editor surface)
   @property({ type: String, reflect: true }) theme: 'dark' | 'light' = 'dark';
+  // word wrap of the diff panes follows the app editor's setting
+  @property({ type: String }) wordWrap: 'on' | 'off' = 'on';
   @property({ type: String }) initialProposedText: string | undefined = undefined;
   @property({ type: String }) initialReasoning: string | undefined = undefined;
   @property({ type: Boolean }) mockStreaming = false;
@@ -688,6 +690,7 @@ export class ViewerRewriteDiff extends LitElement {
                   .original="${this.originalText}"
                   .modified="${diffTarget}"
                   .sideBySide="${this.viewMode === 'split'}"
+                  .wordWrap="${this.wordWrap}"
                   .theme="${this.theme}"
                 ></app-monaco-diff>
               </div>
