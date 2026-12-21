@@ -759,6 +759,14 @@
   text-overflow: ellipsis;
 }
 
+/* Destructive-action confirmation modal body */
+.wb-confirm-text {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
 /* Floating tool dock */
 .wb-dock {
   position: absolute;

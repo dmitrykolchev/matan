@@ -97,6 +97,8 @@ import {
   iconType,
   iconX,
 } from '../../common/icons';
+import '../../common/app-button/app-button';
+import '../../common/app-modal/app-modal';
 import '../../common/app-select/app-select';
 import type { SelectChangeDetail } from '../../common/app-select/app-select';
 import styles from './viewer-whiteboard.css';
@@ -201,6 +203,8 @@ export class ViewerWhiteboard extends LitElement {
   @state() private inlineComposer: InlineComposerState | null = null;
   @state() private renamingSlideId: string | null = null;
   @state() private renameDraft = '';
+  // pending destructive action awaiting confirmation (clear slide / delete slide)
+  @state() private slideConfirm: { kind: 'clear' } | { kind: 'delete'; id: string } | null = null;
   @state() private hudText = '';
   @state() private hoveringRotateHandle = false;
   @state() private rotatingActive = false;
@@ -1564,6 +1568,26 @@ export class ViewerWhiteboard extends LitElement {
     saveWhiteboardDeck(this.deck);
   }
 
+  // destructive slide operations ask for confirmation first: clearing is
+  // undoable (Ctrl+Z), deleting a slide is not
+  private requestClearSlide() {
+    const slide = this.activeSlide;
+    if (slide.elements.length === 0 && slide.formulas.length === 0 && (slide.texts?.length ?? 0) === 0) return;
+    this.slideConfirm = { kind: 'clear' };
+  }
+
+  private requestDeleteSlide(id: string) {
+    this.slideConfirm = { kind: 'delete', id };
+  }
+
+  private runSlideConfirm() {
+    const pending = this.slideConfirm;
+    this.slideConfirm = null;
+    if (!pending) return;
+    if (pending.kind === 'clear') this.clearActiveSlide();
+    else this.deleteSlide(pending.id);
+  }
+
   private startRenameSlide(slide: WhiteboardSlide) {
     this.renamingSlideId = slide.id;
     this.renameDraft = slide.title;
@@ -1666,6 +1690,12 @@ export class ViewerWhiteboard extends LitElement {
     const canUndo = this.undoStack.length > 0;
     const canRedo = this.redoStack.length > 0;
     const hasContent = slide.elements.length > 0 || slide.formulas.length > 0 || (slide.texts?.length ?? 0) > 0;
+
+    const sc = this.slideConfirm;
+    const confirmText =
+      sc?.kind === 'delete'
+        ? w.deleteConfirmText.replace('{title}', this.deck.slides.find((s) => s.id === sc.id)?.title ?? '')
+        : w.clearConfirmText;
 
     const hostVars = [
       `--wb-canvas: ${palette.bgCanvas}`,
@@ -1786,7 +1816,7 @@ export class ViewerWhiteboard extends LitElement {
               class="wb-btn is-danger"
               title="${w.deleteSlide}"
               aria-label="${w.deleteSlide}"
-              @click="${() => this.deleteSlide()}"
+              @click="${() => this.requestDeleteSlide(this.activeSlide.id)}"
             >
               ${iconTrash(14)}
             </button>
@@ -1891,7 +1921,7 @@ export class ViewerWhiteboard extends LitElement {
               title="${w.clearSlide}"
               aria-label="${w.clearSlide}"
               ?disabled="${!hasContent}"
-              @click="${() => this.clearActiveSlide()}"
+              @click="${() => this.requestClearSlide()}"
             >
               ${iconTrash(15)}
             </button>
@@ -1999,7 +2029,7 @@ export class ViewerWhiteboard extends LitElement {
                                 class="wb-mini-btn"
                                 title="${w.deleteSlide}"
                                 aria-label="${w.deleteSlide}"
-                                @click="${() => this.deleteSlide(item.id)}"
+                                @click="${() => this.requestDeleteSlide(item.id)}"
                               >
                                 ${iconTrash(12)}
                               </button>
@@ -2569,6 +2599,22 @@ export class ViewerWhiteboard extends LitElement {
             </div>
           </div>
         </div>
+
+        <app-modal
+          .open="${sc !== null}"
+          .caption="${sc?.kind === 'delete' ? w.deleteConfirmTitle : w.clearConfirmTitle}"
+          size="sm"
+          hideclose
+          @close="${() => (this.slideConfirm = null)}"
+        >
+          <p class="wb-confirm-text">${confirmText}</p>
+          <app-button slot="footer" size="sm" variant="secondary" @click="${() => (this.slideConfirm = null)}">
+            ${tr.viewer.cancel}
+          </app-button>
+          <app-button slot="footer" size="sm" variant="danger" @click="${() => this.runSlideConfirm()}">
+            ${sc?.kind === 'delete' ? w.deleteSlide : w.clearSlide}
+          </app-button>
+        </app-modal>
       </div>
     `;
   }

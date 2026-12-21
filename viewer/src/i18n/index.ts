@@ -929,6 +929,10 @@ export interface TranslationType {
     undo: string;
     redo: string;
     clearSlide: string;
+    clearConfirmTitle: string;
+    clearConfirmText: string;
+    deleteConfirmTitle: string;
+    deleteConfirmText: string;
     exportPng: string;
     toolsToolbar: string;
     toolSelect: string;
