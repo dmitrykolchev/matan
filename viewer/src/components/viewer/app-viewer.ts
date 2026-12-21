@@ -79,6 +79,7 @@ import {
   readLibraryImage,
   removeBook,
   renameLibraryEntry,
+  moveLibraryEntry,
   removeLibrary,
   revealBookDir,
   revealEditorOptions,
@@ -549,6 +550,7 @@ export class AppViewer extends LitElement {
     kind: 'file' | 'dir';
   } | null = null;
   @state() private libraryRenameError = '';
+  @state() private libraryMoveError = '';
   @state() private storybookOpen = false;
   @state() private converterConfig: ConverterConfigState = loadConverterConfig();
   @state() private activeFileKind: FileViewKind = 'markdown';
@@ -1518,26 +1520,42 @@ export class AppViewer extends LitElement {
       this.libraryRenameError = libT.renameError;
       return;
     }
-    this.applyLibraryRename(dialog.libraryId, dialog.path, trimmed);
+    const slash = dialog.path.lastIndexOf('/');
+    const parentRel = slash > 0 ? dialog.path.slice(0, slash) : '';
+    const toRel = parentRel ? `${parentRel}/${trimmed}` : trimmed;
+    this.applyLibraryRelocation(dialog.libraryId, dialog.path, toRel, trimmed);
     this.libraryRenameDialog = null;
     this.libraryRenameError = '';
   }
 
+  // drag-and-drop move of one library entry into another folder: the landing
+  // name stays the same, the server rejects occupied targets and self-moves
+  private async handleLibraryMove(libraryId: string, from: string, dir: string) {
+    const libT = getTranslation(this.currentLang).libraries;
+    const res = await moveLibraryEntry(libraryId, from, dir);
+    if (!res.ok) {
+      this.libraryMoveError = libT.moveError;
+      this.requestUpdate();
+      return;
+    }
+    const base = from.split('/').pop() ?? '';
+    const toRel = dir ? `${dir}/${base}` : base;
+    this.libraryMoveError = '';
+    this.applyLibraryRelocation(libraryId, from, toRel, base);
+  }
+
   // move every client-side reference from the old path to the new one: the
-  // cached tree rows and folder sets (a renamed folder takes its whole subtree
+  // cached tree rows and folder sets (a moved folder takes its whole subtree
   // with it), and the open document — an open, possibly unsaved file keeps its
   // content and dirty state, only its path, label and view refs move, so the
-  // next save writes to the new name
-  private applyLibraryRename(libraryId: string, fromRel: string, newName: string) {
-    const slash = fromRel.lastIndexOf('/');
-    const parentRel = slash > 0 ? fromRel.slice(0, slash) : '';
-    const toRel = parentRel ? `${parentRel}/${newName}` : newName;
+  // next save writes to the new location
+  private applyLibraryRelocation(libraryId: string, fromRel: string, toRel: string, baseName: string) {
     const moved = (p: string) =>
       p === fromRel ? toRel : p.startsWith(fromRel + '/') ? toRel + p.slice(fromRel.length) : p;
 
     this.libraryNodes = this.libraryNodes.map((n) => {
       const path = moved(n.path);
-      return path === n.path ? n : { ...n, path, name: path === toRel ? newName : n.name };
+      return path === n.path ? n : { ...n, path, name: path === toRel ? baseName : n.name };
     });
     const remap = (set: Set<string>) => new Set(Array.from(set, moved));
     this.libraryLoadedDirs = remap(this.libraryLoadedDirs);
@@ -1556,7 +1574,7 @@ export class AppViewer extends LitElement {
           ...doc,
           file: docPath,
           id,
-          label: nextRel === toRel ? newName : doc.label,
+          label: nextRel === toRel ? baseName : doc.label,
         };
         this.activeChapterId = id;
         if (this.activeFileKind === 'image') {
@@ -1569,7 +1587,7 @@ export class AppViewer extends LitElement {
           const ref = {
             ...this.activeBinaryRef,
             relPath: nextRel,
-            fileName: nextRel === toRel ? newName : this.activeBinaryRef.fileName,
+            fileName: nextRel === toRel ? baseName : this.activeBinaryRef.fileName,
           };
           void this.renderBinaryView(
             ref,
@@ -1580,7 +1598,7 @@ export class AppViewer extends LitElement {
       }
     }
 
-    // search results are stale after a rename: rerun the active query
+    // search results are stale after a relocation: rerun the active query
     const query = this.fileLibraryFilter.trim();
     if (this.librarySearch && query) void this.runLibrarySearch(libraryId, query);
     this.requestUpdate();
@@ -6493,6 +6511,7 @@ export class AppViewer extends LitElement {
           .libraryNewFileError="${this.libraryNewFileError}"
           .libraryRenameDialog="${this.libraryRenameDialog}"
           .libraryRenameError="${this.libraryRenameError}"
+          .libraryMoveError="${this.libraryMoveError}"
           @set-sidebar-tab="${(e: CustomEvent<{ tab: 'book' | 'libraries' | 'files' }>) => this.setSidebarTab(e.detail.tab)}"
           @new-file="${() => this.documentOpener.createNewFile()}"
           @open-file="${() => void this.pickMdFile()}"
@@ -6544,6 +6563,8 @@ export class AppViewer extends LitElement {
           @lib-rename-submit="${(e: CustomEvent<{ name: string }>) =>
             void this.handleLibraryRenameSubmit(e.detail.name)}"
           @lib-rename-cancel="${() => this.handleLibraryRenameCancel()}"
+          @lib-move="${(e: CustomEvent<{ libraryId: string; from: string; dir: string }>) =>
+            void this.handleLibraryMove(e.detail.libraryId, e.detail.from, e.detail.dir)}"
         ></viewer-sidebar>
         <div
           class="resizer is-sidebar ${this.resizingKind === 'sidebar' ? 'is-dragging' : ''}"

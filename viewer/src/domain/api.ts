@@ -1731,6 +1731,30 @@ export async function renameLibraryEntry(
   }
 }
 
+// move a library entry (file or folder) into another folder ('' = library root)
+export async function moveLibraryEntry(id: string, from: string, dir: string): Promise<{ ok: boolean }> {
+  if (!id || !from) return { ok: false };
+  if (isTauri()) {
+    try {
+      await invoke('move_library_entry', { id, from, dir });
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
+  }
+  if (isWebLibraryMode()) return { ok: false };
+  try {
+    const res = await fetch('/api/lib/move', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, from, dir }),
+    });
+    return { ok: res.ok };
+  } catch {
+    return { ok: false };
+  }
+}
+
 // open a library folder in the system file manager (Explorer / Finder)
 export async function openLibraryDir(id: string, dir: string): Promise<boolean> {
   if (!id) return false;

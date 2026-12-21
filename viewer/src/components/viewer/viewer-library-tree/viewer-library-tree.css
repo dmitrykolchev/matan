@@ -96,6 +96,23 @@
   cursor: default;
 }
 
+/* drag-and-drop move: the drop target folder (or the root) is highlighted,
+   the row being dragged fades out */
+.tree-row.is-drop-target {
+  background: color-mix(in srgb, var(--accent-primary) 14%, transparent);
+  outline: 1px dashed var(--accent-primary);
+  outline-offset: -1px;
+}
+
+.tree-row.is-dragging {
+  opacity: 0.45;
+}
+
+.tree-notice.is-error {
+  color: #ef4444;
+  border-color: color-mix(in srgb, #ef4444 40%, transparent);
+}
+
 .tree-chevron {
   display: inline-flex;
   align-items: center;

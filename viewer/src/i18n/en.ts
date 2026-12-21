@@ -1502,6 +1502,7 @@ export const en: TranslationType = {
     newFolderError: 'Could not create the folder',
     renamePlaceholder: 'New name',
     renameError: 'Could not rename the item',
+    moveError: 'Could not move the item there',
   },
   imagePreview: {
     zoomIn: 'Zoom in',

@@ -1779,6 +1779,62 @@ export function startServer({
         return;
       }
 
+      // move a library entry (file or folder) into another folder: the target
+      // folder must exist, the landing path must be free, a folder never lands
+      // inside its own subtree
+      if (url.pathname === '/api/lib/move' && req.method === 'POST') {
+        readJson(req, DEFAULT_JSON_LIMIT).then((body) => {
+          if (!body || body.__tooLarge) {
+            json(res, body?.__tooLarge ? 413 : 400, { ok: false, code: 'invalid_request', message: 'Invalid request body' });
+            return;
+          }
+          const lib = readLibrariesList(readSettings).find((item) => item.id === body.id);
+          if (!lib) {
+            json(res, 404, { ok: false });
+            return;
+          }
+          const from = String(body.from || '');
+          const dir = String(body.dir || '').replace(/\\/g, '/').replace(/^\/+/, '');
+          if (!from) {
+            json(res, 400, { ok: false, message: 'invalid path' });
+            return;
+          }
+          const relFrom = from.replace(/\\/g, '/').replace(/^\/+/, '');
+          const srcAbs = resolveLibraryFileSafe(lib.path, relFrom);
+          if (!srcAbs || !fs.existsSync(srcAbs)) {
+            json(res, 404, { ok: false });
+            return;
+          }
+          const dirAbs = dir ? resolveLibraryFileSafe(lib.path, dir) : resolveLibraryFileSafe(lib.path, '.');
+          if (!dirAbs || !fs.existsSync(dirAbs) || !fs.statSync(dirAbs).isDirectory()) {
+            json(res, 400, { ok: false, message: 'target folder is missing' });
+            return;
+          }
+          const base = relFrom.split('/').pop();
+          const toRel = dir ? `${dir}/${base}` : base;
+          if (toRel === relFrom) {
+            json(res, 409, { ok: false, message: 'same location' });
+            return;
+          }
+          if (fs.statSync(srcAbs).isDirectory() && toRel.startsWith(relFrom + '/')) {
+            json(res, 400, { ok: false, message: 'cannot move a folder into itself' });
+            return;
+          }
+          const dstAbs = resolveLibraryFileSafe(lib.path, toRel);
+          if (!dstAbs || fs.existsSync(dstAbs)) {
+            json(res, 409, { ok: false, message: 'target already exists' });
+            return;
+          }
+          try {
+            fs.renameSync(srcAbs, dstAbs);
+            json(res, 200, { ok: true, to: toRel });
+          } catch {
+            json(res, 500, { ok: false });
+          }
+        });
+        return;
+      }
+
       // open a library folder in the system file manager (the server runs on the
       // machine that holds the files, like the desktop reveal command)
       if (url.pathname === '/api/lib/open' && req.method === 'GET') {

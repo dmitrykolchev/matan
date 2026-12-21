@@ -1,5 +1,5 @@
 import { LitElement, html, nothing } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import { getTranslation } from '../../../i18n';
 import type { SupportedLang } from '../../../types';
 import { classifyFileKind, fileBadgeLabel, formatFileSize } from '../../../domain/file-types';
@@ -57,11 +57,62 @@ export class ViewerLibraryTree extends LitElement {
     kind: 'file' | 'dir';
   } | null = null;
   @property() renameError = '';
+  @property() moveError = '';
+
+  // drag-and-drop move: the row currently highlighted as a drop target
+  // ('' = the library root row), the row being dragged (null = none)
+  @state() private dragOverDir: string | null = null;
+  @state() private dragSrcPath: string | null = null;
 
   static styles = [baseStyles, styles];
 
   private emit(name: string, detail?: unknown) {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+  }
+
+  private static readonly DRAG_MIME = 'application/x-matan-lib';
+
+  private startRowDrag(e: DragEvent, path: string) {
+    this.dragSrcPath = path;
+    if (e.dataTransfer) {
+      e.dataTransfer.setData(ViewerLibraryTree.DRAG_MIME, JSON.stringify({ path }));
+      e.dataTransfer.effectAllowed = 'move';
+    }
+  }
+
+  private endRowDrag() {
+    this.dragSrcPath = null;
+    this.dragOverDir = null;
+  }
+
+  private dropOnDir(e: DragEvent, libraryId: string, dir: string) {
+    e.preventDefault();
+    e.stopPropagation();
+    this.dragOverDir = null;
+    const raw = e.dataTransfer?.getData(ViewerLibraryTree.DRAG_MIME) || '';
+    this.endRowDrag();
+    if (!raw) return;
+    try {
+      const data = JSON.parse(raw) as { path?: string };
+      if (data.path && data.path !== dir) {
+        this.emit('lib-move', { libraryId, from: data.path, dir });
+      }
+    } catch {
+      // not our payload: ignore the drop
+    }
+  }
+
+  private rowDragOver(e: DragEvent, dir: string) {
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    if (this.dragOverDir !== dir) this.dragOverDir = dir;
+  }
+
+  private rowDragLeave(e: DragEvent, dir: string) {
+    const rel = e.relatedTarget as Node | null;
+    if (!rel || !(e.currentTarget as Node).contains(rel)) {
+      if (this.dragOverDir === dir) this.dragOverDir = null;
+    }
   }
 
   // the name input takes focus once per opened folder
@@ -183,9 +234,12 @@ export class ViewerLibraryTree extends LitElement {
       <div
         role="treeitem"
         aria-expanded="true"
-        class="tree-row is-dir is-root"
+        class="tree-row is-dir is-root ${this.dragOverDir === '' ? 'is-drop-target' : ''}"
         style="padding-left: 8px"
         title="${activeLib.path}"
+        @dragover="${(e: DragEvent) => this.rowDragOver(e, '')}"
+        @dragleave="${(e: DragEvent) => this.rowDragLeave(e, '')}"
+        @drop="${(e: DragEvent) => this.dropOnDir(e, activeLib.id, '')}"
       >
         <span class="tree-chevron">${iconFolderOpen(12)}</span>
         <span class="tree-icon">${iconFolderOpen(14)}</span>
@@ -324,6 +378,9 @@ export class ViewerLibraryTree extends LitElement {
                 : html`
                     <div class="lib-tree-scroll" role="tree" aria-label="${activeLib.name}">
                       ${this.renderRootRow(activeLib)}
+                      ${this.moveError
+                        ? html`<div class="tree-notice is-error">${this.moveError}</div>`
+                        : nothing}
                       ${rows.length === 0
                         ? html`
                             <div class="tree-notice">
@@ -343,9 +400,15 @@ export class ViewerLibraryTree extends LitElement {
                                 role="treeitem"
                                 tabindex="0"
                                 aria-expanded="${row.collapsed ? 'false' : 'true'}"
-                                class="tree-row is-dir"
+                                class="tree-row is-dir ${this.dragOverDir === row.path ? 'is-drop-target' : ''} ${this.dragSrcPath === row.path ? 'is-dragging' : ''}"
                                 style="padding-left: ${indentPx}px"
                                 title="${row.path}"
+                                draggable="true"
+                                @dragstart="${(e: DragEvent) => this.startRowDrag(e, row.path)}"
+                                @dragend="${() => this.endRowDrag()}"
+                                @dragover="${(e: DragEvent) => this.rowDragOver(e, row.path)}"
+                                @dragleave="${(e: DragEvent) => this.rowDragLeave(e, row.path)}"
+                                @drop="${(e: DragEvent) => this.dropOnDir(e, activeLib.id, row.path)}"
                                 @click="${toggle}"
                                 @keydown="${(e: KeyboardEvent) => {
                                   if (e.key === 'Enter' || e.key === ' ') {
@@ -478,9 +541,12 @@ export class ViewerLibraryTree extends LitElement {
                               role="treeitem"
                               tabindex="0"
                               aria-selected="${isActive ? 'true' : 'false'}"
-                              class="tree-row ${isActive ? 'is-active' : ''}"
+                              class="tree-row ${isActive ? 'is-active' : ''} ${this.dragSrcPath === row.path ? 'is-dragging' : ''}"
                               style="padding-left: ${indentPx + 14}px"
                               title="${row.path} · ${formatFileSize(row.size)}"
+                              draggable="true"
+                              @dragstart="${(e: DragEvent) => this.startRowDrag(e, row.path)}"
+                              @dragend="${() => this.endRowDrag()}"
                               @click="${open}"
                               @keydown="${(e: KeyboardEvent) => {
                                 if (e.key === 'Enter' || e.key === ' ') {

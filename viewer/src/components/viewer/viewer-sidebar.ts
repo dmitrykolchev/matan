@@ -82,6 +82,7 @@ export class ViewerSidebar extends LitElement {
     kind: 'file' | 'dir';
   } | null = null;
   @property() libraryRenameError = '';
+  @property() libraryMoveError = '';
 
   static styles = [baseStyles, styles];
 
@@ -289,6 +290,7 @@ export class ViewerSidebar extends LitElement {
                   .newFileError="${this.libraryNewFileError}"
                   .renameDialog="${this.libraryRenameDialog}"
                   .renameError="${this.libraryRenameError}"
+                  .moveError="${this.libraryMoveError}"
                 ></viewer-library-tree>
               </section>
             `

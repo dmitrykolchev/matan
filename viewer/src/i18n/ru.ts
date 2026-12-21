@@ -1502,6 +1502,7 @@ export const ru: TranslationType = {
     newFolderError: 'Не удалось создать папку',
     renamePlaceholder: 'Новое имя',
     renameError: 'Не удалось переименовать',
+    moveError: 'Не удалось переместить туда',
   },
   imagePreview: {
     zoomIn: 'Увеличить',
