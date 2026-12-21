@@ -52,6 +52,8 @@ export const ru: TranslationType = {
     zoomIn: 'Увеличить текст',
     textSize: 'Размер текста',
     viewWidth: 'Ширина текста',
+    copyMarkdown: 'Копировать Markdown',
+    copiedMarkdown: 'Markdown скопирован',
     settings: 'Настройки',
     unsavedTitle: 'Несохранённые изменения',
     unsavedText: 'В документе есть несохранённые изменения. Сохранить перед открытием нового файла?',

@@ -1699,6 +1699,20 @@ export class AppViewer extends LitElement {
     await this.renderBinaryView(this.activeBinaryRef, 'hex', offset);
   }
 
+  // «Копировать Markdown» in the preview toolbars: markdown documents copy the
+  // raw source (relative image refs stay clean, no data: URLs), convertible-text
+  // and binary previews copy the converter output markdown
+  private async handleCopyMarkdown() {
+    const text = this.activeFileKind === 'markdown' ? this.editorValue : this.previewContent;
+    if (!text || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      this.showNotice(getTranslation(this.currentLang).viewer.copiedMarkdown);
+    } catch {
+      // clipboard unavailable (permissions) — stay silent
+    }
+  }
+
   // image zoom intents from the shared preview toolbar: fit/actual are absolute,
   // out/in step by 1.25 from the current scale (fit starts from 100%)
   private handleImageZoom(action: 'out' | 'in' | 'actual' | 'fit') {
@@ -7220,6 +7234,7 @@ export class AppViewer extends LitElement {
               void this.handleConverterMode(e.detail.mode)}"
             @conv-page="${(e: CustomEvent<{ offset: number }>) =>
               void this.handleConverterPage(e.detail.offset)}"
+            @copy-markdown="${() => this.handleCopyMarkdown()}"
           ></viewer-preview-toolbar>
         `,
         pane: html`
@@ -7269,6 +7284,7 @@ export class AppViewer extends LitElement {
             @mark-completed="${() => this.doc && this.toggleChapterCompleted(this.doc.file)}"
             @toggle-bookmark="${() => this.toggleBookmark()}"
             @toggle-scratchpad="${() => this.toggleScratchpad()}"
+            @copy-markdown="${() => this.handleCopyMarkdown()}"
           ></viewer-preview-toolbar>
         `,
         pane: isBlankDraft

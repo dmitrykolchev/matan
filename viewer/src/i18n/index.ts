@@ -56,6 +56,8 @@ export interface TranslationType {
     zoomIn: string;
     textSize: string;
     viewWidth: string;
+    copyMarkdown: string;
+    copiedMarkdown: string;
     settings: string;
     unsavedTitle: string;
     unsavedText: string;

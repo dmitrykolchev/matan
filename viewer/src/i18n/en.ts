@@ -52,6 +52,8 @@ export const en: TranslationType = {
     zoomIn: 'Zoom in text',
     textSize: 'Text size',
     viewWidth: 'Column width',
+    copyMarkdown: 'Copy Markdown',
+    copiedMarkdown: 'Markdown copied',
     settings: 'Settings',
     unsavedTitle: 'Unsaved changes',
     unsavedText: 'The document has unsaved changes. Save before opening a new file?',

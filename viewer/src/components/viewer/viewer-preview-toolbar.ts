@@ -10,6 +10,7 @@ import {
   iconChevronLeft,
   iconChevronRight,
   iconColumnWidth,
+  iconCopy,
   iconEye,
   iconGraduationCap,
   iconMaximize,
@@ -230,6 +231,16 @@ export class ViewerPreviewToolbar extends LitElement {
               </app-toolbar-button>
             `
           : nothing}
+
+        <app-toolbar-separator></app-toolbar-separator>
+
+        <app-toolbar-button
+          aria-label="${t.viewer.copyMarkdown}"
+          title="${t.viewer.copyMarkdown}"
+          @click="${() => this.emit('copy-markdown')}"
+        >
+          <span slot="start">${iconCopy(14)}</span>
+        </app-toolbar-button>
       </app-toolbar>
     `;
   }
@@ -367,6 +378,16 @@ export class ViewerPreviewToolbar extends LitElement {
           @change="${() => this.emit('toggle-scratchpad')}"
         >
           <span slot="start">${iconNotebookPen(14)}</span>
+        </app-toolbar-button>
+
+        <app-toolbar-separator></app-toolbar-separator>
+
+        <app-toolbar-button
+          aria-label="${t.viewer.copyMarkdown}"
+          title="${t.viewer.copyMarkdown}"
+          @click="${() => this.emit('copy-markdown')}"
+        >
+          <span slot="start">${iconCopy(14)}</span>
         </app-toolbar-button>
       </app-toolbar>
     `;
