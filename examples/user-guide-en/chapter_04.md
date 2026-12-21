@@ -127,7 +127,9 @@ lines), the goal presets are «Style & clarity», «Format LaTeX», «Check &
 fix proof» and «Make concise», with a custom-hint field and
 «Regenerate». The preview streams live and has three views — unified
 «Diff», «Before / After» and rendered «LaTeX» — with a «+added /
--removed» counter. «Accept» (or Ctrl/Cmd+Enter, kept as an undo step)
+-removed» counter. The comparison is drawn by the Monaco diff editor
+with line-level highlighting; in «Before / After» the line wrap follows
+the editor's own wrap setting. «Accept» (or Ctrl/Cmd+Enter, kept as an undo step)
 inserts the revision into the document, «Reject» (Esc) closes the dialog
 without changes.
 
