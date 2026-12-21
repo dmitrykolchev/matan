@@ -7,6 +7,7 @@ import {
   configureWorkerEnv,
   injectMonacoStyles,
   registerShadowRoot,
+  restoreEditorHoverDelegate,
 } from '../app-code-editor/app-code-editor';
 import styles from './app-monaco-diff.css';
 
@@ -95,6 +96,8 @@ export class AppMonacoDiff extends LitElement {
     this.diffEditor = this.createEditor();
     this.forceSymmetricWordWrap();
     this.syncModels();
+    // the diff editor stole the global hover-delegate factory; give it back
+    void restoreEditorHoverDelegate();
 
     // follow the document theme like app-code-editor does (same attribute set)
     this.docThemeObserver = new MutationObserver(() => void this.refreshTheme());
@@ -175,6 +178,7 @@ export class AppMonacoDiff extends LitElement {
       original: monaco.editor.createModel(original, 'markdown'),
       modified: monaco.editor.createModel(modified, 'markdown'),
     });
+    void restoreEditorHoverDelegate();
   }
 
   render() {

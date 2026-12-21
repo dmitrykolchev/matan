@@ -1156,6 +1156,30 @@ export function configureWorkerEnv() {
   workerEnvConfigured = true;
 }
 
+// Every standalone Monaco editor rebinds a module-global hover-delegate
+// factory to its own services (StandaloneCodeEditor constructor), so the most
+// recently constructed editor owns it. Foreign editors created outside this
+// module (the diff editor) leave the factory pointing at their services once
+// disposed, breaking hover and context-menu widgets of the main editor
+// ("InstantiationService has been disposed"). Rebind the factory to the last
+// live app-code-editor instance instead.
+const hoverDelegateOwners = new Set<Monaco.editor.IStandaloneCodeEditor>();
+
+export async function restoreEditorHoverDelegate(): Promise<void> {
+  const owner = [...hoverDelegateOwners].pop();
+  if (!owner) return;
+  const svc = (owner as unknown as {
+    _instantiationService?: { createInstance<T>(ctor: unknown, ...args: unknown[]): T };
+  })._instantiationService;
+  if (!svc) return;
+  const [{ setHoverDelegateFactory }, { WorkbenchHoverDelegate }] = await Promise.all([
+    import('monaco-editor/base/browser/ui/hover/hoverDelegateFactory'),
+    import('monaco-editor/platform/hover/browser/hover'),
+  ]);
+  setHoverDelegateFactory((placement, enableInstantHover) =>
+    svc.createInstance(WorkbenchHoverDelegate, placement, { instantHover: enableInstantHover }, {}));
+}
+
 /**
  * Code editor for Markdown and programming languages, built on the MIT-licensed
  * Monaco Editor. The library is loaded lazily on first mount (own bundle chunk),
@@ -1282,6 +1306,7 @@ export class AppCodeEditor extends LitElement {
       ...expandDottedOptions(sanitizeEditorOptions(this.editorOptions ?? {}).options),
     });
     this.editor = editor;
+    hoverDelegateOwners.add(editor);
 
     // Reconcile every dynamic <style> in shadowRoot (head-mirrored runtime
     // styles) into widgetsLayer in place, plus a dedicated single clone of
@@ -1892,8 +1917,12 @@ export class AppCodeEditor extends LitElement {
     this.mirrorStylesFn = null;
     removeWidgetsLayer(this.shadowRoot!);
     if (this.editor) {
+      hoverDelegateOwners.delete(this.editor);
       this.editor.dispose();
       this.editor = null;
+      // this editor owned the global hover-delegate factory; hand it back to
+      // the remaining live editor so hover / context menus keep working
+      void restoreEditorHoverDelegate();
     }
   }
 }
