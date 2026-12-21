@@ -6455,8 +6455,8 @@ export class AppViewer extends LitElement {
                   .notesSearch="${this.notesSearch}"
                   .notesCategoryFilter="${this.notesCategoryFilter}"
                   .bookmarks="${this.bookmarks}"
-                  .readingMinutes="${this.getDocumentStats(this.previewContent).readingMinutes}"
-                  .wordCount="${this.getDocumentStats(this.previewContent).words}"
+                  .readingMinutes="${this.getDocumentStats(this.statsSource()).readingMinutes}"
+                  .wordCount="${this.getDocumentStats(this.statsSource()).words}"
                   @close="${() => {
                     if (this.mobileViewport) this.closeMobileOverlays();
                     else this.toggleOutline();
@@ -7332,7 +7332,7 @@ export class AppViewer extends LitElement {
   // paging), the markdown pane for the converter output, and a statusbar with the
   // file metadata and the converter notice (warnings/errors)
   private renderBinaryShell() {
-    const stats = this.previewContent ? this.getDocumentStats(this.previewContent) : null;
+    const stats = this.previewContent ? this.getDocumentStats(this.statsSource()) : null;
     const notice = this.activeConverterError
       ? [this.activeConverterError]
       : this.activeConverterWarnings;
@@ -7388,7 +7388,7 @@ export class AppViewer extends LitElement {
 
   private renderPreviewShell(t: TranslationType) {
     const isBlankDraft = Boolean(this.doc?.draft && !this.editorValue.trim());
-    const readStats = !isBlankDraft && this.previewContent ? this.getDocumentStats(this.previewContent) : null;
+    const readStats = !isBlankDraft && this.previewContent ? this.getDocumentStats(this.statsSource()) : null;
     // the statusbar prop is non-null: a blank draft shows zeroed stats
     const panelStats = readStats ?? this.getDocumentStats('');
     return this.renderFileShell(
@@ -7675,6 +7675,13 @@ export class AppViewer extends LitElement {
     return null;
   }
 
+
+  // stats read the preview, which carries the resolved data: media URLs
+  // (embedded images/audio/video): those binaries must not count as words,
+  // so the stats source strips them out
+  private statsSource(): string {
+    return this.previewContent.replace(/\(data:[^)]*\)/g, '()');
+  }
 
   private getDocumentStats(source: string): DocumentStats {
     if (this.cachedStats && this.cachedStatsSource === source) {
