@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::io::{Read, Seek};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Mutex, RwLock};
 
@@ -1084,6 +1085,964 @@ fn get_app_version(app: AppHandle) -> String {
     app.package_info().version.to_string()
 }
 
+// ---- File libraries: arbitrary folders the reader adds ----
+// The list lives in settings.json under "libraries" (id, name, path, addedAt).
+// The tree is lazy: one folder per call (list_library_dir); the search walks
+// the folder on the shell side and returns only the matching files, mirroring
+// the web server's /api/lib* endpoints.
+
+const LIB_KEY: &str = "libraries";
+const LIB_SKIP_DIRS: [&str; 9] = [
+    ".git",
+    "node_modules",
+    "dist",
+    "build",
+    "target",
+    ".next",
+    ".vite",
+    "__pycache__",
+    ".cache",
+];
+const LIB_MAX_TREE_NODES: usize = 2500;
+const LIB_MAX_SEARCH_MATCHES: usize = 500;
+const LIB_MAX_SEARCH_VISITED: usize = 200_000;
+const LIB_MAX_TEXT_READ_BYTES: usize = 4 * 1024 * 1024;
+const LIB_MAX_SLICE_BYTES: usize = 512 * 1024;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LibraryEntry {
+    id: String,
+    name: String,
+    path: String,
+    exists: bool,
+    added_at: i64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LibrarySaveResult {
+    ok: bool,
+    library: Option<LibraryEntry>,
+    libraries: Vec<LibraryEntry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    duplicate: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    message: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LibraryNode {
+    path: String,
+    name: String,
+    kind: &'static str,
+    size: u64,
+    mtime_ms: u64,
+    ext: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LibraryTreeResult {
+    ok: bool,
+    nodes: Vec<LibraryNode>,
+    truncated: bool,
+    total_files: u64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LibrarySearchResult {
+    ok: bool,
+    matches: Vec<LibraryNode>,
+    total: u64,
+    truncated: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LibraryFileResult {
+    ok: bool,
+    content: Option<String>,
+    size: Option<u64>,
+    mtime_ms: Option<u64>,
+    is_binary: bool,
+    truncated: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LibraryBinaryResult {
+    ok: bool,
+    content: Option<String>,
+    size: Option<u64>,
+    offset: Option<u64>,
+    length: Option<u64>,
+    mtime_ms: Option<u64>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LibraryImageResult {
+    ok: bool,
+    content: Option<String>,
+    mime: Option<String>,
+    size: Option<u64>,
+}
+
+fn lib_dir_exists(path: &str) -> bool {
+    !path.is_empty() && Path::new(path).is_dir()
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+// ids look like the web server's: lib-<base36 millis>-<5 random chars>
+fn base36(mut n: u128) -> String {
+    const ALPHABET: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
+    if n == 0 {
+        return String::from("0");
+    }
+    let mut out = Vec::new();
+    while n > 0 {
+        out.push(ALPHABET[(n % 36) as usize]);
+        n /= 36;
+    }
+    out.reverse();
+    String::from_utf8(out).unwrap_or_default()
+}
+
+fn new_library_id() -> String {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let mut x = (nanos as u64) ^ 0x9e37_79b9_7f4a_7c15;
+    let mut tail = String::new();
+    for _ in 0..5 {
+        x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        tail.push(char::from(b'0' + ((x >> 33) % 36) as u8));
+    }
+    format!("lib-{}-{}", base36(nanos / 1_000_000), tail)
+}
+
+fn canonical_or_self(path: &Path) -> String {
+    path.canonicalize()
+        .unwrap_or_else(|_| path.to_path_buf())
+        .display()
+        .to_string()
+}
+
+fn libraries_raw(app: &AppHandle) -> Vec<serde_json::Value> {
+    settings_value(app)
+        .get(LIB_KEY)
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default()
+}
+
+fn library_entry_from(value: &serde_json::Value) -> Option<LibraryEntry> {
+    let id = value.get("id")?.as_str()?.to_string();
+    let path = value.get("path")?.as_str()?.to_string();
+    let folder = folder_name(Path::new(&path));
+    let fallback = if folder.is_empty() {
+        path.clone()
+    } else {
+        folder
+    };
+    let name = value
+        .get("name")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|n| !n.is_empty())
+        .map(|n| n.to_string())
+        .unwrap_or(fallback);
+    let exists = lib_dir_exists(&path);
+    Some(LibraryEntry {
+        id,
+        name,
+        path,
+        exists,
+        added_at: value.get("addedAt").and_then(|v| v.as_i64()).unwrap_or(0),
+    })
+}
+
+fn libraries_json(app: &AppHandle) -> Vec<LibraryEntry> {
+    libraries_raw(app).iter().filter_map(library_entry_from).collect()
+}
+
+fn library_by_id(app: &AppHandle, id: &str) -> Option<String> {
+    libraries_raw(app).iter().find_map(|item| {
+        if item.get("id").and_then(|v| v.as_str()) == Some(id) {
+            item.get("path").and_then(|v| v.as_str()).map(|s| s.to_string())
+        } else {
+            None
+        }
+    })
+}
+
+fn persist_libraries(app: &AppHandle, entries: &[serde_json::Value]) {
+    let Ok(_guard) = SETTINGS_LOCK.lock() else {
+        return;
+    };
+    let mut value = settings_value(app);
+    if value.is_object() {
+        value[LIB_KEY] = json!(entries);
+        write_settings(app, &value);
+    }
+}
+
+// the requested folder must stay inside the library root ('..' and friends)
+fn lib_rel_normalize(rel: &str) -> String {
+    rel.replace('\\', "/").trim_start_matches('/').to_string()
+}
+
+fn lib_node_rel(rel: &str, name: &str) -> String {
+    if rel.is_empty() {
+        name.to_string()
+    } else {
+        format!("{}/{}", rel, name)
+    }
+}
+
+// one directory listing: the tree is lazy, so the reader opens folders one by
+// one instead of downloading the whole library
+fn scan_library_dir(root: &Path, rel_dir: &str) -> LibraryTreeResult {
+    let fail = || LibraryTreeResult {
+        ok: false,
+        nodes: vec![],
+        truncated: false,
+        total_files: 0,
+    };
+    let real_root = match root.canonicalize() {
+        Ok(p) if p.is_dir() => p,
+        _ => return fail(),
+    };
+    let rel = lib_rel_normalize(rel_dir);
+    let abs_dir = if rel.is_empty() {
+        real_root.clone()
+    } else {
+        real_root.join(&rel)
+    };
+    if abs_dir != real_root && !abs_dir.starts_with(&real_root) {
+        return fail();
+    }
+    if !abs_dir.is_dir() {
+        return fail();
+    }
+    let mut entries: Vec<std::fs::DirEntry> =
+        match std::fs::read_dir(&abs_dir) {
+            Ok(rd) => rd.filter_map(|e| e.ok()).collect(),
+            Err(_) => return fail(),
+        };
+    entries.sort_by(|a, b| {
+        let a_dir = a.file_type().map(|t| t.is_dir()).unwrap_or(false);
+        let b_dir = b.file_type().map(|t| t.is_dir()).unwrap_or(false);
+        match b_dir.cmp(&a_dir) {
+            std::cmp::Ordering::Equal => {}
+            ord => return ord,
+        }
+        a.file_name()
+            .to_string_lossy()
+            .to_lowercase()
+            .cmp(&b.file_name().to_string_lossy().to_lowercase())
+    });
+    let mut nodes: Vec<LibraryNode> = Vec::new();
+    let mut truncated = false;
+    let mut total_files = 0u64;
+    for entry in entries {
+        if nodes.len() >= LIB_MAX_TREE_NODES {
+            truncated = true;
+            break;
+        }
+        let Ok(ft) = entry.file_type() else {
+            continue;
+        };
+        if ft.is_symlink() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().to_string();
+        let node_rel = lib_node_rel(&rel, &name);
+        if ft.is_dir() {
+            if LIB_SKIP_DIRS.contains(&name.as_str()) {
+                continue;
+            }
+            nodes.push(LibraryNode {
+                path: node_rel,
+                name,
+                kind: "dir",
+                size: 0,
+                mtime_ms: 0,
+                ext: String::new(),
+            });
+        } else if ft.is_file() {
+            let meta = match entry.metadata() {
+                Ok(m) => m,
+                Err(_) => continue,
+            };
+            total_files += 1;
+            let ext = Path::new(&name)
+                .extension()
+                .map(|e| e.to_string_lossy().to_lowercase())
+                .unwrap_or_default();
+            nodes.push(LibraryNode {
+                path: node_rel,
+                name,
+                kind: "file",
+                size: meta.len(),
+                mtime_ms: meta_mtime_ms(&meta).unwrap_or(0),
+                ext,
+            });
+        }
+    }
+    LibraryTreeResult {
+        ok: true,
+        nodes,
+        truncated,
+        total_files,
+    }
+}
+
+// library-wide file count for the sidebar badge: a metadata-only walk, the
+// entries themselves never leave the shell
+fn count_library_files(root: &Path) -> u64 {
+    let real_root = match root.canonicalize() {
+        Ok(p) if p.is_dir() => p,
+        _ => return 0,
+    };
+    let mut count = 0u64;
+    let mut visited = 0usize;
+    let mut stack = vec![real_root];
+    while let Some(dir) = stack.pop() {
+        if count >= 1_000_000 || visited >= 500_000 {
+            break;
+        }
+        let entries: Vec<std::fs::DirEntry> =
+            match std::fs::read_dir(&dir) {
+                Ok(rd) => rd.filter_map(|e| e.ok()).collect(),
+                Err(_) => continue,
+            };
+        visited += entries.len();
+        for entry in entries {
+            let Ok(ft) = entry.file_type() else {
+                continue;
+            };
+            if ft.is_symlink() {
+                continue;
+            }
+            let name = entry.file_name().to_string_lossy().to_string();
+            if ft.is_dir() {
+                if !LIB_SKIP_DIRS.contains(&name.as_str()) {
+                    stack.push(entry.path());
+                }
+            } else if ft.is_file() {
+                count += 1;
+            }
+        }
+    }
+    count
+}
+
+// name/path search over the whole library: the walk stays shell-side, only the
+// matching files (capped) are returned
+fn search_library_files(root: &Path, query: &str) -> LibrarySearchResult {
+    let fail = || LibrarySearchResult {
+        ok: false,
+        matches: vec![],
+        total: 0,
+        truncated: false,
+    };
+    let real_root = match root.canonicalize() {
+        Ok(p) if p.is_dir() => p,
+        _ => return fail(),
+    };
+    let q = query.trim().to_lowercase();
+    if q.is_empty() {
+        return LibrarySearchResult {
+            ok: true,
+            matches: vec![],
+            total: 0,
+            truncated: false,
+        };
+    }
+    let mut matches: Vec<LibraryNode> = Vec::new();
+    let mut total = 0u64;
+    let mut truncated = false;
+    let mut visited = 0usize;
+    let mut stack: Vec<(PathBuf, String)> = vec![(real_root, String::new())];
+    while let Some((abs, rel)) = stack.pop() {
+        let entries: Vec<std::fs::DirEntry> =
+            match std::fs::read_dir(&abs) {
+                Ok(rd) => rd.filter_map(|e| e.ok()).collect(),
+                Err(_) => continue,
+            };
+        visited += entries.len();
+        if visited > LIB_MAX_SEARCH_VISITED {
+            truncated = true;
+            break;
+        }
+        for entry in entries {
+            let Ok(ft) = entry.file_type() else {
+                continue;
+            };
+            if ft.is_symlink() {
+                continue;
+            }
+            let name = entry.file_name().to_string_lossy().to_string();
+            let node_rel = lib_node_rel(&rel, &name);
+            if ft.is_dir() {
+                if LIB_SKIP_DIRS.contains(&name.as_str()) {
+                    continue;
+                }
+                stack.push((entry.path(), node_rel));
+            } else if ft.is_file() {
+                let lname = name.to_lowercase();
+                let lrel = node_rel.to_lowercase();
+                if !lname.contains(&q) && !lrel.contains(&q) {
+                    continue;
+                }
+                total += 1;
+                if matches.len() >= LIB_MAX_SEARCH_MATCHES {
+                    continue;
+                }
+                let meta = match entry.metadata() {
+                    Ok(m) => m,
+                    Err(_) => {
+                        total -= 1;
+                        continue;
+                    }
+                };
+                let ext = Path::new(&name)
+                    .extension()
+                    .map(|e| e.to_string_lossy().to_lowercase())
+                    .unwrap_or_default();
+                matches.push(LibraryNode {
+                    path: node_rel,
+                    name,
+                    kind: "file",
+                    size: meta.len(),
+                    mtime_ms: meta_mtime_ms(&meta).unwrap_or(0),
+                    ext,
+                });
+            }
+        }
+    }
+    LibrarySearchResult {
+        ok: true,
+        matches,
+        total,
+        truncated,
+    }
+}
+
+// resolve a library-relative path, refusing escapes outside the library root;
+// when the file does not exist yet (a write), the nearest existing parent must
+// stay inside as well
+fn resolve_library_file(root: &Path, rel: &str) -> Option<PathBuf> {
+    let real_root = root.canonicalize().ok()?;
+    if !real_root.is_dir() {
+        return None;
+    }
+    let rel = lib_rel_normalize(rel);
+    if rel.is_empty() {
+        return None;
+    }
+    let rel_path = Path::new(&rel);
+    if rel_path.is_absolute() {
+        return None;
+    }
+    let candidate = real_root.join(rel_path);
+    if candidate != real_root && !candidate.starts_with(&real_root) {
+        return None;
+    }
+    if candidate.exists() {
+        let real_target = candidate.canonicalize().ok()?;
+        if real_target != real_root && !real_target.starts_with(&real_root) {
+            return None;
+        }
+        return Some(real_target);
+    }
+    let mut parent = candidate.parent()?.to_path_buf();
+    loop {
+        if parent == real_root || parent.exists() {
+            break;
+        }
+        let next = parent.parent()?.to_path_buf();
+        if next == parent {
+            return None;
+        }
+        parent = next;
+    }
+    let real_parent = parent.canonicalize().ok()?;
+    if real_parent != real_root && !real_parent.starts_with(&real_root) {
+        return None;
+    }
+    Some(candidate)
+}
+
+// the text formats the reader can edit, mirroring the web server's allow list
+fn is_editable_text_path(rel: &str) -> bool {
+    const EDIT_EXT: [&str; 63] = [
+        "md", "markdown", "mdx", "txt", "log", "csv", "tsv", "json", "jsonc",
+        "yaml", "yml", "toml", "ini", "cfg", "conf", "env", "xml", "html",
+        "htm", "css", "scss", "less", "svg", "js", "mjs", "cjs", "ts", "mts",
+        "cts", "jsx", "tsx", "py", "rs", "go", "java", "kt", "cs", "c", "cpp",
+        "cc", "cxx", "h", "hpp", "sh", "bash", "zsh", "ps1", "bat", "cmd",
+        "sql", "graphql", "gql", "lua", "rb", "php", "swift", "dart", "vue",
+        "svelte", "tex", "bib", "rst", "adoc",
+    ];
+    const EDIT_BASENAMES: [&str; 10] = [
+        "makefile",
+        "dockerfile",
+        "readme",
+        "license",
+        "changelog",
+        ".gitignore",
+        ".gitattributes",
+        ".editorconfig",
+        ".env",
+        ".env.example",
+    ];
+    let path = Path::new(rel);
+    if let Some(ext) = path.extension() {
+        if EDIT_EXT.contains(&ext.to_string_lossy().to_lowercase().as_str()) {
+            return true;
+        }
+    }
+    let base = path
+        .file_name()
+        .map(|n| n.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    EDIT_BASENAMES.contains(&base.as_str())
+}
+
+fn read_library_file_inner(root: &Path, rel: &str) -> LibraryFileResult {
+    let fail = || LibraryFileResult {
+        ok: false,
+        content: None,
+        size: None,
+        mtime_ms: None,
+        is_binary: false,
+        truncated: false,
+    };
+    let Some(abs) = resolve_library_file(root, rel) else {
+        return fail();
+    };
+    let meta = match std::fs::metadata(&abs) {
+        Ok(m) if m.is_file() => m,
+        _ => return fail(),
+    };
+    let mut buf = Vec::new();
+    {
+        let file = match std::fs::File::open(&abs) {
+            Ok(f) => f,
+            Err(_) => return fail(),
+        };
+        if file
+            .take(LIB_MAX_TEXT_READ_BYTES as u64)
+            .read_to_end(&mut buf)
+            .is_err()
+        {
+            return fail();
+        }
+    }
+    if buf.contains(&0) {
+        return LibraryFileResult {
+            ok: true,
+            content: None,
+            size: Some(meta.len()),
+            mtime_ms: meta_mtime_ms(&meta),
+            is_binary: true,
+            truncated: false,
+        };
+    }
+    LibraryFileResult {
+        ok: true,
+        content: Some(String::from_utf8_lossy(&buf).to_string()),
+        size: Some(meta.len()),
+        mtime_ms: meta_mtime_ms(&meta),
+        is_binary: false,
+        truncated: meta.len() > LIB_MAX_TEXT_READ_BYTES as u64,
+    }
+}
+
+fn library_image_mime(rel: &str) -> Option<&'static str> {
+    let ext = Path::new(rel).extension()?.to_string_lossy().to_lowercase();
+    match ext.as_str() {
+        "png" => Some("image/png"),
+        "jpg" | "jpeg" => Some("image/jpeg"),
+        "gif" => Some("image/gif"),
+        "webp" => Some("image/webp"),
+        "svg" => Some("image/svg+xml"),
+        "bmp" => Some("image/bmp"),
+        "ico" => Some("image/x-icon"),
+        "avif" => Some("image/avif"),
+        _ => None,
+    }
+}
+
+#[tauri::command]
+fn list_libraries(app: AppHandle) -> Vec<LibraryEntry> {
+    libraries_json(&app)
+}
+
+#[tauri::command]
+async fn add_library(
+    app: AppHandle,
+    path: String,
+    name: Option<String>,
+) -> Result<LibrarySaveResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let raw = path.trim().to_string();
+        if !lib_dir_exists(&raw) {
+            return Ok(LibrarySaveResult {
+                ok: false,
+                library: None,
+                libraries: libraries_json(&app),
+                duplicate: None,
+                message: Some("directory does not exist".to_string()),
+            });
+        }
+        let resolved = PathBuf::from(&raw);
+        let real = canonical_or_self(&resolved);
+        let existing = libraries_raw(&app);
+        if let Some(dup) = existing.iter().find(|item| {
+            item.get("path")
+                .and_then(|v| v.as_str())
+                .map(|p| canonical_or_self(Path::new(p)) == real)
+                .unwrap_or(false)
+        }) {
+            return Ok(LibrarySaveResult {
+                ok: true,
+                library: library_entry_from(dup),
+                libraries: libraries_json(&app),
+                duplicate: Some(true),
+                message: None,
+            });
+        }
+        let name = name.unwrap_or_default();
+        let name = name.trim();
+        let name = if name.is_empty() {
+            folder_name(&resolved)
+        } else {
+            name.to_string()
+        };
+        let entry_value = json!({
+            "id": new_library_id(),
+            "name": name,
+            "path": resolved.display().to_string(),
+            "addedAt": now_ms(),
+        });
+        let entry = library_entry_from(&entry_value);
+        let mut list = existing;
+        list.push(entry_value);
+        persist_libraries(&app, &list);
+        Ok(LibrarySaveResult {
+            ok: true,
+            library: entry,
+            libraries: libraries_json(&app),
+            duplicate: None,
+            message: None,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn update_library(
+    app: AppHandle,
+    id: String,
+    name: Option<String>,
+    path: Option<String>,
+) -> Result<LibrarySaveResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let existing = libraries_raw(&app);
+        let Some(idx) = existing
+            .iter()
+            .position(|item| item.get("id").and_then(|v| v.as_str()) == Some(id.as_str()))
+        else {
+            return Ok(LibrarySaveResult {
+                ok: false,
+                library: None,
+                libraries: libraries_json(&app),
+                duplicate: None,
+                message: Some("library not found".to_string()),
+            });
+        };
+        let mut next = existing[idx].clone();
+        if let Some(n) = name.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
+            next["name"] = json!(n);
+        }
+        if let Some(p) = path.as_deref().map(str::trim).filter(|p| !p.is_empty()) {
+            if !lib_dir_exists(p) {
+                return Ok(LibrarySaveResult {
+                    ok: false,
+                    library: None,
+                    libraries: libraries_json(&app),
+                    duplicate: None,
+                    message: Some("directory does not exist".to_string()),
+                });
+            }
+            next["path"] = json!(PathBuf::from(p).display().to_string());
+        }
+        let mut list = existing;
+        list[idx] = next.clone();
+        persist_libraries(&app, &list);
+        Ok(LibrarySaveResult {
+            ok: true,
+            library: library_entry_from(&next),
+            libraries: libraries_json(&app),
+            duplicate: None,
+            message: None,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn remove_library(app: AppHandle, id: String) -> Result<Vec<LibraryEntry>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let list: Vec<serde_json::Value> = libraries_raw(&app)
+            .into_iter()
+            .filter(|item| item.get("id").and_then(|v| v.as_str()) != Some(id.as_str()))
+            .collect();
+        persist_libraries(&app, &list);
+        Ok(libraries_json(&app))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn list_library_dir(
+    app: AppHandle,
+    id: String,
+    dir: String,
+) -> Result<LibraryTreeResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(root) = library_by_id(&app, &id) else {
+            return Ok(LibraryTreeResult {
+                ok: false,
+                nodes: vec![],
+                truncated: false,
+                total_files: 0,
+            });
+        };
+        let mut out = scan_library_dir(Path::new(&root), &dir);
+        // the root listing also carries the library-wide file count for the badge
+        if lib_rel_normalize(&dir).is_empty() {
+            out.total_files = count_library_files(Path::new(&root));
+        }
+        Ok(out)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn search_library(
+    app: AppHandle,
+    id: String,
+    query: String,
+) -> Result<LibrarySearchResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(root) = library_by_id(&app, &id) else {
+            return Ok(LibrarySearchResult {
+                ok: false,
+                matches: vec![],
+                total: 0,
+                truncated: false,
+            });
+        };
+        Ok(search_library_files(Path::new(&root), &query))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn read_library_file(
+    app: AppHandle,
+    id: String,
+    path: String,
+) -> Result<LibraryFileResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(root) = library_by_id(&app, &id) else {
+            return Ok(LibraryFileResult {
+                ok: false,
+                content: None,
+                size: None,
+                mtime_ms: None,
+                is_binary: false,
+                truncated: false,
+            });
+        };
+        Ok(read_library_file_inner(Path::new(&root), &path))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn write_library_file(
+    app: AppHandle,
+    id: String,
+    path: String,
+    content: String,
+) -> Result<LibraryFileResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let fail = || LibraryFileResult {
+            ok: false,
+            content: None,
+            size: None,
+            mtime_ms: None,
+            is_binary: false,
+            truncated: false,
+        };
+        if !is_editable_text_path(&path) {
+            return Ok(fail());
+        }
+        let Some(root) = library_by_id(&app, &id) else {
+            return Ok(fail());
+        };
+        let Some(abs) = resolve_library_file(Path::new(&root), &path) else {
+            return Ok(fail());
+        };
+        if let Some(parent) = abs.parent() {
+            if std::fs::create_dir_all(parent).is_err() {
+                return Ok(fail());
+            }
+        }
+        if std::fs::write(&abs, content).is_err() {
+            return Ok(fail());
+        }
+        let meta = match std::fs::metadata(&abs) {
+            Ok(m) => m,
+            Err(_) => return Ok(fail()),
+        };
+        Ok(LibraryFileResult {
+            ok: true,
+            content: None,
+            size: Some(meta.len()),
+            mtime_ms: meta_mtime_ms(&meta),
+            is_binary: false,
+            truncated: false,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn read_library_binary_slice(
+    app: AppHandle,
+    id: String,
+    path: String,
+    offset: i64,
+    length: i64,
+) -> Result<LibraryBinaryResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let fail = || LibraryBinaryResult {
+            ok: false,
+            content: None,
+            size: None,
+            offset: None,
+            length: None,
+            mtime_ms: None,
+        };
+        let Some(root) = library_by_id(&app, &id) else {
+            return Ok(fail());
+        };
+        let Some(abs) = resolve_library_file(Path::new(&root), &path) else {
+            return Ok(fail());
+        };
+        let meta = match std::fs::metadata(&abs) {
+            Ok(m) if m.is_file() => m,
+            _ => return Ok(fail()),
+        };
+        let size = meta.len();
+        let safe_offset = offset.max(0).min(size as i64) as u64;
+        let want = if length > 0 {
+            length as u64
+        } else {
+            LIB_MAX_SLICE_BYTES as u64
+        };
+        let to_read = want
+            .min(LIB_MAX_SLICE_BYTES as u64)
+            .min(size.saturating_sub(safe_offset));
+        let mut buf = vec![0u8; to_read as usize];
+        let filled = {
+            let mut file = match std::fs::File::open(&abs) {
+                Ok(f) => f,
+                Err(_) => return Ok(fail()),
+            };
+            if file.seek(std::io::SeekFrom::Start(safe_offset)).is_err() {
+                return Ok(fail());
+            }
+            match file.read(&mut buf) {
+                Ok(n) => n,
+                Err(_) => return Ok(fail()),
+            }
+        };
+        buf.truncate(filled);
+        Ok(LibraryBinaryResult {
+            ok: true,
+            content: Some(encode_base64(&buf)),
+            size: Some(size),
+            offset: Some(safe_offset),
+            length: Some(buf.len() as u64),
+            mtime_ms: meta_mtime_ms(&meta),
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+// the desktop has no /api/lib/raw server: images travel as base64 and the
+// renderer turns them into data: URLs
+#[tauri::command]
+async fn read_library_image(
+    app: AppHandle,
+    id: String,
+    path: String,
+) -> Result<LibraryImageResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let fail = || LibraryImageResult {
+            ok: false,
+            content: None,
+            mime: None,
+            size: None,
+        };
+        let Some(root) = library_by_id(&app, &id) else {
+            return Ok(fail());
+        };
+        let Some(abs) = resolve_library_file(Path::new(&root), &path) else {
+            return Ok(fail());
+        };
+        let Some(mime) = library_image_mime(&path) else {
+            return Ok(fail());
+        };
+        let bytes = match std::fs::read(&abs) {
+            Ok(b) => b,
+            Err(_) => return Ok(fail()),
+        };
+        Ok(LibraryImageResult {
+            ok: true,
+            content: Some(encode_base64(&bytes)),
+            mime: Some(mime.to_string()),
+            size: Some(bytes.len() as u64),
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 // the AI assistant settings on the desktop: the same environment variables the
 // web server reads (MATAN_AI_API_KEY / OPENAI_API_KEY, MATAN_AI_BASE_URL,
 // MATAN_AI_MODEL). The key goes to the renderer only when set and is used
@@ -2031,6 +2990,16 @@ pub fn run() {
             get_update_check,
             set_update_check,
             get_app_version,
+            list_libraries,
+            add_library,
+            update_library,
+            remove_library,
+            list_library_dir,
+            search_library,
+            read_library_file,
+            write_library_file,
+            read_library_binary_slice,
+            read_library_image,
             get_editor_options,
             save_editor_options,
             reveal_editor_options,

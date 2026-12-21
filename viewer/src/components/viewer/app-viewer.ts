@@ -74,6 +74,7 @@ import {
   readFile,
   readLibraryBinarySlice,
   readLibraryFile,
+  readLibraryImage,
   removeBook,
   removeLibrary,
   revealBookDir,
@@ -1658,7 +1659,13 @@ export class AppViewer extends LitElement {
 
     if (kind === 'image') {
       this.activeFileKind = 'image';
-      this.activeImageSrc = libraryRawImageUrl(libraryId, relPath);
+      if (isTauri()) {
+        const img = await readLibraryImage(libraryId, relPath);
+        this.activeImageSrc =
+          img.ok && img.content && img.mime ? `data:${img.mime};base64,${img.content}` : '';
+      } else {
+        this.activeImageSrc = libraryRawImageUrl(libraryId, relPath);
+      }
       this.missing = false;
       this.setDirty(false);
       this.mode = 'view';

@@ -1707,6 +1707,24 @@ export function libraryRawImageUrl(id: string, relPath: string): string {
   return '/api/lib/raw?id=' + encodeURIComponent(id) + '&path=' + encodeURIComponent(relPath);
 }
 
+export interface LibraryImageResult {
+  ok: boolean;
+  content?: string;
+  mime?: string;
+  size?: number;
+}
+
+// the desktop has no /api/lib/raw server: an image travels as base64 and the
+// app turns it into a data: URL
+export async function readLibraryImage(id: string, relPath: string): Promise<LibraryImageResult> {
+  if (!isTauri()) return { ok: false };
+  try {
+    return await invoke<LibraryImageResult>('read_library_image', { id, path: relPath });
+  } catch {
+    return { ok: false };
+  }
+}
+
 export function anyRawImageUrl(absPath: string): string {
   return '/api/anyraw?path=' + encodeURIComponent(absPath);
 }
