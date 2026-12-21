@@ -171,6 +171,33 @@ function escapeFence(text: string): string {
   return '`'.repeat(Math.max(3, maxLen + 1));
 }
 
+// Dates, times, space-grouped numbers, money amounts and file sizes must not
+// break across lines in narrow table cells: the spaces inside such tokens
+// become non-breaking (U+00A0) so the browser keeps the whole value together.
+const NBSP_ATOM_RES: RegExp[] = [
+  // 2026-12-21 19:30(:45) / 21.12.2026, 19:30
+  /\d{1,4}[-./]\d{1,2}[-./]\d{1,4}(?:[,\s]+\d{1,2}:\d{2}(?::\d{2})?)?/g,
+  // 19:30:45 UTC
+  /\d{1,2}:\d{2}(?::\d{2})? UTC/g,
+  // 1 234 567 (space-grouped digits with an optional decimal tail)
+  /\d{1,3}(?:[ \u00A0]\d{3})+(?:[.,]\d+)?/g,
+  // 1 500 ₽ / 1200 руб. / 99,99 €
+  /\d+(?:[.,]\d+)?[ \u00A0]?(?:₽|\$|€|руб(?:ль|ля)?|грн|USD|EUR)(?![a-zA-Zа-яА-Я])/gi,
+  // 342 B / 1.5 KB / 1.25 MB
+  /\d+(?:[.,]\d+)?[ \u00A0]?(?:KB|MB|GB|TB|B)\b/g,
+];
+
+function nbspAtoms(text: string): string {
+  let out = text;
+  for (const re of NBSP_ATOM_RES) out = out.replace(re, (m) => m.replaceAll(' ', '\u00A0'));
+  return out;
+}
+
+// formatFileSize with a non-breaking space between the number and the unit
+function nbspSize(bytes: number): string {
+  return nbspAtoms(formatFileSize(bytes));
+}
+
 // ---------- 1. CSV / TSV -> Markdown table ----------
 function detectCsvDelimiter(text: string, ext: string): string {
   if (ext === '.tsv') return '\t';
@@ -277,12 +304,12 @@ export function convertCsvToMarkdown(input: ConverterInput): ConverterOutput {
   const header = rows[0];
   const body = rows.slice(1);
   const pad = (r: string[]) =>
-    Array.from({ length: colCount }, (_, i) => escapeMdCell(r[i] ?? '')).join(' | ');
+    Array.from({ length: colCount }, (_, i) => escapeMdCell(nbspAtoms(r[i] ?? ''))).join(' | ');
 
   const lines = [
     `# ${input.fileName}`,
     '',
-    `> Разделитель: \`${delimLabel}\` · Строк данных: **${body.length}${truncated ? '+' : ''}** · Столбцов: **${colCount}** · Размер: **${formatFileSize(input.size)}**`,
+    `> Разделитель: \`${delimLabel}\` · Строк данных: **${body.length}${truncated ? '+' : ''}** · Столбцов: **${colCount}** · Размер: **${nbspSize(input.size)}**`,
     '',
     `| ${pad(header)} |`,
     `| ${Array.from({ length: colCount }, () => '---').join(' | ')} |`,
@@ -403,7 +430,7 @@ export function convertPeToMarkdown(input: ConverterInput): ConverterOutput {
     return {
       converterId: 'pe-dump',
       title: input.fileName,
-      summary: `Не найден заголовок MZ · ${formatFileSize(input.size)}`,
+      summary: `Не найден заголовок MZ · ${nbspSize(input.size)}`,
       markdown: [
         `# ${input.fileName}`,
         '',
@@ -419,7 +446,7 @@ export function convertPeToMarkdown(input: ConverterInput): ConverterOutput {
     return {
       converterId: 'pe-dump',
       title: input.fileName,
-      summary: `Не найден заголовок PE · ${formatFileSize(input.size)}`,
+      summary: `Не найден заголовок PE · ${nbspSize(input.size)}`,
       markdown: [
         `# ${input.fileName}`,
         '',
@@ -538,11 +565,11 @@ export function convertPeToMarkdown(input: ConverterInput): ConverterOutput {
     `| Формат | \`${peFormat}\` (${isDll ? 'DLL / библиотека' : 'исполняемый образ'}) |`,
     `| Архитектура | \`${machineName}\` |`,
     `| Подсистема | ${subsystemName} |`,
-    `| Размер файла | ${formatFileSize(input.size)} (${input.size.toLocaleString('en-US')} B) |`,
+    `| Размер файла | ${nbspSize(input.size)} (${nbspAtoms(`${input.size.toLocaleString('en-US')} B`)}) |`,
     `| Смещение заголовка PE | \`${hex32(peOffset)}\` |`,
     `| Image Base | \`${imageBase}\` |`,
     `| Точка входа (RVA) | \`${hex32(entryRva)}\` |`,
-    `| Временная метка | \`${tsDate}\` |`,
+    `| Временная метка | \`${nbspAtoms(tsDate)}\` |`,
     `| Число секций | ${numSections} |`,
     `| Характеристики COFF | \`${hex16(coffChars)}\` |`,
     '',
@@ -610,7 +637,7 @@ export function convertHexDumpToMarkdown(input: ConverterInput): ConverterOutput
   const lines = [
     `# ${input.fileName} — Hex-дамп`,
     '',
-    `> Диапазон: \`0x${baseOffset.toString(16).toUpperCase().padStart(8, '0')}\` — \`0x${endOffset.toString(16).toUpperCase().padStart(8, '0')}\` (${bytes.length} B из ${formatFileSize(input.size)})`,
+    `> Диапазон: \`0x${baseOffset.toString(16).toUpperCase().padStart(8, '0')}\` — \`0x${endOffset.toString(16).toUpperCase().padStart(8, '0')}\` (${nbspAtoms(`${bytes.length} B`)} из ${nbspSize(input.size)})`,
     '',
     '```text',
     'OFFSET    00 01 02 03 04 05 06 07  08 09 0A 0B 0C 0D 0E 0F  |ASCII           |',
@@ -622,7 +649,7 @@ export function convertHexDumpToMarkdown(input: ConverterInput): ConverterOutput
   return {
     converterId: 'hex-dump',
     title: input.fileName,
-    summary: `0x${baseOffset.toString(16).toUpperCase()}..0x${endOffset.toString(16).toUpperCase()} · ${formatFileSize(input.size)}`,
+    summary: `0x${baseOffset.toString(16).toUpperCase()}..0x${endOffset.toString(16).toUpperCase()} · ${nbspSize(input.size)}`,
     markdown: lines.join('\n'),
     warnings: [],
     pageOffset: baseOffset,
@@ -639,7 +666,8 @@ function formatScalarForMd(val: unknown): string {
   if (typeof val === 'number') return `\`${val}\``;
   if (typeof val === 'string') {
     const clipped = val.length > 120 ? val.slice(0, 117) + '…' : val;
-    return escapeMdCell(clipped) || '*""*';
+    const esc = escapeMdCell(clipped);
+    return esc ? nbspAtoms(esc) : '*""*';
   }
   if (Array.isArray(val)) return `Array (${val.length})`;
   if (typeof val === 'object') return `Object (${Object.keys(val as object).length})`;
@@ -1017,7 +1045,7 @@ export function convertJsonYamlToMarkdown(input: ConverterInput): ConverterOutpu
     const lines = [
       `# ${input.fileName}`,
       '',
-      `> Формат: \`${langTag.toUpperCase()}\` · Структура: **${kind}** · Размер: **${formatFileSize(input.size)}**`,
+      `> Формат: \`${langTag.toUpperCase()}\` · Структура: **${kind}** · Размер: **${nbspSize(input.size)}**`,
       '',
       ...renderStructuredValueMd(parsed),
       '',
@@ -1220,7 +1248,7 @@ export function convertIpynbToMarkdown(input: ConverterInput): ConverterOutput {
   const header = [
     `# ${input.fileName} — Jupyter Notebook`,
     '',
-    `> Ядро: \`${kernelName || kernelLang}\` · Формат: nbformat ${nbformat}.${nbformatMinor} · Ячеек: **${cellsRaw.length}** (markdown ${mdCount} · код ${codeCount}) · Размер: **${formatFileSize(input.size)}**`,
+    `> Ядро: \`${kernelName || kernelLang}\` · Формат: nbformat ${nbformat}.${nbformatMinor} · Ячеек: **${cellsRaw.length}** (markdown ${mdCount} · код ${codeCount}) · Размер: **${nbspSize(input.size)}**`,
     '',
   ];
   if (mdCount === 0 && codeCount === 0) {
@@ -1390,21 +1418,21 @@ export function convertZipToMarkdown(input: ZipConverterInput): ConverterOutput 
   const lines = [
     `# ${input.fileName} — ZIP-архив`,
     '',
-    `> Записей: **${entries.length}** (папок ${dirs} · файлов ${files}) · Stored: **${stored}** · Deflate: **${deflate}** · Без сжатия всего: **${formatFileSize(totalUncomp)}** · Размер: **${formatFileSize(input.size)}**`,
+    `> Записей: **${entries.length}** (папок ${dirs} · файлов ${files}) · Stored: **${stored}** · Deflate: **${deflate}** · Без сжатия всего: **${nbspSize(totalUncomp)}** · Размер: **${nbspSize(input.size)}**`,
     '',
     '| Имя | Тип | Метод | Сжато | Несжато | Коэф. | Дата |',
     '| --- | --- | --- | ---: | ---: | ---: | --- |',
     ...entries.map((e) => {
       const ratio = e.isDir ? '—' : e.compSize > 0 ? `${(e.uncompSize / e.compSize).toFixed(2)}×` : '—';
       const method = e.isDir ? '—' : e.method === 0 ? 'stored' : e.method === 8 ? 'deflate' : `#${e.method}`;
-      return `| \`${escapeMdCell(e.name)}\` | ${e.isDir ? 'папка' : 'файл'} | ${method} | ${e.isDir ? '—' : formatFileSize(e.compSize)} | ${e.isDir ? '—' : formatFileSize(e.uncompSize)} | ${ratio} | ${dosDateTimeToIso(e.modDate, e.modTime)} |`;
+      return `| \`${escapeMdCell(e.name)}\` | ${e.isDir ? 'папка' : 'файл'} | ${method} | ${e.isDir ? '—' : nbspSize(e.compSize)} | ${e.isDir ? '—' : nbspSize(e.uncompSize)} | ${ratio} | ${nbspAtoms(dosDateTimeToIso(e.modDate, e.modTime))} |`;
     }),
   ];
 
   return {
     converterId: 'zip-list',
     title: input.fileName,
-    summary: `${files} файл(ов) · ${formatFileSize(totalUncomp)}`,
+    summary: `${files} файл(ов) · ${nbspSize(totalUncomp)}`,
     markdown: lines.join('\n'),
     warnings,
     truncated: rowsTruncated || input.cdTruncated,
@@ -1454,11 +1482,11 @@ export function convertMediaToMarkdown(input: ConverterInput): ConverterOutput {
   const lines = [
     `# ${input.fileName} — ${kind}`,
     '',
-    `> MIME: \`${mime}\` · Размер: **${formatFileSize(size)}**`,
+    `> MIME: \`${mime}\` · Размер: **${nbspSize(size)}**`,
     '',
   ];
   if (tooLarge) {
-    warnings.push(`Файл больше лимита превью ${formatFileSize(MEDIA_PREVIEW_MAX_BYTES)} — плеер недоступен.`);
+    warnings.push(`Файл больше лимита превью ${nbspSize(MEDIA_PREVIEW_MAX_BYTES)} — плеер недоступен.`);
     lines.push('*Файл слишком большой для воспроизведения на странице — содержимое доступно в Hex-дамп.*');
   } else {
     const alt = input.fileName.replace(/[[\]()]/g, '');
@@ -1468,7 +1496,7 @@ export function convertMediaToMarkdown(input: ConverterInput): ConverterOutput {
   return {
     converterId: 'media-preview',
     title: input.fileName,
-    summary: `${kind} · ${formatFileSize(size)}`,
+    summary: `${kind} · ${nbspSize(size)}`,
     markdown: lines.join('\n'),
     warnings,
     truncated: tooLarge,

@@ -190,6 +190,17 @@ describe('converters', () => {
     expect(csv.markdown).toContain('| name | note |');
     expect(csv.markdown).toContain('a\\|b,c');
 
+    // date/time, grouped numbers and money amounts keep their spaces non-breaking
+    const atoms = convertCsvToMarkdown({
+      fileName: 'sales.csv',
+      extension: '.csv',
+      size: 60,
+      text: 'date,amount\n21.12.2026 19:30,"1 500 ₽"\n2026-12-21 19:30:45,12345',
+    });
+    expect(atoms.markdown).toContain('21.12.2026\u00A019:30');
+    expect(atoms.markdown).toContain('1\u00A0500\u00A0₽');
+    expect(atoms.markdown).toContain('2026-12-21\u00A019:30:45');
+
     const tsv = convertCsvToMarkdown({
       fileName: 'data.tsv',
       extension: '.tsv',
@@ -277,7 +288,7 @@ describe('converters', () => {
     expect(out.converterId).toBe('zip-list');
     expect(out.markdown).toContain('hello.txt');
     expect(out.markdown).toContain('stored');
-    expect(out.markdown).toContain('2024-06-15 12:30');
+    expect(out.markdown).toContain('2024-06-15\u00A012:30');
     expect(out.summary).toContain('1');
     // tail-only slice: EOCD must be found with a nonzero tailOffset
     const tail = zip.slice(zip.length - 40);
