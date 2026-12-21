@@ -20,6 +20,8 @@ import {
   iconX,
 } from '../../common/icons';
 import '../../common/app-markdown/app-markdown';
+import '../../common/app-select/app-select';
+import type { SelectChangeDetail } from '../../common/app-select/app-select';
 import styles from './viewer-book-catalog.css';
 
 export type CatalogKindFilter = 'all' | 'def' | 'thm' | 'lem' | 'cor' | 'ex' | 'exr' | 'rem';
@@ -241,23 +243,17 @@ export class ViewerBookCatalog extends LitElement {
 
           ${chapters.length > 1
             ? html`
-                <select
-                  class="catalog-chapter-select"
-                  aria-label="${cat.allChapters}"
+                <app-select
+                  size="sm"
+                  .options="${[
+                    { value: '', label: cat.allChapters },
+                    ...chapters.map((ch) => ({ value: ch.file, label: ch.label })),
+                  ]}"
                   .value="${this.chapterFilter}"
-                  @change="${(e: Event) => {
-                    this.chapterFilter = (e.target as HTMLSelectElement).value;
+                  @change="${(e: CustomEvent<SelectChangeDetail>) => {
+                    this.chapterFilter = e.detail.value;
                   }}"
-                >
-                  <option value="">${cat.allChapters}</option>
-                  ${chapters.map(
-                    (ch) => html`
-                      <option value="${ch.file}" ?selected="${this.chapterFilter === ch.file}">
-                        ${ch.label}
-                      </option>
-                    `
-                  )}
-                </select>
+                ></app-select>
               `
             : nothing}
         </div>

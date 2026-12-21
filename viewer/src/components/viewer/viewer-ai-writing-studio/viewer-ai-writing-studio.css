@@ -338,7 +338,6 @@
 }
 
 .studio-input,
-.studio-select,
 .studio-textarea {
   width: 100%;
   box-sizing: border-box;
@@ -361,7 +360,6 @@
 }
 
 .studio-input:focus,
-.studio-select:focus,
 .studio-textarea:focus,
 .studio-num-input:focus {
   outline: none;

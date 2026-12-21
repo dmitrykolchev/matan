@@ -48,6 +48,8 @@ import {
   iconX,
 } from '../../common/icons';
 import '../../common/app-markdown/app-markdown';
+import '../../common/app-select/app-select';
+import type { SelectChangeDetail } from '../../common/app-select/app-select';
 import styles from './viewer-scratchpad.css';
 
 export interface ScratchpadSaveDetail {
@@ -910,33 +912,23 @@ export class ViewerScratchpad extends LitElement {
 
       <footer class="sp-footer">
         <div class="sp-target-row">
-          <label class="sp-target-label" for="sp-target-sel">${s.targetLabel}</label>
-          <select
-            id="sp-target-sel"
+          <label class="sp-target-label">${s.targetLabel}</label>
+          <app-select
             class="sp-target-select"
+            size="sm"
             ?disabled="${this.disabled || this.targets.length === 0}"
+            .options="${this.targets.length === 0
+              ? [{ value: '', label: s.noTargets }]
+              : this.targets.map((tgt) => ({ value: String(tgt.blockLine), label: tgt.label }))}"
             .value="${this.selectedLine !== null ? String(this.selectedLine) : ''}"
-            @change="${(e: Event) => {
-              const val = Number((e.target as HTMLSelectElement).value);
+            @change="${(e: CustomEvent<SelectChangeDetail>) => {
+              const val = Number(e.detail.value);
               if (Number.isFinite(val)) {
                 this.selectedLine = val;
                 this.manualTargetChosen = true;
               }
             }}"
-          >
-            ${this.targets.length === 0
-              ? html`<option value="">${s.noTargets}</option>`
-              : this.targets.map(
-                  (tgt) => html`
-                    <option
-                      value="${tgt.blockLine}"
-                      ?selected="${tgt.blockLine === this.selectedLine}"
-                    >
-                      ${tgt.label}
-                    </option>
-                  `
-                )}
-          </select>
+          ></app-select>
         </div>
 
         <div class="sp-save-row">

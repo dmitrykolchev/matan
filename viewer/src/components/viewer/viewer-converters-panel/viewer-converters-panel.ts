@@ -14,6 +14,8 @@ import {
 import { runCustomConverterPlugin, SAMPLE_PLUGIN_TEMPLATE } from '../../../domain/plugin-runner';
 import { iconAlertTriangle, iconPlus, iconTrash, iconUpload } from '../../common/icons';
 import '../../common/app-button/app-button';
+import '../../common/app-select/app-select';
+import type { SelectChangeDetail } from '../../common/app-select/app-select';
 import baseStyles from '../../../styles/base.css';
 import styles from './viewer-converters-panel.css';
 
@@ -268,16 +270,17 @@ export class ViewerConvertersPanel extends LitElement {
               </div>
               <div class="cp-field">
                 <label class="cp-label">${t.pluginModeLabel}</label>
-                <select
-                  class="cp-select"
+                <app-select
+                  size="sm"
+                  .options="${[
+                    { value: 'text', label: t.modeText },
+                    { value: 'binary', label: t.modeBinary },
+                  ]}"
                   .value="${this.pluginMode}"
-                  @change="${(e: Event) => {
-                    this.pluginMode = (e.target as HTMLSelectElement).value as 'text' | 'binary';
+                  @change="${(e: CustomEvent<SelectChangeDetail>) => {
+                    this.pluginMode = e.detail.value as 'text' | 'binary';
                   }}"
-                >
-                  <option value="text">${t.modeText}</option>
-                  <option value="binary">${t.modeBinary}</option>
-                </select>
+                ></app-select>
               </div>
               <div class="cp-field">
                 <label class="cp-label">${t.pluginPriorityLabel}</label>

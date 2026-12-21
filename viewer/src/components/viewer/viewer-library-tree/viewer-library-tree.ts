@@ -26,6 +26,8 @@ import {
   iconTrash,
   iconX,
 } from '../../common/icons';
+import '../../common/app-select/app-select';
+import type { SelectChangeDetail } from '../../common/app-select/app-select';
 import baseStyles from '../../../styles/base.css';
 import styles from './viewer-library-tree.css';
 
@@ -117,18 +119,15 @@ export class ViewerLibraryTree extends LitElement {
     return html`
       <div class="lib-panel">
         <div class="lib-switcher-row">
-          <select
+          <app-select
             class="lib-select"
-            aria-label="${lib.switcherLabel}"
+            size="sm"
+            .options="${this.libraries.map((entry) => ({ value: entry.id, label: entry.name }))}"
             .value="${activeLib.id}"
-            @change="${(e: Event) => {
-              this.emit('lib-select', { id: (e.target as HTMLSelectElement).value });
+            @change="${(e: CustomEvent<SelectChangeDetail>) => {
+              this.emit('lib-select', { id: e.detail.value });
             }}"
-          >
-            ${this.libraries.map(
-              (entry) => html`<option value="${entry.id}" ?selected="${entry.id === activeLib.id}">${entry.name}</option>`,
-            )}
-          </select>
+          ></app-select>
           <button
             type="button"
             class="lib-icon-btn is-primary"

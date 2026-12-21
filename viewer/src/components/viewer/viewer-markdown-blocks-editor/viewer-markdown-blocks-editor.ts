@@ -26,6 +26,8 @@ import {
   iconX,
 } from '../../common/icons';
 import '../../common/app-button/app-button';
+import '../../common/app-select/app-select';
+import type { SelectChangeDetail } from '../../common/app-select/app-select';
 import baseStyles from '../../../styles/base.css';
 import styles from './viewer-markdown-blocks-editor.css';
 
@@ -186,15 +188,16 @@ export class ViewerMarkdownBlocksEditor extends LitElement {
     const known = KNOWN_REF_PREFIXES as readonly string[];
     const hasCustom = value && !known.includes(value);
     return html`
-      <select
-        class="mb-select"
+      <app-select
+        size="sm"
+        .options="${[
+          { value: '', label: t.markdownBlocks.refPrefixNone },
+          ...known.map((p) => ({ value: p, label: p })),
+          ...(hasCustom ? [{ value, label: value }] : []),
+        ]}"
         .value="${value}"
-        @change="${(e: Event) => onChange((e.target as HTMLSelectElement).value)}"
-      >
-        <option value="">${t.markdownBlocks.refPrefixNone}</option>
-        ${known.map((p) => html`<option value="${p}" ?selected="${value === p}">${p}</option>`)}
-        ${hasCustom ? html`<option value="${value}" selected>${value}</option>` : nothing}
-      </select>
+        @change="${(e: CustomEvent<SelectChangeDetail>) => onChange(e.detail.value)}"
+      ></app-select>
     `;
   }
 

@@ -284,8 +284,7 @@
   color: var(--text-secondary, #cbd5e1);
 }
 
-.mb-input,
-.mb-select {
+.mb-input {
   width: 100%;
   box-sizing: border-box;
   border: 1px solid var(--border-subtle, #334155);
@@ -299,8 +298,7 @@
   transition: border-color 0.14s ease;
 }
 
-.mb-input:focus,
-.mb-select:focus {
+.mb-input:focus {
   border-color: var(--accent-primary, #6366f1);
 }
 

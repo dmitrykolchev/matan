@@ -53,6 +53,8 @@ import {
   iconTrash,
 } from '../../common/icons';
 import '../../common/app-markdown/app-markdown';
+import '../../common/app-select/app-select';
+import type { SelectChangeDetail } from '../../common/app-select/app-select';
 import styles from './viewer-ai-writing-studio.css';
 
 type WriteMode = 'section' | 'chapter';
@@ -732,17 +734,16 @@ export class ViewerAiWritingStudio extends LitElement {
               ? html`
                   <div class="studio-field">
                     <label class="studio-field-label">${t.studio.sectionPickLabel}</label>
-                    <select
-                      class="studio-select"
+                    <app-select
+                      size="sm"
+                      .options="${[
+                        ...cp.sections.map((sec) => ({ value: sec.key, label: sec.title })),
+                        { value: '__custom__', label: t.studio.sectionCustomOption },
+                      ]}"
                       .value="${this.selectedSectionKey || '__custom__'}"
-                      @change="${(e: Event) =>
-                        this.handleSectionPick((e.target as HTMLSelectElement).value)}"
-                    >
-                      ${cp.sections.map(
-                        (sec) => html`<option value="${sec.key}">${sec.title}</option>`
-                      )}
-                      <option value="__custom__">${t.studio.sectionCustomOption}</option>
-                    </select>
+                      @change="${(e: CustomEvent<SelectChangeDetail>) =>
+                        this.handleSectionPick(e.detail.value)}"
+                    ></app-select>
                   </div>
 
                   <div class="studio-field">
@@ -772,31 +773,25 @@ export class ViewerAiWritingStudio extends LitElement {
                   <div class="studio-grid-2">
                     <div class="studio-field">
                       <label class="studio-field-label">${t.studio.blockKindLabel}</label>
-                      <select
-                        class="studio-select"
+                      <app-select
+                        size="sm"
+                        .options="${blockOptions}"
                         .value="${this.blockKind}"
-                        @change="${(e: Event) => {
-                          this.blockKind = (e.target as HTMLSelectElement).value as WritingBlockKind;
+                        @change="${(e: CustomEvent<SelectChangeDetail>) => {
+                          this.blockKind = e.detail.value as WritingBlockKind;
                         }}"
-                      >
-                        ${blockOptions.map(
-                          (opt) => html`<option value="${opt.value}">${opt.label}</option>`
-                        )}
-                      </select>
+                      ></app-select>
                     </div>
                     <div class="studio-field">
                       <label class="studio-field-label">${t.studio.lengthLabel}</label>
-                      <select
-                        class="studio-select"
+                      <app-select
+                        size="sm"
+                        .options="${lengthOptions}"
                         .value="${this.length}"
-                        @change="${(e: Event) => {
-                          this.length = (e.target as HTMLSelectElement).value as WritingLength;
+                        @change="${(e: CustomEvent<SelectChangeDetail>) => {
+                          this.length = e.detail.value as WritingLength;
                         }}"
-                      >
-                        ${lengthOptions.map(
-                          (opt) => html`<option value="${opt.value}">${opt.label}</option>`
-                        )}
-                      </select>
+                      ></app-select>
                     </div>
                   </div>
                 `

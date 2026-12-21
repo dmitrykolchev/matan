@@ -361,22 +361,12 @@
   white-space: nowrap;
 }
 
-.sp-target-select {
+.sp-target-row .sp-target-select {
+  /* the component host is width:100% by default; in the target row it shares
+     space with the label */
   flex: 1;
   min-width: 0;
-  height: 2rem;
-  padding: 0 0.5rem;
-  border: 1px solid var(--border-subtle, #334155);
-  border-radius: var(--radius-sm, 6px);
-  background: var(--bg-canvas, #0b1120);
-  color: var(--text-primary, #f8fafc);
-  font-family: inherit;
-  font-size: 0.76rem;
-  outline: none;
-}
-
-.sp-target-select:focus {
-  border-color: var(--accent-primary, #6366f1);
+  width: auto;
 }
 
 .sp-save-row {

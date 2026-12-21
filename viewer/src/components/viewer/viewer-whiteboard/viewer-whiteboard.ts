@@ -97,6 +97,8 @@ import {
   iconType,
   iconX,
 } from '../../common/icons';
+import '../../common/app-select/app-select';
+import type { SelectChangeDetail } from '../../common/app-select/app-select';
 import styles from './viewer-whiteboard.css';
 
 interface SlideSnapshot {
@@ -1817,19 +1819,20 @@ export class ViewerWhiteboard extends LitElement {
               </button>
             </div>
 
-            <select
+            <app-select
               class="wb-select"
-              aria-label="${w.gridLabel}"
-              title="${w.gridLabel}"
+              size="sm"
+              .options="${[
+                { value: 'none', label: w.gridNone },
+                { value: 'grid', label: w.gridSquare },
+                { value: 'dots', label: w.gridDots },
+                { value: 'ruled', label: w.gridRuled },
+                { value: 'axes', label: w.gridAxes },
+              ]}"
               .value="${slide.grid}"
-              @change="${(e: Event) => this.setGrid((e.target as HTMLSelectElement).value as WhiteboardGrid)}"
-            >
-              <option value="none">${w.gridNone}</option>
-              <option value="grid">${w.gridSquare}</option>
-              <option value="dots">${w.gridDots}</option>
-              <option value="ruled">${w.gridRuled}</option>
-              <option value="axes">${w.gridAxes}</option>
-            </select>
+              @change="${(e: CustomEvent<SelectChangeDetail>) =>
+                this.setGrid(e.detail.value as WhiteboardGrid)}"
+            ></app-select>
 
             <button
               type="button"

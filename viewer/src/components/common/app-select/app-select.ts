@@ -4,6 +4,7 @@ import { store } from '../../../state/store';
 import { getTranslation } from '../../../i18n';
 import { PortalHandle, portalManager } from '../app-modal-portal/app-modal-portal';
 import { DeclarativeOption, OptionDataSource, optionsFromElements, resolveDataSource } from '../app-option/app-option';
+import { iconChevronDown } from '../icons';
 import styles from './app-select.css';
 
 export interface SelectOption {
@@ -200,7 +201,7 @@ export class AppSelect extends LitElement {
               : ''}
             <span>${selectedOpt ? selectedOpt.label : placeholderText}</span>
           </div>
-          <span class="chevron">▼</span>
+          <span class="chevron">${iconChevronDown(14)}</span>
         </div>
         <!-- declarative <app-option> children -->
         <slot @slotchange="${this.handleSlotChange}"></slot>

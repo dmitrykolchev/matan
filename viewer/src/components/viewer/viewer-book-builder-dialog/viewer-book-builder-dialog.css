@@ -486,23 +486,6 @@
   color: var(--text-primary, #f8fafc);
 }
 
-.select-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0.38rem 0.55rem;
-  border-radius: var(--radius-sm, 6px);
-  border: 1px solid var(--border-subtle, #334155);
-  background: var(--bg-canvas, #0b1120);
-  color: var(--text-primary, #f8fafc);
-  font-family: inherit;
-  font-size: 0.81rem;
-  outline: none;
-}
-
-.select-input:focus {
-  border-color: var(--accent-primary, #6366f1);
-}
-
 /* Plan & Style tab */
 .plan-scroller {
   display: flex;

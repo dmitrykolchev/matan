@@ -154,25 +154,6 @@
   color: var(--text-primary, #f8fafc);
 }
 
-.catalog-chapter-select {
-  width: 100%;
-  min-width: 0;
-  padding: 0.38rem 0.55rem;
-  border: 1px solid var(--border-subtle, #334155);
-  border-radius: var(--radius-sm, 6px);
-  background: var(--bg-surface, #111827);
-  color: var(--text-primary, #f8fafc);
-  font-family: inherit;
-  font-size: 0.78rem;
-  line-height: 1.35;
-  cursor: pointer;
-}
-
-.catalog-chapter-select:focus {
-  outline: none;
-  border-color: var(--accent-primary, #818cf8);
-}
-
 .catalog-filter-block {
   display: flex;
   flex-direction: column;

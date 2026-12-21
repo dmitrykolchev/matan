@@ -83,6 +83,8 @@ import {
 import '../../common/app-button/app-button';
 import '../../common/app-checkbox/app-checkbox';
 import '../../common/app-input/app-input';
+import '../../common/app-select/app-select';
+import type { SelectChangeDetail } from '../../common/app-select/app-select';
 import styles from './viewer-book-builder-dialog.css';
 
 export type BookBuilderTab = 'toc' | 'meta' | 'plan' | 'wizard';
@@ -1370,18 +1372,18 @@ export class ViewerBookBuilderDialog extends LitElement {
         <div class="brief-head-row">
           <label class="field-label">
             <span>${s.chapterStatusLabel}</span>
-            <select
-              class="select-input"
+            <app-select
+              size="sm"
+              .options="${CHAPTER_STATUS_ORDER.map((st) => ({
+                value: st,
+                label: this.statusLabel(st),
+              }))}"
               .value="${chPlan.status}"
-              @change="${(e: Event) =>
+              @change="${(e: CustomEvent<SelectChangeDetail>) =>
                 this.updateChapterPlanField(cleanFile, {
-                  status: (e.target as HTMLSelectElement).value as ChapterWritingStatus,
+                  status: e.detail.value as ChapterWritingStatus,
                 })}"
-            >
-              ${CHAPTER_STATUS_ORDER.map(
-                (st) => html`<option value="${st}" ?selected="${chPlan.status === st}">${this.statusLabel(st)}</option>`
-              )}
-            </select>
+            ></app-select>
           </label>
           <label class="field-label">
             <span>${s.chapterTargetWords}</span>
@@ -1503,25 +1505,26 @@ export class ViewerBookBuilderDialog extends LitElement {
           <div class="row-2">
             <label class="field-label">
               <span>${s.genreLabel}</span>
-              <select
-                class="select-input"
+              <app-select
+                size="sm"
+                .options="${[
+                  { value: 'textbook', label: s.genreTextbook },
+                  { value: 'lectures', label: s.genreLectures },
+                  { value: 'nonfiction', label: s.genreNonfiction },
+                  { value: 'reference', label: s.genreReference },
+                  { value: 'fiction', label: s.genreFiction },
+                  { value: 'other', label: s.genreOther },
+                ]}"
                 .value="${this.planDraft.concept.genre}"
-                @change="${(e: Event) =>
+                @change="${(e: CustomEvent<SelectChangeDetail>) =>
                   (this.planDraft = {
                     ...this.planDraft,
                     concept: {
                       ...this.planDraft.concept,
-                      genre: (e.target as HTMLSelectElement).value as BookGenre,
+                      genre: e.detail.value as BookGenre,
                     },
                   })}"
-              >
-                <option value="textbook">${s.genreTextbook}</option>
-                <option value="lectures">${s.genreLectures}</option>
-                <option value="nonfiction">${s.genreNonfiction}</option>
-                <option value="reference">${s.genreReference}</option>
-                <option value="fiction">${s.genreFiction}</option>
-                <option value="other">${s.genreOther}</option>
-              </select>
+              ></app-select>
             </label>
             <label class="field-label">
               <span>${s.targetTotalWordsLabel}</span>
@@ -1962,17 +1965,18 @@ export class ViewerBookBuilderDialog extends LitElement {
             </label>
             <label class="field-label">
               <span>${s.wizardFocusLabel}</span>
-              <select
-                class="select-input"
+              <app-select
+                size="sm"
+                .options="${[
+                  { value: 'balanced', label: s.focusBalanced },
+                  { value: 'theory', label: s.focusTheory },
+                  { value: 'practice', label: s.focusPractice },
+                  { value: 'narrative', label: s.focusNarrative },
+                ]}"
                 .value="${this.wizardFocus}"
-                @change="${(e: Event) =>
-                  (this.wizardFocus = (e.target as HTMLSelectElement).value as OutlineFocus)}"
-              >
-                <option value="balanced">${s.focusBalanced}</option>
-                <option value="theory">${s.focusTheory}</option>
-                <option value="practice">${s.focusPractice}</option>
-                <option value="narrative">${s.focusNarrative}</option>
-              </select>
+                @change="${(e: CustomEvent<SelectChangeDetail>) =>
+                  (this.wizardFocus = e.detail.value as OutlineFocus)}"
+              ></app-select>
             </label>
           </div>
 
