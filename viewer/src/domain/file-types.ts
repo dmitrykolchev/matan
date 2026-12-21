@@ -96,7 +96,7 @@ const EXT_TO_MONACO_LANG: Record<string, string> = {
   '.log': 'plaintext',
   '.tex': 'plaintext',
   '.bib': 'plaintext',
-  '.rst': 'plaintext',
+  '.rst': 'restructuredtext',
   '.adoc': 'plaintext',
 };
 
@@ -199,9 +199,9 @@ export function classifyFileKind(filePath: string, customPluginExts?: Set<string
 export function monacoLanguageForFile(filePath: string): string {
   const ext = fileExtension(filePath);
   if (ext && EXT_TO_MONACO_LANG[ext]) return EXT_TO_MONACO_LANG[ext];
-  const base = fileBaseName(filePath).toLowerCase();
-  if (base === 'dockerfile') return 'dockerfile';
-  if (base === 'makefile') return 'makefile';
+  // monaco has no makefile language: the basename maps to plaintext instead of
+  // a dead language id
+  if (fileBaseName(filePath).toLowerCase() === 'dockerfile') return 'dockerfile';
   return 'plaintext';
 }
 

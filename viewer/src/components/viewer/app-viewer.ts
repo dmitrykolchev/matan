@@ -4450,10 +4450,23 @@ export class AppViewer extends LitElement {
         }
       }
     };
-    walk(parseMarkdownBlocks(source));
+    try {
+      walk(parseMarkdownBlocks(source));
+    } catch {
+      // content the markdown parser rejects: an empty outline is better than
+      // a render crash that leaves the whole screen stale
+    }
     this.cachedOutlineSource = source;
     this.cachedOutline = items;
     return items;
+  }
+
+  // the outline is built from markdown source only: code and converted files
+  // have no markdown headings to extract, and feeding their raw text to the
+  // markdown parser both crashes on some content and yields nonsense
+  private outlineSourceText(): string {
+    if (this.activeFileKind !== 'markdown') return '';
+    return this.mode === 'edit' ? this.editorValue : this.previewContent;
   }
 
   private articleHeadings(): NodeListOf<HTMLHeadingElement> | null {
@@ -4537,7 +4550,7 @@ export class AppViewer extends LitElement {
   private async scrollToHeading(index: number, recordHistory = false) {
     if (this.mobileViewport) this.closeMobileOverlays();
     if (recordHistory && this.doc) {
-      const outlineSource = this.mode === 'edit' ? this.editorValue : this.previewContent;
+      const outlineSource = this.outlineSourceText();
       const item = this.outlineItems(outlineSource)[index];
       const head = this.articleHeadings()?.[index];
       const targetLabel = item?.label || (head?.textContent || '').trim() || this.doc.label;
@@ -4588,7 +4601,7 @@ export class AppViewer extends LitElement {
         this.updateReadingProgress();
       }
       if (this.mode !== 'view') {
-        const outlineSource = this.mode === 'edit' ? this.editorValue : this.previewContent;
+        const outlineSource = this.outlineSourceText();
         const item = this.outlineItems(outlineSource)[index];
         if (item?.line) this.editorEl()?.revealLine(item.line);
       }
@@ -5863,7 +5876,7 @@ export class AppViewer extends LitElement {
   // the body: the book screen (sidebar + reader + rails + catalog) or the start
   // screen (web welcome or the local library shelf)
   private renderBody(t: TranslationType) {
-    const outlineSource = this.mode === 'edit' ? this.editorValue : this.previewContent;
+    const outlineSource = this.outlineSourceText();
     const outline = this.outlineItems(outlineSource);
     const hasOutline = outline.length > 0;
     const activeRailTab: 'outline' | 'notes' | 'bookmarks' =
