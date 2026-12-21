@@ -101,7 +101,7 @@ import {
   writeLibraryFile,
 } from '../../domain/api';
 import type { BookEntry, BrowserFileHandleLike, OpenFile } from '../../domain/api';
-import { clearBookImageCache, coverUrl, resolveImages } from '../../domain/book-images';
+import { clearBookImageCache, coverUrl, resolveImages, resolveLibraryImages } from '../../domain/book-images';
 import { emptyMeta, parseBookMeta, serializeBookMeta } from '../../domain/book-meta';
 import type { BookMeta } from '../../domain/book-meta';
 import {
@@ -5058,11 +5058,37 @@ export class AppViewer extends LitElement {
     await this.setPreview(content);
   }
 
+  // the library document the editor holds, with the folder holding its file:
+  // library images are saved and resolved next to the file, not in the book
+  private libraryDocInfo(): { libraryId: string; dir: string } | null {
+    const parsed = this.doc ? parseLibraryDocPath(this.doc.file) : null;
+    if (!parsed) return null;
+    const slash = parsed.relPath.lastIndexOf('/');
+    return { libraryId: parsed.libraryId, dir: slash > 0 ? parsed.relPath.slice(0, slash) : '' };
+  }
+
+  // a library image as the preview src: a data: URL read through the library
+  // API in the desktop shell, the raw library URL in the browser
+  private async libraryImageSrc(
+    libDoc: { libraryId: string; dir: string },
+    src: string,
+  ): Promise<string> {
+    const rel = libDoc.dir ? `${libDoc.dir}/${src}` : src;
+    if (isTauri()) {
+      const img = await readLibraryImage(libDoc.libraryId, rel);
+      return img.ok && img.content && img.mime ? `data:${img.mime};base64,${img.content}` : '';
+    }
+    return libraryRawImageUrl(libDoc.libraryId, rel);
+  }
+
   // the preview content is the markdown with every book image resolved; the read
   // is cached per file, so re-opening a chapter costs nothing. A slower image read
   // must not overwrite a preview the reader has already moved to
   private async setPreview(content: string) {
-    const resolved = await resolveImages(content, this.rootPath);
+    const libDoc = this.libraryDocInfo();
+    const resolved = libDoc
+      ? await resolveLibraryImages(content, (src) => this.libraryImageSrc(libDoc, src))
+      : await resolveImages(content, this.rootPath);
     if (this.editorValue === content) this.previewContent = resolved;
   }
 
@@ -8179,7 +8205,10 @@ export class AppViewer extends LitElement {
 
   private async insertImageAsset(filename: string, base64: string) {
     const t = getTranslation(this.currentLang).viewer;
-    const res = await saveBookImage(filename, base64);
+    // a library file gets its image saved in the folder matching the file: the
+    // images/ subfolder next to it, not the book's images folder
+    const libDoc = this.libraryDocInfo();
+    const res = await saveBookImage(filename, base64, libDoc ?? undefined);
     if (!res.ok || !res.path) {
       this.showNotice(res.message ? `${t.imageSaveFailed}: ${res.message}` : t.imageSaveFailed);
       return;

@@ -700,13 +700,18 @@ export async function revealEditorOptions(): Promise<boolean> {
 
 export async function saveBookImage(
   filename: string,
-  base64: string
+  base64: string,
+  // library files get their images saved next to the file: the folder holding
+  // the file plus its images/ subfolder (the book root otherwise)
+  target?: { libraryId: string; dir: string },
 ): Promise<{ ok: boolean; path?: string; message?: string }> {
   if (isTauri()) {
     try {
       const res = await invoke<SaveResult>('save_book_image', {
         filename,
         dataBase64: base64,
+        libraryId: target?.libraryId ?? null,
+        dir: target?.dir ?? null,
       });
       return { ok: res.ok, path: res.root, message: res.message };
     } catch (e) {
@@ -717,7 +722,12 @@ export async function saveBookImage(
   const res = await fetch('/api/bookimage', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ filename, content: base64 }),
+    body: JSON.stringify({
+      filename,
+      content: base64,
+      libraryId: target?.libraryId ?? '',
+      dir: target?.dir ?? '',
+    }),
   });
   return res.json().catch(() => ({ ok: false }));
 }

@@ -2018,7 +2018,18 @@ export function startServer({
             json(res, body?.__tooLarge ? 413 : 400, { ok: false, message: 'payload too large' });
             return;
           }
-          const base = bookBase(root) || root;
+          // the image lands in the images/ folder that matches its target: for a
+          // library file that is the folder holding the file, otherwise the open
+          // book's folder
+          const libId = String(body.libraryId || '');
+          let base = null;
+          if (libId) {
+            const lib = readLibrariesList(readSettings).find((item) => item.id === libId);
+            if (lib) base = resolveLibraryFileSafe(lib.path, String(body.dir || '') || '.');
+          }
+          if (!base || !fs.existsSync(base) || !fs.statSync(base).isDirectory()) {
+            base = bookBase(root) || root;
+          }
           if (!base || !fs.existsSync(base)) {
             json(res, 400, { ok: false, message: 'папка книги не найдена' });
             return;

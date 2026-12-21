@@ -114,3 +114,27 @@ export async function resolveImages(content: string, root: string): Promise<stri
     return url ? whole.replace(`(${src})`, `(${url})`) : whole;
   });
 }
+
+// the same rewrite for a library file: its images live next to the file, outside
+// the book folder, so the book binary API cannot serve them — the caller passes
+// a loader that resolves one book-relative reference to a URL
+export async function resolveLibraryImages(
+  content: string,
+  load: (relPath: string) => Promise<string>,
+): Promise<string> {
+  if (!content) return content;
+  const srcs = new Set<string>();
+  for (const match of content.matchAll(IMAGE_REF)) {
+    const src = match[1];
+    if (isBookImage(src)) srcs.add(src);
+  }
+  if (srcs.size === 0) return content;
+  const srcList = Array.from(srcs);
+  const resolvedList = await Promise.all(srcList.map((src) => load(src)));
+  const urls = new Map<string, string>();
+  srcList.forEach((src, idx) => urls.set(src, resolvedList[idx]));
+  return content.replace(IMAGE_REF, (whole, src: string) => {
+    const url = urls.get(src);
+    return url ? whole.replace(`(${src})`, `(${url})`) : whole;
+  });
+}

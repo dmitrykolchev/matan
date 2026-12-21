@@ -2724,12 +2724,34 @@ const IMAGE_EXT: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "svg"];
 
 #[tauri::command]
 async fn save_book_image(
+    app: AppHandle,
     state: State<'_, AppState>,
     filename: String,
     data_base64: String,
+    library_id: Option<String>,
+    dir: Option<String>,
 ) -> Result<SaveResult, String> {
-    let root = state.root.read().unwrap_or_else(|e| e.into_inner()).clone();
-    if root.as_os_str().is_empty() || !root.exists() {
+    // the image lands in the images/ folder that matches its target: for a
+    // library file that is the folder holding the file, otherwise the open
+    // book's folder
+    let root = match library_id.as_deref().filter(|s| !s.is_empty()) {
+        Some(lib_id) => {
+            let rel = lib_rel_normalize(dir.as_deref().unwrap_or(""));
+            match library_by_id(&app, lib_id) {
+                Some(lib_root) => {
+                    if rel.is_empty() {
+                        PathBuf::from(lib_root)
+                    } else {
+                        resolve_library_file(Path::new(&lib_root), &rel)
+                            .unwrap_or_else(|| PathBuf::from(lib_root))
+                    }
+                }
+                None => state.root.read().unwrap_or_else(|e| e.into_inner()).clone(),
+            }
+        }
+        None => state.root.read().unwrap_or_else(|e| e.into_inner()).clone(),
+    };
+    if root.as_os_str().is_empty() || !root.exists() || !root.is_dir() {
         return Ok(SaveResult {
             ok: false,
             message: Some("папка книги не найдена".to_string()),

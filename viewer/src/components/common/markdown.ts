@@ -764,6 +764,9 @@ export function isSafeImageSrc(url: string): boolean {
   const trimmed = url.trim();
   return (
     isSafeExternalHref(trimmed) ||
+    // the app's own library image endpoint: the browser preview of a library
+    // file resolves its relative images to same-origin raw URLs
+    trimmed.startsWith('/api/lib/raw') ||
     trimmed.startsWith('data:image/') ||
     trimmed.startsWith('data:audio/') ||
     trimmed.startsWith('data:video/')

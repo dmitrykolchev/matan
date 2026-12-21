@@ -496,6 +496,11 @@ describe('media in markdown', () => {
     expect(isSafeImageSrc('data:text/html,<script>alert(1)</script>')).toBe(false)
   })
 
+  it('accepts the app library raw image endpoint', () => {
+    expect(isSafeImageSrc('/api/lib/raw?id=x&path=images%2Fpic.png')).toBe(true)
+    expect(isSafeImageSrc('/api/elsewhere?id=x')).toBe(false)
+  })
+
   it('renders audio and video players for image-style media refs', () => {
     // books resolve relative media to data: URLs before rendering; external
     // http(s) refs reach the renderer as-is
