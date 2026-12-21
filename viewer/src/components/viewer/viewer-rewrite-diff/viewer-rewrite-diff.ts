@@ -400,6 +400,11 @@ export class ViewerRewriteDiff extends LitElement {
   }
 
   private renderSpans(spans: readonly DiffSpan[] | undefined, fallbackText: string) {
+    // a translation rewords every line, so word-level diff highlighting would
+    // mark almost everything and add noise: the lines render as plain text
+    if (this.activeTranslateLang) {
+      return fallbackText || '\u00a0';
+    }
     if (!spans || spans.length === 0) {
       return fallbackText || '\u00a0';
     }
