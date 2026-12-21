@@ -188,7 +188,7 @@ describe('whiteboard text blocks & vector stroke deck compatibility', () => {
           id: 's1',
           title: 'Legacy',
           updatedAt: 100,
-          background: 'auto',
+          background: 'light',
           grid: 'grid',
           elements: [],
           formulas: [],
@@ -583,7 +583,7 @@ describe('eraser size & non-destructive grid erasing', () => {
     });
 
     try {
-      const palette = resolveWhiteboardPalette('dark');
+      const palette = resolveWhiteboardPalette('dark', true);
       const eraserStroke: WhiteboardStrokeElement = {
         kind: 'stroke',
         tool: 'eraser',

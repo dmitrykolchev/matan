@@ -910,6 +910,8 @@ export interface TranslationType {
     renameSlide: string;
     objectsCount: string;
     bgLabel: string;
+    bgAuto: string;
+    bgAutoTip: string;
     bgLight: string;
     bgDark: string;
     gridLabel: string;

@@ -66,7 +66,7 @@ describe('whiteboard slide deck persistence & management', () => {
     const empty = loadWhiteboardDeck('Слайд');
     expect(empty.slides).toHaveLength(1);
     expect(empty.slides[0].title).toBe('Слайд 1');
-    expect(empty.slides[0].background).toBe('light');
+    expect(empty.slides[0].background).toBe('auto');
     expect(empty.slides[0].grid).toBe('grid');
 
     let deck: WhiteboardDeck = addSlideToDeck(empty, 'Лемма 2', {
@@ -110,7 +110,7 @@ describe('whiteboard slide deck persistence & management', () => {
     expect(deck.slides[0].title).toBe('Slide 1');
   });
 
-  it('migrates legacy auto backgrounds to light on load', () => {
+  it('keeps auto backgrounds on load (auto follows the app theme)', () => {
     localStorage.setItem(
       WHITEBOARD_STORAGE_KEY,
       JSON.stringify({
@@ -119,16 +119,21 @@ describe('whiteboard slide deck persistence & management', () => {
       })
     );
     const deck = loadWhiteboardDeck('Slide');
-    expect(deck.slides[0].background).toBe('light');
+    expect(deck.slides[0].background).toBe('auto');
   });
 });
 
 describe('whiteboard palette & theme independence', () => {
-  it('resolves light/dark palettes from the slide background only', () => {
-    expect(resolveWhiteboardPalette('light').mode).toBe('light');
-    expect(resolveWhiteboardPalette('light').bgCanvas).toBe('#ffffff');
-    expect(resolveWhiteboardPalette('dark').mode).toBe('dark');
-    expect(resolveWhiteboardPalette('dark').inks[0]).toBe('#f8fafc');
+  it('resolves light/dark backgrounds independently of the app theme', () => {
+    expect(resolveWhiteboardPalette('light', true).mode).toBe('light');
+    expect(resolveWhiteboardPalette('light', true).bgCanvas).toBe('#ffffff');
+    expect(resolveWhiteboardPalette('dark', false).mode).toBe('dark');
+    expect(resolveWhiteboardPalette('dark', false).inks[0]).toBe('#f8fafc');
+  });
+
+  it('resolves auto backgrounds from the app theme', () => {
+    expect(resolveWhiteboardPalette('auto', true).mode).toBe('dark');
+    expect(resolveWhiteboardPalette('auto', false).mode).toBe('light');
   });
 });
 

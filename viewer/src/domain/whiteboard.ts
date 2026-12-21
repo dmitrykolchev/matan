@@ -19,9 +19,9 @@ export type WhiteboardShapeKind =
 
 export type WhiteboardTool = 'select' | 'pen' | 'eraser' | WhiteboardShapeKind | 'formula' | 'text';
 
-// the board background is an explicit per-slide choice; it never follows the
-// app theme, so only light/dark exist
-export type WhiteboardBackground = 'light' | 'dark';
+// the board background defaults to the app theme ("auto"); the light/dark
+// buttons override it independently of the theme
+export type WhiteboardBackground = 'auto' | 'light' | 'dark';
 export type WhiteboardGrid = 'none' | 'grid' | 'dots' | 'ruled' | 'axes';
 
 export interface WhiteboardShapeElement {
@@ -226,7 +226,7 @@ export function createWhiteboardId(prefix = 'wb'): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function createEmptySlide(title: string, background: WhiteboardBackground = 'light', grid: WhiteboardGrid = 'grid'): WhiteboardSlide {
+export function createEmptySlide(title: string, background: WhiteboardBackground = 'auto', grid: WhiteboardGrid = 'grid'): WhiteboardSlide {
   return {
     id: createWhiteboardId('slide'),
     title,
@@ -248,7 +248,10 @@ export function createDefaultDeck(defaultTitlePrefix = 'Slide'): WhiteboardDeck 
 }
 
 function normalizeSlide(raw: Partial<WhiteboardSlide>, fallbackTitle: string): WhiteboardSlide {
-  const bg: WhiteboardBackground = raw.background === 'dark' ? 'dark' : 'light';
+  const bg: WhiteboardBackground =
+    raw.background === 'light' || raw.background === 'dark' || raw.background === 'auto'
+      ? raw.background
+      : 'auto';
   const grid: WhiteboardGrid =
     raw.grid === 'none' ||
     raw.grid === 'grid' ||
@@ -334,7 +337,7 @@ export function addSlideToDeck(
 ): WhiteboardDeck {
   const slide = createEmptySlide(
     title,
-    inheritFrom?.background ?? 'light',
+    inheritFrom?.background ?? 'auto',
     inheritFrom?.grid ?? 'grid'
   );
   const slides = [...deck.slides, slide];
@@ -386,7 +389,7 @@ export function deleteSlideFromDeck(
   const idx = deck.slides.findIndex((s) => s.id === slideId);
   if (idx < 0) return deck;
   if (deck.slides.length <= 1) {
-    const fresh = createEmptySlide(fallbackTitle, deck.slides[0]?.background ?? 'light', deck.slides[0]?.grid ?? 'grid');
+    const fresh = createEmptySlide(fallbackTitle, deck.slides[0]?.background ?? 'auto', deck.slides[0]?.grid ?? 'grid');
     return { activeSlideId: fresh.id, slides: [fresh] };
   }
   const slides = deck.slides.filter((s) => s.id !== slideId);
@@ -412,8 +415,12 @@ export function renameSlideInDeck(
   };
 }
 
-export function resolveWhiteboardPalette(background: WhiteboardBackground): WhiteboardPalette {
-  const resolved: 'light' | 'dark' = background;
+export function resolveWhiteboardPalette(
+  background: WhiteboardBackground,
+  appIsDark: boolean
+): WhiteboardPalette {
+  const resolved: 'light' | 'dark' =
+    background === 'auto' ? (appIsDark ? 'dark' : 'light') : background;
 
   if (resolved === 'light') {
     return {
