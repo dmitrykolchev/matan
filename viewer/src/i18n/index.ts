@@ -1457,6 +1457,8 @@ export interface TranslationType {
     newFolderAction: string;
     newFolderPlaceholder: string;
     newFolderError: string;
+    renamePlaceholder: string;
+    renameError: string;
   };
   imagePreview: {
     zoomIn: string;

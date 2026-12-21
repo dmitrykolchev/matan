@@ -1691,6 +1691,35 @@ export async function createLibraryDir(id: string, relDir: string): Promise<{ ok
   }
 }
 
+// rename a library entry (file or folder): the new name lives in the same
+// folder, the target name must be free, nothing is overwritten
+export async function renameLibraryEntry(
+  id: string,
+  from: string,
+  name: string,
+): Promise<{ ok: boolean }> {
+  if (!id || !from || !name) return { ok: false };
+  if (isTauri()) {
+    try {
+      await invoke('rename_library_entry', { id, from, name });
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
+  }
+  if (isWebLibraryMode()) return { ok: false };
+  try {
+    const res = await fetch('/api/lib/rename', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, from, name }),
+    });
+    return { ok: res.ok };
+  } catch {
+    return { ok: false };
+  }
+}
+
 // open a library folder in the system file manager (Explorer / Finder)
 export async function openLibraryDir(id: string, dir: string): Promise<boolean> {
   if (!id) return false;

@@ -78,6 +78,7 @@ import {
   readLibraryFile,
   readLibraryImage,
   removeBook,
+  renameLibraryEntry,
   removeLibrary,
   revealBookDir,
   revealEditorOptions,
@@ -540,6 +541,14 @@ export class AppViewer extends LitElement {
   // the «new file» prompt of the library tree: one folder at a time
   @state() private libraryNewFileDialog: { libraryId: string; dir: string; kind: 'file' | 'folder' } | null = null;
   @state() private libraryNewFileError = '';
+  // rename prompt for one library entry (file or folder), opened from the tree
+  @state() private libraryRenameDialog: {
+    libraryId: string;
+    path: string;
+    name: string;
+    kind: 'file' | 'dir';
+  } | null = null;
+  @state() private libraryRenameError = '';
   @state() private storybookOpen = false;
   @state() private converterConfig: ConverterConfigState = loadConverterConfig();
   @state() private activeFileKind: FileViewKind = 'markdown';
@@ -1344,6 +1353,8 @@ export class AppViewer extends LitElement {
     this.libraryTotalFiles = 0;
     this.libraryNewFileDialog = null;
     this.libraryNewFileError = '';
+    this.libraryRenameDialog = null;
+    this.libraryRenameError = '';
   }
 
   // the root listing of a library; the collapsed set comes from the reader's
@@ -1408,6 +1419,8 @@ export class AppViewer extends LitElement {
     this.fileLibraryFilter = '';
     this.libraryNewFileDialog = null;
     this.libraryNewFileError = '';
+    this.libraryRenameDialog = null;
+    this.libraryRenameError = '';
     if (this.librarySearchTimer) {
       clearTimeout(this.librarySearchTimer);
       this.librarySearchTimer = null;
@@ -1470,6 +1483,120 @@ export class AppViewer extends LitElement {
     this.libraryNewFileDialog = null;
     this.libraryNewFileError = '';
     await this.ensureLibraryDirLoaded(dialog.libraryId, dialog.dir, true);
+  }
+
+  // rename one library entry (file or folder). The prompt carries the entry's
+  // current name; Enter submits, Escape cancels.
+  private handleLibraryRenameOpen(libraryId: string, path: string, name: string, kind: 'file' | 'dir') {
+    this.libraryRenameDialog = { libraryId, path, name, kind };
+    this.libraryRenameError = '';
+  }
+
+  private handleLibraryRenameCancel() {
+    this.libraryRenameDialog = null;
+    this.libraryRenameError = '';
+  }
+
+  private async handleLibraryRenameSubmit(name: string) {
+    const dialog = this.libraryRenameDialog;
+    if (!dialog) return;
+    const libT = getTranslation(this.currentLang).libraries;
+    const trimmed = name.trim();
+    if (!trimmed || trimmed.includes('/') || trimmed.includes('\\')) {
+      this.libraryRenameError = libT.renameError;
+      return;
+    }
+    const currentBase = dialog.path.split('/').pop() ?? '';
+    if (trimmed === currentBase) {
+      // unchanged name: close the prompt without a server round-trip
+      this.libraryRenameDialog = null;
+      this.libraryRenameError = '';
+      return;
+    }
+    const res = await renameLibraryEntry(dialog.libraryId, dialog.path, trimmed);
+    if (!res.ok) {
+      this.libraryRenameError = libT.renameError;
+      return;
+    }
+    this.applyLibraryRename(dialog.libraryId, dialog.path, trimmed);
+    this.libraryRenameDialog = null;
+    this.libraryRenameError = '';
+  }
+
+  // move every client-side reference from the old path to the new one: the
+  // cached tree rows and folder sets (a renamed folder takes its whole subtree
+  // with it), and the open document — an open, possibly unsaved file keeps its
+  // content and dirty state, only its path, label and view refs move, so the
+  // next save writes to the new name
+  private applyLibraryRename(libraryId: string, fromRel: string, newName: string) {
+    const slash = fromRel.lastIndexOf('/');
+    const parentRel = slash > 0 ? fromRel.slice(0, slash) : '';
+    const toRel = parentRel ? `${parentRel}/${newName}` : newName;
+    const moved = (p: string) =>
+      p === fromRel ? toRel : p.startsWith(fromRel + '/') ? toRel + p.slice(fromRel.length) : p;
+
+    this.libraryNodes = this.libraryNodes.map((n) => {
+      const path = moved(n.path);
+      return path === n.path ? n : { ...n, path, name: path === toRel ? newName : n.name };
+    });
+    const remap = (set: Set<string>) => new Set(Array.from(set, moved));
+    this.libraryLoadedDirs = remap(this.libraryLoadedDirs);
+    this.libraryTruncatedDirs = remap(this.libraryTruncatedDirs);
+    this.libraryCollapsedDirs = this.libraryCollapsedDirs.map(moved);
+    saveCollapsedDirs(libraryId, this.libraryCollapsedDirs);
+
+    const doc = this.doc;
+    const parsed = doc && isLibraryDocPath(doc.file) ? parseLibraryDocPath(doc.file) : null;
+    if (parsed && doc && parsed.libraryId === libraryId) {
+      const nextRel = moved(parsed.relPath);
+      if (nextRel !== parsed.relPath) {
+        const docPath = makeLibraryDocPath(libraryId, nextRel);
+        const id = `lib:${libraryId}:${nextRel}`;
+        this.doc = {
+          ...doc,
+          file: docPath,
+          id,
+          label: nextRel === toRel ? newName : doc.label,
+        };
+        this.activeChapterId = id;
+        if (this.activeFileKind === 'image') {
+          void this.reloadLibraryImage(libraryId, nextRel);
+        } else if (
+          this.activeBinaryRef &&
+          this.activeBinaryRef.source === 'library' &&
+          this.activeBinaryRef.relPath
+        ) {
+          const ref = {
+            ...this.activeBinaryRef,
+            relPath: nextRel,
+            fileName: nextRel === toRel ? newName : this.activeBinaryRef.fileName,
+          };
+          void this.renderBinaryView(
+            ref,
+            this.activeConverterViewMode === 'hex' ? 'hex' : 'converted',
+            this.activeHexOffset
+          );
+        }
+      }
+    }
+
+    // search results are stale after a rename: rerun the active query
+    const query = this.fileLibraryFilter.trim();
+    if (this.librarySearch && query) void this.runLibrarySearch(libraryId, query);
+    this.requestUpdate();
+  }
+
+  // re-read the image of a library file that was just renamed (data URL on
+  // desktop, raw URL on the web server)
+  private async reloadLibraryImage(libraryId: string, relPath: string) {
+    if (isTauri()) {
+      const img = await readLibraryImage(libraryId, relPath);
+      this.activeImageSrc =
+        img.ok && img.content && img.mime ? `data:${img.mime};base64,${img.content}` : '';
+    } else {
+      this.activeImageSrc = libraryRawImageUrl(libraryId, relPath);
+    }
+    this.requestUpdate();
   }
 
   // the name filter runs a server-side search (the lazy tree only holds the
@@ -6364,6 +6491,8 @@ export class AppViewer extends LitElement {
           .customPluginExts="${this.customPluginExtList}"
           .libraryNewFileDialog="${this.libraryNewFileDialog ? { dir: this.libraryNewFileDialog.dir, kind: this.libraryNewFileDialog.kind } : null}"
           .libraryNewFileError="${this.libraryNewFileError}"
+          .libraryRenameDialog="${this.libraryRenameDialog}"
+          .libraryRenameError="${this.libraryRenameError}"
           @set-sidebar-tab="${(e: CustomEvent<{ tab: 'book' | 'libraries' | 'files' }>) => this.setSidebarTab(e.detail.tab)}"
           @new-file="${() => this.documentOpener.createNewFile()}"
           @open-file="${() => void this.pickMdFile()}"
@@ -6410,6 +6539,11 @@ export class AppViewer extends LitElement {
           @lib-new-file-submit="${(e: CustomEvent<{ name: string }>) =>
             void this.handleLibraryNewFileSubmit(e.detail.name)}"
           @lib-new-file-cancel="${() => this.handleLibraryNewFileCancel()}"
+          @lib-rename-open="${(e: CustomEvent<{ libraryId: string; path: string; name: string; kind: 'file' | 'dir' }>) =>
+            this.handleLibraryRenameOpen(e.detail.libraryId, e.detail.path, e.detail.name, e.detail.kind)}"
+          @lib-rename-submit="${(e: CustomEvent<{ name: string }>) =>
+            void this.handleLibraryRenameSubmit(e.detail.name)}"
+          @lib-rename-cancel="${() => this.handleLibraryRenameCancel()}"
         ></viewer-sidebar>
         <div
           class="resizer is-sidebar ${this.resizingKind === 'sidebar' ? 'is-dragging' : ''}"

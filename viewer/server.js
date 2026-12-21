@@ -1728,6 +1728,53 @@ export function startServer({
         return;
       }
 
+      // rename a library entry (file or folder): the new name lives in the same
+      // folder, the target name must be free, nothing is overwritten
+      if (url.pathname === '/api/lib/rename' && req.method === 'POST') {
+        readJson(req, DEFAULT_JSON_LIMIT).then((body) => {
+          if (!body || body.__tooLarge) {
+            json(res, body?.__tooLarge ? 413 : 400, { ok: false, code: 'invalid_request', message: 'Invalid request body' });
+            return;
+          }
+          const lib = readLibrariesList(readSettings).find((item) => item.id === body.id);
+          if (!lib) {
+            json(res, 404, { ok: false });
+            return;
+          }
+          const from = String(body.from || '');
+          const name = String(body.name || '').trim();
+          if (!from || !name || name.includes('/') || name.includes('\\')) {
+            json(res, 400, { ok: false, message: 'invalid name' });
+            return;
+          }
+          const srcAbs = resolveLibraryFileSafe(lib.path, from);
+          if (!srcAbs || !fs.existsSync(srcAbs)) {
+            json(res, 404, { ok: false });
+            return;
+          }
+          const relFrom = from.replace(/\\/g, '/').replace(/^\/+/, '');
+          const slash = relFrom.lastIndexOf('/');
+          const parentRel = slash > 0 ? relFrom.slice(0, slash) : '';
+          const toRel = parentRel ? `${parentRel}/${name}` : name;
+          if (toRel === relFrom) {
+            json(res, 409, { ok: false, message: 'same name' });
+            return;
+          }
+          const dstAbs = resolveLibraryFileSafe(lib.path, toRel);
+          if (!dstAbs || fs.existsSync(dstAbs)) {
+            json(res, 409, { ok: false, message: 'target already exists' });
+            return;
+          }
+          try {
+            fs.renameSync(srcAbs, dstAbs);
+            json(res, 200, { ok: true, to: toRel });
+          } catch {
+            json(res, 500, { ok: false });
+          }
+        });
+        return;
+      }
+
       // open a library folder in the system file manager (the server runs on the
       // machine that holds the files, like the desktop reveal command)
       if (url.pathname === '/api/lib/open' && req.method === 'GET') {

@@ -1966,6 +1966,33 @@ async fn create_library_dir(app: AppHandle, id: String, dir: String) -> Result<(
     std::fs::create_dir(&target).map_err(|e| e.to_string())
 }
 
+// rename a library entry (file or folder): the new name lives in the same
+// folder, the target name must be free, nothing is overwritten
+#[tauri::command]
+async fn rename_library_entry(app: AppHandle, id: String, from: String, name: String) -> Result<(), String> {
+    let Some(root) = library_by_id(&app, &id) else {
+        return Err("библиотека не найдена".to_string());
+    };
+    let src = match resolve_library_file(Path::new(&root), &from) {
+        Some(p) if p.exists() => p,
+        _ => return Err("исходный элемент не найден".to_string()),
+    };
+    let rel = lib_rel_normalize(&from);
+    let slash = rel.rfind('/');
+    let to = match slash {
+        Some(i) => format!("{}/{}", &rel[..i], name),
+        None => name.to_string(),
+    };
+    let dst = match resolve_library_file(Path::new(&root), &to) {
+        Some(p) => p,
+        None => return Err("некорректное имя".to_string()),
+    };
+    if dst.exists() {
+        return Err("элемент с таким именем уже существует".to_string());
+    }
+    std::fs::rename(&src, &dst).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 async fn read_library_binary_slice(
     app: AppHandle,
@@ -3069,6 +3096,7 @@ pub fn run() {
             read_library_file,
             write_library_file,
             create_library_dir,
+            rename_library_entry,
             read_library_binary_slice,
             read_library_image,
             open_library_dir,

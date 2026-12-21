@@ -201,7 +201,8 @@
   padding-bottom: 2px;
 }
 
-.tree-new-file-input {
+.tree-new-file-input,
+.tree-rename-input {
   width: 100%;
   height: 26px;
   padding: 0 8px;

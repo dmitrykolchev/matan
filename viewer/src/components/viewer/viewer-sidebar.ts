@@ -75,6 +75,13 @@ export class ViewerSidebar extends LitElement {
   @property({ attribute: false }) customPluginExts: string[] = [];
   @property({ attribute: false }) libraryNewFileDialog: { dir: string; kind: 'file' | 'folder' } | null = null;
   @property() libraryNewFileError = '';
+  @property({ attribute: false }) libraryRenameDialog: {
+    libraryId: string;
+    path: string;
+    name: string;
+    kind: 'file' | 'dir';
+  } | null = null;
+  @property() libraryRenameError = '';
 
   static styles = [baseStyles, styles];
 
@@ -280,6 +287,8 @@ export class ViewerSidebar extends LitElement {
                   .customPluginExts="${this.customPluginExts}"
                   .newFileDialog="${this.libraryNewFileDialog}"
                   .newFileError="${this.libraryNewFileError}"
+                  .renameDialog="${this.libraryRenameDialog}"
+                  .renameError="${this.libraryRenameError}"
                 ></viewer-library-tree>
               </section>
             `

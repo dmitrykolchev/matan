@@ -1495,6 +1495,8 @@ export const en: TranslationType = {
     newFolderAction: 'New folder',
     newFolderPlaceholder: 'New folder name',
     newFolderError: 'Could not create the folder',
+    renamePlaceholder: 'New name',
+    renameError: 'Could not rename the item',
   },
   imagePreview: {
     zoomIn: 'Zoom in',

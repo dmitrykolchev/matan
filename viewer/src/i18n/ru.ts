@@ -1495,6 +1495,8 @@ export const ru: TranslationType = {
     newFolderAction: 'Новая папка',
     newFolderPlaceholder: 'Имя новой папки',
     newFolderError: 'Не удалось создать папку',
+    renamePlaceholder: 'Новое имя',
+    renameError: 'Не удалось переименовать',
   },
   imagePreview: {
     zoomIn: 'Увеличить',
