@@ -23,7 +23,6 @@ import {
   iconFolderOpen,
   iconGraduationCap,
   iconLayers,
-  iconLogOut,
   iconMaximize,
   iconMinimize,
   iconNotebookPen,
@@ -494,18 +493,6 @@ export class ViewerMobileSheet extends LitElement {
                     >
                       ${iconFolderOpen(16)}
                       <span>${t.viewer.revealBookFolder}</span>
-                    </button>
-                  `
-                : ''}
-              ${this.screen === 'book'
-                ? html`
-                    <button
-                      type="button"
-                      class="mobile-sheet-btn"
-                      @click="${() => this.emit('close-book')}"
-                    >
-                      ${iconLogOut(16)}
-                      <span>${this.cleanLabel(t.viewer.closeBook)}</span>
                     </button>
                   `
                 : ''}

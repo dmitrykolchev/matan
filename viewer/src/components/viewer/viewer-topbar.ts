@@ -17,7 +17,7 @@ import {
   iconFileText,
   iconFolder,
   iconFolderOpen,
-  iconLogOut,
+  iconLibrary,
   iconMaximize,
   iconMinimize,
   iconMoreHorizontal,
@@ -116,9 +116,6 @@ export class ViewerTopbar extends LitElement {
         break;
       case 'reveal-book':
         this.emit('reveal-book');
-        break;
-      case 'close-book':
-        this.emit('close-book');
         break;
       case 'palette':
         this.emit('toggle-command-palette');
@@ -303,6 +300,19 @@ export class ViewerTopbar extends LitElement {
               </div>
               ${this.screen === 'book'
                 ? html`
+                    <!-- the shelf return is the first topbar control; the separator
+                         splits it from the navigation history group -->
+                    <app-button
+                      class="mode-btn shelf-btn"
+                      size="sm"
+                      variant="icon"
+                      aria-label="${t.viewer.bookshelf}"
+                      title="${t.viewer.bookshelf}"
+                      @click="${() => this.emit('close-book')}"
+                    >
+                      <span slot="start">${iconLibrary(15)}</span>
+                    </app-button>
+                    <span class="topbar-sep" aria-hidden="true"></span>
                     <div class="segmented-group nav-history-controls" role="group" aria-label="${t.viewer.cmdCatNavigation}">
                       <app-button
                         size="sm"
@@ -582,12 +592,6 @@ export class ViewerTopbar extends LitElement {
                             label="${this.cleanLabel(t.viewer.printDoc)}"
                             shortcut="Ctrl+P"
                             ?disabled="${!this.hasDoc || this.mode === 'edit'}"
-                          ></app-menu-item>
-                          <app-menu-item
-                            value="close-book"
-                            .icon="${iconLogOut(14)}"
-                            label="${this.cleanLabel(t.viewer.closeBook)}"
-                            shortcut="Ctrl+W"
                           ></app-menu-item>
                           <app-menu-divider></app-menu-divider>
                           <app-menu-item

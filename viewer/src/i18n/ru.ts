@@ -95,6 +95,7 @@ export const ru: TranslationType = {
     bookOpened: 'Открыта книга «{name}»',
     bookSwitchFailed: 'Книга не открыта: {error}',
     closeBook: 'Закрыть книгу (к стартовому экрану)',
+    bookshelf: 'Книжная полка',
     readingArea: 'Область чтения',
     readingAreaHint: 'Откройте книгу или файл, чтобы начать чтение.',
     newFile: 'Новый файл',
