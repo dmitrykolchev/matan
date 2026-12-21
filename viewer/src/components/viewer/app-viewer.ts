@@ -298,6 +298,7 @@ import {
   getActiveCustomPluginExtensions,
   HEX_PAGE_SIZE,
   loadConverterConfig,
+  MEDIA_PREVIEW_MAX_BYTES,
   parseZipEocd,
   PE_HEADER_READ_SIZE,
   runBuiltInConverter,
@@ -1649,7 +1650,14 @@ export class AppViewer extends LitElement {
       return;
     }
 
-    const readLen = builtInId === 'pe-dump' ? PE_HEADER_READ_SIZE : Math.min(refObj.size || PE_HEADER_READ_SIZE, PE_HEADER_READ_SIZE);
+    // media players need the whole file as a data: URL (bounded); the others
+    // only need their header slice
+    const readLen =
+      builtInId === 'pe-dump'
+        ? PE_HEADER_READ_SIZE
+        : builtInId === 'media-preview'
+          ? Math.min(refObj.size || MEDIA_PREVIEW_MAX_BYTES, MEDIA_PREVIEW_MAX_BYTES)
+          : Math.min(refObj.size || PE_HEADER_READ_SIZE, PE_HEADER_READ_SIZE);
     const slice = await this.loadBinarySlice(refObj, 0, readLen);
     if (!slice.ok) {
       this.activeConverterError = slice.message || getTranslation(this.currentLang).viewer.fileMissing;

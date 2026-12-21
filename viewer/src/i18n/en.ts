@@ -1508,6 +1508,8 @@ export const en: TranslationType = {
     builtinIpynbDesc: 'Expands notebook cells into Markdown: markdown cells as-is, code and outputs (text, tables, images) in blocks.',
     builtinZipTitle: 'ZIP archive — content listing',
     builtinZipDesc: 'Reads the central directory at the end of the archive and builds an entry table: name, compression method, sizes, ratio and date. ZIP64 supported.',
+    builtinMediaTitle: 'Audio & video — player',
+    builtinMediaDesc: 'Opens mp3, wav, ogg, m4a, aac, flac, opus, mp4, m4v, webm, mov and ogv as a native player right in the preview (up to 20 MB; larger files fall back to the hex dump).',
     builtinJsonYamlTitle: 'Structured JSON & YAML',
     builtinJsonYamlDesc: 'Shows root summaries, tables for object arrays, and formatted source blocks.',
     builtinHexTitle: 'Binary hex dump',

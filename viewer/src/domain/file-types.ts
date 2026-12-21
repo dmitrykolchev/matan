@@ -16,6 +16,9 @@ export const CONVERTIBLE_TEXT_EXTENSIONS = new Set([
 
 export const CONVERTIBLE_BINARY_EXTENSIONS = new Set([
   '.exe', '.dll', '.sys', '.ocx', '.cpl', '.scr', '.zip',
+  // playable media: the converter renders a native player instead of a hex dump
+  '.mp3', '.wav', '.ogg', '.oga', '.m4a', '.aac', '.flac', '.opus',
+  '.mp4', '.m4v', '.webm', '.mov', '.ogv',
 ]);
 
 export const TEXT_EDIT_EXTENSIONS = new Set([

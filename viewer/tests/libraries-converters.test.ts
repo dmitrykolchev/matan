@@ -19,10 +19,12 @@ import {
   convertHexDumpToMarkdown,
   convertIpynbToMarkdown,
   convertJsonYamlToMarkdown,
+  convertMediaToMarkdown,
   convertPeToMarkdown,
   convertZipToMarkdown,
   findMatchingBuiltIn,
   findMatchingCustomPlugin,
+  MEDIA_PREVIEW_MAX_BYTES,
   normalizeExtensions,
   parseZipEocd,
   type ConverterConfigState,
@@ -288,6 +290,40 @@ describe('converters', () => {
     expect(classifyFileKind('a.zip')).toBe('convertible-binary');
     const config: ConverterConfigState = { disabledBuiltins: [], plugins: [] };
     expect(findMatchingBuiltIn('a.zip', config, false)?.id).toBe('zip-list');
+  });
+
+  it('renders player markdown for audio/video and refuses oversized files', () => {
+    const bytes = new Uint8Array([0x49, 0x44, 0x33, 0x04]);
+    const audio = convertMediaToMarkdown({
+      fileName: 'track.mp3',
+      extension: '.mp3',
+      size: bytes.length,
+      bytes,
+    });
+    expect(audio.converterId).toBe('media-preview');
+    expect(audio.markdown).toContain('![track.mp3](data:audio/mpeg;base64,');
+    const video = convertMediaToMarkdown({
+      fileName: 'clip.webm',
+      extension: '.webm',
+      size: bytes.length,
+      bytes,
+    });
+    expect(video.markdown).toContain('data:video/webm;base64,');
+    // oversized: info card without the data URL
+    const big = convertMediaToMarkdown({
+      fileName: 'huge.mp4',
+      extension: '.mp4',
+      size: MEDIA_PREVIEW_MAX_BYTES + 1,
+      bytes,
+    });
+    expect(big.truncated).toBe(true);
+    expect(big.markdown).not.toContain('base64,');
+    expect(big.warnings.length).toBeGreaterThan(0);
+
+    expect(classifyFileKind('track.mp3')).toBe('convertible-binary');
+    const config: ConverterConfigState = { disabledBuiltins: [], plugins: [] };
+    expect(findMatchingBuiltIn('track.mp3', config, false)?.id).toBe('media-preview');
+    expect(findMatchingBuiltIn('clip.mov', config, false)?.id).toBe('media-preview');
   });
 
   it('dumps synthetic PE32+ headers and rejects invalid bytes', () => {

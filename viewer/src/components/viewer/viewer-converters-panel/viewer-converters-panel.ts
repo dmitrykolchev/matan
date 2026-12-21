@@ -155,6 +155,7 @@ export class ViewerConvertersPanel extends LitElement {
       case 'json-yaml': return { name: c.builtinJsonYamlTitle, desc: c.builtinJsonYamlDesc };
       case 'ipynb': return { name: c.builtinIpynbTitle, desc: c.builtinIpynbDesc };
       case 'zip-list': return { name: c.builtinZipTitle, desc: c.builtinZipDesc };
+      case 'media-preview': return { name: c.builtinMediaTitle, desc: c.builtinMediaDesc };
       case 'hex-dump': return { name: c.builtinHexTitle, desc: c.builtinHexDesc };
     }
   }

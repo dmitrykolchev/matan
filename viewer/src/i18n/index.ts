@@ -1472,6 +1472,8 @@ export interface TranslationType {
     builtinIpynbDesc: string;
     builtinZipTitle: string;
     builtinZipDesc: string;
+    builtinMediaTitle: string;
+    builtinMediaDesc: string;
     builtinHexTitle: string;
     builtinHexDesc: string;
     pluginsSectionTitle: string;

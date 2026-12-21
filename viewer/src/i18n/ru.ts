@@ -1510,6 +1510,8 @@ export const ru: TranslationType = {
     builtinIpynbDesc: 'Разворачивает ячейки notebook в Markdown: markdown-ячейки как есть, код и выводы (текст, таблицы, изображения) в блоках.',
     builtinZipTitle: 'ZIP-архив — список содержимого',
     builtinZipDesc: 'Читает центральный каталог в конце архива и строит таблицу записей: имя, метод сжатия, размеры, коэффициент и дата. Поддерживает ZIP64.',
+    builtinMediaTitle: 'Аудио и видео — плеер',
+    builtinMediaDesc: 'Открывает mp3, wav, ogg, m4a, aac, flac, opus, mp4, m4v, webm, mov и ogv как нативный плеер прямо в превью (файлы до 20 МБ; большие файлы — hex-дамп).',
     builtinHexTitle: 'Hex-дамп бинарных файлов',
     builtinHexDesc: 'Постраничный просмотр смещений, шестнадцатеричных байтов и ASCII-представления.',
     pluginsSectionTitle: 'Локальные JS-плагины',

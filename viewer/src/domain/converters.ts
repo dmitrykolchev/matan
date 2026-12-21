@@ -9,7 +9,8 @@ export type BuiltInConverterId =
   | 'hex-dump'
   | 'json-yaml'
   | 'ipynb'
-  | 'zip-list';
+  | 'zip-list'
+  | 'media-preview';
 
 export interface ConverterInput {
   fileName: string;
@@ -44,6 +45,7 @@ export const BUILTIN_CONVERTERS: BuiltInConverterMeta[] = [
   { id: 'ipynb', extensions: ['.ipynb'], mode: 'text' },
   { id: 'pe-dump', extensions: ['.exe', '.dll', '.sys', '.ocx', '.cpl', '.scr'], mode: 'binary' },
   { id: 'zip-list', extensions: ['.zip'], mode: 'binary' },
+  { id: 'media-preview', extensions: ['.mp3', '.wav', '.ogg', '.oga', '.m4a', '.aac', '.flac', '.opus', '.mp4', '.m4v', '.webm', '.mov', '.ogv'], mode: 'binary' },
   { id: 'json-yaml', extensions: ['.json', '.jsonc', '.yaml', '.yml'], mode: 'text' },
   { id: 'hex-dump', extensions: ['*'], mode: 'binary', isFallback: true },
 ];
@@ -1410,6 +1412,69 @@ export function convertZipToMarkdown(input: ZipConverterInput): ConverterOutput 
   };
 }
 
+// ---------- 7. Media preview (audio/video -> player markdown) ----------
+// the converter emits the ![alt](data:mime;base64,…) reference the markdown
+// renderer already turns into a native <audio>/<video> player
+export const MEDIA_PREVIEW_MAX_BYTES = 20 * 1024 * 1024;
+
+const MEDIA_MIME: Record<string, string> = {
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.oga': 'audio/ogg',
+  '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac',
+  '.flac': 'audio/flac',
+  '.opus': 'audio/ogg',
+  '.mp4': 'video/mp4',
+  '.m4v': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+  '.ogv': 'video/ogg',
+};
+const MEDIA_VIDEO_EXTS = new Set(['.mp4', '.m4v', '.webm', '.mov', '.ogv']);
+
+function bytesToBase64Local(bytes: Uint8Array): string {
+  const chunk = 0x8000;
+  let out = '';
+  for (let i = 0; i < bytes.length; i += chunk) {
+    out += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(out);
+}
+
+export function convertMediaToMarkdown(input: ConverterInput): ConverterOutput {
+  const ext = input.extension.toLowerCase();
+  const mime = MEDIA_MIME[ext] ?? 'application/octet-stream';
+  const isVideo = MEDIA_VIDEO_EXTS.has(ext);
+  const kind = isVideo ? 'Video' : 'Audio';
+  const size = input.size || input.bytes?.length || 0;
+  const tooLarge = size > MEDIA_PREVIEW_MAX_BYTES;
+  const warnings: string[] = [];
+  const lines = [
+    `# ${input.fileName} — ${kind}`,
+    '',
+    `> MIME: \`${mime}\` · Размер: **${formatFileSize(size)}**`,
+    '',
+  ];
+  if (tooLarge) {
+    warnings.push(`Файл больше лимита превью ${formatFileSize(MEDIA_PREVIEW_MAX_BYTES)} — плеер недоступен.`);
+    lines.push('*Файл слишком большой для воспроизведения на странице — содержимое доступно в Hex-дамп.*');
+  } else {
+    const alt = input.fileName.replace(/[[\]()]/g, '');
+    const bytes = input.bytes ?? new Uint8Array(0);
+    lines.push(`![${alt}](data:${mime};base64,${bytesToBase64Local(bytes)})`, '');
+  }
+  return {
+    converterId: 'media-preview',
+    title: input.fileName,
+    summary: `${kind} · ${formatFileSize(size)}`,
+    markdown: lines.join('\n'),
+    warnings,
+    truncated: tooLarge,
+  };
+}
+
 export function runBuiltInConverter(
   converterId: BuiltInConverterId,
   input: ConverterInput,
@@ -1421,6 +1486,8 @@ export function runBuiltInConverter(
       return convertIpynbToMarkdown(input);
     case 'pe-dump':
       return convertPeToMarkdown(input);
+    case 'media-preview':
+      return convertMediaToMarkdown(input);
     case 'zip-list':
       return convertZipToMarkdown({
         ...(input as ZipConverterInput),
