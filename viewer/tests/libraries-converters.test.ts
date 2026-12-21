@@ -199,7 +199,7 @@ describe('converters', () => {
     });
     expect(atoms.markdown).toContain('21.12.2026\u00A019:30');
     expect(atoms.markdown).toContain('1\u00A0500\u00A0₽');
-    expect(atoms.markdown).toContain('2026-12-21\u00A019:30:45');
+    expect(atoms.markdown).toContain('2026\u201112\u201121\u00A019:30:45');
 
     const tsv = convertCsvToMarkdown({
       fileName: 'data.tsv',
@@ -288,7 +288,7 @@ describe('converters', () => {
     expect(out.converterId).toBe('zip-list');
     expect(out.markdown).toContain('hello.txt');
     expect(out.markdown).toContain('stored');
-    expect(out.markdown).toContain('2024-06-15\u00A012:30');
+    expect(out.markdown).toContain('2024\u201106\u201115\u00A012:30');
     expect(out.summary).toContain('1');
     // tail-only slice: EOCD must be found with a nonzero tailOffset
     const tail = zip.slice(zip.length - 40);

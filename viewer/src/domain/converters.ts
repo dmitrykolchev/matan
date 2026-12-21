@@ -173,10 +173,10 @@ function escapeFence(text: string): string {
 
 // Dates, times, space-grouped numbers, money amounts and file sizes must not
 // break across lines in narrow table cells: the spaces inside such tokens
-// become non-breaking (U+00A0) so the browser keeps the whole value together.
+// become non-breaking (U+00A0); date hyphens become non-breaking hyphens
+// (U+2011) so ISO dates never split at a hyphen.
+const NBSP_DATE_RE = /\d{1,4}[-./]\d{1,2}[-./]\d{1,4}(?:[,\s]+\d{1,2}:\d{2}(?::\d{2})?)?/g;
 const NBSP_ATOM_RES: RegExp[] = [
-  // 2026-12-21 19:30(:45) / 21.12.2026, 19:30
-  /\d{1,4}[-./]\d{1,2}[-./]\d{1,4}(?:[,\s]+\d{1,2}:\d{2}(?::\d{2})?)?/g,
   // 19:30:45 UTC
   /\d{1,2}:\d{2}(?::\d{2})? UTC/g,
   // 1 234 567 (space-grouped digits with an optional decimal tail)
@@ -188,7 +188,7 @@ const NBSP_ATOM_RES: RegExp[] = [
 ];
 
 function nbspAtoms(text: string): string {
-  let out = text;
+  let out = text.replace(NBSP_DATE_RE, (m) => m.replaceAll(' ', '\u00A0').replaceAll('-', '\u2011'));
   for (const re of NBSP_ATOM_RES) out = out.replace(re, (m) => m.replaceAll(' ', '\u00A0'));
   return out;
 }
