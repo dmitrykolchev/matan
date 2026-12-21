@@ -1,4 +1,4 @@
-import { LitElement, html, nothing } from 'lit';
+import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { createRef, ref } from 'lit/directives/ref.js';
 import { store } from '../../state/store';
@@ -261,7 +261,6 @@ import './viewer-update-modal';
 import './viewer-lightbox';
 import './viewer-shell-overlays';
 import './viewer-image-preview/viewer-image-preview';
-import './viewer-converter-bar/viewer-converter-bar';
 import './viewer-library-dialog/viewer-library-dialog';
 import type { ViewerLibraryDialog } from './viewer-library-dialog/viewer-library-dialog';
 import './viewer-storybook-modal/viewer-storybook-modal';
@@ -514,6 +513,12 @@ export class AppViewer extends LitElement {
   @state() private activeCodeLanguage = 'markdown';
   @state() private activeImageSrc = '';
   @state() private activeFileSize = 0;
+  // image zoom state: the toolbar owns the controls, the statusbar the readout,
+  // the stage only renders (shared preview shell geometry)
+  @state() private imageZoom = 1;
+  @state() private imageFit = true;
+  @state() private imageNaturalW = 0;
+  @state() private imageNaturalH = 0;
   @state() private activeConverterViewMode: 'converted' | 'raw' | 'hex' = 'converted';
   @state() private activeConverterLabel = '';
   @state() private activeConverterSummary = '';
@@ -1256,6 +1261,10 @@ export class AppViewer extends LitElement {
     this.activeCodeLanguage = 'markdown';
     this.activeImageSrc = '';
     this.activeFileSize = 0;
+    this.imageZoom = 1;
+    this.imageFit = true;
+    this.imageNaturalW = 0;
+    this.imageNaturalH = 0;
     this.activeConverterViewMode = 'converted';
     this.activeConverterLabel = '';
     this.activeConverterSummary = '';
@@ -1511,6 +1520,25 @@ export class AppViewer extends LitElement {
     await this.renderBinaryView(this.activeBinaryRef, 'hex', offset);
   }
 
+  // image zoom intents from the shared preview toolbar: fit/actual are absolute,
+  // out/in step by 1.25 from the current scale (fit starts from 100%)
+  private handleImageZoom(action: 'out' | 'in' | 'actual' | 'fit') {
+    if (action === 'fit') {
+      this.imageFit = true;
+      this.imageZoom = 1;
+      return;
+    }
+    if (action === 'actual') {
+      this.imageFit = false;
+      this.imageZoom = 1;
+      return;
+    }
+    const base = this.imageFit ? 1 : this.imageZoom;
+    const next = action === 'in' ? base * 1.25 : base / 1.25;
+    this.imageFit = false;
+    this.imageZoom = Math.max(0.1, Math.min(8, Number(next.toFixed(2))));
+  }
+
   private async openLibraryFile(libraryId: string, relPath: string, name: string, size: number) {
     if (this.dirty && !this.canStashActiveDoc()) {
       const ok = await this.save();
@@ -1718,6 +1746,16 @@ export class AppViewer extends LitElement {
     ) {
       const badge = fileBadgeLabel(this.doc.label);
       if (badge) items.push(badge);
+    }
+    if (this.activeFileKind === 'image') {
+      if (this.imageNaturalW > 0 && this.imageNaturalH > 0) {
+        items.push(`${this.imageNaturalW} × ${this.imageNaturalH} px`);
+      }
+      items.push(
+        this.imageFit
+          ? getTranslation(this.currentLang).imagePreview.fit
+          : `${Math.round(this.imageZoom * 100)}%`,
+      );
     }
     return items;
   }
@@ -6007,16 +6045,7 @@ export class AppViewer extends LitElement {
                     </div>
                   `
                 : this.activeFileKind === 'image'
-                ? html`
-                    <div class="unified-file-pane">
-                      <viewer-image-preview
-                        .lang="${this.currentLang}"
-                        .src="${this.activeImageSrc}"
-                        .fileName="${this.doc?.label ?? ''}"
-                        .fileSize="${this.activeFileSize}"
-                      ></viewer-image-preview>
-                    </div>
-                  `
+                ? this.renderImageShell()
                 : this.activeFileKind === 'code'
                   ? html`<div class="editor-pane">${this.renderEditor()}</div>`
                   : this.activeFileKind === 'convertible-text'
@@ -6041,28 +6070,7 @@ export class AppViewer extends LitElement {
                         </div>
                       `
                     : this.activeFileKind === 'convertible-binary' || this.activeFileKind === 'binary'
-                      ? html`
-                          <div class="unified-file-pane">
-                            <viewer-converter-bar
-                              .lang="${this.currentLang}"
-                              .converterLabel="${this.activeConverterLabel}"
-                              .summary="${this.activeConverterSummary}"
-                              .viewMode="${this.activeConverterViewMode}"
-                              .canSwitchHex="${true}"
-                              .showPaging="${this.activeConverterViewMode === 'hex'}"
-                              .pageOffset="${this.activeHexOffset}"
-                              .pageSize="${HEX_PAGE_SIZE}"
-                              .totalSize="${this.activeHexTotalSize}"
-                              .warnings="${this.activeConverterWarnings}"
-                              .errorText="${this.activeConverterError}"
-                              @conv-mode="${(e: CustomEvent<{ mode: 'converted' | 'raw' | 'hex' }>) =>
-                                void this.handleConverterMode(e.detail.mode)}"
-                              @conv-page="${(e: CustomEvent<{ offset: number }>) =>
-                                void this.handleConverterPage(e.detail.offset)}"
-                            ></viewer-converter-bar>
-                            ${this.renderPreviewShell(t)}
-                          </div>
-                        `
+                      ? this.renderBinaryShell()
                       : this.mode === 'view'
                         ? this.renderPreviewShell(t)
                         : this.mode === 'split'
@@ -6882,114 +6890,33 @@ export class AppViewer extends LitElement {
     `;
   }
 
-  private renderPreviewShell(t: TranslationType) {
-    const isBlankDraft = Boolean(this.doc?.draft && !this.editorValue.trim());
-    const readStats = !isBlankDraft && this.previewContent ? this.getDocumentStats(this.previewContent) : null;
-    // the statusbar prop is non-null: a blank draft shows zeroed stats
-    const panelStats = readStats ?? this.getDocumentStats('');
+  // the shared preview window skeleton: every file kind renders the same three
+  // bands — toolbar row (app-toolbar), preview pane, statusbar row — so the
+  // window geometry is identical across types
+  private renderFileShell(
+    opts: {
+      toolbar: TemplateResult;
+      pane: TemplateResult;
+      statusbar: TemplateResult;
+      paneFlush?: boolean;
+      progress?: boolean;
+      backToTop?: boolean;
+    },
+    t: TranslationType,
+  ) {
     return html`
       <div class="preview-shell">
-        <viewer-preview-toolbar
-          .lang="${this.currentLang}"
-          .readerScale="${this.readerScale}"
-          .readerWidth="${store.customization.readerWidth}"
-          .studyMode="${this.studyMode}"
-          .showScratchpad="${this.showScratchpad}"
-          .canMarkChapter="${this.canMarkChapter}"
-          .isCurrentCompleted="${this.isCurrentCompleted}"
-          .canBookmark="${this.canBookmark}"
-          .isBookmarked="${this.isBookmarked}"
-          .canBrowseBook="${this.canBrowseBook}"
-          .catalogActive="${this.catalogOpen && !this.zenMode}"
-          @toggle-catalog="${() => this.toggleCatalog()}"
-          @zoom-step="${(e: CustomEvent<{ delta: number }>) => this.zoomStep(e.detail.delta)}"
-          @zoom-set="${(e: CustomEvent<{ pct: number }>) => this.zoomTo(e.detail.pct)}"
-          @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => store.setReaderWidth(e.detail.width)}"
-          @toggle-study="${() => this.toggleStudyMode()}"
-          @mark-completed="${() => this.doc && this.toggleChapterCompleted(this.doc.file)}"
-          @toggle-bookmark="${() => this.toggleBookmark()}"
-          @toggle-scratchpad="${() => this.toggleScratchpad()}"
-        ></viewer-preview-toolbar>
-        <div class="read-progress-track" aria-hidden="true">
-          <div class="read-progress-fill"></div>
-        </div>
-        <div class="preview-pane">
-          ${isBlankDraft
-            ? this.renderDraftEmptyState(t)
-            : html`
-                ${readStats && readStats.readingMinutes > 0
-                  ? html`
-                      <div class="reader-meta-bar" style="--md-scale: ${this.readerScale / 100}">
-                        <span class="reader-meta-item">
-                          ${iconClock(13)}
-                          <span>${t.viewer.readTime.replace('{n}', String(readStats.readingMinutes))}</span>
-                        </span>
-                        ${readStats.words > 0
-                          ? html`
-                              <span class="reader-meta-sep" aria-hidden="true">·</span>
-                              <span class="reader-meta-item">
-                                ${t.viewer.wordsCount.replace('{n}', String(readStats.words))}
-                              </span>
-                            `
-                          : ''}
-                      </div>
-                    `
-                  : ''}
-                <app-markdown
-                  .content="${this.previewContent}"
-                  .scale="${this.readerScale / 100}"
-                  .editable="${Boolean(this.doc && !this.missing && this.canEditDoc)}"
-                  .annotatable="${Boolean(this.doc && !this.missing)}"
-                  .annotations="${this.docAnnotations}"
-                  .studyMode="${this.studyMode}"
-                  .knownRefs="${this.knownRefKeys}"
-                  @doc-link="${(e: CustomEvent<{ href: string }>) => this.handleDocLink(e.detail.href)}"
-                  @prose-anchor-click="${(e: CustomEvent<{ anchor: string }>) =>
-                    this.handleProseAnchorClick(e.detail.anchor)}"
-                  @ref-click="${(e: CustomEvent<{ key: string }>) => void this.openRefModal(e.detail.key)}"
-                  @ref-hover="${(
-                    e: CustomEvent<{
-                      key: string;
-                      fromFocus: boolean;
-                      rect: { left: number; top: number; right: number; bottom: number };
-                    }>
-                  ) => this.handleRefHover(e.detail)}"
-                  @ref-hover-leave="${() => this.handleRefHoverLeave()}"
-                  @checklist-toggle="${(e: CustomEvent<{ line: number; checked: boolean }>) =>
-                    this.handleChecklistToggle(e.detail.line, e.detail.checked)}"
-                  @image-click="${(e: CustomEvent<{ src: string; alt: string }>) => (this.lightbox = e.detail)}"
-                  @mermaid-expand="${(e: CustomEvent<MermaidExpandDetail>) => {
-                    e.preventDefault();
-                    this.expandedDiagram = e.detail;
-                  }}"
-                  @annotation-request="${(e: CustomEvent<AnnotationAnchorRequest>) =>
-                    void this.openAnnotationComposer(e.detail)}"
-                  @annotation-edit="${(e: CustomEvent<{ annotation: TextAnnotation }>) =>
-                    void this.openAnnotationEditor(e.detail.annotation)}"
-                  @annotation-delete="${(e: CustomEvent<{ id: string }>) => this.deleteAnnotation(e.detail.id)}"
-                  @ai-ask-selection="${(e: CustomEvent<{ text: string; blockLine?: number }>) =>
-                    this.openAiWithSelection(e.detail)}"
-                  @render-complete="${() => {
-                    this.observeHeadings();
-                    this.updateReadingProgress();
-                  }}"
-                ></app-markdown>
-                ${this.renderChapterNav(t)}
-              `}
-        </div>
-        <viewer-editor-statusbar
-          .lang="${this.currentLang}"
-          .stats="${panelStats}"
-          .fileMeta="${this.fileMetaItems()}"
-          .diagIndex="${this.diagIndex}"
-          @editor-diag-click="${(e: CustomEvent<EditorDiagClickDetail>) => {
-            this.editorEl()?.revealLine(e.detail.line);
-            if (e.detail.count > 1) {
-              this.diagIndex = (e.detail.activeIdx + 1) % e.detail.count;
-            }
-          }}"
-        ></viewer-editor-statusbar>
-        ${this.showBackToTop
+        ${opts.toolbar}
+        ${opts.progress
+          ? html`
+              <div class="read-progress-track" aria-hidden="true">
+                <div class="read-progress-fill"></div>
+              </div>
+            `
+          : nothing}
+        <div class="preview-pane ${opts.paneFlush ? 'is-flush' : ''}">${opts.pane}</div>
+        ${opts.statusbar}
+        ${opts.backToTop && this.showBackToTop
           ? html`
               <button
                 type="button"
@@ -7002,9 +6929,212 @@ export class AppViewer extends LitElement {
                 <span>${t.viewer.backToTop}</span>
               </button>
             `
-          : ''}
+          : nothing}
       </div>
     `;
+  }
+
+  // image preview: same shell with the image zoom toolbar, a flush stage pane
+  // and a metadata-only statusbar (no word/formula stats)
+  private renderImageShell() {
+    return this.renderFileShell(
+      {
+        toolbar: html`
+          <viewer-preview-toolbar
+            fileKind="image"
+            .lang="${this.currentLang}"
+            .imageZoom="${this.imageZoom}"
+            .imageFit="${this.imageFit}"
+            @image-zoom="${(e: CustomEvent<{ action: 'out' | 'in' | 'actual' | 'fit' }>) =>
+              this.handleImageZoom(e.detail.action)}"
+          ></viewer-preview-toolbar>
+        `,
+        pane: html`
+          <viewer-image-preview
+            .lang="${this.currentLang}"
+            .src="${this.activeImageSrc}"
+            .fileName="${this.doc?.label ?? ''}"
+            .zoom="${this.imageZoom}"
+            .fit="${this.imageFit}"
+            @image-load="${(e: CustomEvent<{ width: number; height: number }>) => {
+              this.imageNaturalW = e.detail.width;
+              this.imageNaturalH = e.detail.height;
+            }}"
+            @image-error="${() => {
+              this.imageNaturalW = 0;
+              this.imageNaturalH = 0;
+            }}"
+          ></viewer-image-preview>
+        `,
+        statusbar: html`
+          <viewer-editor-statusbar
+            .lang="${this.currentLang}"
+            .showStats="${false}"
+            .showDiag="${false}"
+            .fileMeta="${this.fileMetaItems()}"
+          ></viewer-editor-statusbar>
+        `,
+        paneFlush: true,
+      },
+      getTranslation(this.currentLang),
+    );
+  }
+
+  // binary preview: same shell with the converter toolbar (mode segment plus hex
+  // paging), the markdown pane for the converter output, and a statusbar with the
+  // file metadata and the converter notice (warnings/errors)
+  private renderBinaryShell() {
+    const stats = this.previewContent ? this.getDocumentStats(this.previewContent) : null;
+    const notice = this.activeConverterError
+      ? [this.activeConverterError]
+      : this.activeConverterWarnings;
+    return this.renderFileShell(
+      {
+        toolbar: html`
+          <viewer-preview-toolbar
+            fileKind="binary"
+            .lang="${this.currentLang}"
+            .viewMode="${this.activeConverterViewMode}"
+            .showPaging="${this.activeConverterViewMode === 'hex'}"
+            .pageOffset="${this.activeHexOffset}"
+            .pageSize="${HEX_PAGE_SIZE}"
+            .totalSize="${this.activeHexTotalSize}"
+            @conv-mode="${(e: CustomEvent<{ mode: 'converted' | 'raw' | 'hex' }>) =>
+              void this.handleConverterMode(e.detail.mode)}"
+            @conv-page="${(e: CustomEvent<{ offset: number }>) =>
+              void this.handleConverterPage(e.detail.offset)}"
+          ></viewer-preview-toolbar>
+        `,
+        pane: html`
+          <app-markdown
+            .content="${this.previewContent}"
+            .scale="${this.readerScale / 100}"
+          ></app-markdown>
+        `,
+        statusbar: html`
+          <viewer-editor-statusbar
+            .lang="${this.currentLang}"
+            .stats="${stats ?? this.getDocumentStats('')}"
+            .fileMeta="${this.fileMetaItems()}"
+            .notice="${notice}"
+          ></viewer-editor-statusbar>
+        `,
+      },
+      getTranslation(this.currentLang),
+    );
+  }
+
+  private renderPreviewShell(t: TranslationType) {
+    const isBlankDraft = Boolean(this.doc?.draft && !this.editorValue.trim());
+    const readStats = !isBlankDraft && this.previewContent ? this.getDocumentStats(this.previewContent) : null;
+    // the statusbar prop is non-null: a blank draft shows zeroed stats
+    const panelStats = readStats ?? this.getDocumentStats('');
+    return this.renderFileShell(
+      {
+        toolbar: html`
+          <viewer-preview-toolbar
+            .lang="${this.currentLang}"
+            .readerScale="${this.readerScale}"
+            .readerWidth="${store.customization.readerWidth}"
+            .studyMode="${this.studyMode}"
+            .showScratchpad="${this.showScratchpad}"
+            .canMarkChapter="${this.canMarkChapter}"
+            .isCurrentCompleted="${this.isCurrentCompleted}"
+            .canBookmark="${this.canBookmark}"
+            .isBookmarked="${this.isBookmarked}"
+            .canBrowseBook="${this.canBrowseBook}"
+            .catalogActive="${this.catalogOpen && !this.zenMode}"
+            @toggle-catalog="${() => this.toggleCatalog()}"
+            @zoom-step="${(e: CustomEvent<{ delta: number }>) => this.zoomStep(e.detail.delta)}"
+            @zoom-set="${(e: CustomEvent<{ pct: number }>) => this.zoomTo(e.detail.pct)}"
+            @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => store.setReaderWidth(e.detail.width)}"
+            @toggle-study="${() => this.toggleStudyMode()}"
+            @mark-completed="${() => this.doc && this.toggleChapterCompleted(this.doc.file)}"
+            @toggle-bookmark="${() => this.toggleBookmark()}"
+            @toggle-scratchpad="${() => this.toggleScratchpad()}"
+          ></viewer-preview-toolbar>
+        `,
+        pane: isBlankDraft
+          ? this.renderDraftEmptyState(t)
+          : html`
+              ${readStats && readStats.readingMinutes > 0
+                ? html`
+                    <div class="reader-meta-bar" style="--md-scale: ${this.readerScale / 100}">
+                      <span class="reader-meta-item">
+                        ${iconClock(13)}
+                        <span>${t.viewer.readTime.replace('{n}', String(readStats.readingMinutes))}</span>
+                      </span>
+                      ${readStats.words > 0
+                        ? html`
+                            <span class="reader-meta-sep" aria-hidden="true">·</span>
+                            <span class="reader-meta-item">
+                              ${t.viewer.wordsCount.replace('{n}', String(readStats.words))}
+                            </span>
+                          `
+                        : ''}
+                    </div>
+                  `
+                : ''}
+              <app-markdown
+                .content="${this.previewContent}"
+                .scale="${this.readerScale / 100}"
+                .editable="${Boolean(this.doc && !this.missing && this.canEditDoc)}"
+                .annotatable="${Boolean(this.doc && !this.missing)}"
+                .annotations="${this.docAnnotations}"
+                .studyMode="${this.studyMode}"
+                .knownRefs="${this.knownRefKeys}"
+                @doc-link="${(e: CustomEvent<{ href: string }>) => this.handleDocLink(e.detail.href)}"
+                @prose-anchor-click="${(e: CustomEvent<{ anchor: string }>) =>
+                  this.handleProseAnchorClick(e.detail.anchor)}"
+                @ref-click="${(e: CustomEvent<{ key: string }>) => void this.openRefModal(e.detail.key)}"
+                @ref-hover="${(
+                  e: CustomEvent<{
+                    key: string;
+                    fromFocus: boolean;
+                    rect: { left: number; top: number; right: number; bottom: number };
+                  }>
+                ) => this.handleRefHover(e.detail)}"
+                @ref-hover-leave="${() => this.handleRefHoverLeave()}"
+                @checklist-toggle="${(e: CustomEvent<{ line: number; checked: boolean }>) =>
+                  this.handleChecklistToggle(e.detail.line, e.detail.checked)}"
+                @image-click="${(e: CustomEvent<{ src: string; alt: string }>) => (this.lightbox = e.detail)}"
+                @mermaid-expand="${(e: CustomEvent<MermaidExpandDetail>) => {
+                  e.preventDefault();
+                  this.expandedDiagram = e.detail;
+                }}"
+                @annotation-request="${(e: CustomEvent<AnnotationAnchorRequest>) =>
+                  void this.openAnnotationComposer(e.detail)}"
+                @annotation-edit="${(e: CustomEvent<{ annotation: TextAnnotation }>) =>
+                  void this.openAnnotationEditor(e.detail.annotation)}"
+                @annotation-delete="${(e: CustomEvent<{ id: string }>) => this.deleteAnnotation(e.detail.id)}"
+                @ai-ask-selection="${(e: CustomEvent<{ text: string; blockLine?: number }>) =>
+                  this.openAiWithSelection(e.detail)}"
+                @render-complete="${() => {
+                  this.observeHeadings();
+                  this.updateReadingProgress();
+                }}"
+              ></app-markdown>
+              ${this.renderChapterNav(t)}
+            `,
+        statusbar: html`
+          <viewer-editor-statusbar
+            .lang="${this.currentLang}"
+            .stats="${panelStats}"
+            .fileMeta="${this.fileMetaItems()}"
+            .diagIndex="${this.diagIndex}"
+            @editor-diag-click="${(e: CustomEvent<EditorDiagClickDetail>) => {
+              this.editorEl()?.revealLine(e.detail.line);
+              if (e.detail.count > 1) {
+                this.diagIndex = (e.detail.activeIdx + 1) % e.detail.count;
+              }
+            }}"
+          ></viewer-editor-statusbar>
+        `,
+        progress: true,
+        backToTop: true,
+      },
+      t,
+    );
   }
 
   private renderScratchpadDrawer(t: TranslationType) {

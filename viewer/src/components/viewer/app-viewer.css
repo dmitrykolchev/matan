@@ -208,12 +208,6 @@
   text-align: center;
 }
 
-.unified-file-pane > viewer-image-preview {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-}
-
 .unified-file-pane > .preview-shell,
 .unified-file-pane > .editor-pane {
   flex: 1;
@@ -332,6 +326,19 @@
 .preview-pane app-markdown {
   display: block;
   width: 100%;
+}
+
+/* the image stage brings its own padding and scroll: the flush pane only frames it */
+.preview-pane.is-flush {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+}
+
+.preview-pane.is-flush > viewer-image-preview {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
 }
 
 .reader-meta-bar {

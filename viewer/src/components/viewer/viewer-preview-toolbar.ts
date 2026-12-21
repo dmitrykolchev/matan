@@ -1,13 +1,18 @@
-import { LitElement, html } from 'lit';
+import { LitElement, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { getTranslation } from '../../i18n';
+import { getTranslation, type TranslationType } from '../../i18n';
 import type { ReaderWidth, SupportedLang } from '../../types';
+import { formatFileSize } from '../../domain/file-types';
 import {
   iconBookmark,
   iconCatalog,
   iconCheckCircle,
+  iconChevronLeft,
+  iconChevronRight,
   iconColumnWidth,
+  iconEye,
   iconGraduationCap,
+  iconMaximize,
   iconNotebookPen,
   iconZoomIn,
   iconZoomOut,
@@ -30,6 +35,19 @@ import styles from './viewer-preview-toolbar.css';
 @customElement('viewer-preview-toolbar')
 export class ViewerPreviewToolbar extends LitElement {
   @property() lang: SupportedLang = 'en';
+  // which file kind the preview window serves: text keeps the reader controls,
+  // image the zoom controls, binary the converter mode and hex paging controls
+  @property() fileKind: 'text' | 'image' | 'binary' = 'text';
+  // image zoom state (lifted to the shell so the statusbar can show the readout)
+  @property({ type: Number }) imageZoom = 1;
+  @property({ type: Boolean }) imageFit = true;
+  // binary converter state
+  @property() viewMode: 'converted' | 'raw' | 'hex' = 'converted';
+  @property({ type: Boolean }) canViewRawText = false;
+  @property({ type: Boolean }) showPaging = false;
+  @property({ type: Number }) pageOffset = 0;
+  @property({ type: Number }) pageSize = 0;
+  @property({ type: Number }) totalSize = 0;
   @property({ type: Number }) readerScale = 100;
   @property() readerWidth: ReaderWidth = 'standard';
   @property({ type: Boolean }) studyMode = false;
@@ -86,6 +104,116 @@ export class ViewerPreviewToolbar extends LitElement {
 
   render() {
     const t = getTranslation(this.lang);
+    if (this.fileKind === 'image') return this.renderImageControls(t);
+    if (this.fileKind === 'binary') return this.renderBinaryControls(t);
+    return this.renderTextControls(t);
+  }
+
+  // image controls: zoom out / actual-size readout / zoom in / fit toggle,
+  // mirroring the controls the image preview used to carry in its own bar
+  private renderImageControls(t: TranslationType) {
+    const imgT = t.imagePreview;
+    const pct = `${Math.round(this.imageZoom * 100)}%`;
+    return html`
+      <app-toolbar class="preview-toolbar" size="sm">
+        <app-toolbar-button
+          aria-label="${imgT.zoomOut}"
+          title="${imgT.zoomOut}"
+          @click="${() => this.emit('image-zoom', { action: 'out' })}"
+        >
+          <span slot="start">${iconZoomOut(14)}</span>
+        </app-toolbar-button>
+        <app-toolbar-button
+          title="${imgT.actualSize}"
+          @click="${() => this.emit('image-zoom', { action: 'actual' })}"
+        >
+          <span class="pt-value">${this.imageFit ? '100%' : pct}</span>
+        </app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${imgT.zoomIn}"
+          title="${imgT.zoomIn}"
+          @click="${() => this.emit('image-zoom', { action: 'in' })}"
+        >
+          <span slot="start">${iconZoomIn(14)}</span>
+        </app-toolbar-button>
+        <app-toolbar-button
+          type="toggle"
+          .pressed="${this.imageFit}"
+          aria-label="${imgT.fit}"
+          title="${imgT.fit}"
+          @change="${() => this.emit('image-zoom', { action: 'fit' })}"
+        >
+          <span slot="start">${iconMaximize(14)}</span>
+        </app-toolbar-button>
+      </app-toolbar>
+    `;
+  }
+
+  // binary controls: the converter mode segment (preview / hex [/ raw]) plus the
+  // hex paging row, lifted from the converter bar into the shared toolbar row
+  private renderBinaryControls(t: TranslationType) {
+    const c = t.converters;
+    const hasPrev = this.pageOffset > 0;
+    const hasNext = this.pageSize > 0 && this.pageOffset + this.pageSize < this.totalSize;
+    const pageIdx = Math.floor(this.pageOffset / Math.max(1, this.pageSize)) + 1;
+    const totalPages = Math.max(1, Math.ceil(this.totalSize / Math.max(1, this.pageSize)));
+    return html`
+      <app-toolbar class="preview-toolbar" size="sm">
+        <app-toolbar-button
+          type="toggle"
+          .pressed="${this.viewMode === 'converted'}"
+          @change="${() => this.emit('conv-mode', { mode: 'converted' })}"
+        >
+          <span slot="start">${iconEye(14)}</span>
+          <span>${c.modePreview}</span>
+        </app-toolbar-button>
+        <app-toolbar-button
+          type="toggle"
+          .pressed="${this.viewMode === 'hex'}"
+          @change="${() => this.emit('conv-mode', { mode: 'hex' })}"
+        >
+          <span>Hex</span>
+        </app-toolbar-button>
+        ${this.canViewRawText
+          ? html`
+              <app-toolbar-button
+                type="toggle"
+                .pressed="${this.viewMode === 'raw'}"
+                @change="${() => this.emit('conv-mode', { mode: 'raw' })}"
+              >
+                <span>${c.modeSource}</span>
+              </app-toolbar-button>
+            `
+          : nothing}
+
+        ${this.showPaging
+          ? html`
+              <app-toolbar-separator></app-toolbar-separator>
+              <app-toolbar-button
+                ?disabled="${!hasPrev}"
+                aria-label="${c.prevPage}"
+                title="${c.prevPage}"
+                @click="${() =>
+                  this.emit('conv-page', { offset: Math.max(0, this.pageOffset - this.pageSize) })}"
+              >
+                <span slot="start">${iconChevronLeft(14)}</span>
+              </app-toolbar-button>
+              <span class="pt-page-label">${pageIdx} / ${totalPages} · ${formatFileSize(this.totalSize)}</span>
+              <app-toolbar-button
+                ?disabled="${!hasNext}"
+                aria-label="${c.nextPage}"
+                title="${c.nextPage}"
+                @click="${() => this.emit('conv-page', { offset: this.pageOffset + this.pageSize })}"
+              >
+                <span slot="start">${iconChevronRight(14)}</span>
+              </app-toolbar-button>
+            `
+          : nothing}
+      </app-toolbar>
+    `;
+  }
+
+  private renderTextControls(t: TranslationType) {
     return html`
       <app-toolbar class="preview-toolbar" size="sm">
         <app-toolbar-button

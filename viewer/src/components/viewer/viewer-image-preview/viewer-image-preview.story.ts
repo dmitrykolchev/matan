@@ -17,7 +17,6 @@ export const Default = () => html`
     <viewer-image-preview
       lang="ru"
       fileName="vector-sample.svg"
-      .fileSize="${420}"
       src="${sampleSvg}"
     ></viewer-image-preview>
   </div>

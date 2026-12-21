@@ -6,7 +6,6 @@ import '../../common/app-modal/app-modal';
 import '../../common/app-button/app-button';
 import '../viewer-library-tree/viewer-library-tree';
 import '../viewer-image-preview/viewer-image-preview';
-import '../viewer-converter-bar/viewer-converter-bar';
 import '../viewer-converters-panel/viewer-converters-panel';
 import styles from './viewer-storybook-modal.css';
 
@@ -19,7 +18,6 @@ interface StoryEntry {
 const STORIES: StoryEntry[] = [
   { id: 'library-tree', label: 'Library Tree', tag: '<viewer-library-tree>' },
   { id: 'image-preview', label: 'Image Preview', tag: '<viewer-image-preview>' },
-  { id: 'converter-bar', label: 'Converter Bar', tag: '<viewer-converter-bar>' },
   { id: 'converters-panel', label: 'Converters Panel', tag: '<viewer-converters-panel>' },
 ];
 
@@ -62,38 +60,9 @@ export class ViewerStorybookModal extends LitElement {
             <viewer-image-preview
               .lang="${this.lang}"
               fileName="demo-preview.svg"
-              .fileSize="${420}"
               src="${DEMO_SVG}"
             ></viewer-image-preview>
           </div>
-        `;
-      case 'converter-bar':
-        return html`
-          <viewer-converter-bar
-            .lang="${this.lang}"
-            converterLabel="CSV / TSV"
-            summary="128 × 6 · ,"
-            viewMode="converted"
-            .canViewRawText="${true}"
-          ></viewer-converter-bar>
-          <viewer-converter-bar
-            .lang="${this.lang}"
-            converterLabel="PE32+ · x64"
-            summary="6 секций · 256 KB"
-            viewMode="converted"
-            .canSwitchHex="${true}"
-          ></viewer-converter-bar>
-          <viewer-converter-bar
-            .lang="${this.lang}"
-            converterLabel="Hex-дамп"
-            summary="0x0000..0x1000"
-            viewMode="hex"
-            .canSwitchHex="${true}"
-            .showPaging="${true}"
-            .pageOffset="${0}"
-            .pageSize="${4096}"
-            .totalSize="${65536}"
-          ></viewer-converter-bar>
         `;
       case 'converters-panel':
         return html`<viewer-converters-panel .lang="${this.lang}"></viewer-converters-panel>`;

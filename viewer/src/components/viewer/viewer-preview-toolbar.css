@@ -25,6 +25,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* the hex paging readout sits between the prev/next buttons as plain row text */
+.pt-page-label {
+  align-self: center;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted, #94a3b8);
+  white-space: nowrap;
+}
+
 /* print hides the preview toolbar like the shell hides its own chrome */
 @media print {
   :host {

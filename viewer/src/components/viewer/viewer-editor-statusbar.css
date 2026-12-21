@@ -86,6 +86,19 @@ button.editor-diag.is-warn:hover {
   background: color-mix(in srgb, var(--color-warning, #f59e0b) 22%, transparent);
 }
 
+/* converter notice chip: the joined warnings/errors, truncated to the row */
+.editor-notice {
+  min-width: 0;
+  max-width: 45%;
+  color: var(--color-warning, #f59e0b);
+}
+
+.editor-notice span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* print hides the statusbar like the shell hides its own chrome (the editor
    pane is hidden in print anyway; this also covers the preview copy) */
 @media print {

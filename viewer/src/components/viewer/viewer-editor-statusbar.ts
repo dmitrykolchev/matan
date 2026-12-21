@@ -32,6 +32,13 @@ export class ViewerEditorStatusbar extends LitElement {
   // file-viewer metadata (size, converter summary, extension badge): the
   // converter bar is gone from text files, so the stats row carries it now
   @property({ attribute: false }) fileMeta: string[] = [];
+  // text-content bands: image previews have no words/formulas/diagnostics, so
+  // the shell hides both and keeps the metadata row only
+  @property({ type: Boolean }) showStats = true;
+  @property({ type: Boolean }) showDiag = true;
+  // converter warnings/errors: the notice chip takes the diagnostics slot when
+  // present (the binary preview's math diagnostics are meaningless)
+  @property({ attribute: false }) notice: string[] = [];
 
   static styles = [baseStyles, styles];
 
@@ -53,11 +60,15 @@ export class ViewerEditorStatusbar extends LitElement {
     return html`
       <div class="editor-statusbar">
         <div class="editor-left">
-          <div class="editor-stats">
-            <span>${t.viewer.wordsCount.replace('{n}', String(stats.words))}</span>
-            <span>${t.viewer.readTime.replace('{n}', String(stats.readingMinutes))}</span>
-            <span>${t.viewer.formulasCount.replace('{n}', String(stats.formulas))}</span>
-          </div>
+          ${this.showStats
+            ? html`
+                <div class="editor-stats">
+                  <span>${t.viewer.wordsCount.replace('{n}', String(stats.words))}</span>
+                  <span>${t.viewer.readTime.replace('{n}', String(stats.readingMinutes))}</span>
+                  <span>${t.viewer.formulasCount.replace('{n}', String(stats.formulas))}</span>
+                </div>
+              `
+            : nothing}
           ${this.fileMeta.length
             ? html`
                 <div class="editor-meta">
@@ -66,7 +77,14 @@ export class ViewerEditorStatusbar extends LitElement {
               `
             : nothing}
         </div>
-        ${issue
+        ${this.notice.length
+          ? html`
+              <span class="editor-diag is-warn editor-notice" title="${this.notice.join(' · ')}">
+                ${iconAlertTriangle(13)}
+                <span>${this.notice.join(' · ')}</span>
+              </span>
+            `
+          : this.showDiag && issue
           ? html`
               <button
                 type="button"
@@ -87,12 +105,14 @@ export class ViewerEditorStatusbar extends LitElement {
                 </span>
               </button>
             `
-          : html`
+          : this.showDiag
+          ? html`
               <span class="editor-diag is-ok">
                 ${iconCheck(13)}
                 <span>${t.viewer.mathOk}</span>
               </span>
-            `}
+            `
+          : nothing}
       </div>
     `;
   }
