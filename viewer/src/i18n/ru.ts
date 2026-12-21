@@ -95,6 +95,8 @@ export const ru: TranslationType = {
     bookOpened: 'Открыта книга «{name}»',
     bookSwitchFailed: 'Книга не открыта: {error}',
     closeBook: 'Закрыть книгу (к стартовому экрану)',
+    readingArea: 'Область чтения',
+    readingAreaHint: 'Откройте книгу или файл, чтобы начать чтение.',
     newFile: 'Новый файл',
     newFileHint: 'Создать новый документ Markdown и сразу перейти к редактированию',
     newFileUntitled: 'Безымянный',

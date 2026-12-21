@@ -531,6 +531,9 @@ export class AppViewer extends LitElement {
   // the path dialog of the browser dev mode: there is no system file picker
   @state() private pathOpen = false;
   @state() private pathValue = '';
+  // the reading area was entered from the shelf with nothing open: the pane
+  // shows the «open a book or file» hint instead of an empty reader
+  @state() private readingAreaHint = false;
   // Save As modal for browser environments when creating or renaming external files
   @state() private saveModalOpen = false;
   @state() private saveModalFileName = '';
@@ -940,6 +943,7 @@ export class AppViewer extends LitElement {
       this.scratchpadTargets = extractDocumentTargets(this.previewContent);
     }
     if (changed.has('doc') || changed.has('screen')) {
+      if (this.doc) this.readingAreaHint = false;
       this.clearHoverPreview();
       this.scratchpadSuggestedLine = null;
       this.aiSelectedExcerpt = '';
@@ -3660,6 +3664,7 @@ export class AppViewer extends LitElement {
     target?: { file: string; anchor?: string; line?: number }
   ) {
     this.sidebarTab = 'book';
+    this.readingAreaHint = false;
     this.toc = null;
     this.doc = null;
     this.rewriteDiff = null;
@@ -3984,6 +3989,16 @@ export class AppViewer extends LitElement {
     this.closeMobileOverlays();
     this.screen = 'start';
     void this.refreshBooks();
+  }
+
+  // shelf → reading area without opening a book or a file: the workspace keeps
+  // the document the reader left (saved scroll included); with nothing open the
+  // pane shows the «open a book or file» hint instead of an empty reader
+  private openReadingArea() {
+    this.commandPaletteOpen = false;
+    this.screen = 'book';
+    this.readingAreaHint = !this.doc;
+    if (this.doc) void this.scrollAfterLoad();
   }
 
   // taking a book out of the library list: the files on disk stay, the shell drops
@@ -5940,7 +5955,14 @@ export class AppViewer extends LitElement {
         >
           <div class="workspace-main">
             <div class="workspace-panes">
-              ${this.activeFileKind === 'image'
+              ${!this.doc && this.readingAreaHint
+                ? html`
+                    <div class="reading-area-empty">
+                      ${iconBookOpen(28)}
+                      <p>${t.viewer.readingAreaHint}</p>
+                    </div>
+                  `
+                : this.activeFileKind === 'image'
                 ? html`
                     <div class="unified-file-pane">
                       <viewer-image-preview
@@ -6120,6 +6142,7 @@ export class AppViewer extends LitElement {
                         .appVersion="${this.appVersion}"
                         @open-library="${() => void this.openBookDialog()}"
                         @new-file="${() => this.documentOpener.createNewFile()}"
+                        @open-reading-area="${() => this.openReadingArea()}"
                         @upload-zip="${(e: CustomEvent<{ file: File }>) => void this.handleWebZipFile(e.detail.file)}"
                         @open-book="${(e: CustomEvent<{ root: string }>) => this.documentOpener.openBook(e.detail.root)}"
                         @remove-tile="${(e: CustomEvent<{ tile: WelcomeBookTile }>) => {
@@ -6203,6 +6226,7 @@ export class AppViewer extends LitElement {
                         @pick-file="${() => void this.pickMdFile()}"
                         @open-dialog="${() => void this.openBookDialog()}"
                         @create-book="${() => void this.openCreateBook()}"
+                        @open-reading-area="${() => this.openReadingArea()}"
                       ></viewer-library-shelf>
                     `}
               </div>
@@ -7618,6 +7642,7 @@ export class AppViewer extends LitElement {
       pickBooksDir: () => void this.pickBooksDir(),
       revealBookDir: () => void revealBookDir(),
       closeBook: () => this.closeBook(),
+      openReadingArea: () => this.openReadingArea(),
       duplicateWindow: () => this.duplicateWindow(),
       reloadWindow: () => this.reloadWindow(),
       quitApp: () => void quitApp(),

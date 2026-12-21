@@ -233,6 +233,10 @@ export class ViewerLibraryShelf extends LitElement {
                   ? t.library.demoCheckBtnCount.replace('{n}', String(this.demoUpdatesCount))
                   : t.library.demoCheckBtn}</span>
               </app-button>
+              <app-button size="sm" variant="outline" @click="${() => this.emit('open-reading-area')}">
+                <span slot="start">${iconBookOpen(14)}</span>
+                <span>${t.viewer.readingArea}</span>
+              </app-button>
               <app-button size="sm" variant="primary" @click="${() => this.emit('create-book')}">
                 <span slot="start">${iconPlus(14)}</span>
                 <span>${t.authoring.createBook}</span>

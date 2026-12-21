@@ -95,6 +95,8 @@ export const en: TranslationType = {
     bookOpened: 'Book “{name}” opened',
     bookSwitchFailed: 'The book was not opened: {error}',
     closeBook: 'Close the book (to the start screen)',
+    readingArea: 'Reading area',
+    readingAreaHint: 'Open a book or a file to start reading.',
     newFile: 'New file',
     newFileHint: 'Create a blank Markdown document and start editing immediately',
     newFileUntitled: 'Untitled',

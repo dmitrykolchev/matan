@@ -99,6 +99,8 @@ export interface TranslationType {
     bookOpened: string;
     bookSwitchFailed: string;
     closeBook: string;
+    readingArea: string;
+    readingAreaHint: string;
     newFile: string;
     newFileHint: string;
     newFileUntitled: string;

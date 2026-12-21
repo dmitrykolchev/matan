@@ -538,6 +538,10 @@ export class ViewerWebWelcome extends LitElement {
     this.dispatchEvent(new CustomEvent('new-file', { bubbles: true, composed: true }));
   }
 
+  private emitOpenReadingArea() {
+    this.dispatchEvent(new CustomEvent('open-reading-area', { bubbles: true, composed: true }));
+  }
+
   private emitUploadZip(file: File | null | undefined) {
     if (!file) return;
     this.dispatchEvent(
@@ -772,6 +776,14 @@ export class ViewerWebWelcome extends LitElement {
             >
               ${iconFilePlus(14)}
               <span>${t.viewer.newFile}</span>
+            </app-button>
+            <app-button
+              size="sm"
+              variant="outline"
+              @click="${() => this.emitOpenReadingArea()}"
+            >
+              ${iconBookOpen(14)}
+              <span>${t.viewer.readingArea}</span>
             </app-button>
             ${hasBooks
               ? html`

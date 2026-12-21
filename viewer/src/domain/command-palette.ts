@@ -148,6 +148,7 @@ export interface CommandPaletteContext {
   pickBooksDir(): void;
   revealBookDir(): void;
   closeBook(): void;
+  openReadingArea?: () => void;
   duplicateWindow(): void;
   reloadWindow(): void;
   quitApp(): void;
@@ -605,6 +606,19 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
     icon: iconFileText(15),
     action: () => void ctx.pickMdFile(),
   });
+
+  // shelf → reading area without opening a book or file: only offered off the
+  // book screen, where it is the direct way back to the reader workspace
+  if (!onBook) {
+    items.push({
+      id: 'open-reading-area',
+      category: v.cmdCatFile,
+      label: v.readingArea,
+      keywords: 'reading area reader workspace shelf book область чтения ридер полка',
+      icon: iconBookOpen(15),
+      action: () => void ctx.openReadingArea?.(),
+    });
+  }
 
   if (!ctx.webLibrary) {
     items.push(
