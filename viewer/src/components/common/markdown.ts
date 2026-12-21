@@ -759,10 +759,32 @@ function isSafeHref(url: string): boolean {
   return isSafeExternalHref(url) || isInternalDocHref(url);
 }
 
-/** Image sources accept external/app hrefs plus embedded data:image URIs. */
+/** Image sources accept external/app hrefs plus embedded data:image/audio/video URIs. */
 export function isSafeImageSrc(url: string): boolean {
   const trimmed = url.trim();
-  return isSafeExternalHref(trimmed) || trimmed.startsWith('data:image/');
+  return (
+    isSafeExternalHref(trimmed) ||
+    trimmed.startsWith('data:image/') ||
+    trimmed.startsWith('data:audio/') ||
+    trimmed.startsWith('data:video/')
+  );
+}
+
+const AUDIO_SRC_EXTS = new Set(['mp3', 'wav', 'ogg', 'oga', 'm4a', 'aac', 'flac', 'opus']);
+const VIDEO_SRC_EXTS = new Set(['mp4', 'm4v', 'webm', 'mov', 'ogv']);
+
+export type MediaKind = 'audio' | 'video';
+
+/** Media type of an image-style src: data: media URLs (books resolve media to
+ * data URLs, where the extension is gone) and known audio/video extensions. */
+export function mediaKindForSrc(url: string): MediaKind | null {
+  const trimmed = url.trim();
+  if (trimmed.startsWith('data:audio/')) return 'audio';
+  if (trimmed.startsWith('data:video/')) return 'video';
+  const ext = trimmed.split(/[?#]/)[0].split('.').pop()?.toLowerCase() ?? '';
+  if (AUDIO_SRC_EXTS.has(ext)) return 'audio';
+  if (VIDEO_SRC_EXTS.has(ext)) return 'video';
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -1144,12 +1166,23 @@ function renderAstInlineNodes(
       case 'image': {
         const img = node as Image;
         const src = (img.url || '').trim();
-        if (isSafeImageSrc(src)) {
+        if (!isSafeImageSrc(src)) {
+          if (img.alt) result.push(img.alt);
+          break;
+        }
+        const kind = mediaKindForSrc(src);
+        if (kind === 'audio') {
+          result.push(
+            html`<audio class="prose-media" controls preload="metadata" src="${src}" title="${img.title ?? img.alt ?? ''}"></audio>` as TemplateResult
+          );
+        } else if (kind === 'video') {
+          result.push(
+            html`<video class="prose-media prose-media-video" controls preload="metadata" src="${src}" title="${img.title ?? img.alt ?? ''}"></video>` as TemplateResult
+          );
+        } else {
           result.push(
             html`<img class="prose-img" src="${src}" alt="${img.alt || ''}" title="${img.title ?? ''}" loading="lazy" />`
           );
-        } else if (img.alt) {
-          result.push(img.alt);
         }
         break;
       }
@@ -1158,9 +1191,21 @@ function renderAstInlineNodes(
         const ref = node as ImageReference;
         const def = defs?.get(normalizeRefId(ref.identifier));
         if (def && isSafeImageSrc(def.url)) {
-          result.push(
-            html`<img class="prose-img" src="${def.url.trim()}" alt="${ref.alt || ''}" title="${def.title ?? ''}" loading="lazy" />`
-          );
+          const src = def.url.trim();
+          const kind = mediaKindForSrc(src);
+          if (kind === 'audio') {
+            result.push(
+              html`<audio class="prose-media" controls preload="metadata" src="${src}" title="${def.title ?? ref.alt ?? ''}"></audio>` as TemplateResult
+            );
+          } else if (kind === 'video') {
+            result.push(
+              html`<video class="prose-media prose-media-video" controls preload="metadata" src="${src}" title="${def.title ?? ref.alt ?? ''}"></video>` as TemplateResult
+            );
+          } else {
+            result.push(
+              html`<img class="prose-img" src="${src}" alt="${ref.alt || ''}" title="${def.title ?? ''}" loading="lazy" />`
+            );
+          }
         } else if (def && ref.alt) {
           result.push(ref.alt);
         } else {

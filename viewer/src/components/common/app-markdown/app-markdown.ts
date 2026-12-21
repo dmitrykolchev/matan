@@ -37,6 +37,7 @@ import {
   renderInlineMarkdown,
   renderMath,
   isSafeImageSrc,
+  mediaKindForSrc,
   InlineRenderOptions,
   MarkdownBlock,
   MarkdownCell,
@@ -1591,15 +1592,24 @@ export class AppMarkdown extends LitElement {
         if (!isSafeImageSrc(src)) {
           return html`<div class="prose-quote" data-line="${lineAttr}">${block.alt || ''}</div>`;
         }
+        const kind = mediaKindForSrc(src);
+        const player =
+          kind === 'audio'
+            ? html`<audio class="prose-media" controls preload="metadata" src="${src}"></audio>`
+            : kind === 'video'
+              ? html`<video class="prose-media prose-media-video" controls preload="metadata" src="${src}"></video>`
+              : html`
+                  <img
+                    class="prose-img"
+                    src="${src}"
+                    alt="${block.alt || ''}"
+                    title="${block.title ?? nothing}"
+                    loading="${src.startsWith('data:') ? 'eager' : 'lazy'}"
+                  />
+                `;
         return html`
           <figure class="image-figure" data-line="${lineAttr}">
-            <img
-              class="prose-img"
-              src="${src}"
-              alt="${block.alt || ''}"
-              title="${block.title ?? nothing}"
-              loading="${src.startsWith('data:') ? 'eager' : 'lazy'}"
-            />
+            ${player}
             ${block.alt ? html`<figcaption class="image-caption">${block.alt}</figcaption>` : ''}
           </figure>
         `;

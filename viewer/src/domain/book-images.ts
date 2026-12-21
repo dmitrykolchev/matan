@@ -15,6 +15,20 @@ const MIME: Record<string, string> = {
   svg: 'image/svg+xml',
   bmp: 'image/bmp',
   ico: 'image/x-icon',
+  // media the ![alt](src) syntax plays: audio and video next to the markdown
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  oga: 'audio/ogg',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  flac: 'audio/flac',
+  opus: 'audio/ogg',
+  mp4: 'video/mp4',
+  m4v: 'video/mp4',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
+  ogv: 'video/ogg',
 }
 
 // a markdown image reference: ![alt](src)
@@ -78,9 +92,10 @@ export async function coverUrl(root: string, cover: string): Promise<string> {
   return dataUrl(root, cover);
 }
 
-// rewrite the markdown so every relative image reference carries a data: URL: the
-// renderer sees the final src, the canonical app-markdown component is unchanged.
-// A picture the book does not have keeps the original reference, so the renderer
+// rewrite the markdown so every relative image/media reference (images plus
+// audio/video for the ![alt](src) players) carries a data: URL: the renderer
+// sees the final src, the canonical app-markdown component is unchanged.
+// A file the book does not have keeps the original reference, so the renderer
 // shows its alt text instead of a broken icon
 export async function resolveImages(content: string, root: string): Promise<string> {
   if (!content || !root) return content;

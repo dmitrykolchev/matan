@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { TemplateResult } from 'lit'
-import { extractMarkdownBlocksSlice, parseMarkdownBlocks, renderInlineMarkdown } from '../src/components/common/markdown'
+import {
+  extractMarkdownBlocksSlice,
+  isSafeImageSrc,
+  mediaKindForSrc,
+  parseMarkdownBlocks,
+  renderInlineMarkdown,
+} from '../src/components/common/markdown'
 
 /** Flattened text of a rendered inline result: literal strings of templates
  * interleaved with plain string values (nested templates are traversed,
@@ -470,5 +476,38 @@ describe('reference links, autolinks, balanced URLs, and safe inline HTML', () =
     const inline = partsText(renderInlineMarkdown(blocks[1].text || '', 0, { inlineNodes: blocks[1].inline }))
     expect(inline).toContain('math-inline')
     expect(inline).toContain('положительно')
+  })
+})
+
+describe('media in markdown', () => {
+  it('detects audio/video by data mime and by extension', () => {
+    expect(mediaKindForSrc('data:audio/mpeg;base64,AAA')).toBe('audio')
+    expect(mediaKindForSrc('data:video/mp4;base64,AAA')).toBe('video')
+    expect(mediaKindForSrc('media/track.mp3')).toBe('audio')
+    expect(mediaKindForSrc('https://x.example/clip.webm')).toBe('video')
+    expect(mediaKindForSrc('clip.MOV?v=1')).toBe('video')
+    expect(mediaKindForSrc('pic.png')).toBeNull()
+    expect(mediaKindForSrc('no-extension')).toBeNull()
+  })
+
+  it('accepts data: media srcs but not other data types', () => {
+    expect(isSafeImageSrc('data:audio/mpeg;base64,x')).toBe(true)
+    expect(isSafeImageSrc('data:video/webm;base64,x')).toBe(true)
+    expect(isSafeImageSrc('data:text/html,<script>alert(1)</script>')).toBe(false)
+  })
+
+  it('renders audio and video players for image-style media refs', () => {
+    // books resolve relative media to data: URLs before rendering; external
+    // http(s) refs reach the renderer as-is
+    const audio = partsText(renderInlineMarkdown('Слушай ![трек](https://x.example/track.mp3)'))
+    expect(audio).toContain('<audio')
+    expect(audio).toContain('https://x.example/track.mp3')
+    const video = partsText(renderInlineMarkdown('![клип](https://x.example/clip.mp4)'))
+    expect(video).toContain('<video')
+    expect(video).toContain('clip.mp4')
+    // plain images stay images
+    const img = partsText(renderInlineMarkdown('![pic](https://x.example/pic.png)'))
+    expect(img).toContain('<img')
+    expect(img).not.toContain('<audio')
   })
 })
