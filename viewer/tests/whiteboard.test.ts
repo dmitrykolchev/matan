@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type WhiteboardDeck,
   type WhiteboardShapeElement,
+  WHITEBOARD_LOGICAL_WIDTH,
   WHITEBOARD_STORAGE_KEY,
   addSlideToDeck,
   computeDiamondVertices,
@@ -12,7 +13,9 @@ import {
   duplicateSlideInDeck,
   formatLatexForExport,
   formatWhiteboardTelemetry,
+  getShapeBoundingBoxLogical,
   getShapeBoundingBoxPx,
+  getWhiteboardVisibleBounds,
   hitTestWhiteboardShape,
   loadWhiteboardDeck,
   recognizeFreehandPrimitive,
@@ -63,7 +66,7 @@ describe('whiteboard slide deck persistence & management', () => {
     const empty = loadWhiteboardDeck('Слайд');
     expect(empty.slides).toHaveLength(1);
     expect(empty.slides[0].title).toBe('Слайд 1');
-    expect(empty.slides[0].background).toBe('auto');
+    expect(empty.slides[0].background).toBe('light');
     expect(empty.slides[0].grid).toBe('grid');
 
     let deck: WhiteboardDeck = addSlideToDeck(empty, 'Лемма 2', {
@@ -106,16 +109,26 @@ describe('whiteboard slide deck persistence & management', () => {
     expect(deck.slides).toHaveLength(1);
     expect(deck.slides[0].title).toBe('Slide 1');
   });
+
+  it('migrates legacy auto backgrounds to light on load', () => {
+    localStorage.setItem(
+      WHITEBOARD_STORAGE_KEY,
+      JSON.stringify({
+        activeSlideId: 's1',
+        slides: [{ id: 's1', title: 'Legacy', updatedAt: 100, background: 'auto', grid: 'grid', elements: [], formulas: [] }],
+      })
+    );
+    const deck = loadWhiteboardDeck('Slide');
+    expect(deck.slides[0].background).toBe('light');
+  });
 });
 
 describe('whiteboard palette & theme independence', () => {
-  it('follows app theme on auto and overrides cleanly on light/dark', () => {
-    expect(resolveWhiteboardPalette('auto', true).mode).toBe('dark');
-    expect(resolveWhiteboardPalette('auto', false).mode).toBe('light');
-    expect(resolveWhiteboardPalette('light', true).mode).toBe('light');
-    expect(resolveWhiteboardPalette('light', true).bgCanvas).toBe('#ffffff');
-    expect(resolveWhiteboardPalette('dark', false).mode).toBe('dark');
-    expect(resolveWhiteboardPalette('dark', false).inks[0]).toBe('#f8fafc');
+  it('resolves light/dark palettes from the slide background only', () => {
+    expect(resolveWhiteboardPalette('light').mode).toBe('light');
+    expect(resolveWhiteboardPalette('light').bgCanvas).toBe('#ffffff');
+    expect(resolveWhiteboardPalette('dark').mode).toBe('dark');
+    expect(resolveWhiteboardPalette('dark').inks[0]).toBe('#f8fafc');
   });
 });
 
@@ -289,6 +302,60 @@ describe('whiteboard resize-invariant viewport & coordinate mapping', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('clamps a triangle by its rendered vertices, not its start/end points', () => {
+    const bounds = { minX: 0, maxX: 1, minY: 0, maxY: 1 };
+    const triangle: WhiteboardShapeElement = {
+      kind: 'wb-shape',
+      id: 'tri1',
+      shape: 'triangle',
+      colorIndex: 0,
+      width: 2.5,
+      start: { x: 0.4, y: 0.4 },
+      end: { x: 0.5, y: 0.6 },
+      constrain: false,
+      // the base slides right of the end point: the rendered bbox is wider
+      // than the start/end rectangle, so clamping by start/end alone lets the
+      // triangle escape the board to the right and stops it short on the left
+      baseOffset: 0.08,
+    };
+    const W = WHITEBOARD_LOGICAL_WIDTH;
+    // dragging far right: the shifted base stops exactly at the right edge
+    const right = translateWhiteboardShape(triangle, 1, 0, bounds) as WhiteboardShapeElement;
+    expect(getShapeBoundingBoxLogical(right).right / W).toBeCloseTo(1, 6);
+    // dragging far left: the leftmost rendered vertex reaches the left edge
+    const left = translateWhiteboardShape(triangle, -1, 0, bounds) as WhiteboardShapeElement;
+    expect(getShapeBoundingBoxLogical(left).left / W).toBeCloseTo(0, 6);
+  });
+
+  it('clamps dragged shapes to the visible canvas, letterbox margins included', () => {
+    const w = 1920;
+    const h = 800;
+    const vp = computeWhiteboardViewport(w, h);
+    const bounds = getWhiteboardVisibleBounds(w, h);
+    const shape: WhiteboardShapeElement = {
+      kind: 'wb-shape',
+      id: 'drag1',
+      shape: 'rect',
+      colorIndex: 0,
+      width: 2.5,
+      start: { x: 0.5, y: 0.5 },
+      end: { x: 0.6, y: 0.6 },
+    };
+    // the grid covers the whole canvas, so a shape dragged far past a stage
+    // edge stops at the canvas edge (inside the letterbox margin), never
+    // before it
+    const left = translateWhiteboardShape(shape, -1, 0, bounds) as WhiteboardShapeElement;
+    expect(Math.min(left.start.x, left.end.x) * WHITEBOARD_LOGICAL_WIDTH).toBeCloseTo(
+      -vp.offsetX / vp.scale,
+      3
+    );
+    const right = translateWhiteboardShape(shape, 1, 0, bounds) as WhiteboardShapeElement;
+    expect(Math.max(right.start.x, right.end.x) * WHITEBOARD_LOGICAL_WIDTH).toBeCloseTo(
+      (w - vp.offsetX) / vp.scale,
+      3
+    );
   });
 
   it('keeps relative proportions and gaps invariant across wide and tall viewports', () => {

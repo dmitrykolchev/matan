@@ -917,8 +917,6 @@ export const ru: TranslationType = {
     renameSlide: 'Переименовать слайд',
     objectsCount: '{n} объект.',
     bgLabel: 'Фон доски',
-    bgAuto: 'Авто',
-    bgAutoTip: 'По теме приложения',
     bgLight: 'Светлая',
     bgDark: 'Тёмная',
     gridLabel: 'Разметка доски',

@@ -917,8 +917,6 @@ export const en: TranslationType = {
     renameSlide: 'Rename slide',
     objectsCount: '{n} items',
     bgLabel: 'Board background',
-    bgAuto: 'Auto',
-    bgAutoTip: 'Follow app theme',
     bgLight: 'Light',
     bgDark: 'Dark',
     gridLabel: 'Board ruling',

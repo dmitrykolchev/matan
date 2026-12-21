@@ -2,7 +2,7 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { createRef, ref } from 'lit/directives/ref.js';
 import { getTranslation } from '../../../i18n';
-import { getLuminance, store } from '../../../state/store';
+import { store } from '../../../state/store';
 import type { SupportedLang } from '../../../types';
 import { renderMath } from '../../common/markdown';
 import katexStyles from '../../common/app-markdown/katex.css';
@@ -13,6 +13,7 @@ import {
   type WhiteboardDrawElement,
   type WhiteboardFormulaElement,
   type WhiteboardGrid,
+  type WhiteboardPalette,
   type WhiteboardSelectedTarget,
   type WhiteboardShapeElement,
   type WhiteboardShapeKind,
@@ -33,7 +34,7 @@ import {
   eraseWhiteboardElementsAlongSegment,
   formatWhiteboardTelemetry,
   getElementCenterLogical,
-  type WhiteboardBounds,
+  getWhiteboardVisibleBounds,
   type WhiteboardZOrderOp,
   hitTestWhiteboardRotateHandle,
   hitTestWhiteboardShapeAll,
@@ -178,10 +179,6 @@ function renderInlineMathText(raw: string) {
   return parts;
 }
 
-// the drag clamp keeps a shape's bounding box fully inside the board
-// (logical 0..1), never in the letterbox margins around the stage
-const BOARD_BOUNDS: WhiteboardBounds = { minX: 0, maxX: 1, minY: 0, maxY: 1 };
-
 @customElement('viewer-whiteboard')
 export class ViewerWhiteboard extends LitElement {
   static styles = [katexStyles, styles];
@@ -200,7 +197,6 @@ export class ViewerWhiteboard extends LitElement {
   @state() private snapToGrid = false;
   @state() private autoAlign = false;
   @state() private smoothingLevel: StrokeSmoothingLevel = loadStrokeSmoothingLevel();
-  @state() private appIsDark = true;
   @state() private selected: WhiteboardSelectedTarget | null = null;
   @state() private inlineComposer: InlineComposerState | null = null;
   @state() private renamingSlideId: string | null = null;
@@ -278,11 +274,6 @@ export class ViewerWhiteboard extends LitElement {
       x: Math.min(rect.width, Math.max(0, e.clientX - rect.left)),
       y: Math.min(rect.height, Math.max(0, e.clientY - rect.top)),
     };
-  }
-
-  private syncAppDarkFlag() {
-    const colors = store.getEffectiveBaseColors();
-    this.appIsDark = getLuminance(colors.bgCanvas) < 0.5;
   }
 
   private get activeSlide(): WhiteboardSlide {
@@ -484,10 +475,9 @@ export class ViewerWhiteboard extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.syncAppDarkFlag();
     this.deck = loadWhiteboardDeck(getTranslation(this.lang).whiteboard.defaultSlidePrefix);
     this.unsubscribeStore = store.subscribe(() => {
-      this.syncAppDarkFlag();
+      this.applyBoardThemeOverrides();
       this.scheduleRedraw();
     });
     window.addEventListener('keydown', this.handleWindowKeyDown, { capture: true });
@@ -497,6 +487,7 @@ export class ViewerWhiteboard extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.clearBoardThemeOverrides();
     this.unsubscribeStore?.();
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
@@ -508,24 +499,62 @@ export class ViewerWhiteboard extends LitElement {
   }
 
   protected updated(changed: Map<string, unknown>) {
+    if (this.open) this.applyBoardThemeOverrides();
     if (changed.has('open')) {
       if (this.open) {
-        // Reactive writes are deferred out of the update cycle so the write
-        // does not schedule another update while one is in progress
-        queueMicrotask(() => this.syncAppDarkFlag());
         this.bindCanvasObserver();
         this.syncCanvasSize();
         this.scheduleRedraw();
       } else {
+        this.clearBoardThemeOverrides();
         this.resizeObserver?.disconnect();
         this.resizeObserver = null;
         queueMicrotask(() => {
           this.inlineComposer = null;
         });
       }
-    } else if (this.open && (changed.has('deck') || changed.has('drawerOpen') || changed.has('appIsDark') || changed.has('selected'))) {
+    } else if (this.open && (changed.has('deck') || changed.has('drawerOpen') || changed.has('selected'))) {
       this.scheduleRedraw();
     }
+  }
+
+  // The board is a fullscreen surface with its own light/dark scheme, so while
+  // it is open the theme variables on <html> are overridden with the board
+  // palette: every themed control inside the board — including portal dropdowns
+  // like the grid app-select — renders in the board's scheme, independent of the
+  // app theme. The app accent is intentionally left alone.
+  private boardThemeVarValues(palette: WhiteboardPalette): Record<string, string> {
+    return {
+      '--bg-canvas': palette.bgCanvas,
+      '--bg-surface': palette.bgSurface,
+      '--bg-surface-elevated': palette.bgSubtle,
+      '--bg-subtle': palette.bgSubtle,
+      '--bg-hover': `color-mix(in srgb, ${palette.textPrimary} 10%, transparent)`,
+      '--bg-active': `color-mix(in srgb, ${palette.textPrimary} 16%, transparent)`,
+      '--text-primary': palette.textPrimary,
+      '--text-secondary': palette.textMuted,
+      '--text-muted': palette.textMuted,
+      '--border-subtle': palette.borderSubtle,
+      '--border-strong': palette.borderSubtle,
+      '--border-focus': palette.borderSubtle,
+      '--scrollbar-thumb': palette.borderSubtle,
+    };
+  }
+
+  private applyBoardThemeOverrides() {
+    if (!this.open) return;
+    const palette = resolveWhiteboardPalette(this.activeSlide.background);
+    const style = document.documentElement.style;
+    for (const [name, value] of Object.entries(this.boardThemeVarValues(palette))) {
+      style.setProperty(name, value);
+    }
+  }
+
+  private clearBoardThemeOverrides() {
+    // the board replaced the store's inline theme variables; re-applying the
+    // customization puts the app theme's own values back (all board vars are
+    // part of DYNAMIC_THEME_VARS)
+    store.applyThemeAndCustomization();
   }
 
   private syncCanvasSize(explicitWidth?: number, explicitHeight?: number): { width: number; height: number } {
@@ -589,7 +618,7 @@ export class ViewerWhiteboard extends LitElement {
     if (!ctx) return;
 
     const slide = this.activeSlide;
-    const palette = resolveWhiteboardPalette(slide.background, this.appIsDark);
+    const palette = resolveWhiteboardPalette(slide.background);
     const accent = store.getEffectiveBaseColors().accentPrimary;
 
     ctx.save();
@@ -950,7 +979,9 @@ export class ViewerWhiteboard extends LitElement {
       this.shapeDragMoved = true;
       this.lastShapePointer = rawPt;
       const idx = this.draggingShapeIdx;
-      const bounds = BOARD_BOUNDS;
+      // the grid covers the whole canvas, so the draggable area is the visible
+      // canvas (letterbox margins included), not just the logical stage
+      const bounds = getWhiteboardVisibleBounds(this.canvasWidth, this.canvasHeight);
       this.updateActiveSlide((s) => ({
         ...s,
         updatedAt: Date.now(),
@@ -979,7 +1010,7 @@ export class ViewerWhiteboard extends LitElement {
       if (e.altKey) {
         const dx = this.lastShapePointer ? rawPt.x - this.lastShapePointer.x : 0;
         const dy = this.lastShapePointer ? rawPt.y - this.lastShapePointer.y : 0;
-        const bounds = BOARD_BOUNDS;
+        const bounds = getWhiteboardVisibleBounds(this.canvasWidth, this.canvasHeight);
         this.activeShapePreview = translateWhiteboardShape(
           { ...cur, constrain: e.shiftKey },
           dx,
@@ -1213,7 +1244,7 @@ export class ViewerWhiteboard extends LitElement {
     this.nodeDragMoved = true;
 
     const vp = computeWhiteboardViewport(this.canvasWidth, this.canvasHeight);
-    const bounds = BOARD_BOUNDS;
+    const bounds = getWhiteboardVisibleBounds(this.canvasWidth, this.canvasHeight);
     const nextX = Math.min(bounds.maxX, Math.max(bounds.minX, this.nodeDragStartNorm.x + dxPx / vp.stageWidth));
     const nextY = Math.min(bounds.maxY, Math.max(bounds.minY, this.nodeDragStartNorm.y + dyPx / vp.stageHeight));
     const drag = this.draggingNode;
@@ -1578,7 +1609,7 @@ export class ViewerWhiteboard extends LitElement {
 
   private exportPng() {
     const slide = this.activeSlide;
-    const palette = resolveWhiteboardPalette(slide.background, this.appIsDark);
+    const palette = resolveWhiteboardPalette(slide.background);
     const w = Math.max(1280, this.canvasWidth * 2);
     const h = Math.max(720, this.canvasHeight * 2);
     const offscreen = document.createElement('canvas');
@@ -1660,7 +1691,7 @@ export class ViewerWhiteboard extends LitElement {
     const slide = this.activeSlide;
     const slideIdx = this.activeSlideIndex;
     const totalSlides = this.deck.slides.length;
-    const palette = resolveWhiteboardPalette(slide.background, this.appIsDark);
+    const palette = resolveWhiteboardPalette(slide.background);
     const vp = computeWhiteboardViewport(this.canvasWidth, this.canvasHeight);
     const canUndo = this.undoStack.length > 0;
     const canRedo = this.redoStack.length > 0;
@@ -1793,14 +1824,6 @@ export class ViewerWhiteboard extends LitElement {
 
           <div class="wb-top-group">
             <div class="wb-seg" role="group" aria-label="${w.bgLabel}">
-              <button
-                type="button"
-                class="wb-seg-btn ${slide.background === 'auto' ? 'is-active' : ''}"
-                title="${w.bgAutoTip}"
-                @click="${() => this.setBackground('auto')}"
-              >
-                <span>${w.bgAuto}</span>
-              </button>
               <button
                 type="button"
                 class="wb-seg-btn ${slide.background === 'light' ? 'is-active' : ''}"
@@ -1936,12 +1959,7 @@ export class ViewerWhiteboard extends LitElement {
                     ${this.deck.slides.map((item, idx) => {
                       const isActive = item.id === slide.id;
                       const objCount = item.elements.length + item.formulas.length + (item.texts?.length ?? 0);
-                      const bgText =
-                        item.background === 'light'
-                          ? w.bgLight
-                          : item.background === 'dark'
-                            ? w.bgDark
-                            : w.bgAuto;
+                      const bgText = item.background === 'dark' ? w.bgDark : w.bgLight;
                       return html`
                         <div
                           class="wb-slide-card ${isActive ? 'is-active' : ''}"

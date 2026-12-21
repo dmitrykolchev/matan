@@ -199,6 +199,7 @@ describe('whiteboard text blocks & vector stroke deck compatibility', () => {
     const loaded = loadWhiteboardDeck();
     expect(loaded.slides).toHaveLength(1);
     expect(loaded.slides[0].texts).toEqual([]);
+    expect(loaded.slides[0].background).toBe('light');
   });
 
   it('deep-clones text elements and stroke Bezier segments when duplicating a slide', () => {
@@ -582,7 +583,7 @@ describe('eraser size & non-destructive grid erasing', () => {
     });
 
     try {
-      const palette = resolveWhiteboardPalette('dark', true);
+      const palette = resolveWhiteboardPalette('dark');
       const eraserStroke: WhiteboardStrokeElement = {
         kind: 'stroke',
         tool: 'eraser',

@@ -19,7 +19,9 @@ export type WhiteboardShapeKind =
 
 export type WhiteboardTool = 'select' | 'pen' | 'eraser' | WhiteboardShapeKind | 'formula' | 'text';
 
-export type WhiteboardBackground = 'auto' | 'light' | 'dark';
+// the board background is an explicit per-slide choice; it never follows the
+// app theme, so only light/dark exist
+export type WhiteboardBackground = 'light' | 'dark';
 export type WhiteboardGrid = 'none' | 'grid' | 'dots' | 'ruled' | 'axes';
 
 export interface WhiteboardShapeElement {
@@ -224,7 +226,7 @@ export function createWhiteboardId(prefix = 'wb'): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function createEmptySlide(title: string, background: WhiteboardBackground = 'auto', grid: WhiteboardGrid = 'grid'): WhiteboardSlide {
+export function createEmptySlide(title: string, background: WhiteboardBackground = 'light', grid: WhiteboardGrid = 'grid'): WhiteboardSlide {
   return {
     id: createWhiteboardId('slide'),
     title,
@@ -246,10 +248,7 @@ export function createDefaultDeck(defaultTitlePrefix = 'Slide'): WhiteboardDeck 
 }
 
 function normalizeSlide(raw: Partial<WhiteboardSlide>, fallbackTitle: string): WhiteboardSlide {
-  const bg: WhiteboardBackground =
-    raw.background === 'light' || raw.background === 'dark' || raw.background === 'auto'
-      ? raw.background
-      : 'auto';
+  const bg: WhiteboardBackground = raw.background === 'dark' ? 'dark' : 'light';
   const grid: WhiteboardGrid =
     raw.grid === 'none' ||
     raw.grid === 'grid' ||
@@ -335,7 +334,7 @@ export function addSlideToDeck(
 ): WhiteboardDeck {
   const slide = createEmptySlide(
     title,
-    inheritFrom?.background ?? 'auto',
+    inheritFrom?.background ?? 'light',
     inheritFrom?.grid ?? 'grid'
   );
   const slides = [...deck.slides, slide];
@@ -387,7 +386,7 @@ export function deleteSlideFromDeck(
   const idx = deck.slides.findIndex((s) => s.id === slideId);
   if (idx < 0) return deck;
   if (deck.slides.length <= 1) {
-    const fresh = createEmptySlide(fallbackTitle, deck.slides[0]?.background ?? 'auto', deck.slides[0]?.grid ?? 'grid');
+    const fresh = createEmptySlide(fallbackTitle, deck.slides[0]?.background ?? 'light', deck.slides[0]?.grid ?? 'grid');
     return { activeSlideId: fresh.id, slides: [fresh] };
   }
   const slides = deck.slides.filter((s) => s.id !== slideId);
@@ -413,12 +412,8 @@ export function renameSlideInDeck(
   };
 }
 
-export function resolveWhiteboardPalette(
-  background: WhiteboardBackground,
-  appIsDark: boolean
-): WhiteboardPalette {
-  const resolved: 'light' | 'dark' =
-    background === 'auto' ? (appIsDark ? 'dark' : 'light') : background;
+export function resolveWhiteboardPalette(background: WhiteboardBackground): WhiteboardPalette {
+  const resolved: 'light' | 'dark' = background;
 
   if (resolved === 'light') {
     return {
@@ -626,10 +621,14 @@ export function translateWhiteboardShape(
     minY = rBox.top / WHITEBOARD_LOGICAL_HEIGHT;
     maxY = rBox.bottom / WHITEBOARD_LOGICAL_HEIGHT;
   } else {
-    minX = Math.min(el.start.x, el.end.x);
-    maxX = Math.max(el.start.x, el.end.x);
-    minY = Math.min(el.start.y, el.end.y);
-    maxY = Math.max(el.start.y, el.end.y);
+    // clamp by the rendered bbox, not the start/end pair: a triangle with a
+    // shifted base (baseOffset) or a constrained square draws beyond its
+    // start/end rectangle, so the two boxes differ
+    const box = getShapeBoundingBoxLogical(el);
+    minX = box.left / WHITEBOARD_LOGICAL_WIDTH;
+    maxX = box.right / WHITEBOARD_LOGICAL_WIDTH;
+    minY = box.top / WHITEBOARD_LOGICAL_HEIGHT;
+    maxY = box.bottom / WHITEBOARD_LOGICAL_HEIGHT;
   }
   const { dx: clampedDx, dy: clampedDy } = clampDeltaToBounds(
     minX,
