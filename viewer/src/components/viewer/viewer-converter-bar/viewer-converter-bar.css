@@ -2,6 +2,8 @@
   display: block;
   width: 100%;
   flex: 0 0 auto;
+  /* base.css is not composed in here, so the border-box reset is local */
+  box-sizing: border-box;
 }
 
 .conv-bar {

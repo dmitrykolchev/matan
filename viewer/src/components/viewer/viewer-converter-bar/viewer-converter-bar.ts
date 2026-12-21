@@ -5,7 +5,6 @@ import type { SupportedLang } from '../../../types';
 import { formatFileSize } from '../../../domain/file-types';
 import { HEX_PAGE_SIZE } from '../../../domain/converters';
 import { iconAlertTriangle, iconChevronLeft, iconChevronRight, iconFileCode, iconEye } from '../../common/icons';
-import baseStyles from '../../../styles/base.css';
 import styles from './viewer-converter-bar.css';
 
 @customElement('viewer-converter-bar')
@@ -23,7 +22,10 @@ export class ViewerConverterBar extends LitElement {
   @property({ attribute: false }) warnings: string[] = [];
   @property() errorText = '';
 
-  static styles = [baseStyles, styles];
+  // no baseStyles here: the bar is a toolbar strip, not a list view — the base
+  // :host (height: 100%, padding, scroller) would stretch the host to the full
+  // pane height and squeeze .preview-shell to zero beside it
+  static styles = [styles];
 
   private emit(name: string, detail?: unknown) {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
