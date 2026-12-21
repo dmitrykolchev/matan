@@ -1468,6 +1468,8 @@ export interface TranslationType {
     builtinJsonYamlDesc: string;
     builtinIpynbTitle: string;
     builtinIpynbDesc: string;
+    builtinZipTitle: string;
+    builtinZipDesc: string;
     builtinHexTitle: string;
     builtinHexDesc: string;
     pluginsSectionTitle: string;

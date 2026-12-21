@@ -1504,6 +1504,8 @@ export const en: TranslationType = {
     builtinPeDesc: 'Parses DOS/COFF/Optional Headers (PE32/PE32+), section table, data directories, and imported DLLs.',
     builtinIpynbTitle: 'Jupyter Notebook (.ipynb)',
     builtinIpynbDesc: 'Expands notebook cells into Markdown: markdown cells as-is, code and outputs (text, tables, images) in blocks.',
+    builtinZipTitle: 'ZIP archive — content listing',
+    builtinZipDesc: 'Reads the central directory at the end of the archive and builds an entry table: name, compression method, sizes, ratio and date. ZIP64 supported.',
     builtinJsonYamlTitle: 'Structured JSON & YAML',
     builtinJsonYamlDesc: 'Shows root summaries, tables for object arrays, and formatted source blocks.',
     builtinHexTitle: 'Binary hex dump',

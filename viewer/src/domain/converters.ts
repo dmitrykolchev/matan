@@ -3,7 +3,13 @@
 
 import { fileExtension, formatFileSize } from './file-types';
 
-export type BuiltInConverterId = 'csv-tsv' | 'pe-dump' | 'hex-dump' | 'json-yaml' | 'ipynb';
+export type BuiltInConverterId =
+  | 'csv-tsv'
+  | 'pe-dump'
+  | 'hex-dump'
+  | 'json-yaml'
+  | 'ipynb'
+  | 'zip-list';
 
 export interface ConverterInput {
   fileName: string;
@@ -37,6 +43,7 @@ export const BUILTIN_CONVERTERS: BuiltInConverterMeta[] = [
   { id: 'csv-tsv', extensions: ['.csv', '.tsv'], mode: 'text' },
   { id: 'ipynb', extensions: ['.ipynb'], mode: 'text' },
   { id: 'pe-dump', extensions: ['.exe', '.dll', '.sys', '.ocx', '.cpl', '.scr'], mode: 'binary' },
+  { id: 'zip-list', extensions: ['.zip'], mode: 'binary' },
   { id: 'json-yaml', extensions: ['.json', '.jsonc', '.yaml', '.yml'], mode: 'text' },
   { id: 'hex-dump', extensions: ['*'], mode: 'binary', isFallback: true },
 ];
@@ -1228,6 +1235,181 @@ export function convertIpynbToMarkdown(input: ConverterInput): ConverterOutput {
   };
 }
 
+// ---------- 6. ZIP archive listing ----------
+// the central directory sits at the end of the archive, so the shell fetches
+// the tail slice, locates the directory with parseZipEocd, fetches the
+// directory slice and hands both to the converter
+export const ZIP_TAIL_READ_SIZE = 256 * 1024;
+export const ZIP_CD_MAX_BYTES = 512 * 1024;
+const ZIP_MAX_ROWS = 500;
+
+export interface ZipEocdInfo {
+  cdOffset: number;
+  cdSize: number;
+  totalEntries: number;
+  zip64: boolean;
+}
+
+interface ZipEntry {
+  name: string;
+  method: number;
+  modTime: number;
+  modDate: number;
+  compSize: number;
+  uncompSize: number;
+  isDir: boolean;
+}
+
+export interface ZipConverterInput extends ConverterInput {
+  tailOffset: number;
+  cdBytes: Uint8Array;
+  cdTruncated: boolean;
+  zip64: boolean;
+}
+
+export function parseZipEocd(tail: Uint8Array, tailOffset: number): ZipEocdInfo | null {
+  if (tail.length < 22) return null;
+  const dv = new DataView(tail.buffer, tail.byteOffset, tail.byteLength);
+  // the end-of-central-directory record is the last one: scan backwards
+  for (let i = tail.length - 22; i >= 0; i--) {
+    if (dv.getUint32(i, true) !== 0x06054b50) continue;
+    let cdSize = dv.getUint32(i + 12, true);
+    let cdOffset = dv.getUint32(i + 16, true);
+    let totalEntries = dv.getUint16(i + 10, true);
+    let zip64 = false;
+    if (cdOffset === 0xffffffff || cdSize === 0xffffffff || totalEntries === 0xffff) {
+      // ZIP64: the locator record sits 20 bytes before the EOCD
+      const locator = i - 20;
+      if (locator >= 0 && dv.getUint32(locator, true) === 0x07064b50) {
+        const eocd64 = Number(dv.getBigUint64(locator + 8, true)) - tailOffset;
+        if (eocd64 >= 0 && eocd64 + 56 <= tail.length) {
+          totalEntries = Number(dv.getBigUint64(eocd64 + 24, true));
+          cdSize = Number(dv.getBigUint64(eocd64 + 32, true));
+          cdOffset = Number(dv.getBigUint64(eocd64 + 40, true));
+          zip64 = true;
+        }
+      }
+    }
+    return { cdOffset, cdSize, totalEntries, zip64 };
+  }
+  return null;
+}
+
+function parseZipEntries(cd: Uint8Array, maxEntries: number): { entries: ZipEntry[]; truncated: boolean } {
+  const dv = new DataView(cd.buffer, cd.byteOffset, cd.byteLength);
+  const entries: ZipEntry[] = [];
+  let truncated = false;
+  let pos = 0;
+  while (pos + 46 <= cd.length) {
+    if (dv.getUint32(pos, true) !== 0x02014b50) {
+      truncated = true;
+      break;
+    }
+    if (entries.length >= maxEntries) {
+      truncated = true;
+      break;
+    }
+    const method = dv.getUint16(pos + 10, true);
+    const modTime = dv.getUint16(pos + 12, true);
+    const modDate = dv.getUint16(pos + 14, true);
+    let compSize = dv.getUint32(pos + 20, true);
+    let uncompSize = dv.getUint32(pos + 24, true);
+    let localOffset = dv.getUint32(pos + 42, true);
+    const nameLen = dv.getUint16(pos + 28, true);
+    const extraLen = dv.getUint16(pos + 30, true);
+    const commentLen = dv.getUint16(pos + 32, true);
+    const name = new TextDecoder().decode(cd.subarray(pos + 46, pos + 46 + nameLen));
+    // ZIP64 extra field carries the 64-bit sizes when a field is 0xFFFFFFFF
+    if (compSize === 0xffffffff || uncompSize === 0xffffffff || localOffset === 0xffffffff) {
+      const extraEnd = Math.min(pos + 46 + nameLen + extraLen, cd.length);
+      let epos = pos + 46 + nameLen;
+      while (epos + 4 <= extraEnd) {
+        const id = dv.getUint16(epos, true);
+        const size = dv.getUint16(epos + 2, true);
+        if (id === 0x0001) {
+          let vpos = epos + 4;
+          if (uncompSize === 0xffffffff && vpos + 8 <= extraEnd) {
+            uncompSize = Number(dv.getBigUint64(vpos, true));
+            vpos += 8;
+          }
+          if (compSize === 0xffffffff && vpos + 8 <= extraEnd) {
+            compSize = Number(dv.getBigUint64(vpos, true));
+            vpos += 8;
+          }
+          break;
+        }
+        epos += 4 + size;
+      }
+    }
+    entries.push({ name, method, modTime, modDate, compSize, uncompSize, isDir: name.endsWith('/') });
+    pos += 46 + nameLen + extraLen + commentLen;
+  }
+  return { entries, truncated };
+}
+
+function dosDateTimeToIso(date: number, time: number): string {
+  const year = ((date >> 9) & 0x7f) + 1980;
+  const month = ((date >> 5) & 0x0f) || 1;
+  const day = (date & 0x1f) || 1;
+  const hour = (time >> 11) & 0x1f;
+  const min = (time >> 5) & 0x3f;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${year}-${pad(month)}-${pad(day)} ${pad(hour)}:${pad(min)}`;
+}
+
+export function convertZipToMarkdown(input: ZipConverterInput): ConverterOutput {
+  const cdBytes = input.cdBytes ?? new Uint8Array(0);
+  const { entries, truncated: rowsTruncated } = parseZipEntries(cdBytes, ZIP_MAX_ROWS);
+  const warnings: string[] = [];
+  if (input.cdTruncated) warnings.push('Центральный каталог усечён — показаны не все записи архива.');
+  if (rowsTruncated) warnings.push(`Показаны первые ${ZIP_MAX_ROWS} записей.`);
+  if (input.zip64) warnings.push('ZIP64-архив.');
+
+  if (entries.length === 0) {
+    return {
+      converterId: 'zip-list',
+      title: input.fileName,
+      summary: '0 записей',
+      markdown: [
+        `# ${input.fileName} — ZIP-архив`,
+        '',
+        '*В архиве нет записей (или каталог не разобран).*',
+      ].join('\n'),
+      warnings,
+    };
+  }
+
+  const dirs = entries.filter((e) => e.isDir).length;
+  const files = entries.length - dirs;
+  const totalUncomp = entries.reduce((sum, e) => sum + e.uncompSize, 0);
+  const stored = entries.filter((e) => !e.isDir && e.method === 0).length;
+  const deflate = entries.filter((e) => !e.isDir && e.method === 8).length;
+
+  const lines = [
+    `# ${input.fileName} — ZIP-архив`,
+    '',
+    `> Записей: **${entries.length}** (папок ${dirs} · файлов ${files}) · Stored: **${stored}** · Deflate: **${deflate}** · Без сжатия всего: **${formatFileSize(totalUncomp)}** · Размер: **${formatFileSize(input.size)}**`,
+    '',
+    '| Имя | Тип | Метод | Сжато | Несжато | Коэф. | Дата |',
+    '| --- | --- | --- | ---: | ---: | ---: | --- |',
+    ...entries.map((e) => {
+      const ratio = e.isDir ? '—' : e.compSize > 0 ? `${(e.uncompSize / e.compSize).toFixed(2)}×` : '—';
+      const method = e.isDir ? '—' : e.method === 0 ? 'stored' : e.method === 8 ? 'deflate' : `#${e.method}`;
+      return `| \`${escapeMdCell(e.name)}\` | ${e.isDir ? 'папка' : 'файл'} | ${method} | ${e.isDir ? '—' : formatFileSize(e.compSize)} | ${e.isDir ? '—' : formatFileSize(e.uncompSize)} | ${ratio} | ${dosDateTimeToIso(e.modDate, e.modTime)} |`;
+    }),
+  ];
+
+  return {
+    converterId: 'zip-list',
+    title: input.fileName,
+    summary: `${files} файл(ов) · ${formatFileSize(totalUncomp)}`,
+    markdown: lines.join('\n'),
+    warnings,
+    truncated: rowsTruncated || input.cdTruncated,
+    totalSize: input.size,
+  };
+}
+
 export function runBuiltInConverter(
   converterId: BuiltInConverterId,
   input: ConverterInput,
@@ -1239,6 +1421,14 @@ export function runBuiltInConverter(
       return convertIpynbToMarkdown(input);
     case 'pe-dump':
       return convertPeToMarkdown(input);
+    case 'zip-list':
+      return convertZipToMarkdown({
+        ...(input as ZipConverterInput),
+        tailOffset: input.offset ?? 0,
+        cdBytes: (input as ZipConverterInput).cdBytes ?? new Uint8Array(0),
+        cdTruncated: true,
+        zip64: false,
+      });
     case 'json-yaml':
       return convertJsonYamlToMarkdown(input);
     case 'hex-dump':

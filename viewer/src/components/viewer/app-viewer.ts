@@ -292,13 +292,17 @@ import {
 } from '../../domain/libraries';
 import {
   base64ToBytes,
+  convertZipToMarkdown,
   findMatchingBuiltIn,
   findMatchingCustomPlugin,
   getActiveCustomPluginExtensions,
   HEX_PAGE_SIZE,
   loadConverterConfig,
+  parseZipEocd,
   PE_HEADER_READ_SIZE,
   runBuiltInConverter,
+  ZIP_CD_MAX_BYTES,
+  ZIP_TAIL_READ_SIZE,
   type ConverterConfigState,
 } from '../../domain/converters';
 import { runCustomConverterPlugin } from '../../domain/plugin-runner';
@@ -1597,6 +1601,46 @@ export class AppViewer extends LitElement {
         size: slice.totalSize,
         offset: safeOffset,
         bytes: slice.bytes,
+      });
+      this.activeConverterLabel = out.title;
+      this.activeConverterSummary = out.summary;
+      this.activeConverterWarnings = out.warnings ?? [];
+      this.previewContent = out.markdown;
+      return;
+    }
+
+    // zip central directory lives at the end of the archive: read the tail
+    // slice, locate the EOCD, fetch the directory slice (custom plugins for
+    // .zip keep the generic prefix-slice path below)
+    if (!plugin && builtInId === 'zip-list') {
+      const totalSize = refObj.size || 0;
+      const tailOffset = Math.max(0, totalSize - ZIP_TAIL_READ_SIZE);
+      const tailSlice = await this.loadBinarySlice(refObj, tailOffset, ZIP_TAIL_READ_SIZE);
+      if (!tailSlice.ok) {
+        this.activeConverterError = tailSlice.message || getTranslation(this.currentLang).viewer.fileMissing;
+        this.previewContent = '';
+        return;
+      }
+      this.activeConverterViewMode = 'converted';
+      this.activeHexOffset = 0;
+      this.activeHexTotalSize = tailSlice.totalSize;
+      const eocd = parseZipEocd(tailSlice.bytes, tailOffset);
+      let cdBytes: Uint8Array = new Uint8Array(0);
+      let cdTruncated = true;
+      if (eocd) {
+        const cdLen = Math.min(eocd.cdSize, ZIP_CD_MAX_BYTES);
+        const cdSlice = await this.loadBinarySlice(refObj, eocd.cdOffset, cdLen);
+        cdTruncated = !cdSlice.ok || eocd.cdSize > ZIP_CD_MAX_BYTES;
+        if (cdSlice.ok) cdBytes = cdSlice.bytes;
+      }
+      const out = convertZipToMarkdown({
+        fileName: refObj.fileName,
+        extension: ext,
+        size: tailSlice.totalSize,
+        tailOffset,
+        cdBytes,
+        cdTruncated,
+        zip64: eocd?.zip64 ?? false,
       });
       this.activeConverterLabel = out.title;
       this.activeConverterSummary = out.summary;

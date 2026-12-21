@@ -15,7 +15,7 @@ export const CONVERTIBLE_TEXT_EXTENSIONS = new Set([
 ]);
 
 export const CONVERTIBLE_BINARY_EXTENSIONS = new Set([
-  '.exe', '.dll', '.sys', '.ocx', '.cpl', '.scr',
+  '.exe', '.dll', '.sys', '.ocx', '.cpl', '.scr', '.zip',
 ]);
 
 export const TEXT_EDIT_EXTENSIONS = new Set([
@@ -143,6 +143,7 @@ const EXT_BADGE: Record<string, string> = {
   '.exe': 'PE',
   '.dll': 'DLL',
   '.sys': 'SYS',
+  '.zip': 'ZIP',
   '.png': 'PNG',
   '.jpg': 'JPG',
   '.jpeg': 'JPG',

@@ -1506,6 +1506,8 @@ export const ru: TranslationType = {
     builtinJsonYamlDesc: 'Показывает сводку ключей, таблицы однородных массивов и форматированный исходник.',
     builtinIpynbTitle: 'Jupyter Notebook (.ipynb)',
     builtinIpynbDesc: 'Разворачивает ячейки notebook в Markdown: markdown-ячейки как есть, код и выводы (текст, таблицы, изображения) в блоках.',
+    builtinZipTitle: 'ZIP-архив — список содержимого',
+    builtinZipDesc: 'Читает центральный каталог в конце архива и строит таблицу записей: имя, метод сжатия, размеры, коэффициент и дата. Поддерживает ZIP64.',
     builtinHexTitle: 'Hex-дамп бинарных файлов',
     builtinHexDesc: 'Постраничный просмотр смещений, шестнадцатеричных байтов и ASCII-представления.',
     pluginsSectionTitle: 'Локальные JS-плагины',

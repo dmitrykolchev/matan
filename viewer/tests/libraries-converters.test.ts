@@ -20,9 +20,11 @@ import {
   convertIpynbToMarkdown,
   convertJsonYamlToMarkdown,
   convertPeToMarkdown,
+  convertZipToMarkdown,
   findMatchingBuiltIn,
   findMatchingCustomPlugin,
   normalizeExtensions,
+  parseZipEocd,
   type ConverterConfigState,
 } from '../src/domain/converters';
 
@@ -122,6 +124,59 @@ describe('libraries', () => {
   });
 });
 
+// a minimal stored-method zip: one entry "hello.txt" with "hello world"
+function buildSyntheticZip(): Uint8Array {
+  const nameBytes = new TextEncoder().encode('hello.txt');
+  const content = new TextEncoder().encode('hello world');
+  const modTime = (12 << 11) | (30 << 5); // 12:30
+  const modDate = (44 << 9) | (6 << 5) | 15; // 2024-06-15
+  const buf = new Uint8Array(30 + content.length + 2 * nameBytes.length + 46 + 22);
+  const dv = new DataView(buf.buffer);
+  let p = 0;
+  dv.setUint32(p, 0x04034b50, true); p += 4; // local file header
+  dv.setUint16(p, 20, true); p += 2;
+  dv.setUint16(p, 0, true); p += 2; // flags
+  dv.setUint16(p, 0, true); p += 2; // method: stored
+  dv.setUint16(p, modTime, true); p += 2;
+  dv.setUint16(p, modDate, true); p += 2;
+  dv.setUint32(p, 0, true); p += 4; // crc
+  dv.setUint32(p, content.length, true); p += 4;
+  dv.setUint32(p, content.length, true); p += 4;
+  dv.setUint16(p, nameBytes.length, true); p += 2;
+  dv.setUint16(p, 0, true); p += 2; // extra
+  buf.set(nameBytes, p); p += nameBytes.length;
+  buf.set(content, p); p += content.length;
+  const cdStart = p;
+  dv.setUint32(p, 0x02014b50, true); p += 4; // central directory entry
+  dv.setUint16(p, 20, true); p += 2;
+  dv.setUint16(p, 20, true); p += 2;
+  dv.setUint16(p, 0, true); p += 2;
+  dv.setUint16(p, 0, true); p += 2;
+  dv.setUint16(p, modTime, true); p += 2;
+  dv.setUint16(p, modDate, true); p += 2;
+  dv.setUint32(p, 0, true); p += 4;
+  dv.setUint32(p, content.length, true); p += 4;
+  dv.setUint32(p, content.length, true); p += 4;
+  dv.setUint16(p, nameBytes.length, true); p += 2;
+  dv.setUint16(p, 0, true); p += 2; // extra
+  dv.setUint16(p, 0, true); p += 2; // comment
+  dv.setUint16(p, 0, true); p += 2; // disk
+  dv.setUint16(p, 0, true); p += 2; // internal attrs
+  dv.setUint32(p, 0, true); p += 4; // external attrs
+  dv.setUint32(p, 0, true); p += 4; // local header offset
+  buf.set(nameBytes, p); p += nameBytes.length;
+  const cdSize = p - cdStart;
+  dv.setUint32(p, 0x06054b50, true); p += 4; // EOCD
+  dv.setUint16(p, 0, true); p += 2;
+  dv.setUint16(p, 0, true); p += 2;
+  dv.setUint16(p, 1, true); p += 2; // entries on this disk
+  dv.setUint16(p, 1, true); p += 2; // total entries
+  dv.setUint32(p, cdSize, true); p += 4;
+  dv.setUint32(p, cdStart, true); p += 4;
+  dv.setUint16(p, 0, true); p += 2; // comment length
+  return buf;
+}
+
 describe('converters', () => {
   it('converts CSV with escaping and TSV auto-delimiter', () => {
     const csv = convertCsvToMarkdown({
@@ -199,6 +254,40 @@ describe('converters', () => {
     expect(classifyFileKind('nb.ipynb')).toBe('convertible-text');
     const config: ConverterConfigState = { disabledBuiltins: [], plugins: [] };
     expect(findMatchingBuiltIn('nb.ipynb', config, false)?.id).toBe('ipynb');
+  });
+
+  it('lists a synthetic zip via EOCD and tail-offset parsing', () => {
+    const zip = buildSyntheticZip();
+    // full-file parse
+    const eocd = parseZipEocd(zip, 0);
+    expect(eocd?.totalEntries).toBe(1);
+    expect(eocd?.zip64).toBe(false);
+    const cd = zip.subarray(eocd!.cdOffset, eocd!.cdOffset + eocd!.cdSize);
+    const out = convertZipToMarkdown({
+      fileName: 'a.zip',
+      extension: '.zip',
+      size: zip.length,
+      tailOffset: 0,
+      cdBytes: cd,
+      cdTruncated: false,
+      zip64: false,
+    });
+    expect(out.converterId).toBe('zip-list');
+    expect(out.markdown).toContain('hello.txt');
+    expect(out.markdown).toContain('stored');
+    expect(out.markdown).toContain('2024-06-15 12:30');
+    expect(out.summary).toContain('1');
+    // tail-only slice: EOCD must be found with a nonzero tailOffset
+    const tail = zip.slice(zip.length - 40);
+    const tailEocd = parseZipEocd(tail, zip.length - 40);
+    expect(tailEocd?.totalEntries).toBe(1);
+    expect(tailEocd?.cdOffset).toBe(eocd?.cdOffset);
+    // garbage tail -> no EOCD
+    expect(parseZipEocd(new Uint8Array([1, 2, 3]), 0)).toBeNull();
+
+    expect(classifyFileKind('a.zip')).toBe('convertible-binary');
+    const config: ConverterConfigState = { disabledBuiltins: [], plugins: [] };
+    expect(findMatchingBuiltIn('a.zip', config, false)?.id).toBe('zip-list');
   });
 
   it('dumps synthetic PE32+ headers and rejects invalid bytes', () => {
