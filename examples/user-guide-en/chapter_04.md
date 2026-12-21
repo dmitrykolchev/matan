@@ -167,6 +167,16 @@ shows the approximate size of the text in tokens; if the text does not fit
 the limit, a «trimmed» badge appears with a quick context-expansion button
 (64K or 128K characters).
 
+External files can be attached to the assistant's context: the paperclip
+button in the bottom bar opens a multi-file picker. Attachments appear as
+chips above the input (name, type icon, cross to remove), and the sent
+message shows the attachment names. Text documents (md, txt, json, csv,
+yaml, tex, source code and the like, up to 200 000 characters) join the
+prompt after the document text as sections labelled with their names and
+are cut first when the context budget runs out; images (png/jpeg/gif/webp,
+up to 8 MB) go multimodally — as image parts of the last user message. Up
+to eight attachments; «Clear chat» resets them too.
+
 The connection is configured in «Settings → AI provider». Presets: OpenAI
 API, OpenRouter, DeepSeek (V3 and R1 with a live reasoning stream), Google
 Gemini, Groq, the local Ollama (no key) and LM Studio, a custom `/v1`
