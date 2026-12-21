@@ -135,13 +135,18 @@ export class AppMonacoDiff extends LitElement {
   // Monaco leaves wordWrapOverride2 stale on the original side when the editor
   // was constructed in inline mode (override2='off' there) and switched to
   // side-by-side later, so the left pane would not wrap while the right one
-  // does. Pin both sides to 'inherit': the base wordWrap then applies alike.
+  // does. Pin both sides alike: 'inherit' (wrap follows the editor setting) in
+  // side-by-side mode. The unified view stays unwrapped on purpose — Monaco
+  // disables wrapping on the collapsed original side there, and forcing wrap
+  // desyncs the pane heights, which Monaco fills with diagonal-fill alignment
+  // zones (huge blank gaps between lines).
   private forceSymmetricWordWrap() {
     if (!this.diffEditor) return;
-    const overrides: { wordWrapOverride1: 'inherit'; wordWrapOverride2: 'inherit' } = {
-      wordWrapOverride1: 'inherit',
-      wordWrapOverride2: 'inherit',
-    };
+    const value = this.sideBySide ? 'inherit' : 'off';
+    const overrides: {
+      wordWrapOverride1: 'inherit' | 'off';
+      wordWrapOverride2: 'inherit' | 'off';
+    } = { wordWrapOverride1: value, wordWrapOverride2: value };
     this.diffEditor.getOriginalEditor().updateOptions(overrides);
     this.diffEditor.getModifiedEditor().updateOptions(overrides);
   }
