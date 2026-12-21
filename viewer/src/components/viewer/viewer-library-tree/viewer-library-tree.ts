@@ -19,6 +19,7 @@ import {
   iconFileText,
   iconFolder,
   iconFolderOpen,
+  iconFolderPlus,
   iconImage,
   iconPlus,
   iconRefreshCw,
@@ -44,8 +45,8 @@ export class ViewerLibraryTree extends LitElement {
   @property({ attribute: false }) truncatedDirs: string[] = [];
   @property({ type: Boolean }) searchTruncated = false;
   @property({ attribute: false }) customPluginExts: string[] = [];
-  // the «new file» prompt the shell opened for one folder (null closes it)
-  @property({ attribute: false }) newFileDialog: { dir: string } | null = null;
+  // the «new file»/«new folder» prompt the shell opened for one folder (null closes it)
+  @property({ attribute: false }) newFileDialog: { dir: string; kind: 'file' | 'folder' } | null = null;
   @property() newFileError = '';
 
   static styles = [baseStyles, styles];
@@ -89,16 +90,18 @@ export class ViewerLibraryTree extends LitElement {
     }
   }
 
-  // the «new file» name prompt shown under a folder row (root row included)
+  // the «new file»/«new folder» name prompt shown under a folder row (root row included)
   private renderNewFilePrompt(indentPx: number) {
     const lib = getTranslation(this.lang).libraries;
+    const placeholder =
+      this.newFileDialog?.kind === 'folder' ? lib.newFolderPlaceholder : lib.newFilePlaceholder;
     return html`
       <div class="tree-new-file" style="padding-left: ${indentPx + 14}px">
         <input
           class="tree-new-file-input"
           type="text"
-          placeholder="${lib.newFilePlaceholder}"
-          aria-label="${lib.newFilePlaceholder}"
+          placeholder="${placeholder}"
+          aria-label="${placeholder}"
           @keydown="${(e: KeyboardEvent) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -159,6 +162,18 @@ export class ViewerLibraryTree extends LitElement {
             }}"
           >
             ${iconArrowUpRight(12)}
+          </button>
+          <button
+            type="button"
+            class="tree-action-btn"
+            title="${lib.newFolderAction}"
+            aria-label="${lib.newFolderAction}"
+            @click="${(e: MouseEvent) => {
+              e.stopPropagation();
+              this.emit('lib-new-folder-open', { libraryId: activeLib.id, dir: '' });
+            }}"
+          >
+            ${iconFolderPlus(12)}
           </button>
           <button
             type="button"
@@ -324,6 +339,21 @@ export class ViewerLibraryTree extends LitElement {
                                     }}"
                                   >
                                     ${iconArrowUpRight(12)}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="tree-action-btn"
+                                    title="${lib.newFolderAction}"
+                                    aria-label="${lib.newFolderAction}"
+                                    @click="${(e: MouseEvent) => {
+                                      e.stopPropagation();
+                                      this.emit('lib-new-folder-open', {
+                                        libraryId: activeLib.id,
+                                        dir: row.path,
+                                      });
+                                    }}"
+                                  >
+                                    ${iconFolderPlus(12)}
                                   </button>
                                   <button
                                     type="button"

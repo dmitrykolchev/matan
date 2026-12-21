@@ -49,6 +49,7 @@ import {
   chooseBooksDir,
   chooseMdFile,
   confirmWindowClose,
+  createLibraryDir,
   fetchAppVersion,
   fetchAiStatus,
   fetchBooks,
@@ -536,7 +537,7 @@ export class AppViewer extends LitElement {
   @state() private libraryDialogEditing: FileLibrary | null = null;
   @state() private libraryDialogError = '';
   // the «new file» prompt of the library tree: one folder at a time
-  @state() private libraryNewFileDialog: { libraryId: string; dir: string } | null = null;
+  @state() private libraryNewFileDialog: { libraryId: string; dir: string; kind: 'file' | 'folder' } | null = null;
   @state() private libraryNewFileError = '';
   @state() private storybookOpen = false;
   @state() private converterConfig: ConverterConfigState = loadConverterConfig();
@@ -1436,8 +1437,8 @@ export class AppViewer extends LitElement {
     await openLibraryDir(libraryId, dir);
   }
 
-  private handleLibraryNewFileOpen(libraryId: string, dir: string) {
-    this.libraryNewFileDialog = { libraryId, dir };
+  private handleLibraryNewOpen(libraryId: string, dir: string, kind: 'file' | 'folder') {
+    this.libraryNewFileDialog = { libraryId, dir, kind };
     this.libraryNewFileError = '';
   }
 
@@ -1456,9 +1457,12 @@ export class AppViewer extends LitElement {
       return;
     }
     const relPath = dialog.dir ? `${dialog.dir}/${trimmed}` : trimmed;
-    const res = await writeLibraryFile(dialog.libraryId, relPath, '', true);
+    const res =
+      dialog.kind === 'folder'
+        ? await createLibraryDir(dialog.libraryId, relPath)
+        : await writeLibraryFile(dialog.libraryId, relPath, '', true);
     if (!res.ok) {
-      this.libraryNewFileError = libT.newFileError;
+      this.libraryNewFileError = dialog.kind === 'folder' ? libT.newFolderError : libT.newFileError;
       return;
     }
     this.libraryNewFileDialog = null;
@@ -6280,7 +6284,7 @@ export class AppViewer extends LitElement {
           .librarySearchTruncated="${this.librarySearch?.truncated ?? false}"
           .libraryTotalFiles="${this.libraryTotalFiles}"
           .customPluginExts="${this.customPluginExtList}"
-          .libraryNewFileDialog="${this.libraryNewFileDialog ? { dir: this.libraryNewFileDialog.dir } : null}"
+          .libraryNewFileDialog="${this.libraryNewFileDialog ? { dir: this.libraryNewFileDialog.dir, kind: this.libraryNewFileDialog.kind } : null}"
           .libraryNewFileError="${this.libraryNewFileError}"
           @set-sidebar-tab="${(e: CustomEvent<{ tab: 'book' | 'libraries' | 'files' }>) => this.setSidebarTab(e.detail.tab)}"
           @new-file="${() => this.documentOpener.createNewFile()}"
@@ -6322,7 +6326,9 @@ export class AppViewer extends LitElement {
           @lib-dir-open="${(e: CustomEvent<{ libraryId: string; path: string }>) =>
             void this.handleLibraryDirOpen(e.detail.libraryId, e.detail.path)}"
           @lib-new-file-open="${(e: CustomEvent<{ libraryId: string; dir: string }>) =>
-            this.handleLibraryNewFileOpen(e.detail.libraryId, e.detail.dir)}"
+            this.handleLibraryNewOpen(e.detail.libraryId, e.detail.dir, 'file')}"
+          @lib-new-folder-open="${(e: CustomEvent<{ libraryId: string; dir: string }>) =>
+            this.handleLibraryNewOpen(e.detail.libraryId, e.detail.dir, 'folder')}"
           @lib-new-file-submit="${(e: CustomEvent<{ name: string }>) =>
             void this.handleLibraryNewFileSubmit(e.detail.name)}"
           @lib-new-file-cancel="${() => this.handleLibraryNewFileCancel()}"

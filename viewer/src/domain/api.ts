@@ -1656,6 +1656,31 @@ export async function writeLibraryFile(
   return res.json();
 }
 
+// create a folder inside a library (the «new folder» action of the library
+// tree): the parent must exist and the name must be free, nothing is overwritten
+export async function createLibraryDir(id: string, relDir: string): Promise<{ ok: boolean }> {
+  if (!id || !relDir) return { ok: false };
+  if (isTauri()) {
+    try {
+      await invoke('create_library_dir', { id, dir: relDir });
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
+  }
+  if (isWebLibraryMode()) return { ok: false };
+  try {
+    const res = await fetch('/api/lib/mkdir', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, dir: relDir }),
+    });
+    return { ok: res.ok };
+  } catch {
+    return { ok: false };
+  }
+}
+
 // open a library folder in the system file manager (Explorer / Finder)
 export async function openLibraryDir(id: string, dir: string): Promise<boolean> {
   if (!id) return false;

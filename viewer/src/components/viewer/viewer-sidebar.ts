@@ -73,7 +73,7 @@ export class ViewerSidebar extends LitElement {
   @property({ type: Boolean }) librarySearchTruncated = false;
   @property({ type: Number }) libraryTotalFiles = 0;
   @property({ attribute: false }) customPluginExts: string[] = [];
-  @property({ attribute: false }) libraryNewFileDialog: { dir: string } | null = null;
+  @property({ attribute: false }) libraryNewFileDialog: { dir: string; kind: 'file' | 'folder' } | null = null;
   @property() libraryNewFileError = '';
 
   static styles = [baseStyles, styles];

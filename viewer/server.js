@@ -1696,6 +1696,38 @@ export function startServer({
         return;
       }
 
+      // create a folder inside a library (the tree's «new folder» action):
+      // the parent must exist and the name must be free, nothing is overwritten
+      if (url.pathname === '/api/lib/mkdir' && req.method === 'POST') {
+        readJson(req, DEFAULT_JSON_LIMIT).then((body) => {
+          if (!body || body.__tooLarge) {
+            json(res, body?.__tooLarge ? 413 : 400, { ok: false, code: 'invalid_request', message: 'Invalid request body' });
+            return;
+          }
+          const lib = readLibrariesList(readSettings).find((item) => item.id === body.id);
+          if (!lib) {
+            json(res, 404, { ok: false });
+            return;
+          }
+          const abs = resolveLibraryFileSafe(lib.path, String(body.dir || ''));
+          if (!abs) {
+            json(res, 403, { ok: false });
+            return;
+          }
+          try {
+            if (fs.existsSync(abs)) {
+              json(res, 409, { ok: false, message: 'folder already exists' });
+              return;
+            }
+            fs.mkdirSync(abs);
+            json(res, 200, { ok: true });
+          } catch {
+            json(res, 500, { ok: false });
+          }
+        });
+        return;
+      }
+
       // open a library folder in the system file manager (the server runs on the
       // machine that holds the files, like the desktop reveal command)
       if (url.pathname === '/api/lib/open' && req.method === 'GET') {

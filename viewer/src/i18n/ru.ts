@@ -1488,6 +1488,9 @@ export const ru: TranslationType = {
     newFileAction: 'Новый файл',
     newFilePlaceholder: 'Имя нового файла',
     newFileError: 'Не удалось создать файл',
+    newFolderAction: 'Новая папка',
+    newFolderPlaceholder: 'Имя новой папки',
+    newFolderError: 'Не удалось создать папку',
   },
   imagePreview: {
     zoomIn: 'Увеличить',

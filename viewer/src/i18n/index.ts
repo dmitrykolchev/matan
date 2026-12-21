@@ -1450,6 +1450,9 @@ export interface TranslationType {
     newFileAction: string;
     newFilePlaceholder: string;
     newFileError: string;
+    newFolderAction: string;
+    newFolderPlaceholder: string;
+    newFolderError: string;
   };
   imagePreview: {
     zoomIn: string;

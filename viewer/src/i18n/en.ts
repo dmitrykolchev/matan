@@ -1488,6 +1488,9 @@ export const en: TranslationType = {
     newFileAction: 'New file',
     newFilePlaceholder: 'New file name',
     newFileError: 'Could not create the file',
+    newFolderAction: 'New folder',
+    newFolderPlaceholder: 'New folder name',
+    newFolderError: 'Could not create the folder',
   },
   imagePreview: {
     zoomIn: 'Zoom in',

@@ -1945,6 +1945,27 @@ async fn write_library_file(
     .map_err(|e| e.to_string())?
 }
 
+// create a folder inside a library (the «new folder» action of the library
+// tree): the parent must exist and the name must be free, nothing is overwritten
+#[tauri::command]
+async fn create_library_dir(app: AppHandle, id: String, dir: String) -> Result<(), String> {
+    let Some(root) = library_by_id(&app, &id) else {
+        return Err("библиотека не найдена".to_string());
+    };
+    let rel = lib_rel_normalize(&dir);
+    if rel.is_empty() {
+        return Err("некорректный путь".to_string());
+    }
+    let target = match resolve_library_file(Path::new(&root), &rel) {
+        Some(p) => p,
+        None => return Err("папка не найдена".to_string()),
+    };
+    if target.exists() {
+        return Err("папка уже существует".to_string());
+    }
+    std::fs::create_dir(&target).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 async fn read_library_binary_slice(
     app: AppHandle,
@@ -3025,6 +3046,7 @@ pub fn run() {
             search_library,
             read_library_file,
             write_library_file,
+            create_library_dir,
             read_library_binary_slice,
             read_library_image,
             open_library_dir,
