@@ -66,6 +66,9 @@ export class ViewerTopbar extends LitElement {
   @property({ type: Boolean }) commandPaletteOpen = false;
   @property({ type: Boolean }) webLibrary = false;
   @property({ type: Boolean }) canEdit = false;
+  // the view/split/edit switcher: offered only when the document has more than
+  // one view (markdown, converted text); plain code files keep the editor only
+  @property({ type: Boolean }) modeSwitch = false;
   @property() booksDir = '';
   @property() rootPath = '';
   @property() bookTitle = '';
@@ -454,7 +457,7 @@ export class ViewerTopbar extends LitElement {
                           : ''}
                       </div>
 
-                      ${this.canEdit
+                      ${this.modeSwitch
                         ? html`
                             <span class="topbar-sep" aria-hidden="true"></span>
                             <div class="segmented-group mode-switch" role="group" aria-label="${t.viewer.cmdCatMode}">

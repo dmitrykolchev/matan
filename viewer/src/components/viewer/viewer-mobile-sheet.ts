@@ -83,6 +83,8 @@ export class ViewerMobileSheet extends LitElement {
   @property({ type: Boolean }) hasActiveBook = false;
   @property({ type: Boolean }) webLibrary = false;
   @property({ type: Boolean }) canEdit = false;
+  // the view/split/edit group: hidden for documents with a single view
+  @property({ type: Boolean }) modeSwitch = false;
   @property() rootPath = '';
 
   static styles = [baseStyles, styles];
@@ -291,7 +293,7 @@ export class ViewerMobileSheet extends LitElement {
                       </button>
                     </div>
                   </div>
-                  ${!this.canEdit
+                  ${!this.modeSwitch
                     ? ''
                     : html`
                         <div class="mobile-mode-group" role="group" aria-label="${t.viewer.viewMode}">

@@ -1214,6 +1214,23 @@ export class AppViewer extends LitElement {
     return [...this.customPluginExtSet];
   }
 
+  // a convertible-text file whose converters are all unavailable (disabled
+  // built-ins, no matching plugin) has nothing to preview: the converted view
+  // would just duplicate the source, so it opens as a plain code file
+  private effectiveFileKind(name: string, kind: FileViewKind): FileViewKind {
+    if (kind !== 'convertible-text') return kind;
+    if (findMatchingCustomPlugin(name, this.converterConfig)) return kind;
+    if (findMatchingBuiltIn(name, this.converterConfig, false)) return kind;
+    return 'code';
+  }
+
+  // the mode switcher is only meaningful when the document has more than one
+  // view: markdown and converted text have preview/split/edit, plain code has
+  // only the editor
+  private get hasModeChoice(): boolean {
+    return this.activeFileKind === 'markdown' || this.activeFileKind === 'convertible-text';
+  }
+
   private get hasActiveBook(): boolean {
     return Boolean(this.toc && this.rootPath);
   }
@@ -1506,7 +1523,7 @@ export class AppViewer extends LitElement {
     const docPath = makeLibraryDocPath(libraryId, relPath);
     const id = `lib:${libraryId}:${relPath}`;
     const extSet = this.customPluginExtSet;
-    let kind = classifyFileKind(name, extSet);
+    let kind = this.effectiveFileKind(name, classifyFileKind(name, extSet));
 
     this.captureDepartureScroll(true, true);
     this.navCoordinator.cancelPendingSpy();
@@ -1589,7 +1606,7 @@ export class AppViewer extends LitElement {
     const localEntry = this.browserLocalFiles.get(absPath);
     const name = localEntry?.name ?? fileBaseName(absPath);
     const extSet = this.customPluginExtSet;
-    const kind = classifyFileKind(name, extSet, localEntry?.isBinary);
+    const kind = this.effectiveFileKind(name, classifyFileKind(name, extSet, localEntry?.isBinary));
 
     if (kind === 'markdown' && !localEntry?.isBinary) {
       return false;
@@ -5828,6 +5845,7 @@ export class AppViewer extends LitElement {
         .commandPaletteOpen="${this.commandPaletteOpen}"
         .webLibrary="${this.webLibrary}"
         .canEdit="${this.canEditDoc}"
+        .modeSwitch="${this.canEditDoc && this.hasModeChoice}"
         .isDraft="${Boolean(this.doc?.draft)}"
         .booksDir="${this.booksDir}"
         .rootPath="${this.rootPath}"
@@ -6300,6 +6318,7 @@ export class AppViewer extends LitElement {
               .hasActiveBook="${this.hasActiveBook}"
               .webLibrary="${this.webLibrary}"
               .canEdit="${this.canEditDoc}"
+              .modeSwitch="${this.canEditDoc && this.hasModeChoice}"
               .isDraft="${Boolean(this.doc?.draft)}"
               .rootPath="${this.rootPath}"
               @close="${() => (this.mobileMenuOpen = false)}"
@@ -7660,6 +7679,7 @@ export class AppViewer extends LitElement {
       revealBookDir: () => void revealBookDir(),
       closeBook: () => this.closeBook(),
       openReadingArea: () => this.openReadingArea(),
+      hasModeChoice: this.hasModeChoice,
       duplicateWindow: () => this.duplicateWindow(),
       reloadWindow: () => this.reloadWindow(),
       quitApp: () => void quitApp(),

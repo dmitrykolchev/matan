@@ -149,6 +149,9 @@ export interface CommandPaletteContext {
   revealBookDir(): void;
   closeBook(): void;
   openReadingArea?: () => void;
+  // false when the document has a single view (plain code files): the mode
+  // switcher and the palette mode commands are not offered
+  hasModeChoice?: boolean;
   duplicateWindow(): void;
   reloadWindow(): void;
   quitApp(): void;
@@ -171,7 +174,7 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
   const { prev, next } = ctx.adjacent;
 
   if (onBook) {
-    if (canEdit) {
+    if (canEdit && (ctx.hasModeChoice ?? true)) {
       items.push(
         {
           id: 'mode-view',
@@ -200,6 +203,10 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
           active: ctx.mode === 'edit',
           action: () => ctx.setMode('edit'),
         },
+      );
+    }
+    if (canEdit) {
+      items.push(
         {
           id: 'save',
           category: v.cmdCatFile,
