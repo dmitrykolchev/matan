@@ -1459,6 +1459,8 @@ export const en: TranslationType = {
     refreshAction: 'Refresh tree',
     renameAction: 'Rename',
     removeAction: 'Remove library',
+    removeTitle: 'Remove library',
+    removeConfirm: 'Library "{name}" will be detached from the list; the files on disk stay.',
     relocateAction: 'Locate folder',
     filterPlaceholder: 'Filter files in library…',
     noMatches: 'No matching files.',

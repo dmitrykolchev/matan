@@ -1459,6 +1459,8 @@ export const ru: TranslationType = {
     refreshAction: 'Обновить дерево',
     renameAction: 'Переименовать',
     removeAction: 'Открепить библиотеку',
+    removeTitle: 'Открепить библиотеку',
+    removeConfirm: 'Библиотека «{name}» будет откреплена от списка; файлы на диске останутся.',
     relocateAction: 'Указать путь',
     filterPlaceholder: 'Поиск файлов в библиотеке…',
     noMatches: 'Совпадений не найдено.',

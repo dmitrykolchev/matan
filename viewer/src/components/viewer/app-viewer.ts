@@ -259,6 +259,7 @@ import type { UnsavedAction } from './viewer-unsaved-modal';
 import './viewer-path-modal';
 import './viewer-save-modal';
 import './viewer-remove-modal';
+import './viewer-remove-library-modal';
 import './viewer-demo-modal';
 import './viewer-update-modal';
 import './viewer-lightbox';
@@ -461,6 +462,8 @@ export class AppViewer extends LitElement {
   @state() private removeOpen = false;
   @state() private removeName = '';
   @state() private removeRoot = '';
+  // the folder library whose detach from the list the reader is asked to confirm
+  @state() private removeLibraryId: string | null = null;
   // first launch & starter books updates: the app asks once whether to import
   // the demo books of the repository (folder examples/), and later checks for
   // updates to installed starter books on startup or when requested
@@ -1519,7 +1522,18 @@ export class AppViewer extends LitElement {
     this.sidebarTab = 'libraries';
   }
 
-  private async handleRemoveLibrary(id: string) {
+  private requestRemoveLibrary(id: string) {
+    this.removeLibraryId = id;
+  }
+
+  private cancelRemoveLibrary() {
+    this.removeLibraryId = null;
+  }
+
+  private async confirmRemoveLibrary() {
+    const id = this.removeLibraryId;
+    this.removeLibraryId = null;
+    if (!id) return;
     const next = await removeLibrary(id);
     this.libraries = next;
     await this.refreshLibraries();
@@ -6295,7 +6309,7 @@ export class AppViewer extends LitElement {
             this.libraryDialogError = '';
             this.libraryDialogOpen = true;
           }}"
-          @lib-remove="${(e: CustomEvent<{ id: string }>) => void this.handleRemoveLibrary(e.detail.id)}"
+          @lib-remove="${(e: CustomEvent<{ id: string }>) => this.requestRemoveLibrary(e.detail.id)}"
           @lib-select="${(e: CustomEvent<{ id: string }>) => void this.handleSelectLibrary(e.detail.id)}"
           @lib-refresh="${(e: CustomEvent<{ id: string }>) => void this.refreshLibrary(e.detail.id)}"
           @lib-filter="${(e: CustomEvent<{ value: string }>) => this.handleLibraryFilter(e.detail.value)}"
@@ -6944,6 +6958,16 @@ export class AppViewer extends LitElement {
         @remove-cancel="${() => this.cancelRemove()}"
         @remove-confirm="${() => void this.confirmRemove()}"
       ></viewer-remove-modal>
+
+      <!-- detaching a folder library from the list is confirmed the same way;
+           the files on disk stay untouched -->
+      <viewer-remove-library-modal
+        .lang="${this.currentLang}"
+        .open="${this.removeLibraryId !== null}"
+        .name="${this.libraries.find((l) => l.id === this.removeLibraryId)?.name ?? ''}"
+        @lib-remove-cancel="${() => this.cancelRemoveLibrary()}"
+        @lib-remove-confirm="${() => void this.confirmRemoveLibrary()}"
+      ></viewer-remove-library-modal>
 
       <!-- the first launch asks to import the demo books of the repository (the
            folder examples/, one book per subfolder); the answer is kept in the

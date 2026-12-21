@@ -1421,6 +1421,8 @@ export interface TranslationType {
     refreshAction: string;
     renameAction: string;
     removeAction: string;
+    removeTitle: string;
+    removeConfirm: string;
     relocateAction: string;
     filterPlaceholder: string;
     noMatches: string;
