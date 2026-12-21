@@ -258,7 +258,11 @@ function normalizeSlide(raw: Partial<WhiteboardSlide>, fallbackTitle: string): W
     raw.grid === 'axes'
       ? raw.grid
       : 'grid';
-  const elements = Array.isArray(raw.elements) ? (raw.elements as WhiteboardDrawElement[]) : [];
+  const elements = Array.isArray(raw.elements)
+    ? (raw.elements as WhiteboardDrawElement[]).filter(
+        (el) => !(el && el.kind === 'stroke' && el.tool === 'eraser')
+      )
+    : [];
   const formulas = Array.isArray(raw.formulas)
     ? (raw.formulas as WhiteboardFormulaElement[]).map((f) => ({
         kind: 'formula' as const,
@@ -1049,6 +1053,329 @@ export function reorderWhiteboardElement(
   const [item] = next.splice(index, 1);
   next.splice(targetIdx, 0, item);
   return { elements: next, index: targetIdx };
+}
+
+function orient2D(ax: number, ay: number, bx: number, by: number, cx: number, cy: number): number {
+  return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+}
+
+function segmentsIntersect(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  cx: number,
+  cy: number,
+  dx: number,
+  dy: number
+): boolean {
+  const o1 = orient2D(ax, ay, bx, by, cx, cy);
+  const o2 = orient2D(ax, ay, bx, by, dx, dy);
+  const o3 = orient2D(cx, cy, dx, dy, ax, ay);
+  const o4 = orient2D(cx, cy, dx, dy, bx, by);
+  if ((o1 > 0 && o2 < 0 || o1 < 0 && o2 > 0) && (o3 > 0 && o4 < 0 || o3 < 0 && o4 > 0)) {
+    return true;
+  }
+  return false;
+}
+
+function segmentToSegmentDist(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  cx: number,
+  cy: number,
+  dx: number,
+  dy: number
+): number {
+  if (segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy)) return 0;
+  return Math.min(
+    pointToSegmentDist(ax, ay, cx, cy, dx, dy),
+    pointToSegmentDist(bx, by, cx, cy, dx, dy),
+    pointToSegmentDist(cx, cy, ax, ay, bx, by),
+    pointToSegmentDist(dx, dy, ax, ay, bx, by)
+  );
+}
+
+function flattenPenStrokeLogical(el: WhiteboardStrokeElement): PixelPoint[] {
+  const W = WHITEBOARD_LOGICAL_WIDTH;
+  const H = WHITEBOARD_LOGICAL_HEIGHT;
+  const box = el.rotation ? getStrokeBoundingBoxLogical(el) : null;
+  const cx = box ? (box.left + box.right) / 2 : 0;
+  const cy = box ? (box.top + box.bottom) / 2 : 0;
+  const angle = el.rotation ?? 0;
+  const mapPt = (x: number, y: number): PixelPoint =>
+    angle ? rotatePointLogical(x, y, cx, cy, angle) : { x, y };
+
+  const out: PixelPoint[] = [];
+  if (el.points.length === 0) return out;
+  out.push(mapPt(el.points[0].x * W, el.points[0].y * H));
+
+  if (el.segments && el.segments.length === el.points.length - 1) {
+    for (let k = 0; k < el.segments.length; k++) {
+      const p0x = el.points[k].x * W;
+      const p0y = el.points[k].y * H;
+      const seg = el.segments[k];
+      const cp1x = seg.cp1.x * W;
+      const cp1y = seg.cp1.y * H;
+      const cp2x = seg.cp2.x * W;
+      const cp2y = seg.cp2.y * H;
+      const endX = seg.end.x * W;
+      const endY = seg.end.y * H;
+      const chord =
+        Math.hypot(cp1x - p0x, cp1y - p0y) +
+        Math.hypot(cp2x - cp1x, cp2y - cp1y) +
+        Math.hypot(endX - cp2x, endY - cp2y);
+      const steps = Math.max(4, Math.min(48, Math.ceil(chord / 4.5)));
+      for (let s = 1; s <= steps; s++) {
+        const t = s / steps;
+        out.push(
+          mapPt(
+            cubicBezier1D(p0x, cp1x, cp2x, endX, t),
+            cubicBezier1D(p0y, cp1y, cp2y, endY, t)
+          )
+        );
+      }
+    }
+    return out;
+  }
+
+  for (let k = 1; k < el.points.length; k++) {
+    const x1 = el.points[k - 1].x * W;
+    const y1 = el.points[k - 1].y * H;
+    const x2 = el.points[k].x * W;
+    const y2 = el.points[k].y * H;
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    const steps = Math.max(1, Math.min(64, Math.ceil(len / 4.5)));
+    for (let s = 1; s <= steps; s++) {
+      const t = s / steps;
+      out.push(mapPt(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t));
+    }
+  }
+  return out;
+}
+
+function getShapeOutlineEdgesLogical(
+  el: ShapeElement | WhiteboardShapeElement
+): Array<[PixelPoint, PixelPoint]> {
+  const W = WHITEBOARD_LOGICAL_WIDTH;
+  const H = WHITEBOARD_LOGICAL_HEIGHT;
+  const p1: PixelPoint = { x: el.start.x * W, y: el.start.y * H };
+  let p2: PixelPoint = { x: el.end.x * W, y: el.end.y * H };
+  const edges: Array<[PixelPoint, PixelPoint]> = [];
+
+  const pushPoly = (verts: readonly PixelPoint[]) => {
+    for (let i = 0; i < verts.length; i++) {
+      edges.push([verts[i], verts[(i + 1) % verts.length]]);
+    }
+  };
+
+  if (el.shape === 'line' || el.shape === 'arrow' || el.shape === 'doubleArrow') {
+    if (el.constrain) p2 = snapAngleEndpoint(p1, p2);
+    edges.push([p1, p2]);
+    return edges;
+  }
+
+  if (el.shape === 'rect') {
+    const { x, y, w, h } = computeRectGeometry(p1, p2, Boolean(el.constrain));
+    pushPoly([
+      { x, y },
+      { x: x + w, y },
+      { x: x + w, y: y + h },
+      { x, y: y + h },
+    ]);
+    return edges;
+  }
+
+  if (el.shape === 'diamond') {
+    pushPoly(computeDiamondVertices(p1, p2, Boolean(el.constrain)));
+    return edges;
+  }
+
+  if (el.shape === 'triangle') {
+    pushPoly(computeTriangleVertices(p1, p2, Boolean(el.constrain), (el.baseOffset ?? 0) * W));
+    return edges;
+  }
+
+  if (el.shape === 'rightTriangle') {
+    pushPoly(computeRightTriangleVertices(p1, p2, Boolean(el.constrain)));
+    return edges;
+  }
+
+  if (el.shape === 'ellipse') {
+    const { cx, cy, rx, ry } = computeEllipseGeometry(p1, p2, Boolean(el.constrain));
+    const steps = 36;
+    const verts: PixelPoint[] = [];
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      verts.push({ x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry });
+    }
+    pushPoly(verts);
+    return edges;
+  }
+
+  const axes = computeAxesGeometry(p1, p2, W, H, Boolean(el.constrain));
+  edges.push([
+    { x: axes.left, y: axes.oy },
+    { x: axes.right, y: axes.oy },
+  ]);
+  edges.push([
+    { x: axes.ox, y: axes.bottom },
+    { x: axes.ox, y: axes.top },
+  ]);
+  return edges;
+}
+
+/**
+ * Geometrically erases ink and shapes touched by the eraser sweep segment so
+ * no invisible `tool: 'eraser'` mask elements are left in the z-order stack.
+ * Pen strokes are split cleanly along remaining untouched fragments; shapes
+ * are removed when the eraser touches their outline.
+ */
+export function eraseWhiteboardElementsAlongSegment(
+  elements: readonly WhiteboardDrawElement[],
+  fromPt: NormalizedPoint,
+  toPt: NormalizedPoint,
+  eraserDiameterLogical: number
+): { elements: WhiteboardDrawElement[]; changed: boolean } {
+  const W = WHITEBOARD_LOGICAL_WIDTH;
+  const H = WHITEBOARD_LOGICAL_HEIGHT;
+  const ax = fromPt.x * W;
+  const ay = fromPt.y * H;
+  const bx = toPt.x * W;
+  const by = toPt.y * H;
+  const baseRadius = Math.max(2, eraserDiameterLogical / 2);
+
+  const sweepMinX = Math.min(ax, bx);
+  const sweepMaxX = Math.max(ax, bx);
+  const sweepMinY = Math.min(ay, by);
+  const sweepMaxY = Math.max(ay, by);
+
+  const next: WhiteboardDrawElement[] = [];
+  let changed = false;
+
+  for (const el of elements) {
+    if (el.kind === 'stroke' && el.tool === 'eraser') {
+      // Strip legacy mask-based eraser elements so no ghost artifacts remain.
+      changed = true;
+      continue;
+    }
+
+    if (el.kind === 'stroke') {
+      if (el.points.length === 0) {
+        changed = true;
+        continue;
+      }
+
+      const radius = baseRadius + el.width * 0.35;
+      const rawBox = getStrokeBoundingBoxLogical(el);
+      const box = el.rotation ? getRotatedBoxBoundsLogical(rawBox, el.rotation) : rawBox;
+      if (
+        box.right < sweepMinX - radius ||
+        box.left > sweepMaxX + radius ||
+        box.bottom < sweepMinY - radius ||
+        box.top > sweepMaxY + radius
+      ) {
+        next.push(el);
+        continue;
+      }
+
+      if (el.points.length === 1) {
+        const p = el.points[0];
+        if (pointToSegmentDist(p.x * W, p.y * H, ax, ay, bx, by) <= radius) {
+          changed = true;
+        } else {
+          next.push(el);
+        }
+        continue;
+      }
+
+      const samples = flattenPenStrokeLogical(el);
+      let anyHit = false;
+      const erased = new Uint8Array(samples.length);
+      for (let i = 0; i < samples.length; i++) {
+        const p = samples[i];
+        if (pointToSegmentDist(p.x, p.y, ax, ay, bx, by) <= radius) {
+          erased[i] = 1;
+          anyHit = true;
+        }
+      }
+
+      if (!anyHit) {
+        next.push(el);
+        continue;
+      }
+
+      changed = true;
+      let run: PixelPoint[] = [];
+      const flushRun = () => {
+        if (run.length >= 2) {
+          let arcLen = 0;
+          for (let k = 1; k < run.length; k++) {
+            arcLen += Math.hypot(run[k].x - run[k - 1].x, run[k].y - run[k - 1].y);
+          }
+          if (arcLen >= 1.5) {
+            next.push({
+              kind: 'stroke',
+              id: createWhiteboardId('str'),
+              tool: 'pen',
+              colorIndex: el.colorIndex,
+              width: el.width,
+              dashed: el.dashed,
+              points: run.map((p) => ({ x: p.x / W, y: p.y / H })),
+            });
+          }
+        }
+        run = [];
+      };
+
+      for (let i = 0; i < samples.length; i++) {
+        if (erased[i]) {
+          flushRun();
+        } else {
+          run.push(samples[i]);
+        }
+      }
+      flushRun();
+      continue;
+    }
+
+    const radius = baseRadius + el.width * 0.4;
+    const rawBox = getShapeBoundingBoxLogical(el);
+    const box = el.rotation ? getRotatedBoxBoundsLogical(rawBox, el.rotation) : rawBox;
+    if (
+      box.right < sweepMinX - radius ||
+      box.left > sweepMaxX + radius ||
+      box.bottom < sweepMinY - radius ||
+      box.top > sweepMaxY + radius
+    ) {
+      next.push(el);
+      continue;
+    }
+
+    const cx = (rawBox.left + rawBox.right) / 2;
+    const cy = (rawBox.top + rawBox.bottom) / 2;
+    const localA = el.rotation ? rotatePointLogical(ax, ay, cx, cy, -el.rotation) : { x: ax, y: ay };
+    const localB = el.rotation ? rotatePointLogical(bx, by, cx, cy, -el.rotation) : { x: bx, y: by };
+
+    const edges = getShapeOutlineEdgesLogical(el);
+    let hit = false;
+    for (const [e1, e2] of edges) {
+      if (segmentToSegmentDist(localA.x, localA.y, localB.x, localB.y, e1.x, e1.y, e2.x, e2.y) <= radius) {
+        hit = true;
+        break;
+      }
+    }
+
+    if (hit) {
+      changed = true;
+    } else {
+      next.push(el);
+    }
+  }
+
+  return { elements: changed ? next : (elements as WhiteboardDrawElement[]), changed };
 }
 
 export function formatWhiteboardTelemetry(

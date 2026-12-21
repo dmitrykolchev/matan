@@ -13,6 +13,7 @@ import {
   WHITEBOARD_STORAGE_KEY,
   createEmptySlide,
   duplicateSlideInDeck,
+  eraseWhiteboardElementsAlongSegment,
   getEraserStrokeWidth,
   getRotateHandlePosLogical,
   getStrokeBoundingBoxLogical,
@@ -625,5 +626,194 @@ describe('overlapping hit-testing & z-order reordering', () => {
     // Boundary no-ops return unchanged index
     expect(reorderWhiteboardElement(orig, 0, 'back').index).toBe(0);
     expect(reorderWhiteboardElement(orig, 2, 'front').index).toBe(2);
+  });
+});
+
+describe('geometric eraser & legacy mask artifact cleanup', () => {
+  beforeEach(() => {
+    installMemoryStorage();
+  });
+
+  it('strips legacy eraser mask strokes when loading saved decks', () => {
+    const legacy = {
+      activeSlideId: 's1',
+      slides: [
+        {
+          id: 's1',
+          title: 'HasGhostEraser',
+          updatedAt: 100,
+          background: 'auto',
+          grid: 'grid',
+          elements: [
+            {
+              kind: 'stroke',
+              tool: 'pen',
+              colorIndex: 0,
+              width: 2.5,
+              points: [
+                { x: 0.1, y: 0.2 },
+                { x: 0.5, y: 0.2 },
+              ],
+            },
+            {
+              kind: 'stroke',
+              tool: 'eraser',
+              colorIndex: 0,
+              width: 36,
+              points: [
+                { x: 0.2, y: 0.1 },
+                { x: 0.4, y: 0.4 },
+              ],
+            },
+            {
+              kind: 'wb-shape',
+              id: 'shp_keep',
+              shape: 'rect',
+              colorIndex: 1,
+              width: 2,
+              start: { x: 0.2, y: 0.2 },
+              end: { x: 0.6, y: 0.6 },
+            },
+          ],
+          formulas: [],
+          texts: [],
+        },
+      ],
+    };
+    localStorage.setItem(WHITEBOARD_STORAGE_KEY, JSON.stringify(legacy));
+    const loaded = loadWhiteboardDeck();
+    expect(loaded.slides[0].elements).toHaveLength(2);
+    expect(
+      loaded.slides[0].elements.some((el) => el.kind === 'stroke' && el.tool === 'eraser')
+    ).toBe(false);
+  });
+
+  it('splits a simplified 2-point straight pen stroke cleanly without adding eraser masks', () => {
+    const stroke: WhiteboardStrokeElement = {
+      kind: 'stroke',
+      tool: 'pen',
+      colorIndex: 0,
+      width: 2.5,
+      points: [
+        { x: 0.1, y: 0.5 },
+        { x: 0.9, y: 0.5 },
+      ],
+    };
+    const res = eraseWhiteboardElementsAlongSegment(
+      [stroke],
+      { x: 0.5, y: 0.45 },
+      { x: 0.5, y: 0.55 },
+      36
+    );
+    expect(res.changed).toBe(true);
+    expect(res.elements).toHaveLength(2);
+    for (const el of res.elements) {
+      expect(el.kind).toBe('stroke');
+      if (el.kind === 'stroke') {
+        expect(el.tool).toBe('pen');
+        expect(el.points.length).toBeGreaterThanOrEqual(2);
+      }
+    }
+    const leftMaxX = Math.max(
+      ...(res.elements[0].kind === 'stroke' ? res.elements[0].points.map((p) => p.x) : [])
+    );
+    const rightMinX = Math.min(
+      ...(res.elements[1].kind === 'stroke' ? res.elements[1].points.map((p) => p.x) : [])
+    );
+    expect(leftMaxX).toBeLessThan(0.5);
+    expect(rightMinX).toBeGreaterThan(0.5);
+  });
+
+  it('splits smoothed cubic Bezier strokes and leaves untouched elements intact', () => {
+    const arch: WhiteboardStrokeElement = {
+      kind: 'stroke',
+      tool: 'pen',
+      colorIndex: 1,
+      width: 2.5,
+      points: [
+        { x: 0.2, y: 0.6 },
+        { x: 0.6, y: 0.6 },
+      ],
+      segments: [
+        {
+          cp1: { x: 0.2, y: 0.1 },
+          cp2: { x: 0.6, y: 0.1 },
+          end: { x: 0.6, y: 0.6 },
+        },
+      ],
+    };
+    const untouched: WhiteboardShapeElement = {
+      kind: 'wb-shape',
+      id: 'untouched',
+      shape: 'ellipse',
+      colorIndex: 2,
+      width: 2,
+      start: { x: 0.8, y: 0.8 },
+      end: { x: 0.95, y: 0.95 },
+    };
+
+    // Erase the apex of the Bezier arch at (0.4, 0.225)
+    const res = eraseWhiteboardElementsAlongSegment(
+      [arch, untouched],
+      { x: 0.4, y: 0.2 },
+      { x: 0.4, y: 0.25 },
+      28
+    );
+    expect(res.changed).toBe(true);
+    expect(res.elements).toHaveLength(3); // 2 split arch halves + 1 untouched ellipse
+    expect(res.elements[2]).toBe(untouched);
+  });
+
+  it('erases shapes only when touching their outline (not empty interior) and respects rotation', () => {
+    const rect: WhiteboardShapeElement = {
+      kind: 'wb-shape',
+      id: 'r1',
+      shape: 'rect',
+      colorIndex: 0,
+      width: 2,
+      start: { x: 0.2, y: 0.2 },
+      end: { x: 0.6, y: 0.6 },
+    };
+
+    // Sweeping purely inside empty center leaves the rectangle intact
+    const inside = eraseWhiteboardElementsAlongSegment(
+      [rect],
+      { x: 0.35, y: 0.4 },
+      { x: 0.45, y: 0.4 },
+      22
+    );
+    expect(inside.changed).toBe(false);
+    expect(inside.elements).toHaveLength(1);
+
+    // Sweeping across top edge removes the rectangle cleanly
+    const edge = eraseWhiteboardElementsAlongSegment(
+      [rect],
+      { x: 0.4, y: 0.17 },
+      { x: 0.4, y: 0.23 },
+      22
+    );
+    expect(edge.changed).toBe(true);
+    expect(edge.elements).toHaveLength(0);
+
+    // Rotated wide rectangle (90 deg -> vertical bar around center x=600, y=375)
+    const rotRect: WhiteboardShapeElement = {
+      kind: 'wb-shape',
+      id: 'rot',
+      shape: 'rect',
+      colorIndex: 0,
+      width: 2,
+      start: { x: 0.35, y: 0.45 }, // width 360px
+      end: { x: 0.65, y: 0.55 },   // height 75px
+      rotation: Math.PI / 2,
+    };
+    // Sweep across the rotated top edge (y = 375 - 180 = 195)
+    const rotHit = eraseWhiteboardElementsAlongSegment(
+      [rotRect],
+      { x: 600 / W, y: 185 / H },
+      { x: 600 / W, y: 205 / H },
+      22
+    );
+    expect(rotHit.changed).toBe(true);
+    expect(rotHit.elements).toHaveLength(0);
   });
 });

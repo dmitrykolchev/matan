@@ -30,6 +30,7 @@ import {
   createWhiteboardId,
   deleteSlideFromDeck,
   duplicateSlideInDeck,
+  eraseWhiteboardElementsAlongSegment,
   formatWhiteboardTelemetry,
   getElementCenterLogical,
   getWhiteboardVisibleBounds,
@@ -216,6 +217,9 @@ export class ViewerWhiteboard extends LitElement {
 
   private activePointerId: number | null = null;
   private activeStroke: WhiteboardStrokeElement | null = null;
+  private erasingActive = false;
+  private lastEraserPt: NormalizedPoint | null = null;
+  private eraseSnapshotPushed = false;
   private activeShapePreview: WhiteboardShapeElement | null = null;
   private lastShapePointer: NormalizedPoint | null = null;
   private draggingShapeIdx: number | null = null;
@@ -642,6 +646,24 @@ export class ViewerWhiteboard extends LitElement {
       this.activeShapePreview = null;
       this.flashHud('');
     }
+    if (this.erasingActive) {
+      this.erasingActive = false;
+      this.lastEraserPt = null;
+      if (this.eraseSnapshotPushed) {
+        this.eraseSnapshotPushed = false;
+        const prev = this.undoStack.pop();
+        this.undoVersion += 1;
+        if (prev) {
+          this.updateActiveSlide((s) => ({
+            ...s,
+            updatedAt: Date.now(),
+            elements: prev.elements,
+            formulas: prev.formulas,
+            texts: prev.texts ?? [],
+          }));
+        }
+      }
+    }
     if (this.activeStroke) {
       const target = this.activeStroke;
       this.activeStroke = null;
@@ -799,15 +821,22 @@ export class ViewerWhiteboard extends LitElement {
       return;
     }
 
+    if (this.tool === 'eraser') {
+      this.erasingActive = true;
+      this.lastEraserPt = rawPt;
+      this.eraseSnapshotPushed = false;
+      this.applyEraserSweep(rawPt, rawPt);
+      return;
+    }
+
     this.pushUndoSnapshot();
-    const isEraser = this.tool === 'eraser';
     const stroke: WhiteboardStrokeElement = {
       kind: 'stroke',
       id: createWhiteboardId('str'),
-      tool: isEraser ? 'eraser' : 'pen',
+      tool: 'pen',
       colorIndex: this.inkIndex,
-      width: isEraser ? this.eraserSize : this.strokeWidth,
-      dashed: isEraser ? false : this.dashedLine,
+      width: this.strokeWidth,
+      dashed: this.dashedLine,
       points: [pt],
     };
     this.activeStroke = stroke;
@@ -815,6 +844,26 @@ export class ViewerWhiteboard extends LitElement {
       ...s,
       updatedAt: Date.now(),
       elements: [...s.elements, stroke],
+    }));
+  }
+
+  private applyEraserSweep(fromPt: NormalizedPoint, toPt: NormalizedPoint) {
+    const res = eraseWhiteboardElementsAlongSegment(
+      this.activeSlide.elements,
+      fromPt,
+      toPt,
+      this.eraserSize
+    );
+    if (!res.changed) return;
+    if (!this.eraseSnapshotPushed) {
+      this.pushUndoSnapshot();
+      this.eraseSnapshotPushed = true;
+    }
+    this.selected = null;
+    this.updateActiveSlide((s) => ({
+      ...s,
+      updatedAt: Date.now(),
+      elements: res.elements,
     }));
   }
 
@@ -952,6 +1001,14 @@ export class ViewerWhiteboard extends LitElement {
       return;
     }
 
+    if (this.erasingActive && this.lastEraserPt) {
+      const pt = this.pointerToNorm(e);
+      if (!pt) return;
+      this.applyEraserSweep(this.lastEraserPt, pt);
+      this.lastEraserPt = pt;
+      return;
+    }
+
     if (!this.activeStroke) return;
     const pt = this.pointerToNorm(e);
     if (!pt) return;
@@ -1015,6 +1072,29 @@ export class ViewerWhiteboard extends LitElement {
           }));
         }
       }
+      this.scheduleRedraw();
+      return;
+    }
+
+    if (this.erasingActive) {
+      this.erasingActive = false;
+      this.lastEraserPt = null;
+      if (cancelled && this.eraseSnapshotPushed) {
+        const prev = this.undoStack.pop();
+        this.undoVersion += 1;
+        if (prev) {
+          this.updateActiveSlide((s) => ({
+            ...s,
+            updatedAt: Date.now(),
+            elements: prev.elements,
+            formulas: prev.formulas,
+            texts: prev.texts ?? [],
+          }));
+        }
+      } else if (this.eraseSnapshotPushed) {
+        saveWhiteboardDeck(this.deck);
+      }
+      this.eraseSnapshotPushed = false;
       this.scheduleRedraw();
       return;
     }
