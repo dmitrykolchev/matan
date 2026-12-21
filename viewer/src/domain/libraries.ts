@@ -162,6 +162,20 @@ export function loadCollapsedDirs(libraryId: string): string[] {
   }
 }
 
+// the collapsed set for a freshly opened library: the reader's saved choice
+// when there is one, otherwise every folder collapsed (first level only)
+export function initialCollapsedDirs(libraryId: string, nodes: LibraryTreeNode[]): string[] {
+  if (!libraryId) return [];
+  try {
+    if (window.localStorage.getItem(COLLAPSED_DIRS_PREFIX + libraryId) !== null) {
+      return loadCollapsedDirs(libraryId);
+    }
+  } catch {
+    // storage unreadable: fall through to the default
+  }
+  return nodes.filter((n) => n.kind === 'dir').map((n) => n.path);
+}
+
 export function saveCollapsedDirs(libraryId: string, dirs: string[]): void {
   if (!libraryId) return;
   try {

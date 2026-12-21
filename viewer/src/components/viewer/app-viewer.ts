@@ -275,9 +275,9 @@ import {
   type FileViewKind,
 } from '../../domain/file-types';
 import {
+  initialCollapsedDirs,
   isLibraryDocPath,
   loadActiveLibraryId,
-  loadCollapsedDirs,
   makeLibraryDocPath,
   parseLibraryDocPath,
   saveActiveLibraryId,
@@ -1266,11 +1266,13 @@ export class AppViewer extends LitElement {
     const resolved = list.find((l) => l.id === candidate) ?? list[0];
     this.activeLibraryId = resolved.id;
     saveActiveLibraryId(resolved.id);
-    this.libraryCollapsedDirs = loadCollapsedDirs(resolved.id);
     if (resolved.exists !== false) {
       await this.loadLibraryTree(resolved.id);
+      // the collapsed set needs the tree: default collapses every folder
+      this.libraryCollapsedDirs = initialCollapsedDirs(resolved.id, this.libraryNodes);
     } else {
       this.libraryNodes = [];
+      this.libraryCollapsedDirs = [];
       this.libraryTruncated = false;
       this.libraryTotalFiles = 0;
     }
@@ -1295,12 +1297,13 @@ export class AppViewer extends LitElement {
     this.activeLibraryId = id;
     saveActiveLibraryId(id);
     this.fileLibraryFilter = '';
-    this.libraryCollapsedDirs = loadCollapsedDirs(id);
     const lib = this.libraries.find((l) => l.id === id);
     if (lib && lib.exists !== false) {
       await this.loadLibraryTree(id);
+      this.libraryCollapsedDirs = initialCollapsedDirs(id, this.libraryNodes);
     } else {
       this.libraryNodes = [];
+      this.libraryCollapsedDirs = [];
       this.libraryTruncated = false;
       this.libraryTotalFiles = 0;
     }
