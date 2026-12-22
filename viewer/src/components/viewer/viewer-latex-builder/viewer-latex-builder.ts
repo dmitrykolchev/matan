@@ -316,7 +316,7 @@ export class ViewerLatexBuilder extends LitElement {
         @click="${() => this.handlePickTemplate(tpl)}"
       >
         <span class="lb-tpl-title">${label}</span>
-        <span class="lb-tpl-math">${unsafeHTML(renderKatexCached(tpl.latex, true))}</span>
+        <span class="lb-tpl-math">${unsafeHTML(renderKatexCached(tpl.preview ?? tpl.latex, true))}</span>
       </button>
     `;
   }
@@ -344,7 +344,7 @@ export class ViewerLatexBuilder extends LitElement {
         ? html`
             <div class="lb-group">
               <div class="lb-group-title">${t.tabs.structures} / ${t.tabs.arrows}</div>
-              <div class="lb-symbol-grid">${matchedSymbols.map((s) => this.renderSymbolButton(s))}</div>
+              <div class="lb-symbol-grid is-wide">${matchedSymbols.map((s) => this.renderSymbolButton(s))}</div>
             </div>
           `
         : nothing}
@@ -402,12 +402,18 @@ export class ViewerLatexBuilder extends LitElement {
     }
 
     const groups = LATEX_SYMBOL_GROUPS[this.activeTab];
+    // calculus and matrices carry wide previews (lim/sum with scripts, matrix
+    // environments): their grids get wider columns so nothing clips
+    const gridClass =
+      this.activeTab === 'calculus' || this.activeTab === 'matrices'
+        ? 'lb-symbol-grid is-wide'
+        : 'lb-symbol-grid';
     return html`
       ${groups.map(
         (group) => html`
           <div class="lb-group">
             <div class="lb-group-title">${localizedLabel(group, this.lang)}</div>
-            <div class="lb-symbol-grid">${group.items.map((item) => this.renderSymbolButton(item))}</div>
+            <div class="${gridClass}">${group.items.map((item) => this.renderSymbolButton(item))}</div>
           </div>
         `,
       )}

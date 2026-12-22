@@ -34,6 +34,8 @@ export interface LatexTemplateItem {
   ru: string;
   en: string;
   latex: string;
+  /** Shorter formula rendered on the card; defaults to `latex` when absent. */
+  preview?: string;
   keywords?: string;
 }
 
@@ -85,6 +87,9 @@ export const LATEX_TEMPLATES: LatexTemplateItem[] = [
     ru: 'Двойной интеграл в полярных',
     en: 'Double integral (polar)',
     latex: '\\iint_{D} f(x, y)\\,dx\\,dy = \\int_{\\alpha}^{\\beta} d\\varphi \\int_{r_1}^{r_2} f(r\\cos\\varphi, r\\sin\\varphi)\\,r\\,dr',
+    // the full polar-transform identity is too wide for the card: show the
+    // left-hand side only (the complete formula stays in the card tooltip)
+    preview: '\\iint_{D} f(x,y)\\,dx\\,dy',
     keywords: 'double integral polar двойной',
   },
   {

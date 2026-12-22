@@ -355,6 +355,12 @@ app-modal {
   gap: 0.35rem;
 }
 
+/* wide-preview tabs (analysis, matrices) and search: lim/sum with scripts
+   and matrix environments need columns wider than the base 56px */
+.lb-symbol-grid.is-wide {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+
 .lb-sym-btn {
   appearance: none;
   display: inline-flex;
@@ -389,10 +395,12 @@ app-modal {
   font-size: 1.3em;
 }
 
-/* Templates grid */
+/* Templates grid: wide enough for three cards per row on a desktop modal —
+   the wide formula previews (double integrals, 3×3 matrices) fit without an
+   inner horizontal scrollbar */
 .lb-tpl-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 0.55rem;
 }
 
@@ -432,7 +440,9 @@ app-modal {
   overflow-x: auto;
   overflow-y: hidden;
   padding: 0.25rem 0;
-  font-size: 0.88rem;
+  /* slightly smaller than the symbol glyphs: the widest previews (polar double
+     integral, ε–δ) must fit the 320px card without an inner scrollbar */
+  font-size: 0.8rem;
 }
 
 .lb-tpl-math::-webkit-scrollbar {
