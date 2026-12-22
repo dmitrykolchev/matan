@@ -2042,6 +2042,23 @@ async fn move_library_entry(app: AppHandle, id: String, from: String, dir: Strin
     std::fs::rename(&src, &dst).map_err(|e| e.to_string())
 }
 
+// delete a library file (the «delete» action of the library tree): the file is
+// removed from disk for good; folders are not deletable through this command
+#[tauri::command]
+async fn delete_library_entry(app: AppHandle, id: String, from: String) -> Result<(), String> {
+    let Some(root) = library_by_id(&app, &id) else {
+        return Err("библиотека не найдена".to_string());
+    };
+    let src = match resolve_library_file(Path::new(&root), &from) {
+        Some(p) if p.exists() => p,
+        _ => return Err("исходный элемент не найден".to_string()),
+    };
+    if src.is_dir() {
+        return Err("удалять можно только файлы".to_string());
+    }
+    std::fs::remove_file(&src).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 async fn read_library_binary_slice(
     app: AppHandle,
@@ -3166,6 +3183,7 @@ pub fn run() {
             create_library_dir,
             rename_library_entry,
             move_library_entry,
+            delete_library_entry,
             read_library_binary_slice,
             read_library_image,
             open_library_dir,

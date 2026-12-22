@@ -25,6 +25,7 @@ import {
   iconPlus,
   iconRefreshCw,
   iconTable,
+  iconTrash,
 } from '../../common/icons';
 import baseStyles from '../../../styles/base.css';
 import styles from './viewer-library-tree.css';
@@ -575,6 +576,22 @@ export class ViewerLibraryTree extends LitElement {
                                   }}"
                                 >
                                   ${iconEdit(12)}
+                                </button>
+                                <button
+                                  type="button"
+                                  class="tree-action-btn is-danger"
+                                  title="${lib.deleteFileAction}"
+                                  aria-label="${lib.deleteFileAction}"
+                                  @click="${(e: MouseEvent) => {
+                                    e.stopPropagation();
+                                    this.emit('lib-delete-request', {
+                                      libraryId: activeLib.id,
+                                      path: row.path,
+                                      name: row.name,
+                                    });
+                                  }}"
+                                >
+                                  ${iconTrash(12)}
                                 </button>
                               </span>
                             </div>

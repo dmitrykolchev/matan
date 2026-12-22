@@ -204,6 +204,10 @@
   color: var(--text-primary);
 }
 
+.tree-action-btn.is-danger:hover {
+  color: #ef4444;
+}
+
 .tree-row:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: -2px;

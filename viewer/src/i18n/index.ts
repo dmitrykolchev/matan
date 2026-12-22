@@ -1430,6 +1430,10 @@ export interface TranslationType {
     addAction: string;
     refreshAction: string;
     renameAction: string;
+    deleteFileAction: string;
+    deleteFileTitle: string;
+    deleteFileConfirm: string;
+    deleteFileError: string;
     removeAction: string;
     removeTitle: string;
     removeConfirm: string;

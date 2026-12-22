@@ -77,6 +77,7 @@ import {
   readLibraryBinarySlice,
   readLibraryFile,
   readLibraryImage,
+  deleteLibraryEntry,
   removeBook,
   renameLibraryEntry,
   moveLibraryEntry,
@@ -264,6 +265,7 @@ import './viewer-path-modal';
 import './viewer-save-modal';
 import './viewer-remove-modal';
 import './viewer-remove-library-modal';
+import './viewer-remove-file-modal';
 import './viewer-demo-modal';
 import './viewer-update-modal';
 import './viewer-lightbox';
@@ -471,6 +473,8 @@ export class AppViewer extends LitElement {
   @state() private removeRoot = '';
   // the folder library whose detach from the list the reader is asked to confirm
   @state() private removeLibraryId: string | null = null;
+  // the library file whose permanent deletion the reader is asked to confirm
+  @state() private removeFileRequest: { libraryId: string; path: string; name: string } | null = null;
   // first launch & starter books updates: the app asks once whether to import
   // the demo books of the repository (folder examples/), and later checks for
   // updates to installed starter books on startup or when requested
@@ -1697,6 +1701,41 @@ export class AppViewer extends LitElement {
     const next = await removeLibrary(id);
     this.libraries = next;
     await this.refreshLibraries();
+  }
+
+  // delete one library file: the tree's trash button asks for confirmation
+  // first, then the file is removed from disk for good and the cached row
+  // (tree node, search match) disappears; a folder is never deletable here
+  private requestRemoveFile(libraryId: string, path: string, name: string) {
+    this.removeFileRequest = { libraryId, path, name };
+  }
+
+  private cancelRemoveFile() {
+    this.removeFileRequest = null;
+  }
+
+  private async confirmRemoveFile() {
+    const req = this.removeFileRequest;
+    this.removeFileRequest = null;
+    if (!req) return;
+    const libT = getTranslation(this.currentLang).libraries;
+    const res = await deleteLibraryEntry(req.libraryId, req.path);
+    if (!res.ok) {
+      this.libraryMoveError = libT.deleteFileError;
+      this.requestUpdate();
+      return;
+    }
+    this.libraryMoveError = '';
+    const prefix = req.path + '/';
+    this.libraryNodes = this.libraryNodes.filter(
+      (n) => n.path !== req.path && !n.path.startsWith(prefix),
+    );
+    if (this.librarySearch) {
+      this.librarySearch = {
+        ...this.librarySearch,
+        matches: this.librarySearch.matches.filter((m) => m.path !== req.path),
+      };
+    }
   }
 
   private async runTextConverter(fileName: string, content: string, size: number) {
@@ -6625,6 +6664,8 @@ export class AppViewer extends LitElement {
           @lib-rename-cancel="${() => this.handleLibraryRenameCancel()}"
           @lib-move="${(e: CustomEvent<{ libraryId: string; from: string; dir: string }>) =>
             void this.handleLibraryMove(e.detail.libraryId, e.detail.from, e.detail.dir)}"
+          @lib-delete-request="${(e: CustomEvent<{ libraryId: string; path: string; name: string }>) =>
+            this.requestRemoveFile(e.detail.libraryId, e.detail.path, e.detail.name)}"
         ></viewer-sidebar>
         <div
           class="resizer is-sidebar ${this.resizingKind === 'sidebar' ? 'is-dragging' : ''}"
@@ -7268,6 +7309,16 @@ export class AppViewer extends LitElement {
         @lib-remove-cancel="${() => this.cancelRemoveLibrary()}"
         @lib-remove-confirm="${() => void this.confirmRemoveLibrary()}"
       ></viewer-remove-library-modal>
+
+      <!-- deleting a library file asks for confirmation too: the file is
+           removed from disk for good -->
+      <viewer-remove-file-modal
+        .lang="${this.currentLang}"
+        .open="${this.removeFileRequest !== null}"
+        .name="${this.removeFileRequest?.name ?? ''}"
+        @lib-file-remove-cancel="${() => this.cancelRemoveFile()}"
+        @lib-file-remove-confirm="${() => void this.confirmRemoveFile()}"
+      ></viewer-remove-file-modal>
 
       <!-- the first launch asks to import the demo books of the repository (the
            folder examples/, one book per subfolder); the answer is kept in the

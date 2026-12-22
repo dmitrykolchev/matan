@@ -1755,6 +1755,31 @@ export async function moveLibraryEntry(id: string, from: string, dir: string): P
   }
 }
 
+// delete a library file: the file is removed from disk for good (the UI asks
+// for confirmation first); folders are not deletable through this api
+export async function deleteLibraryEntry(id: string, from: string): Promise<{ ok: boolean }> {
+  if (!id || !from) return { ok: false };
+  if (isTauri()) {
+    try {
+      await invoke('delete_library_entry', { id, from });
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
+  }
+  if (isWebLibraryMode()) return { ok: false };
+  try {
+    const res = await fetch('/api/lib/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, from }),
+    });
+    return { ok: res.ok };
+  } catch {
+    return { ok: false };
+  }
+}
+
 // open a library folder in the system file manager (Explorer / Finder)
 export async function openLibraryDir(id: string, dir: string): Promise<boolean> {
   if (!id) return false;

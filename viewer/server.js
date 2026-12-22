@@ -1835,6 +1835,39 @@ export function startServer({
         return;
       }
 
+      // delete a library file: the file is removed from disk for good; folders
+      // are not deletable through this endpoint
+      if (url.pathname === '/api/lib/delete' && req.method === 'POST') {
+        readJson(req, DEFAULT_JSON_LIMIT).then((body) => {
+          if (!body || body.__tooLarge) {
+            json(res, body?.__tooLarge ? 413 : 400, { ok: false, code: 'invalid_request', message: 'Invalid request body' });
+            return;
+          }
+          const lib = readLibrariesList(readSettings).find((item) => item.id === body.id);
+          if (!lib) {
+            json(res, 404, { ok: false });
+            return;
+          }
+          const from = String(body.from || '');
+          if (!from) {
+            json(res, 400, { ok: false, message: 'invalid path' });
+            return;
+          }
+          const abs = resolveLibraryFileSafe(lib.path, from);
+          if (!abs || !fs.existsSync(abs) || fs.statSync(abs).isDirectory()) {
+            json(res, 404, { ok: false });
+            return;
+          }
+          try {
+            fs.rmSync(abs);
+            json(res, 200, { ok: true });
+          } catch {
+            json(res, 500, { ok: false });
+          }
+        });
+        return;
+      }
+
       // open a library folder in the system file manager (the server runs on the
       // machine that holds the files, like the desktop reveal command)
       if (url.pathname === '/api/lib/open' && req.method === 'GET') {
