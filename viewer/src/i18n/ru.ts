@@ -1570,7 +1570,7 @@ export const ru: TranslationType = {
     title: 'Конструктор формул LaTeX',
     displayMode: 'Блок $$…$$',
     inlineMode: 'Строка $…$',
-    previewLabel: 'Предпросмотр',
+    previewLabel: 'Просмотр',
     emptyPreview: 'Выберите шаблон или введите выражение LaTeX ниже',
     syntaxError: 'Ошибка синтаксиса',
     editorLabel: 'Код LaTeX',

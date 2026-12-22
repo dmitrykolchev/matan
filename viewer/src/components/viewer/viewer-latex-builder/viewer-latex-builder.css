@@ -88,9 +88,14 @@ app-modal {
   color: var(--accent-primary, #818cf8);
 }
 
+/* preview panel + the status row overlaid on its bottom edge */
+.lb-preview-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
 .lb-preview {
   height: 118px;
-  flex-shrink: 0;
   overflow: auto;
   scrollbar-gutter: stable;
   display: flex;
@@ -122,15 +127,20 @@ app-modal {
   text-align: center;
 }
 
-/* Always-mounted fixed-height status slot so errors never shift the layout */
+/* status overlays the bottom of the preview (always mounted, so an error
+   never shifts the layout); the strip it used to occupy as a separate row
+   goes to the editor */
 .lb-status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   height: 28px;
-  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 0.4rem;
   padding: 0 0.65rem;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: 0 0 var(--radius-md, 8px) var(--radius-md, 8px);
   border: 1px solid transparent;
   background: transparent;
   color: transparent;
@@ -138,12 +148,14 @@ app-modal {
   font-family: var(--font-mono, monospace);
   white-space: nowrap;
   overflow: hidden;
+  pointer-events: none;
   transition: background-color 160ms ease,
               border-color 160ms ease,
               color 160ms ease;
 }
 
 .lb-status.is-error {
+  pointer-events: auto; /* the full message lives in the title tooltip */
   background: rgba(239, 68, 68, 0.1);
   border-color: rgba(239, 68, 68, 0.35);
   color: var(--color-danger, #fca5a5);
@@ -203,7 +215,7 @@ app-modal {
 
 .lb-textarea {
   width: 100%;
-  height: 84px;
+  height: 112px;
   flex-shrink: 0;
   resize: none;
   padding: 0.55rem 0.75rem;

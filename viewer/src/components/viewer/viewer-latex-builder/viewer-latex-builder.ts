@@ -462,21 +462,25 @@ export class ViewerLatexBuilder extends LitElement {
               </div>
             </div>
 
-            <div class="lb-preview ${showError ? 'is-stale' : ''}">
-              ${this.lastValidHtml
-                ? html`<div class="lb-preview-content">${unsafeHTML(this.lastValidHtml)}</div>`
-                : html`<span class="lb-preview-empty">${t.emptyPreview}</span>`}
-            </div>
+            <div class="lb-preview-wrap">
+              <div class="lb-preview ${showError ? 'is-stale' : ''}">
+                ${this.lastValidHtml
+                  ? html`<div class="lb-preview-content">${unsafeHTML(this.lastValidHtml)}</div>`
+                  : html`<span class="lb-preview-empty">${t.emptyPreview}</span>`}
+              </div>
 
-            <div
-              class="lb-status ${showError ? 'is-error' : ''}"
-              role="status"
-              aria-live="polite"
-              title="${showError ? `${t.syntaxError}: ${this.visibleError}` : ''}"
-            >
-              ${showError
-                ? html`<strong>${t.syntaxError}:</strong><span class="lb-status-text">${this.visibleError}</span>`
-                : nothing}
+              <!-- status overlays the bottom of the preview: the space it used
+                   to occupy as a separate row goes to the editor -->
+              <div
+                class="lb-status ${showError ? 'is-error' : ''}"
+                role="status"
+                aria-live="polite"
+                title="${showError ? `${t.syntaxError}: ${this.visibleError}` : ''}"
+              >
+                ${showError
+                  ? html`<strong>${t.syntaxError}:</strong><span class="lb-status-text">${this.visibleError}</span>`
+                  : nothing}
+              </div>
             </div>
 
             <div class="lb-editor-wrap">
