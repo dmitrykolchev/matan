@@ -102,7 +102,6 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
   padding: 1.25rem 1.5rem 1.5rem;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb, var(--border-strong)) var(--scrollbar-track, transparent);

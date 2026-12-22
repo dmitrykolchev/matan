@@ -110,8 +110,9 @@ app-button.close-btn {
   display: flex;
   flex-direction: column;
   gap: var(--modal-body-gap, 1.25rem);
-  /* §6: место под вертикальный скроллбар резервируется всегда — полоса не меняет ширину контента (мерцание) */
-  scrollbar-gutter: var(--modal-body-scrollbar-gutter, stable);
+  /* no gutter by default: tabless dialogs reserve nothing under the scrollbar;
+     tabbed dialogs opt in via --modal-body-scrollbar-gutter: stable */
+  scrollbar-gutter: var(--modal-body-scrollbar-gutter, auto);
 }
 
 .modal-body::-webkit-scrollbar {

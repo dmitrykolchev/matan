@@ -90,8 +90,6 @@ slot[name='icon']::slotted(*) {
   max-height: var(--body-max, none);
   overflow-y: auto;
   padding-right: 2px;
-  /* §6: место под вертикальный скроллбар резервируется всегда — полоса не меняет ширину контента (мерцание) */
-  scrollbar-gutter: stable;
 }
 
 .section-body.is-limited::-webkit-scrollbar {

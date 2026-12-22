@@ -15,6 +15,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* the dialog has write/preview tabs: keep the reserved scrollbar lane
+   (the app-modal default gutter is auto — tabless dialogs reserve nothing) */
+app-modal {
+  --modal-body-scrollbar-gutter: stable;
+}
+
 .ann-modal {
   display: flex;
   flex-direction: column;
