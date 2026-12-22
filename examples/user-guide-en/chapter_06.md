@@ -41,7 +41,8 @@ after the whiteboard) with any open document, a library file included, or
 the palette command «Open scratchpad panel». On desktop it can be
 docked to the right or to the bottom (the dock button in the panel header);
 on a phone it opens as a bottom sheet; whether it is open and where it is
-docked is remembered between launches.
+docked is remembered between launches. For library files the desktop app
+keeps the drafts in the service `.matan/` folder next to the documents.
 
 The panel has two tools, switched by the «LaTeX», «Sketch» and «Both» tabs:
 

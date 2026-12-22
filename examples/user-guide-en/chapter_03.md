@@ -24,7 +24,10 @@ good. Files and folders can be dragged from
 one directory into another: the drop target highlights on hover, the name is
 kept across the move; an occupied landing spot and a folder dropped into
 itself are rejected. If an open file is moved, its edits and unsaved state
-are kept — saving writes to the new location.
+are kept — saving writes to the new location. In the desktop app the library
+also gains a service `.matan/` folder: the notes and scratchpad drafts of its
+files persist there next to the documents — it is created on the first write,
+stays out of the tree, and travels with the library folder (backups, sync).
 
 The panel builds the hierarchy as a staircase: parts are the top level,
 chapters are indented from there, chapter sections are indented one more step
