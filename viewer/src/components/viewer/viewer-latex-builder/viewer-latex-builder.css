@@ -383,8 +383,10 @@ app-modal {
   transform: scale(0.96);
 }
 
+/* symbol glyphs on the palette buttons render larger than the base size:
+   thin strokes (=, ≤, ≡, ∥…) stay legible on every tab, not just relations */
 .lb-sym-btn .katex {
-  font-size: 0.95em;
+  font-size: 1.3em;
 }
 
 /* Templates grid */
