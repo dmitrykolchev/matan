@@ -40,7 +40,7 @@ import {
   iconZoomOut,
 } from '../common/icons';
 import { ZOOM_SCALES } from './viewer-topbar';
-import baseStyles from '../../styles/base.css';
+import baseStyles from '../../styles/reset.css';
 import styles from './viewer-mobile-sheet.css';
 
 // the mobile bottom action sheet of the viewer shell: the navigation, view

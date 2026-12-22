@@ -5,7 +5,7 @@ import type { SupportedLang } from '../../types';
 import type { BookRefEntry } from '../../domain/book-tools';
 import { iconBookOpen, iconMaximize } from '../common/icons';
 import '../common/app-markdown/app-markdown';
-import baseStyles from '../../styles/base.css';
+import baseStyles from '../../styles/reset.css';
 import styles from './viewer-ref-popover.css';
 
 // the payload of the open-full and goto-source intents: the entry the popover

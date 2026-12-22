@@ -28,7 +28,7 @@ import '../common/app-menu-item/app-menu-item';
 import { ZOOM_SCALES } from './viewer-topbar';
 import './viewer-mode-switch/viewer-mode-switch';
 import type { WorkspaceMode } from './viewer-mode-switch/viewer-mode-switch';
-import baseStyles from '../../styles/base.css';
+import baseStyles from '../../styles/reset.css';
 import styles from './viewer-preview-toolbar.css';
 
 // the preview panel toolbar: reader controls (text size, text width) plus the

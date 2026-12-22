@@ -47,9 +47,19 @@
 }
 
 .status {
+  height: 24px;
+  line-height: 24px;
+  flex-shrink: 0;
   font-size: 0.85rem;
-  line-height: 1.45;
   color: var(--text-secondary, #cbd5e1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.status.is-empty {
+  opacity: 0;
 }
 
 .status.is-error {

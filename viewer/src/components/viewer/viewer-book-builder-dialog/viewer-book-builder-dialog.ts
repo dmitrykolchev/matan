@@ -2201,9 +2201,12 @@ export class ViewerBookBuilderDialog extends LitElement {
             : this.activeTab === 'wizard'
               ? this.renderWizardTab()
               : this.renderMetaTab()}
-        ${this.status
-          ? html`<div class="status-line is-${this.statusKind}" role="status">${this.status}</div>`
-          : ''}
+        <div
+          class="status-line ${this.status ? `is-${this.statusKind}` : 'is-empty'}"
+          role="status"
+          aria-live="polite"
+          title="${this.status || ''}"
+        >${this.status || '\u00a0'}</div>
       </div>
     `;
   }

@@ -28,7 +28,7 @@ import {
 import '../../common/app-button/app-button';
 import '../../common/app-select/app-select';
 import type { SelectChangeDetail } from '../../common/app-select/app-select';
-import baseStyles from '../../../styles/base.css';
+import baseStyles from '../../../styles/reset.css';
 import styles from './viewer-markdown-blocks-editor.css';
 
 @customElement('viewer-markdown-blocks-editor')

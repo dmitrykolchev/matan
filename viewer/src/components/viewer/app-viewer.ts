@@ -328,6 +328,10 @@ import { ScrollMemoryController } from './scroll-memory-controller';
 import { NavCoordinator } from './nav-coordinator';
 import { ShellBindings } from './shell-bindings';
 import { DocumentOpener, type BrowserLocalFile, type NavMeta, type OpenDoc } from './document-opener';
+import { LibraryController } from './controllers/library-controller';
+import { ConverterController, type ActiveBinaryRef } from './controllers/converter-controller';
+import { LatexController } from './controllers/latex-controller';
+import { PrintExportController } from './controllers/print-export-controller';
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
@@ -364,7 +368,7 @@ import './viewer-ref-modal';
 import type { RefJumpDetail } from './viewer-ref-modal';
 import './viewer-annotation-modal';
 import type { AnnotationModalState, ViewerAnnotationModal } from './viewer-annotation-modal';
-import baseStyles from '../../styles/base.css';
+import baseStyles from '../../styles/page-host.css';
 import styles from './app-viewer.css';
 // the named import also registers the viewer-topbar element (module side effect)
 import { ZOOM_SCALES } from './viewer-topbar';
@@ -549,7 +553,6 @@ export class AppViewer extends LitElement {
   @state() private libraryLoadingDirs: Set<string> = new Set();
   @state() private libraryTruncatedDirs: Set<string> = new Set();
   @state() private librarySearch: LibrarySearchResult | null = null;
-  private librarySearchTimer: ReturnType<typeof setTimeout> | null = null;
   @state() private libraryDialogOpen = false;
   @state() private libraryDialogEditing: FileLibrary | null = null;
   @state() private libraryDialogError = '';
@@ -587,15 +590,7 @@ export class AppViewer extends LitElement {
   @state() private activeConverterError = '';
   @state() private activeHexOffset = 0;
   @state() private activeHexTotalSize = 0;
-  private activeBinaryRef: {
-    source: 'library' | 'external' | 'local';
-    libraryId?: string;
-    relPath?: string;
-    absPath?: string;
-    localKey?: string;
-    fileName: string;
-    size: number;
-  } | null = null;
+  private activeBinaryRef: ActiveBinaryRef | null = null;
   // the path dialog of the browser dev mode: there is no system file picker
   @state() private pathOpen = false;
   @state() private pathValue = '';
@@ -837,6 +832,96 @@ export class AppViewer extends LitElement {
     endProgrammaticScroll: (tailMs) => this.scrollMemory.endProgrammaticScroll(tailMs),
     onResetFileView: () => this.resetFileViewState(),
     openSpecialExternalFile: (path, zen) => this.openSpecialExternalFile(path, zen),
+  });
+  private converterController = new ConverterController({
+    getCurrentLang: () => this.currentLang,
+    getConverterConfig: () => this.converterConfig,
+    getBrowserLocalFile: (key) => this.browserLocalFiles.get(key),
+    getActiveBinaryRef: () => this.activeBinaryRef,
+    setActiveBinaryRef: (refObj) => { this.activeBinaryRef = refObj; },
+    getActiveHexOffset: () => this.activeHexOffset,
+    setActiveHexOffset: (offset) => { this.activeHexOffset = offset; },
+    setActiveHexTotalSize: (size) => { this.activeHexTotalSize = size; },
+    setActiveConverterViewMode: (mode) => { this.activeConverterViewMode = mode; },
+    setActiveConverterLabel: (label) => { this.activeConverterLabel = label; },
+    setActiveConverterSummary: (summary) => { this.activeConverterSummary = summary; },
+    setActiveConverterWarnings: (warnings) => { this.activeConverterWarnings = warnings; },
+    setActiveConverterError: (error) => { this.activeConverterError = error; },
+    setPreviewContent: (markdown) => { this.previewContent = markdown; },
+  });
+  private libraryController = new LibraryController({
+    isWebLibrary: () => this.webLibrary,
+    getCurrentLang: () => this.currentLang,
+    getLibraries: () => this.libraries,
+    setLibraries: (list) => { this.libraries = list; },
+    getActiveLibraryId: () => this.activeLibraryId,
+    setActiveLibraryId: (id) => { this.activeLibraryId = id; },
+    getLibraryNodes: () => this.libraryNodes,
+    setLibraryNodes: (nodes) => { this.libraryNodes = nodes; },
+    getLibraryCollapsedDirs: () => this.libraryCollapsedDirs,
+    setLibraryCollapsedDirs: (dirs) => { this.libraryCollapsedDirs = dirs; },
+    getLibraryLoadedDirs: () => this.libraryLoadedDirs,
+    setLibraryLoadedDirs: (dirs) => { this.libraryLoadedDirs = dirs; },
+    getLibraryLoadingDirs: () => this.libraryLoadingDirs,
+    setLibraryLoadingDirs: (dirs) => { this.libraryLoadingDirs = dirs; },
+    getLibraryTruncatedDirs: () => this.libraryTruncatedDirs,
+    setLibraryTruncatedDirs: (dirs) => { this.libraryTruncatedDirs = dirs; },
+    setLibraryLoading: (loading) => { this.libraryLoading = loading; },
+    getLibrarySearch: () => this.librarySearch,
+    setLibrarySearch: (search) => { this.librarySearch = search; },
+    setLibraryTotalFiles: (total) => { this.libraryTotalFiles = total; },
+    getFileLibraryFilter: () => this.fileLibraryFilter,
+    setFileLibraryFilter: (value) => { this.fileLibraryFilter = value; },
+    getLibraryNewFileDialog: () => this.libraryNewFileDialog,
+    setLibraryNewFileDialog: (dialog) => { this.libraryNewFileDialog = dialog; },
+    setLibraryNewFileError: (error) => { this.libraryNewFileError = error; },
+    getLibraryRenameDialog: () => this.libraryRenameDialog,
+    setLibraryRenameDialog: (dialog) => { this.libraryRenameDialog = dialog; },
+    setLibraryRenameError: (error) => { this.libraryRenameError = error; },
+    setLibraryMoveError: (error) => { this.libraryMoveError = error; },
+    setLibraryDialogError: (error) => { this.libraryDialogError = error; },
+    setLibraryDialogOpen: (open) => { this.libraryDialogOpen = open; },
+    setLibraryDialogEditing: (editing) => { this.libraryDialogEditing = editing; },
+    setLibraryDialogPath: (path) => { this.libraryDialogRef.value?.setPath(path); },
+    setSidebarTab: (tab) => { this.sidebarTab = tab; },
+    getRemoveLibraryId: () => this.removeLibraryId,
+    setRemoveLibraryId: (id) => { this.removeLibraryId = id; },
+    getRemoveFileRequest: () => this.removeFileRequest,
+    setRemoveFileRequest: (req) => { this.removeFileRequest = req; },
+    getDoc: () => this.doc,
+    setDoc: (doc) => { this.doc = doc; },
+    setActiveChapterId: (id) => { this.activeChapterId = id; },
+    getActiveFileKind: () => this.activeFileKind,
+    setActiveImageSrc: (src) => { this.activeImageSrc = src; },
+    getActiveBinaryRef: () => this.activeBinaryRef,
+    getActiveConverterViewMode: () => (this.activeConverterViewMode === 'hex' ? 'hex' : 'converted'),
+    getActiveHexOffset: () => this.activeHexOffset,
+    renderBinaryView: (refObj, mode, offset) => this.renderBinaryView(refObj, mode, offset),
+    requestUpdate: () => this.requestUpdate(),
+  });
+  private latexController = new LatexController({
+    getEditor: () => this.editorEl()?.getEditor(),
+    setBuilderState: ({ open, initialLatex, displayMode }) => {
+      this.latexBuilderInitial = initialLatex;
+      this.latexBuilderDisplayMode = displayMode;
+      this.latexBuilderOpen = open;
+    },
+  });
+  private printExportController = new PrintExportController({
+    getCurrentLang: () => this.currentLang,
+    getScreen: () => this.screen,
+    getMode: () => this.mode,
+    getDoc: () => this.doc,
+    getBookKey: () => this.bookKey,
+    getContentsFile: () => this.contentsFile,
+    getToc: () => this.toc,
+    getBookMetaTitle: () => this.bookMeta.title,
+    getBookmarks: () => this.bookmarks,
+    getActiveFileKind: () => this.activeFileKind,
+    getEditorValue: () => this.editorValue,
+    getPreviewContent: () => this.previewContent,
+    getMarkdownEl: () => this.markdownEl(),
+    showNotice: (text) => this.showNotice(text),
   });
   private bookPreloadPromise: Promise<void> | null = null;
   private openMdListenerReady: Promise<void> = Promise.resolve();
@@ -1182,6 +1267,7 @@ export class AppViewer extends LitElement {
     this.navCoordinator.cancelPendingSpy();
     this.scrollMemory.clearSmoothScrollTail();
     if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
+    this.libraryController.dispose();
     this.resizeCleanup?.();
     this.resizeCleanup = null;
     this.headingObserver?.disconnect();
@@ -1345,612 +1431,123 @@ export class AppViewer extends LitElement {
   }
 
   private async refreshLibraries(preferId?: string) {
-    if (this.webLibrary) return;
-    const list = await fetchLibraries();
-    this.libraries = list;
-    if (list.length === 0) {
-      this.activeLibraryId = '';
-      this.resetLibraryTreeState();
-      saveActiveLibraryId('');
-      return;
-    }
-    const candidate = preferId || this.activeLibraryId;
-    const resolved = list.find((l) => l.id === candidate) ?? list[0];
-    this.activeLibraryId = resolved.id;
-    saveActiveLibraryId(resolved.id);
-    if (resolved.exists !== false) {
-      await this.loadLibraryRoot(resolved.id);
-    } else {
-      this.resetLibraryTreeState();
-    }
+    return this.libraryController.refreshLibraries(preferId);
   }
 
   private resetLibraryTreeState() {
-    this.libraryNodes = [];
-    this.libraryCollapsedDirs = [];
-    this.libraryLoadedDirs = new Set();
-    this.libraryLoadingDirs = new Set();
-    this.libraryTruncatedDirs = new Set();
-    this.librarySearch = null;
-    this.libraryTotalFiles = 0;
-    this.libraryNewFileDialog = null;
-    this.libraryNewFileError = '';
-    this.libraryRenameDialog = null;
-    this.libraryRenameError = '';
+    this.libraryController.resetTreeState();
   }
 
-  // the root listing of a library; the collapsed set comes from the reader's
-  // saved choice or defaults to every top-level folder collapsed
   private async loadLibraryRoot(id: string) {
-    if (!id || this.webLibrary) return;
-    this.libraryLoading = true;
-    this.librarySearch = null;
-    try {
-      const res = await fetchLibraryDir(id, '');
-      if (this.activeLibraryId !== id) return;
-      this.libraryNodes = res.ok ? res.nodes : [];
-      this.libraryLoadedDirs = new Set(['']);
-      this.libraryTruncatedDirs = new Set(res.ok && res.truncated ? [''] : []);
-      this.libraryTotalFiles = res.totalFiles ?? 0;
-      const rootDirs = this.libraryNodes.filter((n) => n.kind === 'dir').map((n) => n.path);
-      this.libraryCollapsedDirs = initialCollapsedDirs(id, rootDirs);
-    } finally {
-      if (this.activeLibraryId === id) this.libraryLoading = false;
-    }
+    return this.libraryController.loadRoot(id);
   }
 
-  private libraryParentOf(nodePath: string): string {
-    const slash = nodePath.lastIndexOf('/');
-    return slash > 0 ? nodePath.slice(0, slash) : '';
-  }
-
-  // fetch one folder into the cache when it is expanded for the first time
   private async ensureLibraryDirLoaded(id: string, dir: string, force = false) {
-    if (!id || this.webLibrary) return;
-    if (!force && this.libraryLoadedDirs.has(dir)) return;
-    this.libraryLoadingDirs = new Set([...this.libraryLoadingDirs, dir]);
-    try {
-      const res = await fetchLibraryDir(id, dir);
-      if (this.activeLibraryId !== id || !res.ok) return;
-      this.libraryNodes = [
-        ...this.libraryNodes.filter((n) => this.libraryParentOf(n.path) !== dir),
-        ...res.nodes,
-      ];
-      this.libraryLoadedDirs = new Set([...this.libraryLoadedDirs, dir]);
-      if (res.truncated) {
-        this.libraryTruncatedDirs = new Set([...this.libraryTruncatedDirs, dir]);
-      }
-    } finally {
-      const next = new Set(this.libraryLoadingDirs);
-      next.delete(dir);
-      this.libraryLoadingDirs = next;
-    }
+    return this.libraryController.ensureDirLoaded(id, dir, force);
   }
 
-  // the refresh button: root plus every folder the reader has opened so far
   private async refreshLibrary(id: string) {
-    const loadedDirs = [...this.libraryLoadedDirs].filter((d) => d !== '');
-    await this.loadLibraryRoot(id);
-    await Promise.all(loadedDirs.map((d) => this.ensureLibraryDirLoaded(id, d, true)));
+    return this.libraryController.refreshLibrary(id);
   }
 
   private async handleSelectLibrary(id: string) {
-    if (!id || id === this.activeLibraryId) return;
-    this.activeLibraryId = id;
-    saveActiveLibraryId(id);
-    this.fileLibraryFilter = '';
-    this.libraryNewFileDialog = null;
-    this.libraryNewFileError = '';
-    this.libraryRenameDialog = null;
-    this.libraryRenameError = '';
-    if (this.librarySearchTimer) {
-      clearTimeout(this.librarySearchTimer);
-      this.librarySearchTimer = null;
-    }
-    const lib = this.libraries.find((l) => l.id === id);
-    if (lib && lib.exists !== false) {
-      await this.loadLibraryRoot(id);
-    } else {
-      this.resetLibraryTreeState();
-    }
+    return this.libraryController.selectLibrary(id);
   }
 
   private handleToggleLibraryDir(libraryId: string, dirPath: string) {
-    // an unloaded folder is shown collapsed, so its first click expands it
-    const isCollapsed =
-      !this.libraryLoadedDirs.has(dirPath) || this.libraryCollapsedDirs.includes(dirPath);
-    const next = isCollapsed
-      ? this.libraryCollapsedDirs.filter((d) => d !== dirPath)
-      : [...this.libraryCollapsedDirs, dirPath];
-    this.libraryCollapsedDirs = next;
-    saveCollapsedDirs(libraryId, next);
-    // expanding pulls that folder and only that folder
-    if (isCollapsed) void this.ensureLibraryDirLoaded(libraryId, dirPath);
+    this.libraryController.toggleDir(libraryId, dirPath);
   }
 
-  // per-folder actions of the library tree: open the folder in the system file
-  // manager, or create a new file inside it (never overwriting an existing one)
   private async handleLibraryDirOpen(libraryId: string, dir: string) {
-    await openLibraryDir(libraryId, dir);
+    return this.libraryController.openDir(libraryId, dir);
   }
 
   private handleLibraryNewOpen(libraryId: string, dir: string, kind: 'file' | 'folder') {
-    this.libraryNewFileDialog = { libraryId, dir, kind };
-    this.libraryNewFileError = '';
+    this.libraryController.openNewDialog(libraryId, dir, kind);
   }
 
   private handleLibraryNewFileCancel() {
-    this.libraryNewFileDialog = null;
-    this.libraryNewFileError = '';
+    this.libraryController.cancelNewDialog();
   }
 
   private async handleLibraryNewFileSubmit(name: string) {
-    const dialog = this.libraryNewFileDialog;
-    if (!dialog) return;
-    const libT = getTranslation(this.currentLang).libraries;
-    const trimmed = name.trim();
-    if (!trimmed || trimmed.includes('/') || trimmed.includes('\\')) {
-      this.libraryNewFileError = libT.newFileError;
-      return;
-    }
-    const relPath = dialog.dir ? `${dialog.dir}/${trimmed}` : trimmed;
-    const res =
-      dialog.kind === 'folder'
-        ? await createLibraryDir(dialog.libraryId, relPath)
-        : await writeLibraryFile(dialog.libraryId, relPath, '', true);
-    if (!res.ok) {
-      this.libraryNewFileError = dialog.kind === 'folder' ? libT.newFolderError : libT.newFileError;
-      return;
-    }
-    this.libraryNewFileDialog = null;
-    this.libraryNewFileError = '';
-    await this.ensureLibraryDirLoaded(dialog.libraryId, dialog.dir, true);
+    return this.libraryController.submitNew(name);
   }
 
-  // rename one library entry (file or folder). The prompt carries the entry's
-  // current name; Enter submits, Escape cancels.
   private handleLibraryRenameOpen(libraryId: string, path: string, name: string, kind: 'file' | 'dir') {
-    this.libraryRenameDialog = { libraryId, path, name, kind };
-    this.libraryRenameError = '';
+    this.libraryController.openRenameDialog(libraryId, path, name, kind);
   }
 
   private handleLibraryRenameCancel() {
-    this.libraryRenameDialog = null;
-    this.libraryRenameError = '';
+    this.libraryController.cancelRenameDialog();
   }
 
   private async handleLibraryRenameSubmit(name: string) {
-    const dialog = this.libraryRenameDialog;
-    if (!dialog) return;
-    const libT = getTranslation(this.currentLang).libraries;
-    const trimmed = name.trim();
-    if (!trimmed || trimmed.includes('/') || trimmed.includes('\\')) {
-      this.libraryRenameError = libT.renameError;
-      return;
-    }
-    const currentBase = dialog.path.split('/').pop() ?? '';
-    if (trimmed === currentBase) {
-      // unchanged name: close the prompt without a server round-trip
-      this.libraryRenameDialog = null;
-      this.libraryRenameError = '';
-      return;
-    }
-    const res = await renameLibraryEntry(dialog.libraryId, dialog.path, trimmed);
-    if (!res.ok) {
-      this.libraryRenameError = libT.renameError;
-      return;
-    }
-    const slash = dialog.path.lastIndexOf('/');
-    const parentRel = slash > 0 ? dialog.path.slice(0, slash) : '';
-    const toRel = parentRel ? `${parentRel}/${trimmed}` : trimmed;
-    this.applyLibraryRelocation(dialog.libraryId, dialog.path, toRel, trimmed);
-    this.libraryRenameDialog = null;
-    this.libraryRenameError = '';
+    return this.libraryController.submitRename(name);
   }
 
-  // drag-and-drop move of one library entry into another folder: the landing
-  // name stays the same, the server rejects occupied targets and self-moves
   private async handleLibraryMove(libraryId: string, from: string, dir: string) {
-    const libT = getTranslation(this.currentLang).libraries;
-    const res = await moveLibraryEntry(libraryId, from, dir);
-    if (!res.ok) {
-      this.libraryMoveError = libT.moveError;
-      this.requestUpdate();
-      return;
-    }
-    const base = from.split('/').pop() ?? '';
-    const toRel = dir ? `${dir}/${base}` : base;
-    this.libraryMoveError = '';
-    this.applyLibraryRelocation(libraryId, from, toRel, base);
+    return this.libraryController.moveEntry(libraryId, from, dir);
   }
 
-  // move every client-side reference from the old path to the new one: the
-  // cached tree rows and folder sets (a moved folder takes its whole subtree
-  // with it), and the open document — an open, possibly unsaved file keeps its
-  // content and dirty state, only its path, label and view refs move, so the
-  // next save writes to the new location
-  private applyLibraryRelocation(libraryId: string, fromRel: string, toRel: string, baseName: string) {
-    const moved = (p: string) =>
-      p === fromRel ? toRel : p.startsWith(fromRel + '/') ? toRel + p.slice(fromRel.length) : p;
-
-    this.libraryNodes = this.libraryNodes.map((n) => {
-      const path = moved(n.path);
-      return path === n.path ? n : { ...n, path, name: path === toRel ? baseName : n.name };
-    });
-    const remap = (set: Set<string>) => new Set(Array.from(set, moved));
-    this.libraryLoadedDirs = remap(this.libraryLoadedDirs);
-    this.libraryTruncatedDirs = remap(this.libraryTruncatedDirs);
-    this.libraryCollapsedDirs = this.libraryCollapsedDirs.map(moved);
-    saveCollapsedDirs(libraryId, this.libraryCollapsedDirs);
-
-    const doc = this.doc;
-    const parsed = doc && isLibraryDocPath(doc.file) ? parseLibraryDocPath(doc.file) : null;
-    if (parsed && doc && parsed.libraryId === libraryId) {
-      const nextRel = moved(parsed.relPath);
-      if (nextRel !== parsed.relPath) {
-        const docPath = makeLibraryDocPath(libraryId, nextRel);
-        const id = `lib:${libraryId}:${nextRel}`;
-        this.doc = {
-          ...doc,
-          file: docPath,
-          id,
-          label: nextRel === toRel ? baseName : doc.label,
-        };
-        this.activeChapterId = id;
-        if (this.activeFileKind === 'image') {
-          void this.reloadLibraryImage(libraryId, nextRel);
-        } else if (
-          this.activeBinaryRef &&
-          this.activeBinaryRef.source === 'library' &&
-          this.activeBinaryRef.relPath
-        ) {
-          const ref = {
-            ...this.activeBinaryRef,
-            relPath: nextRel,
-            fileName: nextRel === toRel ? baseName : this.activeBinaryRef.fileName,
-          };
-          void this.renderBinaryView(
-            ref,
-            this.activeConverterViewMode === 'hex' ? 'hex' : 'converted',
-            this.activeHexOffset
-          );
-        }
-      }
-    }
-
-    // search results are stale after a relocation: rerun the active query
-    const query = this.fileLibraryFilter.trim();
-    if (this.librarySearch && query) void this.runLibrarySearch(libraryId, query);
-    this.requestUpdate();
-  }
-
-  // re-read the image of a library file that was just renamed (data URL on
-  // desktop, raw URL on the web server)
-  private async reloadLibraryImage(libraryId: string, relPath: string) {
-    if (isTauri()) {
-      const img = await readLibraryImage(libraryId, relPath);
-      this.activeImageSrc =
-        img.ok && img.content && img.mime ? `data:${img.mime};base64,${img.content}` : '';
-    } else {
-      this.activeImageSrc = libraryRawImageUrl(libraryId, relPath);
-    }
-    this.requestUpdate();
-  }
-
-  // the name filter runs a server-side search (the lazy tree only holds the
-  // folders the reader opened, so client-side matching would miss the rest)
   private handleLibraryFilter(value: string) {
-    this.fileLibraryFilter = value;
-    if (this.librarySearchTimer) {
-      clearTimeout(this.librarySearchTimer);
-      this.librarySearchTimer = null;
-    }
-    const query = value.trim();
-    const id = this.activeLibraryId;
-    if (!query || this.webLibrary) {
-      this.librarySearch = null;
-      return;
-    }
-    this.librarySearchTimer = setTimeout(() => {
-      this.librarySearchTimer = null;
-      void this.runLibrarySearch(id, query);
-    }, 200);
-  }
-
-  private async runLibrarySearch(id: string, query: string) {
-    if (!id || this.activeLibraryId !== id) return;
-    this.libraryLoading = true;
-    try {
-      const res = await searchLibraryFiles(id, query);
-      if (this.activeLibraryId !== id || this.fileLibraryFilter.trim() !== query) return;
-      this.librarySearch = res.ok ? res : null;
-    } finally {
-      if (this.activeLibraryId === id) this.libraryLoading = false;
-    }
+    this.libraryController.filter(value);
   }
 
   private async handleLibraryDialogBrowse() {
-    const picked = await chooseBookRoot();
-    if (picked) {
-      this.libraryDialogRef.value?.setPath(picked);
-    }
+    return this.libraryController.browseDialog();
   }
 
   private async handleLibraryDialogSave(detail: { id: string; name: string; path: string }) {
-    const libT = getTranslation(this.currentLang).libraries;
-    this.libraryDialogError = '';
-    const res = detail.id
-      ? await updateLibrary(detail.id, { name: detail.name, path: detail.path })
-      : await addLibrary(detail.path, detail.name);
-    if (!res.ok) {
-      this.libraryDialogError = res.message || libT.addError;
-      return;
-    }
-    this.libraryDialogOpen = false;
-    this.libraryDialogEditing = null;
-    if (res.libraries) this.libraries = res.libraries;
-    await this.refreshLibraries(res.library?.id ?? detail.id);
-    this.sidebarTab = 'libraries';
+    return this.libraryController.saveDialog(detail);
   }
 
   private requestRemoveLibrary(id: string) {
-    this.removeLibraryId = id;
+    this.libraryController.requestRemoveLibrary(id);
   }
 
   private cancelRemoveLibrary() {
-    this.removeLibraryId = null;
+    this.libraryController.cancelRemoveLibrary();
   }
 
   private async confirmRemoveLibrary() {
-    const id = this.removeLibraryId;
-    this.removeLibraryId = null;
-    if (!id) return;
-    const next = await removeLibrary(id);
-    this.libraries = next;
-    await this.refreshLibraries();
+    return this.libraryController.confirmRemoveLibrary();
   }
 
-  // delete one library file: the tree's trash button asks for confirmation
-  // first, then the file is removed from disk for good and the cached row
-  // (tree node, search match) disappears; a folder is never deletable here
   private requestRemoveFile(libraryId: string, path: string, name: string) {
-    this.removeFileRequest = { libraryId, path, name };
+    this.libraryController.requestRemoveFile(libraryId, path, name);
   }
 
   private cancelRemoveFile() {
-    this.removeFileRequest = null;
+    this.libraryController.cancelRemoveFile();
   }
 
   private async confirmRemoveFile() {
-    const req = this.removeFileRequest;
-    this.removeFileRequest = null;
-    if (!req) return;
-    const libT = getTranslation(this.currentLang).libraries;
-    const res = await deleteLibraryEntry(req.libraryId, req.path);
-    if (!res.ok) {
-      this.libraryMoveError = libT.deleteFileError;
-      this.requestUpdate();
-      return;
-    }
-    this.libraryMoveError = '';
-    const prefix = req.path + '/';
-    this.libraryNodes = this.libraryNodes.filter(
-      (n) => n.path !== req.path && !n.path.startsWith(prefix),
-    );
-    if (this.librarySearch) {
-      this.librarySearch = {
-        ...this.librarySearch,
-        matches: this.librarySearch.matches.filter((m) => m.path !== req.path),
-      };
-    }
+    return this.libraryController.confirmRemoveFile();
   }
 
   private async runTextConverter(fileName: string, content: string, size: number) {
-    const ext = fileExtension(fileName);
-    const plugin = findMatchingCustomPlugin(fileName, this.converterConfig);
-    const input = { fileName, extension: ext, size, text: content };
-    this.activeConverterWarnings = [];
-    this.activeConverterError = '';
-
-    if (plugin) {
-      const res = await runCustomConverterPlugin(plugin, input);
-      if (res.ok && res.output) {
-        this.activeConverterLabel = plugin.name;
-        this.activeConverterSummary = res.output.summary;
-        this.activeConverterWarnings = res.output.warnings ?? [];
-        this.previewContent = res.output.markdown;
-        return;
-      }
-      this.activeConverterError = res.error || getTranslation(this.currentLang).converters.pluginErrorBanner;
-    }
-
-    const builtIn = findMatchingBuiltIn(fileName, this.converterConfig, false);
-    if (builtIn) {
-      const out = runBuiltInConverter(builtIn.id, input);
-      this.activeConverterLabel = plugin ? `${plugin.name} → ${out.title}` : out.title;
-      this.activeConverterSummary = out.summary;
-      this.activeConverterWarnings = out.warnings ?? [];
-      this.previewContent = out.markdown;
-      return;
-    }
-
-    this.activeConverterLabel = plugin?.name ?? ext;
-    this.activeConverterSummary = '';
-    this.previewContent = `\`\`\`${monacoLanguageForFile(fileName)}\n${content.slice(0, 65536)}\n\`\`\``;
-  }
-
-  private async loadBinarySlice(
-    refObj: NonNullable<typeof this.activeBinaryRef>,
-    offset: number,
-    length: number,
-  ): Promise<{ ok: boolean; bytes: Uint8Array; totalSize: number; message?: string }> {
-    if (refObj.source === 'local' && refObj.localKey) {
-      const entry = this.browserLocalFiles.get(refObj.localKey);
-      const raw = entry?.bytes ?? new Uint8Array(0);
-      const start = Math.max(0, Math.min(offset, raw.length));
-      const slice = raw.slice(start, Math.min(raw.length, start + length));
-      return { ok: true, bytes: slice, totalSize: raw.length };
-    }
-    if (refObj.source === 'library' && refObj.libraryId && refObj.relPath) {
-      const res = await readLibraryBinarySlice(refObj.libraryId, refObj.relPath, offset, length);
-      if (!res.ok || !res.content) return { ok: false, bytes: new Uint8Array(0), totalSize: 0 };
-      return { ok: true, bytes: base64ToBytes(res.content), totalSize: res.size || refObj.size };
-    }
-    if (refObj.source === 'external' && refObj.absPath) {
-      const res = await readAnyBinarySlice(refObj.absPath, offset, length);
-      if (!res.ok || !res.content) return { ok: false, bytes: new Uint8Array(0), totalSize: 0 };
-      return { ok: true, bytes: base64ToBytes(res.content), totalSize: res.size || refObj.size };
-    }
-    return { ok: false, bytes: new Uint8Array(0), totalSize: 0 };
+    return this.converterController.runTextConverter(fileName, content, size);
   }
 
   private async renderBinaryView(
-    refObj: NonNullable<typeof this.activeBinaryRef>,
+    refObj: ActiveBinaryRef,
     viewMode: 'converted' | 'hex',
     offset = 0,
   ) {
-    this.activeBinaryRef = refObj;
-    this.activeConverterWarnings = [];
-    this.activeConverterError = '';
-    const ext = fileExtension(refObj.fileName);
-    const plugin = findMatchingCustomPlugin(refObj.fileName, this.converterConfig);
-    const builtIn = findMatchingBuiltIn(refObj.fileName, this.converterConfig, true);
-    const builtInId = builtIn?.id ?? null;
-
-    if (viewMode === 'hex' || (!plugin && builtInId === 'hex-dump') || (!plugin && !builtInId)) {
-      const safeOffset = Math.max(0, offset);
-      const slice = await this.loadBinarySlice(refObj, safeOffset, HEX_PAGE_SIZE);
-      if (!slice.ok) {
-        this.activeConverterError = slice.message || getTranslation(this.currentLang).viewer.fileMissing;
-        this.previewContent = '';
-        return;
-      }
-      this.activeConverterViewMode = 'hex';
-      this.activeHexOffset = safeOffset;
-      this.activeHexTotalSize = slice.totalSize;
-      const out = runBuiltInConverter('hex-dump', {
-        fileName: refObj.fileName,
-        extension: ext,
-        size: slice.totalSize,
-        offset: safeOffset,
-        bytes: slice.bytes,
-      });
-      this.activeConverterLabel = out.title;
-      this.activeConverterSummary = out.summary;
-      this.activeConverterWarnings = out.warnings ?? [];
-      this.previewContent = out.markdown;
-      return;
-    }
-
-    // zip central directory lives at the end of the archive: read the tail
-    // slice, locate the EOCD, fetch the directory slice (custom plugins for
-    // .zip keep the generic prefix-slice path below)
-    if (!plugin && builtInId === 'zip-list') {
-      const totalSize = refObj.size || 0;
-      const tailOffset = Math.max(0, totalSize - ZIP_TAIL_READ_SIZE);
-      const tailSlice = await this.loadBinarySlice(refObj, tailOffset, ZIP_TAIL_READ_SIZE);
-      if (!tailSlice.ok) {
-        this.activeConverterError = tailSlice.message || getTranslation(this.currentLang).viewer.fileMissing;
-        this.previewContent = '';
-        return;
-      }
-      this.activeConverterViewMode = 'converted';
-      this.activeHexOffset = 0;
-      this.activeHexTotalSize = tailSlice.totalSize;
-      const eocd = parseZipEocd(tailSlice.bytes, tailOffset);
-      let cdBytes: Uint8Array = new Uint8Array(0);
-      let cdTruncated = true;
-      if (eocd) {
-        const cdLen = Math.min(eocd.cdSize, ZIP_CD_MAX_BYTES);
-        const cdSlice = await this.loadBinarySlice(refObj, eocd.cdOffset, cdLen);
-        cdTruncated = !cdSlice.ok || eocd.cdSize > ZIP_CD_MAX_BYTES;
-        if (cdSlice.ok) cdBytes = cdSlice.bytes;
-      }
-      const out = convertZipToMarkdown({
-        fileName: refObj.fileName,
-        extension: ext,
-        size: tailSlice.totalSize,
-        tailOffset,
-        cdBytes,
-        cdTruncated,
-        zip64: eocd?.zip64 ?? false,
-      });
-      this.activeConverterLabel = out.title;
-      this.activeConverterSummary = out.summary;
-      this.activeConverterWarnings = out.warnings ?? [];
-      this.previewContent = out.markdown;
-      return;
-    }
-
-    // media players need the whole file as a data: URL (bounded); the others
-    // only need their header slice
-    const readLen =
-      builtInId === 'pe-dump'
-        ? PE_HEADER_READ_SIZE
-        : builtInId === 'media-preview'
-          ? Math.min(refObj.size || MEDIA_PREVIEW_MAX_BYTES, MEDIA_PREVIEW_MAX_BYTES)
-          : Math.min(refObj.size || PE_HEADER_READ_SIZE, PE_HEADER_READ_SIZE);
-    const slice = await this.loadBinarySlice(refObj, 0, readLen);
-    if (!slice.ok) {
-      this.activeConverterError = slice.message || getTranslation(this.currentLang).viewer.fileMissing;
-      this.previewContent = '';
-      return;
-    }
-    this.activeConverterViewMode = 'converted';
-    this.activeHexOffset = 0;
-    this.activeHexTotalSize = slice.totalSize;
-    const input = {
-      fileName: refObj.fileName,
-      extension: ext,
-      size: slice.totalSize,
-      offset: 0,
-      bytes: slice.bytes,
-    };
-
-    if (plugin) {
-      const res = await runCustomConverterPlugin(plugin, input);
-      if (res.ok && res.output) {
-        this.activeConverterLabel = plugin.name;
-        this.activeConverterSummary = res.output.summary;
-        this.activeConverterWarnings = res.output.warnings ?? [];
-        this.previewContent = res.output.markdown;
-        return;
-      }
-      this.activeConverterError = res.error || getTranslation(this.currentLang).converters.pluginErrorBanner;
-    }
-
-    const out = runBuiltInConverter(builtInId ?? 'hex-dump', input);
-    this.activeConverterLabel = plugin ? `${plugin.name} → ${out.title}` : out.title;
-    this.activeConverterSummary = out.summary;
-    this.activeConverterWarnings = out.warnings ?? [];
-    this.previewContent = out.markdown;
+    return this.converterController.renderBinaryView(refObj, viewMode, offset);
   }
 
-  // the text-converter raw/converted switch lives in the topbar mode switcher
-  // (setMode); the bar remains only for binary files, where it also pages hex
   private async handleConverterMode(mode: 'converted' | 'raw' | 'hex') {
-    if (this.activeBinaryRef && (mode === 'converted' || mode === 'hex')) {
-      await this.renderBinaryView(this.activeBinaryRef, mode, mode === 'hex' ? this.activeHexOffset : 0);
-    }
+    return this.converterController.handleMode(mode);
   }
 
   private async handleConverterPage(offset: number) {
-    if (!this.activeBinaryRef) return;
-    await this.renderBinaryView(this.activeBinaryRef, 'hex', offset);
+    return this.converterController.handlePage(offset);
   }
 
-  // «Копировать Markdown» in the preview toolbars: markdown documents copy the
-  // raw source (relative image refs stay clean, no data: URLs), convertible-text
-  // and binary previews copy the converter output markdown
   private async handleCopyMarkdown() {
-    const text = this.activeFileKind === 'markdown' ? this.editorValue : this.previewContent;
-    if (!text || !navigator.clipboard) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      this.showNotice(getTranslation(this.currentLang).viewer.copiedMarkdown);
-    } catch {
-      // clipboard unavailable (permissions) — stay silent
-    }
+    return this.printExportController.copyMarkdown();
   }
 
   // image zoom intents from the shared preview toolbar: fit/actual are absolute,
@@ -5485,49 +5082,11 @@ export class AppViewer extends LitElement {
   }
 
   private openLatexBuilder() {
-    const monaco = this.editorEl()?.getEditor();
-    const model = monaco?.getModel();
-    const sel = monaco?.getSelection();
-    const selectedText = model && sel ? model.getValueInRange(sel) : '';
-    const stripped = stripMathDelimiters(selectedText);
-    this.latexBuilderInitial = stripped.latex;
-    this.latexBuilderDisplayMode = stripped.displayMode ?? true;
-    this.latexBuilderOpen = true;
+    this.latexController.openBuilder();
   }
 
   private applyLatexBuilderResult(detail: LatexInsertDetail) {
-    const monaco = this.editorEl()?.getEditor();
-    const model = monaco?.getModel();
-    if (!monaco || !model) return;
-    const sel = monaco.getSelection();
-    const start = sel
-      ? model.getOffsetAt({ lineNumber: sel.startLineNumber, column: sel.startColumn })
-      : model.getValueLength();
-    const end = sel
-      ? model.getOffsetAt({ lineNumber: sel.endLineNumber, column: sel.endColumn })
-      : model.getValueLength();
-    const pos = model.getPositionAt(end);
-    const wrapped = detail.displayMode ? `\n$$\n${detail.latex}\n$$\n` : `$${detail.latex}$`;
-    monaco.executeEdits('latex-builder', [
-      {
-        range: {
-          startLineNumber: sel ? sel.startLineNumber : pos.lineNumber,
-          startColumn: sel ? sel.startColumn : pos.column,
-          endLineNumber: sel ? sel.endLineNumber : pos.lineNumber,
-          endColumn: sel ? sel.endColumn : pos.column,
-        },
-        text: wrapped,
-        forceMoveMarkers: true,
-      },
-    ]);
-    const endPos = model.getPositionAt(start + wrapped.length);
-    monaco.setSelection({
-      startLineNumber: endPos.lineNumber,
-      startColumn: endPos.column,
-      endLineNumber: endPos.lineNumber,
-      endColumn: endPos.column,
-    });
-    monaco.focus();
+    this.latexController.applyResult(detail);
   }
 
   // find in the markdown text: Monaco's built-in find widget, opened through the
@@ -6381,42 +5940,7 @@ export class AppViewer extends LitElement {
   }
 
   private async printDocument() {
-    if (this.screen === 'book' && this.doc && this.mode !== 'edit') {
-      const md = this.markdownEl();
-      if (md) {
-        if (md.hasPendingRender()) {
-          await md.ensureAllRendered();
-        } else {
-          await md.updateComplete;
-        }
-        await new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-        );
-      }
-      // running header/footer: Chromium 131+ renders the @page margin boxes
-      // (index.css) — the header carries the chapter label through --print-header
-      // and the footer the page counter; engines without margin-box support fall
-      // back to the browser's own chrome, which draws its header from
-      // document.title, so the label is swapped in for the duration of the job.
-      // afterprint restores everything when the job ends or is cancelled;
-      // blocking browsers (Chromium) also restore right after the dialog closes
-      // (idempotent, so the two paths cannot clash)
-      const prevTitle = document.title;
-      const label = this.doc.label;
-      if (label) {
-        document.title = label;
-        document.documentElement.style.setProperty('--print-header', JSON.stringify(label));
-        const restore = () => {
-          document.title = prevTitle;
-          document.documentElement.style.removeProperty('--print-header');
-        };
-        window.addEventListener('afterprint', restore, { once: true });
-        window.print();
-        restore();
-      } else {
-        window.print();
-      }
-    }
+    return this.printExportController.printDocument();
   }
 
   // derived view flags shared by the render fragments (the shell state stays
@@ -8433,48 +7957,7 @@ export class AppViewer extends LitElement {
   }
 
   private async exportStudyNotes() {
-    const tr = getTranslation(this.currentLang);
-    const t = tr.viewer;
-    if (!this.bookKey) return;
-    const chapters: { file: string; label: string }[] = [
-      { file: this.contentsFile, label: t.contentsDoc },
-    ];
-    const seen = new Set<string>([this.contentsFile]);
-    for (const part of this.toc?.parts ?? []) {
-      for (const ch of part.chapters) {
-        if (!seen.has(ch.file)) {
-          seen.add(ch.file);
-          chapters.push({ file: ch.file, label: ch.label });
-        }
-      }
-    }
-    const md = buildStudyNotesMarkdown({
-      bookTitle: this.toc?.title || this.bookMeta.title || tr.library.title,
-      bookKey: this.bookKey,
-      chapters,
-      bookmarks: this.bookmarks,
-      labels: {
-        heading: t.annotationsTab,
-        bookmarksSection: t.bookmarksTab,
-        notesSection: t.annotationsTab,
-        phraseLabel: t.annotationTargetPhrase,
-        paragraphLabel: t.annotationTargetParagraph,
-        linePrefix: t.lineShort,
-        empty: t.exportNotesEmpty,
-        categories: {
-          note: tr.markdown.categoryNote,
-          important: tr.markdown.categoryImportant,
-          question: tr.markdown.categoryQuestion,
-        },
-      },
-    });
-    if (md.includes(t.exportNotesEmpty) && this.bookmarks.length === 0) {
-      this.showNotice(t.exportNotesEmpty);
-      return;
-    }
-    const safeTitle = (this.toc?.title || 'study').replace(/[^a-zA-Zа-яА-ЯёЁ0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'study';
-    const ok = await saveTextFile(`${safeTitle}-notes.md`, md);
-    if (ok) this.showNotice(t.exportNotesDone);
+    return this.printExportController.exportStudyNotes();
   }
 
   private buildCommandPaletteItems(t: TranslationType): CommandPaletteItem[] {

@@ -28,7 +28,7 @@ import type { OpenFile } from '../../domain/api';
 import type { FileLibrary, LibraryDisplayRow } from '../../domain/libraries';
 import { formatParentDir } from '../../domain/open-files';
 import { sectionDepth, tocSectionKey, type Toc, type TocChapter, type TocSection } from '../../domain/toc';
-import baseStyles from '../../styles/base.css';
+import baseStyles from '../../styles/reset.css';
 import styles from './viewer-sidebar.css';
 
 // the sidebar of the viewer shell: the Opened Files panel, the book TOC (part

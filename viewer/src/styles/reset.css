@@ -1,0 +1,22 @@
+/* Lightweight reset shared by inline, toolbar, overlay, and panel components.
+   Unlike page-host.css, this file never forces host width/height, padding,
+   background, or overflow — each component owns its own host geometry. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+.mono {
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.col-span-2 {
+  grid-column: span 2;
+}

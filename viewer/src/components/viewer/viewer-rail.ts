@@ -19,7 +19,7 @@ import {
   iconTrash,
   iconX,
 } from '../common/icons';
-import baseStyles from '../../styles/base.css';
+import baseStyles from '../../styles/reset.css';
 import styles from './viewer-rail.css';
 
 // topic outline entry: a heading block in document order

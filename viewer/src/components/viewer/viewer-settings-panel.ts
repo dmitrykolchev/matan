@@ -37,7 +37,7 @@ import '../common/app-button/app-button';
 import '../common/app-input/app-input';
 import './viewer-markdown-blocks-editor/viewer-markdown-blocks-editor';
 import './viewer-converters-panel/viewer-converters-panel';
-import baseStyles from '../../styles/base.css';
+import baseStyles from '../../styles/reset.css';
 import styles from './viewer-settings-panel.css';
 
 export type SettingsSectionId = 'general' | 'theme' | 'reading' | 'editor' | 'library' | 'converters' | 'ai';

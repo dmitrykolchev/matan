@@ -113,6 +113,30 @@
   border-color: color-mix(in srgb, #ef4444 40%, transparent);
 }
 
+.tree-error-slot {
+  height: 26px;
+  line-height: 24px;
+  flex-shrink: 0;
+  margin-top: 4px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 11px;
+  color: #ef4444;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.tree-error-slot.is-visible {
+  opacity: 1;
+  border-color: color-mix(in srgb, #ef4444 40%, transparent);
+  background: color-mix(in srgb, #ef4444 8%, transparent);
+}
+
 .tree-chevron {
   display: inline-flex;
   align-items: center;

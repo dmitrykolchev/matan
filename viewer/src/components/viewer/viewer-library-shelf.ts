@@ -34,7 +34,7 @@ import {
   iconZoomIn,
 } from '../common/icons';
 import '../common/app-button/app-button';
-import baseStyles from '../../styles/base.css';
+import baseStyles from '../../styles/reset.css';
 import styles from './viewer-library-shelf.css';
 
 // the local library shelf of the start screen (Web Library mode renders

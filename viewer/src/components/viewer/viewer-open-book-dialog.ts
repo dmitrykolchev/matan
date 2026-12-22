@@ -632,7 +632,12 @@ export class ViewerOpenBookDialog extends LitElement {
                     </div>
                   `}
 
-        ${this.status ? html`<div class="status is-${this.kind}">${this.status}</div>` : nothing}
+        <div
+          class="status ${this.status ? `is-${this.kind}` : 'is-empty'}"
+          role="status"
+          aria-live="polite"
+          title="${this.status || ''}"
+        >${this.status || '\u00a0'}</div>
       </div>
     `;
   }
@@ -721,11 +726,11 @@ export class ViewerOpenBookDialog extends LitElement {
               ${this.total > 0
                 ? html`<app-progress-bar size="sm" show-label .value="${progress}"></app-progress-bar>`
                 : ''}
-              ${this.status
-                ? html`<div class="status is-${this.kind}">${this.status}</div>`
-                : existing && this.name
-                  ? html`<div class="status">${t.existing.replace('{name}', this.name)}</div>`
-                  : ''}
+              ${(() => {
+                const msg = this.status || (existing && this.name ? t.existing.replace('{name}', this.name) : '');
+                const cls = this.status ? `is-${this.kind}` : msg ? '' : 'is-empty';
+                return html`<div class="status ${cls}" role="status" aria-live="polite" title="${msg}">${msg || '\u00a0'}</div>`;
+              })()}
               ${this.files.length
                 ? html`
                     <ul class="file-list">
@@ -789,7 +794,12 @@ export class ViewerOpenBookDialog extends LitElement {
                     </ul>
                   `
                 : ''}
-              ${this.status ? html`<div class="status is-${this.kind}">${this.status}</div>` : ''}
+              <div
+                class="status ${this.status ? `is-${this.kind}` : 'is-empty'}"
+                role="status"
+                aria-live="polite"
+                title="${this.status || ''}"
+              >${this.status || '\u00a0'}</div>
             `}
       </div>
     `;

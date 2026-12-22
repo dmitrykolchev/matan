@@ -4,7 +4,7 @@ import { getTranslation } from '../../i18n';
 import type { SupportedLang } from '../../types';
 import type { DocumentStats } from '../../domain/book-tools';
 import { iconAlertTriangle, iconCheck } from '../common/icons';
-import baseStyles from '../../styles/base.css';
+import baseStyles from '../../styles/reset.css';
 import styles from './viewer-editor-statusbar.css';
 
 // a diagnostics chip click: the shell reveals the line in Monaco and rotates the

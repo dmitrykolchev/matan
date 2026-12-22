@@ -563,9 +563,12 @@ export class ViewerAiWritingStudio extends LitElement {
       <div class="studio-scroll">
         ${this.renderReadinessNotice(readiness, t)}
 
-        ${this.toastText
-          ? html`<div class="studio-toast ${this.toastError ? 'is-error' : ''}">${this.toastText}</div>`
-          : nothing}
+        <div
+          class="studio-toast ${this.toastText ? (this.toastError ? 'is-error' : '') : 'is-empty'}"
+          role="status"
+          aria-live="polite"
+          title="${this.toastText || ''}"
+        >${this.toastText || '\u00a0'}</div>
 
         ${!hasChapter
           ? html`<div class="studio-banner is-info">${t.studio.noDocOpenWrite}</div>`

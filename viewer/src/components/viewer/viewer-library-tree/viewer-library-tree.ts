@@ -27,7 +27,7 @@ import {
   iconTable,
   iconTrash,
 } from '../../common/icons';
-import baseStyles from '../../../styles/base.css';
+import baseStyles from '../../../styles/reset.css';
 import styles from './viewer-library-tree.css';
 
 @customElement('viewer-library-tree')
@@ -379,9 +379,12 @@ export class ViewerLibraryTree extends LitElement {
                 : html`
                     <div class="lib-tree-scroll" role="tree" aria-label="${activeLib.name}">
                       ${this.renderRootRow(activeLib)}
-                      ${this.moveError
-                        ? html`<div class="tree-notice is-error">${this.moveError}</div>`
-                        : nothing}
+                      <div
+                        class="tree-error-slot ${this.moveError ? 'is-visible' : ''}"
+                        role="alert"
+                        aria-live="polite"
+                        title="${this.moveError || ''}"
+                      >${this.moveError || '\u00a0'}</div>
                       ${rows.length === 0
                         ? html`
                             <div class="tree-notice">

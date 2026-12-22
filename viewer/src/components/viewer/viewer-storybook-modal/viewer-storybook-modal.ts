@@ -1,7 +1,12 @@
 import { LitElement, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { SupportedLang } from '../../../types';
+import type { AiChatMessage, AiServerStatus } from '../../../domain/ai';
+import { emptyMeta, type BookMeta } from '../../../domain/book-meta';
+import { emptyBookPlan, type BookPlan } from '../../../domain/book-plan';
 import { buildLazyLibraryRows, type FileLibrary, type LibraryTreeNode } from '../../../domain/libraries';
+import { defaultMarkdownBlocksConfig } from '../../../domain/markdown-blocks';
+import type { Toc } from '../../../domain/toc';
 import '../../common/app-modal/app-modal';
 import '../../common/app-button/app-button';
 import '../viewer-library-tree/viewer-library-tree';
@@ -11,6 +16,13 @@ import '../viewer-mode-switch/viewer-mode-switch';
 import type { WorkspaceMode } from '../viewer-mode-switch/viewer-mode-switch';
 import '../viewer-latex-builder/viewer-latex-builder';
 import type { LatexInsertDetail } from '../viewer-latex-builder/viewer-latex-builder';
+import '../viewer-ai-drawer/viewer-ai-drawer';
+import '../viewer-ai-writing-studio/viewer-ai-writing-studio';
+import '../viewer-library-dialog/viewer-library-dialog';
+import '../viewer-markdown-blocks-editor/viewer-markdown-blocks-editor';
+import '../viewer-rewrite-diff/viewer-rewrite-diff';
+import type { RewriteDiffAcceptDetail } from '../viewer-rewrite-diff/viewer-rewrite-diff';
+import '../viewer-shortcuts-modal/viewer-shortcuts-modal';
 import styles from './viewer-storybook-modal.css';
 
 interface StoryEntry {
@@ -19,12 +31,19 @@ interface StoryEntry {
   tag: string;
 }
 
-const STORIES: StoryEntry[] = [
+export const STORYBOOK_ENTRIES: StoryEntry[] = [
   { id: 'library-tree', label: 'Library Tree', tag: '<viewer-library-tree>' },
   { id: 'image-preview', label: 'Image Preview', tag: '<viewer-image-preview>' },
   { id: 'converters-panel', label: 'Converters Panel', tag: '<viewer-converters-panel>' },
   { id: 'mode-switch', label: 'Mode Switch', tag: '<viewer-mode-switch>' },
   { id: 'latex-builder', label: 'LaTeX Builder', tag: '<viewer-latex-builder>' },
+  { id: 'ai-drawer', label: 'AI Drawer', tag: '<viewer-ai-drawer>' },
+  { id: 'ai-writing-studio', label: 'AI Writing Studio', tag: '<viewer-ai-writing-studio>' },
+  { id: 'markdown-blocks-editor', label: 'Markdown Blocks Editor', tag: '<viewer-markdown-blocks-editor>' },
+  { id: 'library-dialog', label: 'Library Dialog', tag: '<viewer-library-dialog>' },
+  { id: 'rewrite-diff', label: 'Rewrite Diff', tag: '<viewer-rewrite-diff>' },
+  { id: 'shortcuts-modal', label: 'Shortcuts Modal', tag: '<viewer-shortcuts-modal>' },
+  { id: 'storybook-modal', label: 'Storybook Modal', tag: '<viewer-storybook-modal>' },
 ];
 
 const DEMO_LIBS: FileLibrary[] = [
@@ -43,7 +62,6 @@ const DEMO_NODES: LibraryTreeNode[] = [
   { path: 'script.ts', name: 'script.ts', kind: 'file', size: 2150, mtimeMs: 0, ext: '.ts' },
 ];
 
-// the demo tree is lazy too: the root and docs are loaded, data is collapsed
 const DEMO_ROWS = buildLazyLibraryRows(DEMO_NODES, new Set(['', 'docs']), new Set(['data'])).rows;
 
 const DEMO_SVG =
@@ -51,6 +69,75 @@ const DEMO_SVG =
   encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240"><rect width="400" height="240" rx="16" fill="#0f172a"/><circle cx="120" cy="120" r="64" fill="#6366f1" opacity="0.9"/><path d="M200 175 L265 65 L330 175 Z" fill="#10b981" opacity="0.9"/></svg>',
   );
+
+const DEMO_AI_STATUS: AiServerStatus = {
+  checked: true,
+  proxyAvailable: true,
+  hasServerKey: true,
+  defaultBaseUrl: 'https://api.openai.com/v1',
+  defaultModel: 'gpt-4o-mini',
+};
+
+const DEMO_DOC_TEXT =
+  '# Предел последовательности\n\nЧисло $a$ называется пределом последовательности $(x_n)$, если $\\forall \\varepsilon > 0\\; \\exists N:\\; n > N \\Rightarrow |x_n - a| < \\varepsilon$.';
+
+const DEMO_MESSAGES: AiChatMessage[] = [
+  {
+    id: 'm1',
+    role: 'user',
+    content: 'Объясни определение предела простыми словами.',
+    scope: 'document',
+    createdAt: 1,
+  },
+  {
+    id: 'm2',
+    role: 'assistant',
+    model: 'gpt-4o-mini',
+    content:
+      'Какую бы малую окрестность $\\varepsilon > 0$ вокруг точки $a$ вы ни выбрали, начиная с номера $N$ все члены $x_n$ попадут в интервал $(a - \\varepsilon, a + \\varepsilon)$.',
+    scope: 'document',
+    createdAt: 2,
+  },
+];
+
+const DEMO_META: BookMeta = {
+  ...emptyMeta(),
+  title: 'Курс математического анализа',
+  authors: ['А. В. Пример'],
+};
+
+const DEMO_TOC: Toc = {
+  title: 'Курс математического анализа',
+  parts: [
+    {
+      label: 'Часть I. Пределы и непрерывность',
+      chapters: [
+        { id: 'chapter_01', label: 'Глава 1. Вещественные числа', file: 'chapter_01.md', sections: [] },
+        { id: 'chapter_02', label: 'Глава 2. Предел последовательности', file: 'chapter_02.md', sections: [] },
+      ],
+    },
+  ],
+};
+
+function createDemoPlan(): BookPlan {
+  const plan = emptyBookPlan();
+  plan.chapters['chapter_02.md'] = {
+    status: 'draft',
+    targetWords: 2000,
+    goal: 'Дать определение предела последовательности.',
+    summary: '',
+    summaryUpdatedAt: 0,
+    sections: [
+      { key: 'sec-2-1', title: '2.1. Определение предела', bullets: ['Определение Коши'], status: 'plan' },
+    ],
+  };
+  return plan;
+}
+
+const DEMO_ORIG_PROOF =
+  '**Теорема.** Пусть $x_n \\to a$ и $x_n \\to b$. Тогда $a = b$.';
+const DEMO_REVISED_PROOF =
+  '**Теорема (о единственности предела).** Если последовательность $(x_n)$ имеет пределы $a, b \\in \\mathbb{R}$, то $a = b$.';
 
 @customElement('viewer-storybook-modal')
 export class ViewerStorybookModal extends LitElement {
@@ -61,14 +148,21 @@ export class ViewerStorybookModal extends LitElement {
   @state() private demoMode: WorkspaceMode = 'view';
   @state() private latexOpen = false;
   @state() private lastLatex = '';
+  @state() private libDialogOpen = false;
+  @state() private libDialogResult = '';
+  @state() private rewriteOpen = false;
+  @state() private rewriteResult = '';
+  @state() private shortcutsOpen = false;
+  @state() private demoBlocksConfig = defaultMarkdownBlocksConfig();
 
   static styles = styles;
 
   private renderStory() {
+    const isEn = this.lang === 'en';
     switch (this.activeId) {
       case 'image-preview':
         return html`
-          <div style="height: 360px; display: flex;">
+          <div class="sb-frame-image">
             <viewer-image-preview
               .lang="${this.lang}"
               fileName="demo-preview.svg"
@@ -80,7 +174,7 @@ export class ViewerStorybookModal extends LitElement {
         return html`<viewer-converters-panel .lang="${this.lang}"></viewer-converters-panel>`;
       case 'mode-switch':
         return html`
-          <div style="display: flex; flex-direction: column; gap: 16px; align-items: flex-start;">
+          <div class="sb-stack">
             <viewer-mode-switch
               .lang="${this.lang}"
               .mode="${this.demoMode}"
@@ -88,7 +182,7 @@ export class ViewerStorybookModal extends LitElement {
                 this.demoMode = e.detail.mode;
               }}"
             ></viewer-mode-switch>
-            <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+            <div class="sb-row">
               <viewer-mode-switch .lang="${this.lang}" mode="view"></viewer-mode-switch>
               <viewer-mode-switch .lang="${this.lang}" mode="split"></viewer-mode-switch>
               <viewer-mode-switch .lang="${this.lang}" mode="edit"></viewer-mode-switch>
@@ -97,7 +191,7 @@ export class ViewerStorybookModal extends LitElement {
         `;
       case 'latex-builder':
         return html`
-          <div style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start;">
+          <div class="sb-stack">
             <app-button
               variant="primary"
               size="sm"
@@ -105,11 +199,9 @@ export class ViewerStorybookModal extends LitElement {
                 this.latexOpen = true;
               }}"
             >
-              ${this.lang === 'en' ? 'Open LaTeX Formula Builder' : 'Открыть конструктор формул LaTeX'}
+              ${isEn ? 'Open LaTeX Formula Builder' : 'Открыть конструктор формул LaTeX'}
             </app-button>
-            ${this.lastLatex
-              ? html`<pre style="margin: 0; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-subtle); background: var(--bg-canvas); color: var(--text-primary); font-family: var(--font-mono); font-size: 0.8rem;">${this.lastLatex}</pre>`
-              : ''}
+            ${this.lastLatex ? html`<pre class="sb-output">${this.lastLatex}</pre>` : ''}
             <viewer-latex-builder
               .lang="${this.lang}"
               .open="${this.latexOpen}"
@@ -123,16 +215,180 @@ export class ViewerStorybookModal extends LitElement {
             ></viewer-latex-builder>
           </div>
         `;
+      case 'ai-drawer':
+        return html`
+          <div class="sb-frame-panel">
+            <viewer-ai-drawer
+              .open="${true}"
+              .canEdit="${true}"
+              .docKey="${'chapter_01.md'}"
+              .documentTitle="${'Глава 1. Предел последовательности'}"
+              .documentText="${DEMO_DOC_TEXT}"
+              .serverStatus="${DEMO_AI_STATUS}"
+              .initialMessages="${DEMO_MESSAGES}"
+            ></viewer-ai-drawer>
+          </div>
+        `;
+      case 'ai-writing-studio':
+        return html`
+          <div class="sb-frame-panel">
+            <viewer-ai-writing-studio
+              .open="${true}"
+              .canEdit="${true}"
+              .bookKey="${'analysis'}"
+              .bookMeta="${DEMO_META}"
+              .toc="${DEMO_TOC}"
+              .bookPlan="${createDemoPlan()}"
+              .currentChapterFile="${'chapter_02.md'}"
+              .currentChapterTitle="${'Глава 2. Предел последовательности'}"
+              .documentText="${DEMO_DOC_TEXT}"
+              .nextChapterFile="${'chapter_03.md'}"
+              .serverStatus="${DEMO_AI_STATUS}"
+              .initialDraftText="${'## 2.1. Определение предела\n\nЧерновик раздела.'}"
+            ></viewer-ai-writing-studio>
+          </div>
+        `;
+      case 'markdown-blocks-editor':
+        return html`
+          <div class="sb-frame-blocks">
+            <viewer-markdown-blocks-editor
+              .lang="${this.lang}"
+              .config="${this.demoBlocksConfig}"
+            ></viewer-markdown-blocks-editor>
+          </div>
+        `;
+      case 'library-dialog':
+        return html`
+          <div class="sb-stack">
+            <p class="sb-hint">
+              ${isEn
+                ? 'Modal dialogs open on top of the stage when triggered by the button below.'
+                : 'Модальное окно открывается поверх сцены по нажатию кнопки ниже.'}
+            </p>
+            <app-button
+              variant="primary"
+              size="sm"
+              @click="${() => {
+                this.libDialogOpen = true;
+              }}"
+            >
+              ${isEn ? 'Open Library Dialog' : 'Открыть диалог библиотеки'}
+            </app-button>
+            ${this.libDialogResult ? html`<pre class="sb-output">${this.libDialogResult}</pre>` : ''}
+            <viewer-library-dialog
+              .lang="${this.lang}"
+              .open="${this.libDialogOpen}"
+              @lib-dialog-save="${(e: CustomEvent) => {
+                this.libDialogResult = JSON.stringify(e.detail, null, 2);
+                this.libDialogOpen = false;
+              }}"
+              @lib-dialog-close="${() => {
+                this.libDialogOpen = false;
+              }}"
+            ></viewer-library-dialog>
+          </div>
+        `;
+      case 'rewrite-diff':
+        return html`
+          <div class="sb-stack">
+            <p class="sb-hint">
+              ${isEn
+                ? 'Launch the rewrite diff dialog to preview unified comparison and accept/reject actions.'
+                : 'Запустите окно сравнения правок, чтобы проверить diff и кнопки принятия/отклонения.'}
+            </p>
+            <app-button
+              variant="primary"
+              size="sm"
+              @click="${() => {
+                this.rewriteOpen = true;
+              }}"
+            >
+              ${isEn ? 'Open Rewrite Diff' : 'Открыть сравнение правок'}
+            </app-button>
+            ${this.rewriteResult ? html`<pre class="sb-output">${this.rewriteResult}</pre>` : ''}
+            <viewer-rewrite-diff
+              .open="${this.rewriteOpen}"
+              .lang="${this.lang}"
+              .documentTitle="${'Глава 1. Предел последовательности'}"
+              .originalText="${DEMO_ORIG_PROOF}"
+              .initialProposedText="${DEMO_REVISED_PROOF}"
+              .initialReasoning="${'Уточнена формулировка теоремы.'}"
+              .startLine="${1}"
+              .endLine="${3}"
+              .serverStatus="${DEMO_AI_STATUS}"
+              goal="rigor"
+              @accept="${(e: CustomEvent<RewriteDiffAcceptDetail>) => {
+                this.rewriteResult = e.detail.text;
+                this.rewriteOpen = false;
+              }}"
+              @reject="${() => {
+                this.rewriteOpen = false;
+              }}"
+            ></viewer-rewrite-diff>
+          </div>
+        `;
+      case 'shortcuts-modal':
+        return html`
+          <div class="sb-stack">
+            <p class="sb-hint">
+              ${isEn
+                ? 'Launch the keyboard shortcuts reference modal.'
+                : 'Запустите модальное окно справки по горячим клавишам.'}
+            </p>
+            <app-button
+              variant="primary"
+              size="sm"
+              @click="${() => {
+                this.shortcutsOpen = true;
+              }}"
+            >
+              ${isEn ? 'Open Shortcuts Modal' : 'Открыть горячие клавиши'}
+            </app-button>
+            <viewer-shortcuts-modal
+              .lang="${this.lang}"
+              .open="${this.shortcutsOpen}"
+              @shortcuts-close="${() => {
+                this.shortcutsOpen = false;
+              }}"
+            ></viewer-shortcuts-modal>
+          </div>
+        `;
+      case 'storybook-modal':
+        return html`
+          <div class="sb-stack">
+            <p class="sb-hint">
+              ${isEn
+                ? `This modal currently hosts all ${STORYBOOK_ENTRIES.length} registered component stories. Recursion is prevented by showing the catalog summary here.`
+                : `Это окно содержит все ${STORYBOOK_ENTRIES.length} зарегистрированных историй компонентов. Для защиты от рекурсии здесь показан каталог.`}
+            </p>
+            <div class="sb-catalog-grid">
+              ${STORYBOOK_ENTRIES.map(
+                (entry) => html`
+                  <button
+                    type="button"
+                    class="sb-catalog-card"
+                    @click="${() => {
+                      this.activeId = entry.id;
+                    }}"
+                  >
+                    <span class="sb-item-name">${entry.label}</span>
+                    <span class="sb-item-tag">${entry.tag}</span>
+                  </button>
+                `,
+              )}
+            </div>
+          </div>
+        `;
       case 'library-tree':
       default:
         return html`
-          <div style="width: 300px; height: 380px; border: 1px solid var(--border-subtle); background: var(--bg-surface); display: flex; flex-direction: column;">
+          <div class="sb-frame-narrow">
             <viewer-library-tree
               .lang="${this.lang}"
               .libraries="${DEMO_LIBS}"
               activeLibraryId="demo-1"
               .rows="${DEMO_ROWS}"
-              .totalFiles="${6}"
+              .matchCount="${6}"
               activeDocFile="lib:demo-1::docs/chapter_01.md"
             ></viewer-library-tree>
           </div>
@@ -141,17 +397,17 @@ export class ViewerStorybookModal extends LitElement {
   }
 
   render() {
-    const active = STORIES.find((s) => s.id === this.activeId) ?? STORIES[0];
+    const active = STORYBOOK_ENTRIES.find((s) => s.id === this.activeId) ?? STORYBOOK_ENTRIES[0];
     return html`
       <app-modal
         .open="${this.open}"
-        caption="Storybook — UI Components"
+        caption="Storybook — UI Components (${STORYBOOK_ENTRIES.length})"
         size="xl"
         @close="${() => this.dispatchEvent(new CustomEvent('storybook-close', { bubbles: true, composed: true }))}"
       >
         <div class="sb-shell">
           <nav class="sb-nav">
-            ${STORIES.map(
+            ${STORYBOOK_ENTRIES.map(
               (s) => html`
                 <button
                   type="button"

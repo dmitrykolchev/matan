@@ -34,7 +34,7 @@ import '../common/app-toolbar-button/app-toolbar-button';
 import '../common/app-menu-divider/app-menu-divider';
 import '../common/app-menu-header/app-menu-header';
 import '../common/app-menu-item/app-menu-item';
-import baseStyles from '../../styles/base.css';
+import baseStyles from '../../styles/reset.css';
 import styles from './viewer-topbar.css';
 
 // text-zoom set and step are the canonical reader values from BusinessUI app-blog:
