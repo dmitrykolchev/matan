@@ -1,0 +1,67 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:host {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  vertical-align: middle;
+  height: var(--tb-btn-height, 28px);
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+.mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  padding: 2px;
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-surface, #111827);
+  border: 1px solid var(--border-subtle, #334155);
+}
+
+.mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 100%;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary, #94a3b8);
+  line-height: 1;
+  cursor: pointer;
+  outline: none;
+  transition: background-color var(--transition-fast, 140ms ease),
+              border-color var(--transition-fast, 140ms ease),
+              color var(--transition-fast, 140ms ease);
+}
+
+.mode-btn svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.mode-btn:hover:not(.is-active) {
+  background: var(--bg-hover, #223049);
+  color: var(--text-primary, #f8fafc);
+}
+
+.mode-btn.is-active {
+  background: var(--accent-soft, rgba(99, 102, 241, 0.18));
+  border-color: var(--accent-border, rgba(99, 102, 241, 0.45));
+  color: var(--accent-primary, #818cf8);
+}
+
+.mode-btn:focus-visible {
+  box-shadow: 0 0 0 2px var(--bg-surface, #111827), 0 0 0 3px var(--accent-primary, #6366f1);
+}

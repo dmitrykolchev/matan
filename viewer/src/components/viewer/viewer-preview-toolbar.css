@@ -34,6 +34,16 @@
   white-space: nowrap;
 }
 
+/* unsaved changes tint the save button, matching the editor toolbar */
+.preview-toolbar .save-btn.is-save-pending {
+  --tb-btn-color: var(--color-warning, #f59e0b);
+  --tb-btn-border: var(--color-warning-border, rgba(245, 158, 11, 0.45));
+}
+
+.tb-trailing-start {
+  margin-left: auto;
+}
+
 /* print hides the preview toolbar like the shell hides its own chrome */
 @media print {
   :host {

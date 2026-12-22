@@ -15,6 +15,7 @@ import {
   iconGraduationCap,
   iconMaximize,
   iconNotebookPen,
+  iconSave,
   iconZoomIn,
   iconZoomOut,
 } from '../common/icons';
@@ -25,6 +26,8 @@ import '../common/app-menu-divider/app-menu-divider';
 import '../common/app-menu-header/app-menu-header';
 import '../common/app-menu-item/app-menu-item';
 import { ZOOM_SCALES } from './viewer-topbar';
+import './viewer-mode-switch/viewer-mode-switch';
+import type { WorkspaceMode } from './viewer-mode-switch/viewer-mode-switch';
 import baseStyles from '../../styles/base.css';
 import styles from './viewer-preview-toolbar.css';
 
@@ -64,6 +67,12 @@ export class ViewerPreviewToolbar extends LitElement {
   // study mode and the scratchpad are book features: a library file gets
   // neither button
   @property({ type: Boolean }) isLibraryDoc = false;
+  // view/split/edit switcher and save action rendered at the trailing edge of the text preview toolbar
+  @property({ type: Boolean }) modeSwitch = false;
+  @property() mode: WorkspaceMode = 'view';
+  @property({ type: Boolean }) showSave = false;
+  @property({ type: Boolean }) dirty = false;
+  @property({ type: Boolean }) isDraft = false;
 
   static styles = [baseStyles, styles];
 
@@ -416,6 +425,24 @@ export class ViewerPreviewToolbar extends LitElement {
         >
           <span slot="start">${iconCopy(14)}</span>
         </app-toolbar-button>
+
+        ${this.showSave
+          ? html`
+              <app-toolbar-button
+                class="save-btn tb-trailing-start ${this.dirty || this.isDraft ? 'is-save-pending' : ''}"
+                aria-label="${t.viewer.save}"
+                title="${t.viewer.save} (Ctrl+S)"
+                ?disabled="${!this.dirty && !this.isDraft}"
+                @click="${() => this.emit('save')}"
+              >
+                <span slot="start">${iconSave(14)}</span>
+              </app-toolbar-button>
+            `
+          : nothing}
+
+        ${this.modeSwitch
+          ? html`<viewer-mode-switch class="${this.showSave ? '' : 'tb-trailing-start'}" .lang="${this.lang}" .mode="${this.mode}"></viewer-mode-switch>`
+          : nothing}
       </app-toolbar>
     `;
   }

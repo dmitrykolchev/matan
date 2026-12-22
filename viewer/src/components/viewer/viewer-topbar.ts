@@ -7,11 +7,8 @@ import {
   iconAlertTriangle,
   iconArrowLeft,
   iconArrowRight,
-  iconColumns,
   iconCommand,
   iconCopy,
-  iconEdit,
-  iconEye,
   iconFileCheck,
   iconFilePlus,
   iconFileText,
@@ -66,9 +63,6 @@ export class ViewerTopbar extends LitElement {
   @property({ type: Boolean }) commandPaletteOpen = false;
   @property({ type: Boolean }) webLibrary = false;
   @property({ type: Boolean }) canEdit = false;
-  // the view/split/edit switcher: offered only when the document has more than
-  // one view (markdown, converted text); plain code files keep the editor only
-  @property({ type: Boolean }) modeSwitch = false;
   @property() booksDir = '';
   @property() rootPath = '';
   @property() bookTitle = '';
@@ -466,45 +460,6 @@ export class ViewerTopbar extends LitElement {
                             `
                           : ''}
                       </div>
-
-                      ${this.modeSwitch
-                        ? html`
-                            <span class="topbar-sep" aria-hidden="true"></span>
-                            <div class="segmented-group mode-switch" role="group" aria-label="${t.viewer.cmdCatMode}">
-                              <app-button
-                                class="mode-btn ${this.mode === 'view' ? 'is-active' : ''}"
-                                size="sm"
-                                variant="icon"
-                                aria-label="${t.viewer.viewMode}"
-                                title="${t.viewer.viewMode}"
-                                @click="${() => this.emit('set-mode', { mode: 'view' })}"
-                              >
-                                <span slot="start">${iconEye(14)}</span>
-                              </app-button>
-                              <app-button
-                                class="mode-btn ${this.mode === 'split' ? 'is-active' : ''}"
-                                size="sm"
-                                variant="icon"
-                                aria-label="${t.viewer.splitMode}"
-                                title="${t.viewer.splitMode}"
-                                @click="${() => this.emit('set-mode', { mode: 'split' })}"
-                              >
-                                <span slot="start">${iconColumns(14)}</span>
-                              </app-button>
-                              <app-button
-                                class="mode-btn ${this.mode === 'edit' ? 'is-active' : ''}"
-                                size="sm"
-                                variant="icon"
-                                aria-label="${t.viewer.editMode}"
-                                title="${t.viewer.editMode}"
-                                @click="${() => this.emit('set-mode', { mode: 'edit' })}"
-                              >
-                                <span slot="start">${iconEdit(14)}</span>
-                              </app-button>
-                            </div>
-
-                          `
-                        : ''}
 
                       <span class="topbar-sep" aria-hidden="true"></span>
                       <!-- the whiteboard lives one level up as its own button; the

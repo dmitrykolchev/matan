@@ -6391,7 +6391,6 @@ export class AppViewer extends LitElement {
         .commandPaletteOpen="${this.commandPaletteOpen}"
         .webLibrary="${this.webLibrary}"
         .canEdit="${this.canEditDoc}"
-        .modeSwitch="${this.canEditDoc && this.hasModeChoice}"
         .isDraft="${Boolean(this.doc?.draft)}"
         .booksDir="${this.booksDir}"
         .rootPath="${this.rootPath}"
@@ -6418,7 +6417,6 @@ export class AppViewer extends LitElement {
         @toggle-mobile-menu="${() => this.toggleMobileMenu()}"
         @toggle-command-palette="${() => (this.commandPaletteOpen = !this.commandPaletteOpen)}"
         @open-shortcuts="${() => (this.shortcutsOpen = true)}"
-        @set-mode="${(e: CustomEvent<{ mode: 'view' | 'split' | 'edit' }>) => this.setMode(e.detail.mode)}"
         @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => this.setViewWidth(e.detail.width)}"
         @save="${() => void this.save()}"
         @save-as="${() => void this.saveAs()}"
@@ -7615,10 +7613,17 @@ export class AppViewer extends LitElement {
             .canBrowseBook="${this.canBrowseBook}"
             .isLibraryDoc="${this.isLibraryDoc}"
             .catalogActive="${this.catalogOpen && !this.zenMode}"
+            .modeSwitch="${this.canEditDoc && this.hasModeChoice}"
+            .mode="${this.mode}"
+            .showSave="${this.canEditDoc}"
+            .dirty="${this.dirty}"
+            .isDraft="${Boolean(this.doc?.draft)}"
+            @save="${() => void this.save()}"
             @toggle-catalog="${() => this.toggleCatalog()}"
             @zoom-step="${(e: CustomEvent<{ delta: number }>) => this.zoomStep(e.detail.delta)}"
             @zoom-set="${(e: CustomEvent<{ pct: number }>) => this.zoomTo(e.detail.pct)}"
             @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => this.setViewWidth(e.detail.width)}"
+            @set-mode="${(e: CustomEvent<{ mode: 'view' | 'split' | 'edit' }>) => this.setMode(e.detail.mode)}"
             @toggle-study="${() => this.toggleStudyMode()}"
             @mark-completed="${() => this.doc && this.toggleChapterCompleted(this.doc.file)}"
             @toggle-bookmark="${() => this.toggleBookmark()}"
@@ -7906,6 +7911,11 @@ export class AppViewer extends LitElement {
     const t = getTranslation(this.currentLang);
     const dark = store.isDarkFamily();
     const stats = this.getDocumentStats(this.editorValue);
+    const editorHasModeSwitch =
+      this.canEditDoc &&
+      this.hasModeChoice &&
+      (this.mode === 'edit' || (this.activeFileKind === 'convertible-text' && this.activeConverterViewMode === 'raw'));
+    const editorShowsSave = this.canEditDoc && (editorHasModeSwitch || !this.hasModeChoice);
     return html`
       <viewer-editor-toolbar
         .lang="${this.currentLang}"
@@ -7913,7 +7923,11 @@ export class AppViewer extends LitElement {
         .mdWordWrap="${this.mdWordWrap}"
         .dirty="${this.dirty}"
         .isDraft="${Boolean(this.doc?.draft)}"
+        .showSave="${editorShowsSave}"
+        .modeSwitch="${editorHasModeSwitch}"
+        .mode="${this.activeFileKind === 'convertible-text' && this.activeConverterViewMode === 'raw' ? 'edit' : this.mode}"
         @save="${() => void this.save()}"
+        @set-mode="${(e: CustomEvent<{ mode: 'view' | 'split' | 'edit' }>) => this.setMode(e.detail.mode)}"
         @editor-snippet="${(e: CustomEvent<EditorSnippetDetail>) =>
           this.applyToolbarSnippet(e.detail.prefix, e.detail.suffix, e.detail.placeholder)}"
         @editor-textbook="${(e: CustomEvent<{ value: string }>) => this.insertTextbookSnippet(e.detail.value)}"

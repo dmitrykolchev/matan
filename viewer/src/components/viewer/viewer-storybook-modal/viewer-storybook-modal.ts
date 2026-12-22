@@ -7,6 +7,8 @@ import '../../common/app-button/app-button';
 import '../viewer-library-tree/viewer-library-tree';
 import '../viewer-image-preview/viewer-image-preview';
 import '../viewer-converters-panel/viewer-converters-panel';
+import '../viewer-mode-switch/viewer-mode-switch';
+import type { WorkspaceMode } from '../viewer-mode-switch/viewer-mode-switch';
 import styles from './viewer-storybook-modal.css';
 
 interface StoryEntry {
@@ -19,6 +21,7 @@ const STORIES: StoryEntry[] = [
   { id: 'library-tree', label: 'Library Tree', tag: '<viewer-library-tree>' },
   { id: 'image-preview', label: 'Image Preview', tag: '<viewer-image-preview>' },
   { id: 'converters-panel', label: 'Converters Panel', tag: '<viewer-converters-panel>' },
+  { id: 'mode-switch', label: 'Mode Switch', tag: '<viewer-mode-switch>' },
 ];
 
 const DEMO_LIBS: FileLibrary[] = [
@@ -52,6 +55,7 @@ export class ViewerStorybookModal extends LitElement {
   @property({ type: Boolean }) open = false;
 
   @state() private activeId = 'library-tree';
+  @state() private demoMode: WorkspaceMode = 'view';
 
   static styles = styles;
 
@@ -69,6 +73,23 @@ export class ViewerStorybookModal extends LitElement {
         `;
       case 'converters-panel':
         return html`<viewer-converters-panel .lang="${this.lang}"></viewer-converters-panel>`;
+      case 'mode-switch':
+        return html`
+          <div style="display: flex; flex-direction: column; gap: 16px; align-items: flex-start;">
+            <viewer-mode-switch
+              .lang="${this.lang}"
+              .mode="${this.demoMode}"
+              @set-mode="${(e: CustomEvent<{ mode: WorkspaceMode }>) => {
+                this.demoMode = e.detail.mode;
+              }}"
+            ></viewer-mode-switch>
+            <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+              <viewer-mode-switch .lang="${this.lang}" mode="view"></viewer-mode-switch>
+              <viewer-mode-switch .lang="${this.lang}" mode="split"></viewer-mode-switch>
+              <viewer-mode-switch .lang="${this.lang}" mode="edit"></viewer-mode-switch>
+            </div>
+          </div>
+        `;
       case 'library-tree':
       default:
         return html`

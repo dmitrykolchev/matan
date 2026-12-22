@@ -1,4 +1,4 @@
-import { LitElement, html } from 'lit';
+import { LitElement, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { getTranslation } from '../../i18n';
 import type { SupportedLang } from '../../types';
@@ -29,6 +29,8 @@ import '../common/app-toolbar-separator/app-toolbar-separator';
 import '../common/app-menu-header/app-menu-header';
 import '../common/app-menu-divider/app-menu-divider';
 import '../common/app-menu-item/app-menu-item';
+import './viewer-mode-switch/viewer-mode-switch';
+import type { WorkspaceMode } from './viewer-mode-switch/viewer-mode-switch';
 import baseStyles from '../../styles/base.css';
 import styles from './viewer-editor-toolbar.css';
 
@@ -54,6 +56,10 @@ export class ViewerEditorToolbar extends LitElement {
   @property() mdWordWrap: 'on' | 'off' = 'on';
   @property({ type: Boolean }) dirty = false;
   @property({ type: Boolean }) isDraft = false;
+  // shown when only the editor pane is visible (edit/raw mode) to switch back without duplication in split mode
+  @property({ type: Boolean }) modeSwitch = false;
+  @property() mode: WorkspaceMode = 'edit';
+  @property({ type: Boolean }) showSave = true;
 
   static styles = [baseStyles, styles];
 
@@ -192,17 +198,24 @@ export class ViewerEditorToolbar extends LitElement {
           <!-- the Monaco options modal opens from here as well -->
           <app-menu-item value="options" label="${t.settings.editorOptionsBtn}"></app-menu-item>
         </app-toolbar-button>
-        <app-toolbar-separator></app-toolbar-separator>
-        <!-- the document action left the topbar: save lives with the editor -->
-        <app-toolbar-button
-          class="save-btn ${this.dirty || this.isDraft ? 'is-save-pending' : ''}"
-          aria-label="${t.viewer.save}"
-          title="${t.viewer.save} (Ctrl+S)"
-          ?disabled="${!this.dirty && !this.isDraft}"
-          @click="${() => this.emit('save')}"
-        >
-          <span slot="start">${iconSave(14)}</span>
-        </app-toolbar-button>
+
+        ${this.showSave
+          ? html`
+              <app-toolbar-button
+                class="save-btn tb-trailing-start ${this.dirty || this.isDraft ? 'is-save-pending' : ''}"
+                aria-label="${t.viewer.save}"
+                title="${t.viewer.save} (Ctrl+S)"
+                ?disabled="${!this.dirty && !this.isDraft}"
+                @click="${() => this.emit('save')}"
+              >
+                <span slot="start">${iconSave(14)}</span>
+              </app-toolbar-button>
+            `
+          : nothing}
+
+        ${this.modeSwitch
+          ? html`<viewer-mode-switch class="${this.showSave ? '' : 'tb-trailing-start'}" .lang="${this.lang}" .mode="${this.mode}"></viewer-mode-switch>`
+          : nothing}
       </app-toolbar>
     `;
   }
