@@ -3,9 +3,10 @@
 ## 12.1. Editor mode
 
 A book is a folder of Markdown files, and it can be edited right in the app.
-The mode switchers in the header: view, split (reader and editor side by
-side), and editor. In split mode the chapter text is typed on the left and
-read on the right; the divider is dragged.
+The mode switcher — view, split (reader and editor side by side), and
+editor — lives at the trailing edge of the viewer and editor toolbars,
+next to the save button. In split mode the chapter text is typed on the
+left and read on the right; the divider is dragged.
 
 The top bar became compact: the scattered buttons are joined into logical
 groups with separators, and the rarer ones are gathered into a themed
@@ -27,7 +28,10 @@ the editor cursor on the line of that heading, and vice versa, editing the
 contents is visible at once.
 
 The editor toolbar is compact: headings H2–H4, bold, italic,
-the `$...$` formula and the `$$...$$` block, the «Textbook» menu with
+the `$...$` inline formula and the `$$` button opening the LaTeX formula
+builder (live KaTeX preview, ready-made templates, symbol palettes,
+undo/redo, search, Tab jumps between `{…}`, Ctrl+Enter inserts), the
+«Textbook» menu with
 ready-made textbook callouts (definition, theorem, proof, remark, example,
 exercise, function plot) and mathematical symbols (sets, quantifiers,
 limits, sums, integrals, fractions, cases). The rarer elements — «Quote»,
