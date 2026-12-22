@@ -272,6 +272,9 @@ import './viewer-image-preview/viewer-image-preview';
 import './viewer-library-dialog/viewer-library-dialog';
 import type { ViewerLibraryDialog } from './viewer-library-dialog/viewer-library-dialog';
 import './viewer-storybook-modal/viewer-storybook-modal';
+import './viewer-latex-builder/viewer-latex-builder';
+import type { LatexInsertDetail } from './viewer-latex-builder/viewer-latex-builder';
+import { stripMathDelimiters } from './viewer-latex-builder/latex-catalog';
 import {
   classifyFileKind,
   fileBadgeLabel,
@@ -552,6 +555,9 @@ export class AppViewer extends LitElement {
   @state() private libraryRenameError = '';
   @state() private libraryMoveError = '';
   @state() private storybookOpen = false;
+  @state() private latexBuilderOpen = false;
+  @state() private latexBuilderInitial = '';
+  @state() private latexBuilderDisplayMode = true;
   @state() private converterConfig: ConverterConfigState = loadConverterConfig();
   @state() private activeFileKind: FileViewKind = 'markdown';
   @state() private activeCodeLanguage = 'markdown';
@@ -5418,6 +5424,52 @@ export class AppViewer extends LitElement {
     monaco.focus();
   }
 
+  private openLatexBuilder() {
+    const monaco = this.editorEl()?.getEditor();
+    const model = monaco?.getModel();
+    const sel = monaco?.getSelection();
+    const selectedText = model && sel ? model.getValueInRange(sel) : '';
+    const stripped = stripMathDelimiters(selectedText);
+    this.latexBuilderInitial = stripped.latex;
+    this.latexBuilderDisplayMode = stripped.displayMode ?? true;
+    this.latexBuilderOpen = true;
+  }
+
+  private applyLatexBuilderResult(detail: LatexInsertDetail) {
+    const monaco = this.editorEl()?.getEditor();
+    const model = monaco?.getModel();
+    if (!monaco || !model) return;
+    const sel = monaco.getSelection();
+    const start = sel
+      ? model.getOffsetAt({ lineNumber: sel.startLineNumber, column: sel.startColumn })
+      : model.getValueLength();
+    const end = sel
+      ? model.getOffsetAt({ lineNumber: sel.endLineNumber, column: sel.endColumn })
+      : model.getValueLength();
+    const pos = model.getPositionAt(end);
+    const wrapped = detail.displayMode ? `\n$$\n${detail.latex}\n$$\n` : `$${detail.latex}$`;
+    monaco.executeEdits('latex-builder', [
+      {
+        range: {
+          startLineNumber: sel ? sel.startLineNumber : pos.lineNumber,
+          startColumn: sel ? sel.startColumn : pos.column,
+          endLineNumber: sel ? sel.endLineNumber : pos.lineNumber,
+          endColumn: sel ? sel.endColumn : pos.column,
+        },
+        text: wrapped,
+        forceMoveMarkers: true,
+      },
+    ]);
+    const endPos = model.getPositionAt(start + wrapped.length);
+    monaco.setSelection({
+      startLineNumber: endPos.lineNumber,
+      startColumn: endPos.column,
+      endLineNumber: endPos.lineNumber,
+      endColumn: endPos.column,
+    });
+    monaco.focus();
+  }
+
   // find in the markdown text: Monaco's built-in find widget, opened through the
   // component API (Ctrl+F in the focused editor does the same)
   private openEditorFind() {
@@ -7330,6 +7382,17 @@ export class AppViewer extends LitElement {
           this.storybookOpen = false;
         }}"
       ></viewer-storybook-modal>
+
+      <viewer-latex-builder
+        .lang="${this.currentLang}"
+        .open="${this.latexBuilderOpen}"
+        .initialLatex="${this.latexBuilderInitial}"
+        .initialDisplayMode="${this.latexBuilderDisplayMode}"
+        @latex-insert="${(e: CustomEvent<LatexInsertDetail>) => this.applyLatexBuilderResult(e.detail)}"
+        @latex-close="${() => {
+          this.latexBuilderOpen = false;
+        }}"
+      ></viewer-latex-builder>
     `;
   }
 
@@ -7930,6 +7993,7 @@ export class AppViewer extends LitElement {
         @set-mode="${(e: CustomEvent<{ mode: 'view' | 'split' | 'edit' }>) => this.setMode(e.detail.mode)}"
         @editor-snippet="${(e: CustomEvent<EditorSnippetDetail>) =>
           this.applyToolbarSnippet(e.detail.prefix, e.detail.suffix, e.detail.placeholder)}"
+        @editor-formula-builder="${() => this.openLatexBuilder()}"
         @editor-textbook="${(e: CustomEvent<{ value: string }>) => this.insertTextbookSnippet(e.detail.value)}"
         @editor-more="${(e: CustomEvent<{ value: string }>) => this.insertMoreToolbarItem(e.detail.value)}"
         @editor-ai="${(e: CustomEvent<{ value: string }>) => this.handleEditorAiAction(e.detail.value)}"

@@ -103,7 +103,8 @@ export class ViewerEditorToolbar extends LitElement {
         >${b.formula}</app-toolbar-button>
         <app-toolbar-button
           aria-label="${tips.formulaBlock}"
-          @click="${() => this.emit('editor-snippet', { prefix: '\n$$\n', suffix: '\n$$\n', placeholder: 'a^2 + b^2 = c^2' })}"
+          title="${tips.formulaBlock}"
+          @click="${() => this.emit('editor-formula-builder')}"
         >${b.formulaBlock}</app-toolbar-button>
         <app-toolbar-separator></app-toolbar-separator>
         <app-toolbar-button

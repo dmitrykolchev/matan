@@ -1523,6 +1523,38 @@ export interface TranslationType {
     pluginTooLarge: string;
     pluginErrorBanner: string;
   };
+  latexBuilder: {
+    title: string;
+    displayMode: string;
+    inlineMode: string;
+    previewLabel: string;
+    emptyPreview: string;
+    syntaxError: string;
+    editorLabel: string;
+    editorPlaceholder: string;
+    searchPlaceholder: string;
+    clear: string;
+    copy: string;
+    copied: string;
+    undo: string;
+    redo: string;
+    nextPlaceholder: string;
+    insertModeReplace: string;
+    insertModeCursor: string;
+    insertBtn: string;
+    cancelBtn: string;
+    shortcutHint: string;
+    noResults: string;
+    tabs: {
+      templates: string;
+      structures: string;
+      calculus: string;
+      matrices: string;
+      greek: string;
+      relations: string;
+      arrows: string;
+    };
+  };
 }
 
 export function getTranslation(lang: SupportedLang): TranslationType {

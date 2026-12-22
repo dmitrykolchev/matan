@@ -9,6 +9,8 @@ import '../viewer-image-preview/viewer-image-preview';
 import '../viewer-converters-panel/viewer-converters-panel';
 import '../viewer-mode-switch/viewer-mode-switch';
 import type { WorkspaceMode } from '../viewer-mode-switch/viewer-mode-switch';
+import '../viewer-latex-builder/viewer-latex-builder';
+import type { LatexInsertDetail } from '../viewer-latex-builder/viewer-latex-builder';
 import styles from './viewer-storybook-modal.css';
 
 interface StoryEntry {
@@ -22,6 +24,7 @@ const STORIES: StoryEntry[] = [
   { id: 'image-preview', label: 'Image Preview', tag: '<viewer-image-preview>' },
   { id: 'converters-panel', label: 'Converters Panel', tag: '<viewer-converters-panel>' },
   { id: 'mode-switch', label: 'Mode Switch', tag: '<viewer-mode-switch>' },
+  { id: 'latex-builder', label: 'LaTeX Builder', tag: '<viewer-latex-builder>' },
 ];
 
 const DEMO_LIBS: FileLibrary[] = [
@@ -56,6 +59,8 @@ export class ViewerStorybookModal extends LitElement {
 
   @state() private activeId = 'library-tree';
   @state() private demoMode: WorkspaceMode = 'view';
+  @state() private latexOpen = false;
+  @state() private lastLatex = '';
 
   static styles = styles;
 
@@ -88,6 +93,34 @@ export class ViewerStorybookModal extends LitElement {
               <viewer-mode-switch .lang="${this.lang}" mode="split"></viewer-mode-switch>
               <viewer-mode-switch .lang="${this.lang}" mode="edit"></viewer-mode-switch>
             </div>
+          </div>
+        `;
+      case 'latex-builder':
+        return html`
+          <div style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start;">
+            <app-button
+              variant="primary"
+              size="sm"
+              @click="${() => {
+                this.latexOpen = true;
+              }}"
+            >
+              ${this.lang === 'en' ? 'Open LaTeX Formula Builder' : 'Открыть конструктор формул LaTeX'}
+            </app-button>
+            ${this.lastLatex
+              ? html`<pre style="margin: 0; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-subtle); background: var(--bg-canvas); color: var(--text-primary); font-family: var(--font-mono); font-size: 0.8rem;">${this.lastLatex}</pre>`
+              : ''}
+            <viewer-latex-builder
+              .lang="${this.lang}"
+              .open="${this.latexOpen}"
+              .initialLatex="${this.lastLatex || '\\int_{a}^{b} f(x)\\,dx = F(b) - F(a)'}"
+              @latex-insert="${(e: CustomEvent<LatexInsertDetail>) => {
+                this.lastLatex = e.detail.latex;
+              }}"
+              @latex-close="${() => {
+                this.latexOpen = false;
+              }}"
+            ></viewer-latex-builder>
           </div>
         `;
       case 'library-tree':
