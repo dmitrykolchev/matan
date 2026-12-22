@@ -70,7 +70,10 @@ export class AppMonacoDiff extends LitElement {
       this.forceSymmetricWordWrap();
     }
     if (changed.has('wordWrap')) {
-      this.diffEditor.updateOptions({ wordWrap: this.wordWrap });
+      this.diffEditor.updateOptions({
+        wordWrap: this.wordWrap,
+        diffWordWrap: this.wordWrap,
+      });
     }
     if (changed.has('theme')) {
       void this.refreshTheme();
@@ -121,6 +124,8 @@ export class AppMonacoDiff extends LitElement {
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
       wordWrap: this.wordWrap,
+      // the unified view wraps its diff lines through this option, not wordWrap
+      diffWordWrap: this.wordWrap,
       padding: { top: 8, bottom: 8 },
       renderOverviewRuler: false,
       scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
@@ -133,20 +138,16 @@ export class AppMonacoDiff extends LitElement {
   }
 
   // Monaco leaves wordWrapOverride2 stale on the original side when the editor
-  // was constructed in inline mode (override2='off' there) and switched to
-  // side-by-side later, so the left pane would not wrap while the right one
-  // does. Pin both sides alike: 'inherit' (wrap follows the editor setting) in
-  // side-by-side mode. The unified view stays unwrapped on purpose — Monaco
-  // disables wrapping on the collapsed original side there, and forcing wrap
-  // desyncs the pane heights, which Monaco fills with diagonal-fill alignment
-  // zones (huge blank gaps between lines).
+  // was constructed in inline mode and switched to side-by-side later, so the
+  // left pane would not wrap while the right one does. Pin both sides alike
+  // ('inherit': wrap follows the editor setting) in side-by-side mode; the
+  // unified view gets its wrapping from the diffWordWrap option instead.
   private forceSymmetricWordWrap() {
-    if (!this.diffEditor) return;
-    const value = this.sideBySide ? 'inherit' : 'off';
+    if (!this.diffEditor || !this.sideBySide) return;
     const overrides: {
-      wordWrapOverride1: 'inherit' | 'off';
-      wordWrapOverride2: 'inherit' | 'off';
-    } = { wordWrapOverride1: value, wordWrapOverride2: value };
+      wordWrapOverride1: 'inherit';
+      wordWrapOverride2: 'inherit';
+    } = { wordWrapOverride1: 'inherit', wordWrapOverride2: 'inherit' };
     this.diffEditor.getOriginalEditor().updateOptions(overrides);
     this.diffEditor.getModifiedEditor().updateOptions(overrides);
   }
