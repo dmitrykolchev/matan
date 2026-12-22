@@ -13,11 +13,12 @@ groups with separators, and the rarer ones are gathered into a themed
 menu with hotkey hints — «Files & book» (new file, open file, open book,
 «Save as…», book folder, print/PDF, close book, command palette,
 settings). Reading and study controls live in the preview-panel toolbar:
-text size, text width, study mode, mark chapter, bookmark, scratchpad and
-the statements & problems catalog; the interactive whiteboard is a direct
-top-bar button. The main actions of the book screen stay one click away:
-the side panels, focus mode, search, the mode switch and the AI assistant
-(chapter 4).
+text size, text width, study mode, mark chapter, bookmark and
+the statements & problems catalog; the interactive whiteboard and the
+scratchpad are direct top-bar buttons. The main actions of the book screen
+stay one click away: the side panels, focus mode, search and the AI
+assistant (chapter 4); the view/split/edit mode switch moved to the
+trailing edge of the viewer and editor toolbars — next to the save button.
 
 ![Split mode: reader and editor](images/gs-split.png)
 
@@ -53,8 +54,9 @@ button in the top bar, the palette command
 «Choose from computer…» button, and double-clicking a `.md` file (when the
 app is assigned to Markdown) opens it in its own window. Such files live in the same modes: they are
 read, edited, saved. Close a document — `Ctrl+W`; with unsaved changes the
-app asks: «Save and open», «Discard changes» or «Cancel» — the last option
-keeps you in the document.
+app asks: «Save and continue», «Continue without saving» or «Cancel» — the
+last option keeps you in the document; switching to another library file
+brings up the same dialog.
 
 The «New file» button (it also lives in the mobile menu and in the command
 palette; `Ctrl+N` in the desktop app, `Alt+N` in the browser) creates a

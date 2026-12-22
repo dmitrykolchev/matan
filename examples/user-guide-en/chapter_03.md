@@ -18,7 +18,9 @@ there is the active-library switcher and an «Add library» button (name and
 directory path). Below is the file tree: search by name and text, files and
 folders open on click (images in the viewer, binary files in the binary
 view). Rows carry actions: «New file» and «New folder», «Rename», «Refresh
-folder», «Open folder in Explorer». Files and folders can be dragged from
+folder», «Open folder in Explorer»; files also carry «Delete file»: a
+confirmation dialog asks first, and the file is then gone from disk for
+good. Files and folders can be dragged from
 one directory into another: the drop target highlights on hover, the name is
 kept across the move; an occupied landing spot and a folder dropped into
 itself are rejected. If an open file is moved, its edits and unsaved state

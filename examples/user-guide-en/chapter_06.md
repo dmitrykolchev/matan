@@ -3,8 +3,8 @@
 A book is learned by working with it, not by rereading it. **Study mode** is
 switched on by an item of the «Study & tools» menu in the header and saved
 between launches. In it, the book separates what you must remember from what
-you must check. Study mode and the scratchpad are book features: library
-files get neither button.
+you must check. Study mode is a book feature: library files get no button;
+the scratchpad, on the contrary, is available with any open document.
 
 Proofs of theorems and problem solutions fold into expandable blocks:
 «Proof.» and «Solution.» appear as buttons, the content is hidden. You state
@@ -36,8 +36,9 @@ How to work in study mode:
 ## 6.1. Scratchpad
 
 Scratch work should not crowd the margins of the book. The **Scratchpad** is
-a working panel next to the text: it opens with the «Study & tools» menu
-item or the palette command «Open scratchpad panel». On desktop it can be
+a working panel next to the text: it opens with the topbar button (right
+after the whiteboard) with any open document, a library file included, or
+the palette command «Open scratchpad panel». On desktop it can be
 docked to the right or to the bottom (the dock button in the panel header);
 on a phone it opens as a bottom sheet; whether it is open and where it is
 docked is remembered between launches.
