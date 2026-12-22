@@ -65,6 +65,8 @@ export interface OpenPending {
   quit?: boolean;
   // taking the current book out of the list behind the unsaved-changes dialog
   removeRoot?: string;
+  // switching to another library file behind the unsaved-changes dialog
+  libOpen?: { libraryId: string; relPath: string; name: string; size: number };
 }
 
 export interface BrowserLocalFile {
@@ -84,6 +86,7 @@ export interface DocumentOpenerContext {
   isDirty(): boolean;
   canStashActiveDoc(): boolean;
   stashActiveDoc(): void;
+  openLibraryFileNow(libraryId: string, relPath: string, name: string, size: number): void;
   getDoc(): OpenDoc | null;
   setDoc(doc: OpenDoc | null): void;
   getEditorValue(): string;
@@ -640,6 +643,13 @@ export class DocumentOpener {
         void this.ctx.refreshBooks();
       }
     } else if (pending.mdPath) void this.doOpenMd(pending.mdPath, pending.mdZen === true);
+    else if (pending.libOpen)
+      this.ctx.openLibraryFileNow(
+        pending.libOpen.libraryId,
+        pending.libOpen.relPath,
+        pending.libOpen.name,
+        pending.libOpen.size,
+      );
     else if (pending.bookFile)
       void this.doOpenBookFile(pending.bookFile, pending.anchor, pending.line, {
         source: pending.navSource,

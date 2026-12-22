@@ -743,6 +743,9 @@ export class AppViewer extends LitElement {
     isDirty: () => this.dirty,
     canStashActiveDoc: () => this.canStashActiveDoc(),
     stashActiveDoc: () => this.stashActiveDoc(),
+    openLibraryFileNow: (libraryId, relPath, name, size) => {
+      void this.doOpenLibraryFile(libraryId, relPath, name, size);
+    },
     getDoc: () => this.doc,
     setDoc: (doc) => {
       this.doc = doc;
@@ -1925,12 +1928,19 @@ export class AppViewer extends LitElement {
 
   private async openLibraryFile(libraryId: string, relPath: string, name: string, size: number) {
     if (this.dirty && !this.canStashActiveDoc()) {
-      const ok = await this.save();
-      if (!ok && this.dirty) return;
-    } else if (this.canStashActiveDoc()) {
-      this.stashActiveDoc();
+      // unsaved edits: confirm behind the dialog instead of saving silently
+      this.documentOpener.setPending({
+        chapter: null,
+        libOpen: { libraryId, relPath, name, size },
+      });
+      this.confirmOpen = true;
+      return;
     }
+    if (this.canStashActiveDoc()) this.stashActiveDoc();
+    await this.doOpenLibraryFile(libraryId, relPath, name, size);
+  }
 
+  private async doOpenLibraryFile(libraryId: string, relPath: string, name: string, size: number) {
     if (this.mobileViewport) this.closeMobileOverlays();
     const docPath = makeLibraryDocPath(libraryId, relPath);
     const id = `lib:${libraryId}:${relPath}`;
