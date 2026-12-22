@@ -18,6 +18,7 @@ import {
   iconMaximize,
   iconMinimize,
   iconMoreHorizontal,
+  iconNotebookPen,
   iconPanelLeft,
   iconPanelRight,
   iconPresentation,
@@ -54,6 +55,7 @@ export class ViewerTopbar extends LitElement {
   @property({ type: Boolean }) showSidebar = false;
   @property({ type: Boolean }) showOutline = false;
   @property({ type: Boolean }) whiteboardOpen = false;
+  @property({ type: Boolean }) scratchpadOpen = false;
   @property({ type: Boolean }) aiOpen = false;
   @property({ type: Boolean }) aiReady = false;
   @property({ type: Boolean }) hasDoc = false;
@@ -475,6 +477,21 @@ export class ViewerTopbar extends LitElement {
                       >
                         <span slot="start">${iconPresentation(15)}</span>
                       </app-button>
+
+                      ${this.hasDoc
+                        ? html`
+                            <app-button
+                              class="mode-btn ${this.scratchpadOpen ? 'is-active' : ''}"
+                              size="sm"
+                              variant="icon"
+                              aria-label="${t.scratchpad.title}"
+                              title="${this.cleanLabel(t.scratchpad.title)}"
+                              @click="${() => this.emit('toggle-scratchpad')}"
+                            >
+                              <span slot="start">${iconNotebookPen(15)}</span>
+                            </app-button>
+                          `
+                        : ''}
 
                       <app-button
                         class="mode-btn ai-btn ${this.aiOpen ? 'is-active' : ''} ${this.aiReady ? 'is-ai-ready' : ''}"

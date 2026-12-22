@@ -14,7 +14,7 @@ import {
   iconEye,
   iconGraduationCap,
   iconMaximize,
-  iconNotebookPen,
+  iconImage,
   iconSave,
   iconZoomIn,
   iconZoomOut,
@@ -32,7 +32,7 @@ import baseStyles from '../../styles/base.css';
 import styles from './viewer-preview-toolbar.css';
 
 // the preview panel toolbar: reader controls (text size, text width) plus the
-// study actions (self-check mode, chapter completion, bookmark, scratchpad).
+// study actions (self-check mode, chapter completion, bookmark).
 // Same compact row geometry as the editor toolbar; emits the intents the topbar
 // used to emit, so the shell handlers stay unchanged. The host is display:
 // contents so the row stays a direct flex item of .preview-shell.
@@ -57,15 +57,13 @@ export class ViewerPreviewToolbar extends LitElement {
   @property({ type: Number }) readerScale = 100;
   @property() readerWidth: ReaderWidth = 'standard';
   @property({ type: Boolean }) studyMode = false;
-  @property({ type: Boolean }) showScratchpad = false;
   @property({ type: Boolean }) canMarkChapter = false;
   @property({ type: Boolean }) isCurrentCompleted = false;
   @property({ type: Boolean }) canBookmark = false;
   @property({ type: Boolean }) isBookmarked = false;
   @property({ type: Boolean }) canBrowseBook = false;
   @property({ type: Boolean }) catalogActive = false;
-  // study mode and the scratchpad are book features: a library file gets
-  // neither button
+  // study mode is a book feature: a library file gets no study button
   @property({ type: Boolean }) isLibraryDoc = false;
   // view/split/edit switcher and save action rendered at the trailing edge of the text preview toolbar
   @property({ type: Boolean }) modeSwitch = false;
@@ -399,20 +397,6 @@ export class ViewerPreviewToolbar extends LitElement {
               </app-toolbar-button>
             `
           : ''}
-
-        ${this.isLibraryDoc
-          ? ''
-          : html`
-              <app-toolbar-button
-                type="toggle"
-                .pressed="${this.showScratchpad}"
-                aria-label="${t.scratchpad.title}"
-                title="${t.scratchpad.title}"
-                @change="${() => this.emit('toggle-scratchpad')}"
-              >
-                <span slot="start">${iconNotebookPen(14)}</span>
-              </app-toolbar-button>
-            `}
 
         ${!this.isLibraryDoc || this.canMarkChapter || this.canBookmark || this.canBrowseBook
           ? html`<app-toolbar-separator></app-toolbar-separator>`

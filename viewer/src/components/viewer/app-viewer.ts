@@ -6484,6 +6484,7 @@ export class AppViewer extends LitElement {
         .showSidebar="${this.showSidebar}"
         .showOutline="${this.showOutline}"
         .whiteboardOpen="${this.whiteboardOpen}"
+        .scratchpadOpen="${this.scratchpadOpen}"
         .aiOpen="${this.aiOpen}"
         .aiReady="${getAiReadiness(store.getAiConfig(), this.aiServerStatus) === 'ready'}"
         .hasDoc="${Boolean(this.doc)}"
@@ -7729,7 +7730,6 @@ export class AppViewer extends LitElement {
             .readerScale="${this.readerScale}"
             .readerWidth="${this.viewWidth ?? store.customization.readerWidth}"
             .studyMode="${this.studyMode}"
-            .showScratchpad="${this.showScratchpad}"
             .canMarkChapter="${this.canMarkChapter}"
             .isCurrentCompleted="${this.isCurrentCompleted}"
             .canBookmark="${this.canBookmark}"
@@ -7751,7 +7751,6 @@ export class AppViewer extends LitElement {
             @toggle-study="${() => this.toggleStudyMode()}"
             @mark-completed="${() => this.doc && this.toggleChapterCompleted(this.doc.file)}"
             @toggle-bookmark="${() => this.toggleBookmark()}"
-            @toggle-scratchpad="${() => this.toggleScratchpad()}"
             @copy-markdown="${() => this.handleCopyMarkdown()}"
           ></viewer-preview-toolbar>
         `,
