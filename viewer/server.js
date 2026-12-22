@@ -76,6 +76,8 @@ const TEXT_EDIT_BASENAMES = new Set([
 const SKIP_LIBRARY_DIRS = new Set([
   '.git', 'node_modules', 'dist', 'build', 'target',
   '.next', '.vite', '__pycache__', '.cache',
+  // the desktop app's per-library state folder — never part of the tree
+  '.matan',
 ]);
 
 const MAX_TREE_NODES = 2500;

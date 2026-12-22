@@ -1,5 +1,13 @@
 import { makeBlockSnippet, stripBlockMarkdownForSnippet } from './annotations';
 import { parseMarkdownBlocks, type MarkdownBlock } from '../components/common/markdown';
+import {
+  buildMatanScratchpadKey,
+  getMatanScratchpad,
+  matanDocContext,
+  matanStateAvailable,
+  parseMatanScratchpadKey,
+  setMatanScratchpad,
+} from './matan-state';
 
 export type ScratchpadTargetKind = 'exercise' | 'theorem' | 'definition' | 'example' | 'heading' | 'block';
 
@@ -105,13 +113,18 @@ export function buildScratchpadDraftKey(
   doc: { file: string; external?: boolean } | null | undefined
 ): string | null {
   if (!doc?.file) return null;
-  return doc.external
-    ? `${SCRATCHPAD_DRAFT_PREFIX}ext:${doc.file}`
-    : `${SCRATCHPAD_DRAFT_PREFIX}${bookKey}:${doc.file}`;
+  if (doc.external) return `${SCRATCHPAD_DRAFT_PREFIX}ext:${doc.file}`;
+  // desktop shell: a library file keeps its draft in the library's .matan
+  // folder, not in localStorage
+  const lib = matanDocContext(doc.file);
+  if (lib && matanStateAvailable()) return buildMatanScratchpadKey(lib.libraryId, lib.relPath);
+  return `${SCRATCHPAD_DRAFT_PREFIX}${bookKey}:${doc.file}`;
 }
 
 export function loadScratchpadDraft(key: string | null): string {
   if (!key) return '';
+  const matan = parseMatanScratchpadKey(key);
+  if (matan) return getMatanScratchpad(matan.libraryId, matan.relPath);
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return '';
@@ -124,6 +137,11 @@ export function loadScratchpadDraft(key: string | null): string {
 
 export function saveScratchpadDraft(key: string | null, text: string): void {
   if (!key) return;
+  const matan = parseMatanScratchpadKey(key);
+  if (matan) {
+    setMatanScratchpad(matan.libraryId, matan.relPath, text);
+    return;
+  }
   try {
     if (!text.trim()) {
       localStorage.removeItem(key);

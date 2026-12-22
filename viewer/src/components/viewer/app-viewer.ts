@@ -166,6 +166,13 @@ import {
   type ScratchpadTarget,
 } from '../../domain/scratchpad';
 import {
+  ensureMatanState,
+  getMatanAnnotations,
+  matanDocContext,
+  matanStateAvailable,
+  setMatanAnnotations,
+} from '../../domain/matan-state';
+import {
   EMPTY_AI_SERVER_STATUS,
   getAiReadiness,
   readStoredTranslateLang,
@@ -1980,6 +1987,10 @@ export class AppViewer extends LitElement {
   }
 
   private async doOpenLibraryFile(libraryId: string, relPath: string, name: string, size: number) {
+    // the library's .matan state (annotations, scratchpad drafts) is loaded
+    // before the document renders: on the desktop shell it lives next to the
+    // files, the browser keeps it in localStorage
+    await ensureMatanState(libraryId);
     if (this.mobileViewport) this.closeMobileOverlays();
     const docPath = makeLibraryDocPath(libraryId, relPath);
     const id = `lib:${libraryId}:${relPath}`;
@@ -8172,6 +8183,13 @@ export class AppViewer extends LitElement {
   }
 
   private loadDocAnnotations(doc = this.doc) {
+    const libCtx =
+      doc && !doc.external && matanStateAvailable() ? matanDocContext(doc.file) : null;
+    if (libCtx) {
+      // desktop shell: the notes of a library file live in its .matan folder
+      this.docAnnotations = getMatanAnnotations(libCtx.libraryId, libCtx.relPath);
+      return;
+    }
     const key = buildAnnotationDocKey(this.bookKey, doc);
     // one-time migration from the absolute-path key the notes used to live under
     if (key && !doc?.external) {
@@ -8192,6 +8210,12 @@ export class AppViewer extends LitElement {
 
   private persistDocAnnotations(next: TextAnnotation[]) {
     this.docAnnotations = next;
+    const libCtx =
+      this.doc && !this.doc.external && matanStateAvailable() ? matanDocContext(this.doc.file) : null;
+    if (libCtx) {
+      setMatanAnnotations(libCtx.libraryId, libCtx.relPath, next);
+      return;
+    }
     saveAnnotations(buildAnnotationDocKey(this.bookKey, this.doc), next);
     if (this.doc?.file && !this.doc.external) {
       this.chapterAnnCounts = { ...this.chapterAnnCounts, [this.doc.file]: next.length };

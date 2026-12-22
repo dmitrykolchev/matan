@@ -1092,7 +1092,7 @@ fn get_app_version(app: AppHandle) -> String {
 // the web server's /api/lib* endpoints.
 
 const LIB_KEY: &str = "libraries";
-const LIB_SKIP_DIRS: [&str; 9] = [
+const LIB_SKIP_DIRS: [&str; 10] = [
     ".git",
     "node_modules",
     "dist",
@@ -1102,6 +1102,8 @@ const LIB_SKIP_DIRS: [&str; 9] = [
     ".vite",
     "__pycache__",
     ".cache",
+    // the app's own per-library state folder — never part of the tree
+    ".matan",
 ];
 const LIB_MAX_TREE_NODES: usize = 2500;
 const LIB_MAX_SEARCH_MATCHES: usize = 500;
@@ -2040,6 +2042,88 @@ async fn move_library_entry(app: AppHandle, id: String, from: String, dir: Strin
         return Err("элемент с таким именем уже существует".to_string());
     }
     std::fs::rename(&src, &dst).map_err(|e| e.to_string())
+}
+
+// the per-library state the app keeps next to the files, in the library's
+// .matan/ folder: structured annotations live in state.json, the scratchpad
+// texts are separate Markdown files under .matan/scratchpad/. The folder is
+// created lazily on the first write.
+
+#[tauri::command]
+async fn read_matan_state(app: AppHandle, id: String) -> Result<serde_json::Value, String> {
+    let Some(root) = library_by_id(&app, &id) else {
+        return Err("библиотека не найдена".to_string());
+    };
+    let path = PathBuf::from(&root).join(".matan").join("state.json");
+    if !path.exists() {
+        return Ok(json!({}));
+    }
+    let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    serde_json::from_str(&text).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn write_matan_state(app: AppHandle, id: String, state: serde_json::Value) -> Result<(), String> {
+    let Some(root) = library_by_id(&app, &id) else {
+        return Err("библиотека не найдена".to_string());
+    };
+    let dir = PathBuf::from(&root).join(".matan");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let text = serde_json::to_string_pretty(&state).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("state.json"), text).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn read_matan_scratchpad(app: AppHandle, id: String, rel: String) -> Result<String, String> {
+    let Some(root) = library_by_id(&app, &id) else {
+        return Err("библиотека не найдена".to_string());
+    };
+    let Some(abs) = resolve_library_file(Path::new(&root), &format!(".matan/scratchpad/{}", rel)) else {
+        return Err("некорректный путь".to_string());
+    };
+    if !abs.exists() {
+        return Ok(String::new());
+    }
+    std::fs::read_to_string(&abs).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn write_matan_scratchpad(app: AppHandle, id: String, rel: String, text: String) -> Result<(), String> {
+    let Some(root) = library_by_id(&app, &id) else {
+        return Err("библиотека не найдена".to_string());
+    };
+    let Some(abs) = resolve_library_file(Path::new(&root), &format!(".matan/scratchpad/{}", rel)) else {
+        return Err("некорректный путь".to_string());
+    };
+    if text.trim().is_empty() {
+        // an empty draft deletes its file and prunes the folders it emptied
+        if abs.exists() {
+            std::fs::remove_file(&abs).map_err(|e| e.to_string())?;
+        }
+        let stop = PathBuf::from(&root).join(".matan").join("scratchpad");
+        let mut parent = abs.parent();
+        while let Some(p) = parent {
+            if p == stop {
+                break;
+            }
+            match std::fs::read_dir(p) {
+                Ok(entries) => {
+                    if entries.count() == 0 {
+                        let _ = std::fs::remove_dir(p);
+                    } else {
+                        break;
+                    }
+                }
+                Err(_) => break,
+            }
+            parent = p.parent();
+        }
+        return Ok(());
+    }
+    if let Some(parent) = abs.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(&abs, text).map_err(|e| e.to_string())
 }
 
 // delete a library file (the «delete» action of the library tree): the file is
@@ -3184,6 +3268,10 @@ pub fn run() {
             rename_library_entry,
             move_library_entry,
             delete_library_entry,
+            read_matan_state,
+            write_matan_state,
+            read_matan_scratchpad,
+            write_matan_scratchpad,
             read_library_binary_slice,
             read_library_image,
             open_library_dir,
