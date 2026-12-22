@@ -57,7 +57,8 @@ export const en: TranslationType = {
     settings: 'Settings',
     unsavedTitle: 'Unsaved changes',
     unsavedText:
-      'The document has been modified: the operation you are about to run may lead to data loss. To save the document, press «Save and continue».',
+      'The document has been modified: the operation you are about to run may lead to data loss.',
+    unsavedTextSave: 'To save the document, press «Save and continue».',
     unsavedQuitText: 'The document has unsaved changes. Save before closing the app?',
     saveAndOpen: 'Save and continue',
     saveAndQuit: 'Save and quit',

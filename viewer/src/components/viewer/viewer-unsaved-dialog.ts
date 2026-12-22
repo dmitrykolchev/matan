@@ -34,7 +34,11 @@ export class ViewerUnsavedDialog extends LitElement {
   render() {
     const t = getTranslation(this.currentLang);
     // the action buttons live in app-modal's footer slot (see app-viewer), the
-    // component ships the dialog text with its own styles
-    return html`<p class="text">${this.quit ? t.viewer.unsavedQuitText : t.viewer.unsavedText}</p>`;
+    // component ships the dialog text with its own styles; the save hint starts
+    // a new paragraph so the warning reads as one sentence on its own
+    return this.quit
+      ? html`<p class="text">${t.viewer.unsavedQuitText}</p>`
+      : html`<p class="text">${t.viewer.unsavedText}</p>
+          <p class="text">${t.viewer.unsavedTextSave}</p>`;
   }
 }

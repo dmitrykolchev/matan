@@ -61,6 +61,7 @@ export interface TranslationType {
     settings: string;
     unsavedTitle: string;
     unsavedText: string;
+    unsavedTextSave: string;
     unsavedQuitText: string;
     saveAndOpen: string;
     saveAndQuit: string;
