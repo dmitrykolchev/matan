@@ -24,15 +24,9 @@
   border-radius: var(--code-editor-radius, var(--radius-md, 8px));
   overflow: hidden;
   background: var(--bg-surface, #111827);
-  /* canonical control frame, same geometry as app-textarea */
+  /* canonical control frame, same geometry as app-textarea; deliberately no
+     focus ring: the editor shows focus through its caret, not an outline */
   border: 1px solid var(--border-subtle, #334155);
-  transition: border-color var(--transition-fast, 150ms ease),
-              box-shadow var(--transition-fast, 150ms ease);
-}
-
-.editor-wrap:focus-within {
-  border-color: var(--accent-primary, #6366f1);
-  box-shadow: 0 0 0 1px var(--accent-primary, #6366f1);
 }
 
 .editor-host {
