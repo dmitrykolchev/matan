@@ -379,12 +379,6 @@ export class ViewerLibraryTree extends LitElement {
                 : html`
                     <div class="lib-tree-scroll" role="tree" aria-label="${activeLib.name}">
                       ${this.renderRootRow(activeLib)}
-                      <div
-                        class="tree-error-slot ${this.moveError ? 'is-visible' : ''}"
-                        role="alert"
-                        aria-live="polite"
-                        title="${this.moveError || ''}"
-                      >${this.moveError || '\u00a0'}</div>
                       ${rows.length === 0
                         ? html`
                             <div class="tree-notice">
@@ -613,6 +607,15 @@ export class ViewerLibraryTree extends LitElement {
                       </div>
                     `}
             `}
+            <!-- move status overlays the bottom of the tree panel: always
+                 mounted with a fixed height, so an error never shifts the
+                 rows (same pattern as the LaTeX builder status) -->
+            <div
+              class="tree-status ${this.moveError ? 'is-error' : ''}"
+              role="status"
+              aria-live="polite"
+              title="${this.moveError || ''}"
+            >${this.moveError || nothing}</div>
       </div>
     `;
   }
