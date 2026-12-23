@@ -106,4 +106,28 @@ describe('book-export', () => {
     expect(html).toContain('<strong>жирный');
     expect(html).toContain('example.com');
   });
+
+  it('maps difficulty-scale and proof glyphs to LaTeX equivalents', () => {
+    const md = '**Шкала**: ● базовый, ◐ средний, ★ высокий.\n\n**Задача 1.1 (★).** Докажите. ∎';
+    const tex = exportMarkdownToLatex(md, { title: 'T', language: 'ru' });
+    // raw Unicode glyphs are missing from most text fonts — none may survive
+    expect([...tex].some((c) => '★●◐■∎'.includes(c))).toBe(false);
+    expect(tex).toContain('\\textbullet');
+    expect(tex).toContain('\\textcircled{\\scriptsize\\textbullet}');
+    expect(tex).toContain('$\\bigstar$');
+    expect(tex).toContain('\\qedsymbol');
+    // glyphs inside bold stashes are mapped too
+    expect(tex).toContain('\\textbf{Шкала}');
+    expect(tex).toContain('\\textbf{Задача 1.1 ($\\bigstar$).}');
+  });
+
+  it('uses an engine-aware font preamble for Cyrillic', () => {
+    const tex = exportMarkdownToLatex('текст', { title: 'T', language: 'ru' });
+    // Unicode engines get fontspec + a Cyrillic-capable family, pdfLaTeX the T2A path
+    expect(tex).toContain('\\usepackage{iftex}');
+    expect(tex).toContain('\\usepackage{fontspec}');
+    expect(tex).toContain('\\setmainfont{Times New Roman}');
+    expect(tex).toContain('\\usepackage[T2A,T1]{fontenc}');
+    expect(tex).toContain('\\usepackage[russian]{babel}');
+  });
 });

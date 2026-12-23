@@ -543,6 +543,18 @@ function escapeLatexText(text: string): string {
     .replace(/\^/g, '\\textasciicircum{}');
 }
 
+// difficulty-scale and proof markers: raw Unicode glyphs (★ ● ◐ ■ ∎) are
+// missing from most text fonts — Times New Roman has none of them — so emit
+// LaTeX equivalents instead (amsthm/amssymb/CM, engine- and font-independent)
+function latexMapGlyphs(text: string): string {
+  return text
+    .replace(/∎/g, '\\qedsymbol')
+    .replace(/■/g, '\\blacksquare')
+    .replace(/★/g, '$\\bigstar$')
+    .replace(/●/g, '\\textbullet')
+    .replace(/◐/g, '\\textcircled{\\scriptsize\\textbullet}');
+}
+
 function convertInlineToLatex(text: string): string {
   const placeholders: string[] = [];
   const stash = (raw: string) => {
@@ -551,17 +563,17 @@ function convertInlineToLatex(text: string): string {
     return `\u0000L${idx}\u0000`;
   };
 
-  let out = text.replace(/`([^`\n]+)`/g, (_, code: string) => stash(`\\texttt{${escapeLatexText(code)}}`));
+  let out = text.replace(/`([^`\n]+)`/g, (_, code: string) => stash(`\\texttt{${latexMapGlyphs(escapeLatexText(code))}}`));
   out = out.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex: string) => stash(`\\[${tex.trim()}\\]`));
   out = out.replace(/(?<!\\)\$([^$\n]+?)\$/g, (_, tex: string) => stash(`$${tex.trim()}$`));
   out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, url: string) =>
-    stash(`\\href{${url}}{${escapeLatexText(label)}}`),
+    stash(`\\href{${url}}{${latexMapGlyphs(escapeLatexText(label))}}`),
   );
 
-  out = out.replace(/\*\*([^*]+)\*\*/g, (_, s: string) => stash(`\\textbf{${escapeLatexText(s)}}`));
-  out = out.replace(/\*([^*\n]+)\*/g, (_, s: string) => stash(`\\emph{${escapeLatexText(s)}}`));
+  out = out.replace(/\*\*([^*]+)\*\*/g, (_, s: string) => stash(`\\textbf{${latexMapGlyphs(escapeLatexText(s))}}`));
+  out = out.replace(/\*([^*\n]+)\*/g, (_, s: string) => stash(`\\emph{${latexMapGlyphs(escapeLatexText(s))}}`));
 
-  out = escapeLatexText(out);
+  out = latexMapGlyphs(escapeLatexText(out));
   // same nested-placeholder rule as renderInlineMarkdown: bold/italic/link
   // stashes may wrap math placeholders, restore until none survives
   for (;;) {
@@ -697,7 +709,7 @@ export function exportMarkdownToLatex(markdown: string, options: LatexExportOpti
       if (m) {
         const titleNote = m[2].trim();
         const rest = m[3].replace(/∎|■/g, '').trim();
-        const opt = titleNote ? `[${escapeLatexText(titleNote)}]` : '';
+        const opt = titleNote ? `[${latexMapGlyphs(escapeLatexText(titleNote))}]` : '';
         body.push(`\\begin{${rule.env}}${opt}`);
         if (rest) body.push(convertInlineToLatex(rest));
         body.push(`\\end{${rule.env}}`);
@@ -776,8 +788,22 @@ export function exportMarkdownToLatex(markdown: string, options: LatexExportOpti
 
   const preamble = [
     '\\documentclass[12pt,a4paper]{article}',
-    '\\usepackage[utf8]{inputenc}',
-    '\\usepackage[T2A,T1]{fontenc}',
+    // Unicode engines (XeLaTeX/LuaLaTeX) read the source as UTF-8 natively and
+    // need a Cyrillic-capable family through fontspec; pdfLaTeX keeps the
+    // classic inputenc + T2A/T1 path (MiKTeX ships the CM-SL Cyrillic fonts)
+    '\\usepackage{iftex}',
+    '\\ifluatex',
+    '  \\usepackage{fontspec}',
+    '  \\setmainfont{Times New Roman}',
+    '\\else',
+    '  \\ifxetex',
+    '    \\usepackage{fontspec}',
+    '    \\setmainfont{Times New Roman}',
+    '  \\else',
+    '    \\usepackage[utf8]{inputenc}',
+    '    \\usepackage[T2A,T1]{fontenc}',
+    '  \\fi',
+    '\\fi',
     babelLine,
     '\\usepackage{amsmath,amssymb,amsthm}',
     '\\usepackage{hyperref}',
