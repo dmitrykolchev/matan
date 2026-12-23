@@ -465,7 +465,11 @@ desktop every export opens the native save dialog:
   and dark themes;
 * «Export to LaTeX (.tex)» — the current document: headings, theorem,
   definition and proof callouts, notes, lists, formulas, plots (as SVG)
-  and the preamble with the user macros (`\newcommand`);
+  and the preamble with the user macros (`\newcommand`); the preamble
+  adapts to the engine: LuaLaTeX and XeLaTeX get fontspec with a
+  Cyrillic-capable family, pdfLaTeX keeps inputenc and T2A; the babel
+  language follows the document content, so Cyrillic typesets in all
+  three engines;
 * «Export book (.zip)» — the book archive: `toc.yaml`, `book.yaml`,
   `contents.md`, chapters and images — the structure of the book folder
   (chapter 2).
