@@ -832,25 +832,72 @@ function latexReplaceBraced(s: string, re: RegExp, fmt: (content: string, match:
   return out;
 }
 
-// same, but the command carries two balanced {…} arguments (definitions)
-function latexReplaceBraced2(s: string, re: RegExp, fmt: (first: string, second: string) => string): string {
+// consume a run of balanced {…} and optional […] argument tokens starting at
+// `from`; returns the index after the last consumed token
+function latexSkipArgRun(s: string, from: number): number {
+  let i = from;
+  for (;;) {
+    while (i < s.length && /\s/.test(s[i])) i++;
+    const ch = s[i];
+    if (ch === '[') {
+      const close = s.indexOf(']', i);
+      if (close === -1) return i;
+      i = close + 1;
+    } else if (ch === '{') {
+      const arg = latexBraceArg(s, i);
+      if (!arg) return i;
+      i = arg.end;
+    } else {
+      return i;
+    }
+  }
+}
+
+function latexEscapeRe(name: string): string {
+  return name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// collect \newcommand-style definitions: name -> parameter count and body
+function latexCollectMacros(src: string): Map<string, { params: number; body: string }> {
+  const macros = new Map<string, { params: number; body: string }>();
+  const re = /\\(?:new|renew|provide)command(?![a-zA-Z])\s*\*?\s*/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(src))) {
+    const start = m.index + m[0].length;
+    const nameArg = latexBraceArg(src, start);
+    if (!nameArg) {
+      re.lastIndex = start;
+      continue;
+    }
+    let j = nameArg.end;
+    let params = 0;
+    while (j < src.length && /\s/.test(src[j])) j++;
+    if (src[j] === '[') {
+      const close = src.indexOf(']', j);
+      if (close !== -1) {
+        params = parseInt(src.slice(j + 1, close), 10) || 0;
+        j = close + 1;
+      }
+    }
+    const bodyArg = latexBraceArg(src, j);
+    const name = nameArg.content.trim();
+    if (bodyArg && name.startsWith('\\')) macros.set(name, { params, body: bodyArg.content });
+    re.lastIndex = bodyArg ? bodyArg.end : nameArg.end;
+  }
+  return macros;
+}
+
+// remove `\cmd` together with its whole argument run: definitions and setup
+// commands carry {…}/[…] tokens in any order (\newcommand{\x}[1]{…},
+// \newtheorem{a}{b}[section]) that must not leak into the preview
+function latexStripCommand(s: string, re: RegExp): string {
   const gre = re.global ? re : new RegExp(re.source, `${re.flags}g`);
   let out = '';
   let i = 0;
-  gre.lastIndex = 0;
   let m: RegExpExecArray | null;
   while ((m = gre.exec(s))) {
     out += s.slice(i, m.index);
-    const a = latexBraceArg(s, m.index + m[0].length);
-    const b = a ? latexBraceArg(s, a.end) : null;
-    if (!a || !b) {
-      out += m[0];
-      i = m.index + m[0].length;
-      gre.lastIndex = i;
-      continue;
-    }
-    out += fmt(a.content, b.content);
-    i = b.end;
+    i = latexSkipArgRun(s, m.index + m[0].length);
     gre.lastIndex = i;
   }
   out += s.slice(i);
@@ -910,6 +957,8 @@ function latexInline(s: string): string {
   out = latexReplaceBraced(out, /\\textbf(?![a-zA-Z])\s*/, (c) => `**${c}**`);
   out = latexReplaceBraced(out, /\\textit(?![a-zA-Z])\s*/, (c) => `*${c}*`);
   out = latexReplaceBraced(out, /\\emph(?![a-zA-Z])\s*/, (c) => `*${c}*`);
+  // \text outside math keeps its content verbatim
+  out = latexReplaceBraced(out, /\\text(?![a-zA-Z])\s*/, (c) => c);
   out = out.replace(/---/g, '—').replace(/--/g, '–');
   out = out.replace(/``/g, '«').replace(/''/g, '»');
   out = out.replace(/\\(?:dots|ldots|cdots)/g, '…');
@@ -987,7 +1036,9 @@ function renderLatexEnv(env: string, body: string, depth: number): string {
 
 export function convertLatexToMarkdown(input: ConverterInput): ConverterOutput {
   const warnings: string[] = [];
-  const text = input.text ?? '';
+  // exporters occasionally embed stray NUL markers in .tex sources: drop them
+  // so the preview renders clean text
+  const text = (input.text ?? '').replaceAll('\u0000', '');
   if (!text.trim()) {
     return {
       converterId: 'latex-text',
@@ -1020,15 +1071,22 @@ export function convertLatexToMarkdown(input: ConverterInput): ConverterOutput {
   // 2. comments (an unescaped % to the end of the line)
   work = work.replace(/(?<!\\)%.*$/gm, '');
 
-  // 3. preamble and no-content commands
+  // 3. preamble and no-content commands (user macros are collected first so
+  // their uses can be expanded after the definitions are dropped)
+  const macros = latexCollectMacros(work);
   work = latexReplaceBraced(work, /\\(?:documentclass|usepackage|input|include|bibliography|bibliographystyle|graphicspath)(?![a-zA-Z])(?:\[[^\]]*\])?\s*/, () => '');
   work = latexReplaceBraced(work, /\\(?:title|author|date)(?![a-zA-Z])(?:\[[^\]]*\])?\s*/, () => '');
   work = work.replace(/\\begin\{document\}|\\end\{document\}/g, '');
-  work = work.replace(/\\(?:maketitle|tableofcontents|newpage|clearpage|centering|normalsize|small|large|Large|raggedright|frenchspacing)(?![a-zA-Z])/g, '');
+  work = work.replace(/\\(?:maketitle|tableofcontents|newpage|clearpage|centering|normalsize|small|large|Large|raggedright|frenchspacing|medskip|bigskip|smallskip|hrule|vfill|hfill|noindent)(?![a-zA-Z])/g, '');
   // command definitions consume their arguments so the body stays clean
-  work = latexReplaceBraced2(work, /\\(?:new|renew|provide)command(?![a-zA-Z])\s*\*?\s*(?:\[[^\]]*\])?\s*/, () => '');
+  work = latexStripCommand(work, /\\(?:new|renew|provide)command(?![a-zA-Z])\s*\*?\s*/);
   work = latexReplaceBraced(work, /\\def(?![a-zA-Z])\s*\\[a-zA-Z@]+\s*/, () => '');
-  work = latexReplaceBraced2(work, /\\DeclareMathOperator(?![a-zA-Z])\s*/, () => '');
+  work = latexStripCommand(work, /\\DeclareMathOperator(?![a-zA-Z])\s*/);
+  // package setup commands carry options, never content
+  work = latexStripCommand(
+    work,
+    /\\(?:pgfplotsset|theoremstyle|newtheorem|setlength|setcounter|addtocounter|hypersetup|AtBeginDocument|AtEndDocument|PassOptionsToPackage|RequirePackage|DeclareOption|vspace|hspace|includegraphics|setstretch)(?![a-zA-Z])\s*/,
+  );
 
   // 4. headings with brace-matched arguments
   work = latexReplaceBraced(
@@ -1039,6 +1097,19 @@ export function convertLatexToMarkdown(input: ConverterInput): ConverterOutput {
       return `${'#'.repeat(LATEX_HEADINGS[name] ?? 2)} ${content.trim()}`;
     },
   );
+
+  // 4b. expand user macros: zero-parameter ones inline, one-parameter ones
+  // with their argument substituted into #1; the body stays LaTeX so math
+  // contexts render through KaTeX
+  for (const [name, def] of macros) {
+    const nameRe = latexEscapeRe(name);
+    if (def.params === 0) {
+      // function replacement: macro bodies may contain $ patterns
+      work = work.replace(new RegExp(`${nameRe}(?![a-zA-Z])`, 'g'), () => def.body);
+    } else if (def.params === 1) {
+      work = latexReplaceBraced(work, new RegExp(`${nameRe}(?![a-zA-Z])\\s*`), (c) => def.body.replaceAll('#1', c));
+    }
+  }
 
   // 5. environments (lists, math, …), then inline formatting
   work = convertLatexEnvs(work, 0);

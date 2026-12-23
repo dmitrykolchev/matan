@@ -123,8 +123,12 @@ describe('converters-extra', () => {
     const tex = [
       '\\documentclass{article}',
       '\\usepackage{amsmath}',
+      '\\newtheorem{theorem}{Теорема}[section]',
+      '\\newcommand{\\norm}[1]{\\left\\lVert #1 \\right\\rVert}',
+      '\\newcommand{\\RR}{\\mathbb{R}}',
       '\\begin{document}',
       '\\section{Limits}',
+      'For $x \\in \\RR$ the norm $\\norm{v}$ works',
       'The limit \\(\\lim_{x \\to 0} \\frac{1}{x}\\) exists % comment',
       '\\[ \\int_0^1 x\\,dx = \\frac{1}{2} \\]',
       '\\begin{itemize}',
@@ -138,7 +142,7 @@ describe('converters-extra', () => {
       '\\begin{equation} e = mc^2 \\end{equation}',
       '\\begin{verbatim} a % b \\end{verbatim}',
       '\\end{document}',
-    ].join('\n');
+    ].join('\n\x00');
     const out = convertLatexToMarkdown({
       fileName: 'notes.tex',
       extension: '.tex',
@@ -157,6 +161,11 @@ describe('converters-extra', () => {
     expect(out.markdown).toContain('a % b');
     expect(out.markdown).not.toContain('% comment');
     expect(out.markdown).not.toContain('\\documentclass');
+    expect(out.markdown).not.toContain('\\newtheorem');
+    expect(out.markdown).not.toContain('\\norm');
+    expect(out.markdown).toContain('$x \\in \\mathbb{R}$');
+    expect(out.markdown).toContain('$\\left\\lVert v \\right\\rVert$');
+    expect(out.markdown).not.toContain('\u0000');
     expect(out.summary).toContain('LaTeX');
   });
 

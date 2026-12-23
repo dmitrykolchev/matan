@@ -1717,7 +1717,13 @@ fn read_library_file_inner(root: &Path, rel: &str) -> LibraryFileResult {
             return fail();
         }
     }
-    if buf.contains(&0) {
+    // a single stray NUL (export artifacts in text files) must not classify the
+    // file as binary: UTF-16 text carries ~50% NUL bytes, real binaries are
+    // dense, so only a meaningful share of NULs in the first 4 KiB counts
+    // (mirrors isBufferLikelyBinary in server.js)
+    let head_len = buf.len().min(4096);
+    let nuls = buf[..head_len].iter().filter(|&&b| b == 0).count();
+    if nuls > 32 {
         return LibraryFileResult {
             ok: true,
             content: None,

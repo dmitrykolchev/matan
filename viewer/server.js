@@ -99,10 +99,17 @@ function isEditableTextFile(filePath) {
   return TEXT_EDIT_BASENAMES.has(base);
 }
 
+// a single stray NUL (export artifacts in text files) must not classify the
+// file as binary: UTF-16 text carries ~50% NUL bytes, real binaries are dense,
+// so only a meaningful share of NULs in the first 4 KiB counts
 function isBufferLikelyBinary(buf) {
   const checkLen = Math.min(buf.length, 4096);
+  let nuls = 0;
   for (let i = 0; i < checkLen; i++) {
-    if (buf[i] === 0) return true;
+    if (buf[i] === 0) {
+      nuls++;
+      if (nuls > 32) return true;
+    }
   }
   return false;
 }

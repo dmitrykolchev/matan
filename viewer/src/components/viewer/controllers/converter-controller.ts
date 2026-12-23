@@ -229,6 +229,11 @@ export class ConverterController {
       offset: 0,
       bytes: slice.bytes,
     };
+    // text-mode converters consume decoded text, not raw bytes: a text file
+    // misclassified as binary (stray NULs) still reaches its converter here
+    if (builtIn?.mode === 'text') {
+      (input as { text?: string }).text = new TextDecoder().decode(slice.bytes);
+    }
 
     if (plugin) {
       const res = await runCustomConverterPlugin(plugin, input);
