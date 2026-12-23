@@ -87,7 +87,10 @@ const MAX_SEARCH_MATCHES = 500;
 const MAX_SEARCH_VISITED = 200000;
 const MAX_TEXT_READ_BYTES = 4 * 1024 * 1024;
 const MAX_BINARY_FULL_BYTES = 16 * 1024 * 1024;
-const MAX_BINARY_SLICE_BYTES = 512 * 1024;
+// full bytes for the media/PDF/archive/SQLite converters (matches
+// MEDIA_PREVIEW_MAX_BYTES in the renderer): the built-in PDF viewer renders the
+// whole file, so a slice must never come back truncated
+const MAX_BINARY_SLICE_BYTES = 20 * 1024 * 1024;
 
 function isEditableTextFile(filePath) {
   const ext = path.extname(filePath).toLowerCase();

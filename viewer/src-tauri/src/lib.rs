@@ -740,6 +740,68 @@ async fn read_any_binary(path: String) -> Result<BinaryResult, String> {
     .map_err(|e| e.to_string())
 }
 
+// a slice of a binary file by its absolute path (external documents: PDF preview,
+// media players, archive listings read their bytes through the converter pipeline);
+// the renderer asks for full files up to MEDIA_PREVIEW_MAX_BYTES, so the slice cap
+// matches LIB_MAX_SLICE_BYTES and the result is never truncated
+#[tauri::command]
+async fn read_any_binary_slice(
+    path: String,
+    offset: i64,
+    length: i64,
+) -> Result<LibraryBinaryResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let fail = || LibraryBinaryResult {
+            ok: false,
+            content: None,
+            size: None,
+            offset: None,
+            length: None,
+            mtime_ms: None,
+        };
+        let abs = PathBuf::from(&path);
+        let meta = match std::fs::metadata(&abs) {
+            Ok(m) if m.is_file() => m,
+            _ => return Ok(fail()),
+        };
+        let size = meta.len();
+        let safe_offset = offset.max(0).min(size as i64) as u64;
+        let want = if length > 0 {
+            length as u64
+        } else {
+            LIB_MAX_SLICE_BYTES as u64
+        };
+        let to_read = want
+            .min(LIB_MAX_SLICE_BYTES as u64)
+            .min(size.saturating_sub(safe_offset));
+        let mut buf = vec![0u8; to_read as usize];
+        let filled = {
+            let mut file = match std::fs::File::open(&abs) {
+                Ok(f) => f,
+                Err(_) => return Ok(fail()),
+            };
+            if file.seek(std::io::SeekFrom::Start(safe_offset)).is_err() {
+                return Ok(fail());
+            }
+            match file.read(&mut buf) {
+                Ok(n) => n,
+                Err(_) => return Ok(fail()),
+            }
+        };
+        buf.truncate(filled);
+        Ok(LibraryBinaryResult {
+            ok: true,
+            content: Some(encode_base64(&buf)),
+            size: Some(size),
+            offset: Some(safe_offset),
+            length: Some(buf.len() as u64),
+            mtime_ms: meta_mtime_ms(&meta),
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 async fn write_any(path: String, content: String) -> Result<FileResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -1109,7 +1171,10 @@ const LIB_MAX_TREE_NODES: usize = 2500;
 const LIB_MAX_SEARCH_MATCHES: usize = 500;
 const LIB_MAX_SEARCH_VISITED: usize = 200_000;
 const LIB_MAX_TEXT_READ_BYTES: usize = 4 * 1024 * 1024;
-const LIB_MAX_SLICE_BYTES: usize = 512 * 1024;
+// full bytes for the media/PDF/archive/SQLite converters (matches
+// MEDIA_PREVIEW_MAX_BYTES in the renderer): the built-in PDF viewer renders the
+// whole file, so a slice must never come back truncated
+const LIB_MAX_SLICE_BYTES: usize = 20 * 1024 * 1024;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -3245,6 +3310,7 @@ pub fn run() {
             choose_md_file,
             choose_zip,
             read_any_binary,
+            read_any_binary_slice,
             list_open_files,
             add_open_file,
             remove_open_file,
