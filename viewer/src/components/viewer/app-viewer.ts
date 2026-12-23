@@ -284,6 +284,21 @@ import './viewer-storybook-modal/viewer-storybook-modal';
 import './viewer-latex-builder/viewer-latex-builder';
 import type { LatexInsertDetail } from './viewer-latex-builder/viewer-latex-builder';
 import { stripMathDelimiters } from './viewer-latex-builder/latex-catalog';
+import './viewer-csv-editor/viewer-csv-editor';
+import type { CsvSaveDetail } from './viewer-csv-editor/viewer-csv-editor';
+import './viewer-tabs-bar/viewer-tabs-bar';
+import type { OpenDocTab } from './viewer-tabs-bar/viewer-tabs-bar';
+import './viewer-slides-overlay/viewer-slides-overlay';
+import type { JumpIssueDetail } from './viewer-problems-panel/viewer-problems-panel';
+import {
+  exportBookToHtml,
+  exportBookToZip,
+  exportDocumentToHtml,
+  exportMarkdownToLatex,
+  triggerDownload,
+} from '../../domain/book-export';
+import { lintBookDocuments, type BookLintIssue } from '../../domain/book-lint';
+import { getAllKatexMacros, getCombinedPreamble } from '../../domain/user-snippets';
 import {
   classifyFileKind,
   fileBadgeLabel,
@@ -539,7 +554,12 @@ export class AppViewer extends LitElement {
   // the files the reader opened with the dialog (absolute paths), kept by the shell
   @state() private openFiles: OpenFile[] = [];
   @state() private filesCollapsed = false;
-  @state() private sidebarTab: 'book' | 'libraries' | 'files' = 'book';
+  @state() private sidebarTab: 'book' | 'libraries' | 'files' | 'problems' = 'book';
+  @state() private lintIssues: BookLintIssue[] = [];
+  @state() private lintScanning = false;
+  @state() private lintScopeLabel = '';
+  @state() private openTabs: OpenDocTab[] = [];
+  @state() private slidesOpen = false;
   @state() private libraries: FileLibrary[] = [];
   @state() private activeLibraryId = loadActiveLibraryId();
   @state() private libraryNodes: LibraryTreeNode[] = [];
@@ -590,6 +610,7 @@ export class AppViewer extends LitElement {
   @state() private activeConverterError = '';
   @state() private activeHexOffset = 0;
   @state() private activeHexTotalSize = 0;
+  @state() private activePdfUrl = '';
   private activeBinaryRef: ActiveBinaryRef | null = null;
   // the path dialog of the browser dev mode: there is no system file picker
   @state() private pathOpen = false;
@@ -848,6 +869,7 @@ export class AppViewer extends LitElement {
     setActiveConverterWarnings: (warnings) => { this.activeConverterWarnings = warnings; },
     setActiveConverterError: (error) => { this.activeConverterError = error; },
     setPreviewContent: (markdown) => { this.previewContent = markdown; },
+    setActivePdfUrl: (url) => { this.replaceActivePdfUrl(url); },
   });
   private libraryController = new LibraryController({
     isWebLibrary: () => this.webLibrary,
@@ -901,6 +923,16 @@ export class AppViewer extends LitElement {
   });
   private latexController = new LatexController({
     getEditor: () => this.editorEl()?.getEditor(),
+    getSourceText: () => this.editorValue,
+    replaceSourceText: (next) => {
+      this.editorValue = next;
+      this.setDirty(next !== this.savedContent);
+      void this.setPreview(next);
+      const monaco = this.editorEl()?.getEditor();
+      if (monaco && typeof (monaco as { setValue?: (v: string) => void }).setValue === 'function') {
+        (monaco as { setValue: (v: string) => void }).setValue(next);
+      }
+    },
     setBuilderState: ({ open, initialLatex, displayMode }) => {
       this.latexBuilderInitial = initialLatex;
       this.latexBuilderDisplayMode = displayMode;
@@ -1125,6 +1157,9 @@ export class AppViewer extends LitElement {
     if (changed.has('screen') && this.screen === 'start' && window.scrollY > 0) {
       window.scrollTo(0, 0);
     }
+    if ((changed.has('doc') || changed.has('dirty')) && this.doc) {
+      this.syncActiveDocTab();
+    }
 
     // the pane is re-created when the display mode changes (view ⇄ split ⇄ edit), and
     // app-markdown replaces its heading elements when the content changes; the
@@ -1272,7 +1307,34 @@ export class AppViewer extends LitElement {
     this.resizeCleanup = null;
     this.headingObserver?.disconnect();
     this.headingObserver = null;
+    this.replaceActivePdfUrl('');
     if (this.saveModalResolve) this.resolveSaveModal(false);
+  }
+
+  private replaceActivePdfUrl(nextUrl: string) {
+    if (this.activePdfUrl && this.activePdfUrl !== nextUrl && this.activePdfUrl.startsWith('blob:')) {
+      try {
+        URL.revokeObjectURL(this.activePdfUrl);
+      } catch {
+        // ignore revoke failures
+      }
+    }
+    this.activePdfUrl = nextUrl;
+  }
+
+  private async handleCsvSave(detail: CsvSaveDetail) {
+    this.editorValue = detail.content;
+    this.setDirty(detail.content !== this.savedContent);
+    const monaco = this.editorEl()?.getEditor();
+    if (monaco && typeof monaco.setValue === 'function') {
+      monaco.setValue(detail.content);
+    }
+    if (this.canEditDoc) {
+      await this.save();
+    }
+    if (this.doc) {
+      void this.runTextConverter(this.doc.label, detail.content, detail.content.length);
+    }
   }
 
   // native menu items: save, contents, zoom, settings, folder picker, textbook tools
@@ -1400,7 +1462,7 @@ export class AppViewer extends LitElement {
     this.saveLayout();
   }
 
-  private setSidebarTab(tab: 'book' | 'libraries' | 'files') {
+  private setSidebarTab(tab: 'book' | 'libraries' | 'files' | 'problems') {
     if (this.sidebarTab !== tab) {
       this.sidebarTab = tab;
     }
@@ -1408,7 +1470,210 @@ export class AppViewer extends LitElement {
       void this.ensureLastBookLoaded();
     } else if (tab === 'libraries' && !this.webLibrary) {
       void this.refreshLibraries(this.activeLibraryId || undefined);
+    } else if (tab === 'problems') {
+      void this.runBookLint();
     }
+  }
+
+  private syncActiveDocTab() {
+    const doc = this.doc;
+    if (!doc) return;
+    const id = doc.file;
+    const existing = this.openTabs.find((t) => t.id === id);
+    if (existing) {
+      if (existing.label !== doc.label || Boolean(existing.dirty) !== this.dirty) {
+        this.openTabs = this.openTabs.map((t) =>
+          t.id === id ? { ...t, label: doc.label, dirty: this.dirty } : t,
+        );
+      }
+      return;
+    }
+    this.openTabs = [
+      ...this.openTabs,
+      {
+        id,
+        label: doc.label || fileBaseName(doc.file),
+        path: doc.file,
+        kind: doc.external ? 'file' : 'chapter',
+        dirty: this.dirty,
+      },
+    ];
+  }
+
+  private handleTabSelect(id: string) {
+    if (this.doc?.file === id) return;
+    const tab = this.openTabs.find((t) => t.id === id);
+    if (!tab) return;
+    if (isLibraryDocPath(tab.path)) {
+      const parsed = parseLibraryDocPath(tab.path);
+      if (parsed) {
+        void this.openLibraryFile(parsed.libraryId, parsed.relPath, tab.label, 0);
+      }
+      return;
+    }
+    if (tab.kind === 'file') {
+      void this.documentOpener.openMdFile(tab.path);
+      return;
+    }
+    const ch = this.findChapterByFile(tab.path);
+    if (ch) {
+      this.handleSidebarOpenChapter(ch);
+    } else {
+      void this.documentOpener.openMdFile(tab.path);
+    }
+  }
+
+  private handleTabClose(id: string) {
+    const idx = this.openTabs.findIndex((t) => t.id === id);
+    if (idx < 0) return;
+    const nextTabs = this.openTabs.filter((t) => t.id !== id);
+    this.openTabs = nextTabs;
+    if (this.doc?.file === id) {
+      const fallback = nextTabs[Math.min(idx, nextTabs.length - 1)];
+      if (fallback) {
+        this.handleTabSelect(fallback.id);
+      } else {
+        this.doc = null;
+      }
+    }
+  }
+
+  private findChapterByFile(file: string): TocChapter | null {
+    for (const part of this.toc?.parts ?? []) {
+      for (const ch of part.chapters) {
+        if (ch.file === file) return ch;
+      }
+    }
+    return null;
+  }
+
+  private async runBookLint() {
+    if (this.lintScanning) return;
+    this.lintScanning = true;
+    try {
+      const macros = getAllKatexMacros();
+      const files: Array<{ path: string; content: string }> = [];
+      if (this.rootPath && !this.doc?.external) {
+        const mdPaths = await listBookMarkdown();
+        for (const p of mdPaths.slice(0, 80)) {
+          const res = await readBookFile(this.rootPath, p);
+          if (res.ok && res.content !== undefined) {
+            files.push({ path: p, content: res.content });
+          }
+        }
+        this.lintScopeLabel = `${this.toc?.title || 'Книга'} (${files.length} ф.)`;
+      } else if (this.doc) {
+        files.push({ path: this.doc.file, content: this.editorValue || this.previewContent });
+        this.lintScopeLabel = this.doc.label;
+      } else {
+        this.lintScopeLabel = '';
+      }
+      this.lintIssues = lintBookDocuments({ files, macros });
+    } catch {
+      this.lintScopeLabel = 'Ошибка проверки';
+    } finally {
+      this.lintScanning = false;
+    }
+  }
+
+  private async handleJumpIssue(detail: JumpIssueDetail) {
+    if (!detail.file) return;
+    if (this.doc?.file !== detail.file) {
+      const ch = this.findChapterByFile(detail.file);
+      if (ch) {
+        this.handleSidebarOpenChapter(ch);
+      } else if (this.rootPath) {
+        const label = fileBaseName(detail.file);
+        this.doc = { id: detail.file, label, file: detail.file };
+        const res = await readBookFile(this.rootPath, detail.file);
+        if (res.ok && res.content !== undefined) {
+          this.editorValue = res.content;
+          void this.setPreview(res.content);
+        }
+      }
+    }
+    if (this.mode === 'view' && this.canEditDoc) {
+      this.setMode('split');
+    }
+    window.setTimeout(() => {
+      const ed = this.editorEl()?.getEditor();
+      if (ed && detail.line > 0) {
+        ed.revealLineInCenter(detail.line);
+        ed.setPosition({ lineNumber: detail.line, column: 1 });
+        ed.focus();
+      }
+    }, 120);
+  }
+
+  private async handleExportHtml() {
+    const macros = getAllKatexMacros();
+    const isDark = store.customization.theme !== 'light' && store.customization.theme !== 'barbie';
+    const title = this.toc?.title || this.doc?.label || 'document';
+    if (this.rootPath && this.toc && !this.doc?.external) {
+      const chapters: Array<{ path: string; title: string; markdown: string }> = [];
+      for (const part of this.toc.parts) {
+        for (const ch of part.chapters) {
+          const res = await readBookFile(this.rootPath, ch.file);
+          if (res.ok && res.content !== undefined) {
+            chapters.push({ path: ch.file, title: ch.label, markdown: res.content });
+          }
+        }
+      }
+      const htmlDoc = exportBookToHtml(chapters, {
+        title,
+        language: this.currentLang,
+        macros,
+        theme: isDark ? 'dark' : 'light',
+      });
+      triggerDownload(`${fileBaseName(title)}.html`, htmlDoc, 'text/html;charset=utf-8');
+      this.showNotice(`Экспортировано в HTML (${chapters.length} глав)`);
+      return;
+    }
+    if (this.doc) {
+      const htmlDoc = exportDocumentToHtml(this.editorValue || this.previewContent, {
+        title: this.doc.label,
+        language: this.currentLang,
+        macros,
+        theme: isDark ? 'dark' : 'light',
+      });
+      const base = fileBaseName(this.doc.file).replace(/\.[^.]+$/, '') || 'document';
+      triggerDownload(`${base}.html`, htmlDoc, 'text/html;charset=utf-8');
+      this.showNotice('Документ экспортирован в HTML');
+    }
+  }
+
+  private handleExportLatex() {
+    if (!this.doc) return;
+    const tex = exportMarkdownToLatex(this.editorValue || this.previewContent, {
+      title: this.doc.label,
+      language: this.currentLang,
+      preambleMacros: getCombinedPreamble(),
+    });
+    const base = fileBaseName(this.doc.file).replace(/\.[^.]+$/, '') || 'document';
+    triggerDownload(`${base}.tex`, tex, 'application/x-tex;charset=utf-8');
+    this.showNotice('Документ экспортирован в LaTeX (.tex)');
+  }
+
+  private async handleExportZip() {
+    if (!this.rootPath) return;
+    const title = this.toc?.title || fileBaseName(this.rootPath) || 'book';
+    const mdPaths = await listBookMarkdown();
+    const candidates = new Set<string>(['toc.yaml', 'book.yaml', 'contents.md', ...mdPaths]);
+    const files: Array<{ path: string; content: string; encoding?: 'base64' }> = [];
+    for (const rel of candidates) {
+      const res = await readBookFile(this.rootPath, rel);
+      if (res.ok && res.content !== undefined) {
+        files.push({ path: rel, content: res.content });
+      }
+    }
+    if (files.length === 0) {
+      this.showNotice('Нет файлов для экспорта в ZIP');
+      return;
+    }
+    const zipBytes = exportBookToZip(title, files);
+    const slug = title.toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'book';
+    triggerDownload(`${slug}.zip`, zipBytes, 'application/zip');
+    this.showNotice(`Книга экспортирована в ${slug}.zip (${files.length} ф.)`);
   }
 
   private resetFileViewState() {
@@ -3602,6 +3867,12 @@ export class AppViewer extends LitElement {
         e.preventDefault();
         e.stopPropagation();
         void this.printDocument();
+      }
+    } else if (k === 'w') {
+      if (this.screen === 'book' && this.doc && this.openTabs.length > 0 && !modalBusy) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.handleTabClose(this.doc.file);
       }
     } else if (k === 's') {
       if (this.canEditDoc && !modalBusy) {
@@ -6068,6 +6339,10 @@ export class AppViewer extends LitElement {
         @book-search="${() => void this.openBookSearch()}"
 
         @print="${() => void this.printDocument()}"
+        @export-html="${() => void this.handleExportHtml()}"
+        @export-latex="${() => this.handleExportLatex()}"
+        @export-zip="${() => void this.handleExportZip()}"
+        @start-slides="${() => { if (this.doc) this.slidesOpen = true; }}"
         @open-settings="${() => (this.settingsOpen = true)}"
       ></viewer-topbar>
     `;
@@ -6128,6 +6403,9 @@ export class AppViewer extends LitElement {
           .openFiles="${this.openFiles}"
           .filesCollapsed="${this.filesCollapsed}"
           .activeTab="${this.sidebarTab}"
+          .lintIssues="${this.lintIssues}"
+          .lintScanning="${this.lintScanning}"
+          .lintScopeLabel="${this.lintScopeLabel}"
           .docFile="${this.doc?.file ?? ''}"
           .hasActiveBook="${this.hasActiveBook}"
           .mobile="${this.mobileViewport}"
@@ -6147,7 +6425,9 @@ export class AppViewer extends LitElement {
           .libraryRenameDialog="${this.libraryRenameDialog}"
           .libraryRenameError="${this.libraryRenameError}"
           .libraryMoveError="${this.libraryMoveError}"
-          @set-sidebar-tab="${(e: CustomEvent<{ tab: 'book' | 'libraries' | 'files' }>) => this.setSidebarTab(e.detail.tab)}"
+          @set-sidebar-tab="${(e: CustomEvent<{ tab: 'book' | 'libraries' | 'files' | 'problems' }>) => this.setSidebarTab(e.detail.tab)}"
+          @lint-refresh="${() => void this.runBookLint()}"
+          @jump-issue="${(e: CustomEvent<JumpIssueDetail>) => void this.handleJumpIssue(e.detail)}"
           @new-file="${() => this.documentOpener.createNewFile()}"
           @open-file="${() => void this.pickMdFile()}"
           @open-book="${() => void this.openBookDialog()}"
@@ -6218,6 +6498,12 @@ export class AppViewer extends LitElement {
             : ''}"
         >
           <div class="workspace-main">
+            <viewer-tabs-bar
+              .tabs="${this.openTabs}"
+              .activeId="${this.doc?.file ?? ''}"
+              @tab-select="${(e: CustomEvent<{ id: string }>) => this.handleTabSelect(e.detail.id)}"
+              @tab-close="${(e: CustomEvent<{ id: string }>) => this.handleTabClose(e.detail.id)}"
+            ></viewer-tabs-bar>
             <div class="workspace-panes">
               ${!this.doc && this.readingAreaHint
                 ? html`
@@ -6248,7 +6534,19 @@ export class AppViewer extends LitElement {
                                     ${this.renderPreviewShell(t)}
                                   </div>
                                 `
-                              : this.renderPreviewShell(t)}
+                              : ['.csv', '.tsv'].includes(fileExtension(this.doc?.label ?? this.doc?.file ?? ''))
+                                ? html`
+                                    <div class="csv-editor-pane">
+                                      <viewer-csv-editor
+                                        .content="${this.editorValue}"
+                                        .extension="${fileExtension(this.doc?.label ?? this.doc?.file ?? '') || '.csv'}"
+                                        .fileName="${this.doc?.label ?? 'table.csv'}"
+                                        .lang="${this.currentLang}"
+                                        @csv-save="${(e: CustomEvent<CsvSaveDetail>) => void this.handleCsvSave(e.detail)}"
+                                      ></viewer-csv-editor>
+                                    </div>
+                                  `
+                                : this.renderPreviewShell(t)}
                         </div>
                       `
                     : this.activeFileKind === 'convertible-binary' || this.activeFileKind === 'binary'
@@ -6671,6 +6969,13 @@ export class AppViewer extends LitElement {
         @options-reveal="${() => void revealEditorOptions()}"
       ></viewer-editor-options-modal>
 
+      <viewer-slides-overlay
+        .open="${this.slidesOpen}"
+        .docTitle="${this.doc?.label ?? ''}"
+        .markdown="${this.editorValue || this.previewContent}"
+        @slides-close="${() => { this.slidesOpen = false; }}"
+      ></viewer-slides-overlay>
+
       <viewer-open-book-modal
         .lang="${this.currentLang}"
         .open="${this.bookOpen}"
@@ -6987,6 +7292,7 @@ export class AppViewer extends LitElement {
         .initialDisplayMode="${this.latexBuilderDisplayMode}"
         @latex-insert="${(e: CustomEvent<LatexInsertDetail>) => this.applyLatexBuilderResult(e.detail)}"
         @latex-close="${() => {
+          this.latexController.clearPendingTarget();
           this.latexBuilderOpen = false;
         }}"
       ></viewer-latex-builder>
@@ -7234,6 +7540,25 @@ export class AppViewer extends LitElement {
           ></viewer-preview-toolbar>
         `,
         pane: html`
+          ${this.activePdfUrl && this.activeConverterViewMode === 'converted'
+            ? html`
+                <div class="pdf-preview-wrap">
+                  <object
+                    class="pdf-preview-frame"
+                    data="${this.activePdfUrl}"
+                    type="application/pdf"
+                    aria-label="${fileName}"
+                  >
+                    <iframe class="pdf-preview-frame" src="${this.activePdfUrl}" title="${fileName}"></iframe>
+                  </object>
+                  <div class="pdf-preview-actions">
+                    <a class="pdf-preview-link" href="${this.activePdfUrl}" download="${fileName || 'document.pdf'}">
+                      ${this.currentLang === 'ru' ? 'Скачать PDF' : 'Download PDF'}
+                    </a>
+                  </div>
+                </div>
+              `
+            : nothing}
           <app-markdown
             .content="${this.previewContent}"
             .scale="${this.readerScale / 100}"
@@ -7286,6 +7611,7 @@ export class AppViewer extends LitElement {
             @toggle-study="${() => this.toggleStudyMode()}"
             @mark-completed="${() => this.doc && this.toggleChapterCompleted(this.doc.file)}"
             @toggle-bookmark="${() => this.toggleBookmark()}"
+            @start-slides="${() => { if (this.doc) this.slidesOpen = true; }}"
             @copy-markdown="${() => this.handleCopyMarkdown()}"
           ></viewer-preview-toolbar>
         `,
@@ -7344,6 +7670,8 @@ export class AppViewer extends LitElement {
                 @annotation-delete="${(e: CustomEvent<{ id: string }>) => this.deleteAnnotation(e.detail.id)}"
                 @ai-ask-selection="${(e: CustomEvent<{ text: string; blockLine?: number }>) =>
                   this.openAiWithSelection(e.detail)}"
+                @math-edit="${(e: CustomEvent<{ latex: string; startLine?: number }>) =>
+                  this.latexController.openForBlockEdit(e.detail)}"
                 @render-complete="${() => {
                   this.observeHeadings();
                   this.updateReadingProgress();

@@ -239,6 +239,89 @@
   color: var(--plot-muted);
 }
 
+.plot-legend-swatch.is-vector {
+  width: auto;
+  height: auto;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.plot-tool-sep {
+  width: 1px;
+  height: 1.15rem;
+  background: var(--plot-border);
+  margin: 0 0.2rem;
+  opacity: 0.8;
+}
+
+.plot-params {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--plot-border);
+  background: color-mix(in srgb, var(--plot-head-bg) 82%, var(--plot-bg));
+}
+
+.plot-param-row {
+  display: grid;
+  grid-template-columns: 1.65rem minmax(1.6rem, max-content) 1fr 3.6rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.plot-param-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  padding: 0;
+  border: 1px solid var(--plot-border);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--plot-bg);
+  color: var(--plot-text);
+  cursor: pointer;
+  transition: border-color var(--transition-fast, 140ms ease),
+              background var(--transition-fast, 140ms ease),
+              color var(--transition-fast, 140ms ease);
+}
+
+.plot-param-play:hover,
+.plot-param-play:focus-visible {
+  border-color: var(--plot-accent);
+  color: var(--plot-accent);
+  outline: none;
+}
+
+.plot-param-play.is-playing {
+  background: var(--accent-soft, rgba(99, 102, 241, 0.18));
+  border-color: var(--plot-accent);
+  color: var(--plot-accent);
+}
+
+.plot-param-name {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--plot-text);
+}
+
+.plot-param-slider {
+  width: 100%;
+  accent-color: var(--plot-accent);
+  cursor: pointer;
+}
+
+.plot-param-val {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--plot-muted);
+}
+
 @media (max-width: 640px) {
   .plot-header {
     padding: 0.4rem 0.55rem;
@@ -256,7 +339,8 @@
 
 @media print {
   .plot-toolbar,
-  .plot-coords {
+  .plot-coords,
+  .plot-params {
     display: none !important;
   }
 

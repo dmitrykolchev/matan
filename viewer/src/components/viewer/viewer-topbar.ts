@@ -122,6 +122,18 @@ export class ViewerTopbar extends LitElement {
       case 'print':
         this.emit('print');
         break;
+      case 'export-html':
+        this.emit('export-html');
+        break;
+      case 'export-zip':
+        this.emit('export-zip');
+        break;
+      case 'export-latex':
+        this.emit('export-latex');
+        break;
+      case 'start-slides':
+        this.emit('start-slides');
+        break;
       case 'settings':
         this.emit('open-settings');
         break;
@@ -564,6 +576,32 @@ export class ViewerTopbar extends LitElement {
                             label="${this.cleanLabel(t.viewer.printDoc)}"
                             shortcut="Ctrl+P"
                             ?disabled="${!this.hasDoc || this.mode === 'edit'}"
+                          ></app-menu-item>
+                          <app-menu-item
+                            value="start-slides"
+                            .icon="${iconPresentation(14)}"
+                            label="${this.lang === 'en' ? 'Presentation (Slides)' : 'Презентация (слайды)'}"
+                            ?disabled="${!this.hasDoc}"
+                          ></app-menu-item>
+                          <app-menu-divider></app-menu-divider>
+                          <app-menu-header label="${this.lang === 'en' ? 'Export' : 'Экспорт'}"></app-menu-header>
+                          <app-menu-item
+                            value="export-html"
+                            .icon="${iconFileText(14)}"
+                            label="${this.lang === 'en' ? 'Export standalone HTML' : 'Экспорт в автономный HTML'}"
+                            ?disabled="${!this.hasDoc && !this.canBrowseBook}"
+                          ></app-menu-item>
+                          <app-menu-item
+                            value="export-latex"
+                            .icon="${iconCopy(14)}"
+                            label="${this.lang === 'en' ? 'Export to LaTeX (.tex)' : 'Экспорт в LaTeX (.tex)'}"
+                            ?disabled="${!this.hasDoc}"
+                          ></app-menu-item>
+                          <app-menu-item
+                            value="export-zip"
+                            .icon="${iconFolder(14)}"
+                            label="${this.lang === 'en' ? 'Export book (.zip)' : 'Экспорт книги (.zip)'}"
+                            ?disabled="${!this.canBrowseBook}"
                           ></app-menu-item>
                           <app-menu-divider></app-menu-divider>
                           <app-menu-item

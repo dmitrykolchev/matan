@@ -5,7 +5,7 @@ import { createRef, ref, type Ref } from 'lit/directives/ref.js';
 import { renderToString } from 'katex';
 import { getTranslation } from '../../../i18n';
 import type { SupportedLang } from '../../../types';
-import { iconCopy, iconRotateCcw, iconRotateCw, iconSigma, iconTrash } from '../../common/icons';
+import { iconCopy, iconPenTool, iconPlus, iconRotateCcw, iconRotateCw, iconSigma, iconStar, iconTrash } from '../../common/icons';
 import '../../common/app-modal/app-modal';
 import '../../common/app-button/app-button';
 import katexStyles from '../../common/app-markdown/katex.css';
@@ -20,12 +20,37 @@ import {
   type LatexSymbolItem,
   type LatexTemplateItem,
 } from './latex-catalog';
+import {
+  MATRIX_ENVIRONMENTS,
+  fillDiagonalMatrix,
+  fillIdentityMatrix,
+  fillIndexedMatrix,
+  fillZeroMatrix,
+  generateMatrixLatex,
+  resizeMatrixCells,
+  type MatrixEnvId,
+} from './latex-matrix-helper';
+import {
+  addFormulaToHistory,
+  buildKatexMacros,
+  exportMacrosAsPreamble,
+  isFormulaFavorited,
+  loadLatexBuilderStore,
+  normalizeMacroName,
+  saveLatexBuilderStore,
+  toggleFormulaFavorite,
+  type LatexBuilderStoreState,
+  type LatexUserMacro,
+  type SavedFormula,
+} from './latex-storage';
 import styles from './viewer-latex-builder.css';
 
 export interface LatexInsertDetail {
   latex: string;
   displayMode: boolean;
 }
+
+type BuilderTabId = LatexPaletteTabId | 'matrix' | 'macros' | 'saved';
 
 const MAX_HISTORY = 60;
 const symbolHtmlCache = new Map<string, string>();
@@ -43,14 +68,17 @@ function renderKatexCached(latex: string, displayMode = false): string {
   return out;
 }
 
-const TAB_ORDER: LatexPaletteTabId[] = [
+const TAB_ORDER: BuilderTabId[] = [
   'templates',
   'structures',
   'calculus',
   'matrices',
+  'matrix',
   'greek',
   'relations',
   'arrows',
+  'macros',
+  'saved',
 ];
 
 @customElement('viewer-latex-builder')
@@ -62,13 +90,30 @@ export class ViewerLatexBuilder extends LitElement {
 
   @state() private latex = '';
   @state() private displayMode = true;
-  @state() private activeTab: LatexPaletteTabId = 'templates';
+  @state() private activeTab: BuilderTabId = 'templates';
   @state() private search = '';
   @state() private templateInsertMode: 'replace' | 'cursor' = 'replace';
   @state() private copied = false;
   @state() private undoStack: string[] = [];
   @state() private redoStack: string[] = [];
   @state() private visibleError = '';
+
+  // Persistence: favorites, history, user macros
+  @state() private storeState: LatexBuilderStoreState = loadLatexBuilderStore();
+  @state() private savedFilter: 'favorites' | 'history' = 'favorites';
+
+  // Interactive matrix builder state
+  @state() private matrixEnv: MatrixEnvId = 'pmatrix';
+  @state() private matrixRows = 2;
+  @state() private matrixCols = 2;
+  @state() private matrixCells: string[][] = fillIndexedMatrix(2, 2);
+
+  // Macro editor draft state
+  @state() private macroName = '';
+  @state() private macroExpansion = '';
+  @state() private macroDesc = '';
+  @state() private macroStatus = '';
+  @state() private macroStatusIsError = false;
 
   private lastValidHtml = '';
   private hasLiveError = false;
@@ -80,6 +125,7 @@ export class ViewerLatexBuilder extends LitElement {
 
   protected willUpdate(changed: Map<PropertyKey, unknown>) {
     if (changed.has('open') && this.open) {
+      this.storeState = loadLatexBuilderStore();
       this.latex = this.initialLatex;
       this.displayMode = this.initialDisplayMode;
       this.search = '';
@@ -90,10 +136,12 @@ export class ViewerLatexBuilder extends LitElement {
       this.clearErrorTimer();
       this.visibleError = '';
       this.hasLiveError = false;
+      this.macroStatus = '';
+      this.macroStatusIsError = false;
       this.syncPreview();
       return;
     }
-    if (changed.has('latex') || changed.has('displayMode')) {
+    if (changed.has('latex') || changed.has('displayMode') || changed.has('storeState')) {
       this.syncPreview();
     }
   }
@@ -140,6 +188,7 @@ export class ViewerLatexBuilder extends LitElement {
         displayMode: this.displayMode,
         throwOnError: true,
         output: 'html',
+        macros: buildKatexMacros(this.storeState.macros),
       });
       this.clearErrorTimer();
       this.lastValidHtml = rendered;
@@ -268,9 +317,120 @@ export class ViewerLatexBuilder extends LitElement {
     this.latex = el.value;
   }
 
+  private updateStore(next: LatexBuilderStoreState) {
+    this.storeState = next;
+    saveLatexBuilderStore(next);
+  }
+
+  private handleToggleFavorite() {
+    const trimmed = this.latex.trim();
+    if (!trimmed) return;
+    const { state } = toggleFormulaFavorite(this.storeState, trimmed, this.displayMode);
+    this.updateStore(state);
+  }
+
+  private handleRemoveSaved(kind: 'favorites' | 'history', id: string) {
+    const next: LatexBuilderStoreState =
+      kind === 'favorites'
+        ? { ...this.storeState, favorites: this.storeState.favorites.filter((f) => f.id !== id) }
+        : { ...this.storeState, history: this.storeState.history.filter((f) => f.id !== id) };
+    this.updateStore(next);
+  }
+
+  private handleUseSaved(item: SavedFormula, mode: 'replace' | 'cursor') {
+    this.displayMode = item.displayMode;
+    if (mode === 'replace' || !this.latex.trim()) {
+      this.setLatexValue(item.latex, item.latex.length, item.latex.length);
+    } else {
+      this.handleInsertSnippet(item.latex);
+    }
+  }
+
+  private handleMatrixEnvChange(env: MatrixEnvId) {
+    this.matrixEnv = env;
+    if (env === 'cases') {
+      this.matrixCols = 2;
+    }
+    this.matrixCells = resizeMatrixCells(this.matrixCells, this.matrixRows, this.matrixCols, env);
+  }
+
+  private handleMatrixSizeChange(rows: number, cols: number) {
+    const safeRows = Math.max(1, Math.min(8, rows));
+    const safeCols = this.matrixEnv === 'cases' ? 2 : Math.max(1, Math.min(8, cols));
+    this.matrixRows = safeRows;
+    this.matrixCols = safeCols;
+    this.matrixCells = resizeMatrixCells(this.matrixCells, safeRows, safeCols, this.matrixEnv);
+  }
+
+  private handleMatrixCellInput(r: number, c: number, value: string) {
+    const next = this.matrixCells.map((row, rIdx) =>
+      rIdx === r ? row.map((cell, cIdx) => (cIdx === c ? value : cell)) : row,
+    );
+    this.matrixCells = next;
+  }
+
+  private handleApplyMatrix(mode: 'replace' | 'cursor') {
+    const generated = generateMatrixLatex(this.matrixEnv, this.matrixRows, this.matrixCols, this.matrixCells);
+    if (mode === 'replace' || !this.latex.trim()) {
+      this.setLatexValue(generated, generated.length, generated.length);
+    } else {
+      this.handleInsertSnippet(generated);
+    }
+  }
+
+  private handleAddMacro(e: Event) {
+    e.preventDefault();
+    const isEn = this.lang === 'en';
+    const name = normalizeMacroName(this.macroName);
+    const expansion = this.macroExpansion.trim();
+    if (!name || !expansion) {
+      this.macroStatus = isEn ? 'Enter macro name (Latin letters) and expansion' : 'Укажите имя (латинские буквы) и раскрытие макроса';
+      this.macroStatusIsError = true;
+      return;
+    }
+    const existingIdx = this.storeState.macros.findIndex((m) => normalizeMacroName(m.name) === name);
+    const nextMacro: LatexUserMacro = {
+      id: existingIdx >= 0 ? this.storeState.macros[existingIdx].id : `mac-${Date.now().toString(36)}`,
+      name,
+      expansion,
+      description: this.macroDesc.trim() || undefined,
+    };
+    const nextMacros =
+      existingIdx >= 0
+        ? this.storeState.macros.map((m, i) => (i === existingIdx ? nextMacro : m))
+        : [nextMacro, ...this.storeState.macros];
+    this.updateStore({ ...this.storeState, macros: nextMacros });
+    this.macroName = '';
+    this.macroExpansion = '';
+    this.macroDesc = '';
+    this.macroStatus = isEn ? `Saved \\${name}` : `Сохранено \\${name}`;
+    this.macroStatusIsError = false;
+  }
+
+  private handleDeleteMacro(id: string) {
+    this.updateStore({
+      ...this.storeState,
+      macros: this.storeState.macros.filter((m) => m.id !== id),
+    });
+  }
+
+  private async handleCopyMacroPreamble() {
+    const preamble = exportMacrosAsPreamble(this.storeState.macros);
+    if (!preamble) return;
+    try {
+      await navigator.clipboard.writeText(preamble);
+      this.macroStatus = this.lang === 'en' ? 'Copied \\newcommand preamble' : 'Преамбула \\newcommand скопирована';
+      this.macroStatusIsError = false;
+    } catch {
+      this.macroStatus = this.lang === 'en' ? 'Clipboard unavailable' : 'Буфер обмена недоступен';
+      this.macroStatusIsError = true;
+    }
+  }
+
   private confirmInsert() {
     const trimmed = this.latex.trim();
     if (!trimmed) return;
+    this.updateStore(addFormulaToHistory(this.storeState, trimmed, this.displayMode));
     this.dispatchEvent(
       new CustomEvent<LatexInsertDetail>('latex-insert', {
         detail: { latex: trimmed, displayMode: this.displayMode },
@@ -359,9 +519,334 @@ export class ViewerLatexBuilder extends LitElement {
     `;
   }
 
+  private renderSavedTab() {
+    const isEn = this.lang === 'en';
+    const items = this.savedFilter === 'favorites' ? this.storeState.favorites : this.storeState.history;
+    const macros = buildKatexMacros(this.storeState.macros);
+
+    return html`
+      <div class="lb-group-head">
+        <div class="lb-mode-toggle" role="group">
+          <button
+            type="button"
+            class="lb-mode-btn ${this.savedFilter === 'favorites' ? 'is-active' : ''}"
+            @click="${() => { this.savedFilter = 'favorites'; }}"
+          >
+            ${isEn ? 'Favorites' : 'Избранное'} (${this.storeState.favorites.length})
+          </button>
+          <button
+            type="button"
+            class="lb-mode-btn ${this.savedFilter === 'history' ? 'is-active' : ''}"
+            @click="${() => { this.savedFilter = 'history'; }}"
+          >
+            ${isEn ? 'History' : 'История'} (${this.storeState.history.length})
+          </button>
+        </div>
+        ${this.savedFilter === 'history' && this.storeState.history.length > 0
+          ? html`
+              <button
+                type="button"
+                class="lb-mini-btn"
+                @click="${() => this.updateStore({ ...this.storeState, history: [] })}"
+              >
+                ${isEn ? 'Clear history' : 'Очистить историю'}
+              </button>
+            `
+          : nothing}
+      </div>
+
+      ${items.length === 0
+        ? html`
+            <div class="lb-empty">
+              ${this.savedFilter === 'favorites'
+                ? isEn
+                  ? 'Click the star button above the editor to save a formula to favorites.'
+                  : 'Нажмите ★ над редактором, чтобы сохранить формулу в избранное.'
+                : isEn
+                  ? 'Inserted formulas will appear here automatically.'
+                  : 'Вставленные формулы будут сохраняться здесь автоматически.'}
+            </div>
+          `
+        : html`
+            <div class="lb-tpl-grid">
+              ${items.map((item) => {
+                const isFav = isFormulaFavorited(this.storeState, item.latex);
+                let rendered = '';
+                try {
+                  rendered = renderToString(item.latex, {
+                    displayMode: item.displayMode,
+                    throwOnError: false,
+                    output: 'html',
+                    macros,
+                  });
+                } catch {
+                  rendered = '';
+                }
+                return html`
+                  <div class="lb-saved-card">
+                    <button
+                      type="button"
+                      class="lb-saved-preview"
+                      title="${item.latex}"
+                      @click="${() => this.handleUseSaved(item, this.templateInsertMode)}"
+                    >
+                      <span class="lb-tpl-math">${unsafeHTML(rendered)}</span>
+                    </button>
+                    <div class="lb-saved-meta">
+                      <span class="lb-saved-code" title="${item.latex}">${item.latex}</span>
+                      <div class="lb-saved-actions">
+                        <button
+                          type="button"
+                          class="lb-mini-btn ${isFav ? 'is-fav' : ''}"
+                          title="${isEn ? 'Toggle favorite' : 'Избранное'}"
+                          @click="${() => {
+                            const { state } = toggleFormulaFavorite(this.storeState, item.latex, item.displayMode);
+                            this.updateStore(state);
+                          }}"
+                        >
+                          ${iconStar(12)}
+                        </button>
+                        <button
+                          type="button"
+                          class="lb-mini-btn"
+                          title="${isEn ? 'Insert at cursor' : 'Вставить в курсор'}"
+                          @click="${() => this.handleUseSaved(item, 'cursor')}"
+                        >
+                          ${iconPlus(12)}
+                        </button>
+                        <button
+                          type="button"
+                          class="lb-mini-btn"
+                          title="${isEn ? 'Remove' : 'Удалить'}"
+                          @click="${() => this.handleRemoveSaved(this.savedFilter, item.id)}"
+                        >
+                          ${iconTrash(12)}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              })}
+            </div>
+          `}
+    `;
+  }
+
+  private renderMatrixTab() {
+    const isEn = this.lang === 'en';
+    const isCases = this.matrixEnv === 'cases';
+    const previewLatex = generateMatrixLatex(this.matrixEnv, this.matrixRows, this.matrixCols, this.matrixCells);
+    const previewHtml = renderKatexCached(previewLatex, true);
+
+    return html`
+      <div class="lb-matrix-wrap">
+        <div class="lb-matrix-controls">
+          <div class="lb-matrix-envs" role="group">
+            ${MATRIX_ENVIRONMENTS.map(
+              (env) => html`
+                <button
+                  type="button"
+                  class="lb-mode-btn ${this.matrixEnv === env.id ? 'is-active' : ''}"
+                  @click="${() => this.handleMatrixEnvChange(env.id)}"
+                >
+                  ${env.label}
+                </button>
+              `,
+            )}
+          </div>
+          <div class="lb-matrix-dims">
+            <label class="lb-dim-label">
+              ${isEn ? 'Rows' : 'Строки'}
+              <input
+                type="number"
+                class="lb-dim-input"
+                min="1"
+                max="8"
+                .value="${String(this.matrixRows)}"
+                @change="${(e: Event) =>
+                  this.handleMatrixSizeChange(Number((e.target as HTMLInputElement).value) || 2, this.matrixCols)}"
+              />
+            </label>
+            ${!isCases
+              ? html`
+                  <label class="lb-dim-label">
+                    ${isEn ? 'Cols' : 'Столбцы'}
+                    <input
+                      type="number"
+                      class="lb-dim-input"
+                      min="1"
+                      max="8"
+                      .value="${String(this.matrixCols)}"
+                      @change="${(e: Event) =>
+                        this.handleMatrixSizeChange(this.matrixRows, Number((e.target as HTMLInputElement).value) || 2)}"
+                    />
+                  </label>
+                `
+              : nothing}
+            ${!isCases
+              ? html`
+                  <div class="lb-matrix-fills">
+                    <button type="button" class="lb-mini-btn" @click="${() => { this.matrixCells = fillIndexedMatrix(this.matrixRows, this.matrixCols); }}">aᵢⱼ</button>
+                    <button type="button" class="lb-mini-btn" @click="${() => { this.matrixCells = fillIdentityMatrix(this.matrixRows, this.matrixCols); }}">E</button>
+                    <button type="button" class="lb-mini-btn" @click="${() => { this.matrixCells = fillZeroMatrix(this.matrixRows, this.matrixCols); }}">0</button>
+                    <button type="button" class="lb-mini-btn" @click="${() => { this.matrixCells = fillDiagonalMatrix(this.matrixRows, this.matrixCols); }}">diag</button>
+                  </div>
+                `
+              : nothing}
+          </div>
+        </div>
+
+        <div class="lb-matrix-layout">
+          <div
+            class="lb-matrix-grid"
+            style="grid-template-columns: repeat(${isCases ? 2 : this.matrixCols}, minmax(64px, 1fr));"
+          >
+            ${this.matrixCells.map((row, r) =>
+              row.map(
+                (cell, c) => html`
+                  <input
+                    type="text"
+                    class="lb-matrix-cell"
+                    aria-label="${isCases ? `Row ${r + 1} Col ${c + 1}` : `a_${r + 1}${c + 1}`}"
+                    .value="${cell}"
+                    placeholder="${isCases ? (c === 0 ? 'expr' : 'cond') : `a_{${r + 1}${c + 1}}`}"
+                    @input="${(e: Event) =>
+                      this.handleMatrixCellInput(r, c, (e.target as HTMLInputElement).value)}"
+                  />
+                `,
+              ),
+            )}
+          </div>
+          <div class="lb-matrix-side">
+            <div class="lb-matrix-preview">${unsafeHTML(previewHtml)}</div>
+            <div class="lb-matrix-actions">
+              <app-button size="sm" variant="secondary" @click="${() => this.handleApplyMatrix('cursor')}">
+                ${isEn ? 'Insert at cursor' : 'Вставить в курсор'}
+              </app-button>
+              <app-button size="sm" variant="primary" @click="${() => this.handleApplyMatrix('replace')}">
+                ${isEn ? 'Replace formula' : 'Заменить формулу'}
+              </app-button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderMacrosTab() {
+    const isEn = this.lang === 'en';
+    const macrosMap = buildKatexMacros(this.storeState.macros);
+    return html`
+      <div class="lb-group-head">
+        <span class="lb-group-title">${isEn ? 'Course macros & presets' : 'Пользовательские макросы курса'}</span>
+        <button type="button" class="lb-mini-btn" @click="${() => void this.handleCopyMacroPreamble()}">
+          ${iconCopy(12)}
+          <span>${isEn ? 'Copy \\newcommand' : 'Копировать \\newcommand'}</span>
+        </button>
+      </div>
+
+      <form class="lb-macro-form" @submit="${(e: Event) => this.handleAddMacro(e)}">
+        <input
+          type="text"
+          class="lb-macro-input is-name"
+          placeholder="${isEn ? '\\name (e.g. RR)' : '\\имя (напр. RR)'}"
+          .value="${this.macroName}"
+          @input="${(e: Event) => { this.macroName = (e.target as HTMLInputElement).value; }}"
+        />
+        <input
+          type="text"
+          class="lb-macro-input is-exp"
+          placeholder="${isEn ? 'Expansion (e.g. \\mathbb{R} or \\langle #1, #2 \\rangle)' : 'Раскрытие (напр. \\mathbb{R} или \\langle #1, #2 \\rangle)'}"
+          .value="${this.macroExpansion}"
+          @input="${(e: Event) => { this.macroExpansion = (e.target as HTMLInputElement).value; }}"
+        />
+        <input
+          type="text"
+          class="lb-macro-input is-desc"
+          placeholder="${isEn ? 'Note (optional)' : 'Пояснение'}"
+          .value="${this.macroDesc}"
+          @input="${(e: Event) => { this.macroDesc = (e.target as HTMLInputElement).value; }}"
+        />
+        <app-button size="sm" variant="primary" type="submit">
+          <span slot="start">${iconPlus(13)}</span>
+          <span>${isEn ? 'Save' : 'Сохранить'}</span>
+        </app-button>
+      </form>
+
+      <div
+        class="lb-macro-status ${this.macroStatus ? (this.macroStatusIsError ? 'is-error' : 'is-ok') : ''}"
+        title="${this.macroStatus}"
+      >
+        ${this.macroStatus || '\u00A0'}
+      </div>
+
+      <div class="lb-macro-list">
+        ${this.storeState.macros.map((m) => {
+          const argMatches = m.expansion.match(/#([1-9])/g) ?? [];
+          const maxArg = argMatches.reduce((mx, tok) => Math.max(mx, Number(tok[1])), 0);
+          const snippet = maxArg > 0
+            ? `\\${m.name}` + Array.from({ length: maxArg }, () => '{}').join('')
+            : `\\${m.name}`;
+          const sample = maxArg > 0
+            ? `\\${m.name}` + Array.from({ length: maxArg }, (_, i) => `{x_${i + 1}}`).join('')
+            : `\\${m.name}`;
+          let preview = '';
+          try {
+            preview = renderToString(sample, {
+              displayMode: false,
+              throwOnError: false,
+              output: 'html',
+              macros: macrosMap,
+            });
+          } catch {
+            preview = '';
+          }
+          return html`
+            <div class="lb-macro-row">
+              <button
+                type="button"
+                class="lb-macro-insert"
+                title="${m.expansion}"
+                @click="${() => this.handleInsertSnippet(snippet)}"
+              >
+                <span class="lb-macro-preview">${unsafeHTML(preview)}</span>
+                <span class="lb-macro-code">\\${m.name}${maxArg > 0 ? `[${maxArg}]` : ''} → ${m.expansion}</span>
+                ${m.description ? html`<span class="lb-macro-desc">${m.description}</span>` : nothing}
+              </button>
+              <button
+                type="button"
+                class="lb-mini-btn"
+                title="${isEn ? 'Edit macro' : 'Править'}"
+                @click="${() => {
+                  this.macroName = m.name;
+                  this.macroExpansion = m.expansion;
+                  this.macroDesc = m.description ?? '';
+                }}"
+              >
+                ${iconPenTool(12)}
+              </button>
+              <button
+                type="button"
+                class="lb-mini-btn"
+                title="${isEn ? 'Delete macro' : 'Удалить'}"
+                @click="${() => this.handleDeleteMacro(m.id)}"
+              >
+                ${iconTrash(12)}
+              </button>
+            </div>
+          `;
+        })}
+      </div>
+    `;
+  }
+
   private renderActiveTabContent() {
     const q = this.search.trim().toLowerCase();
     if (q) return this.renderSearchResults(q);
+
+    if (this.activeTab === 'saved') return this.renderSavedTab();
+    if (this.activeTab === 'matrix') return this.renderMatrixTab();
+    if (this.activeTab === 'macros') return this.renderMacrosTab();
 
     const t = getTranslation(this.lang).latexBuilder;
     if (this.activeTab === 'templates') {
@@ -489,6 +974,16 @@ export class ViewerLatexBuilder extends LitElement {
                 <div class="lb-editor-actions">
                   <button
                     type="button"
+                    class="lb-mini-btn ${isFormulaFavorited(this.storeState, this.latex) ? 'is-fav' : ''}"
+                    ?disabled="${!canInsert}"
+                    title="${this.lang === 'en' ? 'Favorite formula' : 'В избранное'}"
+                    aria-label="${this.lang === 'en' ? 'Favorite formula' : 'В избранное'}"
+                    @click="${() => this.handleToggleFavorite()}"
+                  >
+                    ${iconStar(13)}
+                  </button>
+                  <button
+                    type="button"
                     class="lb-mini-btn"
                     ?disabled="${!hasEmptyBrace}"
                     title="${t.nextPlaceholder}"
@@ -554,20 +1049,31 @@ export class ViewerLatexBuilder extends LitElement {
           <div class="lb-tabs-row">
             <div class="lb-tabs" role="tablist">
               ${TAB_ORDER.map(
-                (tabId) => html`
-                  <button
-                    type="button"
-                    role="tab"
-                    class="lb-tab ${this.activeTab === tabId && !this.search.trim() ? 'is-active' : ''}"
-                    aria-selected="${this.activeTab === tabId && !this.search.trim() ? 'true' : 'false'}"
-                    @click="${() => {
-                      this.search = '';
-                      this.activeTab = tabId;
-                    }}"
-                  >
-                    ${t.tabs[tabId]}
-                  </button>
-                `,
+                (tabId) => {
+                  const isEn = this.lang === 'en';
+                  const tabLabel =
+                    tabId === 'matrix'
+                      ? (isEn ? 'Matrix N×M' : 'Матрица N×M')
+                      : tabId === 'macros'
+                        ? (isEn ? 'Macros' : 'Макросы')
+                        : tabId === 'saved'
+                          ? (isEn ? 'Saved' : 'Избранное')
+                          : t.tabs[tabId];
+                  return html`
+                    <button
+                      type="button"
+                      role="tab"
+                      class="lb-tab ${this.activeTab === tabId && !this.search.trim() ? 'is-active' : ''}"
+                      aria-selected="${this.activeTab === tabId && !this.search.trim() ? 'true' : 'false'}"
+                      @click="${() => {
+                        this.search = '';
+                        this.activeTab = tabId;
+                      }}"
+                    >
+                      ${tabLabel}
+                    </button>
+                  `;
+                },
               )}
             </div>
             <input

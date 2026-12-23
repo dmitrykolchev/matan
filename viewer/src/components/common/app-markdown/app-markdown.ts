@@ -1521,6 +1521,29 @@ export class AppMarkdown extends LitElement {
     const isCopied = this.copiedBlockKey === mathKey;
     const latex = block.text || '';
     return html`
+      ${this.editable
+        ? html`
+            <button
+              type="button"
+              class="math-copy-btn math-edit-btn"
+              title="${this.currentLang === 'en' ? 'Edit in formula builder' : 'Изменить в конструкторе'}"
+              aria-label="${this.currentLang === 'en' ? 'Edit in formula builder' : 'Изменить в конструкторе'}"
+              @click="${(e: Event) => {
+                e.stopPropagation();
+                this.dispatchEvent(
+                  new CustomEvent('math-edit', {
+                    detail: { latex, startLine: block.startLine },
+                    bubbles: true,
+                    composed: true,
+                  }),
+                );
+              }}"
+            >
+              ${iconEdit(12)}
+              <span>${this.currentLang === 'en' ? 'Edit' : 'Изменить'}</span>
+            </button>
+          `
+        : nothing}
       <button
         type="button"
         class="math-copy-btn ${isCopied ? 'is-copied' : ''}"
@@ -1640,7 +1663,7 @@ export class AppMarkdown extends LitElement {
         return html`
           <div class="math-wrap" data-line="${lineAttr}">
             <div class="math-block">${renderMath(latex, true)}</div>
-            ${omitMathCopy ? '' : this.renderMathCopyBtn(block, key)}
+            ${omitMathCopy ? '' : html`<div class="math-actions-inline">${this.renderMathCopyBtn(block, key)}</div>`}
           </div>
         `;
       }

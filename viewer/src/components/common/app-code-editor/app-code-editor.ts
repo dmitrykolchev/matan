@@ -6,6 +6,7 @@ import TsWorker from 'monaco-editor/language/typescript/ts.worker?worker';
 import JsonWorker from 'monaco-editor/language/json/json.worker?worker';
 import styles from './app-code-editor.css';
 import { expandDottedOptions, sanitizeEditorOptions } from '../../../domain/monaco-options';
+import { loadUserMacros, loadUserSnippets } from '../../../domain/user-snippets';
 
 // detail of the `change` event (named event-detail interface, AGENTS.md §6)
 export interface CodeEditorChangeDetail {
@@ -1122,23 +1123,50 @@ function registerLatexCompletions(monaco: typeof Monaco) {
         endColumn: position.column,
       });
       const match = /\\[a-zA-Z]*$/.exec(linePrefix);
-      if (!match) return { suggestions: [] };
-      const range = {
+      if (match) {
+        const range = {
+          startLineNumber: position.lineNumber,
+          endLineNumber: position.lineNumber,
+          startColumn: position.column - match[0].length,
+          endColumn: position.column,
+        };
+        const userMacros = loadUserMacros().map((m) => ({
+          label: `\\${m.name}`,
+          kind: monaco.languages.CompletionItemKind.Snippet,
+          detail: m.description ? `${m.description} (${m.expansion})` : m.expansion,
+          insertText: `\\${m.name}`,
+          range,
+        }));
+        return {
+          suggestions: [
+            ...userMacros,
+            ...LATEX_SNIPPETS.map((item) => ({
+              label: item.label,
+              kind: monaco.languages.CompletionItemKind.Snippet,
+              detail: item.detail,
+              insertText: item.insertText,
+              insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+              range,
+            })),
+          ],
+        };
+      }
+      const wordMatch = /[\p{L}\p{N}_-]+$/u.exec(linePrefix);
+      if (!wordMatch || wordMatch[0].length < 2) return { suggestions: [] };
+      const wordRange = {
         startLineNumber: position.lineNumber,
         endLineNumber: position.lineNumber,
-        startColumn: position.column - match[0].length,
+        startColumn: position.column - wordMatch[0].length,
         endColumn: position.column,
       };
-      return {
-        suggestions: LATEX_SNIPPETS.map((item) => ({
-          label: item.label,
-          kind: monaco.languages.CompletionItemKind.Snippet,
-          detail: item.detail,
-          insertText: item.insertText,
-          insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-          range,
-        })),
-      };
+      const userSnippets = loadUserSnippets().map((s) => ({
+        label: s.trigger,
+        kind: monaco.languages.CompletionItemKind.Snippet,
+        detail: `${s.label}${s.description ? ` — ${s.description}` : ''}`,
+        insertText: s.body,
+        range: wordRange,
+      }));
+      return { suggestions: userSnippets };
     },
   });
 }

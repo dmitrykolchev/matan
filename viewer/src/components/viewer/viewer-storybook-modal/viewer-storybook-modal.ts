@@ -23,6 +23,11 @@ import '../viewer-markdown-blocks-editor/viewer-markdown-blocks-editor';
 import '../viewer-rewrite-diff/viewer-rewrite-diff';
 import type { RewriteDiffAcceptDetail } from '../viewer-rewrite-diff/viewer-rewrite-diff';
 import '../viewer-shortcuts-modal/viewer-shortcuts-modal';
+import '../viewer-csv-editor/viewer-csv-editor';
+import '../viewer-problems-panel/viewer-problems-panel';
+import '../viewer-tabs-bar/viewer-tabs-bar';
+import '../viewer-snippets-panel/viewer-snippets-panel';
+import '../viewer-slides-overlay/viewer-slides-overlay';
 import styles from './viewer-storybook-modal.css';
 
 interface StoryEntry {
@@ -43,6 +48,11 @@ export const STORYBOOK_ENTRIES: StoryEntry[] = [
   { id: 'library-dialog', label: 'Library Dialog', tag: '<viewer-library-dialog>' },
   { id: 'rewrite-diff', label: 'Rewrite Diff', tag: '<viewer-rewrite-diff>' },
   { id: 'shortcuts-modal', label: 'Shortcuts Modal', tag: '<viewer-shortcuts-modal>' },
+  { id: 'csv-editor', label: 'CSV Editor', tag: '<viewer-csv-editor>' },
+  { id: 'problems-panel', label: 'Problems Panel', tag: '<viewer-problems-panel>' },
+  { id: 'tabs-bar', label: 'Tabs Bar', tag: '<viewer-tabs-bar>' },
+  { id: 'snippets-panel', label: 'Snippets & Macros', tag: '<viewer-snippets-panel>' },
+  { id: 'slides-overlay', label: 'Slides Overlay', tag: '<viewer-slides-overlay>' },
   { id: 'storybook-modal', label: 'Storybook Modal', tag: '<viewer-storybook-modal>' },
 ];
 
@@ -153,6 +163,7 @@ export class ViewerStorybookModal extends LitElement {
   @state() private rewriteOpen = false;
   @state() private rewriteResult = '';
   @state() private shortcutsOpen = false;
+  @state() private slidesOpen = false;
   @state() private demoBlocksConfig = defaultMarkdownBlocksConfig();
 
   static styles = styles;
@@ -172,6 +183,55 @@ export class ViewerStorybookModal extends LitElement {
         `;
       case 'converters-panel':
         return html`<viewer-converters-panel .lang="${this.lang}"></viewer-converters-panel>`;
+      case 'csv-editor':
+        return html`
+          <viewer-csv-editor
+            fileName="grades.csv"
+            extension=".csv"
+            .lang="${this.lang}"
+            .content="${'Студент,Балл,Группа\nИванов,92,А1\nПетров,78,Б2\nСидорова,96,А1'}"
+          ></viewer-csv-editor>
+        `;
+      case 'problems-panel':
+        return html`
+          <div class="sb-frame-narrow">
+            <viewer-problems-panel
+              scopeLabel="Демо-книга"
+              .issues="${[
+                { id: 'd1', severity: 'error', kind: 'katex', file: 'chapter_01.md', line: 42, message: 'Ошибка формулы: Expected EOF' },
+                { id: 'd2', severity: 'warning', kind: 'numbering', file: 'chapter_01.md', line: 78, message: 'Пропуск нумерации перед Теорема 1.3' },
+                { id: 'd3', severity: 'info', kind: 'unused-image', file: 'images/old.png', line: 1, message: 'Неиспользуемое изображение: old.png' },
+              ]}"
+            ></viewer-problems-panel>
+          </div>
+        `;
+      case 'tabs-bar':
+        return html`
+          <viewer-tabs-bar
+            activeId="chapter_02.md"
+            .tabs="${[
+              { id: 'chapter_01.md', label: 'Глава 1. Пределы', path: 'analysis/chapter_01.md', dirty: false },
+              { id: 'chapter_02.md', label: 'Глава 2. Непрерывность', path: 'analysis/chapter_02.md', dirty: true },
+              { id: 'toc.yaml', label: 'toc.yaml', path: 'analysis/toc.yaml', dirty: false },
+            ]}"
+          ></viewer-tabs-bar>
+        `;
+      case 'snippets-panel':
+        return html`<viewer-snippets-panel></viewer-snippets-panel>`;
+      case 'slides-overlay':
+        return html`
+          <div class="sb-stack">
+            <app-button variant="primary" size="sm" @click="${() => { this.slidesOpen = true; }}">
+              ${isEn ? 'Open Presentation Slides' : 'Запустить презентацию'}
+            </app-button>
+            <viewer-slides-overlay
+              .open="${this.slidesOpen}"
+              docTitle="Демо-лекция"
+              .markdown="${'# Слайд 1\n\n$$\n\\lim_{n\\to\\infty} a_n = A\n$$\n\n---\n\n## Слайд 2\n\n```plot\nx: [-4, 4]\ny: [-2, 2]\ngrid: true\nf(x) = sin(x)\n```'}"
+              @slides-close="${() => { this.slidesOpen = false; }}"
+            ></viewer-slides-overlay>
+          </div>
+        `;
       case 'mode-switch':
         return html`
           <div class="sb-stack">

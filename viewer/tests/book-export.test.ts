@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { unzipSync } from 'fflate';
+import {
+  exportBookToHtml,
+  exportBookToZip,
+  exportDocumentToHtml,
+  exportMarkdownToLatex,
+} from '../src/domain/book-export.ts';
+import { entriesToBook } from '../src/domain/book-zip.ts';
+
+describe('book-export', () => {
+  it('exports a standalone HTML document with KaTeX MathML and inline plot SVG', () => {
+    const md = [
+      '# Пределы',
+      '',
+      'Формула: $$\\lim_{n\\to\\infty} a_n = A$$',
+      '',
+      '```plot',
+      'x: [-3, 3]',
+      'y: [-2, 2]',
+      'grid: true',
+      'f(x) = x^2',
+      '```',
+      '',
+      '> [!NOTE] Заметка',
+      '> Важно!',
+    ].join('\n');
+
+    const html = exportDocumentToHtml(md, { title: 'Анализ', theme: 'light' });
+    expect(html).toContain('<!DOCTYPE html>');
+    expect(html).toContain('<math');
+    expect(html).toContain('<svg');
+    expect(html).toContain('callout-note');
+    expect(html).toContain('Анализ');
+  });
+
+  it('exports multi-chapter book HTML with TOC links', () => {
+    const html = exportBookToHtml(
+      [
+        { path: 'chapter_01.md', title: 'Глава 1', markdown: '# Введение\n\n## Раздел 1.1\n\nТекст $x + 1$.' },
+        { path: 'chapter_02.md', title: 'Глава 2', markdown: '# Продолжение\n\nТекст.' },
+      ],
+      { title: 'Курс', theme: 'dark', macros: { '\\RR': '\\mathbb{R}' } },
+    );
+    expect(html).toContain('data-theme="dark"');
+    expect(html).toContain('Глава 1');
+    expect(html).toContain('Глава 2');
+    expect(html).toContain('#ch-1');
+    expect(html).toContain('#ch-2');
+  });
+
+  it('roundtrips book archive through exportBookToZip and entriesToBook', () => {
+    const files = [
+      { path: 'toc.yaml', content: 'title: Demo\n' },
+      { path: 'chapter_01.md', content: '# Привет\n' },
+    ];
+    const bytes = exportBookToZip('Demo Book', files);
+    const restored = entriesToBook(unzipSync(bytes));
+    expect(restored.marker).toBe(true);
+    expect(restored.files.map((f) => f.path).sort()).toEqual(['chapter_01.md', 'toc.yaml']);
+    expect(restored.files.find((f) => f.path === 'chapter_01.md')?.content).toBe('# Привет\n');
+  });
+
+  it('exports Markdown to LaTeX with theorem environments, formulas, callouts, and plots', () => {
+    const md = [
+      '# Глава 1',
+      '',
+      '**Определение 1.1 (предел).** Число $a \\in \\RR$.',
+      '',
+      '**Теорема 1.1.** Предел единственен.',
+      '',
+      '$$a = b$$',
+      '',
+      '- Первый пункт',
+      '- Второй пункт',
+      '',
+      '```plot',
+      'x: [0, 5]',
+      'y: [0, 5]',
+      'f(x) = x',
+      '```',
+    ].join('\n');
+
+    const tex = exportMarkdownToLatex(md, {
+      title: 'Лекция 1',
+      language: 'ru',
+      preambleMacros: '\\newcommand{\\RR}{\\mathbb{R}}',
+    });
+    expect(tex).toContain('\\documentclass[12pt,a4paper]{article}');
+    expect(tex).toContain('\\newcommand{\\RR}{\\mathbb{R}}');
+    expect(tex).toContain('\\begin{definition}');
+    expect(tex).toContain('\\begin{theorem}');
+    expect(tex).toContain('\\[');
+    expect(tex).toContain('\\begin{itemize}');
+    expect(tex).toContain('\\begin{tikzpicture}');
+  });
+});

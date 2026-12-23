@@ -44,6 +44,7 @@ export interface ConverterControllerHost {
   setActiveConverterWarnings(warnings: string[]): void;
   setActiveConverterError(error: string): void;
   setPreviewContent(markdown: string): void;
+  setActivePdfUrl?(url: string): void;
 }
 
 export class ConverterController {
@@ -56,6 +57,7 @@ export class ConverterController {
     const input = { fileName, extension: ext, size, text: content };
     this.host.setActiveConverterWarnings([]);
     this.host.setActiveConverterError('');
+    this.host.setActivePdfUrl?.('');
 
     if (plugin) {
       const res = await runCustomConverterPlugin(plugin, input);
@@ -119,6 +121,7 @@ export class ConverterController {
     this.host.setActiveBinaryRef(refObj);
     this.host.setActiveConverterWarnings([]);
     this.host.setActiveConverterError('');
+    this.host.setActivePdfUrl?.('');
     const ext = fileExtension(refObj.fileName);
     const config = this.host.getConverterConfig();
     const plugin = findMatchingCustomPlugin(refObj.fileName, config);
@@ -194,13 +197,19 @@ export class ConverterController {
       return;
     }
 
-    // media players need the whole file as a data: URL (bounded); the others
-    // only need their header slice
+    // media/PDF/archive/SQLite converters need full bytes (bounded at 20 MB);
+    // PE dumps only need the header slice.
+    const FULL_READ_MAX = MEDIA_PREVIEW_MAX_BYTES;
+    const needsFullBytes =
+      builtInId === 'media-preview' ||
+      builtInId === 'pdf-preview' ||
+      builtInId === 'archive-list' ||
+      builtInId === 'sqlite-dump';
     const readLen =
       builtInId === 'pe-dump'
         ? PE_HEADER_READ_SIZE
-        : builtInId === 'media-preview'
-          ? Math.min(refObj.size || MEDIA_PREVIEW_MAX_BYTES, MEDIA_PREVIEW_MAX_BYTES)
+        : needsFullBytes
+          ? Math.min(refObj.size || FULL_READ_MAX, FULL_READ_MAX)
           : Math.min(refObj.size || PE_HEADER_READ_SIZE, PE_HEADER_READ_SIZE);
     const slice = await this.loadBinarySlice(refObj, 0, readLen);
     if (!slice.ok) {
@@ -233,6 +242,13 @@ export class ConverterController {
       this.host.setActiveConverterError(
         res.error || getTranslation(this.host.getCurrentLang()).converters.pluginErrorBanner,
       );
+    }
+
+    if (builtInId === 'pdf-preview' && slice.bytes.length > 0 && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {
+      const copy = new Uint8Array(slice.bytes.byteLength);
+      copy.set(slice.bytes);
+      const blob = new Blob([copy], { type: 'application/pdf' });
+      this.host.setActivePdfUrl?.(URL.createObjectURL(blob));
     }
 
     const out = runBuiltInConverter(builtInId ?? 'hex-dump', input);

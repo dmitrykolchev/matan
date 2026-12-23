@@ -24,7 +24,9 @@ import '../common/app-button/app-button';
 import '../common/app-select/app-select';
 import type { SelectChangeDetail } from '../common/app-select/app-select';
 import './viewer-library-tree/viewer-library-tree';
+import './viewer-problems-panel/viewer-problems-panel';
 import type { OpenFile } from '../../domain/api';
+import type { BookLintIssue } from '../../domain/book-lint';
 import type { FileLibrary, LibraryDisplayRow } from '../../domain/libraries';
 import { formatParentDir } from '../../domain/open-files';
 import { sectionDepth, tocSectionKey, type Toc, type TocChapter, type TocSection } from '../../domain/toc';
@@ -58,7 +60,10 @@ export class ViewerSidebar extends LitElement {
   @property({ attribute: false }) chapterAnnCounts: Record<string, number> = {};
   @property({ attribute: false }) openFiles: OpenFile[] = [];
   @property({ type: Boolean }) filesCollapsed = false;
-  @property() activeTab: 'book' | 'libraries' | 'files' = 'book';
+  @property() activeTab: 'book' | 'libraries' | 'files' | 'problems' = 'book';
+  @property({ attribute: false }) lintIssues: BookLintIssue[] = [];
+  @property({ type: Boolean }) lintScanning = false;
+  @property() lintScopeLabel = '';
   @property() docFile = '';
   @property({ type: Boolean }) hasActiveBook = false;
   @property({ type: Boolean }) mobile = false;
@@ -193,8 +198,14 @@ export class ViewerSidebar extends LitElement {
 
   render() {
     const t = getTranslation(this.lang);
-    const activeTab: 'book' | 'libraries' | 'files' =
-      this.activeTab === 'files' ? 'files' : this.activeTab === 'libraries' ? 'libraries' : 'book';
+    const activeTab: 'book' | 'libraries' | 'files' | 'problems' =
+      this.activeTab === 'files'
+        ? 'files'
+        : this.activeTab === 'libraries'
+          ? 'libraries'
+          : this.activeTab === 'problems'
+            ? 'problems'
+            : 'book';
 
     return html`
       <aside class="sidebar ${this.externalDoc ? 'is-external-mode' : ''}">
@@ -243,6 +254,22 @@ export class ViewerSidebar extends LitElement {
                 ? html`<span class="sidebar-tab-badge">${this.openFiles.length}</span>`
                 : ''}
             </button>
+            <button
+              type="button"
+              role="tab"
+              id="sidebar-tab-problems"
+              class="sidebar-tab ${activeTab === 'problems' ? 'is-active' : ''}"
+              aria-selected="${activeTab === 'problems' ? 'true' : 'false'}"
+              aria-controls="sidebar-panel-problems"
+              title="${this.lang === 'en' ? 'Problems / Book Lint' : 'Проблемы / Линтинг книги'}"
+              @click="${() => this.emit('set-sidebar-tab', { tab: 'problems' })}"
+            >
+              ${iconAlertTriangle(14)}
+              <span>${this.lang === 'en' ? 'Lint' : 'Линт'}</span>
+              ${this.lintIssues.length > 0
+                ? html`<span class="sidebar-tab-badge">${this.lintIssues.length}</span>`
+                : ''}
+            </button>
           </div>
           ${this.mobile
             ? html`
@@ -264,7 +291,22 @@ export class ViewerSidebar extends LitElement {
           : nothing}
         </div>
 
-        ${activeTab === 'libraries'
+        ${activeTab === 'problems'
+          ? html`
+              <section
+                id="sidebar-panel-problems"
+                role="tabpanel"
+                aria-labelledby="sidebar-tab-problems"
+                class="sidebar-tabpanel files-tab-panel"
+              >
+                <viewer-problems-panel
+                  .issues="${this.lintIssues}"
+                  .scanning="${this.lintScanning}"
+                  .scopeLabel="${this.lintScopeLabel}"
+                ></viewer-problems-panel>
+              </section>
+            `
+          : activeTab === 'libraries'
           ? html`
               <section
                 id="sidebar-panel-libraries"

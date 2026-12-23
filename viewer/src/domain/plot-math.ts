@@ -1,7 +1,13 @@
 export type MathFn = (x: number) => number;
+export type MathEnv = Record<string, number>;
+export type MathEnvFn = (env: MathEnv) => number;
 
 export type CompileResult =
   | { ok: true; fn: MathFn }
+  | { ok: false; error: string };
+
+export type CompileEnvResult =
+  | { ok: true; fn: MathEnvFn }
   | { ok: false; error: string };
 
 type Token =
@@ -14,7 +20,7 @@ type Token =
 
 type AstNode =
   | { kind: 'num'; value: number }
-  | { kind: 'var' }
+  | { kind: 'var'; name: string }
   | { kind: 'unary'; op: '+' | '-'; arg: AstNode }
   | { kind: 'binary'; op: '+' | '-' | '*' | '/' | '^'; left: AstNode; right: AstNode }
   | { kind: 'call'; name: string; args: AstNode[] };
@@ -124,6 +130,11 @@ function tokenize(raw: string): Token[] {
       i += 1;
       continue;
     }
+    if (ch === 'θ' || ch === 'ϑ') {
+      tokens.push({ type: 'ident', value: 'theta' });
+      i += 1;
+      continue;
+    }
     if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch === '_') {
       let end = i + 1;
       while (end < input.length) {
@@ -171,7 +182,10 @@ function tokenize(raw: string): Token[] {
 class ExprParser {
   private pos = 0;
 
-  constructor(private readonly tokens: Token[]) {}
+  constructor(
+    private readonly tokens: Token[],
+    private readonly allowedVars: Set<string> = new Set(['x']),
+  ) {}
 
   parse(): AstNode {
     if (this.tokens.length === 0) {
@@ -290,8 +304,8 @@ class ExprParser {
         }
         return { kind: 'call', name, args };
       }
-      if (name === 'x') {
-        return { kind: 'var' };
+      if (this.allowedVars.has(name)) {
+        return { kind: 'var', name };
       }
       if (name in CONSTANTS) {
         return { kind: 'num', value: CONSTANTS[name] };
@@ -305,19 +319,21 @@ class ExprParser {
   }
 }
 
-function evalAst(node: AstNode, x: number): number {
+function evalAst(node: AstNode, env: MathEnv): number {
   switch (node.kind) {
     case 'num':
       return node.value;
-    case 'var':
-      return x;
+    case 'var': {
+      const val = env[node.name];
+      return val === undefined ? NaN : val;
+    }
     case 'unary': {
-      const val = evalAst(node.arg, x);
+      const val = evalAst(node.arg, env);
       return node.op === '-' ? -val : val;
     }
     case 'binary': {
-      const l = evalAst(node.left, x);
-      const r = evalAst(node.right, x);
+      const l = evalAst(node.left, env);
+      const r = evalAst(node.right, env);
       switch (node.op) {
         case '+':
           return l + r;
@@ -334,13 +350,41 @@ function evalAst(node: AstNode, x: number): number {
     case 'call': {
       const fn = FUNCTIONS[node.name].fn;
       if (node.args.length === 1) {
-        return fn(evalAst(node.args[0], x));
+        return fn(evalAst(node.args[0], env));
       }
       if (node.args.length === 2) {
-        return fn(evalAst(node.args[0], x), evalAst(node.args[1], x));
+        return fn(evalAst(node.args[0], env), evalAst(node.args[1], env));
       }
-      return fn(...node.args.map((a) => evalAst(a, x)));
+      return fn(...node.args.map((a) => evalAst(a, env)));
     }
+  }
+}
+
+export function compileMathEnvExpression(raw: string, allowedVars: Iterable<string>): CompileEnvResult {
+  const cleaned = raw
+    .trim()
+    .replace(/^(?:y|r|x)\s*=\s*/i, '')
+    .replace(/^[a-zA-Z]\w*\([^)]*\)\s*=\s*/i, '');
+  if (!cleaned) {
+    return { ok: false, error: 'Empty expression' };
+  }
+  try {
+    const varSet = new Set<string>();
+    for (const v of allowedVars) varSet.add(v.toLowerCase());
+    const tokens = tokenize(cleaned);
+    const ast = new ExprParser(tokens, varSet).parse();
+    return {
+      ok: true,
+      fn: (env: MathEnv) => {
+        const res = evalAst(ast, env);
+        return Number.isFinite(res) ? res : NaN;
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Invalid math expression',
+    };
   }
 }
 
@@ -351,11 +395,11 @@ export function compileMathExpression(raw: string): CompileResult {
   }
   try {
     const tokens = tokenize(cleaned);
-    const ast = new ExprParser(tokens).parse();
+    const ast = new ExprParser(tokens, new Set(['x'])).parse();
     return {
       ok: true,
       fn: (x: number) => {
-        const res = evalAst(ast, x);
+        const res = evalAst(ast, { x });
         return Number.isFinite(res) ? res : NaN;
       },
     };
@@ -422,6 +466,14 @@ export function numericalIntegral(fn: MathFn, a: number, b: number, steps = 240)
   return sign * (h / 3) * sum;
 }
 
+export interface PlotParamDef {
+  name: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+}
+
 export interface PlotSeries {
   id: string;
   expr: string;
@@ -429,6 +481,51 @@ export interface PlotSeries {
   color?: string;
   style: 'solid' | 'dashed' | 'dotted';
   fn: MathFn;
+  evalFn?: (x: number, params: MathEnv) => number;
+}
+
+export interface PlotParametric {
+  id: string;
+  xExpr: string;
+  yExpr: string;
+  tMin: number;
+  tMax: number;
+  label: string;
+  color?: string;
+  style: 'solid' | 'dashed' | 'dotted';
+  evalX: (t: number, params: MathEnv) => number;
+  evalY: (t: number, params: MathEnv) => number;
+}
+
+export interface PlotPolar {
+  id: string;
+  rExpr: string;
+  tMin: number;
+  tMax: number;
+  label: string;
+  color?: string;
+  style: 'solid' | 'dashed' | 'dotted';
+  evalR: (theta: number, params: MathEnv) => number;
+}
+
+export interface PlotImplicit {
+  id: string;
+  expr: string;
+  label: string;
+  color?: string;
+  evalF: (x: number, y: number, params: MathEnv) => number;
+}
+
+export interface PlotVectorField {
+  id: string;
+  pExpr: string;
+  qExpr: string;
+  density: number;
+  normalize: boolean;
+  label: string;
+  color?: string;
+  evalP: (x: number, y: number, params: MathEnv) => number;
+  evalQ: (x: number, y: number, params: MathEnv) => number;
 }
 
 export interface PlotTangent {
@@ -472,7 +569,12 @@ export interface ParsedPlotSpec {
   grid: boolean;
   equal: boolean;
   height: number;
+  params: PlotParamDef[];
   series: PlotSeries[];
+  parametric: PlotParametric[];
+  polar: PlotPolar[];
+  implicit: PlotImplicit[];
+  vectorFields: PlotVectorField[];
   tangents: PlotTangent[];
   areas: PlotArea[];
   points: PlotPoint[];
@@ -672,16 +774,80 @@ export function parsePlotSpec(raw: string): ParsedPlotSpec {
     grid: true,
     equal: false,
     height: 320,
+    params: [],
     series: [],
+    parametric: [],
+    polar: [],
+    implicit: [],
+    vectorFields: [],
     tangents: [],
     areas: [],
     points: [],
     errors: [],
   };
 
+  const pendingSeries: { raw: string; lineNo: number }[] = [];
+  const pendingParametric: { raw: string; lineNo: number }[] = [];
+  const pendingPolar: { raw: string; lineNo: number }[] = [];
+  const pendingImplicit: { raw: string; lineNo: number }[] = [];
+  const pendingVector: { raw: string; lineNo: number }[] = [];
   const pendingTangents: { raw: string; lineNo: number }[] = [];
   const pendingAreas: { raw: string; lineNo: number }[] = [];
   const pendingPoints: { raw: string; lineNo: number }[] = [];
+
+  const splitTopComma = (src: string): string[] => {
+    const out: string[] = [];
+    let cur = '';
+    let depth = 0;
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (ch === '(' || ch === '[') depth++;
+      else if ((ch === ')' || ch === ']') && depth > 0) depth--;
+      if (ch === ',' && depth === 0) {
+        if (cur.trim()) out.push(cur.trim());
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  };
+
+  const parseParamLine = (lineRaw: string, lineNo: number) => {
+    const { main, attrs } = parsePipeAttrs(lineRaw);
+    const m = main.match(/^([a-zA-Z]\w*)\s*=\s*\[([^\]]+)\](.*)$/);
+    if (!m) {
+      spec.errors.push(`Line ${lineNo}: invalid param "${lineRaw}" (expected a = [min, max])`);
+      return;
+    }
+    const tail = (m[3] ?? '').trim();
+    if (tail) {
+      const inline = parseInlineKeyVals(tail);
+      for (const [k, v] of Object.entries(inline.attrs)) {
+        if (attrs[k] === undefined) attrs[k] = v;
+      }
+    }
+    const name = m[1].toLowerCase();
+    const tuple = parseTuple2(m[2]);
+    if (!tuple) {
+      spec.errors.push(`Line ${lineNo}: invalid param range "${m[2]}"`);
+      return;
+    }
+    const [min, max] = tuple;
+    const stepRaw = attrs.step ? evaluateConstantExpression(attrs.step) : null;
+    const step = stepRaw && stepRaw > 0 ? stepRaw : Number(((max - min) / 100).toPrecision(2)) || 0.1;
+    const valRaw = attrs.value ?? attrs.val ?? attrs.default;
+    const parsedVal = valRaw !== undefined ? evaluateConstantExpression(valRaw) : null;
+    const value =
+      parsedVal !== null
+        ? Math.min(max, Math.max(min, parsedVal))
+        : Number(((min + max) / 2).toPrecision(4));
+    const existing = spec.params.findIndex((p) => p.name === name);
+    const def: PlotParamDef = { name, min, max, step, value };
+    if (existing >= 0) spec.params[existing] = def;
+    else spec.params.push(def);
+  };
 
   const lines = raw.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
@@ -707,10 +873,20 @@ export function parsePlotSpec(raw: string): ParsedPlotSpec {
         'equal',
         'aspect',
         'height',
+        'param',
+        'params',
+        'slider',
         'f',
         'fn',
         'func',
         'function',
+        'parametric',
+        'curve',
+        'polar',
+        'implicit',
+        'vector',
+        'vectorfield',
+        'field',
         'tangent',
         'tangents',
         'area',
@@ -721,21 +897,12 @@ export function parsePlotSpec(raw: string): ParsedPlotSpec {
       ].includes(key);
 
     if (!isKnownKey) {
-      // Bare expression line like "sin(x)" or "y = x^2 | label=f(x)"
-      const { main, attrs } = parsePipeAttrs(clean);
-      const compiled = compileMathExpression(main);
-      if (compiled.ok) {
-        spec.series.push({
-          id: `s-${spec.series.length}`,
-          expr: main,
-          label: attrs.label || main,
-          color: attrs.color,
-          style: normalizeStyle(attrs.style),
-          fn: compiled.fn,
-        });
-      } else {
-        spec.errors.push(`Line ${i + 1}: ${compiled.error}`);
+      // Shorthand parameter slider line like "a = [0, 5]"
+      if (/^[a-zA-Z]\w*\s*=\s*\[[^\]]+\]/.test(clean) && !/^[xy]\s*=/i.test(clean)) {
+        parseParamLine(clean, i + 1);
+        continue;
       }
+      pendingSeries.push({ raw: clean, lineNo: i + 1 });
       continue;
     }
 
@@ -782,26 +949,32 @@ export function parsePlotSpec(raw: string): ParsedPlotSpec {
         }
         break;
       }
+      case 'param':
+      case 'params':
+      case 'slider':
+        parseParamLine(val, i + 1);
+        break;
       case 'f':
       case 'fn':
       case 'func':
-      case 'function': {
-        const { main, attrs } = parsePipeAttrs(val);
-        const compiled = compileMathExpression(main);
-        if (compiled.ok) {
-          spec.series.push({
-            id: `s-${spec.series.length}`,
-            expr: main,
-            label: attrs.label || main,
-            color: attrs.color,
-            style: normalizeStyle(attrs.style),
-            fn: compiled.fn,
-          });
-        } else {
-          spec.errors.push(`Line ${i + 1}: ${compiled.error}`);
-        }
+      case 'function':
+        pendingSeries.push({ raw: val, lineNo: i + 1 });
         break;
-      }
+      case 'parametric':
+      case 'curve':
+        pendingParametric.push({ raw: val, lineNo: i + 1 });
+        break;
+      case 'polar':
+        pendingPolar.push({ raw: val, lineNo: i + 1 });
+        break;
+      case 'implicit':
+        pendingImplicit.push({ raw: val, lineNo: i + 1 });
+        break;
+      case 'vector':
+      case 'vectorfield':
+      case 'field':
+        pendingVector.push({ raw: val, lineNo: i + 1 });
+        break;
       case 'tangent':
       case 'tangents':
         pendingTangents.push({ raw: val, lineNo: i + 1 });
@@ -816,6 +989,142 @@ export function parsePlotSpec(raw: string): ParsedPlotSpec {
         pendingPoints.push({ raw: val, lineNo: i + 1 });
         break;
     }
+  }
+
+  // Build parameter defaults map so all curves can reference declared sliders
+  const paramNames = spec.params.map((p) => p.name);
+  const defaultParams: MathEnv = {};
+  for (const p of spec.params) defaultParams[p.name] = p.value;
+
+  // Compile standard cartesian series y = f(x, params...)
+  for (const { raw: itemRaw, lineNo } of pendingSeries) {
+    const { main, attrs } = parsePipeAttrs(itemRaw);
+    const compiled = compileMathEnvExpression(main, ['x', ...paramNames]);
+    if (compiled.ok) {
+      const evalFn = (x: number, params: MathEnv) => compiled.fn({ ...params, x });
+      spec.series.push({
+        id: `s-${spec.series.length}`,
+        expr: main,
+        label: attrs.label || main,
+        color: attrs.color,
+        style: normalizeStyle(attrs.style),
+        fn: (x: number) => evalFn(x, defaultParams),
+        evalFn,
+      });
+    } else {
+      spec.errors.push(`Line ${lineNo}: ${compiled.error}`);
+    }
+  }
+
+  // Compile parametric curves: x(t), y(t) | t=[0, 2*pi]
+  for (const { raw: itemRaw, lineNo } of pendingParametric) {
+    const { main, attrs } = parsePipeAttrs(itemRaw);
+    const parts = splitTopComma(main.replace(/^\(/, '').replace(/\)$/, ''));
+    if (parts.length !== 2) {
+      spec.errors.push(`Line ${lineNo}: parametric expects "x(t), y(t)"`);
+      continue;
+    }
+    const xExpr = parts[0].replace(/^x(?:\(t\))?\s*=\s*/i, '').trim();
+    const yExpr = parts[1].replace(/^y(?:\(t\))?\s*=\s*/i, '').trim();
+    const cx = compileMathEnvExpression(xExpr, ['t', ...paramNames]);
+    const cy = compileMathEnvExpression(yExpr, ['t', ...paramNames]);
+    if (!cx.ok || !cy.ok) {
+      spec.errors.push(`Line ${lineNo}: ${!cx.ok ? cx.error : !cy.ok ? cy.error : 'invalid parametric'}`);
+      continue;
+    }
+    const tTuple = attrs.t || attrs.range || attrs.domain ? parseTuple2(attrs.t || attrs.range || attrs.domain) : null;
+    const [tMin, tMax] = tTuple ?? [0, Math.PI * 2];
+    spec.parametric.push({
+      id: `pm-${spec.parametric.length}`,
+      xExpr,
+      yExpr,
+      tMin,
+      tMax,
+      label: attrs.label || `(${xExpr}, ${yExpr})`,
+      color: attrs.color,
+      style: normalizeStyle(attrs.style),
+      evalX: (t, params) => cx.fn({ ...params, t }),
+      evalY: (t, params) => cy.fn({ ...params, t }),
+    });
+  }
+
+  // Compile polar curves: r(theta) | t=[0, 2*pi]
+  for (const { raw: itemRaw, lineNo } of pendingPolar) {
+    const { main, attrs } = parsePipeAttrs(itemRaw);
+    const rExpr = main.replace(/^r(?:\([^)]*\))?\s*=\s*/i, '').trim();
+    const cr = compileMathEnvExpression(rExpr, ['theta', 't', ...paramNames]);
+    if (!cr.ok) {
+      spec.errors.push(`Line ${lineNo}: ${cr.error}`);
+      continue;
+    }
+    const tTuple = attrs.t || attrs.theta || attrs.range || attrs.domain
+      ? parseTuple2(attrs.t || attrs.theta || attrs.range || attrs.domain)
+      : null;
+    const [tMin, tMax] = tTuple ?? [0, Math.PI * 2];
+    spec.polar.push({
+      id: `pl-${spec.polar.length}`,
+      rExpr,
+      tMin,
+      tMax,
+      label: attrs.label || `r = ${rExpr}`,
+      color: attrs.color,
+      style: normalizeStyle(attrs.style),
+      evalR: (theta, params) => cr.fn({ ...params, theta, t: theta }),
+    });
+  }
+
+  // Compile implicit curves: F(x, y) = 0 (accepts "LHS = RHS" -> "LHS - (RHS)")
+  for (const { raw: itemRaw, lineNo } of pendingImplicit) {
+    const { main, attrs } = parsePipeAttrs(itemRaw);
+    const eqIdx = main.indexOf('=');
+    const normalizedExpr =
+      eqIdx > 0
+        ? `(${main.slice(0, eqIdx).trim()}) - (${main.slice(eqIdx + 1).trim()})`
+        : main.trim();
+    const cf = compileMathEnvExpression(normalizedExpr, ['x', 'y', ...paramNames]);
+    if (!cf.ok) {
+      spec.errors.push(`Line ${lineNo}: ${cf.error}`);
+      continue;
+    }
+    spec.implicit.push({
+      id: `im-${spec.implicit.length}`,
+      expr: main,
+      label: attrs.label || (eqIdx > 0 ? main : `${main} = 0`),
+      color: attrs.color,
+      evalF: (x, y, params) => cf.fn({ ...params, x, y }),
+    });
+  }
+
+  // Compile vector fields: (P(x, y), Q(x, y))
+  for (const { raw: itemRaw, lineNo } of pendingVector) {
+    const { main, attrs } = parsePipeAttrs(itemRaw);
+    const parts = splitTopComma(main.replace(/^\(/, '').replace(/\)$/, ''));
+    if (parts.length !== 2) {
+      spec.errors.push(`Line ${lineNo}: vector field expects "P(x, y), Q(x, y)"`);
+      continue;
+    }
+    const pExpr = parts[0].trim();
+    const qExpr = parts[1].trim();
+    const cp = compileMathEnvExpression(pExpr, ['x', 'y', ...paramNames]);
+    const cq = compileMathEnvExpression(qExpr, ['x', 'y', ...paramNames]);
+    if (!cp.ok || !cq.ok) {
+      spec.errors.push(`Line ${lineNo}: ${!cp.ok ? cp.error : !cq.ok ? cq.error : 'invalid vector field'}`);
+      continue;
+    }
+    const rawDensity = Number(attrs.density ?? attrs.n ?? 13);
+    const density = Number.isFinite(rawDensity) ? Math.min(24, Math.max(5, Math.round(rawDensity))) : 13;
+    const normalize = parseBooleanValue(attrs.normalize, true);
+    spec.vectorFields.push({
+      id: `vf-${spec.vectorFields.length}`,
+      pExpr,
+      qExpr,
+      density,
+      normalize,
+      label: attrs.label || `(${pExpr}, ${qExpr})`,
+      color: attrs.color,
+      evalP: (x, y, params) => cp.fn({ ...params, x, y }),
+      evalQ: (x, y, params) => cq.fn({ ...params, x, y }),
+    });
   }
 
   const primarySeries = spec.series[0] ?? null;
@@ -1094,6 +1403,98 @@ export function parsePlotSpec(raw: string): ParsedPlotSpec {
   }
 
   return spec;
+}
+
+export interface Segment2D {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+/**
+ * Extracts zero-contour line segments for F(x, y) = 0 using marching squares
+ * with linear interpolation on cell edges.
+ */
+export function marchingSquaresSegments(
+  evalF: (x: number, y: number) => number,
+  xMin: number,
+  xMax: number,
+  yMin: number,
+  yMax: number,
+  resolution = 68,
+): Segment2D[] {
+  const nx = Math.max(16, Math.min(120, Math.round(resolution)));
+  const ny = nx;
+  const dx = (xMax - xMin) / nx;
+  const dy = (yMax - yMin) / ny;
+  if (!(dx > 0) || !(dy > 0)) return [];
+
+  const grid: number[][] = Array.from({ length: ny + 1 }, (_, j) => {
+    const y = yMin + j * dy;
+    return Array.from({ length: nx + 1 }, (_, i) => {
+      const val = evalF(xMin + i * dx, y);
+      return Number.isFinite(val) ? val : NaN;
+    });
+  });
+
+  const interp = (a: number, b: number, va: number, vb: number): number => {
+    const denom = vb - va;
+    if (!Number.isFinite(denom) || Math.abs(denom) < 1e-12) return (a + b) * 0.5;
+    const t = Math.max(0, Math.min(1, -va / denom));
+    return a + t * (b - a);
+  };
+
+  const segments: Segment2D[] = [];
+  for (let j = 0; j < ny; j++) {
+    const y0 = yMin + j * dy;
+    const y1 = y0 + dy;
+    for (let i = 0; i < nx; i++) {
+      const x0 = xMin + i * dx;
+      const x1 = x0 + dx;
+      const v0 = grid[j][i];         // bottom-left
+      const v1 = grid[j][i + 1];     // bottom-right
+      const v2 = grid[j + 1][i + 1]; // top-right
+      const v3 = grid[j + 1][i];     // top-left
+      if (!Number.isFinite(v0) || !Number.isFinite(v1) || !Number.isFinite(v2) || !Number.isFinite(v3)) {
+        continue;
+      }
+
+      const b0 = v0 > 0 ? 1 : 0;
+      const b1 = v1 > 0 ? 2 : 0;
+      const b2 = v2 > 0 ? 4 : 0;
+      const b3 = v3 > 0 ? 8 : 0;
+      const mask = b0 | b1 | b2 | b3;
+      if (mask === 0 || mask === 15) continue;
+
+      const bottom = (): [number, number] => [interp(x0, x1, v0, v1), y0];
+      const right = (): [number, number] => [x1, interp(y0, y1, v1, v2)];
+      const top = (): [number, number] => [interp(x0, x1, v3, v2), y1];
+      const left = (): [number, number] => [x0, interp(y0, y1, v0, v3)];
+
+      const push = (p: [number, number], q: [number, number]) => {
+        segments.push({ x1: p[0], y1: p[1], x2: q[0], y2: q[1] });
+      };
+
+      switch (mask) {
+        case 1:
+        case 14: push(left(), bottom()); break;
+        case 2:
+        case 13: push(bottom(), right()); break;
+        case 3:
+        case 12: push(left(), right()); break;
+        case 4:
+        case 11: push(top(), right()); break;
+        case 5: push(left(), top()); push(bottom(), right()); break;
+        case 6:
+        case 9: push(bottom(), top()); break;
+        case 7:
+        case 8: push(left(), top()); break;
+        case 10: push(left(), bottom()); push(top(), right()); break;
+      }
+    }
+  }
+  return segments;
 }
 
 export function niceGridStep(span: number, targetTicks = 8): number {

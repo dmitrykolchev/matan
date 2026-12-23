@@ -15,6 +15,7 @@ import {
   iconGraduationCap,
   iconMaximize,
   iconImage,
+  iconPresentation,
   iconSave,
   iconZoomIn,
   iconZoomOut,
@@ -401,6 +402,14 @@ export class ViewerPreviewToolbar extends LitElement {
         ${!this.isLibraryDoc || this.canMarkChapter || this.canBookmark || this.canBrowseBook
           ? html`<app-toolbar-separator></app-toolbar-separator>`
           : ''}
+
+        <app-toolbar-button
+          aria-label="${this.lang === 'en' ? 'Presentation (Slides)' : 'Презентация (слайды)'}"
+          title="${this.lang === 'en' ? 'Presentation (Slides)' : 'Презентация (слайды)'}"
+          @click="${() => this.emit('start-slides')}"
+        >
+          <span slot="start">${iconPresentation(14)}</span>
+        </app-toolbar-button>
 
         <app-toolbar-button
           aria-label="${t.viewer.copyMarkdown}"

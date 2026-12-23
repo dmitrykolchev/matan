@@ -37,6 +37,7 @@ import '../common/app-button/app-button';
 import '../common/app-input/app-input';
 import './viewer-markdown-blocks-editor/viewer-markdown-blocks-editor';
 import './viewer-converters-panel/viewer-converters-panel';
+import './viewer-snippets-panel/viewer-snippets-panel';
 import baseStyles from '../../styles/reset.css';
 import styles from './viewer-settings-panel.css';
 
@@ -617,6 +618,12 @@ export class ViewerSettingsPanel extends LitElement {
         >
           ${t.settings.editorOptionsBtn}
         </app-button>
+      </app-section-card>
+      <app-section-card
+        variant="panel"
+        caption="${c.language === 'en' ? 'User Snippets & LaTeX Macros' : 'Сниппеты и макросы LaTeX'}"
+      >
+        <viewer-snippets-panel></viewer-snippets-panel>
       </app-section-card>
     `;
 

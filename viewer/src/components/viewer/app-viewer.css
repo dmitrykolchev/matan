@@ -946,5 +946,46 @@
   }
 }
 
+.csv-editor-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 1rem 1.25rem;
+}
 
+.pdf-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
 
+.pdf-preview-frame {
+  width: 100%;
+  height: min(72vh, 780px);
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-surface, #111827);
+}
+
+.pdf-preview-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.pdf-preview-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-surface, #111827);
+  color: var(--text-primary, #f8fafc);
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+
+.pdf-preview-link:hover {
+  border-color: var(--accent-primary, #6366f1);
+  color: var(--accent-primary, #6366f1);
+}

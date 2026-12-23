@@ -2,6 +2,13 @@
 // structured JSON & YAML preview) plus registry & persistence for local JS plugins.
 
 import { fileExtension, formatFileSize } from './file-types';
+import {
+  convertArchiveToMarkdown,
+  convertPdfMetaToMarkdown,
+  convertSqliteToMarkdown,
+  convertTomlIniToMarkdown,
+  convertXmlToMarkdown,
+} from './converters-extra';
 
 export type BuiltInConverterId =
   | 'csv-tsv'
@@ -10,7 +17,12 @@ export type BuiltInConverterId =
   | 'json-yaml'
   | 'ipynb'
   | 'zip-list'
-  | 'media-preview';
+  | 'media-preview'
+  | 'xml'
+  | 'toml-ini'
+  | 'archive-list'
+  | 'sqlite-dump'
+  | 'pdf-preview';
 
 export interface ConverterInput {
   fileName: string;
@@ -43,8 +55,13 @@ export interface BuiltInConverterMeta {
 export const BUILTIN_CONVERTERS: BuiltInConverterMeta[] = [
   { id: 'csv-tsv', extensions: ['.csv', '.tsv'], mode: 'text' },
   { id: 'ipynb', extensions: ['.ipynb'], mode: 'text' },
+  { id: 'xml', extensions: ['.xml'], mode: 'text' },
+  { id: 'toml-ini', extensions: ['.toml', '.ini', '.cfg', '.conf'], mode: 'text' },
   { id: 'pe-dump', extensions: ['.exe', '.dll', '.sys', '.ocx', '.cpl', '.scr'], mode: 'binary' },
   { id: 'zip-list', extensions: ['.zip'], mode: 'binary' },
+  { id: 'archive-list', extensions: ['.tar', '.gz', '.tgz', '.7z'], mode: 'binary' },
+  { id: 'sqlite-dump', extensions: ['.db', '.sqlite', '.sqlite3'], mode: 'binary' },
+  { id: 'pdf-preview', extensions: ['.pdf'], mode: 'binary' },
   { id: 'media-preview', extensions: ['.mp3', '.wav', '.ogg', '.oga', '.m4a', '.aac', '.flac', '.opus', '.mp4', '.m4v', '.webm', '.mov', '.ogv'], mode: 'binary' },
   { id: 'json-yaml', extensions: ['.json', '.jsonc', '.yaml', '.yml'], mode: 'text' },
   { id: 'hex-dump', extensions: ['*'], mode: 'binary', isFallback: true },
@@ -279,6 +296,40 @@ function parseCsvRows(text: string, delimiter: string, maxRows: number): { rows:
     if (row.some((c) => c.length > 0)) rows.push(row);
   }
   return { rows, truncated };
+}
+
+export interface ParsedCsvTable {
+  delimiter: string;
+  headers: string[];
+  rows: string[][];
+  truncated: boolean;
+}
+
+export function parseCsvTable(text: string, ext: string, maxRows = 2000): ParsedCsvTable {
+  const delimiter = detectCsvDelimiter(text, ext);
+  const { rows: allRows, truncated } = parseCsvRows(text, delimiter, maxRows);
+  if (allRows.length === 0) {
+    return { delimiter, headers: [], rows: [], truncated: false };
+  }
+  const colCount = Math.min(CSV_MAX_COLS, Math.max(...allRows.map((r) => r.length)));
+  const normalize = (r: string[]) => Array.from({ length: colCount }, (_, i) => r[i] ?? '');
+  return {
+    delimiter,
+    headers: normalize(allRows[0]),
+    rows: allRows.slice(1).map(normalize),
+    truncated,
+  };
+}
+
+export function serializeCsvTable(headers: string[], rows: string[][], delimiter: string): string {
+  const escapeField = (val: string) => {
+    const s = String(val ?? '');
+    if (s.includes(delimiter) || s.includes('"') || s.includes('\n') || s.includes('\r')) {
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+  };
+  return [headers, ...rows].map((r) => r.map(escapeField).join(delimiter)).join('\n');
 }
 
 export function convertCsvToMarkdown(input: ConverterInput): ConverterOutput {
@@ -1526,6 +1577,16 @@ export function runBuiltInConverter(
       });
     case 'json-yaml':
       return convertJsonYamlToMarkdown(input);
+    case 'xml':
+      return convertXmlToMarkdown(input);
+    case 'toml-ini':
+      return convertTomlIniToMarkdown(input);
+    case 'archive-list':
+      return convertArchiveToMarkdown(input);
+    case 'sqlite-dump':
+      return convertSqliteToMarkdown(input);
+    case 'pdf-preview':
+      return convertPdfMetaToMarkdown(input);
     case 'hex-dump':
     default:
       return convertHexDumpToMarkdown(input);

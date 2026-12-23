@@ -222,6 +222,21 @@ slot {
   position: relative;
 }
 
+.math-actions-inline {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.math-actions-inline .math-copy-btn {
+  position: static;
+  top: auto;
+  right: auto;
+}
+
 .math-copy-btn {
   position: absolute;
   top: 0.25rem;
@@ -244,6 +259,7 @@ slot {
 }
 
 .math-wrap:hover .math-copy-btn,
+.math-wrap:focus-within .math-copy-btn,
 .math-copy-btn:focus-visible,
 .math-copy-btn.is-copied {
   opacity: 1;

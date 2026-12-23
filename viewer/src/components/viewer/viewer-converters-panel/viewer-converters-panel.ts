@@ -11,8 +11,13 @@ import {
   type ConverterConfigState,
   type CustomConverterPlugin,
 } from '../../../domain/converters';
-import { runCustomConverterPlugin, SAMPLE_PLUGIN_TEMPLATE } from '../../../domain/plugin-runner';
-import { iconAlertTriangle, iconPlus, iconTrash, iconUpload } from '../../common/icons';
+import {
+  PLUGIN_TEMPLATES,
+  runCustomConverterPlugin,
+  SAMPLE_PLUGIN_TEMPLATE,
+  type PluginLogEntry,
+} from '../../../domain/plugin-runner';
+import { iconAlertTriangle, iconPlus, iconTerminal, iconTrash, iconUpload } from '../../common/icons';
 import '../../common/app-button/app-button';
 import '../../common/app-select/app-select';
 import type { SelectChangeDetail } from '../../common/app-select/app-select';
@@ -32,6 +37,8 @@ export class ViewerConvertersPanel extends LitElement {
   @state() private pluginCode = SAMPLE_PLUGIN_TEMPLATE;
   @state() private testStatus: 'idle' | 'ok' | 'err' = 'idle';
   @state() private testMessage = '';
+  @state() private testLogs: PluginLogEntry[] = [];
+  @state() private testDurationMs: number | null = null;
   @state() private testing = false;
 
   static styles = [baseStyles, styles];
@@ -84,12 +91,29 @@ export class ViewerConvertersPanel extends LitElement {
     this.testMessage = '';
   }
 
+  private applyTemplate(id: string) {
+    const tpl = PLUGIN_TEMPLATES.find((item) => item.id === id);
+    if (!tpl) return;
+    this.pluginCode = tpl.code;
+    this.pluginExts = tpl.exts;
+    this.pluginMode = tpl.mode;
+    if (!this.pluginName.trim()) {
+      this.pluginName = this.lang === 'ru' ? tpl.labelRu : tpl.labelEn;
+    }
+    this.testStatus = 'idle';
+    this.testMessage = '';
+    this.testLogs = [];
+    this.testDurationMs = null;
+  }
+
   private async testDraftPlugin() {
     const t = getTranslation(this.lang).converters;
     if (!this.pluginCode.trim()) return;
     this.testing = true;
     this.testStatus = 'idle';
     this.testMessage = '';
+    this.testLogs = [];
+    this.testDurationMs = null;
     const samplePlugin: CustomConverterPlugin = {
       id: 'draft-test',
       name: this.pluginName.trim() || 'Draft',
@@ -105,13 +129,15 @@ export class ViewerConvertersPanel extends LitElement {
       fileName: 'sample' + (samplePlugin.extensions[0] || '.txt'),
       extension: samplePlugin.extensions[0] || '.txt',
       size: 42,
-      text: 'col1,col2\nalpha,123\nbeta,456',
+      text: 'col1,col2\nalpha,123\nINFO booted\nWARN low memory\nERROR disk full\nbeta,456',
       bytes: new Uint8Array([0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00]),
     });
     this.testing = false;
+    this.testLogs = res.logs ?? [];
+    this.testDurationMs = res.durationMs ?? null;
     if (res.ok && res.output) {
       this.testStatus = 'ok';
-      this.testMessage = `${t.testOk}\n${res.output.markdown.slice(0, 320)}`;
+      this.testMessage = `${t.testOk}\n${res.output.markdown.slice(0, 480)}`;
     } else {
       this.testStatus = 'err';
       this.testMessage = res.error || t.testFailed;
@@ -149,6 +175,7 @@ export class ViewerConvertersPanel extends LitElement {
 
   private builtinName(id: BuiltInConverterId): { name: string; desc: string } {
     const c = getTranslation(this.lang).converters;
+    const ru = this.lang === 'ru';
     switch (id) {
       case 'csv-tsv': return { name: c.builtinCsvTitle, desc: c.builtinCsvDesc };
       case 'pe-dump': return { name: c.builtinPeTitle, desc: c.builtinPeDesc };
@@ -156,6 +183,26 @@ export class ViewerConvertersPanel extends LitElement {
       case 'ipynb': return { name: c.builtinIpynbTitle, desc: c.builtinIpynbDesc };
       case 'zip-list': return { name: c.builtinZipTitle, desc: c.builtinZipDesc };
       case 'media-preview': return { name: c.builtinMediaTitle, desc: c.builtinMediaDesc };
+      case 'xml':
+        return ru
+          ? { name: 'XML-структура', desc: 'Дерево элементов, атрибуты и форматированный исходник' }
+          : { name: 'XML Structure', desc: 'Element tree outline, attributes, and formatted source' };
+      case 'toml-ini':
+        return ru
+          ? { name: 'TOML / INI конфигурация', desc: 'Секции, типы значений и таблицы параметров' }
+          : { name: 'TOML / INI Config', desc: 'Sections, inferred value types, and parameter tables' };
+      case 'archive-list':
+        return ru
+          ? { name: 'Архивы TAR / GZ / 7z', desc: 'Список содержимого TAR/TAR.GZ/TGZ и заголовок 7z' }
+          : { name: 'TAR / GZ / 7z Archives', desc: 'TAR/TAR.GZ/TGZ listing and 7z container header' };
+      case 'sqlite-dump':
+        return ru
+          ? { name: 'Базы SQLite3', desc: 'Схема таблиц (sqlite_master) и превью первых строк' }
+          : { name: 'SQLite3 Databases', desc: 'Schema overview (sqlite_master) and sample rows' };
+      case 'pdf-preview':
+        return ru
+          ? { name: 'Встроенный просмотр PDF', desc: 'Встроенный предпросмотр документа и метаданные PDF' }
+          : { name: 'Embedded PDF Preview', desc: 'Built-in document preview and PDF metadata' };
       case 'hex-dump': return { name: c.builtinHexTitle, desc: c.builtinHexDesc };
     }
   }
@@ -312,7 +359,21 @@ export class ViewerConvertersPanel extends LitElement {
             </div>
 
             <div class="cp-field">
-              <label class="cp-label">${t.pluginCodeLabel}</label>
+              <div class="cp-code-head">
+                <label class="cp-label">${t.pluginCodeLabel}</label>
+                <div class="cp-templates">
+                  <span class="cp-tpl-label">${this.lang === 'ru' ? 'Шаблоны:' : 'Templates:'}</span>
+                  ${PLUGIN_TEMPLATES.map(
+                    (tpl) => html`
+                      <button
+                        type="button"
+                        class="cp-tpl-btn"
+                        @click="${() => this.applyTemplate(tpl.id)}"
+                      >${this.lang === 'ru' ? tpl.labelRu : tpl.labelEn}</button>
+                    `,
+                  )}
+                </div>
+              </div>
               <textarea
                 class="cp-textarea"
                 .value="${this.pluginCode}"
@@ -341,9 +402,30 @@ export class ViewerConvertersPanel extends LitElement {
               </app-button>
             </div>
 
-            ${this.testMessage
-              ? html`<div class="cp-test-result ${this.testStatus === 'ok' ? 'is-ok' : 'is-err'}">${this.testMessage}</div>`
-              : nothing}
+            <div class="cp-console ${this.testStatus === 'ok' ? 'is-ok' : this.testStatus === 'err' ? 'is-err' : ''}">
+              <div class="cp-console-head">
+                <span class="cp-console-title">
+                  ${iconTerminal(13)}
+                  <span>${this.lang === 'ru' ? 'Консоль песочницы' : 'Sandbox console'}</span>
+                </span>
+                <span class="cp-console-meta">
+                  ${this.testDurationMs !== null ? `${this.testDurationMs.toFixed(1)} ms` : '—'}
+                </span>
+              </div>
+              <div class="cp-console-body">
+                ${this.testLogs.map(
+                  (entry) => html`
+                    <div class="cp-log-line is-${entry.level}">
+                      <span class="cp-log-level">${entry.level.toUpperCase()}</span>
+                      <span class="cp-log-text">${entry.text}</span>
+                    </div>
+                  `,
+                )}
+                ${this.testMessage
+                  ? html`<div class="cp-console-out">${this.testMessage}</div>`
+                  : html`<div class="cp-console-empty">${this.lang === 'ru' ? 'Нажмите «Проверить», чтобы запустить плагин и увидеть console.log / результат.' : 'Click "Test" to run the plugin and inspect console.log / output.'}</div>`}
+              </div>
+            </div>
           </form>
         </div>
       </div>

@@ -12,10 +12,13 @@ export const MARKDOWN_EXTENSIONS = new Set([
 
 export const CONVERTIBLE_TEXT_EXTENSIONS = new Set([
   '.csv', '.tsv', '.json', '.jsonc', '.yaml', '.yml', '.ipynb',
+  '.xml', '.toml', '.ini', '.cfg', '.conf',
 ]);
 
 export const CONVERTIBLE_BINARY_EXTENSIONS = new Set([
   '.exe', '.dll', '.sys', '.ocx', '.cpl', '.scr', '.zip',
+  '.pdf', '.db', '.sqlite', '.sqlite3',
+  '.tar', '.gz', '.tgz', '.7z',
   // playable media: the converter renders a native player instead of a hex dump
   '.mp3', '.wav', '.ogg', '.oga', '.m4a', '.aac', '.flac', '.opus',
   '.mp4', '.m4v', '.webm', '.mov', '.ogv',
@@ -147,6 +150,14 @@ const EXT_BADGE: Record<string, string> = {
   '.dll': 'DLL',
   '.sys': 'SYS',
   '.zip': 'ZIP',
+  '.tar': 'TAR',
+  '.gz': 'GZ',
+  '.tgz': 'TGZ',
+  '.7z': '7Z',
+  '.pdf': 'PDF',
+  '.db': 'DB',
+  '.sqlite': 'SQLITE',
+  '.sqlite3': 'SQLITE',
   '.png': 'PNG',
   '.jpg': 'JPG',
   '.jpeg': 'JPG',
