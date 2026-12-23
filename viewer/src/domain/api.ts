@@ -828,6 +828,42 @@ export async function saveTextFile(defaultName: string, content: string): Promis
   return true;
 }
 
+// export files on the desktop: WebView2 never opens a dialog for the webview's
+// blob downloads, so the shell asks for the target file itself; returns the
+// chosen path, or null when the user cancels
+export async function saveFileDialog(
+  defaultName: string,
+  content: string | Uint8Array,
+  extension: string,
+): Promise<string | null> {
+  if (isTauri()) {
+    const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content;
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    try {
+      return await invoke<string | null>('save_file_dialog', {
+        defaultName,
+        content: btoa(binary),
+        extension,
+      });
+    } catch {
+      return null;
+    }
+  }
+  const blob = new Blob([content as BlobPart], { type: 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = defaultName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return defaultName;
+}
+
 // the AI assistant on the desktop: the same provider contract as the web
 // proxy, over the Tauri HTTP plugin. The key comes from the app environment
 // (get_ai_env_config reads MATAN_AI_API_KEY / OPENAI_API_KEY, MATAN_AI_BASE_URL,

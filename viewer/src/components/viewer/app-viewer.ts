@@ -86,6 +86,7 @@ import {
   revealEditorOptions,
   saveBookImage,
   saveEditorOptions,
+  saveFileDialog,
   saveMdFileAs,
   saveTextFile,
   saveWithBrowserPicker,
@@ -295,7 +296,6 @@ import {
   exportBookToZip,
   exportDocumentToHtml,
   exportMarkdownToLatex,
-  triggerDownload,
 } from '../../domain/book-export';
 import { lintBookDocuments, type BookLintIssue } from '../../domain/book-lint';
 import { getAllKatexMacros, getCombinedPreamble } from '../../domain/user-snippets';
@@ -1631,8 +1631,8 @@ export class AppViewer extends LitElement {
         macros,
         theme: isDark ? 'dark' : 'light',
       });
-      triggerDownload(`${fileBaseName(title)}.html`, htmlDoc, 'text/html;charset=utf-8');
-      this.showNotice(`Экспортировано в HTML (${chapters.length} глав)`);
+      const saved = await saveFileDialog(`${fileBaseName(title)}.html`, htmlDoc, 'html');
+      if (saved) this.showNotice(`Экспортировано в HTML (${chapters.length} глав)`);
       return;
     }
     if (this.doc) {
@@ -1643,12 +1643,12 @@ export class AppViewer extends LitElement {
         theme: isDark ? 'dark' : 'light',
       });
       const base = fileBaseName(this.doc.file).replace(/\.[^.]+$/, '') || 'document';
-      triggerDownload(`${base}.html`, htmlDoc, 'text/html;charset=utf-8');
-      this.showNotice('Документ экспортирован в HTML');
+      const saved = await saveFileDialog(`${base}.html`, htmlDoc, 'html');
+      if (saved) this.showNotice('Документ экспортирован в HTML');
     }
   }
 
-  private handleExportLatex() {
+  private async handleExportLatex() {
     if (!this.doc) return;
     const tex = exportMarkdownToLatex(this.editorValue || this.previewContent, {
       title: this.doc.label,
@@ -1656,8 +1656,8 @@ export class AppViewer extends LitElement {
       preambleMacros: getCombinedPreamble(),
     });
     const base = fileBaseName(this.doc.file).replace(/\.[^.]+$/, '') || 'document';
-    triggerDownload(`${base}.tex`, tex, 'application/x-tex;charset=utf-8');
-    this.showNotice('Документ экспортирован в LaTeX (.tex)');
+    const saved = await saveFileDialog(`${base}.tex`, tex, 'tex');
+    if (saved) this.showNotice('Документ экспортирован в LaTeX (.tex)');
   }
 
   private async handleExportZip() {
@@ -1678,8 +1678,8 @@ export class AppViewer extends LitElement {
     }
     const zipBytes = exportBookToZip(title, files);
     const slug = title.toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'book';
-    triggerDownload(`${slug}.zip`, zipBytes, 'application/zip');
-    this.showNotice(`Книга экспортирована в ${slug}.zip (${files.length} ф.)`);
+    const saved = await saveFileDialog(`${slug}.zip`, zipBytes, 'zip');
+    if (saved) this.showNotice(`Книга экспортирована в ${slug}.zip (${files.length} ф.)`);
   }
 
   private resetFileViewState() {

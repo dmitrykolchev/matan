@@ -3127,6 +3127,43 @@ async fn save_text_dialog(
     Ok(true)
 }
 
+// native save dialog for exports: WebView2 never opens a dialog for the
+// webview's blob downloads, so the desktop shell asks for the target file
+// itself; the content travels base64-encoded so text and binary share one path
+#[tauri::command]
+async fn save_file_dialog(
+    app: AppHandle,
+    default_name: String,
+    content: String,
+    extension: String,
+) -> Result<Option<String>, String> {
+    let mut file_name = sanitize_name(&default_name);
+    if file_name.is_empty() {
+        file_name = format!("untitled.{}", extension.to_lowercase());
+    }
+    let ext = extension.to_lowercase();
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter(&ext.to_uppercase(), &[ext.as_str()])
+        .set_file_name(&file_name)
+        .blocking_save_file();
+    let Some(chosen) = picked else {
+        return Ok(None);
+    };
+    let target = chosen.into_path().map_err(|e| e.to_string())?;
+    let target_str = target.to_string_lossy().to_string();
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(&content)
+        .map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || std::fs::write(&target, bytes))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    Ok(Some(target_str))
+}
+
 #[tauri::command]
 async fn save_md_as(
     app: AppHandle,
@@ -3359,6 +3396,7 @@ pub fn run() {
             save_book,
             save_book_image,
             save_text_dialog,
+            save_file_dialog,
             save_md_as,
             reveal_book_dir,
             inspect_dropped_path
