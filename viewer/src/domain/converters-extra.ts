@@ -1038,6 +1038,28 @@ function renderLatexEnv(env: string, body: string, depth: number): string {
     case 'align':
     case 'align*':
       return `$$\n${body.trim()}\n$$`;
+    case 'cases':
+    case 'cases*':
+    case 'dcases':
+    case 'dcases*':
+    case 'rcases':
+    case 'rcases*':
+    case 'array':
+    case 'matrix':
+    case 'pmatrix':
+    case 'bmatrix':
+    case 'Bmatrix':
+    case 'vmatrix':
+    case 'Vmatrix':
+    case 'smallmatrix':
+    case 'aligned':
+    case 'alignedat':
+    case 'split':
+    case 'subarray':
+      // KaTeX renders these natively: keep the environment intact so the `&`
+      // alignment and `\\` row breaks stay inside a math block — flattening
+      // them leaves bare `&`/`\\` that KaTeX rejects
+      return `\\begin{${env}}${body}\\end{${env}}`;
     default:
       // figure/table/quote/proof/…: keep the content, drop the markers
       return convertLatexEnvs(body, depth);

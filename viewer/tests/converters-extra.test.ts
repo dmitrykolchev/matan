@@ -190,6 +190,26 @@ describe('converters-extra', () => {
     expect(out.markdown).not.toMatch(/^\$\$/m);
   });
 
+  it('keeps cases environments intact for KaTeX', () => {
+    const tex = [
+      '\\begin{document}',
+      '\\[',
+      'h(x) = \\begin{cases} f(x), & x \\in M, \\\\ x, & x \\in A. \\end{cases}',
+      '\\]',
+      '\\end{document}',
+    ].join('\n');
+    const out = convertLatexToMarkdown({
+      fileName: 'cases.tex',
+      extension: '.tex',
+      size: tex.length,
+      text: tex,
+    });
+    // the environment must survive: flattening it leaves bare `&` and `\\`
+    // that KaTeX rejects with an error
+    expect(out.markdown).toContain('\\begin{cases} f(x), & x \\in M, \\\\ x, & x \\in A. \\end{cases}');
+    expect(out.markdown).toContain('$$');
+  });
+
   it('extracts PDF metadata summary and roundtrips CSV table serialization', () => {
     const pdfBytes = new TextEncoder().encode(
       '%PDF-1.7\n1 0 obj\n<< /Title (Calculus Notes) /Author (Alice) /Type /Page >>\nendobj',
