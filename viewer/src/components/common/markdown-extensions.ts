@@ -347,11 +347,15 @@ function tokenizeMathFlow(
         eff.exit('lineEnding');
         return afterLineStart;
       }
+      // micromark's dev assert requires an open token for every consume: the
+      // fence token wraps the leading whitespace, the sequence and the
+      // trailing whitespace — one enter here, one exit in trailingWs; failed
+      // attempts have their events discarded by effects.attempt
       function afterLineStart(code: Code): State | undefined {
         if (self.parser.lazy[self.now().line]) return cNok(code);
         if (isSpaceOrTab(code)) {
-          eff.consume(code);
-          return afterLineStart;
+          eff.enter('mathFlowFence');
+          return afterSpace(code);
         }
         if (code === closeCode1) {
           eff.enter('mathFlowFence');
@@ -360,16 +364,29 @@ function tokenizeMathFlow(
         }
         return cNok(code);
       }
+      function afterSpace(code: Code): State | undefined {
+        if (isSpaceOrTab(code)) {
+          eff.consume(code);
+          return afterSpace;
+        }
+        if (code === closeCode1) {
+          eff.consume(code);
+          return expectClose2;
+        }
+        return cNok(code);
+      }
       function expectClose2(code: Code): State | undefined {
         if (code === closeCode2) {
           eff.consume(code);
-          eff.exit('mathFlowFence');
           return trailingWs;
         }
         return cNok(code);
       }
       function trailingWs(code: Code): State | undefined {
-        if (code === null || isLineEnding(code)) return cOk(code);
+        if (code === null || isLineEnding(code)) {
+          eff.exit('mathFlowFence');
+          return cOk(code);
+        }
         if (isSpaceOrTab(code)) {
           eff.consume(code);
           return trailingWs;

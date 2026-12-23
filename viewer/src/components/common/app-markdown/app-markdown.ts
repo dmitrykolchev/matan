@@ -450,7 +450,13 @@ export class AppMarkdown extends LitElement {
       const prevRendered = this.renderedChunks;
       const prevSource = this.lastSourceText;
       this.lastSourceText = source;
-      this.parsedBlocks = parseMarkdownBlocks(source);
+      try {
+        this.parsedBlocks = parseMarkdownBlocks(source);
+      } catch {
+        // a malformed construct can trip the markdown parser (micromark
+        // assertion); show the raw source as a code block, never a blank pane
+        this.parsedBlocks = [{ type: 'code', text: source, lang: '', startLine: 1 }];
+      }
       this.linkDefs = getParsedLinkDefinitions(this.parsedBlocks);
       this.buildRenderUnits(this.parsedBlocks);
       this.chunkCache.clear();
