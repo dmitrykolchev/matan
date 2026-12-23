@@ -13,7 +13,6 @@ import {
   iconFilePlus,
   iconFileText,
   iconFolder,
-  iconFolderOpen,
   iconLibrary,
   iconMaximize,
   iconMinimize,
@@ -32,7 +31,6 @@ import '../common/app-button/app-button';
 import '../common/app-toolbar/app-toolbar';
 import '../common/app-toolbar-button/app-toolbar-button';
 import '../common/app-menu-divider/app-menu-divider';
-import '../common/app-menu-header/app-menu-header';
 import '../common/app-menu-item/app-menu-item';
 import baseStyles from '../../styles/reset.css';
 import styles from './viewer-topbar.css';
@@ -109,9 +107,6 @@ export class ViewerTopbar extends LitElement {
         break;
       case 'open-book':
         this.emit('open-book');
-        break;
-      case 'reveal-book':
-        this.emit('reveal-book');
         break;
       case 'palette':
         this.emit('toggle-command-palette');
@@ -525,7 +520,6 @@ export class ViewerTopbar extends LitElement {
                           @select="${(e: CustomEvent<{ value: string }>) => this.handleFilesMenuSelect(e)}"
                         >
                           <span slot="start">${iconFolder(15)}</span>
-                          <app-menu-header label="${t.viewer.cmdCatFile}"></app-menu-header>
                           <app-menu-item
                             value="new-file"
                             .icon="${iconFilePlus(14)}"
@@ -561,15 +555,6 @@ export class ViewerTopbar extends LitElement {
                               `
                             : ''}
                           <app-menu-divider></app-menu-divider>
-                          ${isTauri() && this.rootPath
-                            ? html`
-                                <app-menu-item
-                                  value="reveal-book"
-                                  .icon="${iconFolderOpen(14)}"
-                                  label="${t.viewer.revealBookFolder}"
-                                ></app-menu-item>
-                              `
-                            : ''}
                           <app-menu-item
                             value="print"
                             .icon="${iconPrinter(14)}"
@@ -584,7 +569,6 @@ export class ViewerTopbar extends LitElement {
                             ?disabled="${!this.hasDoc}"
                           ></app-menu-item>
                           <app-menu-divider></app-menu-divider>
-                          <app-menu-header label="${this.lang === 'en' ? 'Export' : 'Экспорт'}"></app-menu-header>
                           <app-menu-item
                             value="export-html"
                             .icon="${iconFileText(14)}"

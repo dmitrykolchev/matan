@@ -6340,7 +6340,6 @@ export class AppViewer extends LitElement {
         @duplicate-window="${() => this.duplicateWindow()}"
         @open-file="${() => void this.pickMdFile()}"
         @open-book="${() => void this.openBookDialog()}"
-        @reveal-book="${() => void revealBookDir()}"
         @close-book="${() => this.closeBook()}"
         @book-search="${() => void this.openBookSearch()}"
 
