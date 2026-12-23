@@ -969,6 +969,11 @@ function latexInline(s: string): string {
   out = latexReplaceBraced(out, /\\emph(?![a-zA-Z])\s*/, (c) => `*${c}*`);
   // \text outside math keeps its content verbatim
   out = latexReplaceBraced(out, /\\text(?![a-zA-Z])\s*/, (c) => c);
+  // inverse of the exporter's glyph mapping: show the original markers
+  out = out.replace(/\\textcircled\{\\scriptsize\\textbullet\}/g, '◐');
+  out = out.replace(/\\textbullet/g, '●');
+  out = out.replace(/\\qedsymbol/g, '∎');
+  out = out.replace(/\\blacksquare/g, '■');
   out = out.replace(/---/g, '—').replace(/--/g, '–');
   out = out.replace(/``/g, '«').replace(/''/g, '»');
   out = out.replace(/\\(?:dots|ldots|cdots)/g, '…');
@@ -1110,6 +1115,9 @@ export function convertLatexToMarkdown(input: ConverterInput): ConverterOutput {
   work = latexReplaceBraced(work, /\\(?:title|author|date)(?![a-zA-Z])(?:\[[^\]]*\])?\s*/, () => '');
   work = work.replace(/\\begin\{document\}|\\end\{document\}/g, '');
   work = work.replace(/\\(?:maketitle|tableofcontents|newpage|clearpage|centering|normalsize|small|large|Large|raggedright|frenchspacing|medskip|bigskip|smallskip|hrule|vfill|hfill|noindent)(?![a-zA-Z])/g, '');
+  // engine conditionals and font selection from the exporter preamble carry no content
+  work = latexStripCommand(work, /\\set(?:main|sans|mono)font(?![a-zA-Z])\s*/);
+  work = work.replace(/\\(?:ifluatex|ifxetex|ifpdf|iftrue|iffalse|else|fi)(?![a-zA-Z])/g, '');
   // command definitions consume their arguments so the body stays clean
   work = latexStripCommand(work, /\\(?:new|renew|provide)command(?![a-zA-Z])\s*\*?\s*/);
   work = latexReplaceBraced(work, /\\def(?![a-zA-Z])\s*\\[a-zA-Z@]+\s*/, () => '');

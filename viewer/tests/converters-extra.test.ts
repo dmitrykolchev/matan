@@ -210,6 +210,35 @@ describe('converters-extra', () => {
     expect(out.markdown).toContain('$$');
   });
 
+  it('strips engine conditionals and restores mapped glyphs', () => {
+    const tex = [
+      '\\documentclass{article}',
+      '\\usepackage{iftex}',
+      '\\ifluatex',
+      '  \\usepackage{fontspec}',
+      '  \\setmainfont{Times New Roman}',
+      '\\else',
+      '  \\ifxetex',
+      '    \\setmainfont{Times New Roman}',
+      '\\else',
+      '  \\usepackage[T2A,T1]{fontenc}',
+      '\\fi',
+      '\\fi',
+      '\\begin{document}',
+      'Шкала: \\textbullet базовый, \\textcircled{\\scriptsize\\textbullet} средний, $\\bigstar$ высокий.',
+      'Доказано. \\qedsymbol',
+      '\\end{document}',
+    ].join('\n');
+    const out = convertLatexToMarkdown({ fileName: 'g.tex', extension: '.tex', size: tex.length, text: tex });
+    // exporter preamble conditionals and font selection must not leak into the preview
+    expect(out.markdown).not.toMatch(/\\(?:ifluatex|ifxetex|setmainfont|fontspec)\b/);
+    expect(out.markdown).not.toMatch(/\\(?:else|fi)\b/);
+    // exporter glyph mapping is inverted back to the original markers
+    expect(out.markdown).toContain('●');
+    expect(out.markdown).toContain('◐');
+    expect(out.markdown).toContain('∎');
+  });
+
   it('extracts PDF metadata summary and roundtrips CSV table serialization', () => {
     const pdfBytes = new TextEncoder().encode(
       '%PDF-1.7\n1 0 obj\n<< /Title (Calculus Notes) /Author (Alice) /Type /Page >>\nendobj',
