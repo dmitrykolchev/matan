@@ -767,7 +767,11 @@ export function exportMarkdownToLatex(markdown: string, options: LatexExportOpti
   }
 
   const isRu = (options.language ?? 'ru') === 'ru';
-  const babelLine = isRu ? '\\usepackage[russian]{babel}' : '\\usepackage[english]{babel}';
+  // babel follows the document content, not the UI language: Cyrillic text
+  // needs the russian babel (it sets up the T2A current encoding for pdfLaTeX;
+  // english babel leaves T1 current and every Cyrillic glyph fails there)
+  const hasCyrillic = /[\u0400-\u04FF]/.test(markdown);
+  const babelLine = isRu || hasCyrillic ? '\\usepackage[russian]{babel}' : '\\usepackage[english]{babel}';
   const envLabels = isRu
     ? [
         '\\newtheorem{theorem}{Теорема}[section]',

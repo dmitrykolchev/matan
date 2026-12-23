@@ -130,4 +130,12 @@ describe('book-export', () => {
     expect(tex).toContain('\\usepackage[T2A,T1]{fontenc}');
     expect(tex).toContain('\\usepackage[russian]{babel}');
   });
+
+  it('picks babel by document content, not UI language', () => {
+    // english UI exporting a Russian document: russian babel is required for
+    // pdfLaTeX (english babel leaves T1 current and Cyrillic glyphs fail)
+    expect(exportMarkdownToLatex('Текст на русском', { title: 'T', language: 'en' })).toContain('\\usepackage[russian]{babel}');
+    expect(exportMarkdownToLatex('Plain English text', { title: 'T', language: 'en' })).toContain('\\usepackage[english]{babel}');
+    expect(exportMarkdownToLatex('Plain English text', { title: 'T', language: 'ru' })).toContain('\\usepackage[russian]{babel}');
+  });
 });
