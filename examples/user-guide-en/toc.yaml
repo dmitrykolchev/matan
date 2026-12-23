@@ -76,6 +76,20 @@
           href: chapter_12.md#127-interactive-function-plots
         - name: "12.8. Mermaid diagrams"
           href: chapter_12.md#128-mermaid-diagrams
+        - name: "12.9. LaTeX formula builder"
+          href: chapter_12.md#129-latex-formula-builder
+        - name: "12.10. Snippets and LaTeX macros"
+          href: chapter_12.md#1210-snippets-and-latex-macros
+        - name: "12.11. Exporting books and documents"
+          href: chapter_12.md#1211-exporting-books-and-documents
+        - name: "12.12. Book problems (lint)"
+          href: chapter_12.md#1212-book-problems-lint
+        - name: "12.13. Open tabs bar"
+          href: chapter_12.md#1213-open-tabs-bar
+        - name: "12.14. Presentation (slides)"
+          href: chapter_12.md#1214-presentation-slides
+        - name: "12.15. File converters"
+          href: chapter_12.md#1215-file-converters
     - name: "Chapter 13. Creating a book"
       href: chapter_13.md
       items:

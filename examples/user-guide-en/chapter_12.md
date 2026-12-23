@@ -11,8 +11,9 @@ left and read on the right; the divider is dragged.
 The top bar became compact: the scattered buttons are joined into logical
 groups with separators, and the rarer ones are gathered into a themed
 menu with hotkey hints — «Files & book» (new file, open file, open book,
-«Save as…», book folder, print/PDF, close book, command palette,
-settings). Reading and study controls live in the preview-panel toolbar:
+«Save as…», book folder, print/PDF, presentation (slides), export to HTML,
+.tex and .zip, close book, command palette, settings). Reading and study
+controls live in the preview-panel toolbar:
 text size, text width, study mode, mark chapter, bookmark and
 the statements & problems catalog; the interactive whiteboard and the
 scratchpad are direct top-bar buttons. The main actions of the book screen
@@ -122,8 +123,9 @@ The library folder defaults to
 and is created automatically; you can change it in the same place.
 Downloaded books are written there, and the start screen is built from it.
 
-The settings window carries a pinned left sidebar with six sections —
-«General», «Theme», «Reading», «Editor», «Library», «AI»: only the active
+The settings window carries a pinned left sidebar with seven sections —
+«General», «Theme», «Reading», «Editor», «Library», «Converters», «AI»
+(the «Library» section is hidden in the web build): only the active
 section shows and the last choice is remembered; keyboard navigation works
 with the arrow keys, and jumping to the AI settings opens the «AI» section.
 The window has a fixed height so it does not jump between sections; on
@@ -138,7 +140,8 @@ next to settings.json in the app config directory and survives
 reinstalls; in the web build the options live in browser storage, with
 «Download JSON» and «Upload JSON» buttons for moving them to another
 browser. The file comes pre-filled with the defaults and an explanation of
-every option.
+every option. The same section holds the «User Snippets & LaTeX Macros»
+card — section 12.10.
 
 ![The app settings](images/gs-settings.png)
 
@@ -272,8 +275,10 @@ subfolder `book` and in the `examples/...` layout.
 ## 12.7. Interactive function plots
 
 A code block with the language `plot` or `graph` is drawn by the reader as
-an interactive 2D plot: curves, tangents, shaded integral areas and labeled
-points — without external images. At least one function is required:
+an interactive 2D plot: curves, parametric and polar curves, implicit
+equations, vector fields, tangents, shaded integral areas and labeled
+points — without external images. Cartesian plots need at least one
+function:
 
 ```plot
 title: Parabola and tangent
@@ -307,6 +312,26 @@ stripped). Attributes after `|`: `label=...`, `color=#hex` (or any CSS
 color), `style=solid|dashed|dotted` (the aliases `dash`/`dot` also work).
 Discontinuities and vertical asymptotes are detected automatically, so
 jumps are not connected across the plot.
+
+Parameters and animation. The `param:` / `slider:` lines (or a bare line
+`a = [0, 5] value=2 step=0.5`) declare named parameters: the `[min, max]`
+range and the optional `value=` (default — the midpoint) and `step=`
+(default — a hundredth of the range). Parameters are available to any
+curve: `f: a * sin(x)`, `parametric: a * cos(t), a * sin(t)`. A slider
+appears below the plot for each parameter; the animation button
+(Play/Pause) sweeps the parameter back and forth over the whole range (a
+full pass takes about 4 seconds); one parameter animates at a time.
+
+Other curves and fields. `parametric:` (alias `curve:`) draws the
+parametric curve `x(t), y(t)` with the range `t=[0, 2*pi]` (default
+`[0, 2π]`; the `x(t) = ..., y(t) = ...` form is accepted too); `polar:`
+draws the polar curve `r(θ)` (the variable is `theta` or `t`, the range
+goes in `t=`); `implicit:` draws the implicit curve $F(x, y) = 0$
+(`x^2 + y^2 = 4` is equivalent: the right-hand side moves to the left)
+with the marching squares method; `vector:` (aliases `vectorfield`,
+`field`) draws the vector field `(P(x, y), Q(x, y))` with the attributes
+`density=` (5–24, default 13) and `normalize=` (default true). These
+lines do not require `f:`.
 
 Tangents. `tangent` computes the value and the numerical derivative at the
 point $x_0$ and draws the dashed tangent line, the point of tangency and the
@@ -363,7 +388,8 @@ trapping the page scroll; there are also the `+` / `−` buttons in the
 toolbar. Reset — the reset button or a double-click on the canvas. Hovering
 shows the crosshair coordinates (x, y) and the f(x) values; the grid can be
 toggled in the toolbar, and clicking a legend item shows or hides the
-matching curve, tangent, area or point.
+matching curve, tangent, area or point. The plot toolbar also has the
+«SVG» and «PNG» buttons: the plot downloads as a vector or raster image.
 
 ## 12.8. Mermaid diagrams
 
@@ -380,6 +406,130 @@ SVG download, and showing/copying the source code. Dragging pans, `Ctrl` +
 wheel or `+` / `−` zoom, a double-click fits to the screen; the expand
 button opens the diagram in the full viewer (`Esc` returns). If the code
 does not parse, the card shows the error message.
+
+## 12.9. LaTeX formula builder
+
+The `$$` button in the editor toolbar (section 12.1) opens the formula
+builder: live KaTeX preview, templates, symbol palettes, undo/redo,
+search, Tab jumps between `{…}`, Ctrl+Enter inserts. New capabilities:
+
+* the «Saved» tab with the history: favorite formulas and the last 30
+  used ones are stored locally (the app storage); the star on a formula
+  card adds it to favorites or removes it;
+* two-way editing from reading mode: a rendered formula has the
+  «Edit» button — a click opens the builder with that formula, and after
+  the edit it replaces the original in the text;
+* the «Matrix N×M» tab: interactive matrix and system sizes — the
+  environment (`pmatrix`, `bmatrix`, `vmatrix`, `Vmatrix`, `Bmatrix`,
+  `matrix`, `cases`), the row and column count, cell-by-cell editing;
+  the LaTeX is generated automatically;
+* the «Macros» tab: the user macro dictionary (a name and a KaTeX
+  expansion, e.g. `\RR` → `\mathbb{R}`); the macros work in the builder
+  preview, the book check (section 12.12) and the `.tex` export
+  (section 12.11, the `\newcommand` preamble). Installed by default:
+  `\RR`, `\NN`, `\ZZ`, `\eps`, `\norm`, `\abs`.
+
+## 12.10. Snippets and LaTeX macros
+
+The settings, in the «Editor» section (section 12.4), hold the «User
+Snippets & LaTeX Macros» card. It has two lists:
+
+* text snippets: a trigger, a label, a body. Built-in: «опр»
+  (definition with a number), «теор» (theorem and proof skeleton),
+  «разд» (section with the contents block), «plot» (plot with a
+  parameter), «callout» (a `[!NOTE]` callout) — the triggers are the
+  literal strings typed in the editor. Snippets are available in the
+  editor autocomplete and toolbar; user ones are added and removed, and
+  the set resets to the built-in ones;
+* LaTeX macros: the same dictionary as the builder's «Macros» tab
+  (section 12.9).
+
+The lists are stored locally and shared by every tool at once: the
+Monaco autocomplete, the formula builder, the preview, the book check
+and the `.tex` export.
+
+## 12.11. Exporting books and documents
+
+The «Files & book» menu (section 12.1) has the «Export» group with three
+items:
+
+* «Export standalone HTML» — one self-contained HTML file. With a book
+  open: all chapters from `toc.yaml` with the table of contents and
+  chapter switching; with a document open: the single file. Formulas are
+  rendered with KaTeX (MathML, no network), plots are embedded as SVG,
+  Mermaid diagrams stay code blocks; the file switches between the light
+  and dark themes;
+* «Export to LaTeX (.tex)» — the current document: headings, theorem,
+  definition and proof callouts, notes, lists, formulas, plots (as SVG)
+  and the preamble with the user macros (`\newcommand`);
+* «Export book (.zip)» — the book archive: `toc.yaml`, `book.yaml`,
+  `contents.md`, chapters and images — the structure of the book folder
+  (chapter 2).
+
+## 12.12. Book problems (lint)
+
+The sidebar has the fourth tab «Lint» with the problem-count badge. The
+check runs when the tab opens: with a book open — all Markdown chapters
+of the book (up to 80 files); with a separate document open — it. The
+check covers:
+
+* broken file and anchor links, unresolvable statement references
+  («theorem 1.2» without a label);
+* KaTeX formulas (with the user macros): syntax errors, unclosed `$$`
+  blocks;
+* `plot` code-block syntax;
+* Mermaid: an unknown diagram type, an empty block;
+* statement numbering: gaps and duplicate numbers inside a chapter;
+* unused images in `images/`.
+
+Problems split into three severities (error, warning, info) and filter;
+clicking a problem opens the file and puts the cursor on the line (in
+view mode the app switches to split). The refresh button re-runs the
+check.
+
+## 12.13. Open tabs bar
+
+Above the work area runs the horizontal bar of the open-document tabs:
+book chapters and separate files. Each tab shows the name and the
+unsaved-change mark; a click switches the document; tabs close with the
+× button, the middle mouse button or `Ctrl+W` — after closing, the focus
+moves to the neighbouring tab.
+
+## 12.14. Presentation (slides)
+
+The «Files & book» menu («Presentation (Slides)») and the preview
+toolbar button open the current document as slides. The split modes on
+the bottom bar: auto (by `##` headings, or by `---` lines when there are
+two or more of them), and manually `##` or `---`; markers inside code
+blocks and the frontmatter are ignored. Navigation: `←` / `→` / `Space`
+/ `PageUp` / `PageDown` / `Home` / `End`, exit — `Esc`; at the bottom —
+the progress bar and the slide counter. The marker button (or the `D`
+key) turns on drawing over the slide: the pen colors are picked, the
+clear button erases the drawings of the current slide; ⛶ toggles
+fullscreen.
+
+## 12.15. File converters
+
+The settings, in the «Converters» section (section 12.4), manage the
+built-in converters and register local JS plugins. The built-in
+converters turn files into a readable Markdown view in the work area:
+
+* tables: CSV/TSV — Markdown tables; in view mode the interactive table
+  editor opens (filter, sorting, cell editing, saving to the file);
+* structured data: JSON/YAML, XML, TOML/INI (and `.cfg`, `.conf`);
+* databases: SQLite3 (`.db`, `.sqlite`, `.sqlite3`) — the schema and the
+  first rows;
+* archives: ZIP — the contents; TAR, TAR.GZ, TGZ, GZ — the file list;
+  7z — the archive header;
+* PDF: the version, the size, the approximate page count and the
+  metadata (Title, Author, Creator, Producer);
+* executables: the PE dump; audio and video: the player; everything
+  else: the hex dump.
+
+Plugins run in an isolated Web Worker without access to the DOM, storage
+or network. The sandbox has ready templates, and the test button shows
+the fixed output console: the captured `console.log` / `info` / `warn` /
+`error` and the execution time.
 
 > **Tip.** Start your own notes book: a folder, `toc.yaml`, chapters with
 > definitions and problems. The app becomes a working notebook: checklists,
