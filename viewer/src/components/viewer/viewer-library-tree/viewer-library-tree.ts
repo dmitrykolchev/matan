@@ -28,6 +28,9 @@ import {
   iconTrash,
   iconX,
 } from '../../common/icons';
+import { portalManager, type PortalHandle } from '../../common/app-modal-portal/app-modal-portal';
+import { type MenuItem, type MenuSelectDetail } from '../../common/app-menu/app-menu';
+import '../../common/app-menu/app-menu';
 import baseStyles from '../../../styles/reset.css';
 import styles from './viewer-library-tree.css';
 
@@ -65,6 +68,18 @@ export class ViewerLibraryTree extends LitElement {
   @property({ type: Number }) moveErrorSeq = 0;
   // the move status bar can be dismissed with its × button; a new error re-shows it
   @state() private statusDismissed = false;
+
+  // right-click context menu: the portal-hosted app-menu, its trigger target and
+  // the viewport geometry computed when the menu opens
+  private menuPortal: PortalHandle | null = null;
+  private menuTarget: {
+    libraryId: string;
+    path: string;
+    name: string;
+    kind: 'file' | 'dir' | 'root';
+  } | null = null;
+  @state() private menuItems: MenuItem[] | null = null;
+  @state() private menuStyle = '';
 
   // drag-and-drop move: the row currently highlighted as a drop target
   // ('' = the library root row), the row being dragged (null = none)
@@ -122,6 +137,110 @@ export class ViewerLibraryTree extends LitElement {
     }
   }
 
+  // close the context menu and drop its portal layer
+  private closeContextMenu() {
+    if (this.menuPortal) {
+      this.menuPortal.close();
+      this.menuPortal = null;
+    }
+    this.menuItems = null;
+    this.menuTarget = null;
+  }
+
+  // open the context menu at the pointer (or anchored to the row for the
+  // keyboard Menu key); the geometry keeps the whole menu inside the viewport
+  private openContextMenu(
+    e: MouseEvent | null,
+    anchor: HTMLElement,
+    target: { libraryId: string; path: string; name: string; kind: 'file' | 'dir' | 'root' },
+    items: MenuItem[]
+  ) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    this.menuTarget = target;
+    this.menuItems = items;
+    const rect = anchor.getBoundingClientRect();
+    const x = e ? e.clientX : rect.left;
+    const y = e ? e.clientY : rect.bottom;
+    const width = 220;
+    const height = Math.min(480, items.length * 34 + 14);
+    const left = Math.max(8, Math.min(x, window.innerWidth - width - 8));
+    let top = y + 2;
+    if (top + height > window.innerHeight - 8) top = Math.max(8, y - height - 2);
+    this.menuStyle = `left: ${Math.round(left)}px; top: ${Math.round(top)}px; max-height: ${Math.round(height)}px;`;
+  }
+
+  private openRootMenu(e: MouseEvent | null, anchor: HTMLElement, activeLib: FileLibrary) {
+    const lib = getTranslation(this.lang).libraries;
+    this.openContextMenu(e, anchor, { libraryId: activeLib.id, path: '', name: activeLib.name, kind: 'root' }, [
+      { id: 'dir-refresh', label: lib.refreshDirAction, icon: iconRefreshCw(14) },
+      { id: 'dir-open', label: lib.openDirAction, icon: iconArrowUpRight(14) },
+      { id: 'sep-1', divider: true },
+      { id: 'new-folder', label: lib.newFolderAction, icon: iconFolderPlus(14) },
+      { id: 'new-file', label: lib.newFileAction, icon: iconFilePlus(14) },
+    ]);
+  }
+
+  private openDirMenu(e: MouseEvent | null, anchor: HTMLElement, activeLib: FileLibrary, row: LibraryDisplayRow) {
+    const lib = getTranslation(this.lang).libraries;
+    this.openContextMenu(e, anchor, { libraryId: activeLib.id, path: row.path, name: row.name, kind: 'dir' }, [
+      { id: 'rename', label: lib.renameAction, icon: iconEdit(14) },
+      { id: 'sep-1', divider: true },
+      { id: 'dir-refresh', label: lib.refreshDirAction, icon: iconRefreshCw(14) },
+      { id: 'dir-open', label: lib.openDirAction, icon: iconArrowUpRight(14) },
+      { id: 'sep-2', divider: true },
+      { id: 'new-folder', label: lib.newFolderAction, icon: iconFolderPlus(14) },
+      { id: 'new-file', label: lib.newFileAction, icon: iconFilePlus(14) },
+    ]);
+  }
+
+  private openFileMenu(e: MouseEvent | null, anchor: HTMLElement, activeLib: FileLibrary, row: LibraryDisplayRow) {
+    const lib = getTranslation(this.lang).libraries;
+    this.openContextMenu(e, anchor, { libraryId: activeLib.id, path: row.path, name: row.name, kind: 'file' }, [
+      { id: 'rename', label: lib.renameAction, icon: iconEdit(14) },
+      { id: 'sep-1', divider: true },
+      { id: 'delete', label: lib.deleteFileAction, icon: iconTrash(14), danger: true },
+    ]);
+  }
+
+  private handleMenuSelect(e: CustomEvent<MenuSelectDetail>) {
+    const id = e.detail.id;
+    const target = this.menuTarget;
+    this.closeContextMenu();
+    if (!target) return;
+    switch (id) {
+      case 'rename':
+        this.emit('lib-rename-open', {
+          libraryId: target.libraryId,
+          path: target.path,
+          name: target.name,
+          kind: target.kind === 'file' ? 'file' : 'dir',
+        });
+        break;
+      case 'dir-refresh':
+        this.emit('lib-dir-refresh', { libraryId: target.libraryId, path: target.path });
+        break;
+      case 'dir-open':
+        this.emit('lib-dir-open', { libraryId: target.libraryId, path: target.path });
+        break;
+      case 'new-folder':
+        this.emit('lib-new-folder-open', { libraryId: target.libraryId, dir: target.path });
+        break;
+      case 'new-file':
+        this.emit('lib-new-file-open', { libraryId: target.libraryId, dir: target.path });
+        break;
+      case 'delete':
+        this.emit('lib-delete-request', {
+          libraryId: target.libraryId,
+          path: target.path,
+          name: target.name,
+        });
+        break;
+    }
+  }
+
   // the name input takes focus once per opened folder
   private newFileFocusedDir: string | null = null;
   // the rename input takes focus once per opened prompt, with the text selected
@@ -153,6 +272,39 @@ export class ViewerLibraryTree extends LitElement {
       }
     }
     if (rp === null) this.renameFocusedPath = null;
+
+    // the context menu lives in a portal layer above everything: mount it while
+    // items are set, refresh on updates, drop the layer when the menu closes
+    if (this.menuItems) {
+      const template = html`
+        <div class="ctx-menu" style="${this.menuStyle}">
+          <app-menu .items="${this.menuItems}" @select="${this.handleMenuSelect}"></app-menu>
+        </div>
+      `;
+      if (!this.menuPortal) {
+        this.menuPortal = portalManager.mountTemplate({
+          kind: 'popup',
+          styles,
+          template,
+          host: this,
+          closeOnBackdrop: true,
+          onClose: () => {
+            this.menuItems = null;
+            this.menuTarget = null;
+          },
+        });
+      } else {
+        this.menuPortal.update(template);
+      }
+    } else if (this.menuPortal) {
+      this.menuPortal.close();
+      this.menuPortal = null;
+    }
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.closeContextMenu();
   }
 
   private renderFileIcon(relPath: string) {
@@ -248,66 +400,18 @@ export class ViewerLibraryTree extends LitElement {
       <div
         role="treeitem"
         aria-expanded="true"
+        aria-haspopup="menu"
         class="tree-row is-dir is-root ${this.dragOverDir === '' ? 'is-drop-target' : ''}"
         style="padding-left: 8px"
         title="${activeLib.path}"
         @dragover="${(e: DragEvent) => this.rowDragOver(e, '')}"
         @dragleave="${(e: DragEvent) => this.rowDragLeave(e, '')}"
         @drop="${(e: DragEvent) => this.dropOnDir(e, activeLib.id, '')}"
+        @contextmenu="${(e: MouseEvent) => this.openRootMenu(e, e.currentTarget as HTMLElement, activeLib)}"
       >
         <span class="tree-chevron">${iconFolderOpen(12)}</span>
         <span class="tree-icon">${iconFolderOpen(14)}</span>
         <span class="tree-name">${activeLib.name}</span>
-        <span class="tree-row-actions">
-          <button
-            type="button"
-            class="tree-action-btn"
-            title="${lib.refreshDirAction}"
-            aria-label="${lib.refreshDirAction}"
-            @click="${(e: MouseEvent) => {
-              e.stopPropagation();
-              this.emit('lib-dir-refresh', { libraryId: activeLib.id, path: '' });
-            }}"
-          >
-            ${iconRefreshCw(12)}
-          </button>
-          <button
-            type="button"
-            class="tree-action-btn"
-            title="${lib.openDirAction}"
-            aria-label="${lib.openDirAction}"
-            @click="${(e: MouseEvent) => {
-              e.stopPropagation();
-              this.emit('lib-dir-open', { libraryId: activeLib.id, path: '' });
-            }}"
-          >
-            ${iconArrowUpRight(12)}
-          </button>
-          <button
-            type="button"
-            class="tree-action-btn"
-            title="${lib.newFolderAction}"
-            aria-label="${lib.newFolderAction}"
-            @click="${(e: MouseEvent) => {
-              e.stopPropagation();
-              this.emit('lib-new-folder-open', { libraryId: activeLib.id, dir: '' });
-            }}"
-          >
-            ${iconFolderPlus(12)}
-          </button>
-          <button
-            type="button"
-            class="tree-action-btn"
-            title="${lib.newFileAction}"
-            aria-label="${lib.newFileAction}"
-            @click="${(e: MouseEvent) => {
-              e.stopPropagation();
-              this.emit('lib-new-file-open', { libraryId: activeLib.id, dir: '' });
-            }}"
-          >
-            ${iconFilePlus(12)}
-          </button>
-        </span>
       </div>
       ${this.newFileDialog && this.newFileDialog.dir === '' ? this.renderNewFilePrompt(8) : nothing}
       ${this.loadingDirs.includes('')
@@ -429,6 +533,7 @@ export class ViewerLibraryTree extends LitElement {
                                 role="treeitem"
                                 tabindex="0"
                                 aria-expanded="${row.collapsed ? 'false' : 'true'}"
+                                aria-haspopup="menu"
                                 class="tree-row is-dir ${this.dragOverDir === row.path ? 'is-drop-target' : ''} ${this.dragSrcPath === row.path ? 'is-dragging' : ''}"
                                 style="padding-left: ${indentPx}px"
                                 title="${row.path}"
@@ -439,10 +544,15 @@ export class ViewerLibraryTree extends LitElement {
                                 @dragleave="${(e: DragEvent) => this.rowDragLeave(e, row.path)}"
                                 @drop="${(e: DragEvent) => this.dropOnDir(e, activeLib.id, row.path)}"
                                 @click="${toggle}"
+                                @contextmenu="${(e: MouseEvent) =>
+                                  this.openDirMenu(e, e.currentTarget as HTMLElement, activeLib, row)}"
                                 @keydown="${(e: KeyboardEvent) => {
                                   if (e.key === 'Enter' || e.key === ' ') {
                                     e.preventDefault();
                                     toggle();
+                                  } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+                                    e.preventDefault();
+                                    this.openDirMenu(null, e.currentTarget as HTMLElement, activeLib, row);
                                   }
                                 }}"
                               >
@@ -453,85 +563,6 @@ export class ViewerLibraryTree extends LitElement {
                                   ${row.collapsed ? iconFolder(14) : iconFolderOpen(14)}
                                 </span>
                                 <span class="tree-name">${row.name}</span>
-                                <span class="tree-row-actions">
-                                  <button
-                                    type="button"
-                                    class="tree-action-btn"
-                                    title="${lib.renameAction}"
-                                    aria-label="${lib.renameAction}"
-                                    @click="${(e: MouseEvent) => {
-                                      e.stopPropagation();
-                                      this.emit('lib-rename-open', {
-                                        libraryId: activeLib.id,
-                                        path: row.path,
-                                        name: row.name,
-                                        kind: 'dir',
-                                      });
-                                    }}"
-                                  >
-                                    ${iconEdit(12)}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    class="tree-action-btn"
-                                    title="${lib.refreshDirAction}"
-                                    aria-label="${lib.refreshDirAction}"
-                                    @click="${(e: MouseEvent) => {
-                                      e.stopPropagation();
-                                      this.emit('lib-dir-refresh', {
-                                        libraryId: activeLib.id,
-                                        path: row.path,
-                                      });
-                                    }}"
-                                  >
-                                    ${iconRefreshCw(12)}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    class="tree-action-btn"
-                                    title="${lib.openDirAction}"
-                                    aria-label="${lib.openDirAction}"
-                                    @click="${(e: MouseEvent) => {
-                                      e.stopPropagation();
-                                      this.emit('lib-dir-open', {
-                                        libraryId: activeLib.id,
-                                        path: row.path,
-                                      });
-                                    }}"
-                                  >
-                                    ${iconArrowUpRight(12)}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    class="tree-action-btn"
-                                    title="${lib.newFolderAction}"
-                                    aria-label="${lib.newFolderAction}"
-                                    @click="${(e: MouseEvent) => {
-                                      e.stopPropagation();
-                                      this.emit('lib-new-folder-open', {
-                                        libraryId: activeLib.id,
-                                        dir: row.path,
-                                      });
-                                    }}"
-                                  >
-                                    ${iconFolderPlus(12)}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    class="tree-action-btn"
-                                    title="${lib.newFileAction}"
-                                    aria-label="${lib.newFileAction}"
-                                    @click="${(e: MouseEvent) => {
-                                      e.stopPropagation();
-                                      this.emit('lib-new-file-open', {
-                                        libraryId: activeLib.id,
-                                        dir: row.path,
-                                      });
-                                    }}"
-                                  >
-                                    ${iconFilePlus(12)}
-                                  </button>
-                                </span>
                               </div>
                               ${this.newFileDialog && this.newFileDialog.dir === row.path
                                 ? this.renderNewFilePrompt(indentPx)
@@ -570,6 +601,7 @@ export class ViewerLibraryTree extends LitElement {
                               role="treeitem"
                               tabindex="0"
                               aria-selected="${isActive ? 'true' : 'false'}"
+                              aria-haspopup="menu"
                               class="tree-row ${isActive ? 'is-active' : ''} ${this.dragSrcPath === row.path ? 'is-dragging' : ''}"
                               style="padding-left: ${indentPx + 14}px"
                               title="${row.path} · ${formatFileSize(row.size)}"
@@ -577,51 +609,21 @@ export class ViewerLibraryTree extends LitElement {
                               @dragstart="${(e: DragEvent) => this.startRowDrag(e, row.path)}"
                               @dragend="${() => this.endRowDrag()}"
                               @click="${open}"
+                              @contextmenu="${(e: MouseEvent) =>
+                                this.openFileMenu(e, e.currentTarget as HTMLElement, activeLib, row)}"
                               @keydown="${(e: KeyboardEvent) => {
                                 if (e.key === 'Enter' || e.key === ' ') {
                                   e.preventDefault();
                                   open();
+                                } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+                                  e.preventDefault();
+                                  this.openFileMenu(null, e.currentTarget as HTMLElement, activeLib, row);
                                 }
                               }}"
                             >
                               <span class="tree-icon ${cls}">${icon}</span>
                               <span class="tree-name">${row.name}</span>
                               <span class="tree-badge">${fileBadgeLabel(row.name)}</span>
-                              <span class="tree-row-actions">
-                                <button
-                                  type="button"
-                                  class="tree-action-btn"
-                                  title="${lib.renameAction}"
-                                  aria-label="${lib.renameAction}"
-                                  @click="${(e: MouseEvent) => {
-                                    e.stopPropagation();
-                                    this.emit('lib-rename-open', {
-                                      libraryId: activeLib.id,
-                                      path: row.path,
-                                      name: row.name,
-                                      kind: 'file',
-                                    });
-                                  }}"
-                                >
-                                  ${iconEdit(12)}
-                                </button>
-                                <button
-                                  type="button"
-                                  class="tree-action-btn is-danger"
-                                  title="${lib.deleteFileAction}"
-                                  aria-label="${lib.deleteFileAction}"
-                                  @click="${(e: MouseEvent) => {
-                                    e.stopPropagation();
-                                    this.emit('lib-delete-request', {
-                                      libraryId: activeLib.id,
-                                      path: row.path,
-                                      name: row.name,
-                                    });
-                                  }}"
-                                >
-                                  ${iconTrash(12)}
-                                </button>
-                              </span>
                             </div>
                             ${this.renameDialog && this.renameDialog.path === row.path
                               ? this.renderRenamePrompt(indentPx + 14)

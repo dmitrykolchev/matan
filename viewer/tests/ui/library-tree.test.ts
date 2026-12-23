@@ -64,4 +64,51 @@ describe('<viewer-library-tree>', () => {
     expect(bar3).toBeTruthy();
     expect(bar3!.querySelector('.tree-status-text')!.textContent).toBe('Another move problem');
   });
+
+  it('opens a context menu on right-click and emits the selected action', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    el.rows = buildLazyLibraryRows(NODES, new Set(['']), new Set()).rows;
+    el.matchCount = 2;
+    const events: string[] = [];
+    el.addEventListener('lib-delete-request', () => events.push('lib-delete-request'));
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    // the in-row action buttons are gone: rows reserve no space for operations
+    expect(el.shadowRoot!.querySelector('.tree-row-actions')).toBeNull();
+
+    // right-click the first file row (root row + two files)
+    const fileRow = el.shadowRoot!.querySelectorAll('.tree-row')[1]!;
+    fileRow.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 120, clientY: 160 })
+    );
+    await el.updateComplete;
+
+    const portal = document.querySelector('app-modal-portal') as HTMLElement | null;
+    const shadowHost = portal?.shadowRoot?.querySelector('.portal-shadow-host') as HTMLElement | null;
+    const menu = shadowHost?.shadowRoot?.querySelector('app-menu') as HTMLElement | null;
+    expect(menu).toBeTruthy();
+    // the menu renders inside the portal's own update cycle: await it first
+    await (menu as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    const labels = Array.from(menu!.shadowRoot!.querySelectorAll('.menu-item-label')).map((n) => n.textContent);
+    expect(labels).toContain('Rename');
+    expect(labels).toContain('Delete file');
+
+    // pick Delete: the event reaches the shell and the menu layer is dropped
+    const delBtn = Array.from(menu!.shadowRoot!.querySelectorAll<HTMLButtonElement>('button.menu-item')).find(
+      (b) => b.textContent?.includes('Delete file')
+    )!;
+    delBtn.click();
+    await el.updateComplete;
+    expect(events).toEqual(['lib-delete-request']);
+    // the menu layer is dropped: no app-menu survives in any portal entry
+    const leftoverMenus = Array.from(document.querySelectorAll('app-modal-portal')).flatMap((p) => {
+      const host = p.shadowRoot?.querySelector('.portal-shadow-host') as HTMLElement | null;
+      return host?.shadowRoot ? Array.from(host.shadowRoot.querySelectorAll('app-menu')) : [];
+    });
+    expect(leftoverMenus).toHaveLength(0);
+  });
 });
