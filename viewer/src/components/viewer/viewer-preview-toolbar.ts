@@ -412,10 +412,7 @@ export class ViewerPreviewToolbar extends LitElement {
                 .pressed="${this.splitScrollSync}"
                 aria-label="${this.splitScrollSync ? t.viewer.editorToolbar.scrollSyncOn : t.viewer.editorToolbar.scrollSyncOff}"
                 title="${this.splitScrollSync ? t.viewer.editorToolbar.scrollSyncOn : t.viewer.editorToolbar.scrollSyncOff}"
-                @change="${(e: Event) => {
-                  this.emit('toggle-scroll-sync');
-                  this.reassertPressed(e, this.splitScrollSync);
-                }}"
+                @change="${() => this.emit('toggle-scroll-sync')}"
               >
                 <span slot="start">${iconLink(14)}</span>
               </app-toolbar-button>
