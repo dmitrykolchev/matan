@@ -94,4 +94,16 @@ describe('book-export', () => {
     expect(tex).toContain('\\begin{itemize}');
     expect(tex).toContain('\\begin{tikzpicture}');
   });
+
+  it('restores nested placeholders in bold and links with math (no NUL leaks)', () => {
+    const md = '**жирный $\\forall$ текст** и [$\\exists$](https://example.com)';
+    const tex = exportMarkdownToLatex(md, { title: 'T', language: 'ru' });
+    expect(tex).not.toContain('\u0000');
+    expect(tex).toContain('\\textbf{жирный $\\forall$ текст}');
+    expect(tex).toContain('\\href{https://example.com}{$\\exists$}');
+    const html = exportDocumentToHtml(md, { title: 'T', theme: 'light' });
+    expect(html).not.toContain('\u0000');
+    expect(html).toContain('<strong>жирный');
+    expect(html).toContain('example.com');
+  });
 });

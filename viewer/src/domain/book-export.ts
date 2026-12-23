@@ -152,8 +152,14 @@ function renderInlineMarkdown(text: string, macros?: Record<string, string>): st
   out = out.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
   out = out.replace(/~~([^~]+)~~/g, '<del>$1</del>');
 
-  // Restore placeholders
-  out = out.replace(/\u0000P(\d+)\u0000/g, (_, i: string) => placeholders[Number(i)] ?? '');
+  // Restore placeholders: stashed content may itself contain placeholders
+  // (a link label with math), so repeat until none survives — one pass never
+  // rescans replacement text and nested placeholders would leak as raw NULs
+  for (;;) {
+    const next = out.replace(/\u0000P(\d+)\u0000/g, (_, i: string) => placeholders[Number(i)] ?? '');
+    if (next === out) break;
+    out = next;
+  }
   return out;
 }
 
@@ -556,7 +562,13 @@ function convertInlineToLatex(text: string): string {
   out = out.replace(/\*([^*\n]+)\*/g, (_, s: string) => stash(`\\emph{${escapeLatexText(s)}}`));
 
   out = escapeLatexText(out);
-  out = out.replace(/\u0000L(\d+)\u0000/g, (_, i: string) => placeholders[Number(i)] ?? '');
+  // same nested-placeholder rule as renderInlineMarkdown: bold/italic/link
+  // stashes may wrap math placeholders, restore until none survives
+  for (;;) {
+    const next = out.replace(/\u0000L(\d+)\u0000/g, (_, i: string) => placeholders[Number(i)] ?? '');
+    if (next === out) break;
+    out = next;
+  }
   return out;
 }
 
