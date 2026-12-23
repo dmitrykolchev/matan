@@ -60,6 +60,9 @@ export class ViewerLibraryTree extends LitElement {
   } | null = null;
   @property() renameError = '';
   @property() moveError = '';
+  // bumped by the shell on every failed move: a new attempt re-shows the
+  // status bar even when the message text repeats
+  @property({ type: Number }) moveErrorSeq = 0;
   // the move status bar can be dismissed with its × button; a new error re-shows it
   @state() private statusDismissed = false;
 
@@ -125,8 +128,10 @@ export class ViewerLibraryTree extends LitElement {
   private renameFocusedPath: string | null = null;
 
   protected willUpdate(changed: Map<PropertyKey, unknown>) {
-    // a fresh move error re-shows the status bar after a previous dismissal
-    if (changed.has('moveError') && this.moveError) this.statusDismissed = false;
+    // a fresh move attempt re-shows the status bar after a previous dismissal
+    if ((changed.has('moveErrorSeq') || changed.has('moveError')) && this.moveError) {
+      this.statusDismissed = false;
+    }
   }
 
   updated() {

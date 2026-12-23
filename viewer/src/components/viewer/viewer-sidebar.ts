@@ -88,6 +88,7 @@ export class ViewerSidebar extends LitElement {
   } | null = null;
   @property() libraryRenameError = '';
   @property() libraryMoveError = '';
+  @property({ type: Number }) libraryMoveErrorSeq = 0;
 
   static styles = [baseStyles, styles];
 
@@ -333,6 +334,7 @@ export class ViewerSidebar extends LitElement {
                   .renameDialog="${this.libraryRenameDialog}"
                   .renameError="${this.libraryRenameError}"
                   .moveError="${this.libraryMoveError}"
+                  .moveErrorSeq="${this.libraryMoveErrorSeq}"
                 ></viewer-library-tree>
               </section>
             `

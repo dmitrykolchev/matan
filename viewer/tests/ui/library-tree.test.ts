@@ -53,5 +53,15 @@ describe('<viewer-library-tree>', () => {
     const bar2 = el.shadowRoot!.querySelector('.tree-status');
     expect(bar2).toBeTruthy();
     expect(bar2!.querySelector('.tree-status-text')!.textContent).toBe('Another move problem');
+
+    // the very same message with a bumped seq (a repeated failure) re-shows it too
+    bar2!.querySelector('.tree-status-close')!.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.tree-status')).toBeNull();
+    el.moveErrorSeq = 2;
+    await el.updateComplete;
+    const bar3 = el.shadowRoot!.querySelector('.tree-status');
+    expect(bar3).toBeTruthy();
+    expect(bar3!.querySelector('.tree-status-text')!.textContent).toBe('Another move problem');
   });
 });

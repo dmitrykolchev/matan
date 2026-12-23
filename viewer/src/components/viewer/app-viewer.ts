@@ -588,6 +588,8 @@ export class AppViewer extends LitElement {
   } | null = null;
   @state() private libraryRenameError = '';
   @state() private libraryMoveError = '';
+  // bumped on every failed move so the tree re-shows the dismissed status bar
+  @state() private libraryMoveErrorSeq = 0;
   @state() private storybookOpen = false;
   @state() private latexBuilderOpen = false;
   @state() private latexBuilderInitial = '';
@@ -900,7 +902,11 @@ export class AppViewer extends LitElement {
     getLibraryRenameDialog: () => this.libraryRenameDialog,
     setLibraryRenameDialog: (dialog) => { this.libraryRenameDialog = dialog; },
     setLibraryRenameError: (error) => { this.libraryRenameError = error; },
-    setLibraryMoveError: (error) => { this.libraryMoveError = error; },
+    setLibraryMoveError: (error) => {
+      this.libraryMoveError = error;
+      // a fresh failure re-shows the status bar even when the message repeats
+      if (error) this.libraryMoveErrorSeq++;
+    },
     setLibraryDialogError: (error) => { this.libraryDialogError = error; },
     setLibraryDialogOpen: (open) => { this.libraryDialogOpen = open; },
     setLibraryDialogEditing: (editing) => { this.libraryDialogEditing = editing; },
@@ -6425,6 +6431,7 @@ export class AppViewer extends LitElement {
           .libraryRenameDialog="${this.libraryRenameDialog}"
           .libraryRenameError="${this.libraryRenameError}"
           .libraryMoveError="${this.libraryMoveError}"
+          .libraryMoveErrorSeq="${this.libraryMoveErrorSeq}"
           @set-sidebar-tab="${(e: CustomEvent<{ tab: 'book' | 'libraries' | 'files' | 'problems' }>) => this.setSidebarTab(e.detail.tab)}"
           @lint-refresh="${() => void this.runBookLint()}"
           @jump-issue="${(e: CustomEvent<JumpIssueDetail>) => void this.handleJumpIssue(e.detail)}"
