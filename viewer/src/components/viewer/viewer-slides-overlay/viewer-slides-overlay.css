@@ -1,4 +1,8 @@
 :host {
+  display: none;
+}
+
+:host([open]) {
   position: fixed;
   inset: 0;
   z-index: 12000;

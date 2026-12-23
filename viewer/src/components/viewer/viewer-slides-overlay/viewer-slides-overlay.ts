@@ -17,7 +17,7 @@ const PEN_COLORS = ['#ef4444', '#6366f1', '#10b981', '#f59e0b'];
 export class ViewerSlidesOverlay extends LitElement {
   static styles = [resetStyles, styles];
 
-  @property({ type: Boolean }) open = false;
+  @property({ type: Boolean, reflect: true }) open = false;
   @property({ type: String }) markdown = '';
   @property({ type: String }) docTitle = '';
 
