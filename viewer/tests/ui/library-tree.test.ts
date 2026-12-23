@@ -95,11 +95,11 @@ describe('<viewer-library-tree>', () => {
     await (menu as unknown as { updateComplete: Promise<unknown> }).updateComplete;
     const labels = Array.from(menu!.shadowRoot!.querySelectorAll('.menu-item-label')).map((n) => n.textContent);
     expect(labels).toContain('Rename');
-    expect(labels).toContain('Delete file');
+    expect(labels).toContain('Delete');
 
     // pick Delete: the event reaches the shell and the menu layer is dropped
     const delBtn = Array.from(menu!.shadowRoot!.querySelectorAll<HTMLButtonElement>('button.menu-item')).find(
-      (b) => b.textContent?.includes('Delete file')
+      (b) => b.textContent?.includes('Delete')
     )!;
     delBtn.click();
     await el.updateComplete;

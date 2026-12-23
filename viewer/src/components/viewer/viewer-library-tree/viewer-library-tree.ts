@@ -201,7 +201,7 @@ export class ViewerLibraryTree extends LitElement {
     this.openContextMenu(e, anchor, { libraryId: activeLib.id, path: row.path, name: row.name, kind: 'file' }, [
       { id: 'rename', label: lib.renameAction, icon: iconEdit(14) },
       { id: 'sep-1', divider: true },
-      { id: 'delete', label: lib.deleteFileAction, icon: iconTrash(14), danger: true },
+      { id: 'delete', label: lib.deleteAction, icon: iconTrash(14), danger: true },
     ]);
   }
 

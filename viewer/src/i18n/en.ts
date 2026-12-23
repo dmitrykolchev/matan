@@ -1469,6 +1469,7 @@ export const en: TranslationType = {
     addAction: 'Add library',
     refreshAction: 'Refresh tree',
     renameAction: 'Rename',
+    deleteAction: 'Delete',
     deleteFileAction: 'Delete file',
     deleteFileTitle: 'Delete file',
     deleteFileConfirm: 'The file "{name}" will be permanently deleted from disk.',

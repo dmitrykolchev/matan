@@ -1468,6 +1468,7 @@ export const ru: TranslationType = {
     addAction: 'Добавить библиотеку',
     refreshAction: 'Обновить дерево',
     renameAction: 'Переименовать',
+    deleteAction: 'Удалить',
     deleteFileAction: 'Удалить файл',
     deleteFileTitle: 'Удаление файла',
     deleteFileConfirm: 'Файл «{name}» будет удалён с диска без возможности восстановления.',
