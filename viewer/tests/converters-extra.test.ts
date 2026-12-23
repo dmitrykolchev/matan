@@ -169,6 +169,27 @@ describe('converters-extra', () => {
     expect(out.summary).toContain('LaTeX');
   });
 
+  it('preserves display math indentation inside list items', () => {
+    const tex = [
+      '\\begin{itemize}',
+      '\\item две группы \\emph{изоморфны}, если существует биекция:',
+      '  \\[\\forall x, y \\in M : \\varphi(x \\ast y) = \\varphi(y) \\ast \\varphi(x).\\]',
+      '\\end{itemize}',
+    ].join('\n');
+    const out = convertLatexToMarkdown({
+      fileName: 'frag.tex',
+      extension: '.tex',
+      size: tex.length,
+      text: tex,
+    });
+    // all three fence lines keep the item's indent: a column-0 fence breaks
+    // the list and lets the next fence swallow following prose into a
+    // bogus math block (KaTeX then renders the prose as an error)
+    expect(out.markdown).toContain('  $$\n  \\forall x, y \\in M');
+    expect(out.markdown).toMatch(/\n {2}\$\$/);
+    expect(out.markdown).not.toMatch(/^\$\$/m);
+  });
+
   it('extracts PDF metadata summary and roundtrips CSV table serialization', () => {
     const pdfBytes = new TextEncoder().encode(
       '%PDF-1.7\n1 0 obj\n<< /Title (Calculus Notes) /Author (Alice) /Type /Page >>\nendobj',

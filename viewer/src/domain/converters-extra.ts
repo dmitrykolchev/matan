@@ -946,6 +946,16 @@ function latexSplitItems(body: string): string[] {
 function latexInline(s: string): string {
   let out = s;
   out = out.replace(/\\\(\s*([\s\S]*?)\s*\\\)/g, (_m, inner: string) => `$${inner.trim()}$`);
+  // display math: keep the indentation of the source line — a column-0 fence
+  // inside a list item breaks the markdown structure (the formula drops out
+  // of the item and the next fence swallows prose into a bogus math block)
+  out = out.replace(/(^|\n)([ \t]*)\\\[([\s\S]*?)\\\]/g, (_m, nl: string, indent: string, inner: string) => {
+    const body = inner
+      .split('\n')
+      .map((line) => indent + line.trim())
+      .join('\n');
+    return `${nl}${indent}$$\n${body}\n${indent}$$`;
+  });
   out = out.replace(/\\\[([\s\S]*?)\\\]/g, (_m, inner: string) => `$$\n${inner.trim()}\n$$`);
   // protect math spans: escaped braces, $ and commands inside math must survive
   // the inline formatting untouched
