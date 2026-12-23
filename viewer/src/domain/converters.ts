@@ -4,6 +4,7 @@
 import { fileExtension, formatFileSize } from './file-types';
 import {
   convertArchiveToMarkdown,
+  convertLatexToMarkdown,
   convertPdfMetaToMarkdown,
   convertSqliteToMarkdown,
   convertTomlIniToMarkdown,
@@ -20,6 +21,7 @@ export type BuiltInConverterId =
   | 'media-preview'
   | 'xml'
   | 'toml-ini'
+  | 'latex-text'
   | 'archive-list'
   | 'sqlite-dump'
   | 'pdf-preview';
@@ -57,6 +59,7 @@ export const BUILTIN_CONVERTERS: BuiltInConverterMeta[] = [
   { id: 'ipynb', extensions: ['.ipynb'], mode: 'text' },
   { id: 'xml', extensions: ['.xml'], mode: 'text' },
   { id: 'toml-ini', extensions: ['.toml', '.ini', '.cfg', '.conf'], mode: 'text' },
+  { id: 'latex-text', extensions: ['.tex'], mode: 'text' },
   { id: 'pe-dump', extensions: ['.exe', '.dll', '.sys', '.ocx', '.cpl', '.scr'], mode: 'binary' },
   { id: 'zip-list', extensions: ['.zip'], mode: 'binary' },
   { id: 'archive-list', extensions: ['.tar', '.gz', '.tgz', '.7z'], mode: 'binary' },
@@ -1581,6 +1584,8 @@ export function runBuiltInConverter(
       return convertXmlToMarkdown(input);
     case 'toml-ini':
       return convertTomlIniToMarkdown(input);
+    case 'latex-text':
+      return convertLatexToMarkdown(input);
     case 'archive-list':
       return convertArchiveToMarkdown(input);
     case 'sqlite-dump':

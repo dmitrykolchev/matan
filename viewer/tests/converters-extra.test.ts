@@ -2,6 +2,7 @@ import { gzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import {
   convertArchiveToMarkdown,
+  convertLatexToMarkdown,
   convertPdfMetaToMarkdown,
   convertSqliteToMarkdown,
   convertTomlIniToMarkdown,
@@ -114,6 +115,49 @@ describe('converters-extra', () => {
     });
     expect(ok.summary).toContain('SQLite3');
     expect(ok.markdown).toContain('UTF-8');
+  });
+
+  it('converts LaTeX documents to Markdown with KaTeX math', () => {
+    expect(classifyFileKind('paper.tex')).toBe('convertible-text');
+
+    const tex = [
+      '\\documentclass{article}',
+      '\\usepackage{amsmath}',
+      '\\begin{document}',
+      '\\section{Limits}',
+      'The limit \\(\\lim_{x \\to 0} \\frac{1}{x}\\) exists % comment',
+      '\\[ \\int_0^1 x\\,dx = \\frac{1}{2} \\]',
+      '\\begin{itemize}',
+      '\\item \\textbf{bold} item',
+      '\\item second',
+      '\\end{itemize}',
+      '\\begin{enumerate}',
+      '\\item first',
+      '\\item second',
+      '\\end{enumerate}',
+      '\\begin{equation} e = mc^2 \\end{equation}',
+      '\\begin{verbatim} a % b \\end{verbatim}',
+      '\\end{document}',
+    ].join('\n');
+    const out = convertLatexToMarkdown({
+      fileName: 'notes.tex',
+      extension: '.tex',
+      size: tex.length,
+      text: tex,
+    });
+    expect(out.converterId).toBe('latex-text');
+    expect(out.markdown).toContain('## Limits');
+    expect(out.markdown).toContain('$\\lim_{x \\to 0} \\frac{1}{x}$');
+    expect(out.markdown).toContain('$$');
+    expect(out.markdown).toContain('- **bold** item');
+    expect(out.markdown).toContain('1. first');
+    expect(out.markdown).toContain('2. second');
+    expect(out.markdown).toContain('e = mc^2');
+    // verbatim content survives comment stripping untouched
+    expect(out.markdown).toContain('a % b');
+    expect(out.markdown).not.toContain('% comment');
+    expect(out.markdown).not.toContain('\\documentclass');
+    expect(out.summary).toContain('LaTeX');
   });
 
   it('extracts PDF metadata summary and roundtrips CSV table serialization', () => {

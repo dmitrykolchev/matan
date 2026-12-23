@@ -12,7 +12,7 @@ export const MARKDOWN_EXTENSIONS = new Set([
 
 export const CONVERTIBLE_TEXT_EXTENSIONS = new Set([
   '.csv', '.tsv', '.json', '.jsonc', '.yaml', '.yml', '.ipynb',
-  '.xml', '.toml', '.ini', '.cfg', '.conf',
+  '.xml', '.toml', '.ini', '.cfg', '.conf', '.tex',
 ]);
 
 export const CONVERTIBLE_BINARY_EXTENSIONS = new Set([

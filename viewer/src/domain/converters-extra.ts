@@ -765,3 +765,303 @@ export function convertPdfMetaToMarkdown(input: ConverterInput): ConverterOutput
     totalSize: input.size,
   };
 }
+
+// ---------- LaTeX (.tex) -> Markdown ----------
+// The preview renders the result as Markdown with KaTeX, so headings, lists and
+// math become their Markdown counterparts and formulas render natively.
+// Structural arguments are matched with brace counting (they may nest), and
+// verbatim-style environments are captured first as fenced code so their content
+// survives comment stripping and inline formatting untouched.
+
+const LATEX_MAX_OUTPUT = 200_000;
+
+const LATEX_HEADINGS: Record<string, number> = {
+  part: 1,
+  chapter: 1,
+  section: 2,
+  subsection: 3,
+  subsubsection: 4,
+  paragraph: 5,
+  subparagraph: 6,
+};
+
+// the balanced {…} argument starting at `from` (which must point at the opening
+// brace); escaped braces (\{ \}) do not count
+function latexBraceArg(text: string, from: number): { content: string; end: number } | null {
+  if (text[from] !== '{') return null;
+  let depth = 0;
+  for (let i = from; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\\') {
+      i++;
+      continue;
+    }
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) return { content: text.slice(from + 1, i), end: i + 1 };
+    }
+  }
+  return null;
+}
+
+// replace `\cmd …{arg}` occurrences: the balanced argument is consumed with the
+// match, fmt receives its content (and the match, for name-dependent output)
+function latexReplaceBraced(s: string, re: RegExp, fmt: (content: string, match: string) => string): string {
+  // the scanner advances lastIndex itself, so the pattern must be global;
+  // without the flag exec restarts at 0 forever (infinite loop)
+  const gre = re.global ? re : new RegExp(re.source, `${re.flags}g`);
+  let out = '';
+  let i = 0;
+  gre.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = gre.exec(s))) {
+    out += s.slice(i, m.index);
+    const arg = latexBraceArg(s, m.index + m[0].length);
+    if (!arg) {
+      out += m[0];
+      i = m.index + m[0].length;
+      gre.lastIndex = i;
+      continue;
+    }
+    out += fmt(arg.content, m[0]);
+    i = arg.end;
+    gre.lastIndex = i;
+  }
+  out += s.slice(i);
+  return out;
+}
+
+// same, but the command carries two balanced {…} arguments (definitions)
+function latexReplaceBraced2(s: string, re: RegExp, fmt: (first: string, second: string) => string): string {
+  const gre = re.global ? re : new RegExp(re.source, `${re.flags}g`);
+  let out = '';
+  let i = 0;
+  gre.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = gre.exec(s))) {
+    out += s.slice(i, m.index);
+    const a = latexBraceArg(s, m.index + m[0].length);
+    const b = a ? latexBraceArg(s, a.end) : null;
+    if (!a || !b) {
+      out += m[0];
+      i = m.index + m[0].length;
+      gre.lastIndex = i;
+      continue;
+    }
+    out += fmt(a.content, b.content);
+    i = b.end;
+    gre.lastIndex = i;
+  }
+  out += s.slice(i);
+  return out;
+}
+
+// the body of `\begin{env}…\end{env}` starting after the opening tag, with
+// nesting counted; null when the environment is never closed
+function latexMatchEnv(text: string, bodyStart: number, env: string): { body: string; end: number } | null {
+  // env may contain `*` (align*, equation*…): escape regex metacharacters
+  const safe = env.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`\\\\(?:begin|end)\\{${safe}\\}`, 'g');
+  re.lastIndex = bodyStart;
+  let depth = 1;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    if (m[0].startsWith('\\end')) {
+      depth--;
+      if (depth === 0) return { body: text.slice(bodyStart, m.index), end: m.index + m[0].length };
+    } else {
+      depth++;
+    }
+  }
+  return null;
+}
+
+function latexSplitItems(body: string): string[] {
+  const idxs: number[] = [];
+  const re = /\\item\b/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(body))) idxs.push(m.index);
+  if (idxs.length === 0) {
+    const trimmed = body.trim();
+    return trimmed ? [trimmed] : [];
+  }
+  const items: string[] = [];
+  for (let i = 0; i < idxs.length; i++) {
+    const end = i + 1 < idxs.length ? idxs[i + 1] : body.length;
+    items.push(body.slice(idxs[i] + 5, end).replace(/^\s*\n/, ''));
+  }
+  return items;
+}
+
+// inline LaTeX -> inline Markdown (kept language-neutral; the preview renders
+// the $…$ / $$…$$ math with KaTeX)
+function latexInline(s: string): string {
+  let out = s;
+  out = out.replace(/\\\(\s*([\s\S]*?)\s*\\\)/g, (_m, inner: string) => `$${inner.trim()}$`);
+  out = out.replace(/\\\[([\s\S]*?)\\\]/g, (_m, inner: string) => `$$\n${inner.trim()}\n$$`);
+  // protect math spans: escaped braces, $ and commands inside math must survive
+  // the inline formatting untouched
+  const math: string[] = [];
+  out = out.replace(/\$\$[\s\S]*?\$\$|\$[^$\n]+\$/g, (m) => {
+    math.push(m);
+    return `\u0000M${math.length - 1}\u0000`;
+  });
+  out = latexReplaceBraced(out, /\\textbf(?![a-zA-Z])\s*/, (c) => `**${c}**`);
+  out = latexReplaceBraced(out, /\\textit(?![a-zA-Z])\s*/, (c) => `*${c}*`);
+  out = latexReplaceBraced(out, /\\emph(?![a-zA-Z])\s*/, (c) => `*${c}*`);
+  out = out.replace(/---/g, '—').replace(/--/g, '–');
+  out = out.replace(/``/g, '«').replace(/''/g, '»');
+  out = out.replace(/\\(?:dots|ldots|cdots)/g, '…');
+  out = out.replace(/\\label\{[^}]*\}/g, '');
+  out = out.replace(/\\(?:cite|citep|citet|parencite|footcite)\{([^}]*)\}/g, (_m, keys: string) => `[${keys}]`);
+  out = out.replace(/\\(?:ref|eqref|autoref|pageref)\{([^}]*)\}/g, (_m, key: string) => key);
+  out = out.replace(/\\footnote\{([^}]*)\}/g, (_m, note: string) => ` (${note})`);
+  out = out.replace(/\\([%$&#_{}])/g, '$1');
+  out = out.replace(/~/g, ' ');
+  out = out.replace(/\u0000M(\d+)\u0000/g, (_m, idx: string) => math[Number(idx)] ?? '');
+  return out.trim();
+}
+
+// one pass over the known environments; unknown ones stay verbatim so nothing
+// is silently lost
+function convertLatexEnvs(src: string, depth: number): string {
+  let out = '';
+  let i = 0;
+  const beginRe = /\\begin\{([a-zA-Z*]+)\}/g;
+  let m: RegExpExecArray | null;
+  while ((m = beginRe.exec(src))) {
+    out += src.slice(i, m.index);
+    const env = m[1];
+    const match = latexMatchEnv(src, m.index + m[0].length, env);
+    if (!match) {
+      out += m[0];
+      i = m.index + m[0].length;
+      beginRe.lastIndex = i;
+      continue;
+    }
+    out += renderLatexEnv(env, match.body, depth);
+    i = match.end;
+    beginRe.lastIndex = i;
+  }
+  out += src.slice(i);
+  return out;
+}
+
+function renderLatexEnv(env: string, body: string, depth: number): string {
+  const indent = '  '.repeat(depth);
+  switch (env) {
+    case 'itemize':
+      return latexSplitItems(body)
+        .map((it) => `${indent}- ${convertLatexEnvs(latexInline(it), depth + 1)}`)
+        .join('\n');
+    case 'enumerate':
+      return latexSplitItems(body)
+        .map((it, idx) => `${indent}${idx + 1}. ${convertLatexEnvs(latexInline(it), depth + 1)}`)
+        .join('\n');
+    case 'description':
+      return latexSplitItems(body)
+        .map((it) => {
+          const dm = it.match(/^\s*\[([^\]]*)\]\s*/);
+          if (dm) {
+            return `${indent}- **${dm[1].trim()}**: ${convertLatexEnvs(latexInline(it.slice(dm[0].length)), depth + 1)}`;
+          }
+          return `${indent}- ${convertLatexEnvs(latexInline(it), depth + 1)}`;
+        })
+        .join('\n');
+    case 'equation':
+    case 'equation*':
+    case 'gather':
+    case 'gather*':
+    case 'displaymath':
+    case 'multline':
+    case 'multline*':
+    case 'align':
+    case 'align*':
+      return `$$\n${body.trim()}\n$$`;
+    default:
+      // figure/table/quote/proof/…: keep the content, drop the markers
+      return convertLatexEnvs(body, depth);
+  }
+}
+
+export function convertLatexToMarkdown(input: ConverterInput): ConverterOutput {
+  const warnings: string[] = [];
+  const text = input.text ?? '';
+  if (!text.trim()) {
+    return {
+      converterId: 'latex-text',
+      title: input.fileName,
+      summary: 'LaTeX · пустой исходник',
+      markdown: '',
+      warnings: [
+        input.size > 0
+          ? `Исходник не читается: файл ${fmtSize(input.size)}, но текст пуст — проверьте кодировку или откройте редактором.`
+          : 'Файл пуст.',
+      ],
+      totalSize: input.size,
+    };
+  }
+
+  // 1. verbatim-style environments become fenced code first: their content must
+  //    survive comment stripping and inline formatting untouched
+  const codeBlocks: string[] = [];
+  let work = text.replace(
+    /\\begin\{(verbatim|lstlisting)\}(\[[^\]]*\])?([\s\S]*?)\\end\{\1\}|\\begin\{minted\}(\[[^\]]*\])?\{[^}]*\}([\s\S]*?)\\end\{minted\}/g,
+    (m, env1: string | undefined, _opt1: string | undefined, body1: string | undefined, _opt2: string | undefined, _lang: string | undefined, body2: string | undefined) => {
+      const body = env1 !== undefined ? body1 ?? '' : body2 ?? '';
+      const fence = escapeFence(body);
+      const idx = codeBlocks.push(`${fence}\n${body.replace(/\s+$/, '')}\n${fence}`) - 1;
+      void m;
+      return `\u0000CODE${idx}\u0000`;
+    },
+  );
+
+  // 2. comments (an unescaped % to the end of the line)
+  work = work.replace(/(?<!\\)%.*$/gm, '');
+
+  // 3. preamble and no-content commands
+  work = latexReplaceBraced(work, /\\(?:documentclass|usepackage|input|include|bibliography|bibliographystyle|graphicspath)(?![a-zA-Z])(?:\[[^\]]*\])?\s*/, () => '');
+  work = latexReplaceBraced(work, /\\(?:title|author|date)(?![a-zA-Z])(?:\[[^\]]*\])?\s*/, () => '');
+  work = work.replace(/\\begin\{document\}|\\end\{document\}/g, '');
+  work = work.replace(/\\(?:maketitle|tableofcontents|newpage|clearpage|centering|normalsize|small|large|Large|raggedright|frenchspacing)(?![a-zA-Z])/g, '');
+  // command definitions consume their arguments so the body stays clean
+  work = latexReplaceBraced2(work, /\\(?:new|renew|provide)command(?![a-zA-Z])\s*\*?\s*(?:\[[^\]]*\])?\s*/, () => '');
+  work = latexReplaceBraced(work, /\\def(?![a-zA-Z])\s*\\[a-zA-Z@]+\s*/, () => '');
+  work = latexReplaceBraced2(work, /\\DeclareMathOperator(?![a-zA-Z])\s*/, () => '');
+
+  // 4. headings with brace-matched arguments
+  work = latexReplaceBraced(
+    work,
+    /\\(part|chapter|section|subsection|subsubsection|paragraph|subparagraph)(?![a-zA-Z])\*?\s*(?:\[[^\]]*\])?\s*/,
+    (content, match) => {
+      const name = /\\([a-z]+)/.exec(match)?.[1] ?? 'section';
+      return `${'#'.repeat(LATEX_HEADINGS[name] ?? 2)} ${content.trim()}`;
+    },
+  );
+
+  // 5. environments (lists, math, …), then inline formatting
+  work = convertLatexEnvs(work, 0);
+  work = latexInline(work);
+
+  // 6. truncation guard, then restore the fenced code blocks
+  let truncated = false;
+  if (work.length > LATEX_MAX_OUTPUT) {
+    work = work.slice(0, LATEX_MAX_OUTPUT);
+    truncated = true;
+    warnings.push('Превью усечено до 200 КБ — откройте исходник для полного текста.');
+  }
+  const markdown = work.replace(/\u0000CODE(\d+)\u0000/g, (_m, idx: string) => codeBlocks[Number(idx)] ?? '');
+
+  const headingCount = (markdown.match(/^#{1,6} /gm) ?? []).length;
+  const mathCount = Math.floor((markdown.match(/\$/g) ?? []).length / 2);
+  return {
+    converterId: 'latex-text',
+    title: input.fileName,
+    summary: `LaTeX · ${headingCount} заголовков · ${mathCount} формул · ${fmtSize(input.size)}`,
+    markdown,
+    warnings,
+    truncated,
+    totalSize: input.size,
+  };
+}

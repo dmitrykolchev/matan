@@ -191,6 +191,10 @@ export class ViewerConvertersPanel extends LitElement {
         return ru
           ? { name: 'TOML / INI конфигурация', desc: 'Секции, типы значений и таблицы параметров' }
           : { name: 'TOML / INI Config', desc: 'Sections, inferred value types, and parameter tables' };
+      case 'latex-text':
+        return ru
+          ? { name: 'Документ LaTeX', desc: 'Заголовки, списки и формулы KaTeX в превью' }
+          : { name: 'LaTeX Document', desc: 'Headings, lists and KaTeX formulas in the preview' };
       case 'archive-list':
         return ru
           ? { name: 'Архивы TAR / GZ / 7z', desc: 'Список содержимого TAR/TAR.GZ/TGZ и заголовок 7z' }
