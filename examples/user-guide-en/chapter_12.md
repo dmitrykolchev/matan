@@ -6,12 +6,16 @@ A book is a folder of Markdown files, and it can be edited right in the app.
 The mode switcher — view, split (reader and editor side by side), and
 editor — lives at the trailing edge of the viewer and editor toolbars,
 next to the save button. In split mode the chapter text is typed on the
-left and read on the right; the divider is dragged.
+left and read on the right; the divider is dragged. Editor and reader
+scrolling is synchronized: by line for Markdown, by relative position for
+converted files; the toggle is the link-icon button on the preview panel
+and the «Sync scroll» item in the editor settings menu, on by default and
+kept between sessions.
 
 The top bar became compact: the scattered buttons are joined into logical
 groups with separators, and the rarer ones are gathered into a themed
 menu with hotkey hints — «Files & book» (new file, open file, open book,
-«Save as…», book folder, print/PDF, presentation (slides), export to HTML,
+«Save as…», print/PDF, presentation (slides), export to HTML,
 .tex and .zip, close book, command palette, settings). Reading and study
 controls live in the preview-panel toolbar:
 text size, text width, study mode, mark chapter, bookmark and
@@ -45,7 +49,7 @@ block» — live in the «More» dropdown so the toolbar does not sprawl; the
 formulas», «Improve / rewrite (Diff)» and «Ask AI about selection»
 (chapter 4). Then the in-document
 search, the gear with the editor settings (line numbers, wrapping,
-«Monaco options (JSON)…») and the «Save» button at the end of the row:
+sync scroll, «Monaco options (JSON)…») and the «Save» button at the end of the row:
 icon only, without a label, with a tooltip.
 
 A separate Markdown or text file opens right from the running viewer: the
@@ -450,8 +454,8 @@ and the `.tex` export.
 
 ## 12.11. Exporting books and documents
 
-The «Files & book» menu (section 12.1) has the «Export» group with three
-items:
+The «Files & book» menu (section 12.1) has three export items; on the
+desktop every export opens the native save dialog:
 
 * «Export standalone HTML» — one self-contained HTML file. With a book
   open: all chapters from `toc.yaml` with the table of contents and
@@ -517,6 +521,8 @@ converters turn files into a readable Markdown view in the work area:
 * tables: CSV/TSV — Markdown tables; in view mode the interactive table
   editor opens (filter, sorting, cell editing, saving to the file);
 * structured data: JSON/YAML, XML, TOML/INI (and `.cfg`, `.conf`);
+* LaTeX (`.tex`): headings, statement callouts, lists and `$…$` / `$$…$$`
+  formulas — a readable Markdown preview;
 * databases: SQLite3 (`.db`, `.sqlite`, `.sqlite3`) — the schema and the
   first rows;
 * archives: ZIP — the contents; TAR, TAR.GZ, TGZ, GZ — the file list;
