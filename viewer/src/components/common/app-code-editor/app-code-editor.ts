@@ -1713,6 +1713,20 @@ export class AppCodeEditor extends LitElement {
     });
   }
 
+  // scroll to a relative vertical position [0..1] (split sync for converted
+  // non-markdown files); the scroll echo is suppressed so the preview is not pulled back
+  public scrollToFraction(fraction: number): void {
+    if (!this.editor) return;
+    const layout = this.editor.getLayoutInfo();
+    const maxScroll = Math.max(0, this.editor.getScrollHeight() - layout.height);
+    const clamped = Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0;
+    this.suppressScrollEvent = true;
+    this.editor.setScrollTop(Math.round(clamped * maxScroll));
+    requestAnimationFrame(() => {
+      this.suppressScrollEvent = false;
+    });
+  }
+
   public focusEditor(): void {
     if (!this.editor) {
       this.pendingFocus = true;

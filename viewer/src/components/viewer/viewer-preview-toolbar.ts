@@ -15,6 +15,7 @@ import {
   iconGraduationCap,
   iconMaximize,
   iconImage,
+  iconLink,
   iconPresentation,
   iconSave,
   iconZoomIn,
@@ -69,6 +70,7 @@ export class ViewerPreviewToolbar extends LitElement {
   // view/split/edit switcher and save action rendered at the trailing edge of the text preview toolbar
   @property({ type: Boolean }) modeSwitch = false;
   @property() mode: WorkspaceMode = 'view';
+  @property({ type: Boolean }) splitScrollSync = true;
   @property({ type: Boolean }) showSave = false;
   @property({ type: Boolean }) dirty = false;
   @property({ type: Boolean }) isDraft = false;
@@ -402,6 +404,23 @@ export class ViewerPreviewToolbar extends LitElement {
         ${!this.isLibraryDoc || this.canMarkChapter || this.canBookmark || this.canBrowseBook
           ? html`<app-toolbar-separator></app-toolbar-separator>`
           : ''}
+
+        ${this.mode === 'split'
+          ? html`
+              <app-toolbar-button
+                type="toggle"
+                .pressed="${this.splitScrollSync}"
+                aria-label="${this.splitScrollSync ? t.viewer.editorToolbar.scrollSyncOn : t.viewer.editorToolbar.scrollSyncOff}"
+                title="${this.splitScrollSync ? t.viewer.editorToolbar.scrollSyncOn : t.viewer.editorToolbar.scrollSyncOff}"
+                @change="${(e: Event) => {
+                  this.emit('toggle-scroll-sync');
+                  this.reassertPressed(e, this.splitScrollSync);
+                }}"
+              >
+                <span slot="start">${iconLink(14)}</span>
+              </app-toolbar-button>
+            `
+          : nothing}
 
         <app-toolbar-button
           aria-label="${this.lang === 'en' ? 'Presentation (Slides)' : 'Презентация (слайды)'}"

@@ -314,6 +314,9 @@ export const en: TranslationType = {
       settings: 'Settings',
       lineNumbers: 'Line numbers',
       wordWrap: 'Word wrap',
+      scrollSync: 'Sync scroll',
+      scrollSyncOn: 'Sync scroll enabled (click to disable)',
+      scrollSyncOff: 'Sync scroll disabled (click to enable)',
       tableColumn: 'Column',
       codePlaceholder: 'code',
       snippets: {

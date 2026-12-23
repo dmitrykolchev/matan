@@ -330,6 +330,9 @@ export interface TranslationType {
       settings: string;
       lineNumbers: string;
       wordWrap: string;
+      scrollSync: string;
+      scrollSyncOn: string;
+      scrollSyncOff: string;
       tableColumn: string;
       codePlaceholder: string;
       snippets: {

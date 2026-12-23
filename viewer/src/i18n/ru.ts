@@ -313,6 +313,9 @@ export const ru: TranslationType = {
       settings: 'Настройки',
       lineNumbers: 'Номера строк',
       wordWrap: 'Перенос строк',
+      scrollSync: 'Синхронный скролл',
+      scrollSyncOn: 'Синхронный скролл включён (нажмите, чтобы отключить)',
+      scrollSyncOff: 'Синхронный скролл отключён (нажмите, чтобы включить)',
       tableColumn: 'Колонка',
       codePlaceholder: 'код',
       snippets: {

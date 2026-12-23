@@ -298,6 +298,11 @@ import {
   exportMarkdownToLatex,
 } from '../../domain/book-export';
 import { lintBookDocuments, type BookLintIssue } from '../../domain/book-lint';
+import {
+  computeScrollRatio,
+  computeScrollTopForRatio,
+  shouldUseRelativeScrollSync,
+} from '../../domain/scroll-sync';
 import { getAllKatexMacros, getCombinedPreamble } from '../../domain/user-snippets';
 import {
   classifyFileKind,
@@ -456,6 +461,7 @@ export class AppViewer extends LitElement {
   @state() private sidebarWidth = 300;
   @state() private outlineWidth = 250;
   @state() private splitRatio = 0.5;
+  @state() private splitScrollSync = true;
   @state() private resizingKind: 'sidebar' | 'outline' | 'split' | null = null;
   @state() private readerScale = 100;
   // reading-width override for the current file kind (null = the global setting)
@@ -1228,6 +1234,7 @@ export class AppViewer extends LitElement {
         sidebarWidth?: number;
         outlineWidth?: number;
         splitRatio?: number;
+        splitScrollSync?: boolean;
         mode?: string;
         scratchpadOpen?: boolean;
         scratchpadDock?: string;
@@ -1236,6 +1243,7 @@ export class AppViewer extends LitElement {
       if (typeof layout.sidebarOpen === 'boolean') this.sidebarOpen = layout.sidebarOpen;
       if (typeof layout.outlineOpen === 'boolean') this.outlineOpen = layout.outlineOpen;
       if (typeof layout.filesCollapsed === 'boolean') this.filesCollapsed = layout.filesCollapsed;
+      if (typeof layout.splitScrollSync === 'boolean') this.splitScrollSync = layout.splitScrollSync;
       if (typeof layout.scratchpadOpen === 'boolean') this.scratchpadOpen = layout.scratchpadOpen;
       if (layout.scratchpadDock === 'side' || layout.scratchpadDock === 'bottom') {
         this.scratchpadDock = layout.scratchpadDock;
@@ -2089,6 +2097,7 @@ export class AppViewer extends LitElement {
           sidebarWidth: this.sidebarWidth,
           outlineWidth: this.outlineWidth,
           splitRatio: this.splitRatio,
+          splitScrollSync: this.splitScrollSync,
           mode: this.mode,
           scratchpadOpen: this.scratchpadOpen,
           scratchpadDock: this.scratchpadDock,
@@ -2736,19 +2745,24 @@ export class AppViewer extends LitElement {
       this.saveScrollPos();
     }, 250);
 
-    if (this.mode !== 'split' || this.syncLock === 'editor') return;
+    if (this.mode !== 'split' || !this.splitScrollSync || this.syncLock === 'editor') return;
     const pane = this.previewPane;
     if (!pane) return;
-    // element-based sync: the block sitting at the pane's vertical centre drives
-    // the editor, its source line goes to the editor's centre
-    const center = pane.scrollTop + pane.clientHeight / 2;
-    let line = 0;
-    for (const b of this.syncBlockOffsets()) {
-      if (b.top > center) break;
-      line = b.line;
-    }
     this.syncLock = 'preview';
-    if (line > 0) this.editorEl()?.scrollLineToCenter(line);
+    if (shouldUseRelativeScrollSync(this.activeFileKind)) {
+      const ratio = computeScrollRatio(pane.scrollTop, pane.scrollHeight, pane.clientHeight);
+      this.editorEl()?.scrollToFraction(ratio);
+    } else {
+      // element-based sync: the block sitting at the pane's vertical centre drives
+      // the editor, its source line goes to the editor's centre
+      const center = pane.scrollTop + pane.clientHeight / 2;
+      let line = 0;
+      for (const b of this.syncBlockOffsets()) {
+        if (b.top > center) break;
+        line = b.line;
+      }
+      if (line > 0) this.editorEl()?.scrollLineToCenter(line);
+    }
     if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
     this.syncUnlockFrame = requestAnimationFrame(() => {
       this.syncLock = null;
@@ -2757,24 +2771,38 @@ export class AppViewer extends LitElement {
   };
 
   private handleEditorScroll(detail: { fraction: number; centerLine: number }) {
-    if (this.mode !== 'split' || this.syncLock === 'preview') return;
+    if (this.mode !== 'split' || !this.splitScrollSync || this.syncLock === 'preview') return;
     const pane = this.previewPane;
     if (!pane) return;
-    // the block owning the editor's centre line is placed at the pane's centre
-    let target: { top: number; height: number } | null = null;
-    for (const b of this.syncBlockOffsets()) {
-      if (b.line > detail.centerLine) break;
-      target = b;
-    }
     this.syncLock = 'editor';
-    if (target) {
-      pane.scrollTop = target.top + target.height / 2 - pane.clientHeight / 2;
+    if (shouldUseRelativeScrollSync(this.activeFileKind)) {
+      pane.scrollTop = computeScrollTopForRatio(detail.fraction, pane.scrollHeight, pane.clientHeight);
+    } else {
+      // the block owning the editor's centre line is placed at the pane's centre
+      let target: { top: number; height: number } | null = null;
+      for (const b of this.syncBlockOffsets()) {
+        if (b.line > detail.centerLine) break;
+        target = b;
+      }
+      if (target) {
+        pane.scrollTop = target.top + target.height / 2 - pane.clientHeight / 2;
+      }
     }
     if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
     this.syncUnlockFrame = requestAnimationFrame(() => {
       this.syncLock = null;
       this.syncUnlockFrame = null;
     });
+  }
+
+  private toggleSplitScrollSync() {
+    this.splitScrollSync = !this.splitScrollSync;
+    this.syncLock = null;
+    if (this.syncUnlockFrame !== null) {
+      cancelAnimationFrame(this.syncUnlockFrame);
+      this.syncUnlockFrame = null;
+    }
+    if (!this.webLibrary) this.saveLayout();
   }
 
   // split-sync geometry: rendered blocks carry their 1-based source line
@@ -5420,6 +5448,7 @@ export class AppViewer extends LitElement {
   private handleEditorSettings(value: string) {
     if (value === 'line-numbers') this.toggleEditorOption('lineNumbers');
     else if (value === 'word-wrap') this.toggleEditorOption('wordWrap');
+    else if (value === 'split-scroll-sync') this.toggleSplitScrollSync();
     else if (value === 'options') void this.openEditorOptions();
   }
 
@@ -7605,6 +7634,7 @@ export class AppViewer extends LitElement {
             .catalogActive="${this.catalogOpen && !this.zenMode}"
             .modeSwitch="${this.canEditDoc && this.hasModeChoice}"
             .mode="${this.mode}"
+            .splitScrollSync="${this.splitScrollSync}"
             .showSave="${this.canEditDoc}"
             .dirty="${this.dirty}"
             .isDraft="${Boolean(this.doc?.draft)}"
@@ -7614,6 +7644,7 @@ export class AppViewer extends LitElement {
             @zoom-set="${(e: CustomEvent<{ pct: number }>) => this.zoomTo(e.detail.pct)}"
             @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => this.setViewWidth(e.detail.width)}"
             @set-mode="${(e: CustomEvent<{ mode: 'view' | 'split' | 'edit' }>) => this.setMode(e.detail.mode)}"
+            @toggle-scroll-sync="${() => this.toggleSplitScrollSync()}"
             @toggle-study="${() => this.toggleStudyMode()}"
             @mark-completed="${() => this.doc && this.toggleChapterCompleted(this.doc.file)}"
             @toggle-bookmark="${() => this.toggleBookmark()}"
@@ -7913,6 +7944,7 @@ export class AppViewer extends LitElement {
         .lang="${this.currentLang}"
         .mdLineNumbers="${this.mdLineNumbers}"
         .mdWordWrap="${this.mdWordWrap}"
+        .splitScrollSync="${this.splitScrollSync}"
         .dirty="${this.dirty}"
         .isDraft="${Boolean(this.doc?.draft)}"
         .showSave="${editorShowsSave}"
