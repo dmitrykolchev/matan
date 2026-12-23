@@ -69,6 +69,11 @@ export default defineConfig(() => {
       host: '127.0.0.1',
       port: 3101,
       allowedHosts: true,
+      // cargo locks its build artifacts while compiling; watching them
+      // spams EBUSY watcher errors on Windows
+      watch: {
+        ignored: ['**/src-tauri/target/**'],
+      },
       // dev mode: the renderer is served by vite, the file API by server.js
       proxy: {
         '/api': {
