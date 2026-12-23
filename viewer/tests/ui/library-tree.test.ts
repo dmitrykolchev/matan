@@ -18,7 +18,7 @@ const NODES: LibraryTreeNode[] = [
 ];
 
 describe('<viewer-library-tree>', () => {
-  it('renders rows and keeps the status strip mounted when toggling moveError', async () => {
+  it('shows the move status bar above the tree, dismissible with ×, re-shown on a new error', async () => {
     const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
     el.lang = 'en';
     el.libraries = LIBS;
@@ -30,17 +30,28 @@ describe('<viewer-library-tree>', () => {
 
     // the old in-flow slot between the root row and the branches is gone
     expect(el.shadowRoot!.querySelector('.tree-error-slot')).toBeNull();
-
-    const slotBefore = el.shadowRoot!.querySelector('.tree-status');
-    expect(slotBefore).toBeTruthy();
-    expect(slotBefore!.classList.contains('is-error')).toBe(false);
+    // no error: the status bar is not mounted and takes no space
+    expect(el.shadowRoot!.querySelector('.tree-status')).toBeNull();
 
     el.moveError = 'Cannot move folder into itself';
     await el.updateComplete;
 
-    const slotAfter = el.shadowRoot!.querySelector('.tree-status');
-    expect(slotAfter).toBe(slotBefore);
-    expect(slotAfter!.classList.contains('is-error')).toBe(true);
-    expect(slotAfter!.getAttribute('title')).toBe('Cannot move folder into itself');
+    const bar = el.shadowRoot!.querySelector('.tree-status');
+    expect(bar).toBeTruthy();
+    // the bar sits above the tree (first child of the panel, before the scroller)
+    expect(el.shadowRoot!.querySelector('.lib-panel')!.firstElementChild).toBe(bar);
+    expect(bar!.querySelector('.tree-status-text')!.textContent).toBe('Cannot move folder into itself');
+
+    // dismiss with ×: the bar leaves the DOM and takes no space again
+    bar!.querySelector('.tree-status-close')!.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.tree-status')).toBeNull();
+
+    // a new error re-shows the bar
+    el.moveError = 'Another move problem';
+    await el.updateComplete;
+    const bar2 = el.shadowRoot!.querySelector('.tree-status');
+    expect(bar2).toBeTruthy();
+    expect(bar2!.querySelector('.tree-status-text')!.textContent).toBe('Another move problem');
   });
 });

@@ -1509,6 +1509,7 @@ export const en: TranslationType = {
     renamePlaceholder: 'New name',
     renameError: 'Could not rename the item',
     moveError: 'Could not move the item there',
+    statusDismiss: 'Dismiss',
   },
   imagePreview: {
     zoomIn: 'Zoom in',

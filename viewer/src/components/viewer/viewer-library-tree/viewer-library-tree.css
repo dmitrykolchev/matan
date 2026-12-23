@@ -17,7 +17,6 @@
 }
 
 .lib-panel {
-  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -114,35 +113,47 @@
   border-color: color-mix(in srgb, #ef4444 40%, transparent);
 }
 
-/* move status overlays the bottom of the tree panel (always mounted, so an
-   error never shifts the rows; same pattern as the LaTeX builder status) */
+/* move status bar at the very top of the tree panel, above the root row;
+   it is mounted only while an undismissed error is active, so a dismissed
+   bar takes no space and the tree never reserves room for it */
 .tree-status {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 26px;
-  line-height: 24px;
   display: flex;
   align-items: center;
-  padding: 0 8px;
-  border-radius: 0 0 var(--radius-md, 8px) var(--radius-md, 8px);
-  border: 1px solid transparent;
-  background: transparent;
-  color: transparent;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 2px 4px 2px 8px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--color-danger-border, rgba(239, 68, 68, 0.28));
+  background: var(--color-danger-bg, rgba(239, 68, 68, 0.12));
   font-size: 11px;
+  color: var(--color-danger, #dc2626);
+}
+
+.tree-status-text {
+  flex: 1 1 auto;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  pointer-events: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.tree-status.is-error {
-  pointer-events: auto; /* the full message lives in the title tooltip */
-  background: rgba(239, 68, 68, 0.1);
-  border-color: rgba(239, 68, 68, 0.35);
-  color: var(--color-danger, #fca5a5);
+.tree-status-close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.tree-status-close:hover {
+  background: color-mix(in srgb, var(--color-danger, #dc2626) 15%, transparent);
 }
 
 .tree-chevron {

@@ -26,6 +26,7 @@ import {
   iconRefreshCw,
   iconTable,
   iconTrash,
+  iconX,
 } from '../../common/icons';
 import baseStyles from '../../../styles/reset.css';
 import styles from './viewer-library-tree.css';
@@ -59,6 +60,8 @@ export class ViewerLibraryTree extends LitElement {
   } | null = null;
   @property() renameError = '';
   @property() moveError = '';
+  // the move status bar can be dismissed with its × button; a new error re-shows it
+  @state() private statusDismissed = false;
 
   // drag-and-drop move: the row currently highlighted as a drop target
   // ('' = the library root row), the row being dragged (null = none)
@@ -120,6 +123,11 @@ export class ViewerLibraryTree extends LitElement {
   private newFileFocusedDir: string | null = null;
   // the rename input takes focus once per opened prompt, with the text selected
   private renameFocusedPath: string | null = null;
+
+  protected willUpdate(changed: Map<PropertyKey, unknown>) {
+    // a fresh move error re-shows the status bar after a previous dismissal
+    if (changed.has('moveError') && this.moveError) this.statusDismissed = false;
+  }
 
   updated() {
     const dir = this.newFileDialog?.dir ?? null;
@@ -377,6 +385,24 @@ export class ViewerLibraryTree extends LitElement {
                     </div>
                   `
                 : html`
+                    ${this.moveError && !this.statusDismissed
+                      ? html`
+                          <div class="tree-status" role="status" aria-live="polite">
+                            <span class="tree-status-text" title="${this.moveError}">${this.moveError}</span>
+                            <button
+                              type="button"
+                              class="tree-status-close"
+                              title="${lib.statusDismiss}"
+                              aria-label="${lib.statusDismiss}"
+                              @click="${() => {
+                                this.statusDismissed = true;
+                              }}"
+                            >
+                              ${iconX(12)}
+                            </button>
+                          </div>
+                        `
+                      : nothing}
                     <div class="lib-tree-scroll" role="tree" aria-label="${activeLib.name}">
                       ${this.renderRootRow(activeLib)}
                       ${rows.length === 0
@@ -607,15 +633,6 @@ export class ViewerLibraryTree extends LitElement {
                       </div>
                     `}
             `}
-            <!-- move status overlays the bottom of the tree panel: always
-                 mounted with a fixed height, so an error never shifts the
-                 rows (same pattern as the LaTeX builder status) -->
-            <div
-              class="tree-status ${this.moveError ? 'is-error' : ''}"
-              role="status"
-              aria-live="polite"
-              title="${this.moveError || ''}"
-            >${this.moveError || nothing}</div>
       </div>
     `;
   }

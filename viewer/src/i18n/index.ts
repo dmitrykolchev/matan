@@ -1470,6 +1470,7 @@ export interface TranslationType {
     renamePlaceholder: string;
     renameError: string;
     moveError: string;
+  statusDismiss: string;
   };
   imagePreview: {
     zoomIn: string;

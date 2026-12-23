@@ -1508,6 +1508,7 @@ export const ru: TranslationType = {
     renamePlaceholder: 'Новое имя',
     renameError: 'Не удалось переименовать',
     moveError: 'Не удалось переместить туда',
+    statusDismiss: 'Скрыть',
   },
   imagePreview: {
     zoomIn: 'Увеличить',
