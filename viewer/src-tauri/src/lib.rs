@@ -2929,6 +2929,39 @@ fn open_folder(dir: &Path) -> Result<(), String> {
     spawned.map(|_| ()).map_err(|e| format!("не удалось открыть папку: {e}"))
 }
 
+// external links open in the system browser: the webview cannot navigate to
+// them on its own (target="_blank" does nothing there), so the renderer hands
+// the URL to the OS opener
+#[tauri::command]
+fn open_external(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("http://") || trimmed.starts_with("https://")) {
+        return Err("неподдерживаемая ссылка".to_string());
+    }
+    let spawned = {
+        #[cfg(target_os = "windows")]
+        {
+            std::process::Command::new("explorer").arg(trimmed).spawn()
+        }
+        #[cfg(target_os = "macos")]
+        {
+            std::process::Command::new("open").arg(trimmed).spawn()
+        }
+        #[cfg(target_os = "linux")]
+        {
+            std::process::Command::new("xdg-open").arg(trimmed).spawn()
+        }
+        #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+        {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::Unsupported,
+                "no opener for this platform",
+            ))
+        }
+    };
+    spawned.map(|_| ()).map_err(|e| format!("не удалось открыть ссылку: {e}"))
+}
+
 #[tauri::command]
 fn reveal_book_dir(state: State<'_, AppState>, root: Option<String>) -> Result<(), String> {
     if let Some(target_root) = root {
@@ -3399,6 +3432,7 @@ pub fn run() {
             save_file_dialog,
             save_md_as,
             reveal_book_dir,
+            open_external,
             inspect_dropped_path
         ])
         .build(tauri::generate_context!())

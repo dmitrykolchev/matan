@@ -698,6 +698,23 @@ export async function revealEditorOptions(): Promise<boolean> {
   }
 }
 
+// external links open in the system browser: the webview cannot navigate to
+// them on its own (target="_blank" is a no-op there), so on Tauri the URL goes
+// to the OS opener, in the browser it opens a new tab
+export async function openExternalUrl(url: string): Promise<boolean> {
+  const trimmed = url.trim();
+  if (!isTauri()) {
+    window.open(trimmed, '_blank', 'noopener,noreferrer');
+    return true;
+  }
+  try {
+    await invoke('open_external', { url: trimmed });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function saveBookImage(
   filename: string,
   base64: string,

@@ -3,6 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { store } from '../../../state/store';
 import { getTranslation } from '../../../i18n';
 import { headingSlug } from '../../../domain/toc';
+import { isTauri, openExternalUrl } from '../../../domain/api';
 import {
   compileMarkdownBlocks,
   type CompiledMarkdownBlocks,
@@ -1419,6 +1420,17 @@ export class AppMarkdown extends LitElement {
           })
         );
         void this.scrollToProseAnchor(anchor);
+        return;
+      }
+    }
+    // external links open in the system browser: the webview cannot navigate
+    // to them on its own (target="_blank" is a no-op there)
+    const external = target?.closest('a[href]') as HTMLAnchorElement | null;
+    if (external && isTauri()) {
+      const extHref = external.getAttribute('href') || '';
+      if (/^https?:\/\//i.test(extHref)) {
+        e.preventDefault();
+        void openExternalUrl(extHref);
         return;
       }
     }
