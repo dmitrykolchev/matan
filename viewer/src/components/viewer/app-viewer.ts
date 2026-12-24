@@ -289,6 +289,8 @@ import './viewer-csv-editor/viewer-csv-editor';
 import type { CsvSaveDetail } from './viewer-csv-editor/viewer-csv-editor';
 import './viewer-tabs-bar/viewer-tabs-bar';
 import type { OpenDocTab } from './viewer-tabs-bar/viewer-tabs-bar';
+import './viewer-empty-workspace/viewer-empty-workspace';
+import type { EmptyWorkspaceRecentItem } from './viewer-empty-workspace/viewer-empty-workspace';
 import './viewer-slides-overlay/viewer-slides-overlay';
 import type { JumpIssueDetail } from './viewer-problems-panel/viewer-problems-panel';
 import {
@@ -861,6 +863,7 @@ export class AppViewer extends LitElement {
     endProgrammaticScroll: (tailMs) => this.scrollMemory.endProgrammaticScroll(tailMs),
     onResetFileView: () => this.resetFileViewState(),
     openSpecialExternalFile: (path, zen) => this.openSpecialExternalFile(path, zen),
+    completeTabClose: (id, discardDirty) => this.completeTabClose(id, discardDirty),
   });
   private converterController = new ConverterController({
     getCurrentLang: () => this.currentLang,
@@ -1540,16 +1543,158 @@ export class AppViewer extends LitElement {
   private handleTabClose(id: string) {
     const idx = this.openTabs.findIndex((t) => t.id === id);
     if (idx < 0) return;
-    const nextTabs = this.openTabs.filter((t) => t.id !== id);
-    this.openTabs = nextTabs;
     if (this.doc?.file === id) {
-      const fallback = nextTabs[Math.min(idx, nextTabs.length - 1)];
-      if (fallback) {
-        this.handleTabSelect(fallback.id);
-      } else {
-        this.doc = null;
+      if (this.canStashActiveDoc()) {
+        this.stashActiveDoc();
+      } else if (this.dirty) {
+        this.documentOpener.setPending({ chapter: null, closeTabId: id });
+        this.confirmOpen = true;
+        return;
       }
     }
+    this.completeTabClose(id, false);
+  }
+
+  private completeTabClose(id: string, discardDirty = false) {
+    const idx = this.openTabs.findIndex((t) => t.id === id);
+    if (idx < 0) return;
+    const wasActive = this.doc?.file === id;
+    const nextTabs = this.openTabs.filter((t) => t.id !== id);
+    this.openTabs = nextTabs;
+    if (!wasActive) return;
+    if (discardDirty) {
+      this.dirty = false;
+    }
+    const fallback = nextTabs[Math.min(idx, nextTabs.length - 1)];
+    if (fallback) {
+      this.handleTabSelect(fallback.id);
+    } else {
+      this.clearActiveDocumentState();
+    }
+  }
+
+  private clearActiveDocumentState() {
+    this.saveScrollPos();
+    this.doc = null;
+    this.activeChapterId = null;
+    this.activeHeadingIndex = 0;
+    this.editorValue = '';
+    this.savedContent = '';
+    this.previewContent = '';
+    this.docAnnotations = [];
+    this.dirty = false;
+    this.readingAreaHint = true;
+    this.catalogOpen = false;
+    this.rewriteDiff = null;
+    this.clearHoverPreview();
+    this.resetFileViewState();
+  }
+
+  private buildEmptyWorkspaceRecentItems(): EmptyWorkspaceRecentItem[] {
+    const items: EmptyWorkspaceRecentItem[] = [];
+    const seen = new Set<string>();
+    const MAX_ITEMS = 6;
+    const pushItem = (item: EmptyWorkspaceRecentItem) => {
+      if (items.length >= MAX_ITEMS || !item.path || seen.has(item.path)) return;
+      seen.add(item.path);
+      items.push(item);
+    };
+
+    const bookTitle = this.toc?.title || '';
+
+    for (const f of this.openFiles) {
+      if (f.missing || isDraftPath(f.path)) continue;
+      if (isLibraryDocPath(f.path)) {
+        const parsed = parseLibraryDocPath(f.path);
+        const lib = parsed ? this.libraries.find((l) => l.id === parsed.libraryId) : undefined;
+        pushItem({
+          id: f.path,
+          label: f.name || fileBaseName(f.path),
+          subtitle: lib?.name || parsed?.relPath || '',
+          path: f.path,
+          kind: 'library',
+        });
+      } else {
+        pushItem({
+          id: f.path,
+          label: f.name || fileBaseName(f.path),
+          subtitle: f.path,
+          path: f.path,
+          kind: 'file',
+        });
+      }
+    }
+
+    const history = this.navHistory.getEntries();
+    for (let i = history.length - 1; i >= 0 && items.length < MAX_ITEMS; i--) {
+      const entry = history[i];
+      if (!entry.file || isDraftPath(entry.file)) continue;
+      if (isLibraryDocPath(entry.file)) {
+        const parsed = parseLibraryDocPath(entry.file);
+        const lib = parsed ? this.libraries.find((l) => l.id === parsed.libraryId) : undefined;
+        pushItem({
+          id: entry.file,
+          label: entry.label || fileBaseName(entry.file),
+          subtitle: lib?.name || parsed?.relPath || '',
+          path: entry.file,
+          kind: 'library',
+        });
+      } else if (entry.kind === 'external') {
+        pushItem({
+          id: entry.file,
+          label: entry.label || fileBaseName(entry.file),
+          subtitle: entry.file,
+          path: entry.file,
+          kind: 'file',
+        });
+      } else {
+        pushItem({
+          id: entry.file,
+          label: entry.label || fileBaseName(entry.file),
+          subtitle: bookTitle || entry.file,
+          path: entry.file,
+          kind: 'chapter',
+        });
+      }
+    }
+
+    if (items.length < MAX_ITEMS && this.toc?.parts) {
+      for (const part of this.toc.parts) {
+        for (const ch of part.chapters) {
+          pushItem({
+            id: ch.file,
+            label: ch.label || fileBaseName(ch.file),
+            subtitle: bookTitle || part.label || '',
+            path: ch.file,
+            kind: 'chapter',
+          });
+          if (items.length >= MAX_ITEMS) break;
+        }
+        if (items.length >= MAX_ITEMS) break;
+      }
+    }
+
+    return items;
+  }
+
+  private handleEmptyWorkspaceOpenRecent(item: EmptyWorkspaceRecentItem) {
+    if (item.kind === 'library' || isLibraryDocPath(item.path)) {
+      const parsed = parseLibraryDocPath(item.path);
+      if (parsed) {
+        void this.openLibraryFile(parsed.libraryId, parsed.relPath, item.label, 0);
+      }
+      return;
+    }
+    if (item.kind === 'chapter') {
+      const ch = this.findChapterByFile(item.path);
+      if (ch) {
+        this.handleSidebarOpenChapter(ch);
+      } else {
+        this.documentOpener.openBookFile(item.path);
+      }
+      return;
+    }
+    void this.documentOpener.openMdFile(item.path);
   }
 
   private findChapterByFile(file: string): TocChapter | null {
@@ -6540,12 +6685,19 @@ export class AppViewer extends LitElement {
               @tab-close="${(e: CustomEvent<{ id: string }>) => this.handleTabClose(e.detail.id)}"
             ></viewer-tabs-bar>
             <div class="workspace-panes">
-              ${!this.doc && this.readingAreaHint
+              ${!this.doc
                 ? html`
-                    <div class="reading-area-empty">
-                      ${iconBookOpen(28)}
-                      <p>${t.viewer.readingAreaHint}</p>
-                    </div>
+                    <viewer-empty-workspace
+                      .lang="${this.currentLang}"
+                      .recentItems="${this.buildEmptyWorkspaceRecentItems()}"
+                      @open-file="${() => void this.openBookDialog()}"
+                      @new-file="${() => this.documentOpener.createNewFile()}"
+                      @open-command-palette="${() => {
+                        this.commandPaletteOpen = true;
+                      }}"
+                      @open-recent="${(e: CustomEvent<{ item: EmptyWorkspaceRecentItem }>) =>
+                        this.handleEmptyWorkspaceOpenRecent(e.detail.item)}"
+                    ></viewer-empty-workspace>
                   `
                 : this.activeFileKind === 'image'
                 ? this.renderImageShell()

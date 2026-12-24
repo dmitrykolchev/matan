@@ -26,6 +26,7 @@ import '../viewer-shortcuts-modal/viewer-shortcuts-modal';
 import '../viewer-csv-editor/viewer-csv-editor';
 import '../viewer-problems-panel/viewer-problems-panel';
 import '../viewer-tabs-bar/viewer-tabs-bar';
+import '../viewer-empty-workspace/viewer-empty-workspace';
 import '../viewer-snippets-panel/viewer-snippets-panel';
 import '../viewer-slides-overlay/viewer-slides-overlay';
 import styles from './viewer-storybook-modal.css';
@@ -51,6 +52,7 @@ export const STORYBOOK_ENTRIES: StoryEntry[] = [
   { id: 'csv-editor', label: 'CSV Editor', tag: '<viewer-csv-editor>' },
   { id: 'problems-panel', label: 'Problems Panel', tag: '<viewer-problems-panel>' },
   { id: 'tabs-bar', label: 'Tabs Bar', tag: '<viewer-tabs-bar>' },
+  { id: 'empty-workspace', label: 'Empty Workspace', tag: '<viewer-empty-workspace>' },
   { id: 'snippets-panel', label: 'Snippets & Macros', tag: '<viewer-snippets-panel>' },
   { id: 'slides-overlay', label: 'Slides Overlay', tag: '<viewer-slides-overlay>' },
   { id: 'storybook-modal', label: 'Storybook Modal', tag: '<viewer-storybook-modal>' },
@@ -230,6 +232,44 @@ export class ViewerStorybookModal extends LitElement {
               .markdown="${'# Слайд 1\n\n$$\n\\lim_{n\\to\\infty} a_n = A\n$$\n\n---\n\n## Слайд 2\n\n```plot\nx: [-4, 4]\ny: [-2, 2]\ngrid: true\nf(x) = sin(x)\n```'}"
               @slides-close="${() => { this.slidesOpen = false; }}"
             ></viewer-slides-overlay>
+          </div>
+        `;
+      case 'empty-workspace':
+        return html`
+          <div class="sb-frame-panel" style="min-height: 460px; display: flex;">
+            <viewer-empty-workspace
+              .lang="${this.lang}"
+              .recentItems="${[
+                {
+                  id: 'ch-1',
+                  label: isEn ? 'Chapter 1. Limits of sequences' : 'Глава 1. Предел последовательности',
+                  subtitle: isEn ? 'Mathematical Analysis' : 'Математический анализ',
+                  path: 'chapter_01.md',
+                  kind: 'chapter' as const,
+                },
+                {
+                  id: 'ch-2',
+                  label: isEn ? 'Chapter 2. Continuity' : 'Глава 2. Непрерывность функций',
+                  subtitle: isEn ? 'Mathematical Analysis' : 'Математический анализ',
+                  path: 'chapter_02.md',
+                  kind: 'chapter' as const,
+                },
+                {
+                  id: 'file-1',
+                  label: 'notes.md',
+                  subtitle: 'docs/notes.md',
+                  path: '/docs/notes.md',
+                  kind: 'file' as const,
+                },
+                {
+                  id: 'lib-1',
+                  label: 'results.csv',
+                  subtitle: isEn ? 'Study materials' : 'Учебные материалы',
+                  path: 'lib:demo-1::data/results.csv',
+                  kind: 'library' as const,
+                },
+              ]}"
+            ></viewer-empty-workspace>
           </div>
         `;
       case 'mode-switch':

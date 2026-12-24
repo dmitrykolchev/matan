@@ -67,6 +67,8 @@ export interface OpenPending {
   removeRoot?: string;
   // switching to another library file behind the unsaved-changes dialog
   libOpen?: { libraryId: string; relPath: string; name: string; size: number };
+  // closing an open document tab (including the last tab) behind the dialog
+  closeTabId?: string;
 }
 
 export interface BrowserLocalFile {
@@ -134,6 +136,7 @@ export interface DocumentOpenerContext {
   endProgrammaticScroll(tailMs?: number): void;
   onResetFileView?: () => void;
   openSpecialExternalFile?: (path: string, zen: boolean) => Promise<boolean>;
+  completeTabClose?: (id: string, discardDirty?: boolean) => void;
 }
 
 export class DocumentOpener {
@@ -626,6 +629,8 @@ export class DocumentOpener {
     }
     if (pending.newFile) {
       void this.doCreateNewFile();
+    } else if (pending.closeTabId) {
+      this.ctx.completeTabClose?.(pending.closeTabId, action === 'discard');
     } else if (typeof pending.historyTargetIndex === 'number') {
       void this.ctx.restoreHistoryIndex(pending.historyTargetIndex);
     } else if (pending.close) {
