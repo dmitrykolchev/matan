@@ -135,6 +135,9 @@ interface FormulaEditorState {
 
 const BLOCK_SCALES = [0.85, 1, 1.25, 1.6, 2] as const;
 
+// arrow keys move the selected object pixel by pixel (Shift — 10 px steps)
+const ARROW_NUDGE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] as const;
+
 function cloneElements(els: readonly WhiteboardDrawElement[]): WhiteboardDrawElement[] {
   return els.map((el) =>
     el.kind === 'stroke'
@@ -239,6 +242,11 @@ export class ViewerWhiteboard extends LitElement {
   private rotateStartAngle = 0;
 
   private draggingNode: { kind: 'formula' | 'text'; id: string } | null = null;
+  // arrow-key nudging coalesces into a single undo step: the snapshot is
+  // pushed once per session; the session ends on a pause, another key or a
+  // pointer drag
+  private nudgeSnapshotTimer: number | null = null;
+  private nudgeSnapshotActive = false;
   private nodeDragPointerId: number | null = null;
   private nodeDragStartClient = { x: 0, y: 0 };
   private nodeDragStartNorm = { x: 0, y: 0 };
@@ -410,6 +418,8 @@ export class ViewerWhiteboard extends LitElement {
 
     if (inEditable) return;
 
+    if (!e.key.startsWith('Arrow')) this.endNudgeSession();
+
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       e.stopPropagation();
@@ -427,6 +437,12 @@ export class ViewerWhiteboard extends LitElement {
       e.preventDefault();
       e.stopPropagation();
       this.deleteSelected();
+      return;
+    }
+    if (this.selected && (ARROW_NUDGE_KEYS as readonly string[]).includes(e.key)) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.nudgeSelected(e.shiftKey ? 10 : 1, e.key);
       return;
     }
     if ((e.ctrlKey || e.metaKey) && this.selected?.kind === 'shape') {
@@ -500,6 +516,10 @@ export class ViewerWhiteboard extends LitElement {
     window.removeEventListener('keydown', this.handleWindowKeyDown, { capture: true });
     window.removeEventListener('keyup', this.handleWindowKeyUp);
     window.removeEventListener('resize', this.handleWindowResize);
+    if (this.nudgeSnapshotTimer !== null) {
+      window.clearTimeout(this.nudgeSnapshotTimer);
+      this.nudgeSnapshotTimer = null;
+    }
     if (this.drawRaf !== null) cancelAnimationFrame(this.drawRaf);
     if (this.hudTimer !== null) window.clearTimeout(this.hudTimer);
   }
@@ -798,6 +818,7 @@ export class ViewerWhiteboard extends LitElement {
         this.shapeDragMoved = false;
         this.dragSnapshotPushed = false;
         this.lastShapePointer = rawPt;
+        this.endNudgeSession();
       } else {
         this.selected = null;
         this.draggingShapeIdx = null;
@@ -1203,6 +1224,7 @@ export class ViewerWhiteboard extends LitElement {
     this.nodeDragStartNorm = { x: node.x, y: node.y };
     this.nodeDragMoved = false;
     this.dragSnapshotPushed = false;
+    this.endNudgeSession();
     this.scheduleRedraw();
   }
 
@@ -1251,6 +1273,80 @@ export class ViewerWhiteboard extends LitElement {
     this.nodeDragPointerId = null;
     this.dragSnapshotPushed = false;
     this.nodeDragMoved = false;
+  }
+
+  // pixel-by-pixel move of the selected object with the arrow keys (Shift —
+  // coarse steps); shapes/strokes go through the same translate helper as the
+  // pointer drag, formulas and text blocks move by clamped x/y
+  private nudgeSelected(px: number, key: string) {
+    const sel = this.selected;
+    if (!sel) return;
+    const vp = computeWhiteboardViewport(this.canvasWidth, this.canvasHeight);
+    const dx = (key === 'ArrowLeft' ? -px : key === 'ArrowRight' ? px : 0) / vp.stageWidth;
+    const dy = (key === 'ArrowUp' ? -px : key === 'ArrowDown' ? px : 0) / vp.stageHeight;
+    if (dx === 0 && dy === 0) return;
+
+    if (!this.nudgeSnapshotActive) {
+      this.pushUndoSnapshot();
+      this.nudgeSnapshotActive = true;
+    }
+    if (this.nudgeSnapshotTimer !== null) window.clearTimeout(this.nudgeSnapshotTimer);
+    this.nudgeSnapshotTimer = window.setTimeout(() => {
+      this.nudgeSnapshotTimer = null;
+      this.nudgeSnapshotActive = false;
+    }, 700);
+
+    const bounds = getWhiteboardVisibleBounds(this.canvasWidth, this.canvasHeight);
+    if (sel.kind === 'shape') {
+      const idx = sel.index;
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        elements: s.elements.map((el, i) =>
+          i === idx && isSelectableDrawElement(el)
+            ? translateWhiteboardElement(el, dx, dy, bounds)
+            : el
+        ),
+      }));
+    } else if (sel.kind === 'formula') {
+      const id = sel.id;
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        formulas: s.formulas.map((f) =>
+          f.id === id
+            ? {
+                ...f,
+                x: Math.min(bounds.maxX, Math.max(bounds.minX, f.x + dx)),
+                y: Math.min(bounds.maxY, Math.max(bounds.minY, f.y + dy)),
+              }
+            : f
+        ),
+      }));
+    } else {
+      const id = sel.id;
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        texts: (s.texts ?? []).map((t) =>
+          t.id === id
+            ? {
+                ...t,
+                x: Math.min(bounds.maxX, Math.max(bounds.minX, t.x + dx)),
+                y: Math.min(bounds.maxY, Math.max(bounds.minY, t.y + dy)),
+              }
+            : t
+        ),
+      }));
+    }
+  }
+
+  private endNudgeSession() {
+    if (this.nudgeSnapshotTimer !== null) {
+      window.clearTimeout(this.nudgeSnapshotTimer);
+      this.nudgeSnapshotTimer = null;
+    }
+    this.nudgeSnapshotActive = false;
   }
 
   private openInlineComposer(initial: InlineComposerState) {
