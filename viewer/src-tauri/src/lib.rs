@@ -3428,15 +3428,25 @@ pub fn run() {
         .expect("error while running Matan Viewer");
     app.run(|app_handle, event| {
         // macOS delivers a double-clicked markdown file via AppleEvent
-        // (RunEvent::Opened): like the Windows launch, the file opens in its own
-        // window, cold or warm
+        // (RunEvent::Opened): like the Windows launch, the file joins the
+        // running app as a tab in the focused window (main is the fallback)
         #[cfg(target_os = "macos")]
         if let tauri::RunEvent::Opened { urls } = event {
             if let Some(path) = urls
                 .iter()
                 .find_map(|url| url.to_file_path().ok().and_then(|file| md_path(&file)))
             {
-                spawn_file_window(app_handle, path);
+                let windows: Vec<tauri::WebviewWindow> =
+                    app_handle.webview_windows().values().cloned().collect();
+                let target = windows
+                    .iter()
+                    .find(|window| window.is_focused().unwrap_or(false))
+                    .cloned()
+                    .or_else(|| app_handle.get_webview_window("main"))
+                    .or_else(|| windows.into_iter().next());
+                if let Some(window) = target {
+                    let _ = window.emit("open-md-file", path);
+                }
             }
         }
         #[cfg(not(target_os = "macos"))]
