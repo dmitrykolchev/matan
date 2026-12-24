@@ -102,6 +102,8 @@ import '../../common/app-button/app-button';
 import '../../common/app-modal/app-modal';
 import '../../common/app-select/app-select';
 import type { SelectChangeDetail } from '../../common/app-select/app-select';
+import '../viewer-latex-builder/viewer-latex-builder';
+import type { LatexInsertDetail } from '../viewer-latex-builder/viewer-latex-builder';
 import styles from './viewer-whiteboard.css';
 
 interface SlideSnapshot {
@@ -111,7 +113,6 @@ interface SlideSnapshot {
 }
 
 interface InlineComposerState {
-  mode: 'formula' | 'text';
   editingId: string | null;
   x: number;
   y: number;
@@ -121,17 +122,16 @@ interface InlineComposerState {
   bold: boolean;
 }
 
-const FORMULA_SNIPPETS = [
-  { label: '\\frac{a}{b}', prefix: '\\frac{', suffix: '}{b}', placeholder: 'a' },
-  { label: '\\sqrt{x}', prefix: '\\sqrt{', suffix: '}', placeholder: 'x' },
-  { label: '\\lim', prefix: '\\lim_{x \\to ', suffix: '} f(x)', placeholder: '0' },
-  { label: '\\sum', prefix: '\\sum_{n=1}^{\\infty} ', suffix: '', placeholder: 'a_n' },
-  { label: '\\int', prefix: '\\int_{a}^{b} ', suffix: '\\,dx', placeholder: 'f(x)' },
-  { label: '\\forall', prefix: '\\forall ', suffix: '', placeholder: '' },
-  { label: '\\exists', prefix: '\\exists ', suffix: '', placeholder: '' },
-  { label: 'ℝ', prefix: '\\mathbb{R}', suffix: '', placeholder: '' },
-  { label: '→', prefix: ' \\to ', suffix: '', placeholder: '' },
-];
+// formula editing goes through the shared <viewer-latex-builder> modal; this
+// keeps only the placement/style context the builder does not know about
+interface FormulaEditorState {
+  editingId: string | null;
+  x: number;
+  y: number;
+  latex: string;
+  colorIndex: number;
+  scale: number;
+}
 
 const BLOCK_SCALES = [0.85, 1, 1.25, 1.6, 2] as const;
 
@@ -202,6 +202,7 @@ export class ViewerWhiteboard extends LitElement {
   @state() private appIsDark = true;
   @state() private selected: WhiteboardSelectedTarget | null = null;
   @state() private inlineComposer: InlineComposerState | null = null;
+  @state() private formulaEditor: FormulaEditorState | null = null;
   @state() private renamingSlideId: string | null = null;
   @state() private renameDraft = '';
   // pending destructive action awaiting confirmation (clear slide / delete slide)
@@ -517,6 +518,7 @@ export class ViewerWhiteboard extends LitElement {
         this.resizeObserver = null;
         queueMicrotask(() => {
           this.inlineComposer = null;
+          this.formulaEditor = null;
         });
       }
     } else if (
@@ -702,22 +704,19 @@ export class ViewerWhiteboard extends LitElement {
     }
 
     if (this.tool === 'formula') {
-      this.openInlineComposer({
-        mode: 'formula',
+      this.openFormulaEditor({
         editingId: null,
         x: rawPt.x,
         y: rawPt.y,
-        content: '',
+        latex: '',
         colorIndex: this.inkIndex,
         scale: 1.15,
-        bold: false,
       });
       return;
     }
 
     if (this.tool === 'text') {
       this.openInlineComposer({
-        mode: 'text',
         editingId: null,
         x: rawPt.x,
         y: rawPt.y,
@@ -1265,8 +1264,8 @@ export class ViewerWhiteboard extends LitElement {
     const vp = computeWhiteboardViewport(this.canvasWidth, this.canvasHeight);
     const rawX = vp.offsetX + c.x * vp.stageWidth;
     const rawY = vp.offsetY + c.y * vp.stageHeight;
-    const boxW = Math.min(this.canvasWidth - 24, c.mode === 'text' ? 360 : 430);
-    const estH = c.mode === 'text' ? 235 : 300;
+    const boxW = Math.min(this.canvasWidth - 24, 360);
+    const estH = 235;
     const dockClearance = 82;
 
     const left = Math.max(12, Math.min(this.canvasWidth - boxW - 12, rawX - Math.min(boxW * 0.25, 96)));
@@ -1278,104 +1277,96 @@ export class ViewerWhiteboard extends LitElement {
     return { left: Math.round(left), top: Math.round(top) };
   }
 
-  private insertFormulaSnippet(prefix: string, suffix: string, placeholder: string) {
-    if (!this.inlineComposer || this.inlineComposer.mode !== 'formula') return;
-    const ta = this.composerTextareaRef.value;
-    if (!ta) {
-      this.inlineComposer = {
-        ...this.inlineComposer,
-        content: `${this.inlineComposer.content}${prefix}${placeholder}${suffix}`,
-      };
+  private openFormulaEditor(initial: FormulaEditorState) {
+    this.formulaEditor = initial;
+  }
+
+  // the shared builder modal owns the LaTeX editing; here we only place the
+  // result on the board (create or update) and keep the selection consistent
+  private applyFormulaBuilder(detail: LatexInsertDetail) {
+    const ed = this.formulaEditor;
+    if (!ed) return;
+    const content = detail.latex.trim();
+    if (!content) {
+      this.formulaEditor = null;
       return;
     }
-    const start = ta.selectionStart ?? ta.value.length;
-    const end = ta.selectionEnd ?? ta.value.length;
-    const sel = ta.value.slice(start, end) || placeholder;
-    const next = `${ta.value.slice(0, start)}${prefix}${sel}${suffix}${ta.value.slice(end)}`;
-    this.inlineComposer = { ...this.inlineComposer, content: next };
-    requestAnimationFrame(() => {
-      ta.focus();
-      const pos = start + prefix.length;
-      ta.setSelectionRange(pos, pos + sel.length);
-    });
+
+    this.pushUndoSnapshot();
+    if (ed.editingId) {
+      const editId = ed.editingId;
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        formulas: s.formulas.map((f) =>
+          f.id === editId ? { ...f, latex: content, colorIndex: ed.colorIndex, scale: ed.scale } : f
+        ),
+      }));
+      this.selected = { kind: 'formula', id: editId };
+    } else {
+      const created: WhiteboardFormulaElement = {
+        kind: 'formula',
+        id: createWhiteboardId('fml'),
+        x: ed.x,
+        y: ed.y,
+        latex: content,
+        colorIndex: ed.colorIndex,
+        scale: ed.scale,
+      };
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        formulas: [...s.formulas, created],
+      }));
+      this.selected = { kind: 'formula', id: created.id };
+      if (this.tool === 'formula') {
+        this.tool = 'select';
+      }
+    }
+    this.formulaEditor = null;
   }
 
   private saveInlineComposer() {
     const c = this.inlineComposer;
     if (!c) return;
-    const content = c.mode === 'formula' ? c.content.trim() : c.content.replace(/\r\n/g, '\n').trim();
+    const content = c.content.replace(/\r\n/g, '\n').trim();
     if (!content) {
       this.inlineComposer = null;
       return;
     }
 
     this.pushUndoSnapshot();
-    if (c.mode === 'formula') {
-      if (c.editingId) {
-        const editId = c.editingId;
-        this.updateActiveSlide((s) => ({
-          ...s,
-          updatedAt: Date.now(),
-          formulas: s.formulas.map((f) =>
-            f.id === editId
-              ? { ...f, latex: content, colorIndex: c.colorIndex, scale: c.scale }
-              : f
-          ),
-        }));
-        this.selected = { kind: 'formula', id: editId };
-      } else {
-        const created: WhiteboardFormulaElement = {
-          kind: 'formula',
-          id: createWhiteboardId('fml'),
-          x: c.x,
-          y: c.y,
-          latex: content,
-          colorIndex: c.colorIndex,
-          scale: c.scale,
-        };
-        this.updateActiveSlide((s) => ({
-          ...s,
-          updatedAt: Date.now(),
-          formulas: [...s.formulas, created],
-        }));
-        this.selected = { kind: 'formula', id: created.id };
-        if (this.tool === 'formula') {
-          this.tool = 'select';
-        }
-      }
+    if (c.editingId) {
+      const editId = c.editingId;
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        texts: (s.texts ?? []).map((t) =>
+          t.id === editId
+            ? { ...t, text: content, colorIndex: c.colorIndex, scale: c.scale, bold: c.bold || undefined }
+            : t
+        ),
+      }));
+      this.selected = { kind: 'text', id: editId };
     } else {
-      if (c.editingId) {
-        const editId = c.editingId;
-        this.updateActiveSlide((s) => ({
-          ...s,
-          updatedAt: Date.now(),
-          texts: (s.texts ?? []).map((t) =>
-            t.id === editId
-              ? { ...t, text: content, colorIndex: c.colorIndex, scale: c.scale, bold: c.bold || undefined }
-              : t
-          ),
-        }));
-        this.selected = { kind: 'text', id: editId };
-      } else {
-        const created: WhiteboardTextElement = {
-          kind: 'text',
-          id: createWhiteboardId('txt'),
-          x: c.x,
-          y: c.y,
-          text: content,
-          colorIndex: c.colorIndex,
-          scale: c.scale,
-          ...(c.bold ? { bold: true } : {}),
-        };
-        this.updateActiveSlide((s) => ({
-          ...s,
-          updatedAt: Date.now(),
-          texts: [...(s.texts ?? []), created],
-        }));
-        this.selected = { kind: 'text', id: created.id };
-        if (this.tool === 'text') {
-          this.tool = 'select';
-        }
+      const created: WhiteboardTextElement = {
+        kind: 'text',
+        id: createWhiteboardId('txt'),
+        x: c.x,
+        y: c.y,
+        text: content,
+        colorIndex: c.colorIndex,
+        scale: c.scale,
+        ...(c.bold ? { bold: true } : {}),
+      };
+      this.updateActiveSlide((s) => ({
+        ...s,
+        updatedAt: Date.now(),
+        texts: [...(s.texts ?? []), created],
+      }));
+      this.selected = { kind: 'text', id: created.id };
+      if (this.tool === 'text') {
+        this.tool = 'select';
       }
     }
     this.inlineComposer = null;
@@ -2090,15 +2081,13 @@ export class ViewerWhiteboard extends LitElement {
                     @pointercancel="${(e: PointerEvent) => this.handleNodePointerUp(e)}"
                     @dblclick="${(e: MouseEvent) => {
                       e.stopPropagation();
-                      this.openInlineComposer({
-                        mode: 'formula',
+                      this.openFormulaEditor({
                         editingId: f.id,
                         x: f.x,
                         y: f.y,
-                        content: f.latex,
+                        latex: f.latex,
                         colorIndex: f.colorIndex,
                         scale: f.scale,
-                        bold: false,
                       });
                     }}"
                   >
@@ -2111,15 +2100,13 @@ export class ViewerWhiteboard extends LitElement {
                               title="${w.editFormula}"
                               aria-label="${w.editFormula}"
                               @click="${() =>
-                                this.openInlineComposer({
-                                  mode: 'formula',
+                                this.openFormulaEditor({
                                   editingId: f.id,
                                   x: f.x,
                                   y: f.y,
-                                  content: f.latex,
+                                  latex: f.latex,
                                   colorIndex: f.colorIndex,
                                   scale: f.scale,
-                                  bold: false,
                                 })}"
                             >
                               ${iconEdit(12)}
@@ -2176,7 +2163,6 @@ export class ViewerWhiteboard extends LitElement {
                     @dblclick="${(e: MouseEvent) => {
                       e.stopPropagation();
                       this.openInlineComposer({
-                        mode: 'text',
                         editingId: tb.id,
                         x: tb.x,
                         y: tb.y,
@@ -2197,7 +2183,6 @@ export class ViewerWhiteboard extends LitElement {
                               aria-label="${w.editText}"
                               @click="${() =>
                                 this.openInlineComposer({
-                                  mode: 'text',
                                   editingId: tb.id,
                                   x: tb.x,
                                   y: tb.y,
@@ -2258,18 +2243,10 @@ export class ViewerWhiteboard extends LitElement {
               ? (() => {
                   const c = this.inlineComposer;
                   const pos = this.computeComposerPosition(c);
-                  const isFormula = c.mode === 'formula';
-                  const titleText = isFormula
-                    ? c.editingId
-                      ? w.editFormula
-                      : w.addFormula
-                    : c.editingId
-                      ? w.editText
-                      : w.addText;
-                  const submitText = isFormula ? w.insertFormula : w.insertText;
+                  const titleText = c.editingId ? w.editText : w.addText;
                   return html`
                     <div
-                      class="wb-inline-composer ${isFormula ? '' : 'is-text'}"
+                      class="wb-inline-composer is-text"
                       style="left: ${pos.left}px; top: ${pos.top}px;"
                       role="dialog"
                       aria-label="${titleText}"
@@ -2288,30 +2265,11 @@ export class ViewerWhiteboard extends LitElement {
                         </button>
                       </div>
 
-                      ${isFormula
-                        ? html`
-                            <div class="wb-snippets">
-                              ${FORMULA_SNIPPETS.map(
-                                (snip) => html`
-                                  <button
-                                    type="button"
-                                    class="wb-snip-btn"
-                                    @click="${() =>
-                                      this.insertFormulaSnippet(snip.prefix, snip.suffix, snip.placeholder)}"
-                                  >
-                                    ${snip.label}
-                                  </button>
-                                `
-                              )}
-                            </div>
-                          `
-                        : nothing}
-
                       <textarea
                         ${ref(this.composerTextareaRef)}
                         class="wb-formula-input"
                         .value="${c.content}"
-                        placeholder="${isFormula ? w.formulaPlaceholder : w.textPlaceholder}"
+                        placeholder="${w.textPlaceholder}"
                         @input="${(e: InputEvent) => {
                           if (!this.inlineComposer) return;
                           this.inlineComposer = {
@@ -2328,38 +2286,32 @@ export class ViewerWhiteboard extends LitElement {
                       ></textarea>
 
                       <div
-                        class="wb-formula-preview ${isFormula ? '' : 'is-text-preview'}"
-                        style="color: ${palette.inks[c.colorIndex] ?? palette.inks[0]}; font-weight: ${!isFormula && c.bold ? '700' : '400'};"
+                        class="wb-formula-preview is-text-preview"
+                        style="color: ${palette.inks[c.colorIndex] ?? palette.inks[0]}; font-weight: ${c.bold ? '700' : '400'};"
                       >
                         ${c.content.trim()
-                          ? isFormula
-                            ? renderMath(c.content, true)
-                            : renderInlineMathText(c.content)
-                          : html`<span class="wb-formula-preview-empty">${isFormula ? tr.scratchpad.previewEmpty : w.textPreviewEmpty}</span>`}
+                          ? renderInlineMathText(c.content)
+                          : html`<span class="wb-formula-preview-empty">${w.textPreviewEmpty}</span>`}
                       </div>
 
                       <div class="wb-formula-footer">
                         <div class="wb-dock-group">
-                          ${!isFormula
-                            ? html`
-                                <button
-                                  type="button"
-                                  class="wb-size-btn wb-mini-bold ${c.bold ? 'is-active' : ''}"
-                                  title="${w.textBold}"
-                                  aria-label="${w.textBold}"
-                                  @click="${() => {
-                                    if (this.inlineComposer) {
-                                      this.inlineComposer = {
-                                        ...this.inlineComposer,
-                                        bold: !this.inlineComposer.bold,
-                                      };
-                                    }
-                                  }}"
-                                >
-                                  B
-                                </button>
-                              `
-                            : nothing}
+                          <button
+                            type="button"
+                            class="wb-size-btn wb-mini-bold ${c.bold ? 'is-active' : ''}"
+                            title="${w.textBold}"
+                            aria-label="${w.textBold}"
+                            @click="${() => {
+                              if (this.inlineComposer) {
+                                this.inlineComposer = {
+                                  ...this.inlineComposer,
+                                  bold: !this.inlineComposer.bold,
+                                };
+                              }
+                            }}"
+                          >
+                            B
+                          </button>
                           ${BLOCK_SCALES.map(
                             (sc) => html`
                               <button
@@ -2392,7 +2344,7 @@ export class ViewerWhiteboard extends LitElement {
                             @click="${() => this.saveInlineComposer()}"
                           >
                             ${iconCheck(14)}
-                            <span>${submitText}</span>
+                            <span>${w.insertText}</span>
                           </button>
                         </div>
                       </div>
@@ -2616,6 +2568,15 @@ export class ViewerWhiteboard extends LitElement {
             ${sc?.kind === 'delete' ? w.deleteSlide : w.clearSlide}
           </app-button>
         </app-modal>
+
+        <viewer-latex-builder
+          .lang="${this.lang}"
+          .open="${this.formulaEditor !== null}"
+          .initialLatex="${this.formulaEditor?.latex ?? ''}"
+          .initialDisplayMode="${true}"
+          @latex-insert="${(e: CustomEvent<LatexInsertDetail>) => this.applyFormulaBuilder(e.detail)}"
+          @latex-close="${() => (this.formulaEditor = null)}"
+        ></viewer-latex-builder>
       </div>
     `;
   }

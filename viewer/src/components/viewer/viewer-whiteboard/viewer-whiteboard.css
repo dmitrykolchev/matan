@@ -619,30 +619,6 @@
   font-weight: 700;
 }
 
-.wb-snippets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.28rem;
-}
-
-.wb-snip-btn {
-  padding: 0.2rem 0.45rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  background: var(--bg-subtle);
-  color: var(--text-muted);
-  font-family: var(--font-mono, monospace);
-  font-size: 0.72rem;
-  cursor: pointer;
-}
-
-.wb-snip-btn:hover,
-.wb-snip-btn:focus-visible {
-  border-color: var(--accent-primary, #6366f1);
-  color: var(--text-primary);
-  outline: none;
-}
-
 .wb-formula-input {
   width: 100%;
   min-height: 76px;
