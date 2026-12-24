@@ -910,7 +910,6 @@ export const ru: TranslationType = {
     tabBoth: 'Оба',
     latexPlaceholder: 'Промежуточные выкладки, замена переменных, формулы $...$ и $$...$$…',
     latexBuilderTitle: 'Конструктор формул LaTeX',
-    latexBuilderLabel: 'Конструктор',
     previewEmpty: 'Здесь появится живой рендер формул KaTeX.',
     penTool: 'Перо',
     eraserTool: 'Ластик',

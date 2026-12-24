@@ -903,7 +903,6 @@ export interface TranslationType {
     tabBoth: string;
     latexPlaceholder: string;
     latexBuilderTitle: string;
-    latexBuilderLabel: string;
     previewEmpty: string;
     penTool: string;
     eraserTool: string;

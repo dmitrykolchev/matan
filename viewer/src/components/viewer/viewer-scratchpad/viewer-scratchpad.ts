@@ -36,11 +36,11 @@ import {
   iconHelpCircle,
   iconLineSegment,
   iconMessageSquare,
+  iconMoreHorizontal,
   iconNotebookPen,
   iconPanelRight,
   iconPenTool,
   iconRotateCcw,
-  iconSigma,
   iconSnapGrid,
   iconSquare,
   iconStar,
@@ -791,8 +791,7 @@ export class ViewerScratchpad extends LitElement {
                     aria-label="${s.latexBuilderTitle}"
                     @click="${() => this.openFormulaBuilder()}"
                   >
-                    ${iconSigma(13)}
-                    <span>${s.latexBuilderLabel}</span>
+                    ${iconMoreHorizontal(14)}
                   </button>
                 </div>
                 <textarea
