@@ -4,6 +4,7 @@ import { getTranslation, type TranslationType } from '../../i18n';
 import type { ReaderWidth, SupportedLang } from '../../types';
 import { formatFileSize } from '../../domain/file-types';
 import {
+  iconArrowLeftRight,
   iconBookmark,
   iconCatalog,
   iconCheckCircle,
@@ -71,6 +72,7 @@ export class ViewerPreviewToolbar extends LitElement {
   @property({ type: Boolean }) modeSwitch = false;
   @property() mode: WorkspaceMode = 'view';
   @property({ type: Boolean }) splitScrollSync = true;
+  @property({ type: Boolean }) splitSwapped = false;
   @property({ type: Boolean }) showSave = false;
   @property({ type: Boolean }) dirty = false;
   @property({ type: Boolean }) isDraft = false;
@@ -415,6 +417,15 @@ export class ViewerPreviewToolbar extends LitElement {
                 @change="${() => this.emit('toggle-scroll-sync')}"
               >
                 <span slot="start">${iconLink(14)}</span>
+              </app-toolbar-button>
+              <app-toolbar-button
+                type="toggle"
+                .pressed="${this.splitSwapped}"
+                aria-label="${this.splitSwapped ? t.viewer.editorToolbar.splitSwapPreviewLeft : t.viewer.editorToolbar.splitSwapEditorLeft}"
+                title="${this.splitSwapped ? t.viewer.editorToolbar.splitSwapPreviewLeft : t.viewer.editorToolbar.splitSwapEditorLeft}"
+                @change="${() => this.emit('toggle-split-swap')}"
+              >
+                <span slot="start">${iconArrowLeftRight(14)}</span>
               </app-toolbar-button>
             `
           : nothing}

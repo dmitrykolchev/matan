@@ -228,10 +228,24 @@
 
 .content.is-split .editor-pane {
   flex: var(--split-ratio, 0.5) 1 0;
+  order: 1;
+}
+
+.content.is-split .resizer.is-split {
+  order: 2;
 }
 
 .content.is-split .preview-shell {
   flex: calc(1 - var(--split-ratio, 0.5)) 1 0;
+  order: 3;
+}
+
+.content.is-split.is-split-swapped .preview-shell {
+  order: 1;
+}
+
+.content.is-split.is-split-swapped .editor-pane {
+  order: 3;
 }
 
 .preview-shell {

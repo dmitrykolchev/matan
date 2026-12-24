@@ -334,6 +334,9 @@ export const en: TranslationType = {
       scrollSync: 'Sync scroll',
       scrollSyncOn: 'Sync scroll enabled (click to disable)',
       scrollSyncOff: 'Sync scroll disabled (click to enable)',
+      splitSwap: 'Swap split panes',
+      splitSwapEditorLeft: 'Swap split panes (editor is on the left)',
+      splitSwapPreviewLeft: 'Swap split panes (preview is on the left)',
       tableColumn: 'Column',
       codePlaceholder: 'code',
       snippets: {

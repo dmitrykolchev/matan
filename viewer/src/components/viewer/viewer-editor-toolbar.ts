@@ -55,6 +55,7 @@ export class ViewerEditorToolbar extends LitElement {
   @property() mdLineNumbers: 'on' | 'off' = 'off';
   @property() mdWordWrap: 'on' | 'off' = 'on';
   @property({ type: Boolean }) splitScrollSync = true;
+  @property({ type: Boolean }) splitSwapped = false;
   @property({ type: Boolean }) dirty = false;
   @property({ type: Boolean }) isDraft = false;
   // shown when only the editor pane is visible (edit/raw mode) to switch back without duplication in split mode
@@ -201,6 +202,12 @@ export class ViewerEditorToolbar extends LitElement {
             checkable
             .checked="${this.splitScrollSync}"
             label="${b.scrollSync}"
+          ></app-menu-item>
+          <app-menu-item
+            value="split-swap"
+            checkable
+            .checked="${this.splitSwapped}"
+            label="${b.splitSwap}"
           ></app-menu-item>
           <app-menu-divider></app-menu-divider>
           <!-- the Monaco options modal opens from here as well -->

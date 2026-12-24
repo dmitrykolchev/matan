@@ -350,6 +350,9 @@ export interface TranslationType {
       scrollSync: string;
       scrollSyncOn: string;
       scrollSyncOff: string;
+      splitSwap: string;
+      splitSwapEditorLeft: string;
+      splitSwapPreviewLeft: string;
       tableColumn: string;
       codePlaceholder: string;
       snippets: {

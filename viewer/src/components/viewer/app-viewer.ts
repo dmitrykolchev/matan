@@ -465,6 +465,7 @@ export class AppViewer extends LitElement {
   @state() private outlineWidth = 250;
   @state() private splitRatio = 0.5;
   @state() private splitScrollSync = true;
+  @state() private splitSwapped = false;
   @state() private resizingKind: 'sidebar' | 'outline' | 'split' | null = null;
   @state() private readerScale = 100;
   // reading-width override for the current file kind (null = the global setting)
@@ -1240,6 +1241,7 @@ export class AppViewer extends LitElement {
         outlineWidth?: number;
         splitRatio?: number;
         splitScrollSync?: boolean;
+        splitSwapped?: boolean;
         mode?: string;
         scratchpadOpen?: boolean;
         scratchpadDock?: string;
@@ -1249,6 +1251,7 @@ export class AppViewer extends LitElement {
       if (typeof layout.outlineOpen === 'boolean') this.outlineOpen = layout.outlineOpen;
       if (typeof layout.filesCollapsed === 'boolean') this.filesCollapsed = layout.filesCollapsed;
       if (typeof layout.splitScrollSync === 'boolean') this.splitScrollSync = layout.splitScrollSync;
+      if (typeof layout.splitSwapped === 'boolean') this.splitSwapped = layout.splitSwapped;
       if (typeof layout.scratchpadOpen === 'boolean') this.scratchpadOpen = layout.scratchpadOpen;
       if (layout.scratchpadDock === 'side' || layout.scratchpadDock === 'bottom') {
         this.scratchpadDock = layout.scratchpadDock;
@@ -2254,6 +2257,7 @@ export class AppViewer extends LitElement {
           outlineWidth: this.outlineWidth,
           splitRatio: this.splitRatio,
           splitScrollSync: this.splitScrollSync,
+          splitSwapped: this.splitSwapped,
           mode: this.mode,
           scratchpadOpen: this.scratchpadOpen,
           scratchpadDock: this.scratchpadDock,
@@ -2850,7 +2854,8 @@ export class AppViewer extends LitElement {
       } else if (kind === 'outline') {
         this.outlineWidth = Math.round(Math.min(380, Math.max(180, startOutline - dx)));
       } else {
-        this.splitRatio = Math.min(0.75, Math.max(0.25, startRatio + dx / contentWidth));
+        const delta = this.splitSwapped ? -dx : dx;
+        this.splitRatio = Math.min(0.75, Math.max(0.25, startRatio + delta / contentWidth));
       }
     };
 
@@ -2966,6 +2971,11 @@ export class AppViewer extends LitElement {
       cancelAnimationFrame(this.syncUnlockFrame);
       this.syncUnlockFrame = null;
     }
+    if (!this.webLibrary) this.saveLayout();
+  }
+
+  private toggleSplitSwapped() {
+    this.splitSwapped = !this.splitSwapped;
     if (!this.webLibrary) this.saveLayout();
   }
 
@@ -5613,6 +5623,7 @@ export class AppViewer extends LitElement {
     if (value === 'line-numbers') this.toggleEditorOption('lineNumbers');
     else if (value === 'word-wrap') this.toggleEditorOption('wordWrap');
     else if (value === 'split-scroll-sync') this.toggleSplitScrollSync();
+    else if (value === 'split-swap') this.toggleSplitSwapped();
     else if (value === 'options') void this.openEditorOptions();
   }
 
@@ -6692,7 +6703,7 @@ export class AppViewer extends LitElement {
           : ''}
 
         <main
-          class="content ${this.mode === 'split' ? 'is-split' : ''} ${this.zenMode ? 'is-zen' : ''} ${this.showScratchpad
+          class="content ${this.mode === 'split' ? 'is-split' : ''} ${this.mode === 'split' && this.splitSwapped ? 'is-split-swapped' : ''} ${this.zenMode ? 'is-zen' : ''} ${this.showScratchpad
             ? `has-scratchpad is-sp-${this.mobileViewport ? 'bottom' : this.scratchpadDock}`
             : ''}"
         >
@@ -7813,6 +7824,7 @@ export class AppViewer extends LitElement {
             .modeSwitch="${this.canEditDoc && this.hasModeChoice}"
             .mode="${this.mode}"
             .splitScrollSync="${this.splitScrollSync}"
+            .splitSwapped="${this.splitSwapped}"
             .showSave="${this.canEditDoc}"
             .dirty="${this.dirty}"
             .isDraft="${Boolean(this.doc?.draft)}"
@@ -7823,6 +7835,7 @@ export class AppViewer extends LitElement {
             @set-reader-width="${(e: CustomEvent<{ width: ReaderWidth }>) => this.setViewWidth(e.detail.width)}"
             @set-mode="${(e: CustomEvent<{ mode: 'view' | 'split' | 'edit' }>) => this.setMode(e.detail.mode)}"
             @toggle-scroll-sync="${() => this.toggleSplitScrollSync()}"
+            @toggle-split-swap="${() => this.toggleSplitSwapped()}"
             @toggle-study="${() => this.toggleStudyMode()}"
             @mark-completed="${() => this.doc && this.toggleChapterCompleted(this.doc.file)}"
             @toggle-bookmark="${() => this.toggleBookmark()}"
@@ -8123,6 +8136,7 @@ export class AppViewer extends LitElement {
         .mdLineNumbers="${this.mdLineNumbers}"
         .mdWordWrap="${this.mdWordWrap}"
         .splitScrollSync="${this.splitScrollSync}"
+        .splitSwapped="${this.splitSwapped}"
         .dirty="${this.dirty}"
         .isDraft="${Boolean(this.doc?.draft)}"
         .showSave="${editorShowsSave}"

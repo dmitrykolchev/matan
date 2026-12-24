@@ -333,6 +333,9 @@ export const ru: TranslationType = {
       scrollSync: 'Синхронный скролл',
       scrollSyncOn: 'Синхронный скролл включён (нажмите, чтобы отключить)',
       scrollSyncOff: 'Синхронный скролл отключён (нажмите, чтобы включить)',
+      splitSwap: 'Поменять панели местами',
+      splitSwapEditorLeft: 'Поменять панели местами (сейчас редактор слева)',
+      splitSwapPreviewLeft: 'Поменять панели местами (сейчас просмотр слева)',
       tableColumn: 'Колонка',
       codePlaceholder: 'код',
       snippets: {
