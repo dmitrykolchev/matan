@@ -580,6 +580,8 @@ export class AppViewer extends LitElement {
   @state() private lintScopeLabel = '';
   @state() private openTabs: OpenDocTab[] = [];
   private lastActiveDocFile = '';
+  private closingTabId: string | null = null;
+  private discardStashFile: string | null = null;
   @state() private slidesOpen = false;
   @state() private libraries: FileLibrary[] = [];
   @state() private activeLibraryId = loadActiveLibraryId();
@@ -1171,14 +1173,21 @@ export class AppViewer extends LitElement {
         this.browserLocalFiles.set(file, { ...local, content: base, savedContent: base, dirty: false });
       }
     }
-    if (this.doc?.file === file && this.dirty) {
-      this.dirty = false;
+    if (this.doc?.file === file) {
+      this.discardStashFile = file;
+      this.editorValue = this.savedContent;
+      if (this.dirty) {
+        this.dirty = false;
+      }
     }
     this.syncTabDirtyIndicators();
     setDirtyState(this.hasAnyDirtyTab());
   }
 
   private setDirty(dirty: boolean) {
+    if (dirty && this.doc?.file && this.discardStashFile === this.doc.file) {
+      this.discardStashFile = null;
+    }
     if (dirty && this.justSaved) {
       this.justSaved = false;
       if (this.justSavedTimer !== null) {
@@ -1576,6 +1585,11 @@ export class AppViewer extends LitElement {
   private syncActiveDocTab() {
     const doc = this.doc;
     if (!doc) return;
+    if (this.closingTabId && doc.file === this.closingTabId) return;
+    this.closingTabId = null;
+    if (this.discardStashFile && doc.file !== this.discardStashFile) {
+      this.discardStashFile = null;
+    }
     const prevActiveId = this.lastActiveDocFile;
     this.openTabs = upsertActiveDocTab(
       this.openTabs,
@@ -1621,9 +1635,15 @@ export class AppViewer extends LitElement {
       void this.documentOpener.openMdFile(tab.path);
       return;
     }
+    if (tab.path === this.contentsFile) {
+      this.documentOpener.openContents();
+      return;
+    }
     const ch = this.findChapterByFile(tab.path);
     if (ch) {
       this.handleSidebarOpenChapter(ch);
+    } else if (tab.kind === 'chapter') {
+      this.documentOpener.openBookFile(tab.path);
     } else {
       void this.documentOpener.openMdFile(tab.path);
     }
@@ -1636,12 +1656,16 @@ export class AppViewer extends LitElement {
     if (isLibraryDocPath(tab.path)) {
       const parsed = parseLibraryDocPath(tab.path);
       if (parsed) {
-        await this.doOpenLibraryFile(parsed.libraryId, parsed.relPath, tab.label, 0);
+        await this.openLibraryFile(parsed.libraryId, parsed.relPath, tab.label, 0);
       }
       return;
     }
     if (tab.kind === 'file') {
       await this.documentOpener.doOpenMd(tab.path);
+      return;
+    }
+    if (tab.path === this.contentsFile) {
+      await this.documentOpener.doOpenContents();
       return;
     }
     const ch = this.findChapterByFile(tab.path);
@@ -1676,10 +1700,13 @@ export class AppViewer extends LitElement {
     this.openTabs = nextTabs;
     if (!wasActive) return;
     if (discardDirty) {
+      this.discardStashFile = id;
+      this.editorValue = this.savedContent;
       this.dirty = false;
     }
     const fallback = nextTabs[Math.min(idx, nextTabs.length - 1)];
     if (fallback) {
+      this.closingTabId = id;
       this.handleTabSelect(fallback.id);
     } else {
       this.clearActiveDocumentState();
@@ -1690,6 +1717,8 @@ export class AppViewer extends LitElement {
     this.saveScrollPos();
     this.doc = null;
     this.lastActiveDocFile = '';
+    this.closingTabId = null;
+    this.discardStashFile = null;
     this.activeChapterId = null;
     this.activeHeadingIndex = 0;
     this.editorValue = '';
@@ -5420,6 +5449,12 @@ export class AppViewer extends LitElement {
 
   private stashActiveDoc() {
     if (!this.doc || !this.canEditDoc) return;
+    if (
+      (this.closingTabId && this.doc.file === this.closingTabId) ||
+      (this.discardStashFile && this.doc.file === this.discardStashFile)
+    ) {
+      return;
+    }
     setTabBuffer(this.tabBuffers, {
       file: this.doc.file,
       label: this.doc.label,

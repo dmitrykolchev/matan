@@ -129,13 +129,21 @@ describe('DocumentOpener closeTabId confirmation', () => {
     return { opener: new DocumentOpener(ctx), ctx };
   }
 
-  it('closes tab with discardDirty=true when user discards edits', async () => {
-    const { opener, ctx } = makeOpener();
+  it('deletes buffer and closes tab with discardDirty=true when user discards edits', async () => {
+    const order: string[] = [];
+    const { opener, ctx } = makeOpener({
+      deleteTabBuffer: vi.fn((file: string) => {
+        order.push(`delete:${file}`);
+      }),
+      completeTabClose: vi.fn((id: string, discardDirty?: boolean) => {
+        order.push(`close:${id}:${String(discardDirty)}`);
+      }),
+    });
     opener.setPending({ chapter: null, closeTabId: 'chapter_01.md' });
     await opener.handleConfirm('discard');
 
     expect(ctx.setConfirmOpen).toHaveBeenCalledWith(false);
-    expect(ctx.completeTabClose).toHaveBeenCalledWith('chapter_01.md', true);
+    expect(order).toEqual(['delete:chapter_01.md', 'close:chapter_01.md:true']);
     expect(ctx.save).not.toHaveBeenCalled();
   });
 
@@ -167,4 +175,30 @@ describe('DocumentOpener closeTabId confirmation', () => {
     expect(ctx.completeTabClose).not.toHaveBeenCalled();
     expect(opener.pending).toBeNull();
   });
+
+  it('focuses next dirty tab instead of looping when discarding on quit', async () => {
+    const dirtySet = new Set(['a.md', 'b.md']);
+    let current = 'a.md';
+    const focused: string[] = [];
+    const { opener, ctx } = makeOpener({
+      getDoc: () => ({ id: current, label: current, file: current }),
+      deleteTabBuffer: vi.fn((file: string) => {
+        dirtySet.delete(file);
+      }),
+      getFirstDirtyTabId: () => dirtySet.values().next().value ?? null,
+      focusTabForClose: vi.fn(async (id: string) => {
+        focused.push(id);
+        current = id;
+      }),
+    });
+
+    opener.setPending({ chapter: null, quit: true });
+    await opener.handleConfirm('discard');
+
+    expect(dirtySet.has('a.md')).toBe(false);
+    expect(focused).toEqual(['b.md']);
+    expect(opener.pending).toEqual({ chapter: null, quit: true });
+    expect(ctx.setConfirmOpen).toHaveBeenCalledWith(true);
+  });
 });
+
