@@ -148,10 +148,9 @@ export class ViewerTabsBar extends LitElement {
   private closeContextMenu() {
     this.menuItems = null;
     this.menuTargetId = null;
-    if (this.menuPortal) {
-      this.menuPortal.close();
-      this.menuPortal = null;
-    }
+    const portal = this.menuPortal;
+    this.menuPortal = null;
+    portal?.close();
   }
 
   private handleMenuSelect = (e: CustomEvent<MenuSelectDetail>) => {
@@ -264,9 +263,7 @@ export class ViewerTabsBar extends LitElement {
           host: this,
           closeOnBackdrop: true,
           onClose: () => {
-            this.menuItems = null;
-            this.menuTargetId = null;
-            this.menuPortal = null;
+            this.closeContextMenu();
           },
         });
       } else {

@@ -183,6 +183,51 @@ describe('<viewer-tabs-bar>', () => {
     tabs[2].dispatchEvent(makeDragEvent('drop', 280));
     expect(reorderDetail).toEqual({ fromId: 'a.md', toId: 'c.md', position: 'after' });
   });
+
+  it('removes the context menu portal when dismissed via backdrop or Escape', async () => {
+    const el = document.createElement('viewer-tabs-bar') as ViewerTabsBar;
+    el.lang = 'ru';
+    el.tabs = [
+      { id: 'a.md', label: 'A', path: '/book/a.md' },
+      { id: 'b.md', label: 'B', path: '/book/b.md' },
+    ];
+    el.activeId = 'a.md';
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const getPortal = () => document.querySelector('app-modal-portal');
+    const countMenus = () =>
+      Array.from(getPortal()?.shadowRoot?.querySelectorAll('.portal-shadow-host') ?? []).filter((h) =>
+        h.shadowRoot?.querySelector('app-menu'),
+      ).length;
+
+    const beforeCount = countMenus();
+    const tabs = el.shadowRoot!.querySelectorAll<HTMLElement>('.tab-item');
+
+    // Dismiss via backdrop pointerdown
+    tabs[0].dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 80, clientY: 20 }),
+    );
+    await el.updateComplete;
+    expect(countMenus()).toBe(beforeCount + 1);
+
+    const backdrops = getPortal()!.shadowRoot!.querySelectorAll<HTMLElement>('.portal-backdrop.kind-popup');
+    backdrops[backdrops.length - 1].dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await el.updateComplete;
+    expect(countMenus()).toBe(beforeCount);
+
+    // Dismiss via Escape
+    tabs[1].dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 160, clientY: 20 }),
+    );
+    await el.updateComplete;
+    expect(countMenus()).toBe(beforeCount + 1);
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await el.updateComplete;
+    expect(countMenus()).toBe(beforeCount);
+  });
 });
+
 
 
