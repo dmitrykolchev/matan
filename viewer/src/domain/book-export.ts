@@ -223,6 +223,9 @@ function renderMarkdownBodyToHtml(
         parts.push(
           `<div class="mermaid-block"><div class="mermaid-label">Mermaid diagram</div><pre><code>${escapeHtml(body)}</code></pre></div>`,
         );
+      } else if (lang === 'latex') {
+        // ```latex fences are display math, exactly like $$ blocks
+        parts.push(`<div class="math-block">${renderKatexSafe(body, true, options.macros)}</div>`);
       } else {
         const cls = lang ? ` class="language-${escapeHtml(lang)}"` : '';
         parts.push(`<pre class="code-block"><code${cls}>${escapeHtml(body)}</code></pre>`);
@@ -650,6 +653,11 @@ export function exportMarkdownToLatex(markdown: string, options: LatexExportOpti
         body.push('  \\end{axis}');
         body.push('\\end{tikzpicture}');
         body.push('\\end{center}');
+      } else if (lang === 'latex') {
+        // ```latex fences are display math, exactly like $$ blocks
+        body.push('\\[');
+        body.push(...block);
+        body.push('\\]');
       } else {
         body.push('\\begin{verbatim}');
         body.push(...block);

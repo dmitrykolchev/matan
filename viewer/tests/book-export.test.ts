@@ -138,4 +138,18 @@ describe('book-export', () => {
     expect(exportMarkdownToLatex('Plain English text', { title: 'T', language: 'en' })).toContain('\\usepackage[english]{babel}');
     expect(exportMarkdownToLatex('Plain English text', { title: 'T', language: 'ru' })).toContain('\\usepackage[russian]{babel}');
   });
+
+  it('converts ```latex fences as display math, exactly like $$ blocks', () => {
+    const md = '```latex\n\\int_0^1 x\\,dx = \\tfrac{1}{2}\n```';
+    // LaTeX export: display math, not a verbatim block
+    const tex = exportMarkdownToLatex(md, { title: 'T', language: 'ru' });
+    expect(tex).toContain('\\[');
+    expect(tex).toContain('\\int_0^1 x\\,dx = \\tfrac{1}{2}');
+    expect(tex).not.toContain('\\begin{verbatim}');
+    // HTML export: KaTeX math block, not a code block (CSS mentions both
+    // class names, so assert on the markup itself)
+    const html = exportDocumentToHtml(md, { title: 'T', theme: 'light' });
+    expect(html).toContain('<div class="math-block">');
+    expect(html).not.toContain('<pre class="code-block">');
+  });
 });

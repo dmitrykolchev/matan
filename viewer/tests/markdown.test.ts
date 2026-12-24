@@ -516,3 +516,17 @@ describe('media in markdown', () => {
     expect(img).not.toContain('<audio')
   })
 })
+
+describe('latex code fences', () => {
+  it('parses a ```latex fence as a math block, exactly like $$ blocks', () => {
+    const blocks = parseMarkdownBlocks('```latex\n\\int_0^1 x\\,dx = \\tfrac{1}{2}\n```')
+    expect(blocks.map((b) => b.type)).toEqual(['math'])
+    expect(blocks[0].text).toContain('\\int_0^1')
+  })
+
+  it('keeps other languages as code blocks', () => {
+    const blocks = parseMarkdownBlocks('```python\nprint(1)\n```')
+    expect(blocks.map((b) => b.type)).toEqual(['code'])
+    expect(blocks[0].lang).toBe('python')
+  })
+})

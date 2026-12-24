@@ -475,6 +475,10 @@ function convertBlockNode(
       const c = node as Code;
       const lang = (c.lang || '').trim();
       const body = restoreTablePipes(c.value || '');
+      // ```latex fences are display math, exactly like $$ blocks
+      if (lang.trim().toLowerCase() === 'latex') {
+        return { type: 'math', text: restoreTablePipes(c.value || ''), startLine, blankBefore };
+      }
       let extBlock: MarkdownBlock | null = null;
       for (const ext of fenceExtensions) {
         if (ext.match(lang, body)) {
