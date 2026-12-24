@@ -65,8 +65,8 @@ button in the top bar, the palette command
 app is assigned to Markdown) opens it in its own window. Such files live in the same modes: they are
 read, edited, saved. Close a document — `Ctrl+W`; with unsaved changes the
 app asks: «Save and continue», «Continue without saving» or «Cancel» — the
-last option keeps you in the document; switching to another library file
-brings up the same dialog.
+last option keeps you in the document. Switching to another library file or
+chapter is free: the unsaved edits stay in the tab's buffer (section 12.13).
 
 The «New file» button (it also lives in the mobile menu and in the command
 palette; `Ctrl+N` in the desktop app, `Alt+N` in the browser) creates a
@@ -78,8 +78,8 @@ badge, and it has no path on disk yet; its name follows the first `#`
 heading as you type.
 
 Switching between chapters, opened documents, or creating another file
-never loses work: an unsaved draft (or a browser-storage file) is saved in
-memory automatically and comes back in place when you return — without the
+never loses work: each tab's unsaved edits are kept in its own memory
+buffer and come back in place when you return — without the
 unsaved-changes dialog. A still-empty draft shows the «Save as…» button in
 the header instead of the «Saved» check.
 
@@ -506,13 +506,22 @@ check.
 ## 12.13. Open tabs bar
 
 Above the work area runs the horizontal bar of the open-document tabs:
-book chapters and separate files. Each tab shows the name and the
-unsaved-change mark; a click switches the document; tabs close with the
-× button, the middle mouse button or `Ctrl+W` — after closing, the focus
-moves to the neighbouring tab. Closing the active tab with unsaved
-changes asks the same confirmation dialog as switching to another
-document («Save and continue», «Continue without saving», «Cancel»);
-background tabs close right away.
+book chapters and separate files. Each tab keeps its own buffer of unsaved
+edits: a modified tab shows the dot on its own label, and switching
+between files, chapters and tabs is free — returning to a tab shows its
+unsaved edits from memory in the editor and the preview, not what is on
+disk. Tabs close with the × button, the middle mouse button or `Ctrl+W` —
+after closing, the focus moves to the neighbouring tab.
+
+Closing a modified tab — even a background one — moves the focus to it and
+opens the confirmation dialog («Save and continue», «Continue without
+saving», «Cancel»): before answering you see exactly the text you are
+about to save or discard. Closing the book or the window checks every
+modified tab: the focus moves to the first modified one and the dialog
+opens. The command palette (`Ctrl+K`) carries the «Save all modified
+files» command: all modified tabs are saved in one action (a count notice
+is shown); a nameless new draft is moved to focus so you can pick a save
+path.
 
 Temporary tabs (like in VS Code): new documents — from libraries, from
 files and from book chapters — open with an italic title and replace the
