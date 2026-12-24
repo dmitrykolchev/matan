@@ -202,3 +202,28 @@ without a key. The requests run through the local Matan Viewer server
 desktop app; localhost addresses work in both modes. Until a provider is
 configured, the panel calmly explains what is missing and leads to the
 settings.
+
+## 4.6. Inline block editing
+
+Paragraphs, headings, quotes, lists and whole callouts can be edited right in
+the reader, without hunting for the spot in the file text. Hovering over a
+block reveals an edit button (next to the annotation button), and a
+double-click opens editing anywhere in the block: double-clicks on links,
+formulas, checkboxes, annotation cards and spoiler buttons are ignored —
+they have their own actions; inside collapsed study-mode spoilers and for
+read-only documents the triggers are hidden.
+
+The block is replaced in place by a card with a built-in Markdown editor: the
+header shows the block kind and line numbers, the field auto-adjusts its
+height and scrolls long text, and a reserved status line shows the hint
+(`Ctrl+Enter` to apply, `Esc` to cancel) and error messages. The «Apply»
+button stays inactive until the text changes; an emptied block is removed
+cleanly on apply.
+
+The edit is applied to the current tab's buffer: a dot appears on its tab, in
+Split mode the Monaco editor syncs while keeping the undo history, and nothing
+is written to disk until an explicit save (`Ctrl+S`, chapter 12). If the
+block's source text changed while the editor was open (say, in the adjacent
+pane), the app warns instead of overwriting someone else's edit. Only one
+inline editor is active at a time: moving to another block while a draft is
+unsaved asks — apply, discard or stay.

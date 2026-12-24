@@ -499,7 +499,11 @@ The mode switchers:
   area under the curve, marked point, drag-to-pan and zoom); long chapters
   with formulas scroll with the wheel without freezes (off-screen blocks are
   excluded from hit-testing and painting), formulas are not selectable by
-  mouse then;
+  mouse then; paragraphs, headings, quotes, lists and whole callouts are
+  edited inline — a hover button or a double-click opens a built-in Markdown
+  editor in place of the block, the edit applies to the tab buffer with
+  `Ctrl+Enter` (a dot appears on the tab, Monaco syncs, nothing is written to
+  disk), `Esc` cancels (guide, chapter 4.6);
 - **Editor** (the pencil icon) — the Markdown source (Monaco) with a compact
   toolbar: `H2` `H3` `H4`, `B` `I`, “Code”, “Code block”, inline formula
   `$…$` and a formula as a block `$$…$$`, the **“Textbook”** menu with

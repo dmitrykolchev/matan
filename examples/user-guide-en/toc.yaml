@@ -27,6 +27,8 @@
       items:
         - name: "4.5. AI assistant"
           href: chapter_04.md#45-ai-assistant
+        - name: "4.6. Inline block editing"
+          href: chapter_04.md#46-inline-block-editing
     - name: "Chapter 5. Search, cross-references and the catalog"
       href: chapter_05.md
       items:
