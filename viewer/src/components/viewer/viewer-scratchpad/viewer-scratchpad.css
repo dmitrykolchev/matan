@@ -191,6 +191,13 @@
   outline: none;
 }
 
+.sp-builder-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-sans, inherit);
+}
+
 .sp-textarea {
   width: 100%;
   box-sizing: border-box;

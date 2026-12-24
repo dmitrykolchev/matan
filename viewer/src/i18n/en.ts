@@ -910,6 +910,8 @@ export const en: TranslationType = {
     tabDraw: 'Sketch',
     tabBoth: 'Both',
     latexPlaceholder: 'Intermediate steps, substitutions, $...$ or $$...$$ formulas…',
+    latexBuilderTitle: 'LaTeX formula builder',
+    latexBuilderLabel: 'Builder',
     previewEmpty: 'Live KaTeX formula preview will appear here.',
     penTool: 'Pen',
     eraserTool: 'Eraser',

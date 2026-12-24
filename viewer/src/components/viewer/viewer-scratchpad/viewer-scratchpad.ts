@@ -40,6 +40,7 @@ import {
   iconPanelRight,
   iconPenTool,
   iconRotateCcw,
+  iconSigma,
   iconSnapGrid,
   iconSquare,
   iconStar,
@@ -50,6 +51,9 @@ import {
 import '../../common/app-markdown/app-markdown';
 import '../../common/app-select/app-select';
 import type { SelectChangeDetail } from '../../common/app-select/app-select';
+import '../viewer-latex-builder/viewer-latex-builder';
+import type { LatexInsertDetail } from '../viewer-latex-builder/viewer-latex-builder';
+import { stripMathDelimiters } from '../viewer-latex-builder/latex-catalog';
 import styles from './viewer-scratchpad.css';
 
 export interface ScratchpadSaveDetail {
@@ -99,6 +103,7 @@ export class ViewerScratchpad extends LitElement {
   @state() private elements: CanvasElement[] = [];
   @state() private shapeHud = '';
   @state() private savedFlash = false;
+  @state() private formulaBuilder: { latex: string; displayMode: boolean } | null = null;
 
   private textareaRef = createRef<HTMLTextAreaElement>();
   private canvasRef = createRef<HTMLCanvasElement>();
@@ -283,13 +288,63 @@ export class ViewerScratchpad extends LitElement {
     });
   }
 
+  // the shared builder modal owns the LaTeX editing; the result lands in the
+  // scratch textarea at the caret (replacing the selection), same pattern as
+  // the whiteboard formula editor
+  private openFormulaBuilder() {
+    const ta = this.textareaRef.value;
+    const selected = ta ? ta.value.slice(ta.selectionStart ?? 0, ta.selectionEnd ?? 0) : '';
+    const stripped = stripMathDelimiters(selected);
+    this.formulaBuilder = {
+      latex: stripped.latex,
+      displayMode: stripped.displayMode ?? true,
+    };
+  }
+
+  private applyFormulaBuilder(detail: LatexInsertDetail) {
+    this.formulaBuilder = null;
+    this.insertLatexFormula(detail.latex, detail.displayMode);
+  }
+
+  public insertLatexFormula(latex: string, displayMode: boolean) {
+    const content = String(latex || '').trim();
+    if (!content) return;
+    const ta = this.textareaRef.value;
+    if (!ta) {
+      this.appendLatexText(displayMode ? `$$\n${content}\n$$` : `$${content}$`);
+      return;
+    }
+    const wrapped = displayMode ? `\n$$\n${content}\n$$\n` : `$${content}$`;
+    const start = ta.selectionStart ?? ta.value.length;
+    const end = ta.selectionEnd ?? ta.value.length;
+    const next = `${ta.value.slice(0, start)}${wrapped}${ta.value.slice(end)}`;
+    this.draftText = next;
+    this.scheduleDraftPersist(next);
+    requestAnimationFrame(() => {
+      ta.focus();
+      const pos = start + wrapped.length;
+      ta.setSelectionRange(pos, pos);
+    });
+  }
+
   private resolveThemeColors() {
-    const cs = getComputedStyle(this);
-    const bgCanvas = cs.getPropertyValue('--bg-canvas').trim() || '#0b1120';
-    const bgSurface = cs.getPropertyValue('--bg-surface').trim() || '#111827';
-    const textPrimary = cs.getPropertyValue('--text-primary').trim() || '#f8fafc';
-    const accent = cs.getPropertyValue('--accent-primary').trim() || '#6366f1';
-    const borderSubtle = cs.getPropertyValue('--border-subtle').trim() || '#334155';
+    // defaults double as the fallback for environments where custom
+    // properties cannot be resolved (e.g. happy-dom in UI tests)
+    let bgCanvas = '#0b1120';
+    let bgSurface = '#111827';
+    let textPrimary = '#f8fafc';
+    let accent = '#6366f1';
+    let borderSubtle = '#334155';
+    try {
+      const cs = getComputedStyle(this);
+      bgCanvas = cs.getPropertyValue('--bg-canvas').trim() || bgCanvas;
+      bgSurface = cs.getPropertyValue('--bg-surface').trim() || bgSurface;
+      textPrimary = cs.getPropertyValue('--text-primary').trim() || textPrimary;
+      accent = cs.getPropertyValue('--accent-primary').trim() || accent;
+      borderSubtle = cs.getPropertyValue('--border-subtle').trim() || borderSubtle;
+    } catch {
+      // keep defaults
+    }
     return {
       bgCanvas,
       bgSurface,
@@ -729,6 +784,16 @@ export class ViewerScratchpad extends LitElement {
                       </button>
                     `
                   )}
+                  <button
+                    type="button"
+                    class="sp-snip-btn sp-builder-btn"
+                    title="${s.latexBuilderTitle}"
+                    aria-label="${s.latexBuilderTitle}"
+                    @click="${() => this.openFormulaBuilder()}"
+                  >
+                    ${iconSigma(13)}
+                    <span>${s.latexBuilderLabel}</span>
+                  </button>
                 </div>
                 <textarea
                   ${ref(this.textareaRef)}
@@ -980,6 +1045,15 @@ export class ViewerScratchpad extends LitElement {
           </div>
         </div>
       </footer>
+
+      <viewer-latex-builder
+        .lang="${this.currentLang}"
+        .open="${this.formulaBuilder !== null}"
+        .initialLatex="${this.formulaBuilder?.latex ?? ''}"
+        .initialDisplayMode="${this.formulaBuilder?.displayMode ?? true}"
+        @latex-insert="${(e: CustomEvent<LatexInsertDetail>) => this.applyFormulaBuilder(e.detail)}"
+        @latex-close="${() => (this.formulaBuilder = null)}"
+      ></viewer-latex-builder>
     `;
   }
 }
