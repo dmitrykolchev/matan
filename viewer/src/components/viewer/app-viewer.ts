@@ -2224,85 +2224,90 @@ export class AppViewer extends LitElement {
 
     this.captureDepartureScroll(true, true);
     this.navCoordinator.cancelPendingSpy();
-    this.saveScrollPos();
-    this.resetFileViewState();
-    this.catalogOpen = false;
-    this.searchOpen = false;
-    this.screen = 'book';
-    this.sidebarTab = 'libraries';
-    this.doc = { id, label: name, file: docPath, external: true };
-    this.activeChapterId = id;
-    this.activeHeadingIndex = 0;
-    this.activeFileSize = size;
+    this.scrollMemory.beginProgrammaticScroll();
+    try {
+      this.saveScrollPos();
+      this.resetFileViewState();
+      this.catalogOpen = false;
+      this.searchOpen = false;
+      this.screen = 'book';
+      this.sidebarTab = 'libraries';
+      this.doc = { id, label: name, file: docPath, external: true };
+      this.activeChapterId = id;
+      this.activeHeadingIndex = 0;
+      this.activeFileSize = size;
 
-    if (kind === 'image') {
-      this.activeFileKind = 'image';
-      if (isTauri()) {
-        const img = await readLibraryImage(libraryId, relPath);
-        this.activeImageSrc =
-          img.ok && img.content && img.mime ? `data:${img.mime};base64,${img.content}` : '';
-      } else {
-        this.activeImageSrc = libraryRawImageUrl(libraryId, relPath);
+      if (kind === 'image') {
+        this.activeFileKind = 'image';
+        if (isTauri()) {
+          const img = await readLibraryImage(libraryId, relPath);
+          this.activeImageSrc =
+            img.ok && img.content && img.mime ? `data:${img.mime};base64,${img.content}` : '';
+        } else {
+          this.activeImageSrc = libraryRawImageUrl(libraryId, relPath);
+        }
+        this.missing = false;
+        this.setDirty(false);
+        this.mode = 'view';
+        return;
       }
-      this.missing = false;
-      this.setDirty(false);
-      this.mode = 'view';
-      return;
-    }
 
-    if (kind === 'convertible-binary' || kind === 'binary') {
+      if (kind === 'convertible-binary' || kind === 'binary') {
+        this.activeFileKind = kind;
+        this.missing = false;
+        this.setDirty(false);
+        this.mode = 'view';
+        this.editorValue = '';
+        this.savedContent = '';
+        await this.renderBinaryView({ source: 'library', libraryId, relPath, fileName: name, size }, 'converted', 0);
+        return;
+      }
+
+      const buffered = getTabBuffer(this.tabBuffers, docPath);
+      const res = buffered ? { ok: true, isBinary: false, content: buffered.content } : await readLibraryFile(libraryId, relPath);
+      if (!res.ok) {
+        this.activeFileKind = kind;
+        this.missing = true;
+        this.setDirty(false);
+        this.editorValue = '';
+        this.savedContent = '';
+        this.previewContent = '';
+        return;
+      }
+
+      if (res.isBinary) {
+        this.activeFileKind = 'binary';
+        this.missing = false;
+        this.setDirty(false);
+        this.mode = 'view';
+        await this.renderBinaryView({ source: 'library', libraryId, relPath, fileName: name, size }, 'hex', 0);
+        return;
+      }
+
+      const content = res.content ?? '';
       this.activeFileKind = kind;
+      this.activeCodeLanguage = monacoLanguageForFile(name);
       this.missing = false;
-      this.setDirty(false);
-      this.mode = 'view';
-      this.editorValue = '';
-      this.savedContent = '';
-      await this.renderBinaryView({ source: 'library', libraryId, relPath, fileName: name, size }, 'converted', 0);
-      return;
-    }
+      this.savedContent = buffered ? buffered.savedContent : content;
+      this.editorValue = content;
+      this.setDirty(content !== this.savedContent);
 
-    const buffered = getTabBuffer(this.tabBuffers, docPath);
-    const res = buffered ? { ok: true, isBinary: false, content: buffered.content } : await readLibraryFile(libraryId, relPath);
-    if (!res.ok) {
-      this.activeFileKind = kind;
-      this.missing = true;
-      this.setDirty(false);
-      this.editorValue = '';
-      this.savedContent = '';
-      this.previewContent = '';
-      return;
-    }
-
-    if (res.isBinary) {
-      this.activeFileKind = 'binary';
-      this.missing = false;
-      this.setDirty(false);
-      this.mode = 'view';
-      await this.renderBinaryView({ source: 'library', libraryId, relPath, fileName: name, size }, 'hex', 0);
-      return;
-    }
-
-    const content = res.content ?? '';
-    this.activeFileKind = kind;
-    this.activeCodeLanguage = monacoLanguageForFile(name);
-    this.missing = false;
-    this.savedContent = buffered ? buffered.savedContent : content;
-    this.editorValue = content;
-    this.setDirty(content !== this.savedContent);
-
-    if (kind === 'markdown') {
-      this.loadDocAnnotations();
-      await this.fileContentAndPreview(content, false, this.savedContent);
-      await this.scrollAfterLoad();
-    } else if (kind === 'code') {
-      this.mode = 'edit';
-      this.docAnnotations = [];
-      this.previewContent = '';
-    } else {
-      this.activeConverterViewMode = 'converted';
-      this.mode = 'view';
-      this.docAnnotations = [];
-      await this.runTextConverter(name, content, size || content.length);
+      if (kind === 'markdown') {
+        this.loadDocAnnotations();
+        await this.fileContentAndPreview(content, false, this.savedContent);
+        await this.scrollAfterLoad();
+      } else if (kind === 'code') {
+        this.mode = 'edit';
+        this.docAnnotations = [];
+        this.previewContent = '';
+      } else {
+        this.activeConverterViewMode = 'converted';
+        this.mode = 'view';
+        this.docAnnotations = [];
+        await this.runTextConverter(name, content, size || content.length);
+      }
+    } finally {
+      this.scrollMemory.endProgrammaticScroll(1000);
     }
   }
 
@@ -3094,7 +3099,7 @@ export class AppViewer extends LitElement {
     }
     if (!this.isRestoringHistory) {
       this.scrollMemory.markScrolled();
-      if (!this.scrollMemory.isProgrammatic && this.syncLock === null) {
+      if (!this.scrollMemory.isProgrammatic && !this.scrollMemory.isSuppressed && this.syncLock === null) {
         this.pinActiveTab();
       }
     }
@@ -3131,7 +3136,12 @@ export class AppViewer extends LitElement {
   };
 
   private handleEditorScroll(detail: { fraction: number; centerLine: number }) {
-    if (!this.isRestoringHistory && !this.scrollMemory.isProgrammatic && this.syncLock === null) {
+    if (
+      !this.isRestoringHistory &&
+      !this.scrollMemory.isProgrammatic &&
+      !this.scrollMemory.isSuppressed &&
+      this.syncLock === null
+    ) {
       this.pinActiveTab();
     }
     if (this.mode !== 'split' || !this.splitScrollSync || this.syncLock === 'preview') return;
@@ -3626,60 +3636,65 @@ export class AppViewer extends LitElement {
   }
 
   private async scrollAfterLoad(anchor?: string, line?: number, scrollTop?: number) {
-    await this.updateComplete;
-    const md = this.markdownEl();
-    await (md?.updateComplete ?? Promise.resolve());
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    this.scrollMemory.beginProgrammaticScroll();
+    try {
+      await this.updateComplete;
+      const md = this.markdownEl();
+      await (md?.updateComplete ?? Promise.resolve());
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
-    if (line && line > 0) {
-      if (this.mode !== 'edit') {
-        await md?.scrollToLine(line);
-        this.observeHeadings();
-        this.updateReadingProgress();
-        this.spyHeadings();
+      if (line && line > 0) {
+        if (this.mode !== 'edit') {
+          await md?.scrollToLine(line);
+          this.observeHeadings();
+          this.updateReadingProgress();
+          this.spyHeadings();
+        }
+        if (this.mode !== 'view') {
+          this.editorEl()?.revealLine(line);
+        }
+        return;
       }
-      if (this.mode !== 'view') {
-        this.editorEl()?.revealLine(line);
-      }
-      return;
-    }
 
-    if (anchor) {
-      if (this.mode !== 'edit') {
-        await this.scrollToAnchor(anchor);
-        this.updateReadingProgress();
+      if (anchor) {
+        if (this.mode !== 'edit') {
+          await this.scrollToAnchor(anchor);
+          this.updateReadingProgress();
+        }
+        return;
       }
-      return;
-    }
 
-    if (typeof scrollTop === 'number' && scrollTop >= 0) {
+      if (typeof scrollTop === 'number' && scrollTop >= 0) {
+        if (this.mode !== 'edit') {
+          if (md?.hasPendingRender()) await md.ensureAllRendered();
+          await this.applySavedScroll(scrollTop, 4);
+          if (this.headingEls.length === 0) this.observeHeadings();
+          this.updateReadingProgress();
+          this.spyHeadings();
+        }
+        return;
+      }
+
+      const saved = this.readSavedScrollPos();
+      if (saved > 0) {
+        if (!this.isRestoringHistory) {
+          this.navHistory.updateCurrent({ resumeScrollTop: saved });
+        }
+        if (this.mode !== 'edit') {
+          if (md?.hasPendingRender()) await md.ensureAllRendered();
+          await this.applySavedScroll(saved, 4);
+        }
+      } else if (this.mode !== 'edit') {
+        this.scrollMemory.setScrollTop(0, false);
+      }
       if (this.mode !== 'edit') {
-        if (md?.hasPendingRender()) await md.ensureAllRendered();
-        await this.applySavedScroll(scrollTop, 4);
         if (this.headingEls.length === 0) this.observeHeadings();
         this.updateReadingProgress();
         this.spyHeadings();
+        this.enrichCurrentOpenEntry();
       }
-      return;
-    }
-
-    const saved = this.readSavedScrollPos();
-    if (saved > 0) {
-      if (!this.isRestoringHistory) {
-        this.navHistory.updateCurrent({ resumeScrollTop: saved });
-      }
-      if (this.mode !== 'edit') {
-        if (md?.hasPendingRender()) await md.ensureAllRendered();
-        await this.applySavedScroll(saved, 4);
-      }
-    } else if (this.mode !== 'edit') {
-      this.scrollMemory.setScrollTop(0, false);
-    }
-    if (this.mode !== 'edit') {
-      if (this.headingEls.length === 0) this.observeHeadings();
-      this.updateReadingProgress();
-      this.spyHeadings();
-      this.enrichCurrentOpenEntry();
+    } finally {
+      this.scrollMemory.endProgrammaticScroll(1000);
     }
   }
 
@@ -7034,8 +7049,12 @@ export class AppViewer extends LitElement {
             <div
               class="workspace-panes"
               @pointerdown="${() => this.pinActiveTab()}"
+              @wheel="${() => this.pinActiveTab()}"
+              @touchmove="${() => this.pinActiveTab()}"
               @focusin="${() => {
-                if (!this.scrollMemory.isProgrammatic) this.pinActiveTab();
+                if (!this.scrollMemory.isProgrammatic && !this.scrollMemory.isSuppressed) {
+                  this.pinActiveTab();
+                }
               }}"
             >
               ${!this.doc
