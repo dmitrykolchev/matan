@@ -1,6 +1,6 @@
 # Задача 6. Разделение app-viewer.ts
 
-Статус: в работе — фаза 2 завершена; фаза 3 завершена (3.1–3.5); фаза 4 завершена (4.1–4.4): `ScrollMemoryController`, `NavCoordinator`, `ShellBindings`, `DocumentOpener` (`scroll-memory-controller.ts`, `nav-coordinator.ts`, `shell-bindings.ts`, `document-opener.ts`); шаг 1.1 выполнен: `buildCommandPaletteItems` → `domain/command-palette.ts` + vitest (7 тестов); CDP-гейты `topbar.cdp`, `sidebar.cdp`, `mobilesheet.cdp`, `rail.cdp`, `editor.cdp`, `refpop.cdp`, `shelf.cdp`, `metamodal.cdp`, `docmodals.cdp` подключены к `gates:cdp`; проверки зелёные (tsc, 163 vitest, gates, полный CDP-набор); app-viewer.ts — 5184 строк, app-viewer.css — 677; базовая линия — коммит `055f79b`, viewer 1.14.0.
+Статус: реализовано (фазы 2–4): компонентизация (`viewer-topbar`, `viewer-sidebar`, `viewer-mobile-sheet`, `viewer-rail`, `viewer-editor-toolbar`, `viewer-ref-popover`, модалки и оверлеи фазы 3), `render()` разрезан на приватные методы; контроллеры ядра `ScrollMemoryController`, `NavCoordinator`, `ShellBindings`, `DocumentOpener`. Фаза 1 — шаги 1.1–1.2 выполнены (`domain/command-palette.ts`, `domain/library-tiles.ts` + vitest); шаги 1.3–1.5 не вынесены (сниппеты редактора, `outlineItems`, prefs раскладки — остались в shell). Проверки зелёные (tsc, vitest — 420 тестов); app-viewer.ts — 9048 строк (вырос за релизы 1.14.0 → 1.52.1); базовая линия — коммит `055f79b`.
 
 ## Что нужно
 
