@@ -508,7 +508,10 @@ moves to the neighbouring tab.
 ## 12.14. Presentation (slides)
 
 The «Files & book» menu («Presentation (Slides)») and the preview
-toolbar button open the current document as slides. The split modes on
+toolbar button open the current document as slides. The slide card
+fills the whole available area with the stage padding accounted for;
+every slide has the same card height and long content scrolls inside
+it. The split modes on
 the bottom bar: auto (by `##` headings, or by `---` lines when there are
 two or more of them), and manually `##` or `---`; markers inside code
 blocks and the frontmatter are ignored. Navigation: `←` / `→` / `Space`
