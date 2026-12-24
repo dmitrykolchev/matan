@@ -25,9 +25,11 @@
 
 .slide-card {
   position: relative;
+  /* fill the whole stage (minus the stage padding) so the card height is
+     identical on every slide and does not jump as content changes; long
+     content scrolls inside the fixed-height card */
   width: 100%;
-  max-width: 1120px;
-  max-height: 100%;
+  height: 100%;
   overflow-y: auto;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
