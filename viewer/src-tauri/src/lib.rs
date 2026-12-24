@@ -664,19 +664,6 @@ fn startup_file(state: State<'_, AppState>) -> Option<String> {
     state.startup.lock().unwrap_or_else(|e| e.into_inner()).take()
 }
 
-// percent-encode everything outside the unreserved set, so a Windows path with
-// backslashes and colons survives the hash round trip (URLSearchParams decodes it)
-fn pct_encode(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for byte in text.bytes() {
-        match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(byte as char),
-            _ => out.push_str(&format!("%{byte:02X}")),
-        }
-    }
-    out
-}
-
 // a fresh window on the app URL, optionally carrying a place in its hash
 fn spawn_app_window(app: &AppHandle, url: String) {
     let handle = app.clone();
@@ -701,15 +688,6 @@ fn spawn_app_window(app: &AppHandle, url: String) {
 fn wants_new_window(args: &[String]) -> bool {
     args.iter().any(|arg| arg == "--new-window" || arg == "-n")
 }
-
-// the shell (or the file association) opened a markdown file while the app runs:
-// it gets its own window, the place travels as the web-nav hash the startup
-// decode honours
-fn spawn_file_window(app: &AppHandle, path: String) {
-    spawn_app_window(app, format!("index.html#kind=external&file={}&zen=1", pct_encode(&path)));
-}
-
-
 
 // a file the reader picked with the system dialog lives outside the book root, so
 // it is read and written by its absolute path; writing is limited to the text
@@ -3311,14 +3289,25 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, args, _env| {
             // a second instance does not start: the arguments of the new launch go to
             // the running one; --new-window (or -n) opens an empty window, a markdown
-            // file opens in its own window
+            // file joins the running window as a tab
             let launch: Vec<String> = args.iter().skip(1).cloned().collect();
             if wants_new_window(&launch) {
                 spawn_app_window(app, "index.html".to_string());
                 return;
             }
             if let Some(path) = launch.iter().find_map(|arg| md_path(&PathBuf::from(arg))) {
-                spawn_file_window(app, path);
+                // the file opens in a tab of the existing instance: the focused
+                // window takes it, the main window is the fallback
+                let windows: Vec<tauri::WebviewWindow> = app.webview_windows().values().cloned().collect();
+                let target = windows
+                    .iter()
+                    .find(|window| window.is_focused().unwrap_or(false))
+                    .cloned()
+                    .or_else(|| app.get_webview_window("main"))
+                    .or_else(|| windows.into_iter().next());
+                if let Some(window) = target {
+                    let _ = window.emit("open-md-file", path);
+                }
             }
         }))
         .setup(|app| {
