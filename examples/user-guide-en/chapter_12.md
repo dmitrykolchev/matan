@@ -10,7 +10,12 @@ left and read on the right; the divider is dragged. Editor and reader
 scrolling is synchronized: by line for Markdown, by relative position for
 converted files; the toggle is the link-icon button on the preview panel
 and the «Sync scroll» item in the editor settings menu, on by default and
-kept between sessions.
+kept between sessions. The panes can be swapped (for Markdown and for
+converted files alike): the arrows button next to the sync-scroll toggle
+on the preview panel and the «Swap panes» item in the editor settings
+menu. The swap never recreates the editor — the cursor, undo history and
+scroll position are kept; the divider drag direction adapts automatically,
+and the chosen arrangement is remembered between sessions.
 
 The top bar became compact: the scattered buttons are joined into logical
 groups with separators, and the rarer ones are gathered into a themed
@@ -503,7 +508,23 @@ Above the work area runs the horizontal bar of the open-document tabs:
 book chapters and separate files. Each tab shows the name and the
 unsaved-change mark; a click switches the document; tabs close with the
 × button, the middle mouse button or `Ctrl+W` — after closing, the focus
-moves to the neighbouring tab.
+moves to the neighbouring tab. Closing the active tab with unsaved
+changes asks the same confirmation dialog as switching to another
+document («Save and continue», «Continue without saving», «Cancel»);
+background tabs close right away.
+
+Temporary tabs (like in VS Code): new documents — from libraries, from
+files and from book chapters — open with an italic title and replace the
+current active temporary tab until you start working in it. A tab pins on
+your own scrolling of the document (programmatic scrolling and the
+sync-echo do not count), on a click, focus, text selection or any text
+change, and on a double click on the tab itself; new drafts open pinned
+right away.
+
+When the last tab is closed, the document state is cleared completely
+and the work area shows an empty screen with quick actions — open a file,
+open a book, create a new document, open the command palette (`Ctrl+K`) —
+and the list of recent files and chapters.
 
 ## 12.14. Presentation (slides)
 
