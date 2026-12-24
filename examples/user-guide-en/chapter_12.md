@@ -244,7 +244,8 @@ LaTeX formulas (`$...$` and `$$...$$` blocks — ```latex fences become
 display formulas just like `$$`; write a dollar sign in the prose as `\$`,
 otherwise two `$` in a paragraph pair up into a formula),
 tables, lists, checklists `- [ ]`, fenced code,
-images `![caption](images/x.png)`, footnotes `[^1]`. The markup follows
+images `![caption](images/x.png)`, footnotes `[^1]`. External links
+(`http://`, `https://`) open in the system browser. The markup follows
 CommonMark and GFM: nested emphasis (`*`, `_`, `**`, `__`, `***`) and
 strikethrough `~~text~~`, tables that survive `|` inside formulas and
 code, nested and multi-paragraph lists, `~~~` fences and multi-character
