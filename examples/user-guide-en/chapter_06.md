@@ -82,12 +82,16 @@ triangle, right triangle, coordinate axes, a LaTeX formula and a text
 block. Next to them are the ink-colour palette (light and dark themes),
 the stroke widths S/M/L and the dashed line.
 
-Text and formulas are embedded right on the board: click where you want
-them and a compact editor with a live preview appears at that spot (the
-formula one carries snippets, the text one bold and scale; inline `$…$`
-formulas work inside text). `Ctrl+Enter` places it, `Esc` cancels, and
-clicking outside softly saves a non-empty draft; after placing, the tool
-switches to «Select», and double-clicking a block edits it.
+Text is embedded right on the board: click where you want it and a
+compact editor with a live preview appears at that spot (bold and scale;
+inline `$…$` formulas work inside text). `Ctrl+Enter` places it, `Esc`
+cancels, and clicking outside softly saves a non-empty draft. Formulas
+are edited in the shared LaTeX builder (section 12.9): a click with the
+LaTeX-formula tool, a double click on a formula block, or the «Edit
+formula» button on the selection open the builder — templates, symbols,
+history and macros all live there — and after inserting, the formula is
+placed at the clicked spot. After placing, the tool switches to
+«Select», and double-clicking a block edits it.
 
 The pen smooths and simplifies every stroke: Off / Low / Med / High levels
 in the toolbar (Med by default), corners and key geometry preserved, with

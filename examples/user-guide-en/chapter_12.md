@@ -420,7 +420,8 @@ does not parse, the card shows the error message.
 
 ## 12.9. LaTeX formula builder
 
-The `$$` button in the editor toolbar (section 12.1) opens the formula
+The `$$` button in the editor toolbar (section 12.1) and the formula
+tool on the interactive whiteboard (section 6.2) open the formula
 builder: live KaTeX preview, templates, symbol palettes, undo/redo,
 search, Tab jumps between `{…}`, Ctrl+Enter inserts. New capabilities:
 
