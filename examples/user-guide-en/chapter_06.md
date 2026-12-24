@@ -99,7 +99,9 @@ a «Path simplified: N → M pts» hint; «Auto-shapes» still take priority.
 
 A selected shape or stroke can be rotated: the handle above the selection,
 drag to rotate around the centre, `Shift` snaps to 15°; selection uses the
-rotated object's real bounds. The eraser has its own size: 12/22/36/56
+rotated object's real bounds. A selected object moves pixel by pixel with
+the arrow keys (`Shift` — 10 px steps); a whole nudge run undoes with a
+single `Ctrl+Z`. The eraser has its own size: 12/22/36/56
 presets and an 8–72 px slider, a round cursor shows the erased area; only
 ink and shapes are erased (the ruling stays), and the size is remembered.
 Overlapping objects: clicking the same spot again (or `Alt`-click) cycles
