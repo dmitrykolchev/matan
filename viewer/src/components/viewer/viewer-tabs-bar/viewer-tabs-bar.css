@@ -1,8 +1,10 @@
 :host {
   display: block;
   flex-shrink: 0;
-  border-bottom: 1px solid var(--border-subtle);
   background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  position: relative;
+  z-index: 2;
 }
 
 .tabs-strip {
@@ -12,47 +14,77 @@
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
-  scrollbar-color: var(--border-subtle) transparent;
-  min-height: 32px;
+  scrollbar-color: color-mix(in srgb, var(--text-muted) 45%, transparent) transparent;
+  min-height: 36px;
 }
 
 .tabs-strip::-webkit-scrollbar {
   height: 4px;
 }
 
+.tabs-strip::-webkit-scrollbar-track {
+  background: transparent;
+}
+
 .tabs-strip::-webkit-scrollbar-thumb {
-  background: var(--border-subtle);
+  background: color-mix(in srgb, var(--text-muted) 40%, transparent);
   border-radius: 999px;
+}
+
+.tabs-strip::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text-muted) 65%, transparent);
 }
 
 .tab-item {
   display: inline-flex;
   align-items: center;
-  gap: 0.38rem;
-  min-width: 0;
-  max-width: 210px;
-  padding: 0 0.5rem 0 0.72rem;
-  height: 32px;
+  gap: 0.4rem;
+  min-width: 96px;
+  max-width: 230px;
+  padding: 0 0.42rem 0 0.68rem;
+  height: 36px;
   border: 0;
-  border-right: 1px solid var(--border-subtle);
+  border-right: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.77rem;
+  font-size: 0.78rem;
+  line-height: 1.2;
   cursor: pointer;
   position: relative;
   flex-shrink: 0;
   user-select: none;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
 .tab-item:hover {
-  background: var(--bg-subtle);
+  background: color-mix(in srgb, var(--bg-canvas) 52%, var(--bg-surface));
   color: var(--text-primary);
+}
+
+.tab-item:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+  z-index: 2;
 }
 
 .tab-item.is-active {
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-weight: 600;
+  z-index: 1;
+}
+
+/* Active tab accent sits along the top edge so it never competes with the reading progress bar below */
+.tab-item.is-active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent-primary);
+  border-radius: 0 0 1px 1px;
+  pointer-events: none;
 }
 
 .tab-item.is-active::after {
@@ -60,16 +92,65 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: 2px;
+  bottom: -1px;
+  height: 1px;
+  background: var(--bg-canvas);
+  pointer-events: none;
+}
+
+.tab-item.is-dragging {
+  opacity: 0.42;
+  background: var(--bg-subtle);
+}
+
+.tab-item.is-drop-before::after,
+.tab-item.is-drop-after::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 999px;
   background: var(--accent-primary);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.tab-item.is-drop-before::after {
+  left: 0;
+  right: auto;
+}
+
+.tab-item.is-drop-after::after {
+  right: -1px;
+  left: auto;
+}
+
+.tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: color 120ms ease;
+}
+
+.tab-icon svg {
+  display: block;
+}
+
+.tab-item.is-active .tab-icon {
+  color: var(--accent-primary);
 }
 
 .tab-label {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 150px;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .tab-item.is-preview .tab-label {
@@ -85,6 +166,7 @@
   height: 7px;
   border-radius: 50%;
   background: var(--warning, #f59e0b);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--warning, #f59e0b) 20%, transparent);
   flex-shrink: 0;
 }
 
@@ -92,20 +174,82 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-sm, 5px);
   border: 0;
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  font-size: 0.85rem;
-  line-height: 1;
   padding: 0;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.close-btn svg {
+  display: block;
   flex-shrink: 0;
 }
 
+.tab-item.is-active .close-btn {
+  opacity: 0.72;
+}
+
+.tab-item:hover .close-btn,
+.tab-item:focus-within .close-btn {
+  opacity: 0.85;
+}
+
 .close-btn:hover {
-  background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  opacity: 1 !important;
+  background: color-mix(in srgb, var(--text-primary) 11%, transparent);
   color: var(--text-primary);
+}
+
+.close-btn:active {
+  background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+}
+
+.close-btn:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -1px;
+}
+
+@media (hover: none) {
+  .close-btn {
+    opacity: 0.78;
+  }
+}
+
+/* Right-click context menu mounted through the shared modal portal */
+.ctx-menu {
+  position: fixed;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  min-width: 210px;
+  max-width: calc(100vw - 16px);
+  overflow: hidden;
+  animation: tab-ctx-pop-in 130ms cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: var(--radius-md, 8px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32), 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.ctx-menu > app-menu {
+  min-height: 0;
+  max-height: inherit;
+}
+
+@keyframes tab-ctx-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

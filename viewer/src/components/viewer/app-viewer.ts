@@ -287,7 +287,7 @@ import type { LatexInsertDetail } from './viewer-latex-builder/viewer-latex-buil
 import { stripMathDelimiters } from './viewer-latex-builder/latex-catalog';
 import './viewer-csv-editor/viewer-csv-editor';
 import type { CsvSaveDetail } from './viewer-csv-editor/viewer-csv-editor';
-import { pinDocTab, upsertActiveDocTab } from '../../domain/open-tabs';
+import { pinDocTab, reorderDocTabs, upsertActiveDocTab } from '../../domain/open-tabs';
 import {
   deleteTabBuffer,
   findFirstDirtyTabId,
@@ -299,7 +299,11 @@ import {
   type TabDocBuffer,
 } from '../../domain/tab-buffers';
 import './viewer-tabs-bar/viewer-tabs-bar';
-import type { OpenDocTab } from './viewer-tabs-bar/viewer-tabs-bar';
+import type {
+  OpenDocTab,
+  TabCloseBatchDetail,
+  TabReorderDetail,
+} from './viewer-tabs-bar/viewer-tabs-bar';
 import './viewer-empty-workspace/viewer-empty-workspace';
 import type { EmptyWorkspaceRecentItem } from './viewer-empty-workspace/viewer-empty-workspace';
 import './viewer-slides-overlay/viewer-slides-overlay';
@@ -884,6 +888,8 @@ export class AppViewer extends LitElement {
     deleteTabBuffer: (file) => this.deleteDocTabBuffer(file),
     getFirstDirtyTabId: () => this.firstDirtyTabId(),
     focusTabForClose: (id) => this.focusTabForClose(id),
+    hasOpenTab: (id) => this.openTabs.some((t) => t.id === id),
+    isTabDirty: (id) => isTabFileDirty(this.tabBuffers, id, this.doc?.file, this.dirty),
   });
   private converterController = new ConverterController({
     getCurrentLang: () => this.currentLang,
@@ -1674,6 +1680,70 @@ export class AppViewer extends LitElement {
     } else {
       await this.documentOpener.doOpenBookFile(tab.path);
     }
+  }
+
+  private handleTabReorder(detail: TabReorderDetail) {
+    const next = reorderDocTabs(this.openTabs, detail.fromId, detail.toId, detail.position);
+    if (next !== this.openTabs) {
+      this.openTabs = next;
+    }
+  }
+
+  private handleTabCloseBatch(ids: string[]) {
+    const targetSet = new Set(ids);
+    const orderedIds = this.openTabs.filter((t) => targetSet.has(t.id)).map((t) => t.id);
+    if (orderedIds.length === 0) return;
+
+    const dirtyIds: string[] = [];
+    const cleanIds: string[] = [];
+    for (const id of orderedIds) {
+      if (isTabFileDirty(this.tabBuffers, id, this.doc?.file, this.dirty)) {
+        dirtyIds.push(id);
+      } else {
+        cleanIds.push(id);
+      }
+    }
+
+    if (dirtyIds.length === 0) {
+      const cleanSet = new Set(cleanIds);
+      const activeFile = this.doc?.file ?? '';
+      const activeClosed = Boolean(activeFile && cleanSet.has(activeFile));
+      const nextTabs = this.openTabs.filter((t) => !cleanSet.has(t.id));
+      const firstClosedIdx = this.openTabs.findIndex((t) => cleanSet.has(t.id));
+      this.openTabs = nextTabs;
+      if (activeClosed) {
+        const fallback = nextTabs[Math.min(Math.max(0, firstClosedIdx), nextTabs.length - 1)];
+        if (fallback) {
+          this.closingTabId = activeFile;
+          this.handleTabSelect(fallback.id);
+        } else {
+          this.clearActiveDocumentState();
+        }
+      }
+      return;
+    }
+
+    if (cleanIds.length > 0) {
+      const cleanSet = new Set(cleanIds);
+      const activeFile = this.doc?.file ?? '';
+      if (activeFile && cleanSet.has(activeFile)) {
+        this.closingTabId = activeFile;
+      }
+      this.openTabs = this.openTabs.filter((t) => !cleanSet.has(t.id));
+    }
+
+    const [firstDirty, ...restDirty] = dirtyIds;
+    void (async () => {
+      if (this.doc?.file !== firstDirty) {
+        await this.focusTabForClose(firstDirty);
+      }
+      this.documentOpener.setPending({
+        chapter: null,
+        closeTabId: firstDirty,
+        closeTabQueue: restDirty,
+      });
+      this.confirmOpen = true;
+    })();
   }
 
   private handleTabClose(id: string) {
@@ -6953,9 +7023,13 @@ export class AppViewer extends LitElement {
             <viewer-tabs-bar
               .tabs="${this.openTabs}"
               .activeId="${this.doc?.file ?? ''}"
+              .lang="${this.currentLang}"
               @tab-select="${(e: CustomEvent<{ id: string }>) => this.handleTabSelect(e.detail.id)}"
               @tab-pin="${(e: CustomEvent<{ id: string }>) => this.pinTab(e.detail.id)}"
               @tab-close="${(e: CustomEvent<{ id: string }>) => this.handleTabClose(e.detail.id)}"
+              @tab-close-batch="${(e: CustomEvent<TabCloseBatchDetail>) =>
+                this.handleTabCloseBatch(e.detail.ids)}"
+              @tab-reorder="${(e: CustomEvent<TabReorderDetail>) => this.handleTabReorder(e.detail)}"
             ></viewer-tabs-bar>
             <div
               class="workspace-panes"

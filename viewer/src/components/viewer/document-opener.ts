@@ -70,6 +70,8 @@ export interface OpenPending {
   libOpen?: { libraryId: string; relPath: string; name: string; size: number };
   // closing an open document tab (including the last tab) behind the dialog
   closeTabId?: string;
+  // remaining tab IDs queued behind closeTabId for Close Others / Left / Right / All
+  closeTabQueue?: string[];
 }
 
 export interface BrowserLocalFile {
@@ -142,6 +144,8 @@ export interface DocumentOpenerContext {
   deleteTabBuffer?: (file: string) => void;
   getFirstDirtyTabId?: () => string | null;
   focusTabForClose?: (id: string) => Promise<void>;
+  hasOpenTab?: (id: string) => boolean;
+  isTabDirty?: (id: string) => boolean;
 }
 
 export class DocumentOpener {
@@ -677,6 +681,22 @@ export class DocumentOpener {
         this.ctx.deleteTabBuffer?.(pending.closeTabId);
       }
       this.ctx.completeTabClose?.(pending.closeTabId, action === 'discard');
+      if (pending.closeTabQueue && pending.closeTabQueue.length > 0) {
+        const remaining = [...pending.closeTabQueue];
+        while (remaining.length > 0) {
+          const nextId = remaining.shift()!;
+          if (this.ctx.hasOpenTab && !this.ctx.hasOpenTab(nextId)) continue;
+          const stillDirty = this.ctx.isTabDirty ? this.ctx.isTabDirty(nextId) : true;
+          if (!stillDirty) {
+            this.ctx.completeTabClose?.(nextId, false);
+            continue;
+          }
+          await this.ctx.focusTabForClose?.(nextId);
+          this.setPending({ chapter: null, closeTabId: nextId, closeTabQueue: remaining });
+          this.ctx.setConfirmOpen(true);
+          return;
+        }
+      }
     } else if (typeof pending.historyTargetIndex === 'number') {
       void this.ctx.restoreHistoryIndex(pending.historyTargetIndex);
     } else if (pending.close) {

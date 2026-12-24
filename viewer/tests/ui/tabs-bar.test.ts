@@ -85,5 +85,104 @@ describe('<viewer-tabs-bar>', () => {
     expect(tabs[1].querySelector('.dirty-dot')).toBeNull();
     expect(tabs[2].querySelector('.dirty-dot')).toBeTruthy();
   });
+
+  it('renders centered SVG close icon inside close button', async () => {
+    const el = document.createElement('viewer-tabs-bar') as ViewerTabsBar;
+    el.tabs = [{ id: 'a.md', label: 'A', path: '/book/a.md' }];
+    el.activeId = 'a.md';
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const btn = el.shadowRoot!.querySelector<HTMLButtonElement>('.close-btn')!;
+    expect(btn.querySelector('svg')).toBeTruthy();
+  });
+
+  it('opens context menu on right-click and emits tab-close-batch for left/right/all', async () => {
+    const el = document.createElement('viewer-tabs-bar') as ViewerTabsBar;
+    el.lang = 'ru';
+    el.tabs = [
+      { id: 'a.md', label: 'A', path: '/book/a.md' },
+      { id: 'b.md', label: 'B', path: '/book/b.md', preview: true },
+      { id: 'c.md', label: 'C', path: '/book/c.md' },
+    ];
+    el.activeId = 'b.md';
+
+    let batchDetail: { ids: string[]; scope: string; targetId: string } | null = null;
+    el.addEventListener('tab-close-batch', (e: Event) => {
+      batchDetail = (e as CustomEvent<{ ids: string[]; scope: string; targetId: string }>).detail;
+    });
+
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const tabs = el.shadowRoot!.querySelectorAll<HTMLElement>('.tab-item');
+    tabs[1].dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 120, clientY: 20 }),
+    );
+    await el.updateComplete;
+
+    const portal = document.querySelector('app-modal-portal');
+    const hosts = portal?.shadowRoot?.querySelectorAll('.portal-shadow-host') ?? [];
+    const menu = hosts[hosts.length - 1]?.shadowRoot?.querySelector('app-menu') as
+      | (HTMLElement & { updateComplete: Promise<boolean> })
+      | null;
+    expect(menu).toBeTruthy();
+    await menu!.updateComplete;
+
+    const items = menu!.shadowRoot!.querySelectorAll<HTMLButtonElement>('button.menu-item');
+    const closeRight = Array.from(items).find((btn) =>
+      btn.textContent?.includes('Закрыть вкладки справа'),
+    );
+    expect(closeRight).toBeTruthy();
+    expect(closeRight!.disabled).toBe(false);
+    closeRight!.click();
+
+    expect(batchDetail).toEqual({ ids: ['c.md'], scope: 'right', targetId: 'b.md' });
+  });
+
+  it('emits tab-reorder on drag and drop with before/after position', async () => {
+    const el = document.createElement('viewer-tabs-bar') as ViewerTabsBar;
+    el.tabs = [
+      { id: 'a.md', label: 'A', path: '/book/a.md' },
+      { id: 'b.md', label: 'B', path: '/book/b.md' },
+      { id: 'c.md', label: 'C', path: '/book/c.md' },
+    ];
+    el.activeId = 'a.md';
+
+    let reorderDetail: { fromId: string; toId: string; position: string } | null = null;
+    el.addEventListener('tab-reorder', (e: Event) => {
+      reorderDetail = (e as CustomEvent<{ fromId: string; toId: string; position: string }>).detail;
+    });
+
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const tabs = el.shadowRoot!.querySelectorAll<HTMLElement>('.tab-item');
+    tabs[2].getBoundingClientRect = () =>
+      ({ left: 200, width: 100, top: 0, height: 36, right: 300, bottom: 36, x: 200, y: 0, toJSON: () => {} }) as DOMRect;
+
+    const dt = {
+      effectAllowed: '',
+      dropEffect: '',
+      types: ['application/x-matan-tab', 'text/plain'],
+      setData: () => {},
+      getData: (type: string) => (type === 'application/x-matan-tab' ? 'a.md' : ''),
+    };
+    const makeDragEvent = (type: string, clientX = 0) => {
+      const ev = new Event(type, { bubbles: true, cancelable: true }) as DragEvent;
+      Object.defineProperty(ev, 'dataTransfer', { value: dt });
+      Object.defineProperty(ev, 'clientX', { value: clientX });
+      return ev;
+    };
+
+    tabs[0].dispatchEvent(makeDragEvent('dragstart'));
+    tabs[2].dispatchEvent(makeDragEvent('dragover', 280));
+    await el.updateComplete;
+    expect(tabs[2].classList.contains('is-drop-after')).toBe(true);
+
+    tabs[2].dispatchEvent(makeDragEvent('drop', 280));
+    expect(reorderDetail).toEqual({ fromId: 'a.md', toId: 'c.md', position: 'after' });
+  });
 });
+
 

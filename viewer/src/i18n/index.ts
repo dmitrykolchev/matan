@@ -146,6 +146,17 @@ export interface TranslationType {
     saveAllDone: string;
     saveAllNone: string;
     saveAllFailed: string;
+    tabsAriaLabel: string;
+    tabClose: string;
+    tabCloseOthers: string;
+    tabCloseLeft: string;
+    tabCloseRight: string;
+    tabCloseAll: string;
+    tabPin: string;
+    tabPreviewHint: string;
+    tabUnsavedLabel: string;
+    tabUnsavedTitle: string;
+    tabCloseTitle: string;
     saveFileTitle: string;
     saveFileNameLabel: string;
     saveFileNamePlaceholder: string;

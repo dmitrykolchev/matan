@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { pinDocTab, upsertActiveDocTab, type OpenDocTab } from '../src/domain/open-tabs';
+import {
+  collectTabsToClose,
+  pinDocTab,
+  reorderDocTabs,
+  upsertActiveDocTab,
+  type OpenDocTab,
+} from '../src/domain/open-tabs';
 
 describe('open-tabs preview tab behavior', () => {
   it('opens a new normal document as a preview tab', () => {
@@ -94,5 +100,37 @@ describe('open-tabs preview tab behavior', () => {
     );
     expect(next).toBe(initial);
     expect(next[0].preview).toBe(true);
+  });
+
+  it('reorders tabs before or after target and returns same array when unchanged', () => {
+    const initial: OpenDocTab[] = [
+      { id: 'a.md', label: 'A', path: 'a.md' },
+      { id: 'b.md', label: 'B', path: 'b.md' },
+      { id: 'c.md', label: 'C', path: 'c.md' },
+    ];
+
+    expect(reorderDocTabs(initial, 'a.md', 'c.md', 'after').map((t) => t.id)).toEqual([
+      'b.md',
+      'c.md',
+      'a.md',
+    ]);
+    expect(reorderDocTabs(initial, 'c.md', 'a.md', 'before').map((t) => t.id)).toEqual([
+      'c.md',
+      'a.md',
+      'b.md',
+    ]);
+    expect(reorderDocTabs(initial, 'a.md', 'b.md', 'before')).toBe(initial);
+    expect(reorderDocTabs(initial, 'b.md', 'b.md', 'after')).toBe(initial);
+    expect(reorderDocTabs(initial, 'missing.md', 'a.md', 'before')).toBe(initial);
+  });
+
+  it('collects tab IDs for single, others, left, right, and all scopes', () => {
+    const tabs = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+    expect(collectTabsToClose(tabs, 'b', 'single')).toEqual(['b']);
+    expect(collectTabsToClose(tabs, 'b', 'others')).toEqual(['a', 'c', 'd']);
+    expect(collectTabsToClose(tabs, 'b', 'left')).toEqual(['a']);
+    expect(collectTabsToClose(tabs, 'b', 'right')).toEqual(['c', 'd']);
+    expect(collectTabsToClose(tabs, 'b', 'all')).toEqual(['a', 'b', 'c', 'd']);
+    expect(collectTabsToClose(tabs, 'x', 'left')).toEqual([]);
   });
 });

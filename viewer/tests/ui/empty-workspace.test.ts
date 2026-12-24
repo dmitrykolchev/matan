@@ -200,5 +200,36 @@ describe('DocumentOpener closeTabId confirmation', () => {
     expect(opener.pending).toEqual({ chapter: null, quit: true });
     expect(ctx.setConfirmOpen).toHaveBeenCalledWith(true);
   });
+
+  it('closes clean tabs and prompts next dirty tab in closeTabQueue', async () => {
+    const openSet = new Set(['a.md', 'b.md', 'c.md']);
+    const dirtySet = new Set(['a.md', 'c.md']);
+    const closed: string[] = [];
+    const focused: string[] = [];
+
+    const { opener, ctx } = makeOpener({
+      deleteTabBuffer: vi.fn((file: string) => {
+        dirtySet.delete(file);
+      }),
+      completeTabClose: vi.fn((id: string) => {
+        openSet.delete(id);
+        closed.push(id);
+      }),
+      hasOpenTab: (id: string) => openSet.has(id),
+      isTabDirty: (id: string) => dirtySet.has(id),
+      focusTabForClose: vi.fn(async (id: string) => {
+        focused.push(id);
+      }),
+    });
+
+    opener.setPending({ chapter: null, closeTabId: 'a.md', closeTabQueue: ['b.md', 'c.md'] });
+    await opener.handleConfirm('discard');
+
+    expect(closed).toEqual(['a.md', 'b.md']);
+    expect(focused).toEqual(['c.md']);
+    expect(opener.pending).toEqual({ chapter: null, closeTabId: 'c.md', closeTabQueue: [] });
+    expect(ctx.setConfirmOpen).toHaveBeenCalledWith(true);
+  });
 });
+
 

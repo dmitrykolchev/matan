@@ -75,3 +75,51 @@ export function pinDocTab(tabs: OpenDocTab[], id: string): OpenDocTab[] {
   if (idx < 0 || !tabs[idx].preview) return tabs;
   return tabs.map((t, i) => (i === idx ? { ...t, preview: false } : t));
 }
+
+export type TabCloseScope = 'single' | 'others' | 'left' | 'right' | 'all';
+
+/** Move `fromId` immediately before or after `toId`, returning the same array when unchanged. */
+export function reorderDocTabs(
+  tabs: OpenDocTab[],
+  fromId: string,
+  toId: string,
+  position: 'before' | 'after' = 'before',
+): OpenDocTab[] {
+  if (!fromId || !toId || fromId === toId) return tabs;
+  const fromIdx = tabs.findIndex((t) => t.id === fromId);
+  const toIdx = tabs.findIndex((t) => t.id === toId);
+  if (fromIdx < 0 || toIdx < 0) return tabs;
+
+  const moved = tabs[fromIdx];
+  const rest = tabs.filter((_, i) => i !== fromIdx);
+  const anchorIdx = rest.findIndex((t) => t.id === toId);
+  if (anchorIdx < 0) return tabs;
+  const insertIdx = position === 'after' ? anchorIdx + 1 : anchorIdx;
+  if (insertIdx === fromIdx) return tabs;
+
+  const next = [...rest];
+  next.splice(insertIdx, 0, moved);
+  return next;
+}
+
+/** Collect tab IDs to close relative to `targetId` for tab context menu actions. */
+export function collectTabsToClose(
+  tabs: ReadonlyArray<{ id: string }>,
+  targetId: string,
+  scope: TabCloseScope,
+): string[] {
+  if (scope === 'all') return tabs.map((t) => t.id);
+  const idx = tabs.findIndex((t) => t.id === targetId);
+  if (idx < 0) return [];
+  switch (scope) {
+    case 'single':
+      return [targetId];
+    case 'others':
+      return tabs.filter((t) => t.id !== targetId).map((t) => t.id);
+    case 'left':
+      return tabs.slice(0, idx).map((t) => t.id);
+    case 'right':
+      return tabs.slice(idx + 1).map((t) => t.id);
+  }
+}
+
