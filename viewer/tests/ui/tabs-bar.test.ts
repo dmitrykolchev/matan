@@ -67,4 +67,23 @@ describe('<viewer-tabs-bar>', () => {
     tabs[1].dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     expect(pinned).toBe('b.md');
   });
+
+  it('shows dirty dots on multiple modified tabs at the same time', async () => {
+    const el = document.createElement('viewer-tabs-bar') as ViewerTabsBar;
+    el.tabs = [
+      { id: 'a.md', label: 'A', path: '/book/a.md', dirty: true },
+      { id: 'b.md', label: 'B', path: '/book/b.md', dirty: false },
+      { id: 'c.md', label: 'C', path: '/book/c.md', dirty: true },
+    ];
+    el.activeId = 'b.md';
+
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const tabs = el.shadowRoot!.querySelectorAll<HTMLElement>('.tab-item');
+    expect(tabs[0].querySelector('.dirty-dot')).toBeTruthy();
+    expect(tabs[1].querySelector('.dirty-dot')).toBeNull();
+    expect(tabs[2].querySelector('.dirty-dot')).toBeTruthy();
+  });
 });
+

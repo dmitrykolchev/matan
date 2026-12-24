@@ -111,6 +111,8 @@ export interface CommandPaletteContext {
   setMode(mode: 'view' | 'split' | 'edit'): void;
   save(): void;
   saveAs?: () => void;
+  hasAnyDirty?: boolean;
+  saveAll?: () => void;
   goHistory(dir: 'back' | 'forward'): void;
   openContents(): void;
   navigateChapter(target: NavTarget): void;
@@ -231,6 +233,17 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
           action: () => void ctx.saveAs?.(),
         }
       );
+    }
+    if (ctx.saveAll) {
+      items.push({
+        id: 'save-all',
+        category: v.cmdCatFile,
+        label: v.saveAll,
+        keywords: 'save all dirty tabs modified сохранить все изменённые',
+        icon: iconSave(15),
+        disabled: !ctx.hasAnyDirty,
+        action: () => void ctx.saveAll?.(),
+      });
     }
 
     items.push(

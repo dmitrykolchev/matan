@@ -21,6 +21,7 @@ import type { WebNavSnapshot } from '../../domain/web-nav';
 import type { TextAnnotation } from '../../domain/annotations';
 
 import { isDraftPath, nextDraftEntry } from '../../domain/open-files';
+import type { TabDocBuffer } from '../../domain/tab-buffers';
 
 // the opened document: a book file (path relative to the book root) or a file the
 // reader picked outside the book (external, an absolute path) or a brand-new draft
@@ -137,6 +138,10 @@ export interface DocumentOpenerContext {
   onResetFileView?: () => void;
   openSpecialExternalFile?: (path: string, zen: boolean) => Promise<boolean>;
   completeTabClose?: (id: string, discardDirty?: boolean) => void;
+  getTabBuffer?: (file: string) => TabDocBuffer | undefined;
+  deleteTabBuffer?: (file: string) => void;
+  getFirstDirtyTabId?: () => string | null;
+  focusTabForClose?: (id: string) => Promise<void>;
 }
 
 export class DocumentOpener {
@@ -238,14 +243,21 @@ export class DocumentOpener {
         source: navMeta?.source ?? (line ? 'search' : anchor ? 'outline' : 'open'),
       });
       this.ctx.saveScrollPos();
+      if (this.ctx.canStashActiveDoc()) this.ctx.stashActiveDoc();
       this.ctx.setSidebarTab('book');
       this.ctx.onResetFileView?.();
-      this.ctx.setDoc({ id: 'contents', label, file: this.ctx.getContentsFile() });
+      const contentsFile = this.ctx.getContentsFile();
+      const buffered = this.ctx.getTabBuffer?.(contentsFile);
+      this.ctx.setDoc({ id: 'contents', label, file: contentsFile });
       this.ctx.ensureViewModeForReadOnly();
       this.ctx.setActiveChapterId('contents');
       this.ctx.loadDocAnnotations();
-      const res = await readFile(this.ctx.getContentsFile());
-      await this.ctx.fileContentAndPreview(res.content ?? '', !res.ok);
+      if (buffered) {
+        await this.ctx.fileContentAndPreview(buffered.content, false, buffered.savedContent);
+      } else {
+        const res = await readFile(contentsFile);
+        await this.ctx.fileContentAndPreview(res.content ?? '', !res.ok);
+      }
       this.ctx.setActiveHeadingIndex(0);
       await this.ctx.scrollAfterLoad(anchor, line, navMeta?.scrollTop);
     } finally {
@@ -297,13 +309,19 @@ export class DocumentOpener {
         source: navMeta?.source ?? (line ? 'search' : anchor ? 'outline' : 'open'),
       });
       this.ctx.saveScrollPos();
+      if (this.ctx.canStashActiveDoc()) this.ctx.stashActiveDoc();
       this.ctx.setSidebarTab('book');
-      const res = await readFile(chapter.file);
+      const buffered = this.ctx.getTabBuffer?.(chapter.file);
+      const res = buffered ? { ok: true, content: buffered.content } : await readFile(chapter.file);
       this.ctx.onResetFileView?.();
       this.ctx.setDoc({ id: chapter.id, label: chapter.label, file: chapter.file });
       this.ctx.ensureViewModeForReadOnly();
       this.ctx.loadDocAnnotations();
-      await this.ctx.fileContentAndPreview(res.content ?? '', !res.ok);
+      await this.ctx.fileContentAndPreview(
+        res.content ?? '',
+        !res.ok,
+        buffered?.savedContent,
+      );
       this.ctx.setActiveChapterId(chapter.id);
       localStorage.setItem(this.ctx.lastKey(), chapter.file);
       this.ctx.setActiveHeadingIndex(0);
@@ -358,13 +376,19 @@ export class DocumentOpener {
         source: navMeta?.source ?? (line ? 'search' : anchor ? 'outline' : 'open'),
       });
       this.ctx.saveScrollPos();
+      if (this.ctx.canStashActiveDoc()) this.ctx.stashActiveDoc();
       this.ctx.setSidebarTab('book');
-      const res = await readFile(file);
+      const buffered = this.ctx.getTabBuffer?.(file);
+      const res = buffered ? { ok: true, content: buffered.content } : await readFile(file);
       this.ctx.onResetFileView?.();
       this.ctx.setDoc({ id: `file:${file}`, label: file, file });
       this.ctx.ensureViewModeForReadOnly();
       this.ctx.loadDocAnnotations();
-      await this.ctx.fileContentAndPreview(res.content ?? '', !res.ok);
+      await this.ctx.fileContentAndPreview(
+        res.content ?? '',
+        !res.ok,
+        buffered?.savedContent,
+      );
       this.ctx.setActiveChapterId(`file:${file}`);
       this.ctx.setActiveHeadingIndex(0);
       await this.ctx.scrollAfterLoad(anchor, line, navMeta?.scrollTop);
@@ -540,10 +564,12 @@ export class DocumentOpener {
     this.ctx.beginProgrammaticScroll();
     try {
       this.ctx.saveScrollPos();
+      if (this.ctx.canStashActiveDoc()) this.ctx.stashActiveDoc();
       // a shell-launched file opens in focus mode: a single file, no side panels
       if (zen) this.ctx.setZenMode(true);
+      const buffered = this.ctx.getTabBuffer?.(path);
       const localEntry = this.ctx.getBrowserLocalFiles().get(path);
-      const label = localEntry?.name ?? path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+      const label = buffered?.label ?? localEntry?.name ?? path.split(/[\\/]/).filter(Boolean).pop() ?? path;
       const id = `md:${path}`;
       const isDraft = isDraftPath(path);
       const isLocalOnly = isDraft || /^(local-file|drop):/i.test(path);
@@ -559,7 +585,9 @@ export class DocumentOpener {
         if (handled) return;
       }
       this.ctx.onResetFileView?.();
-      const res = await this.readExternalContent(path);
+      const res = buffered
+        ? { ok: true, content: buffered.content }
+        : await this.readExternalContent(path);
       this.ctx.setCatalogOpen(false);
       this.ctx.setSearchOpen(false);
       this.ctx.setScreen('book');
@@ -582,7 +610,11 @@ export class DocumentOpener {
         return;
       }
       this.ctx.loadDocAnnotations();
-      const savedBaseline = localEntry ? (localEntry.savedContent ?? localEntry.content) : undefined;
+      const savedBaseline = buffered
+        ? buffered.savedContent
+        : localEntry
+          ? (localEntry.savedContent ?? localEntry.content)
+          : undefined;
       await this.ctx.fileContentAndPreview(res.content ?? '', false, savedBaseline);
       this.ctx.setActiveChapterId(id);
       this.ctx.setActiveHeadingIndex(0);
@@ -623,6 +655,17 @@ export class DocumentOpener {
       return;
     }
     if (pending.quit) {
+      if (action === 'discard') {
+        const curFile = this.ctx.getDoc()?.file;
+        if (curFile) this.ctx.deleteTabBuffer?.(curFile);
+      }
+      const nextDirty = this.ctx.getFirstDirtyTabId?.();
+      if (nextDirty && nextDirty !== this.ctx.getDoc()?.file) {
+        await this.ctx.focusTabForClose?.(nextDirty);
+        this.setPending({ chapter: null, quit: true });
+        this.ctx.setConfirmOpen(true);
+        return;
+      }
       this.ctx.saveScrollPos();
       await confirmWindowClose();
       return;
@@ -630,10 +673,24 @@ export class DocumentOpener {
     if (pending.newFile) {
       void this.doCreateNewFile();
     } else if (pending.closeTabId) {
+      if (action === 'discard') {
+        this.ctx.deleteTabBuffer?.(pending.closeTabId);
+      }
       this.ctx.completeTabClose?.(pending.closeTabId, action === 'discard');
     } else if (typeof pending.historyTargetIndex === 'number') {
       void this.ctx.restoreHistoryIndex(pending.historyTargetIndex);
     } else if (pending.close) {
+      if (action === 'discard') {
+        const curFile = this.ctx.getDoc()?.file;
+        if (curFile) this.ctx.deleteTabBuffer?.(curFile);
+      }
+      const nextDirty = this.ctx.getFirstDirtyTabId?.();
+      if (nextDirty && nextDirty !== this.ctx.getDoc()?.file) {
+        await this.ctx.focusTabForClose?.(nextDirty);
+        this.setPending({ chapter: null, close: true, removeRoot: pending.removeRoot });
+        this.ctx.setConfirmOpen(true);
+        return;
+      }
       this.ctx.saveScrollPos();
       this.ctx.setZenMode(false);
       this.ctx.setCatalogOpen(false);

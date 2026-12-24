@@ -142,6 +142,10 @@ export interface TranslationType {
     draftTplProblemDesc: string;
     draftTplProblemBody: string;
     saveAs: string;
+    saveAll: string;
+    saveAllDone: string;
+    saveAllNone: string;
+    saveAllFailed: string;
     saveFileTitle: string;
     saveFileNameLabel: string;
     saveFileNamePlaceholder: string;

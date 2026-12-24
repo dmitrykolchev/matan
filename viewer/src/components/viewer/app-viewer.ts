@@ -288,6 +288,16 @@ import { stripMathDelimiters } from './viewer-latex-builder/latex-catalog';
 import './viewer-csv-editor/viewer-csv-editor';
 import type { CsvSaveDetail } from './viewer-csv-editor/viewer-csv-editor';
 import { pinDocTab, upsertActiveDocTab } from '../../domain/open-tabs';
+import {
+  deleteTabBuffer,
+  findFirstDirtyTabId,
+  getTabBuffer,
+  hasAnyDirtyTabBuffer,
+  isTabFileDirty,
+  listDirtyTabBuffers,
+  setTabBuffer,
+  type TabDocBuffer,
+} from '../../domain/tab-buffers';
 import './viewer-tabs-bar/viewer-tabs-bar';
 import type { OpenDocTab } from './viewer-tabs-bar/viewer-tabs-bar';
 import './viewer-empty-workspace/viewer-empty-workspace';
@@ -716,6 +726,7 @@ export class AppViewer extends LitElement {
   private libraryDialogRef = createRef<ViewerLibraryDialog>();
   private catalogRef = createRef<ViewerBookCatalog>();
   private browserLocalFiles = new Map<string, BrowserLocalFile>();
+  private tabBuffers = new Map<string, TabDocBuffer>();
   private browserSaveHandles = new Map<string, BrowserFileHandleLike>();
 
   private currentLang = store.customization.language;
@@ -867,6 +878,10 @@ export class AppViewer extends LitElement {
     onResetFileView: () => this.resetFileViewState(),
     openSpecialExternalFile: (path, zen) => this.openSpecialExternalFile(path, zen),
     completeTabClose: (id, discardDirty) => this.completeTabClose(id, discardDirty),
+    getTabBuffer: (file) => getTabBuffer(this.tabBuffers, file),
+    deleteTabBuffer: (file) => this.deleteDocTabBuffer(file),
+    getFirstDirtyTabId: () => this.firstDirtyTabId(),
+    focusTabForClose: (id) => this.focusTabForClose(id),
   });
   private converterController = new ConverterController({
     getCurrentLang: () => this.currentLang,
@@ -1123,6 +1138,46 @@ export class AppViewer extends LitElement {
     this.mobileMenuOpen = next;
   }
 
+  private hasAnyDirtyTab(): boolean {
+    return hasAnyDirtyTabBuffer(this.tabBuffers, this.dirty);
+  }
+
+  private firstDirtyTabId(): string | null {
+    return findFirstDirtyTabId(this.openTabs, this.tabBuffers, this.doc?.file, this.dirty);
+  }
+
+  private syncTabDirtyIndicators() {
+    let changed = false;
+    const nextTabs = this.openTabs.map((tab) => {
+      const tabDirty = isTabFileDirty(this.tabBuffers, tab.id, this.doc?.file, this.dirty);
+      const nextPreview = tabDirty ? false : tab.preview;
+      if (Boolean(tab.dirty) === tabDirty && tab.preview === nextPreview) return tab;
+      changed = true;
+      return { ...tab, dirty: tabDirty, preview: nextPreview };
+    });
+    if (changed) {
+      this.openTabs = nextTabs;
+    }
+  }
+
+  private deleteDocTabBuffer(file: string) {
+    deleteTabBuffer(this.tabBuffers, file);
+    if (isDraftPath(file)) {
+      this.browserLocalFiles.delete(file);
+    } else {
+      const local = this.browserLocalFiles.get(file);
+      if (local) {
+        const base = local.savedContent ?? local.content;
+        this.browserLocalFiles.set(file, { ...local, content: base, savedContent: base, dirty: false });
+      }
+    }
+    if (this.doc?.file === file && this.dirty) {
+      this.dirty = false;
+    }
+    this.syncTabDirtyIndicators();
+    setDirtyState(this.hasAnyDirtyTab());
+  }
+
   private setDirty(dirty: boolean) {
     if (dirty && this.justSaved) {
       this.justSaved = false;
@@ -1131,9 +1186,24 @@ export class AppViewer extends LitElement {
         this.justSavedTimer = null;
       }
     }
-    if (this.dirty === dirty) return;
+    if (this.doc && this.canEditDoc) {
+      setTabBuffer(this.tabBuffers, {
+        file: this.doc.file,
+        label: this.doc.label,
+        content: this.editorValue,
+        savedContent: this.savedContent,
+        dirty,
+        external: this.doc.external,
+        draft: this.doc.draft,
+        localOnly: this.doc.localOnly,
+      });
+    }
+    const prevDirty = this.dirty;
     this.dirty = dirty;
-    setDirtyState(dirty);
+    if (prevDirty !== dirty) {
+      this.syncTabDirtyIndicators();
+    }
+    setDirtyState(this.hasAnyDirtyTab());
   }
 
   private flashJustSaved() {
@@ -1423,11 +1493,17 @@ export class AppViewer extends LitElement {
     return (this.shadowRoot?.querySelector('app-markdown') as AppMarkdown | null) ?? null;
   }
 
-  // Tauri close guard prompts when there are unsaved edits
+  // Tauri close guard prompts when any open tab has unsaved edits
   private handleCloseRequested() {
-    if (this.dirty) {
-      this.documentOpener.setPending({ chapter: null, quit: true });
-      this.confirmOpen = true;
+    const dirtyId = this.firstDirtyTabId();
+    if (dirtyId) {
+      void (async () => {
+        if (this.doc?.file !== dirtyId) {
+          await this.focusTabForClose(dirtyId);
+        }
+        this.documentOpener.setPending({ chapter: null, quit: true });
+        this.confirmOpen = true;
+      })();
     } else {
       this.saveScrollPos();
       void confirmWindowClose();
@@ -1553,17 +1629,41 @@ export class AppViewer extends LitElement {
     }
   }
 
+  private async focusTabForClose(id: string): Promise<void> {
+    if (this.doc?.file === id) return;
+    const tab = this.openTabs.find((t) => t.id === id);
+    if (!tab) return;
+    if (isLibraryDocPath(tab.path)) {
+      const parsed = parseLibraryDocPath(tab.path);
+      if (parsed) {
+        await this.doOpenLibraryFile(parsed.libraryId, parsed.relPath, tab.label, 0);
+      }
+      return;
+    }
+    if (tab.kind === 'file') {
+      await this.documentOpener.doOpenMd(tab.path);
+      return;
+    }
+    const ch = this.findChapterByFile(tab.path);
+    if (ch) {
+      await this.documentOpener.doOpen(ch);
+    } else {
+      await this.documentOpener.doOpenBookFile(tab.path);
+    }
+  }
+
   private handleTabClose(id: string) {
     const idx = this.openTabs.findIndex((t) => t.id === id);
     if (idx < 0) return;
-    if (this.doc?.file === id) {
-      if (this.canStashActiveDoc()) {
-        this.stashActiveDoc();
-      } else if (this.dirty) {
+    if (isTabFileDirty(this.tabBuffers, id, this.doc?.file, this.dirty)) {
+      void (async () => {
+        if (this.doc?.file !== id) {
+          await this.focusTabForClose(id);
+        }
         this.documentOpener.setPending({ chapter: null, closeTabId: id });
         this.confirmOpen = true;
-        return;
-      }
+      })();
+      return;
     }
     this.completeTabClose(id, false);
   }
@@ -2008,15 +2108,6 @@ export class AppViewer extends LitElement {
   }
 
   private async openLibraryFile(libraryId: string, relPath: string, name: string, size: number) {
-    if (this.dirty && !this.canStashActiveDoc()) {
-      // unsaved edits: confirm behind the dialog instead of saving silently
-      this.documentOpener.setPending({
-        chapter: null,
-        libOpen: { libraryId, relPath, name, size },
-      });
-      this.confirmOpen = true;
-      return;
-    }
     if (this.canStashActiveDoc()) this.stashActiveDoc();
     await this.doOpenLibraryFile(libraryId, relPath, name, size);
   }
@@ -2071,7 +2162,8 @@ export class AppViewer extends LitElement {
       return;
     }
 
-    const res = await readLibraryFile(libraryId, relPath);
+    const buffered = getTabBuffer(this.tabBuffers, docPath);
+    const res = buffered ? { ok: true, isBinary: false, content: buffered.content } : await readLibraryFile(libraryId, relPath);
     if (!res.ok) {
       this.activeFileKind = kind;
       this.missing = true;
@@ -2095,13 +2187,13 @@ export class AppViewer extends LitElement {
     this.activeFileKind = kind;
     this.activeCodeLanguage = monacoLanguageForFile(name);
     this.missing = false;
-    this.savedContent = content;
+    this.savedContent = buffered ? buffered.savedContent : content;
     this.editorValue = content;
-    this.setDirty(false);
+    this.setDirty(content !== this.savedContent);
 
     if (kind === 'markdown') {
       this.loadDocAnnotations();
-      await this.fileContentAndPreview(content, false);
+      await this.fileContentAndPreview(content, false, this.savedContent);
       await this.scrollAfterLoad();
     } else if (kind === 'code') {
       this.mode = 'edit';
@@ -2164,11 +2256,14 @@ export class AppViewer extends LitElement {
       return true;
     }
 
-    const res = localEntry
-      ? { ok: true, content: localEntry.content, isBinary: Boolean(localEntry.isBinary) }
-      : this.webLibrary
-        ? { ok: false, content: '', isBinary: false }
-        : await readAny(absPath);
+    const buffered = getTabBuffer(this.tabBuffers, absPath);
+    const res = buffered
+      ? { ok: true, content: buffered.content, isBinary: false }
+      : localEntry
+        ? { ok: true, content: localEntry.content, isBinary: Boolean(localEntry.isBinary) }
+        : this.webLibrary
+          ? { ok: false, content: '', isBinary: false }
+          : await readAny(absPath);
 
     if (!res.ok) {
       this.activeFileKind = kind;
@@ -2198,7 +2293,7 @@ export class AppViewer extends LitElement {
     this.activeFileKind = kind;
     this.activeCodeLanguage = monacoLanguageForFile(name);
     this.missing = false;
-    this.savedContent = localEntry?.savedContent ?? content;
+    this.savedContent = buffered ? buffered.savedContent : (localEntry?.savedContent ?? content);
     this.editorValue = content;
     this.setDirty(content !== this.savedContent);
 
@@ -4662,9 +4757,16 @@ export class AppViewer extends LitElement {
     if (this.screen === 'start') return;
     if (this.canStashActiveDoc()) {
       this.stashActiveDoc();
-    } else if (this.dirty) {
-      this.documentOpener.setPending({ chapter: null, close: true });
-      this.confirmOpen = true;
+    }
+    const dirtyId = this.firstDirtyTabId();
+    if (dirtyId) {
+      void (async () => {
+        if (this.doc?.file !== dirtyId) {
+          await this.focusTabForClose(dirtyId);
+        }
+        this.documentOpener.setPending({ chapter: null, close: true });
+        this.confirmOpen = true;
+      })();
       return;
     }
     this.saveScrollPos();
@@ -5313,19 +5415,32 @@ export class AppViewer extends LitElement {
   }
 
   private canStashActiveDoc(): boolean {
-    return Boolean(this.doc && (this.doc.draft || this.doc.localOnly));
+    return Boolean(this.doc && this.canEditDoc);
   }
 
   private stashActiveDoc() {
-    if (!this.doc || (!this.doc.draft && !this.doc.localOnly)) return;
-    const prev = this.browserLocalFiles.get(this.doc.file);
-    this.browserLocalFiles.set(this.doc.file, {
-      name: this.doc.label,
-      defaultName: prev?.defaultName ?? (this.doc.draft ? this.doc.label : undefined),
+    if (!this.doc || !this.canEditDoc) return;
+    setTabBuffer(this.tabBuffers, {
+      file: this.doc.file,
+      label: this.doc.label,
       content: this.editorValue,
       savedContent: this.savedContent,
       dirty: this.dirty,
+      external: this.doc.external,
+      draft: this.doc.draft,
+      localOnly: this.doc.localOnly,
     });
+    if (this.doc.draft || this.doc.localOnly) {
+      const prev = this.browserLocalFiles.get(this.doc.file);
+      this.browserLocalFiles.set(this.doc.file, {
+        name: this.doc.label,
+        defaultName: prev?.defaultName ?? (this.doc.draft ? this.doc.label : undefined),
+        content: this.editorValue,
+        savedContent: this.savedContent,
+        dirty: this.dirty,
+      });
+    }
+    this.syncTabDirtyIndicators();
   }
 
   private syncDraftMetadata(content: string) {
@@ -5718,6 +5833,98 @@ export class AppViewer extends LitElement {
     }
     this.showNotice(getTranslation(this.currentLang).viewer.saveFailed);
     return false;
+  }
+
+  private async saveAllDirty(): Promise<void> {
+    if (this.canStashActiveDoc()) this.stashActiveDoc();
+    const t = getTranslation(this.currentLang).viewer;
+    const dirtyList = listDirtyTabBuffers(this.tabBuffers);
+    if (dirtyList.length === 0) {
+      this.showNotice(t.saveAllNone);
+      return;
+    }
+
+    let savedCount = 0;
+    let failedCount = 0;
+    let draftNeedingSaveAs: TabDocBuffer | null = null;
+    let bookCacheUpdated = false;
+
+    for (const buf of dirtyList) {
+      if (buf.draft || buf.localOnly) {
+        const handle = this.browserSaveHandles.get(buf.file);
+        if (handle) {
+          const ok = await writeBrowserHandle(handle, buf.content);
+          if (ok) {
+            savedCount++;
+            this.browserLocalFiles.set(buf.file, {
+              name: buf.label,
+              content: buf.content,
+              savedContent: buf.content,
+              dirty: false,
+            });
+            deleteTabBuffer(this.tabBuffers, buf.file);
+            if (this.doc?.file === buf.file) {
+              this.savedContent = buf.content;
+              this.dirty = false;
+            }
+            continue;
+          }
+          this.browserSaveHandles.delete(buf.file);
+        }
+        if (!draftNeedingSaveAs) draftNeedingSaveAs = buf;
+        continue;
+      }
+
+      const libParsed = isLibraryDocPath(buf.file) ? parseLibraryDocPath(buf.file) : null;
+      const res = libParsed
+        ? await writeLibraryFile(libParsed.libraryId, libParsed.relPath, buf.content)
+        : buf.external
+          ? await writeAny(buf.file, buf.content)
+          : await writeFile(buf.file, buf.content);
+
+      if (res.ok) {
+        savedCount++;
+        if (!buf.external && this.bookFilesCache && this.bookFilesRoot === this.rootPath) {
+          const idx = this.bookFilesCache.findIndex((f) => f.file === buf.file);
+          if (idx >= 0) {
+            this.bookFilesCache[idx] = { ...this.bookFilesCache[idx], content: buf.content };
+          } else {
+            this.bookFilesCache.push({ file: buf.file, label: buf.label, content: buf.content });
+          }
+          bookCacheUpdated = true;
+        }
+        deleteTabBuffer(this.tabBuffers, buf.file);
+        if (this.doc?.file === buf.file) {
+          this.savedContent = buf.content;
+          this.dirty = false;
+        }
+      } else {
+        failedCount++;
+      }
+    }
+
+    if (bookCacheUpdated && this.bookFilesCache) {
+      this.bookRefIndex = buildBookRefIndex(this.bookFilesCache);
+      this.knownRefKeys = new Set(this.bookRefIndex.keys());
+      this.bookCatalog = buildBookCatalog(this.bookFilesCache);
+    }
+
+    this.syncTabDirtyIndicators();
+    setDirtyState(this.hasAnyDirtyTab());
+    if (savedCount > 0) this.flashJustSaved();
+
+    if (failedCount > 0) {
+      this.showNotice(
+        t.saveAllFailed.replace('{saved}', String(savedCount)).replace('{failed}', String(failedCount)),
+      );
+    } else if (savedCount > 0) {
+      this.showNotice(t.saveAllDone.replace('{count}', String(savedCount)));
+    }
+
+    if (draftNeedingSaveAs) {
+      await this.focusTabForClose(draftNeedingSaveAs.file);
+      await this.saveAs();
+    }
   }
 
   private async saveAs(): Promise<boolean> {
@@ -8560,6 +8767,8 @@ export class AppViewer extends LitElement {
       setReaderWidth: (width) => store.setReaderWidth(width),
       save: () => void this.save(),
       saveAs: () => void this.saveAs(),
+      hasAnyDirty: this.hasAnyDirtyTab(),
+      saveAll: () => void this.saveAllDirty(),
       goHistory: (dir) => this.goHistory(dir),
       openContents: () => this.documentOpener.openContents(),
       navigateChapter: (target) => this.navigateChapter(target),
