@@ -240,8 +240,9 @@ book/
 ```
 
 Chapter markup is ordinary Markdown with the extensions the app understands:
-LaTeX formulas (`$...$` and `$$...$$` blocks — write a dollar sign in the
-prose as `\$`, otherwise two `$` in a paragraph pair up into a formula),
+LaTeX formulas (`$...$` and `$$...$$` blocks — ```latex fences become
+display formulas just like `$$`; write a dollar sign in the prose as `\$`,
+otherwise two `$` in a paragraph pair up into a formula),
 tables, lists, checklists `- [ ]`, fenced code,
 images `![caption](images/x.png)`, footnotes `[^1]`. The markup follows
 CommonMark and GFM: nested emphasis (`*`, `_`, `**`, `__`, `***`) and
