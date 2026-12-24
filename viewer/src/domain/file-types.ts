@@ -169,7 +169,11 @@ const EXT_BADGE: Record<string, string> = {
 };
 
 export function fileExtension(filePath: string): string {
-  const clean = String(filePath || '').split(/[?#]/)[0];
+  const raw = String(filePath || '');
+  // scheme URLs carry a query and a fragment that are not part of the name;
+  // local paths may legally contain # and ? (e.g. "Аудит #1.md"), so for
+  // them those characters stay filename characters
+  const clean = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw) ? raw.split(/[?#]/)[0] : raw;
   const base = clean.split(/[\\/]/).pop() || '';
   const dot = base.lastIndexOf('.');
   if (dot <= 0) return '';
