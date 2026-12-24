@@ -47,7 +47,10 @@ keeps the drafts in the service `.matan/` folder next to the documents.
 The panel has two tools, switched by the «LaTeX», «Sketch» and «Both» tabs:
 
 * **LaTeX** — intermediate work with a live preview: `$...$` and `$$...$$`
-  formulas turn into neat renders as you type;
+  formulas turn into neat renders as you type; the three-dot button opens
+  the shared LaTeX formula builder (section 12.9): the selected scratch
+  fragment seeds it, and the assembled formula lands in the work at the
+  caret;
 * **Sketch** — freehand diagrams with a mouse or stylus: pen, eraser, grid
   background, ink color, undo stroke and clear canvas;
 * **Both** — the work and the canvas side by side.
