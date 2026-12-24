@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import { pinDocTab, upsertActiveDocTab, type OpenDocTab } from '../src/domain/open-tabs';
+
+describe('open-tabs preview tab behavior', () => {
+  it('opens a new normal document as a preview tab', () => {
+    const tabs = upsertActiveDocTab(
+      [],
+      { id: 'a.md', label: 'A', path: 'a.md', kind: 'file', dirty: false },
+      '',
+    );
+    expect(tabs).toHaveLength(1);
+    expect(tabs[0].preview).toBe(true);
+  });
+
+  it('replaces the active unmodified preview tab in place when opening another doc', () => {
+    const initial: OpenDocTab[] = [
+      { id: 'pinned.md', label: 'Pinned', path: 'pinned.md', preview: false },
+      { id: 'a.md', label: 'A', path: 'a.md', preview: true },
+      { id: 'other.md', label: 'Other', path: 'other.md', preview: false },
+    ];
+    const next = upsertActiveDocTab(
+      initial,
+      { id: 'b.md', label: 'B', path: 'b.md', kind: 'chapter', dirty: false },
+      'a.md',
+    );
+    expect(next.map((t) => t.id)).toEqual(['pinned.md', 'b.md', 'other.md']);
+    expect(next[1].preview).toBe(true);
+  });
+
+  it('does not replace a background preview tab when another tab is active', () => {
+    const initial: OpenDocTab[] = [
+      { id: 'a.md', label: 'A', path: 'a.md', preview: true },
+      { id: 'pinned.md', label: 'Pinned', path: 'pinned.md', preview: false },
+    ];
+    const next = upsertActiveDocTab(
+      initial,
+      { id: 'b.md', label: 'B', path: 'b.md', kind: 'file', dirty: false },
+      'pinned.md',
+    );
+    expect(next.map((t) => t.id)).toEqual(['a.md', 'pinned.md', 'b.md']);
+    expect(next[0].preview).toBe(true);
+    expect(next[2].preview).toBe(true);
+  });
+
+  it('does not replace a pinned or dirty tab and opens drafts as pinned', () => {
+    const dirtyPrev: OpenDocTab[] = [
+      { id: 'a.md', label: 'A', path: 'a.md', preview: true, dirty: true },
+    ];
+    const afterB = upsertActiveDocTab(
+      dirtyPrev,
+      { id: 'b.md', label: 'B', path: 'b.md', dirty: false },
+      'a.md',
+    );
+    expect(afterB.map((t) => t.id)).toEqual(['a.md', 'b.md']);
+
+    const previewPrev: OpenDocTab[] = [
+      { id: 'b.md', label: 'B', path: 'b.md', preview: true },
+    ];
+    const afterDraft = upsertActiveDocTab(
+      previewPrev,
+      { id: 'draft:1', label: 'Untitled', path: 'draft:1', dirty: false, draft: true },
+      'b.md',
+    );
+    expect(afterDraft.map((t) => t.id)).toEqual(['b.md', 'draft:1']);
+    expect(afterDraft[1].preview).toBe(false);
+  });
+
+  it('pins an existing preview tab when marked dirty or pinned explicitly', () => {
+    const initial: OpenDocTab[] = [
+      { id: 'a.md', label: 'A', path: 'a.md', preview: true },
+    ];
+    const dirtyUpdated = upsertActiveDocTab(
+      initial,
+      { id: 'a.md', label: 'A', path: 'a.md', dirty: true },
+      'a.md',
+    );
+    expect(dirtyUpdated[0].preview).toBe(false);
+    expect(dirtyUpdated[0].dirty).toBe(true);
+
+    const pinned = pinDocTab(initial, 'a.md');
+    expect(pinned[0].preview).toBe(false);
+    expect(pinDocTab(pinned, 'a.md')).toBe(pinned);
+  });
+
+  it('keeps preview state when re-selecting an existing unmodified preview tab', () => {
+    const initial: OpenDocTab[] = [
+      { id: 'a.md', label: 'A', path: 'a.md', preview: true },
+      { id: 'b.md', label: 'B', path: 'b.md', preview: false },
+    ];
+    const next = upsertActiveDocTab(
+      initial,
+      { id: 'a.md', label: 'A', path: 'a.md', dirty: false },
+      'b.md',
+    );
+    expect(next).toBe(initial);
+    expect(next[0].preview).toBe(true);
+  });
+});

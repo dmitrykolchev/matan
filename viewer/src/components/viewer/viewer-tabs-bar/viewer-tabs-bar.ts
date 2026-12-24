@@ -1,15 +1,10 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import type { OpenDocTab } from '../../../domain/open-tabs';
 import resetStyles from '../../../styles/reset.css';
 import styles from './viewer-tabs-bar.css';
 
-export interface OpenDocTab {
-  id: string;
-  label: string;
-  path: string;
-  kind?: string;
-  dirty?: boolean;
-}
+export type { OpenDocTab };
 
 @customElement('viewer-tabs-bar')
 export class ViewerTabsBar extends LitElement {
@@ -21,6 +16,16 @@ export class ViewerTabsBar extends LitElement {
   private emitSelect(id: string) {
     this.dispatchEvent(
       new CustomEvent<{ id: string }>('tab-select', {
+        detail: { id },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  private emitPin(id: string) {
+    this.dispatchEvent(
+      new CustomEvent<{ id: string }>('tab-pin', {
         detail: { id },
         bubbles: true,
         composed: true,
@@ -51,14 +56,19 @@ export class ViewerTabsBar extends LitElement {
       <div class="tabs-strip" role="tablist" aria-label="Открытые документы">
         ${this.tabs.map((tab) => {
           const active = tab.id === this.activeId;
+          const isPreview = Boolean(tab.preview);
+          const tabTitle = isPreview
+            ? `${tab.path} — временная вкладка (двойной клик закрепляет)`
+            : tab.path;
           return html`
             <div
               role="tab"
               tabindex="${active ? 0 : -1}"
               aria-selected="${active ? 'true' : 'false'}"
-              class="tab-item ${active ? 'is-active' : ''}"
-              title="${tab.path}"
+              class="tab-item ${active ? 'is-active' : ''} ${isPreview ? 'is-preview' : ''}"
+              title="${tabTitle}"
               @click="${() => this.emitSelect(tab.id)}"
+              @dblclick="${() => this.emitPin(tab.id)}"
               @auxclick="${(e: MouseEvent) => this.handleAuxClick(e, tab.id)}"
               @keydown="${(e: KeyboardEvent) => {
                 if (e.key === 'Enter' || e.key === ' ') {

@@ -42,4 +42,29 @@ describe('<viewer-tabs-bar>', () => {
     tabs[1].querySelector<HTMLButtonElement>('.close-btn')!.click();
     expect(closed).toBe('b.md');
   });
+
+  it('marks preview tabs with is-preview and emits tab-pin on double-click', async () => {
+    const el = document.createElement('viewer-tabs-bar') as ViewerTabsBar;
+    el.tabs = [
+      { id: 'a.md', label: 'A', path: '/book/a.md', preview: false },
+      { id: 'b.md', label: 'B', path: '/book/b.md', preview: true },
+    ];
+    el.activeId = 'b.md';
+
+    let pinned = '';
+    el.addEventListener('tab-pin', (e: Event) => {
+      pinned = (e as CustomEvent<{ id: string }>).detail.id;
+    });
+
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const tabs = el.shadowRoot!.querySelectorAll<HTMLElement>('.tab-item');
+    expect(tabs[0].classList.contains('is-preview')).toBe(false);
+    expect(tabs[1].classList.contains('is-preview')).toBe(true);
+    expect(tabs[1].getAttribute('title')).toContain('временная вкладка');
+
+    tabs[1].dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(pinned).toBe('b.md');
+  });
 });

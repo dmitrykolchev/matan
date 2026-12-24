@@ -72,6 +72,14 @@
   max-width: 150px;
 }
 
+.tab-item.is-preview .tab-label {
+  font-style: italic;
+}
+
+.tab-item.is-preview:not(.is-active) {
+  color: var(--text-muted);
+}
+
 .dirty-dot {
   width: 7px;
   height: 7px;

@@ -287,6 +287,7 @@ import type { LatexInsertDetail } from './viewer-latex-builder/viewer-latex-buil
 import { stripMathDelimiters } from './viewer-latex-builder/latex-catalog';
 import './viewer-csv-editor/viewer-csv-editor';
 import type { CsvSaveDetail } from './viewer-csv-editor/viewer-csv-editor';
+import { pinDocTab, upsertActiveDocTab } from '../../domain/open-tabs';
 import './viewer-tabs-bar/viewer-tabs-bar';
 import type { OpenDocTab } from './viewer-tabs-bar/viewer-tabs-bar';
 import './viewer-empty-workspace/viewer-empty-workspace';
@@ -567,6 +568,7 @@ export class AppViewer extends LitElement {
   @state() private lintScanning = false;
   @state() private lintScopeLabel = '';
   @state() private openTabs: OpenDocTab[] = [];
+  private lastActiveDocFile = '';
   @state() private slidesOpen = false;
   @state() private libraries: FileLibrary[] = [];
   @state() private activeLibraryId = loadActiveLibraryId();
@@ -1495,26 +1497,34 @@ export class AppViewer extends LitElement {
   private syncActiveDocTab() {
     const doc = this.doc;
     if (!doc) return;
-    const id = doc.file;
-    const existing = this.openTabs.find((t) => t.id === id);
-    if (existing) {
-      if (existing.label !== doc.label || Boolean(existing.dirty) !== this.dirty) {
-        this.openTabs = this.openTabs.map((t) =>
-          t.id === id ? { ...t, label: doc.label, dirty: this.dirty } : t,
-        );
-      }
-      return;
-    }
-    this.openTabs = [
-      ...this.openTabs,
+    const prevActiveId = this.lastActiveDocFile;
+    this.openTabs = upsertActiveDocTab(
+      this.openTabs,
       {
-        id,
+        id: doc.file,
         label: doc.label || fileBaseName(doc.file),
         path: doc.file,
         kind: doc.external ? 'file' : 'chapter',
         dirty: this.dirty,
+        draft: Boolean(doc.draft),
       },
-    ];
+      prevActiveId,
+    );
+    this.lastActiveDocFile = doc.file;
+  }
+
+  private pinTab(id: string) {
+    if (!id) return;
+    const next = pinDocTab(this.openTabs, id);
+    if (next !== this.openTabs) {
+      this.openTabs = next;
+    }
+  }
+
+  private pinActiveTab() {
+    if (this.doc?.file) {
+      this.pinTab(this.doc.file);
+    }
   }
 
   private handleTabSelect(id: string) {
@@ -1576,6 +1586,7 @@ export class AppViewer extends LitElement {
   private clearActiveDocumentState() {
     this.saveScrollPos();
     this.doc = null;
+    this.lastActiveDocFile = '';
     this.activeChapterId = null;
     this.activeHeadingIndex = 0;
     this.editorValue = '';
@@ -2882,7 +2893,12 @@ export class AppViewer extends LitElement {
         this.refreshScratchpadSuggestedLine();
       });
     }
-    if (!this.isRestoringHistory) this.scrollMemory.markScrolled();
+    if (!this.isRestoringHistory) {
+      this.scrollMemory.markScrolled();
+      if (!this.scrollMemory.isProgrammatic && this.syncLock === null) {
+        this.pinActiveTab();
+      }
+    }
 
     if (this.scrollSaveTimer !== null) window.clearTimeout(this.scrollSaveTimer);
     this.scrollSaveTimer = window.setTimeout(() => {
@@ -2916,6 +2932,9 @@ export class AppViewer extends LitElement {
   };
 
   private handleEditorScroll(detail: { fraction: number; centerLine: number }) {
+    if (!this.isRestoringHistory && !this.scrollMemory.isProgrammatic && this.syncLock === null) {
+      this.pinActiveTab();
+    }
     if (this.mode !== 'split' || !this.splitScrollSync || this.syncLock === 'preview') return;
     const pane = this.previewPane;
     if (!pane) return;
@@ -6682,9 +6701,16 @@ export class AppViewer extends LitElement {
               .tabs="${this.openTabs}"
               .activeId="${this.doc?.file ?? ''}"
               @tab-select="${(e: CustomEvent<{ id: string }>) => this.handleTabSelect(e.detail.id)}"
+              @tab-pin="${(e: CustomEvent<{ id: string }>) => this.pinTab(e.detail.id)}"
               @tab-close="${(e: CustomEvent<{ id: string }>) => this.handleTabClose(e.detail.id)}"
             ></viewer-tabs-bar>
-            <div class="workspace-panes">
+            <div
+              class="workspace-panes"
+              @pointerdown="${() => this.pinActiveTab()}"
+              @focusin="${() => {
+                if (!this.scrollMemory.isProgrammatic) this.pinActiveTab();
+              }}"
+            >
               ${!this.doc
                 ? html`
                     <viewer-empty-workspace
@@ -8164,6 +8190,7 @@ export class AppViewer extends LitElement {
         @editor-scroll="${(e: CustomEvent<{ fraction: number; centerLine: number }>) => this.handleEditorScroll(e.detail)}"
         @editor-selection-change="${(e: CustomEvent<CodeEditorSelectionDetail>) => {
           this.editorHasSelection = e.detail.hasSelection;
+          if (e.detail.hasSelection) this.pinActiveTab();
         }}"
         @ai-ask-selection="${(e: CustomEvent<CodeEditorAskAiDetail>) => this.openAiWithSelection(e.detail)}"
         @ai-rewrite-diff="${(e: CustomEvent<CodeEditorRewriteTarget | null>) =>
