@@ -32,6 +32,24 @@ export interface TranslationType {
     categoryNote: string;
     categoryImportant: string;
     categoryQuestion: string;
+    inlineEditBlock: string;
+    inlineEditBlockTitle: string;
+    inlineEditApply: string;
+    inlineEditCancel: string;
+    inlineEditStay: string;
+    inlineEditDiscard: string;
+    inlineEditUnsaved: string;
+    inlineEditShortcutHint: string;
+    inlineEditEmptyDeleteHint: string;
+    inlineEditConflictError: string;
+    inlineEditSwitchConfirm: string;
+    inlineEditKindParagraph: string;
+    inlineEditKindCallout: string;
+    inlineEditKindHeading: string;
+    inlineEditKindQuote: string;
+    inlineEditKindList: string;
+    inlineEditSingleLine: string;
+    inlineEditLineRange: string;
   };
   viewer: {
     appName: string;

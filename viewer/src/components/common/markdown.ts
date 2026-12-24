@@ -80,6 +80,8 @@ export interface MarkdownBlock {
     | 'footnote';
   /** 1-based source line where this block starts. */
   startLine?: number;
+  /** 1-based source line where this block ends (inclusive). */
+  endLine?: number;
   /** A blank source line separates this block from the previous one: statement
       callouts (definitions, theorems) span every block up to the first blank line. */
   blankBefore?: boolean;
@@ -450,6 +452,15 @@ function convertBlockNode(
   blankBefore: boolean
 ): MarkdownBlock | null {
   const startLine = node.position?.start.line;
+  const endLine = node.position?.end.line ?? startLine;
+
+  const withEndLine = (block: MarkdownBlock | null): MarkdownBlock | null => {
+    if (!block) return null;
+    if (block.endLine === undefined && endLine !== undefined) {
+      block.endLine = endLine;
+    }
+    return block;
+  };
 
   switch (node.type) {
     case 'definition':
@@ -459,17 +470,17 @@ function convertBlockNode(
     case 'heading': {
       const h = node as Heading;
       const depth = Math.min(6, Math.max(1, h.depth));
-      return {
+      return withEndLine({
         type: `h${depth}` as MarkdownBlock['type'],
         text: headingContentText(source, h, quoteDepth),
         inline: restoreAstPipes(h.children.slice()),
         startLine,
         blankBefore,
-      };
+      });
     }
 
     case 'thematicBreak':
-      return { type: 'hr', startLine, blankBefore };
+      return withEndLine({ type: 'hr', startLine, blankBefore });
 
     case 'code': {
       const c = node as Code;
@@ -477,7 +488,7 @@ function convertBlockNode(
       const body = restoreTablePipes(c.value || '');
       // ```latex fences are display math, exactly like $$ blocks
       if (lang.trim().toLowerCase() === 'latex') {
-        return { type: 'math', text: restoreTablePipes(c.value || ''), startLine, blankBefore };
+        return withEndLine({ type: 'math', text: restoreTablePipes(c.value || ''), startLine, blankBefore });
       }
       let extBlock: MarkdownBlock | null = null;
       for (const ext of fenceExtensions) {
@@ -488,41 +499,41 @@ function convertBlockNode(
       }
       if (extBlock) {
         extBlock.blankBefore = blankBefore;
-        return extBlock;
+        return withEndLine(extBlock);
       }
-      return { type: 'code', lang, text: body, startLine, blankBefore };
+      return withEndLine({ type: 'code', lang, text: body, startLine, blankBefore });
     }
 
     case 'math': {
       const m = node as unknown as MathFlowNode;
-      return {
+      return withEndLine({
         type: 'math',
         text: restoreTablePipes(m.value || ''),
         startLine,
         blankBefore,
-      };
+      });
     }
 
     case 'paragraph': {
       const p = node as Paragraph;
       const standaloneImg = isStandaloneImageParagraph(p, defs);
       if (standaloneImg) {
-        return {
+        return withEndLine({
           type: 'image',
           text: standaloneImg.url,
           alt: standaloneImg.alt,
           title: standaloneImg.title,
           startLine,
           blankBefore,
-        };
+        });
       }
-      return {
+      return withEndLine({
         type: 'p',
         text: cleanParagraphText(rawNodeSlice(source, p), quoteDepth),
         inline: restoreAstPipes(p.children.slice()),
         startLine,
         blankBefore,
-      };
+      });
     }
 
     case 'blockquote': {
@@ -540,13 +551,13 @@ function convertBlockNode(
         .map((b) => b.text || '')
         .filter((s) => s.length > 0)
         .join(' ');
-      return {
+      return withEndLine({
         type: 'quote',
         text: summary,
         blocks: innerBlocks,
         startLine,
         blankBefore,
-      };
+      });
     }
 
     case 'list': {
@@ -555,12 +566,12 @@ function convertBlockNode(
       flattenListNode(list, 0, source, defs, quoteDepth, items);
       const hasTask = items.some((it) => it.level === 0 && it.checked !== undefined);
       const type: MarkdownBlock['type'] = hasTask ? 'checklist' : list.ordered ? 'ol' : 'ul';
-      return {
+      return withEndLine({
         type,
         items,
         startLine,
         blankBefore,
-      };
+      });
     }
 
     case 'table': {
@@ -595,19 +606,19 @@ function convertBlockNode(
         }
         return cells;
       });
-      return { type: 'table', header, rows, startLine, blankBefore };
+      return withEndLine({ type: 'table', header, rows, startLine, blankBefore });
     }
 
     case 'footnoteDefinition': {
       const fn = node as FootnoteDefinition;
       const innerBlocks = convertBlockList(fn.children, source, defs, quoteDepth, false);
-      return {
+      return withEndLine({
         type: 'footnote',
         label: restoreTablePipes(fn.label || fn.identifier || ''),
         blocks: innerBlocks,
         startLine,
         blankBefore,
-      };
+      });
     }
 
     case 'html': {
@@ -616,15 +627,15 @@ function convertBlockNode(
       // Preserve `<br>` / `<br/>` / `<br />` block lines as empty spacer paragraph;
       // all other raw HTML blocks stay safely escaped as literal paragraph text.
       if (/^<br\s*\/?>$/i.test(trimmed)) {
-        return { type: 'p', text: '', startLine, blankBefore };
+        return withEndLine({ type: 'p', text: '', startLine, blankBefore });
       }
-      return {
+      return withEndLine({
         type: 'p',
         text: trimmed,
         inline: [{ type: 'text', value: trimmed }],
         startLine,
         blankBefore,
-      };
+      });
     }
 
     default:

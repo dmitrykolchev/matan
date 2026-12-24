@@ -9,6 +9,7 @@ import { defaultMarkdownBlocksConfig } from '../../../domain/markdown-blocks';
 import type { Toc } from '../../../domain/toc';
 import '../../common/app-modal/app-modal';
 import '../../common/app-button/app-button';
+import '../../common/inline-block-editor/inline-block-editor';
 import '../viewer-library-tree/viewer-library-tree';
 import '../viewer-image-preview/viewer-image-preview';
 import '../viewer-converters-panel/viewer-converters-panel';
@@ -55,6 +56,7 @@ export const STORYBOOK_ENTRIES: StoryEntry[] = [
   { id: 'empty-workspace', label: 'Empty Workspace', tag: '<viewer-empty-workspace>' },
   { id: 'snippets-panel', label: 'Snippets & Macros', tag: '<viewer-snippets-panel>' },
   { id: 'slides-overlay', label: 'Slides Overlay', tag: '<viewer-slides-overlay>' },
+  { id: 'inline-block-editor', label: 'Inline Block Editor', tag: '<inline-block-editor>' },
   { id: 'storybook-modal', label: 'Storybook Modal', tag: '<viewer-storybook-modal>' },
 ];
 
@@ -451,6 +453,30 @@ export class ViewerStorybookModal extends LitElement {
                 this.shortcutsOpen = false;
               }}"
             ></viewer-shortcuts-modal>
+          </div>
+        `;
+      case 'inline-block-editor':
+        return html`
+          <div class="sb-stack">
+            <inline-block-editor
+              .lang="${this.lang}"
+              kind="callout"
+              .startLine="${12}"
+              .endLine="${15}"
+              .initialValue="${'**Определение 1.1.** Число $a$ называется пределом последовательности $(x_n)$, если:\n- для любого $\\varepsilon > 0$ существует $N$,\n- при $n > N$ выполняется $|x_n - a| < \\varepsilon$.'}"
+              .autofocus="${false}"
+            ></inline-block-editor>
+            <inline-block-editor
+              .lang="${this.lang}"
+              kind="quote"
+              .startLine="${24}"
+              .endLine="${25}"
+              .initialValue="${'> Замечание. Конфликт версий отображается в фиксированной строке статуса.'}"
+              .errorMessage="${isEn
+                ? 'Block source changed externally — reopen the editor'
+                : 'Исходный текст блока изменился извне — переоткройте редактор'}"
+              .autofocus="${false}"
+            ></inline-block-editor>
           </div>
         `;
       case 'storybook-modal':

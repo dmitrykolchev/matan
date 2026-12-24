@@ -45,10 +45,22 @@ import {
   MarkdownLinkDefinitions,
   MarkdownListItem,
 } from '../markdown';
+import {
+  editableBlockKindForType,
+  extractSourceLineRange,
+  replaceSourceLineRange,
+  type EditableBlockKind,
+  type EditableBlockTarget,
+} from '../../../domain/inline-block-edit';
 import '../app-button/app-button';
 import '../app-checkbox/app-checkbox';
 import '../app-plot/app-plot';
 import '../app-mermaid/app-mermaid';
+import '../inline-block-editor/inline-block-editor';
+import type {
+  InlineBlockApplyDetail,
+  InlineBlockDraftChangeDetail,
+} from '../inline-block-editor/inline-block-editor';
 import styles from './app-markdown.css';
 import katexStyles from './katex.css';
 
@@ -343,6 +355,10 @@ export class AppMarkdown extends LitElement {
   @state() private expandedAnnIds: string[] = [];
   @state() private selectionBar: SelectionBarState | null = null;
   @state() private renderedChunks = 0;
+  @state() private editingBlock: EditableBlockTarget | null = null;
+  @state() private editingError = '';
+  @state() private pendingSwitchBlock: EditableBlockTarget | null = null;
+  @state() private editingDraftDirty = false;
 
   private unsubscribe?: () => void;
   private compiledBlocks: CompiledMarkdownBlocks = compileMarkdownBlocks(store.getMarkdownBlocksConfig());
@@ -438,6 +454,23 @@ export class AppMarkdown extends LitElement {
       this.revealedSpoilers = [];
       this.selectionBar = null;
       this.hoveredRefEl = null;
+    }
+    if (changed.has('editable') && !this.editable && this.editingBlock) {
+      this.closeInlineEditor();
+    }
+    if (changed.has('content') && this.editingBlock) {
+      const currentSlice = extractSourceLineRange(
+        source,
+        this.editingBlock.startLine,
+        this.editingBlock.endLine,
+      );
+      if (currentSlice !== this.editingBlock.source) {
+        if (this.editingDraftDirty) {
+          this.editingError = getTranslation(this.currentLang).markdown.inlineEditConflictError;
+        } else {
+          this.closeInlineEditor();
+        }
+      }
     }
     if (changed.has('annotations')) {
       const validIds = new Set(this.annotations.map((a) => a.id));
@@ -1285,6 +1318,185 @@ export class AppMarkdown extends LitElement {
     );
   }
 
+  /** Close any active inline block editor and reset draft state. */
+  public closeInlineEditor() {
+    this.editingBlock = null;
+    this.editingError = '';
+    this.pendingSwitchBlock = null;
+    this.editingDraftDirty = false;
+  }
+
+  /** Whether an inline block editor currently holds unsaved draft text. */
+  public hasDirtyInlineEdit(): boolean {
+    return Boolean(this.editingBlock && this.editingDraftDirty);
+  }
+
+  private buildEditableTarget(
+    kind: EditableBlockKind,
+    startLine: number,
+    endLine: number,
+  ): EditableBlockTarget | null {
+    const source = this.content || this.slottedText;
+    if (!source || startLine < 1 || endLine < startLine) return null;
+    const slice = extractSourceLineRange(source, startLine, endLine);
+    if (!slice) return null;
+    return { kind, startLine, endLine, source: slice };
+  }
+
+  private startInlineEdit(kind: EditableBlockKind, startLine: number, endLine: number) {
+    if (!this.editable) return;
+    const next = this.buildEditableTarget(kind, startLine, endLine);
+    if (!next) return;
+    if (
+      this.editingBlock &&
+      this.editingBlock.kind === next.kind &&
+      this.editingBlock.startLine === next.startLine &&
+      this.editingBlock.endLine === next.endLine
+    ) {
+      return;
+    }
+    this.selectionBar = null;
+    this.clearActiveSelection();
+    if (this.editingBlock && this.editingDraftDirty) {
+      this.pendingSwitchBlock = next;
+      return;
+    }
+    this.editingBlock = next;
+    this.editingError = '';
+    this.pendingSwitchBlock = null;
+    this.editingDraftDirty = false;
+  }
+
+  private isExcludedFromDblClickEdit(e: MouseEvent): boolean {
+    const path = e.composedPath();
+    for (const node of path) {
+      if (!(node instanceof Element)) continue;
+      if (node === this || node.classList.contains('prose')) break;
+      const tag = node.tagName.toLowerCase();
+      if (
+        tag === 'a' ||
+        tag === 'button' ||
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        tag === 'app-checkbox' ||
+        tag === 'inline-block-editor'
+      ) {
+        return true;
+      }
+      if (
+        node.classList.contains('ann-block-actions') ||
+        node.classList.contains('ann-drawer') ||
+        node.classList.contains('ann-card') ||
+        node.classList.contains('math-wrap') ||
+        node.classList.contains('katex-display') ||
+        node.classList.contains('code-block-wrap') ||
+        node.classList.contains('mermaid-block-wrap') ||
+        node.classList.contains('plot-block-wrap') ||
+        node.classList.contains('table-wrap') ||
+        node.classList.contains('image-figure') ||
+        node.classList.contains('exercise-ans-btn') ||
+        node.classList.contains('ref-link') ||
+        node.classList.contains('footnote-back') ||
+        node.classList.contains('study-spoiler-btn')
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private handleBlockDblClick(
+    e: MouseEvent,
+    kind: EditableBlockKind,
+    startLine: number,
+    endLine: number,
+  ) {
+    if (!this.editable || this.isExcludedFromDblClickEdit(e)) return;
+    e.stopPropagation();
+    this.startInlineEdit(kind, startLine, endLine);
+  }
+
+  private applyInlineEdit(value: string, switchAfter?: EditableBlockTarget | null) {
+    const target = this.editingBlock;
+    if (!target) return;
+    const source = this.content || this.slottedText;
+    const t = getTranslation(this.currentLang).markdown;
+    const res = replaceSourceLineRange(source, target, value);
+    if (!res.ok) {
+      this.editingError = t.inlineEditConflictError;
+      this.pendingSwitchBlock = null;
+      return;
+    }
+
+    let nextTarget: EditableBlockTarget | null = null;
+    if (switchAfter) {
+      const oldLen = target.endLine - target.startLine + 1;
+      const trimmedNext = value.replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+      const newLen = trimmedNext.trim().length === 0 ? 0 : trimmedNext.split('\n').length;
+      const delta = newLen - oldLen;
+      let nextStart = switchAfter.startLine;
+      let nextEnd = switchAfter.endLine;
+      if (switchAfter.startLine > target.endLine) {
+        nextStart += delta;
+        nextEnd += delta;
+      }
+      const nextSlice = extractSourceLineRange(res.next, nextStart, nextEnd);
+      if (nextSlice) {
+        nextTarget = { kind: switchAfter.kind, startLine: nextStart, endLine: nextEnd, source: nextSlice };
+      }
+    }
+
+    this.editingBlock = nextTarget;
+    this.editingError = '';
+    this.pendingSwitchBlock = null;
+    this.editingDraftDirty = false;
+
+    this.dispatchEvent(
+      new CustomEvent<{ target: EditableBlockTarget; value: string; nextContent: string }>('inline-block-edit', {
+        detail: { target, value, nextContent: res.next },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  private renderInlineBlockEditor(target: EditableBlockTarget): TemplateResult {
+    return html`
+      <inline-block-editor
+        .kind="${target.kind}"
+        .initialValue="${target.source}"
+        .startLine="${target.startLine}"
+        .endLine="${target.endLine}"
+        .lang="${this.currentLang}"
+        .errorMessage="${this.editingError}"
+        .confirmSwitch="${Boolean(this.pendingSwitchBlock)}"
+        @inline-block-draft-change="${(e: CustomEvent<InlineBlockDraftChangeDetail>) => {
+          this.editingDraftDirty = e.detail.dirty;
+        }}"
+        @inline-block-apply="${(e: CustomEvent<InlineBlockApplyDetail>) => {
+          this.applyInlineEdit(e.detail.value);
+        }}"
+        @inline-block-cancel="${() => {
+          this.closeInlineEditor();
+        }}"
+        @inline-block-switch-stay="${() => {
+          this.pendingSwitchBlock = null;
+        }}"
+        @inline-block-switch-discard="${() => {
+          const next = this.pendingSwitchBlock;
+          this.editingBlock = next;
+          this.editingError = '';
+          this.pendingSwitchBlock = null;
+          this.editingDraftDirty = false;
+        }}"
+        @inline-block-switch-apply="${(e: CustomEvent<InlineBlockApplyDetail>) => {
+          this.applyInlineEdit(e.detail.value, this.pendingSwitchBlock);
+        }}"
+      ></inline-block-editor>
+    `;
+  }
+
   private emitRefHover(refBtn: HTMLElement, fromFocus = false) {
     const key = refBtn.getAttribute('data-ref') || '';
     if (!key) return;
@@ -1794,16 +2006,18 @@ export class AppMarkdown extends LitElement {
     }
   }
 
-  /** One parsed block wrapped with annotation indicator + expandable Markdown cards when applicable. */
-  private renderBlock(block: MarkdownBlock, key: string): TemplateResult {
+  /** One parsed block wrapped with annotation indicator + inline edit trigger when applicable. */
+  private renderBlock(block: MarkdownBlock, key: string, insideCallout = false): TemplateResult {
     const isEmpty = block.type === 'p' && !block.text;
     const line = block.startLine;
     if (isEmpty || block.type === 'hr' || !line) {
       return this.renderInnerBlock(block, key);
     }
 
+    const endLine = block.endLine ?? line;
+    const editKind = !insideCallout && this.editable ? editableBlockKindForType(block.type) : null;
     const blockAnns = this.resolvedBlockAnns.get(line) ?? [];
-    if (!this.annotatable && blockAnns.length === 0) {
+    if (!this.annotatable && blockAnns.length === 0 && !editKind) {
       return this.renderInnerBlock(block, key);
     }
 
@@ -1827,12 +2041,31 @@ export class AppMarkdown extends LitElement {
 
     return html`
       <div
-        class="prose-block ${this.annotatable ? 'is-annotatable' : ''} ${isMath ? 'is-math-block' : ''} ${isCode ? 'is-code-block' : ''} ${isPlot ? 'is-plot-block' : ''} ${isHeading ? 'is-heading-block' : ''} ${isList ? 'is-list-block' : ''} ${blockAnns.length > 0 ? 'has-anns' : ''} ${hasParagraphAnn ? 'has-paragraph-ann' : ''} ${anyOpen ? 'has-open-ann' : ''}"
+        class="prose-block ${this.annotatable ? 'is-annotatable' : ''} ${editKind ? 'is-inline-editable' : ''} ${isMath ? 'is-math-block' : ''} ${isCode ? 'is-code-block' : ''} ${isPlot ? 'is-plot-block' : ''} ${isHeading ? 'is-heading-block' : ''} ${isList ? 'is-list-block' : ''} ${blockAnns.length > 0 ? 'has-anns' : ''} ${hasParagraphAnn ? 'has-paragraph-ann' : ''} ${anyOpen ? 'has-open-ann' : ''}"
         data-ann-block="${line}"
+        @dblclick="${editKind
+          ? (e: MouseEvent) => this.handleBlockDblClick(e, editKind, line, endLine)
+          : nothing}"
       >
         <div class="prose-block-body">${inner}</div>
         <div class="ann-block-actions">
           ${isMath ? this.renderMathCopyBtn(block, key) : ''}
+          ${editKind
+            ? html`
+                <button
+                  type="button"
+                  class="inline-edit-btn"
+                  title="${t.inlineEditBlockTitle}"
+                  aria-label="${t.inlineEditBlock}"
+                  @click="${(e: Event) => {
+                    e.stopPropagation();
+                    this.startInlineEdit(editKind, line, endLine);
+                  }}"
+                >
+                  ${iconEdit(12)}
+                </button>
+              `
+            : ''}
           ${this.annotatable
             ? html`
                 <button
@@ -2008,16 +2241,40 @@ export class AppMarkdown extends LitElement {
     start: number,
     end: number,
     kind: string,
-    typeId: string
+    typeId: string,
+    startLine: number,
+    endLine: number,
   ): TemplateResult {
     const styleCss = this.compiledBlocks.calloutStyleByType(typeId);
+    const t = getTranslation(this.currentLang).markdown;
+    const canEdit = this.editable && startLine > 0 && endLine >= startLine;
     return html`
       <div
-        class="prose-callout ${kind}"
+        class="prose-callout ${kind} ${canEdit ? 'is-inline-editable' : ''}"
         data-block-type="${typeId}"
+        data-callout-range="${startLine}-${endLine}"
         style="${styleCss || nothing}"
+        @dblclick="${canEdit
+          ? (e: MouseEvent) => this.handleBlockDblClick(e, 'callout', startLine, endLine)
+          : nothing}"
       >
-        ${blocks.slice(start, end + 1).map((b, k) => this.renderBlock(b, `co-${start + k}`))}
+        ${canEdit
+          ? html`
+              <button
+                type="button"
+                class="inline-edit-btn inline-edit-callout-btn"
+                title="${t.inlineEditBlockTitle}"
+                aria-label="${t.inlineEditBlock}"
+                @click="${(e: Event) => {
+                  e.stopPropagation();
+                  this.startInlineEdit('callout', startLine, endLine);
+                }}"
+              >
+                ${iconEdit(12)}
+              </button>
+            `
+          : ''}
+        ${blocks.slice(start, end + 1).map((b, k) => this.renderBlock(b, `co-${start + k}`, true))}
       </div>
     `;
   }
@@ -2033,7 +2290,8 @@ export class AppMarkdown extends LitElement {
       const callout = calloutGroups.get(i);
       if (callout) {
         const startLine = blocks[i].startLine ?? 0;
-        const endLine = blocks[callout.end].startLine ?? startLine;
+        const lastBlock = blocks[callout.end];
+        const endLine = lastBlock.endLine ?? lastBlock.startLine ?? startLine;
         units.push({
           kind: 'callout',
           blocks,
@@ -2080,12 +2338,13 @@ export class AppMarkdown extends LitElement {
       }
 
       const line = block.startLine ?? 0;
+      const endLine = block.endLine ?? line;
       units.push({
         kind: 'block',
         block,
         key: `md-${i}`,
         startLine: line,
-        endLine: line,
+        endLine,
       });
       i += 1;
     }
@@ -2096,7 +2355,22 @@ export class AppMarkdown extends LitElement {
 
   private renderUnit(unit: RenderUnit, t: ReturnType<typeof getTranslation>): TemplateResult {
     if (unit.kind === 'callout') {
-      return this.renderCalloutGroup(unit.blocks, unit.start, unit.end, unit.calloutKind, unit.calloutTypeId);
+      if (
+        this.editingBlock?.kind === 'callout' &&
+        this.editingBlock.startLine === unit.startLine &&
+        this.editingBlock.endLine === unit.endLine
+      ) {
+        return this.renderInlineBlockEditor(this.editingBlock);
+      }
+      return this.renderCalloutGroup(
+        unit.blocks,
+        unit.start,
+        unit.end,
+        unit.calloutKind,
+        unit.calloutTypeId,
+        unit.startLine,
+        unit.endLine,
+      );
     }
     if (unit.kind === 'spoiler') {
       const isRevealed = this.revealedSpoilers.includes(unit.spoilerKey);
@@ -2123,6 +2397,16 @@ export class AppMarkdown extends LitElement {
           </div>
         </div>
       `;
+    }
+    const editKind = editableBlockKindForType(unit.block.type);
+    if (
+      editKind &&
+      this.editingBlock &&
+      this.editingBlock.kind === editKind &&
+      this.editingBlock.startLine === unit.startLine &&
+      this.editingBlock.endLine === unit.endLine
+    ) {
+      return this.renderInlineBlockEditor(this.editingBlock);
     }
     return this.renderBlock(unit.block, unit.key);
   }
@@ -2170,8 +2454,18 @@ export class AppMarkdown extends LitElement {
       }
     }
 
-    if (!copied && spoilers.length === 0 && expanded.length === 0) return '';
-    return `${copied}|${spoilers.join(',')}|${expanded.join(',')}`;
+    let editSig = '';
+    if (
+      this.editingBlock &&
+      maxLine >= minLine &&
+      this.editingBlock.startLine >= minLine &&
+      this.editingBlock.endLine <= maxLine
+    ) {
+      editSig = `${this.editingBlock.kind}:${this.editingBlock.startLine}-${this.editingBlock.endLine}:${this.editingError}:${this.pendingSwitchBlock ? 1 : 0}`;
+    }
+
+    if (!copied && spoilers.length === 0 && expanded.length === 0 && !editSig) return '';
+    return `${copied}|${spoilers.join(',')}|${expanded.join(',')}|${editSig}`;
   }
 
   private renderChunk(chunkIdx: number, t: ReturnType<typeof getTranslation>): TemplateResult {

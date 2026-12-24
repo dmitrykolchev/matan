@@ -584,6 +584,7 @@ slot {
 
 /* Semantic textbook blocks (customizable via --mb-* variables per rule) */
 .prose-callout {
+  position: relative;
   padding: 0.7rem 0.95rem;
   border-radius: var(--mb-radius, 0 var(--radius-md, 8px) var(--radius-md, 8px) 0);
   border: var(--mb-border-w, 1px) solid var(--mb-border, var(--border-subtle, #1e293b));
@@ -887,7 +888,8 @@ slot {
 }
 
 .ann-add-block-btn,
-.ann-indicator-btn {
+.ann-indicator-btn,
+.inline-edit-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -909,23 +911,41 @@ slot {
               background var(--transition-fast, 150ms ease);
 }
 
-.ann-add-block-btn {
+.ann-add-block-btn,
+.inline-edit-btn {
   opacity: 0;
   pointer-events: none;
 }
 
+.inline-edit-callout-btn {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.5rem;
+  z-index: 3;
+}
+
 .prose-block:hover .ann-add-block-btn,
 .prose-block:focus-within .ann-add-block-btn,
-.ann-add-block-btn:focus-visible {
+.ann-add-block-btn:focus-visible,
+.prose-block:hover .inline-edit-btn,
+.prose-block:focus-within .inline-edit-btn,
+.inline-edit-btn:focus-visible,
+.prose-callout.is-inline-editable:hover > .inline-edit-callout-btn,
+.prose-callout.is-inline-editable:focus-within > .inline-edit-callout-btn {
   opacity: 0.92;
   pointer-events: auto;
 }
 
-.ann-add-block-btn:hover {
+.ann-add-block-btn:hover,
+.inline-edit-btn:hover {
   opacity: 1;
   color: var(--accent-primary, #6366f1);
   border-color: var(--accent-border, var(--accent-primary, #6366f1));
   background: var(--bg-hover, #1e293b);
+}
+
+.prose-callout.is-inline-editable:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-primary, #6366f1) 25%, transparent);
 }
 
 .is-cat-note {

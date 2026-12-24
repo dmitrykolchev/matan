@@ -42,6 +42,10 @@ import {
 } from '../../domain/book-storage';
 import { parseMarkdownBlocks, MarkdownBlock } from '../common/markdown';
 import {
+  replaceSourceLineRange,
+  type EditableBlockTarget,
+} from '../../domain/inline-block-edit';
+import {
   addLibrary,
   anyRawImageUrl,
   changeOpenFile,
@@ -1628,6 +1632,7 @@ export class AppViewer extends LitElement {
 
   private handleTabSelect(id: string) {
     if (this.doc?.file === id) return;
+    this.markdownEl()?.closeInlineEditor();
     const tab = this.openTabs.find((t) => t.id === id);
     if (!tab) return;
     if (isLibraryDocPath(tab.path)) {
@@ -6747,6 +6752,35 @@ export class AppViewer extends LitElement {
     void this.setPreview(next);
   }
 
+  private handleInlineBlockEdit(detail: {
+    target: EditableBlockTarget;
+    value: string;
+    nextContent: string;
+  }) {
+    if (!this.canEditDoc || !this.doc || this.missing) return;
+    const res = replaceSourceLineRange(this.editorValue, detail.target, detail.value);
+    if (!res.ok) return;
+    const next = res.next;
+    this.editorValue = next;
+    this.setDirty(next !== this.savedContent);
+    void this.setPreview(next);
+    const monaco = this.editorEl()?.getEditor() as
+      | {
+          getModel?: () => { getFullModelRange?: () => unknown } | null;
+          executeEdits?: (source: string, edits: Array<{ range: unknown; text: string }>) => void;
+          setValue?: (v: string) => void;
+        }
+      | null
+      | undefined;
+    const model = monaco?.getModel?.();
+    const fullRange = model?.getFullModelRange?.();
+    if (monaco?.executeEdits && fullRange) {
+      monaco.executeEdits('inline-block-edit', [{ range: fullRange, text: next }]);
+    } else if (monaco?.setValue) {
+      monaco.setValue(next);
+    }
+  }
+
   private async printDocument() {
     return this.printExportController.printDocument();
   }
@@ -8221,6 +8255,9 @@ export class AppViewer extends LitElement {
                 @ref-hover-leave="${() => this.handleRefHoverLeave()}"
                 @checklist-toggle="${(e: CustomEvent<{ line: number; checked: boolean }>) =>
                   this.handleChecklistToggle(e.detail.line, e.detail.checked)}"
+                @inline-block-edit="${(
+                  e: CustomEvent<{ target: EditableBlockTarget; value: string; nextContent: string }>
+                ) => this.handleInlineBlockEdit(e.detail)}"
                 @image-click="${(e: CustomEvent<{ src: string; alt: string }>) => (this.lightbox = e.detail)}"
                 @mermaid-expand="${(e: CustomEvent<MermaidExpandDetail>) => {
                   e.preventDefault();

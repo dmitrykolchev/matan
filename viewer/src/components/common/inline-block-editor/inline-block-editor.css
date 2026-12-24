@@ -1,0 +1,192 @@
+:host {
+  display: block;
+  margin: 0.75rem 0;
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+}
+
+.ibe-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--accent-border, var(--accent-primary, #6366f1));
+  border-radius: var(--radius-md, 10px);
+  background: var(--bg-surface, #111827);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-primary, #6366f1) 16%, transparent);
+  overflow: hidden;
+  transition: border-color var(--transition-fast, 150ms ease),
+              box-shadow var(--transition-fast, 150ms ease);
+}
+
+.ibe-card.is-kind-callout {
+  border-left-width: 3px;
+}
+
+.ibe-card.has-error {
+  border-color: var(--danger, #ef4444);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger, #ef4444) 18%, transparent);
+}
+
+.ibe-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.42rem 0.7rem;
+  background: color-mix(in srgb, var(--bg-hover, #1e293b) 65%, var(--bg-surface, #111827));
+  border-bottom: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+  min-height: 1.9rem;
+}
+
+.ibe-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  font-size: 0.74rem;
+  color: var(--text-muted, #94a3b8);
+}
+
+.ibe-kind {
+  font-weight: 600;
+  color: var(--text-primary, #f1f5f9);
+  white-space: nowrap;
+}
+
+.ibe-sep {
+  opacity: 0.5;
+}
+
+.ibe-lines {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ibe-dirty-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-primary, #6366f1);
+  flex-shrink: 0;
+}
+
+.ibe-kbd-badge {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-muted, #94a3b8);
+  padding: 0.1rem 0.38rem;
+  border-radius: var(--radius-sm, 5px);
+  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.22));
+  background: var(--bg-surface, #111827);
+  flex-shrink: 0;
+}
+
+.ibe-textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 72px;
+  max-height: 22rem;
+  padding: 0.7rem 0.85rem;
+  border: none;
+  outline: none;
+  resize: vertical;
+  overflow-y: auto;
+  overflow-x: auto;
+  background: var(--bg-input, var(--bg-base, #0b1120));
+  color: var(--text-primary, #f1f5f9);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  tab-size: 2;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb, rgba(148, 163, 184, 0.36)) transparent;
+}
+
+.ibe-textarea::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.ibe-textarea::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ibe-textarea::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb, rgba(148, 163, 184, 0.36));
+  border-radius: 4px;
+}
+
+.ibe-textarea::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover, rgba(148, 163, 184, 0.56));
+}
+
+.ibe-confirm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.7rem;
+  background: color-mix(in srgb, var(--warning, #f59e0b) 12%, var(--bg-surface, #111827));
+  border-top: 1px solid color-mix(in srgb, var(--warning, #f59e0b) 35%, transparent);
+}
+
+.ibe-confirm-text {
+  font-size: 0.75rem;
+  color: var(--text-primary, #f1f5f9);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ibe-confirm-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.ibe-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.42rem 0.7rem;
+  background: color-mix(in srgb, var(--bg-hover, #1e293b) 40%, var(--bg-surface, #111827));
+  border-top: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+}
+
+/* Fixed-height status/error container prevents vertical layout jumps */
+.ibe-status {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 1.25rem;
+  line-height: 1.25rem;
+  font-size: 0.73rem;
+  color: var(--text-muted, #94a3b8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ibe-status.is-error {
+  color: var(--danger, #ef4444);
+  font-weight: 500;
+}
+
+.ibe-status.is-warn {
+  color: var(--warning, #f59e0b);
+}
+
+.ibe-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.ibe-btn {
+  min-width: 5.75rem;
+}
