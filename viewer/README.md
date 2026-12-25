@@ -298,7 +298,7 @@ web-library режиме тоже); редиректы, учётные данн�
 | `npm start`      | `tauri dev` — приложение с hot-reload рендерера         |
 | `npm run dist`   | `tauri build` — пакеты для текущей ОС                   |
 | `npm run lint`   | проверка типов TypeScript                               |
-| `npm test`      | vitest — юнит-тесты домена (14 файлов, 147 тестов)      |
+| `npm test`      | vitest — юнит- и UI-тесты (57 файлов, 434 теста)       |
 
 ## Структура
 
@@ -357,7 +357,9 @@ git push origin v1.0.1
 
 Локальная сборка пакета (на своей ОС): `npm run dist`, готовые файлы — в
 `viewer/src-tauri/target/release/bundle/` (Windows: `nsis`-установщик и `.msi`;
-macOS: `.dmg` и `.app.tar.gz` для x64 и arm64; Linux: AppImage, deb, rpm).
+macOS: `.dmg` и `.app.tar.gz` для выбранной цели (x64 или arm64); Linux: AppImage, deb, rpm).
+В CI macOS-сборка одна — для `aarch64-apple-darwin` (Apple Silicon); сборок
+x86_64 для macOS в релизной матрице нет.
 
 Запуск без установки: `tauri build` собирает exe со встроенным фронтендом
 (`custom-protocol`), поэтому `viewer/src-tauri/target/release/matan-viewer.exe`
@@ -366,13 +368,19 @@ macOS: `.dmg` и `.app.tar.gz` для x64 и arm64; Linux: AppImage, deb, rpm).
 
 Установка (не обязательна):
 
-- **Windows**: `Matan Viewer_1.2.0_x64-setup.exe` или `.msi`; без установки —
-  portable-exe из архива (нужен WebView2 Runtime, есть в Windows 10/11).
-- **macOS**: `.dmg` для Intel и Apple Silicon; без установки — распаковать
-  `Matan Viewer.app` из `.app.tar.gz`. Билды не подписаны и не нотифицированы,
-  при первом запуске открывается правым кликом → «Открыть».
-- **Linux**: AppImage (`chmod +x`, запустить) — без установки; или `.deb` /
-  `.rpm` (`sudo apt install ./matan-viewer_*.deb`).
+- **Windows**: `Matan.Viewer_<версия>_x64-setup.exe` или
+  `Matan.Viewer_<версия>_x64_en-US.msi`; без установки — portable-exe из архива
+  (нужен WebView2 Runtime, есть в Windows 10/11).
+- **macOS**: только `Matan.Viewer_<версия>_aarch64.dmg`; без установки — распаковать
+  `Matan Viewer.app` из `Matan.Viewer_<версия>_aarch64.app.tar.gz`. Сборка
+  подписана ad-hoc, но не нотифицирована; при первом запуске открывается правым
+  кликом → «Открыть».
+- **Linux**: `Matan.Viewer_<версия>_amd64.AppImage` (`chmod +x`, запустить) —
+  без установки; или `.deb` / `.rpm` (`sudo apt install ./matan-viewer_*.deb`).
+
+CI пытается добавить GitHub artifact attestation для релизных ассетов, но шаг
+attestation имеет `continue-on-error`; наличие attestation для конкретного ассета
+нужно проверять отдельно.
 
 Распространение книги: приложение ищет книгу в папке, соседней с программой
 (т.е. положите portable-exe внутрь папки книги). Если приложение установлено
@@ -388,9 +396,9 @@ $env:MATAN_ROOT = "D:\книги\matan"   # папка, содержащая toc
 
 Второй способ — библиотека: укажите **Папку книг** (например `D:\книги`) и
 загрузите книгу из публичного GitHub-репозитория (`https://github.com/owner/repo`,
-папка `book`) — она появится плиткой на стартовом экране и в переключателе
-книг. Стартовый экран показывает все книги библиотеки (обложка, название, число
-глав), переключатель на экране книги — тот же список.
+папка `book`) — она появится плиткой на стартовом экране. Стартовый экран
+показывает все книги библиотеки (обложка, название, число глав); возврат на него
+из открытой книги — иконка выхода в шапке, `Ctrl+W` или клик по логотипу «Матан».
 
 ## Примечания
 

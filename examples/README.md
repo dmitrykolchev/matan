@@ -15,6 +15,22 @@
 картинки открываются внутри глав, ссылка на отсутствующий файл показывает свой
 alt-текст.
 
+## Учебник и лекции
+
+`analysis/` — учебник по математическому анализу. Сейчас в папке есть главы 1–2
+и Приложение Б; `toc.yaml` описывает план полного курса, включая ещё не созданные
+главы. `shaposhnikov/` — пять лекций (`lecture_01.md`, `lecture_02.md`,
+`lecture_03.md`, `lecture_13.md`, `lecture_14.md`); транскрипты, черновики, аудиты
+и заметки лежат в `work/`.
+
+## Textbook and lectures
+
+`analysis/` is the mathematical analysis textbook. It currently contains chapters
+1–2 and appendix B; `toc.yaml` describes the planned full course, including chapters
+not yet created. `shaposhnikov/` contains five lectures (`lecture_01.md`,
+`lecture_02.md`, `lecture_03.md`, `lecture_13.md`, `lecture_14.md`); transcripts,
+drafts, audits and notes are in `work/`.
+
 ## Руководство пользователя
 
 Рядом лежат две книги-руководства: `user-guide/` (русское) и

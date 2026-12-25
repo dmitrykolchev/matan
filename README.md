@@ -14,26 +14,35 @@ personal data.*
 examples/analysis/   the textbook (a book folder)
   book.yaml          book metadata (title, authors, edition, cover, …)
   toc.yaml           table of contents (the viewer navigation source, DocFX-style)
-  contents.md        table of contents in markdown (the source of toc.yaml, navigation fallback)
-  chapter_XX.md      chapters (two-digit number: chapter_01.md, chapter_02.md…)
-  appendix_A.md      appendices; Cyrillic letters mapped: А→A, Б→B, В→C
-  index.md           the index of terms
-  cover.jpg          the optional book cover (see below)
-  images/            the images the markup links to (optional)
+  contents.md        planned full course: 6 parts and 15 chapters
+  chapter_01.md, chapter_02.md  the chapters currently present
+  appendix_B.md      the appendix currently present
+  cover.jpg          the book cover
+  images/            images linked by the markup
+examples/shaposhnikov/ lectures by S. V. Shaposhnikov (five lectures)
+  lecture_01.md, lecture_02.md, lecture_03.md,
+  lecture_13.md, lecture_14.md
+  book.yaml, toc.yaml, cover.jpg
+  work/              ASR transcripts, drafts, audits and notes
 examples/cover-book/ an example book with a cover and images
 examples/user-guide/ the user guide (a demo book with screen screenshots, Russian)
 examples/user-guide-en/ the user guide, English edition (the same book, translated)
 viewer/              the Matan Viewer app (build instructions — viewer/README.md)
 ```
 
+The `toc.yaml` for `analysis` also contains planned chapters that have not yet
+been created; only `chapter_01.md`, `chapter_02.md` and `appendix_B.md` are
+currently present in that folder.
+
 ## Book format
 
-A book is a folder: `toc.yaml`, `contents.md`, chapters, the cover and images
-live in it (the textbook is `examples/analysis/`). Paths in the table of
-contents and in the markup are relative to this folder: `chapter_01.md`,
+A book is a folder marked by `toc.yaml` or `contents.md`; chapters, the cover
+and images live in it (the textbook is `examples/analysis/`). Paths in the table
+of contents and in the markup are relative to this folder: `chapter_01.md`,
 `images/parabola.png`.
 
-- Every chapter is a separate file `chapter_NN.md`.
+- Every chapter is a separate Markdown file. The textbook uses `chapter_NN.md`;
+  other books may use other filenames, provided that `href` points to the file.
 - A chapter section is a second-level heading with a number:
   `## 1.2. Operations on sets…`.
 - Special chapter sections are the headings
@@ -78,10 +87,10 @@ constructs:
 | `## Appendix A. Hints and answers`      | appendix → `appendix_A.md`                      |
 | `## Index of terms`                     | → `index.md`                                    |
 
-The rule: **chapters are numbered as in the table of contents, the file is
-always `chapter_NN.md` with two digits.** If a chapter file is missing, the
-viewer shows “File not found”, and saving creates the file — this is how a
-book can be filled in gradually.
+The rule: **chapters are numbered as in the table of contents; the textbook uses
+`chapter_NN.md` with two digits.** If a chapter file is missing, the viewer shows
+“File not found”, and saving creates the file — this is how a book can be filled
+in gradually.
 
 ### Book metadata (book.yaml)
 
@@ -792,21 +801,26 @@ a tag `v*` (see `.github/workflows/release.yml` and the “Releases” section o
 The app can be used **without installation**: the whole interface is embedded
 in the executable, one file is enough to download and run:
 
-- **Windows**: `Matan.Viewer_<version>_windows_x64_portable.zip` — unpack and
-  run `matan-viewer.exe` (the WebView2 Runtime is required, it is present in
+- **Windows**: `Matan.Viewer_<version>_x64-setup.exe` or `_x64_en-US.msi`
+  for installation; `Matan.Viewer_<version>_windows_x64_portable.zip` — unpack
+  and run `matan-viewer.exe` (the WebView2 Runtime is required, it is present in
   Windows 10/11);
 - **Linux**: `Matan.Viewer_<version>_amd64.AppImage` — `chmod +x` and run;
-- **macOS**: `Matan.Viewer_<version>_x64.app.tar.gz` or `_aarch64.app.tar.gz`
-  — unpack `Matan Viewer.app` and run; the build is ad-hoc signed (no Apple
-  certificate, no notarization), so the first launch opens by right click →
-  “Open” (Gatekeeper).
+  deb and rpm packages are also uploaded;
+- **macOS**: only `Matan.Viewer_<version>_aarch64.dmg` and
+  `Matan.Viewer_<version>_aarch64.app.tar.gz` are built by CI (Apple Silicon;
+  there are no x86_64 macOS assets). Unpack `Matan Viewer.app` from the tar.gz
+  and run it; the build is ad-hoc signed (no Apple certificate, no
+  notarization), so the first launch opens by right click → “Open” (Gatekeeper).
 
 The Windows builds are unsigned, the macOS builds are ad-hoc signed and the
 Linux builds are unsigned.
 
-Every release asset also gets a GitHub artifact attestation (SLSA build
-provenance, signed through Sigstore with the workflow's OIDC identity, no
-secrets needed). A downloaded file is verified with the GitHub CLI:
+CI attempts to add a GitHub artifact attestation for each release asset (SLSA
+build provenance, signed through Sigstore with the workflow's OIDC identity, no
+secrets needed). The attestation step uses `continue-on-error`, so the presence
+of an attestation for a particular asset should be checked rather than assumed.
+A downloaded file is verified with the GitHub CLI:
 
 ```
 gh attestation verify Matan.Viewer_1.3.8_amd64.deb --repo dmitrykolchev/matan \
