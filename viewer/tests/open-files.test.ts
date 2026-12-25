@@ -75,6 +75,17 @@ describe('draft and save path helpers', () => {
     });
   });
 
+  it('uses only the relative name of a virtual library document', () => {
+    expect(splitSaveTarget('lib:library-1::chapter.md', 'C:\\Books')).toEqual({
+      directory: 'C:\\Books',
+      fileName: 'chapter.md',
+    });
+    expect(splitSaveTarget('lib:library-1::chapter/limits.md', '/books')).toEqual({
+      directory: '/books',
+      fileName: 'limits.md',
+    });
+  });
+
   it('generates sequential unique draft entries', () => {
     expect(nextDraftEntry([], 'Без названия')).toEqual({
       path: 'draft:untitled.md',

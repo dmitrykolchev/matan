@@ -28,6 +28,22 @@ export function deleteTabBuffer(
   map.delete(file);
 }
 
+/**
+ * Clears buffers whose on-disk contents have been replaced by Save As.
+ * The source buffer is no longer the active document, and a destination
+ * buffer may contain older edits that were overwritten by the saved copy.
+ * Saving over the same path is handled by the normal clean-save path instead.
+ */
+export function clearReplacedTabBuffers(
+  map: Map<string, TabDocBuffer>,
+  previousFile: string,
+  savedFile: string,
+): void {
+  if (previousFile === savedFile) return;
+  if (previousFile) deleteTabBuffer(map, previousFile);
+  if (savedFile) deleteTabBuffer(map, savedFile);
+}
+
 export function getTabBuffer(
   map: Map<string, TabDocBuffer>,
   file: string,

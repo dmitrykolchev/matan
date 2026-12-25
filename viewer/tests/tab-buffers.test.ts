@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clearReplacedTabBuffers,
   deleteTabBuffer,
   findFirstDirtyTabId,
   getTabBuffer,
@@ -133,5 +134,37 @@ describe('tab-buffers', () => {
     deleteTabBuffer(map, 'a.md');
     expect(getTabBuffer(map, 'a.md')).toBeUndefined();
     expect(getTabBuffer(map, 'b.md')?.content).toBe('2');
+  });
+
+  it('clears both replaced Save As buffers without touching other tabs', () => {
+    const map = new Map<string, TabDocBuffer>();
+    for (const file of ['old.md', 'copy.md', 'other.md']) {
+      setTabBuffer(map, {
+        file,
+        label: file,
+        content: `edited ${file}`,
+        savedContent: `original ${file}`,
+        dirty: true,
+      });
+    }
+
+    clearReplacedTabBuffers(map, 'old.md', 'copy.md');
+    expect(map.has('old.md')).toBe(false);
+    expect(map.has('copy.md')).toBe(false);
+    expect(getTabBuffer(map, 'other.md')?.content).toBe('edited other.md');
+  });
+
+  it('keeps the normal clean-save buffer when source and destination match', () => {
+    const map = new Map<string, TabDocBuffer>();
+    setTabBuffer(map, {
+      file: 'same.md',
+      label: 'Same',
+      content: 'edited',
+      savedContent: 'original',
+      dirty: true,
+    });
+
+    clearReplacedTabBuffers(map, 'same.md', 'same.md');
+    expect(getTabBuffer(map, 'same.md')?.content).toBe('edited');
   });
 });

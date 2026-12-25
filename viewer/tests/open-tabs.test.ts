@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   collectTabsToClose,
   pinDocTab,
+  replaceActiveDocTab,
   reorderDocTabs,
   upsertActiveDocTab,
   type OpenDocTab,
@@ -100,6 +101,34 @@ describe('open-tabs preview tab behavior', () => {
     );
     expect(next).toBe(initial);
     expect(next[0].preview).toBe(true);
+  });
+
+  it('replaces the old active tab on Save As, including a dirty one', () => {
+    const initial: OpenDocTab[] = [
+      { id: 'other.md', label: 'Other', path: 'other.md', preview: false },
+      { id: 'old.md', label: 'Old', path: 'old.md', preview: false, dirty: true },
+    ];
+    const next = replaceActiveDocTab(
+      initial,
+      'old.md',
+      { id: 'copy.md', label: 'Copy', path: 'copy.md', kind: 'file', dirty: false },
+    );
+    expect(next.map((t) => t.id)).toEqual(['other.md', 'copy.md']);
+    expect(next[1]).toMatchObject({ label: 'Copy', path: 'copy.md', dirty: false });
+  });
+
+  it('updates an already open destination without duplicating it', () => {
+    const initial: OpenDocTab[] = [
+      { id: 'old.md', label: 'Old', path: 'old.md', dirty: true },
+      { id: 'copy.md', label: 'Copy', path: 'copy.md', dirty: true },
+    ];
+    const next = replaceActiveDocTab(
+      initial,
+      'old.md',
+      { id: 'copy.md', label: 'Copy', path: 'copy.md', kind: 'file', dirty: false },
+    );
+    expect(next.map((t) => t.id)).toEqual(['copy.md']);
+    expect(next[0].dirty).toBe(false);
   });
 
   it('reorders tabs before or after target and returns same array when unchanged', () => {

@@ -69,6 +69,48 @@ export function upsertActiveDocTab(
   return [...tabs, nextTab];
 }
 
+/**
+ * Replace the previous active tab with a saved copy. Unlike opening another
+ * document, Save As must not leave the old dirty tab behind: its buffer has
+ * already been written to the new file. Keep the old tab's position, or update
+ * an already open destination tab without duplicating it.
+ */
+export function replaceActiveDocTab(
+  tabs: OpenDocTab[],
+  previousId: string,
+  next: ActiveDocTabInput,
+): OpenDocTab[] {
+  if (!previousId || previousId === next.id) {
+    return upsertActiveDocTab(tabs, next, previousId);
+  }
+
+  const previousIdx = tabs.findIndex((t) => t.id === previousId);
+  if (previousIdx < 0) return upsertActiveDocTab(tabs, next, '');
+
+  const nextTab: OpenDocTab = {
+    id: next.id,
+    label: next.label,
+    path: next.path,
+    kind: next.kind,
+    dirty: next.dirty,
+    preview: !next.dirty && !next.draft,
+  };
+
+  // If the destination is already open, update that tab and remove only the
+  // old active one; do not create a duplicate destination tab.
+  if (tabs.some((t) => t.id === next.id)) {
+    return upsertActiveDocTab(
+      tabs.filter((t) => t.id !== previousId),
+      next,
+      '',
+    );
+  }
+
+  const result = [...tabs];
+  result[previousIdx] = nextTab;
+  return result;
+}
+
 /** Mark a temporary preview tab as permanent (pinned). */
 export function pinDocTab(tabs: OpenDocTab[], id: string): OpenDocTab[] {
   const idx = tabs.findIndex((t) => t.id === id);

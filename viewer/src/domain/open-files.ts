@@ -1,4 +1,5 @@
 import type { OpenFile } from './api';
+import { parseLibraryDocPath } from './libraries';
 
 export function isDraftPath(filePath: string): boolean {
   return /^draft:/i.test(filePath);
@@ -55,6 +56,17 @@ export function splitSaveTarget(filePath: string, fallbackDir = ''): { directory
     return {
       directory: fallbackDir,
       fileName: ensureMarkdownExtension(rawName),
+    };
+  }
+  // Library documents have a virtual path (`lib:library::relative/file.md`).
+  // Only the relative part names the file; the virtual prefix is not a save
+  // directory and must not leak into the suggested name.
+  const library = parseLibraryDocPath(filePath);
+  if (library) {
+    const lastSep = Math.max(library.relPath.lastIndexOf('/'), library.relPath.lastIndexOf('\\'));
+    return {
+      directory: fallbackDir,
+      fileName: ensureMarkdownExtension(library.relPath.slice(lastSep + 1)),
     };
   }
   const lastSep = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));

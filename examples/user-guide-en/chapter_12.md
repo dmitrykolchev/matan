@@ -89,10 +89,13 @@ folder and the file name, the web app opens the save window: the file name
 is selected up to the extension, the last folder is remembered, there are
 quick folder buttons («Current book», «Library folder», «Recent folder»)
 and a target-path preview (in the web library — «Choose location…» through
-the browser file API, or «Download (.md)»). The name is suggested from the
-document's first heading. After the save the draft is bound to the chosen
-file: the «Draft» badge disappears, the file updates in the opened
-documents, and further edits save silently — with the same `Ctrl+S`.
+the browser file API, or «Download (.md)»). For a draft, the name is suggested
+from the document's first heading; for an already open file, its current name
+is suggested without the library's virtual prefix. After saving to a new file,
+the editor switches to that copy: the old tab and its buffer are replaced, while
+the old file on disk remains untouched. For a draft, the «Draft» badge
+disappears, the file updates in the opened documents, and further edits save
+silently — with the same `Ctrl+S`.
 
 ## 12.2. Images from the clipboard
 

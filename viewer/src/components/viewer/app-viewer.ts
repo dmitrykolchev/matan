@@ -291,8 +291,9 @@ import type { LatexInsertDetail } from './viewer-latex-builder/viewer-latex-buil
 import { stripMathDelimiters } from './viewer-latex-builder/latex-catalog';
 import './viewer-csv-editor/viewer-csv-editor';
 import type { CsvSaveDetail } from './viewer-csv-editor/viewer-csv-editor';
-import { pinDocTab, reorderDocTabs, upsertActiveDocTab } from '../../domain/open-tabs';
+import { pinDocTab, replaceActiveDocTab, reorderDocTabs, upsertActiveDocTab } from '../../domain/open-tabs';
 import {
+  clearReplacedTabBuffers,
   deleteTabBuffer,
   findFirstDirtyTabId,
   getTabBuffer,
@@ -6085,6 +6086,30 @@ export class AppViewer extends LitElement {
     resolve?.(result);
   }
 
+  private promoteActiveDocTab(savedPath: string, fileName: string) {
+    const oldPath = this.doc?.file ?? '';
+    if (oldPath && oldPath !== savedPath) {
+      // The old disk file stays intact, but its dirty memory buffer has been
+      // written to the new copy and must not remain as a second dirty tab.
+      // An already open destination buffer is replaced by the saved copy too.
+      clearReplacedTabBuffers(this.tabBuffers, oldPath, savedPath);
+      if (this.discardStashFile === oldPath) this.discardStashFile = null;
+    }
+    this.openTabs = replaceActiveDocTab(
+      this.openTabs,
+      oldPath,
+      {
+        id: savedPath,
+        label: fileName,
+        path: savedPath,
+        kind: 'file',
+        dirty: false,
+        draft: false,
+      },
+    );
+    this.lastActiveDocFile = savedPath;
+  }
+
   private async promoteSavedExternalFile(savedPath: string, content: string) {
     const oldPath = this.doc?.file ?? '';
     const { fileName } = splitSaveTarget(savedPath);
@@ -6094,6 +6119,7 @@ export class AppViewer extends LitElement {
       this.browserSaveHandles.delete(oldPath);
       this.openFiles = this.openFiles.filter((f) => f.path !== oldPath);
     }
+    this.promoteActiveDocTab(savedPath, fileName);
     this.doc = {
       id: nextId,
       label: fileName,
@@ -6121,6 +6147,7 @@ export class AppViewer extends LitElement {
       this.browserSaveHandles.delete(oldPath);
       this.openFiles = this.openFiles.filter((f) => f.path !== oldPath);
     }
+    this.promoteActiveDocTab(key, cleanName);
     this.browserLocalFiles.set(key, { name: cleanName, content });
     if (handle) {
       this.browserSaveHandles.set(key, handle);
