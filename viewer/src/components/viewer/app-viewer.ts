@@ -1001,17 +1001,7 @@ export class AppViewer extends LitElement {
         this.compareAnchorRef = buildLibraryCompareRef(libraryId, nextRel, nextLabel, this.tabBuffers);
       }
     },
-    onEntryDeleted: (libraryId, relPath) => {
-      const anchor = this.compareAnchorRef;
-      if (
-        anchor &&
-        anchor.libraryId === libraryId &&
-        anchor.relPath &&
-        (anchor.relPath === relPath || anchor.relPath.startsWith(relPath + '/'))
-      ) {
-        this.compareAnchorRef = null;
-      }
-    },
+    onEntryDeleted: (libraryId, relPath) => this.handleLibraryEntryDeleted(libraryId, relPath),
     getLibraryInfoOpen: () => this.libraryInfoOpen,
     setLibraryInfoOpen: (open) => { this.libraryInfoOpen = open; },
     getLibrarySelectedPath: () => this.librarySelectedPath,
@@ -1838,6 +1828,29 @@ export class AppViewer extends LitElement {
       this.closingTabId = id;
       this.handleTabSelect(fallback.id);
     } else {
+      this.clearActiveDocumentState();
+    }
+  }
+
+  private handleLibraryEntryDeleted(libraryId: string, relPath: string) {
+    const anchor = this.compareAnchorRef;
+    if (
+      anchor &&
+      anchor.libraryId === libraryId &&
+      anchor.relPath &&
+      (anchor.relPath === relPath || anchor.relPath.startsWith(relPath + '/'))
+    ) {
+      this.compareAnchorRef = null;
+    }
+
+    const docPath = makeLibraryDocPath(libraryId, relPath);
+    // The file has already been deleted. Discard its in-memory buffer with the
+    // tab so the deleted document cannot remain open or reappear from a stale
+    // buffer when the tab is opened again.
+    this.deleteDocTabBuffer(docPath);
+    if (this.openTabs.some((tab) => tab.id === docPath)) {
+      this.completeTabClose(docPath, false);
+    } else if (this.doc?.file === docPath) {
       this.clearActiveDocumentState();
     }
   }
