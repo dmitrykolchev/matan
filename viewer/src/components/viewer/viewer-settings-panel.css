@@ -21,6 +21,22 @@
   background: transparent;
 }
 
+app-modal.ai-reset-confirm-modal {
+  --modal-height: auto;
+  --modal-max-height: 90vh;
+  --modal-body-padding: 1.25rem;
+  --modal-body-padding-mobile: 1rem;
+  --modal-body-overflow-y: auto;
+  --modal-body-gap: 1rem;
+}
+
+.ai-reset-confirm-text {
+  margin: 0;
+  color: var(--text-secondary, #94a3b8);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
 .settings-layout {
   display: flex;
   flex: 1;

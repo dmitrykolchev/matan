@@ -1112,6 +1112,7 @@ export interface TranslationType {
     testBtn: string;
     testingBtn: string;
     resetAiBtn: string;
+    resetAiConfirm: string;
     testSuccess: string;
     testSuccessModelMissing: string;
     testAuthError: string;

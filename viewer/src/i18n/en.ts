@@ -1120,6 +1120,7 @@ export const en: TranslationType = {
     testBtn: 'Test connection',
     testingBtn: 'Testing…',
     resetAiBtn: 'Reset AI',
+    resetAiConfirm: 'All AI settings, saved model profiles, and custom instructions will be restored to their defaults. This action cannot be undone.',
     testSuccess: 'Connected ({ms} ms). Models found: {n}.',
     testSuccessModelMissing: 'Connected ({ms} ms), but model "{m}" was not found in /models.',
     testAuthError: 'Provider rejected credentials. Check MATAN_AI_API_KEY on the server.',

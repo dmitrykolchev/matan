@@ -34,6 +34,7 @@ import {
 import type { InputChangeDetail } from '../common/app-input/app-input';
 import '../common/app-section-card/app-section-card';
 import '../common/app-button/app-button';
+import '../common/app-modal/app-modal';
 import '../common/app-input/app-input';
 import './viewer-markdown-blocks-editor/viewer-markdown-blocks-editor';
 import './viewer-converters-panel/viewer-converters-panel';
@@ -140,6 +141,7 @@ export class ViewerSettingsPanel extends LitElement {
   @state() private aiTestResult: AiTestResult | null = null;
   @state() private aiProfileName = '';
   @state() private aiModelFilter = '';
+  @state() private aiResetConfirmOpen = false;
 
   // the books library: only the books folder setting lives here, the folder picker
   // and the books list are in app-viewer (the start screen shows the books)
@@ -291,6 +293,21 @@ export class ViewerSettingsPanel extends LitElement {
         composed: true,
       }),
     );
+  }
+
+  private requestAiReset() {
+    this.aiResetConfirmOpen = true;
+  }
+
+  private cancelAiReset() {
+    this.aiResetConfirmOpen = false;
+  }
+
+  private confirmAiReset() {
+    this.aiTestResult = null;
+    this.aiModelFilter = '';
+    store.resetAiConfig();
+    this.aiResetConfirmOpen = false;
   }
 
   render() {
@@ -749,6 +766,32 @@ export class ViewerSettingsPanel extends LitElement {
           <div class="settings-container">${sectionContent}</div>
         </div>
       </div>
+      <app-modal
+        class="ai-reset-confirm-modal"
+        .open="${this.aiResetConfirmOpen}"
+        .caption="${t.ai.resetAiBtn}"
+        size="sm"
+        hideclose
+        @close="${() => this.cancelAiReset()}"
+      >
+        <p class="ai-reset-confirm-text">${t.ai.resetAiConfirm}</p>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="secondary"
+          @click="${() => this.cancelAiReset()}"
+        >
+          ${t.viewer.cancel}
+        </app-button>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="danger"
+          @click="${() => this.confirmAiReset()}"
+        >
+          ${t.ai.resetAiBtn}
+        </app-button>
+      </app-modal>
     `;
   }
 
@@ -873,11 +916,7 @@ export class ViewerSettingsPanel extends LitElement {
                 <app-button
                   size="sm"
                   variant="outline"
-                  @click="${() => {
-                    this.aiTestResult = null;
-                    this.aiModelFilter = '';
-                    store.resetAiConfig();
-                  }}"
+                  @click="${() => this.requestAiReset()}"
                 >
                   ${t.ai.resetAiBtn}
                 </app-button>
