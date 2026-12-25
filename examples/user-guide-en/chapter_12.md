@@ -12,7 +12,7 @@ converted files; the toggle is the link-icon button on the preview panel
 and the «Sync scroll» item in the editor settings menu, on by default and
 kept between sessions. The panes can be swapped (for Markdown and for
 converted files alike): the arrows button next to the sync-scroll toggle
-on the preview panel and the «Swap panes» item in the editor settings
+on the preview panel and the «Swap split panes» item in the editor settings
 menu. The swap never recreates the editor — the cursor, undo history and
 scroll position are kept; the divider drag direction adapts automatically,
 and the chosen arrangement is remembered between sessions.

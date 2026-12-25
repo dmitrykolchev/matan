@@ -27,7 +27,7 @@ How to work in study mode:
 3. solve problems on paper, check the answer with the button;
 4. tick the chapter checklists as you complete them;
 5. at the end of the chapter mark it «read» — the book progress updates;
-   the «Mark and next» button does the same and opens the next chapter
+   the «Complete & next» button does the same and opens the next chapter
    right away.
 
 > **Tip.** Study mode is friends with annotations (chapter 7): when you jump
