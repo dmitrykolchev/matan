@@ -75,3 +75,23 @@ editor cursor on the line of that heading (chapter 12).
 
 > **Tip.** The table of contents of the book you are editing changes as soon
 > as you save the file: the app rereads the contents and rebuilds the panel.
+
+## 3.1. Library tree and metadata
+
+The file selected for comparison is marked with an icon, highlight, and tooltip;
+the same markers appear in tabs. Renaming, moving, or deleting the file updates
+or clears the link. Clear the marker by clicking the icon — it becomes a cross on
+hover — or by choosing «Clear compare selection» in the context menu.
+
+Press F2 to rename an entry directly in its tree row; for a file, the name without
+its extension is selected. The file context menu includes «Reveal in file manager».
+The tree refreshes automatically when disk contents change: in web mode through
+`fs.watch` and the `/api/lib/watch` stream, and in Tauri through periodic
+synchronization every five seconds while a tab is active.
+
+The info button with the `i` icon enables an information panel at the bottom of
+the sidebar. Selecting a file, folder, or library root shows its type, size,
+modification and creation dates, permissions, and path with a copy button. Files
+also show line, word, and character counts, encoding, and MIME type; folders show
+file/subfolder counts and total size. The panel state is kept between sessions,
+its height is fixed, and metadata is cached with invalidation on changes.

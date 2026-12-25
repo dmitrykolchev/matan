@@ -587,7 +587,9 @@ The editor is read-only and does not change open tabs. There are two scenarios:
 «Compare with current…» compares the active document with a selected file, while
 «Compare two files…» provides independent left and right slots. Entry points are
 the context menus of tabs and library-tree files («Compare with current», «Select
-for compare», «Compare with selected») and the command palette (`Ctrl+K`).
+for compare», «Compare with selected») and the command palette (`Ctrl+K`). The file
+selected for comparison carries an icon, highlight, and tooltip; clear the marker
+by clicking the icon or by choosing «Clear compare selection».
 
 Files can be chosen from open tabs, book chapters, libraries, and disk. If a file
 is open in a tab with unsaved edits, the comparison uses the tab buffer and marks
