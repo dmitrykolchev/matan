@@ -277,6 +277,16 @@ describe('<viewer-tabs-bar>', () => {
     clearItem!.click();
     expect(cleared).toBe(2);
   });
+
+  it('is hidden by the print styles', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const cssText = readFileSync(
+      resolve(process.cwd(), 'src/components/viewer/viewer-tabs-bar/viewer-tabs-bar.css'),
+      'utf8',
+    );
+    expect(cssText).toMatch(/@media print\s*\{\s*:host\s*\{\s*display:\s*none\s*!important;/);
+  });
 });
 
 

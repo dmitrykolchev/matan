@@ -303,3 +303,10 @@
     transform: translateY(0);
   }
 }
+
+/* print hides the open-document tab bar like the shell's other chrome */
+@media print {
+  :host {
+    display: none !important;
+  }
+}
