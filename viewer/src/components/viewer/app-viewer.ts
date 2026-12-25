@@ -1002,6 +1002,9 @@ export class AppViewer extends LitElement {
       }
     },
     onEntryDeleted: (libraryId, relPath) => this.handleLibraryEntryDeleted(libraryId, relPath),
+    onFileCreated: (libraryId, relPath, name, size) => {
+      void this.openLibraryFile(libraryId, relPath, name, size);
+    },
     getLibraryInfoOpen: () => this.libraryInfoOpen,
     setLibraryInfoOpen: (open) => { this.libraryInfoOpen = open; },
     getLibrarySelectedPath: () => this.librarySelectedPath,

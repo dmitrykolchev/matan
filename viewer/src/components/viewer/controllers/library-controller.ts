@@ -108,6 +108,7 @@ export interface LibraryControllerHost {
   requestUpdate(): void;
   onEntryRelocated?(libraryId: string, fromRel: string, toRel: string, baseName: string): void;
   onEntryDeleted?(libraryId: string, relPath: string): void;
+  onFileCreated?(libraryId: string, relPath: string, name: string, size: number): void;
   getLibraryInfoOpen?(): boolean;
   setLibraryInfoOpen?(open: boolean): void;
   getLibrarySelectedPath?(): string | null;
@@ -704,7 +705,48 @@ export class LibraryController {
     }
     this.host.setLibraryNewFileDialog(null);
     this.host.setLibraryNewFileError('');
-    await this.ensureDirLoaded(dialog.libraryId, dialog.dir, true);
+    if (dialog.kind === 'folder') {
+      await this.ensureDirLoaded(dialog.libraryId, dialog.dir, true);
+      return;
+    }
+
+    // A filtered search view can hide the new entry. Return to the lazy tree so
+    // the created file is visible, and expand its complete ancestor chain.
+    if (this.host.getFileLibraryFilter().trim()) this.filter('');
+    const ancestorDirs = [''];
+    let parent = '';
+    for (const part of dialog.dir.split('/')) {
+      if (!part) continue;
+      parent = parent ? `${parent}/${part}` : part;
+      ancestorDirs.push(parent);
+    }
+    for (const dir of ancestorDirs) {
+      await this.ensureDirLoaded(dialog.libraryId, dir, true);
+    }
+    const expanded = new Set(ancestorDirs);
+    const collapsed = this.host.getLibraryCollapsedDirs().filter((dir) => !expanded.has(dir));
+    this.host.setLibraryCollapsedDirs(collapsed);
+    saveCollapsedDirs(dialog.libraryId, collapsed);
+
+    let node = this.host.getLibraryNodes().find((n) => n.path === relPath);
+    if (!node) {
+      // Creation succeeded even if the subsequent directory refresh failed. Keep
+      // a minimal row so selection and opening do not depend on that refresh.
+      node = { path: relPath, name: trimmed, kind: 'file', size: 0, mtimeMs: 0, ext: '' };
+      this.host.setLibraryNodes([...this.host.getLibraryNodes(), node]);
+      this.host.setLibraryLoadedDirs(new Set([...this.host.getLibraryLoadedDirs(), dialog.dir]));
+    }
+    const entry: LibraryEntrySelection = {
+      libraryId: dialog.libraryId,
+      path: relPath,
+      name: trimmed,
+      kind: 'file',
+      size: node.size,
+      mtimeMs: node.mtimeMs,
+      ext: node.ext,
+    };
+    this.selectEntry(entry);
+    this.host.onFileCreated?.(dialog.libraryId, relPath, trimmed, node.size);
   }
 
   openRenameDialog(libraryId: string, path: string, name: string, kind: 'file' | 'dir'): void {
