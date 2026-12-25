@@ -143,7 +143,8 @@ with the arrow keys, and jumping to the AI settings opens the «AI» section.
 The window has a fixed height so it does not jump between sections; on
 narrow screens (up to 640px) the navigation turns into a horizontally
 scrollable tab strip on top. The «Reset to default settings» button is
-pinned at the left of the footer.
+pinned at the left of the footer. Resetting settings, theme colors, Markdown
+blocks, snippets, and AI requires confirmation.
 
 The «Editor» section holds the advanced Monaco options: one JSON file with
 comments — the «Monaco options (JSON)…» button opens it in the built-in
@@ -514,7 +515,8 @@ edits: a modified tab shows the dot on its own label, and switching
 between files, chapters and tabs is free — returning to a tab shows its
 unsaved edits from memory in the editor and the preview, not what is on
 disk. Tabs close with the × button, the middle mouse button or `Ctrl+W` —
-after closing, the focus moves to the neighbouring tab.
+after closing, the focus moves to the neighbouring tab. Printing hides the
+document tabs; deleting a file also closes its tab.
 
 Closing a modified tab — even a background one — moves the focus to it and
 opens the confirmation dialog («Save and continue», «Continue without

@@ -21,7 +21,8 @@ view). Row actions live in a context menu (right-click a row; from the
 keyboard — the Menu key or Shift+F10): «New file» and «New folder»,
 «Rename», «Refresh folder», «Open folder in Explorer»; files also carry
 «Delete»: a confirmation dialog asks first, and the file is then gone from
-disk for good. Files and folders can be dragged from
+disk for good. After creating a file with «New file», it is automatically
+selected, expanded in the tree, and opened. Files and folders can be dragged from
 one directory into another: the drop target highlights on hover, the name is
 kept across the move; an occupied landing spot and a folder dropped into
 itself are rejected — a status bar above the tree reports the rejection and
@@ -94,4 +95,6 @@ the sidebar. Selecting a file, folder, or library root shows its type, size,
 modification and creation dates, permissions, and path with a copy button. Files
 also show line, word, and character counts, encoding, and MIME type; folders show
 file/subfolder counts and total size. The panel state is kept between sessions,
-its height is fixed, and metadata is cached with invalidation on changes.
+its height is fixed, and metadata is cached with invalidation on changes. In
+Tauri, full metadata is read through the local `library_entry_meta` command; web
+mode uses `/api/lib/meta`.
