@@ -512,6 +512,7 @@ export const ru: TranslationType = {
     editorOptionsBtn: 'Опции Monaco (JSON)…',
     customBgLabel: 'Пользовательский цвет фона',
     resetDefaults: 'Сбросить к настройкам по умолчанию',
+    resetDefaultsConfirm: 'Все настройки будут возвращены к значениям по умолчанию. Это действие нельзя отменить.',
     tabGeneral: 'Общие',
     tabTheme: 'Тема',
     tabReading: 'Чтение',

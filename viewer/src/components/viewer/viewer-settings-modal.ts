@@ -1,5 +1,5 @@
 import { LitElement, html } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import { getTranslation } from '../../i18n';
 import { store } from '../../state/store';
 import type { SupportedLang } from '../../types';
@@ -26,11 +26,30 @@ export class ViewerSettingsModal extends LitElement {
   @property() updateState: 'idle' | 'latest' | 'new' | 'fail' = 'idle';
   @property() latestVersion = '';
   @property({ type: Number }) demoUpdatesCount = 0;
+  @state() private resetConfirmOpen = false;
 
   static styles = styles;
 
   private emit(name: string, detail?: unknown) {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+  }
+
+  private closeSettings() {
+    this.resetConfirmOpen = false;
+    this.emit('settings-close');
+  }
+
+  private requestResetDefaults() {
+    this.resetConfirmOpen = true;
+  }
+
+  private cancelResetDefaults() {
+    this.resetConfirmOpen = false;
+  }
+
+  private confirmResetDefaults() {
+    store.resetCustomization();
+    this.resetConfirmOpen = false;
   }
 
   public scrollToAiSection() {
@@ -48,7 +67,7 @@ export class ViewerSettingsModal extends LitElement {
         .open="${this.open}"
         .caption="${t.settings.title}"
         size="xl"
-        @close="${() => this.emit('settings-close')}"
+        @close="${() => this.closeSettings()}"
       >
         <viewer-settings-panel
           .booksDir="${this.booksDir}"
@@ -117,18 +136,44 @@ export class ViewerSettingsModal extends LitElement {
           <app-button
             size="sm"
             variant="outline"
-            @click="${() => store.resetCustomization()}"
+            @click="${() => this.requestResetDefaults()}"
           >
             ${t.settings.resetDefaults}
           </app-button>
           <app-button
             size="sm"
             variant="primary"
-            @click="${() => this.emit('settings-close')}"
+            @click="${() => this.closeSettings()}"
           >
             ${t.common.close}
           </app-button>
         </div>
+      </app-modal>
+      <app-modal
+        class="settings-reset-confirm-modal"
+        .open="${this.resetConfirmOpen}"
+        .caption="${t.settings.resetDefaults}"
+        size="sm"
+        hideclose
+        @close="${() => this.cancelResetDefaults()}"
+      >
+        <p class="settings-reset-confirm-text">${t.settings.resetDefaultsConfirm}</p>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="secondary"
+          @click="${() => this.cancelResetDefaults()}"
+        >
+          ${t.viewer.cancel}
+        </app-button>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="danger"
+          @click="${() => this.confirmResetDefaults()}"
+        >
+          ${t.settings.resetDefaults}
+        </app-button>
       </app-modal>
     `;
   }

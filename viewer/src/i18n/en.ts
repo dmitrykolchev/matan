@@ -513,6 +513,7 @@ export const en: TranslationType = {
     editorOptionsBtn: 'Monaco options (JSON)…',
     customBgLabel: 'Custom Background Color',
     resetDefaults: 'Reset to Defaults',
+    resetDefaultsConfirm: 'All settings will be restored to their defaults. This action cannot be undone.',
     tabGeneral: 'General',
     tabTheme: 'Theme',
     tabReading: 'Reading',

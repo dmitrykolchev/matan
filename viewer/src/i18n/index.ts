@@ -517,6 +517,7 @@ export interface TranslationType {
     editorOptionsBtn: string;
     customBgLabel: string;
     resetDefaults: string;
+    resetDefaultsConfirm: string;
     tabGeneral: string;
     tabTheme: string;
     tabReading: string;

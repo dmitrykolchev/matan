@@ -19,6 +19,23 @@ app-modal {
   --modal-body-scrollbar-gutter: auto;
 }
 
+/* The reset confirmation is a small dialog, not another settings-sized modal. */
+app-modal.settings-reset-confirm-modal {
+  --modal-height: auto;
+  --modal-max-height: 90vh;
+  --modal-body-padding: 1.25rem;
+  --modal-body-padding-mobile: 1rem;
+  --modal-body-overflow-y: auto;
+  --modal-body-gap: 1rem;
+}
+
+.settings-reset-confirm-text {
+  margin: 0;
+  color: var(--text-secondary, #94a3b8);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
 /* updates: version and starter-books cards slotted inside the General and
    Library tabs of viewer-settings-panel */
 .updates-row {
