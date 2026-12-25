@@ -56,6 +56,13 @@
   background: var(--scrollbar-thumb-hover, rgba(148, 163, 184, 0.6));
 }
 
+/* The scroller is a flex column. Children must keep their natural height when
+   the content overflows; otherwise flex-shrink can crush rows and make the
+   scrollbar disappear, especially when the info panel is hidden. */
+.lib-tree-scroll > * {
+  flex-shrink: 0;
+}
+
 .tree-row {
   display: flex;
   align-items: center;

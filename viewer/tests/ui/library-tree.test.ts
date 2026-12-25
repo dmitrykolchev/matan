@@ -271,6 +271,27 @@ describe('<viewer-library-tree>', () => {
     expect(rows[2].querySelector('.tree-compare-mark')).toBeNull();
   });
 
+  it('keeps children of the scrollable tree at their natural flex size', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    el.rows = buildLazyLibraryRows(NODES, new Set(['']), new Set()).rows;
+    el.matchCount = 2;
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const scroll = el.shadowRoot!.querySelector('.lib-tree-scroll')!;
+    expect(scroll.querySelector('.tree-row')).toBeTruthy();
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const cssText = readFileSync(
+      resolve(process.cwd(), 'src/components/viewer/viewer-library-tree/viewer-library-tree.css'),
+      'utf8',
+    );
+    expect(cssText).toMatch(/\.lib-tree-scroll > \*\s*\{[^}]*flex-shrink:\s*0/);
+  });
+
   it('highlights selectedPath and emits lib-select-entry for root, dir, and file clicks', async () => {
     const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
     el.lang = 'en';
