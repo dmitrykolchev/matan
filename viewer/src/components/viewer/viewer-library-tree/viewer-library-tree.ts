@@ -47,6 +47,7 @@ export class ViewerLibraryTree extends LitElement {
   @property({ type: Number }) matchCount = 0;
   @property() filter = '';
   @property() activeDocFile = '';
+  @property({ type: String }) selectedPath: string | null = null;
   @property({ type: Boolean }) hasActiveDoc = false;
   @property({ type: Boolean }) hasCompareSelected = false;
   @property() compareSelectedPath = '';
@@ -94,6 +95,18 @@ export class ViewerLibraryTree extends LitElement {
 
   private emit(name: string, detail?: unknown) {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+  }
+
+  private emitSelectEntry(entry: {
+    libraryId: string;
+    path: string;
+    name: string;
+    kind: 'file' | 'dir' | 'root';
+    size: number;
+    mtimeMs: number;
+    ext: string;
+  }) {
+    this.emit('lib-select-entry', entry);
   }
 
   private static readonly DRAG_MIME = 'application/x-matan-lib';
@@ -474,18 +487,46 @@ export class ViewerLibraryTree extends LitElement {
   // inside its subfolders
   private renderRootRow(activeLib: FileLibrary) {
     const lib = getTranslation(this.lang).libraries;
+    const isSelected = this.selectedPath === '';
+    const selectRoot = () => {
+      this.emitSelectEntry({
+        libraryId: activeLib.id,
+        path: '',
+        name: activeLib.name,
+        kind: 'root',
+        size: 0,
+        mtimeMs: 0,
+        ext: '',
+      });
+    };
     return html`
       <div
         role="treeitem"
+        tabindex="0"
         aria-expanded="true"
         aria-haspopup="menu"
-        class="tree-row is-dir is-root ${this.dragOverDir === '' ? 'is-drop-target' : ''}"
+        aria-selected="${isSelected ? 'true' : 'false'}"
+        class="tree-row is-dir is-root ${isSelected ? 'is-selected' : ''} ${this.dragOverDir === '' ? 'is-drop-target' : ''}"
         style="padding-left: 8px"
         title="${activeLib.path}"
         @dragover="${(e: DragEvent) => this.rowDragOver(e, '')}"
         @dragleave="${(e: DragEvent) => this.rowDragLeave(e, '')}"
         @drop="${(e: DragEvent) => this.dropOnDir(e, activeLib.id, '')}"
-        @contextmenu="${(e: MouseEvent) => this.openRootMenu(e, e.currentTarget as HTMLElement, activeLib)}"
+        @click="${selectRoot}"
+        @keydown="${(e: KeyboardEvent) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectRoot();
+          } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+            e.preventDefault();
+            selectRoot();
+            this.openRootMenu(null, e.currentTarget as HTMLElement, activeLib);
+          }
+        }}"
+        @contextmenu="${(e: MouseEvent) => {
+          selectRoot();
+          this.openRootMenu(e, e.currentTarget as HTMLElement, activeLib);
+        }}"
       >
         <span class="tree-chevron">${iconFolderOpen(12)}</span>
         <span class="tree-icon">${iconFolderOpen(14)}</span>
@@ -604,8 +645,21 @@ export class ViewerLibraryTree extends LitElement {
                             const isRenaming = Boolean(
                               this.renameDialog && this.renameDialog.path === row.path,
                             );
+                            const isSelected = this.selectedPath === row.path;
+                            const selectDir = () => {
+                              this.emitSelectEntry({
+                                libraryId: activeLib.id,
+                                path: row.path,
+                                name: row.name,
+                                kind: 'dir',
+                                size: 0,
+                                mtimeMs: row.mtimeMs,
+                                ext: '',
+                              });
+                            };
                             const toggle = () => {
                               if (isRenaming) return;
+                              selectDir();
                               this.emit('lib-toggle-dir', {
                                 libraryId: activeLib.id,
                                 path: row.path,
@@ -616,8 +670,9 @@ export class ViewerLibraryTree extends LitElement {
                                 role="treeitem"
                                 tabindex="0"
                                 aria-expanded="${row.collapsed ? 'false' : 'true'}"
+                                aria-selected="${isSelected ? 'true' : 'false'}"
                                 aria-haspopup="menu"
-                                class="tree-row is-dir ${isRenaming ? 'is-renaming' : ''} ${this.dragOverDir === row.path ? 'is-drop-target' : ''} ${this.dragSrcPath === row.path ? 'is-dragging' : ''}"
+                                class="tree-row is-dir ${isSelected ? 'is-selected' : ''} ${isRenaming ? 'is-renaming' : ''} ${this.dragOverDir === row.path ? 'is-drop-target' : ''} ${this.dragSrcPath === row.path ? 'is-dragging' : ''}"
                                 style="padding-left: ${indentPx}px"
                                 title="${row.path}"
                                 draggable="${isRenaming ? 'false' : 'true'}"
@@ -627,8 +682,10 @@ export class ViewerLibraryTree extends LitElement {
                                 @dragleave="${(e: DragEvent) => this.rowDragLeave(e, row.path)}"
                                 @drop="${(e: DragEvent) => this.dropOnDir(e, activeLib.id, row.path)}"
                                 @click="${toggle}"
-                                @contextmenu="${(e: MouseEvent) =>
-                                  this.openDirMenu(e, e.currentTarget as HTMLElement, activeLib, row)}"
+                                @contextmenu="${(e: MouseEvent) => {
+                                  selectDir();
+                                  this.openDirMenu(e, e.currentTarget as HTMLElement, activeLib, row);
+                                }}"
                                 @keydown="${(e: KeyboardEvent) => {
                                   if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
                                   if (e.key === 'F2') {
@@ -681,6 +738,7 @@ export class ViewerLibraryTree extends LitElement {
                           }
                           const docKey = makeLibraryDocPath(activeLib.id, row.path);
                           const isActive = this.activeDocFile === docKey;
+                          const isSelected = this.selectedPath === row.path;
                           const isCompareSelected = Boolean(
                             this.hasCompareSelected && this.compareSelectedPath === docKey,
                           );
@@ -692,8 +750,20 @@ export class ViewerLibraryTree extends LitElement {
                           const rowTitle = isCompareSelected
                             ? `${row.path} · ${formatFileSize(row.size)} · ${fc.selectedForCompareHint}`
                             : `${row.path} · ${formatFileSize(row.size)}`;
+                          const selectFile = () => {
+                            this.emitSelectEntry({
+                              libraryId: activeLib.id,
+                              path: row.path,
+                              name: row.name,
+                              kind: 'file',
+                              size: row.size,
+                              mtimeMs: row.mtimeMs,
+                              ext: row.ext,
+                            });
+                          };
                           const open = () => {
                             if (isRenaming) return;
+                            selectFile();
                             this.emit('lib-open-file', {
                               libraryId: activeLib.id,
                               relPath: row.path,
@@ -705,18 +775,20 @@ export class ViewerLibraryTree extends LitElement {
                             <div
                               role="treeitem"
                               tabindex="0"
-                              aria-selected="${isActive ? 'true' : 'false'}"
+                              aria-selected="${isActive || isSelected ? 'true' : 'false'}"
                               aria-haspopup="menu"
                               data-compare-selected="${isCompareSelected ? 'true' : nothing}"
-                              class="tree-row ${isActive ? 'is-active' : ''} ${isCompareSelected ? 'is-compare-selected' : ''} ${isRenaming ? 'is-renaming' : ''} ${this.dragSrcPath === row.path ? 'is-dragging' : ''}"
+                              class="tree-row ${isActive ? 'is-active' : ''} ${isSelected ? 'is-selected' : ''} ${isCompareSelected ? 'is-compare-selected' : ''} ${isRenaming ? 'is-renaming' : ''} ${this.dragSrcPath === row.path ? 'is-dragging' : ''}"
                               style="padding-left: ${indentPx + 14}px"
                               title="${rowTitle}"
                               draggable="${isRenaming ? 'false' : 'true'}"
                               @dragstart="${(e: DragEvent) => this.startRowDrag(e, row.path)}"
                               @dragend="${() => this.endRowDrag()}"
                               @click="${open}"
-                              @contextmenu="${(e: MouseEvent) =>
-                                this.openFileMenu(e, e.currentTarget as HTMLElement, activeLib, row)}"
+                              @contextmenu="${(e: MouseEvent) => {
+                                selectFile();
+                                this.openFileMenu(e, e.currentTarget as HTMLElement, activeLib, row);
+                              }}"
                               @keydown="${(e: KeyboardEvent) => {
                                 if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
                                 if (e.key === 'F2') {

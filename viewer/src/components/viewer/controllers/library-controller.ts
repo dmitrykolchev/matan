@@ -7,6 +7,7 @@ import {
   deleteLibraryEntry,
   fetchLibraries,
   fetchLibraryDir,
+  fetchLibraryEntryMeta,
   isTauri,
   libraryRawImageUrl,
   moveLibraryEntry,
@@ -27,7 +28,9 @@ import {
   parseLibraryDocPath,
   saveActiveLibraryId,
   saveCollapsedDirs,
+  saveLibraryInfoOpen,
   type FileLibrary,
+  type LibraryEntryMeta,
   type LibrarySearchResult,
   type LibraryTreeNode,
 } from '../../../domain/libraries';
@@ -105,6 +108,23 @@ export interface LibraryControllerHost {
   requestUpdate(): void;
   onEntryRelocated?(libraryId: string, fromRel: string, toRel: string, baseName: string): void;
   onEntryDeleted?(libraryId: string, relPath: string): void;
+  getLibraryInfoOpen?(): boolean;
+  setLibraryInfoOpen?(open: boolean): void;
+  getLibrarySelectedPath?(): string | null;
+  setLibrarySelectedPath?(path: string | null): void;
+  getLibrarySelectedMeta?(): LibraryEntryMeta | null;
+  setLibrarySelectedMeta?(meta: LibraryEntryMeta | null): void;
+  setLibrarySelectedMetaLoading?(loading: boolean): void;
+}
+
+export interface LibraryEntrySelection {
+  libraryId: string;
+  path: string;
+  name: string;
+  kind: 'file' | 'dir' | 'root';
+  size: number;
+  mtimeMs: number;
+  ext: string;
 }
 
 export class LibraryController {
@@ -116,6 +136,7 @@ export class LibraryController {
   private watchPendingDirs = new Set<string>();
   private watchPendingAll = false;
   private tauriPollTimer: ReturnType<typeof setInterval> | null = null;
+  private metaReqSeq = 0;
 
   constructor(private readonly host: LibraryControllerHost) {}
 
@@ -279,6 +300,131 @@ export class LibraryController {
         this.host.setLibrarySearch(res.ok ? res : null);
       }
     }
+
+    // refresh the info panel metadata when the selected entry or its parent changed
+    const selectedPath = this.host.getLibrarySelectedPath?.() ?? null;
+    if (this.host.getLibraryInfoOpen?.() && selectedPath !== null) {
+      const selectedParent = selectedPath ? this.parentOf(selectedPath) : '';
+      const affected =
+        targetDirs === null ||
+        targetDirs.includes(selectedPath) ||
+        targetDirs.includes(selectedParent) ||
+        selectedPath === '';
+      if (affected) {
+        void this.refreshSelectedMeta(id, selectedPath, true);
+      }
+    }
+  }
+
+  private buildFallbackMeta(
+    libraryId: string,
+    path: string,
+    fallback?: Partial<LibraryEntrySelection>,
+  ): LibraryEntryMeta | null {
+    const lib = this.host.getLibraries().find((l) => l.id === libraryId);
+    if (!lib) return null;
+    const isRoot = path === '';
+    if (isRoot) {
+      const rootChildren = this.host.getLibraryLoadedDirs().has('')
+        ? this.host.getLibraryNodes().filter((n) => this.parentOf(n.path) === '')
+        : null;
+      return {
+        ok: true,
+        name: lib.name,
+        path: '',
+        absPath: lib.path,
+        kind: 'dir',
+        isRoot: true,
+        size: 0,
+        mtimeMs: fallback?.mtimeMs ?? 0,
+        ext: '',
+        directFiles: rootChildren ? rootChildren.filter((n) => n.kind === 'file').length : undefined,
+        directDirs: rootChildren ? rootChildren.filter((n) => n.kind === 'dir').length : undefined,
+      };
+    }
+    const node = this.host.getLibraryNodes().find((n) => n.path === path);
+    const kind: 'dir' | 'file' =
+      node?.kind ?? (fallback?.kind === 'dir' ? 'dir' : 'file');
+    const name = node?.name ?? fallback?.name ?? path.split('/').pop() ?? path;
+    const dirChildren =
+      kind === 'dir' && this.host.getLibraryLoadedDirs().has(path)
+        ? this.host.getLibraryNodes().filter((n) => this.parentOf(n.path) === path)
+        : null;
+    return {
+      ok: true,
+      name,
+      path,
+      kind,
+      isRoot: false,
+      size: kind === 'dir' ? 0 : (node?.size ?? fallback?.size ?? 0),
+      mtimeMs: node?.mtimeMs ?? fallback?.mtimeMs ?? 0,
+      ext: kind === 'dir' ? '' : (node?.ext ?? fallback?.ext ?? ''),
+      directFiles: dirChildren ? dirChildren.filter((n) => n.kind === 'file').length : undefined,
+      directDirs: dirChildren ? dirChildren.filter((n) => n.kind === 'dir').length : undefined,
+    };
+  }
+
+  private async refreshSelectedMeta(
+    libraryId: string,
+    path: string,
+    silent = false,
+    fallback?: Partial<LibraryEntrySelection>,
+  ): Promise<void> {
+    if (!this.host.setLibrarySelectedMeta) return;
+    const reqId = ++this.metaReqSeq;
+    const base = this.buildFallbackMeta(libraryId, path, fallback);
+    if (!silent) {
+      this.host.setLibrarySelectedMeta(base);
+      this.host.setLibrarySelectedMetaLoading?.(true);
+    }
+    try {
+      const remote = await fetchLibraryEntryMeta(libraryId, path);
+      if (
+        reqId !== this.metaReqSeq ||
+        this.host.getActiveLibraryId() !== libraryId ||
+        this.host.getLibrarySelectedPath?.() !== path
+      ) {
+        return;
+      }
+      if (remote) {
+        this.host.setLibrarySelectedMeta(remote);
+      } else if (base) {
+        this.host.setLibrarySelectedMeta(base);
+      }
+    } finally {
+      if (reqId === this.metaReqSeq) {
+        this.host.setLibrarySelectedMetaLoading?.(false);
+      }
+    }
+  }
+
+  toggleInfoPanel(force?: boolean): void {
+    const next = force !== undefined ? force : !this.host.getLibraryInfoOpen?.();
+    this.host.setLibraryInfoOpen?.(next);
+    saveLibraryInfoOpen(next);
+    if (!next) {
+      this.host.setLibrarySelectedMetaLoading?.(false);
+      return;
+    }
+    const id = this.host.getActiveLibraryId();
+    if (!id || this.host.isWebLibrary()) return;
+    let selectedPath = this.host.getLibrarySelectedPath?.() ?? null;
+    if (selectedPath === null) {
+      const doc = this.host.getDoc();
+      const parsed = doc && isLibraryDocPath(doc.file) ? parseLibraryDocPath(doc.file) : null;
+      selectedPath = parsed && parsed.libraryId === id ? parsed.relPath : '';
+      this.host.setLibrarySelectedPath?.(selectedPath);
+    }
+    void this.refreshSelectedMeta(id, selectedPath, false);
+  }
+
+  selectEntry(entry: LibraryEntrySelection): void {
+    this.host.setLibrarySelectedPath?.(entry.path);
+    const fallback = this.buildFallbackMeta(entry.libraryId, entry.path, entry);
+    this.host.setLibrarySelectedMeta?.(fallback);
+    if (this.host.getLibraryInfoOpen?.() && !this.host.isWebLibrary()) {
+      void this.refreshSelectedMeta(entry.libraryId, entry.path, false, entry);
+    }
   }
 
   dispose(): void {
@@ -304,6 +450,13 @@ export class LibraryController {
     if (resolved.exists !== false) {
       await this.loadRoot(resolved.id);
       this.startWatching(resolved.id);
+      if (this.host.getLibraryInfoOpen?.()) {
+        const doc = this.host.getDoc();
+        const parsed = doc && isLibraryDocPath(doc.file) ? parseLibraryDocPath(doc.file) : null;
+        const initialPath = parsed && parsed.libraryId === resolved.id ? parsed.relPath : '';
+        this.host.setLibrarySelectedPath?.(initialPath);
+        void this.refreshSelectedMeta(resolved.id, initialPath, false);
+      }
     } else {
       this.stopWatching();
       this.resetTreeState();
@@ -322,6 +475,9 @@ export class LibraryController {
     this.host.setLibraryNewFileError('');
     this.host.setLibraryRenameDialog(null);
     this.host.setLibraryRenameError('');
+    this.host.setLibrarySelectedPath?.(null);
+    this.host.setLibrarySelectedMeta?.(null);
+    this.host.setLibrarySelectedMetaLoading?.(false);
   }
 
   // the root listing of a library; the collapsed set comes from the reader's
@@ -391,10 +547,17 @@ export class LibraryController {
     this.host.setLibraryRenameError('');
     this.clearSearchTimer();
     this.stopWatching();
+    this.host.setLibrarySelectedPath?.(null);
+    this.host.setLibrarySelectedMeta?.(null);
+    this.host.setLibrarySelectedMetaLoading?.(false);
     const lib = this.host.getLibraries().find((l) => l.id === id);
     if (lib && lib.exists !== false) {
       await this.loadRoot(id);
       this.startWatching(id);
+      if (this.host.getLibraryInfoOpen?.()) {
+        this.host.setLibrarySelectedPath?.('');
+        void this.refreshSelectedMeta(id, '', false);
+      }
     } else {
       this.resetTreeState();
     }
@@ -566,6 +729,16 @@ export class LibraryController {
     // search results are stale after a relocation: rerun the active query
     const query = this.host.getFileLibraryFilter().trim();
     if (this.host.getLibrarySearch() && query) void this.runSearch(libraryId, query);
+    const selectedPath = this.host.getLibrarySelectedPath?.() ?? null;
+    if (selectedPath !== null) {
+      const nextSelected = moved(selectedPath);
+      if (nextSelected !== selectedPath) {
+        this.host.setLibrarySelectedPath?.(nextSelected);
+        if (this.host.getLibraryInfoOpen?.()) {
+          void this.refreshSelectedMeta(libraryId, nextSelected, false);
+        }
+      }
+    }
     this.host.onEntryRelocated?.(libraryId, fromRel, toRel, baseName);
     this.host.requestUpdate();
   }
@@ -682,6 +855,12 @@ export class LibraryController {
         ...search,
         matches: search.matches.filter((m) => m.path !== req.path),
       });
+    }
+    const selectedPath = this.host.getLibrarySelectedPath?.() ?? null;
+    if (selectedPath && (selectedPath === req.path || selectedPath.startsWith(prefix))) {
+      this.host.setLibrarySelectedPath?.(null);
+      this.host.setLibrarySelectedMeta?.(null);
+      this.host.setLibrarySelectedMetaLoading?.(false);
     }
     this.host.onEntryDeleted?.(req.libraryId, req.path);
   }

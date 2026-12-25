@@ -1568,7 +1568,7 @@ function webAiChatStream(params: AiChatStreamParams): AiChatStream {
 }
 
 // ---- Multi-library directory workspace API ----
-import type { FileLibrary, LibrarySearchResult, LibraryTreeResult } from './libraries';
+import type { FileLibrary, LibraryEntryMeta, LibrarySearchResult, LibraryTreeResult } from './libraries';
 
 export interface LibrarySaveResult {
   ok: boolean;
@@ -1872,6 +1872,24 @@ export async function openLibraryFile(id: string, relPath: string): Promise<bool
     return res.ok;
   } catch {
     return false;
+  }
+}
+
+// fetch filesystem attributes and lightweight metadata for a library entry
+export async function fetchLibraryEntryMeta(
+  id: string,
+  relPath: string,
+): Promise<LibraryEntryMeta | null> {
+  if (!id || isTauri() || isWebLibraryMode()) return null;
+  try {
+    const res = await fetch(
+      '/api/lib/meta?id=' + encodeURIComponent(id) + '&path=' + encodeURIComponent(relPath),
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as LibraryEntryMeta;
+    return data && data.ok ? data : null;
+  } catch {
+    return null;
   }
 }
 

@@ -44,6 +44,35 @@ export interface LibraryDisplayRow {
   hasChildren?: boolean;
 }
 
+export interface LibraryEntryMeta {
+  ok: boolean;
+  name: string;
+  path: string;
+  absPath?: string;
+  kind: 'dir' | 'file';
+  isRoot?: boolean;
+  isSymlink?: boolean;
+  size: number;
+  mtimeMs: number;
+  birthtimeMs?: number;
+  atimeMs?: number;
+  readonly?: boolean;
+  permissions?: string;
+  ext: string;
+  mime?: string;
+  isBinary?: boolean;
+  encoding?: string;
+  lines?: number;
+  words?: number;
+  chars?: number;
+  directFiles?: number;
+  directDirs?: number;
+  totalFiles?: number;
+  totalDirs?: number;
+  totalSize?: number;
+  truncated?: boolean;
+}
+
 const LIB_DOC_PREFIX = 'lib:';
 const LIB_DOC_SEP = '::';
 
@@ -195,6 +224,24 @@ export function saveCollapsedDirs(libraryId: string, dirs: string[]): void {
   if (!libraryId) return;
   try {
     window.localStorage.setItem(COLLAPSED_DIRS_PREFIX + libraryId, JSON.stringify(dirs));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+const INFO_PANEL_OPEN_KEY = 'matanviewer_lib_info_open_v1';
+
+export function loadLibraryInfoOpen(): boolean {
+  try {
+    return window.localStorage.getItem(INFO_PANEL_OPEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveLibraryInfoOpen(open: boolean): void {
+  try {
+    window.localStorage.setItem(INFO_PANEL_OPEN_KEY, open ? '1' : '0');
   } catch {
     // ignore storage errors
   }

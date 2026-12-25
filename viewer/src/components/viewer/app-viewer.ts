@@ -341,11 +341,13 @@ import {
   initialCollapsedDirs,
   isLibraryDocPath,
   loadActiveLibraryId,
+  loadLibraryInfoOpen,
   makeLibraryDocPath,
   parseLibraryDocPath,
   saveActiveLibraryId,
   saveCollapsedDirs,
   type FileLibrary,
+  type LibraryEntryMeta,
   type LibrarySearchResult,
   type LibraryTreeNode,
 } from '../../domain/libraries';
@@ -637,6 +639,10 @@ export class AppViewer extends LitElement {
   @state() private libraryMoveError = '';
   // bumped on every failed move so the tree re-shows the dismissed status bar
   @state() private libraryMoveErrorSeq = 0;
+  @state() private libraryInfoOpen = loadLibraryInfoOpen();
+  @state() private librarySelectedPath: string | null = null;
+  @state() private librarySelectedMeta: LibraryEntryMeta | null = null;
+  @state() private librarySelectedMetaLoading = false;
   @state() private storybookOpen = false;
   @state() private latexBuilderOpen = false;
   @state() private latexBuilderInitial = '';
@@ -1006,6 +1012,13 @@ export class AppViewer extends LitElement {
         this.compareAnchorRef = null;
       }
     },
+    getLibraryInfoOpen: () => this.libraryInfoOpen,
+    setLibraryInfoOpen: (open) => { this.libraryInfoOpen = open; },
+    getLibrarySelectedPath: () => this.librarySelectedPath,
+    setLibrarySelectedPath: (path) => { this.librarySelectedPath = path; },
+    getLibrarySelectedMeta: () => this.librarySelectedMeta,
+    setLibrarySelectedMeta: (meta) => { this.librarySelectedMeta = meta; },
+    setLibrarySelectedMetaLoading: (loading) => { this.librarySelectedMetaLoading = loading; },
   });
   private latexController = new LatexController({
     getEditor: () => this.editorEl()?.getEditor(),
@@ -7069,6 +7082,14 @@ export class AppViewer extends LitElement {
           .libraryMoveErrorSeq="${this.libraryMoveErrorSeq}"
           .hasCompareSelected="${Boolean(this.compareAnchorRef)}"
           .compareSelectedPath="${this.compareAnchorRef?.path ?? ''}"
+          .libraryInfoOpen="${this.libraryInfoOpen}"
+          .librarySelectedPath="${this.librarySelectedPath}"
+          .librarySelectedMeta="${this.librarySelectedMeta}"
+          .librarySelectedMetaLoading="${this.librarySelectedMetaLoading}"
+          @lib-info-toggle="${() => this.libraryController.toggleInfoPanel()}"
+          @lib-info-close="${() => this.libraryController.toggleInfoPanel(false)}"
+          @lib-select-entry="${(e: CustomEvent<{ libraryId: string; path: string; name: string; kind: 'file' | 'dir' | 'root'; size: number; mtimeMs: number; ext: string }>) =>
+            this.libraryController.selectEntry(e.detail)}"
           @set-sidebar-tab="${(e: CustomEvent<{ tab: 'book' | 'libraries' | 'files' | 'problems' }>) => this.setSidebarTab(e.detail.tab)}"
           @lint-refresh="${() => void this.runBookLint()}"
           @jump-issue="${(e: CustomEvent<JumpIssueDetail>) => void this.handleJumpIssue(e.detail)}"

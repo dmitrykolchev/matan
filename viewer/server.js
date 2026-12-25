@@ -992,6 +992,7 @@ export function startServer({
       '/api/lib/search',
       '/api/lib/file',
       '/api/lib/binary',
+      '/api/lib/meta',
       '/api/lib/open',
       '/api/lib/watch',
       '/api/lib/raw',

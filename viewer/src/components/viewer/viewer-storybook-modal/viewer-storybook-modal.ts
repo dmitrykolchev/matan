@@ -11,6 +11,7 @@ import '../../common/app-modal/app-modal';
 import '../../common/app-button/app-button';
 import '../../common/inline-block-editor/inline-block-editor';
 import '../viewer-library-tree/viewer-library-tree';
+import '../viewer-library-info/viewer-library-info';
 import '../viewer-image-preview/viewer-image-preview';
 import '../viewer-converters-panel/viewer-converters-panel';
 import '../viewer-mode-switch/viewer-mode-switch';
@@ -41,6 +42,7 @@ interface StoryEntry {
 
 export const STORYBOOK_ENTRIES: StoryEntry[] = [
   { id: 'library-tree', label: 'Library Tree', tag: '<viewer-library-tree>' },
+  { id: 'library-info', label: 'Library Info', tag: '<viewer-library-info>' },
   { id: 'image-preview', label: 'Image Preview', tag: '<viewer-image-preview>' },
   { id: 'converters-panel', label: 'Converters Panel', tag: '<viewer-converters-panel>' },
   { id: 'mode-switch', label: 'Mode Switch', tag: '<viewer-mode-switch>' },
@@ -577,6 +579,33 @@ export class ViewerStorybookModal extends LitElement {
                 `,
               )}
             </div>
+          </div>
+        `;
+      case 'library-info':
+        return html`
+          <div class="sb-frame-narrow">
+            <viewer-library-info
+              .lang="${this.lang}"
+              .meta="${{
+                ok: true,
+                name: 'chapter_01.md',
+                path: 'docs/chapter_01.md',
+                absPath: '/examples/analysis/docs/chapter_01.md',
+                kind: 'file',
+                size: 12400,
+                mtimeMs: Date.now() - 7200 * 1000,
+                birthtimeMs: Date.now() - 86400 * 1000 * 14,
+                readonly: false,
+                permissions: '0644',
+                ext: '.md',
+                mime: 'text/markdown',
+                isBinary: false,
+                encoding: 'UTF-8',
+                lines: 286,
+                words: 1840,
+                chars: 12100,
+              }}"
+            ></viewer-library-info>
           </div>
         `;
       case 'library-tree':

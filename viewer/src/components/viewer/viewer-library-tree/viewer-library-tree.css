@@ -86,6 +86,16 @@
   font-weight: 600;
 }
 
+.tree-row.is-selected:not(.is-active) {
+  background: color-mix(in srgb, var(--accent-primary) 10%, transparent);
+  color: var(--text-primary);
+}
+
+.tree-row.is-selected {
+  outline: 1px solid color-mix(in srgb, var(--accent-primary) 35%, transparent);
+  outline-offset: -1px;
+}
+
 .tree-row.is-compare-selected {
   background: color-mix(in srgb, var(--accent-primary) 10%, transparent);
   box-shadow: inset 2px 0 0 var(--accent-primary);
@@ -102,9 +112,10 @@
   font-weight: 500;
 }
 
-/* the library root row is not collapsible: its click does nothing */
+/* the library root row is not collapsible, but clicking it selects the root
+   for the info panel */
 .tree-row.is-root {
-  cursor: default;
+  cursor: pointer;
 }
 
 /* drag-and-drop move: the drop target folder (or the root) is highlighted,

@@ -13,6 +13,7 @@ import {
   iconFilePlus,
   iconFileText,
   iconFolderOpen,
+  iconInfo,
   iconLayers,
   iconMessageSquare,
   iconPlus,
@@ -24,10 +25,11 @@ import '../common/app-button/app-button';
 import '../common/app-select/app-select';
 import type { SelectChangeDetail } from '../common/app-select/app-select';
 import './viewer-library-tree/viewer-library-tree';
+import './viewer-library-info/viewer-library-info';
 import './viewer-problems-panel/viewer-problems-panel';
 import type { OpenFile } from '../../domain/api';
 import type { BookLintIssue } from '../../domain/book-lint';
-import type { FileLibrary, LibraryDisplayRow } from '../../domain/libraries';
+import type { FileLibrary, LibraryDisplayRow, LibraryEntryMeta } from '../../domain/libraries';
 import { formatParentDir } from '../../domain/open-files';
 import { sectionDepth, tocSectionKey, type Toc, type TocChapter, type TocSection } from '../../domain/toc';
 import baseStyles from '../../styles/reset.css';
@@ -91,6 +93,10 @@ export class ViewerSidebar extends LitElement {
   @property({ type: Number }) libraryMoveErrorSeq = 0;
   @property({ type: Boolean }) hasCompareSelected = false;
   @property() compareSelectedPath = '';
+  @property({ type: Boolean }) libraryInfoOpen = false;
+  @property({ type: String }) librarySelectedPath: string | null = null;
+  @property({ attribute: false }) librarySelectedMeta: LibraryEntryMeta | null = null;
+  @property({ type: Boolean }) librarySelectedMetaLoading = false;
 
   static styles = [baseStyles, styles];
 
@@ -142,6 +148,16 @@ export class ViewerSidebar extends LitElement {
             @click="${() => this.emit('lib-refresh', { id: activeLib.id })}"
           >
             ${this.renderRefreshIcon()}
+          </button>
+          <button
+            type="button"
+            class="sb-lib-icon-btn ${this.libraryInfoOpen ? 'is-active' : ''}"
+            title="${this.libraryInfoOpen ? lib.infoToggleHide : lib.infoToggleShow}"
+            aria-label="${this.libraryInfoOpen ? lib.infoToggleHide : lib.infoToggleShow}"
+            aria-pressed="${this.libraryInfoOpen ? 'true' : 'false'}"
+            @click="${() => this.emit('lib-info-toggle')}"
+          >
+            ${iconInfo(14)}
           </button>
         </div>
 
@@ -211,7 +227,7 @@ export class ViewerSidebar extends LitElement {
             : 'book';
 
     return html`
-      <aside class="sidebar ${this.externalDoc ? 'is-external-mode' : ''}">
+      <aside class="sidebar ${this.externalDoc ? 'is-external-mode' : ''} ${activeTab === 'libraries' ? 'is-libraries-mode' : ''}">
         <div class="sidebar-topbar">
         <div class="sidebar-header">
           <div class="sidebar-tabs" role="tablist" aria-label="${t.viewer.tocTitle}">
@@ -340,7 +356,18 @@ export class ViewerSidebar extends LitElement {
                   .renameError="${this.libraryRenameError}"
                   .moveError="${this.libraryMoveError}"
                   .moveErrorSeq="${this.libraryMoveErrorSeq}"
+                  .selectedPath="${this.librarySelectedPath}"
                 ></viewer-library-tree>
+                ${this.libraryInfoOpen && !this.webLibrary && this.libraries.length > 0
+                  ? html`
+                      <viewer-library-info
+                        .lang="${this.lang}"
+                        .meta="${this.librarySelectedMeta}"
+                        .loading="${this.librarySelectedMetaLoading}"
+                        .customPluginExts="${this.customPluginExts}"
+                      ></viewer-library-info>
+                    `
+                  : nothing}
               </section>
             `
           : activeTab === 'files'

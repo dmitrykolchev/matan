@@ -243,4 +243,39 @@ describe('<viewer-library-tree>', () => {
     expect(rows[2].getAttribute('data-compare-selected')).toBeNull();
     expect(rows[2].querySelector('.tree-compare-mark')).toBeNull();
   });
+
+  it('highlights selectedPath and emits lib-select-entry for root, dir, and file clicks', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    const nodesWithDir: LibraryTreeNode[] = [
+      { path: 'docs', name: 'docs', kind: 'dir', size: 0, mtimeMs: 0, ext: '' },
+      ...NODES,
+    ];
+    el.rows = buildLazyLibraryRows(nodesWithDir, new Set(['']), new Set(['docs'])).rows;
+    el.matchCount = 2;
+    el.selectedPath = 'docs';
+
+    const selected: Array<{ path: string; kind: string }> = [];
+    el.addEventListener('lib-select-entry', (e: Event) => {
+      const d = (e as CustomEvent<{ path: string; kind: string }>).detail;
+      selected.push({ path: d.path, kind: d.kind });
+    });
+
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const rows = el.shadowRoot!.querySelectorAll<HTMLElement>('.tree-row');
+    expect(rows[1].classList.contains('is-selected')).toBe(true);
+
+    rows[0].click();
+    rows[1].click();
+    rows[2].click();
+    expect(selected).toEqual([
+      { path: '', kind: 'root' },
+      { path: 'docs', kind: 'dir' },
+      { path: 'chapter_01.md', kind: 'file' },
+    ]);
+  });
 });

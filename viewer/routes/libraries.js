@@ -736,5 +736,209 @@ export function handleLibraryRoutes(ctx, req, res, url) {
     return true;
   }
 
+  // return filesystem attributes and lightweight metadata for a library file or directory
+  if (url.pathname === '/api/lib/meta' && req.method === 'GET') {
+    const id = url.searchParams.get('id') || '';
+    const rawRel = url.searchParams.get('path') || '';
+    const lib = readLibrariesList(readSettings).find((item) => item.id === id);
+    if (!lib) {
+      json(res, 404, { ok: false });
+      return true;
+    }
+    const normRel = String(rawRel).replace(/\\/g, '/').replace(/^\/+/, '');
+    const isRoot = !normRel || normRel === '.';
+    const abs = resolveLibraryFileSafe(lib.path, isRoot ? '.' : normRel);
+    if (!abs || !fs.existsSync(abs)) {
+      json(res, 404, { ok: false });
+      return true;
+    }
+
+    try {
+      const lst = fs.lstatSync(abs);
+      const isSymlink = lst.isSymbolicLink();
+      const st = isSymlink ? fs.statSync(abs) : lst;
+      const isDir = st.isDirectory();
+      const modeOctal = (st.mode & 0o777).toString(8).padStart(4, '0');
+      const readonly = process.platform === 'win32'
+        ? (st.mode & 0o222) === 0
+        : (() => {
+            try {
+              fs.accessSync(abs, fs.constants.W_OK);
+              return false;
+            } catch {
+              return true;
+            }
+          })();
+
+      const out = {
+        ok: true,
+        name: isRoot ? (lib.name || path.basename(abs)) : path.basename(abs),
+        path: isRoot ? '' : normRel,
+        absPath: abs,
+        kind: isDir ? 'dir' : 'file',
+        isRoot,
+        isSymlink,
+        size: isDir ? 0 : st.size,
+        mtimeMs: st.mtimeMs || 0,
+        birthtimeMs: st.birthtimeMs || 0,
+        atimeMs: st.atimeMs || 0,
+        readonly,
+        permissions: process.platform === 'win32' ? '' : modeOctal,
+        ext: isDir ? '' : path.extname(abs).toLowerCase(),
+      };
+
+      if (isDir) {
+        let directFiles = 0;
+        let directDirs = 0;
+        try {
+          const entries = fs.readdirSync(abs, { withFileTypes: true });
+          for (const entry of entries) {
+            if (entry.isDirectory()) directDirs++;
+            else if (entry.isFile()) directFiles++;
+          }
+        } catch {
+          // ignore unreadable dir entries
+        }
+
+        const MAX_ENTRIES = 5000;
+        const MAX_MS = 120;
+        const start = Date.now();
+        let totalFiles = 0;
+        let totalDirs = 0;
+        let totalSize = 0;
+        let truncated = false;
+        let visited = 0;
+        const stack = [abs];
+        while (stack.length > 0) {
+          if (visited >= MAX_ENTRIES || Date.now() - start > MAX_MS) {
+            truncated = true;
+            break;
+          }
+          const current = stack.pop();
+          let entries;
+          try {
+            entries = fs.readdirSync(current, { withFileTypes: true });
+          } catch {
+            continue;
+          }
+          for (const entry of entries) {
+            if (visited >= MAX_ENTRIES || Date.now() - start > MAX_MS) {
+              truncated = true;
+              break;
+            }
+            visited++;
+            const child = path.join(current, entry.name);
+            if (entry.isDirectory()) {
+              totalDirs++;
+              if (entry.name !== 'node_modules' && entry.name !== '.git') {
+                stack.push(child);
+              } else {
+                truncated = true;
+              }
+            } else if (entry.isFile()) {
+              totalFiles++;
+              try {
+                totalSize += fs.statSync(child).size;
+              } catch {
+                // ignore stat error
+              }
+            }
+          }
+        }
+
+        out.directFiles = directFiles;
+        out.directDirs = directDirs;
+        out.totalFiles = totalFiles;
+        out.totalDirs = totalDirs;
+        out.totalSize = totalSize;
+        out.truncated = truncated;
+      } else {
+        const mimeByExt = new Map([
+          ['.md', 'text/markdown'],
+          ['.markdown', 'text/markdown'],
+          ['.txt', 'text/plain'],
+          ['.json', 'application/json'],
+          ['.yaml', 'application/yaml'],
+          ['.yml', 'application/yaml'],
+          ['.toml', 'application/toml'],
+          ['.csv', 'text/csv'],
+          ['.tsv', 'text/tab-separated-values'],
+          ['.xml', 'application/xml'],
+          ['.html', 'text/html'],
+          ['.htm', 'text/html'],
+          ['.css', 'text/css'],
+          ['.js', 'text/javascript'],
+          ['.mjs', 'text/javascript'],
+          ['.cjs', 'text/javascript'],
+          ['.ts', 'text/typescript'],
+          ['.mts', 'text/typescript'],
+          ['.py', 'text/x-python'],
+          ['.rs', 'text/x-rust'],
+          ['.go', 'text/x-go'],
+          ['.java', 'text/x-java'],
+          ['.c', 'text/x-c'],
+          ['.cpp', 'text/x-c++'],
+          ['.h', 'text/x-c-header'],
+          ['.sql', 'application/sql'],
+          ['.sh', 'application/x-sh'],
+          ['.ps1', 'text/plain'],
+          ['.tex', 'application/x-tex'],
+          ['.pdf', 'application/pdf'],
+          ['.zip', 'application/zip'],
+          ['.gz', 'application/gzip'],
+        ]);
+        out.mime = IMAGE_MIME_MAP.get(out.ext) || mimeByExt.get(out.ext) || '';
+
+        const sniffLen = Math.min(st.size, 4096);
+        let isBinary = false;
+        if (sniffLen > 0) {
+          const fd = fs.openSync(abs, 'r');
+          try {
+            const sniffBuf = Buffer.alloc(sniffLen);
+            fs.readSync(fd, sniffBuf, 0, sniffLen, 0);
+            isBinary = isBufferLikelyBinary(sniffBuf);
+          } finally {
+            fs.closeSync(fd);
+          }
+        }
+        out.isBinary = isBinary;
+
+        const TEXT_STATS_LIMIT = Math.min(MAX_TEXT_READ_BYTES, 2 * 1024 * 1024);
+        if (!isBinary && st.size <= TEXT_STATS_LIMIT) {
+          const buf = fs.readFileSync(abs);
+          const hasUtf8Bom = buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf;
+          const hasUtf16LeBom = buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe;
+          const hasUtf16BeBom = buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff;
+          let encoding = 'UTF-8';
+          if (hasUtf8Bom) encoding = 'UTF-8 BOM';
+          else if (hasUtf16LeBom) encoding = 'UTF-16 LE';
+          else if (hasUtf16BeBom) encoding = 'UTF-16 BE';
+          else {
+            let asciiOnly = true;
+            for (let i = 0; i < buf.length; i++) {
+              if (buf[i] > 0x7f) {
+                asciiOnly = false;
+                break;
+              }
+            }
+            if (asciiOnly) encoding = 'ASCII';
+          }
+          const text = buf.toString('utf8').replace(/^\uFEFF/, '');
+          const lines = text.length === 0 ? 0 : text.split(/\r\n|\r|\n/).length;
+          const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+          out.encoding = encoding;
+          out.lines = lines;
+          out.words = words;
+          out.chars = text.length;
+        }
+      }
+
+      json(res, 200, out);
+    } catch {
+      json(res, 500, { ok: false });
+    }
+    return true;
+  }
+
   return false;
 }
