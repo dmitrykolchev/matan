@@ -1,6 +1,6 @@
 # Задача 8. Инлайн-редактирование логических текстовых блоков
 
-Статус: реализовано, проверено (коммит `510c67d`: компонент `inline-block-editor` + Storybook, домен `inline-block-edit.ts` (range/EOL/конфликт), `endLine` блоков из AST, интеграция `app-markdown`/`app-viewer` (буфер вкладки, Monaco-синхронизация), i18n ru/en +18 ключей; тесты `inline-block-edit.test.ts`, `tests/ui/inline-block-editor.test.ts`; tsc чистый, vitest — 434 теста).
+Статус: реализовано, проверено (коммит `510c67d`: компонент `inline-block-editor` + Storybook, домен `inline-block-edit.ts` (range/EOL/конфликт), `endLine` блоков из AST, интеграция `app-markdown`/`app-viewer` (буфер вкладки, Monaco-синхронизация), i18n ru/en +18 ключей; тесты `inline-block-edit.test.ts`, `tests/ui/inline-block-editor.test.ts`; tsc чистый, vitest — 444 теста).
 
 Добавляем возможность редактировать отдельные логические элементы документа (параграфы, колауты целиком, заголовки, цитаты и списки) прямо в режиме чтения и сплит-режиме — без необходимости искать нужное место в полном тексте файла.
 

@@ -205,13 +205,20 @@ settings.
 
 ## 4.6. Inline block editing
 
-Paragraphs, headings, quotes, lists and whole callouts can be edited right in
-the reader, without hunting for the spot in the file text. Hovering over a
-block reveals an edit button (next to the annotation button), and a
-double-click opens editing anywhere in the block: double-clicks on links,
-formulas, checkboxes, annotation cards and spoiler buttons are ignored —
-they have their own actions; inside collapsed study-mode spoilers and for
-read-only documents the triggers are hidden.
+Paragraphs, headings, quotes, lists, whole callouts and code blocks can be
+edited right in the reader, without hunting for the spot in the file text.
+Hovering over a block reveals an edit button (next to the annotation button),
+and a double-click on an ordinary block opens editing: double-clicks on links,
+formulas, checkboxes, annotation cards and spoiler buttons are ignored — they
+have their own actions; inside collapsed study-mode spoilers and for read-only
+documents the triggers are hidden.
+
+Ordinary code blocks, including indented code, are edited as a whole raw source
+— fences and the language line included. `mermaid`/`mmd` and `plot`/`graph`
+blocks use the same editor, and applying an edit rerenders the diagram or plot.
+On interactive canvases a double-click keeps the native fit/reset action, so use
+the edit button for these blocks. A `latex` code block still opens the formula
+builder; a code block inside a callout is edited together with the whole callout.
 
 The block is replaced in place by a card with a built-in Markdown editor: the
 header shows the block kind and line numbers, the field auto-adjusts its

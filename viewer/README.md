@@ -298,7 +298,7 @@ web-library режиме тоже); редиректы, учётные данн�
 | `npm start`      | `tauri dev` — приложение с hot-reload рендерера         |
 | `npm run dist`   | `tauri build` — пакеты для текущей ОС                   |
 | `npm run lint`   | проверка типов TypeScript                               |
-| `npm test`      | vitest — юнит- и UI-тесты (57 файлов, 434 теста)       |
+| `npm test`      | vitest — юнит- и UI-тесты (57 файлов, 444 теста)       |
 
 ## Структура
 
