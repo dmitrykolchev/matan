@@ -14,6 +14,8 @@ import {
   type UserSnippet,
   type UserSnippetCategory,
 } from '../../../domain/user-snippets';
+import '../../common/app-button/app-button';
+import '../../common/app-modal/app-modal';
 import resetStyles from '../../../styles/reset.css';
 import styles from './viewer-snippets-panel.css';
 
@@ -24,6 +26,7 @@ export class ViewerSnippetsPanel extends LitElement {
   @state() private snippets: UserSnippet[] = loadUserSnippets();
   @state() private macros: LatexUserMacro[] = loadUserMacros();
   @state() private status = '';
+  @state() private resetConfirmOpen = false;
 
   @state() private newTrigger = '';
   @state() private newLabel = '';
@@ -105,6 +108,20 @@ export class ViewerSnippetsPanel extends LitElement {
     }
   }
 
+  private requestReset() {
+    this.resetConfirmOpen = true;
+  }
+
+  private cancelReset() {
+    this.resetConfirmOpen = false;
+  }
+
+  private confirmReset() {
+    this.snippets = resetDefaultSnippets();
+    this.resetConfirmOpen = false;
+    this.flash('Восстановлены шаблоны по умолчанию.');
+  }
+
   render() {
     return html`
       <div class="status-slot" role="status" title="${this.status}">${this.status}</div>
@@ -118,10 +135,7 @@ export class ViewerSnippetsPanel extends LitElement {
           <button
             type="button"
             class="btn"
-            @click="${() => {
-              this.snippets = resetDefaultSnippets();
-              this.flash('Восстановлены шаблоны по умолчанию.');
-            }}"
+            @click="${() => this.requestReset()}"
           >
             Сбросить
           </button>
@@ -257,6 +271,34 @@ export class ViewerSnippetsPanel extends LitElement {
           )}
         </div>
       </section>
+      <app-modal
+        class="snippets-reset-confirm-modal"
+        .open="${this.resetConfirmOpen}"
+        .caption="Сбросить сниппеты"
+        size="sm"
+        hideclose
+        @close="${() => this.cancelReset()}"
+      >
+        <p class="snippets-reset-confirm-text">
+          Все пользовательские сниппеты и шаблоны текста будут возвращены к значениям по умолчанию. Это действие нельзя отменить.
+        </p>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="secondary"
+          @click="${() => this.cancelReset()}"
+        >
+          Отмена
+        </app-button>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="danger"
+          @click="${() => this.confirmReset()}"
+        >
+          Сбросить
+        </app-button>
+      </app-modal>
     `;
   }
 }
