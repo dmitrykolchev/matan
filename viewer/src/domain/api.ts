@@ -1880,7 +1880,15 @@ export async function fetchLibraryEntryMeta(
   id: string,
   relPath: string,
 ): Promise<LibraryEntryMeta | null> {
-  if (!id || isTauri() || isWebLibraryMode()) return null;
+  if (!id || isWebLibraryMode()) return null;
+  if (isTauri()) {
+    try {
+      const data = await invoke<LibraryEntryMeta>('library_entry_meta', { id, path: relPath });
+      return data && data.ok ? data : null;
+    } catch {
+      return null;
+    }
+  }
   try {
     const res = await fetch(
       '/api/lib/meta?id=' + encodeURIComponent(id) + '&path=' + encodeURIComponent(relPath),

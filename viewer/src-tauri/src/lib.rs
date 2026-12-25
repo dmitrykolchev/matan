@@ -405,11 +405,15 @@ fn safe_join(root: &Path, rel: &str) -> Option<PathBuf> {
     Some(root.join(path))
 }
 
-fn meta_mtime_ms(meta: &std::fs::Metadata) -> Option<u64> {
-    meta.modified()
+fn meta_time_ms(time: std::io::Result<std::time::SystemTime>) -> Option<u64> {
+    time.ok()?
+        .duration_since(std::time::UNIX_EPOCH)
         .ok()
-        .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
         .map(|duration| duration.as_millis() as u64)
+}
+
+fn meta_mtime_ms(meta: &std::fs::Metadata) -> Option<u64> {
+    meta_time_ms(meta.modified())
 }
 
 #[tauri::command]
@@ -1207,6 +1211,52 @@ struct LibrarySearchResult {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+struct LibraryEntryMeta {
+    ok: bool,
+    name: String,
+    path: String,
+    abs_path: String,
+    kind: &'static str,
+    is_root: bool,
+    is_symlink: bool,
+    size: u64,
+    mtime_ms: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    birthtime_ms: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    atime_ms: Option<u64>,
+    readonly: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    permissions: Option<String>,
+    ext: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    mime: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    is_binary: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    encoding: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    lines: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    words: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    chars: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    direct_files: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    direct_dirs: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    total_files: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    total_dirs: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    total_size: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    truncated: Option<bool>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct LibraryFileResult {
     ok: bool,
     content: Option<String>,
@@ -1736,6 +1786,279 @@ fn library_image_mime(rel: &str) -> Option<&'static str> {
     }
 }
 
+// MIME types shown by the library information panel. Keep this list aligned
+// with the web server's /api/lib/meta endpoint.
+fn library_file_mime(ext: &str) -> Option<&'static str> {
+    match ext {
+        "png" => Some("image/png"),
+        "jpg" | "jpeg" => Some("image/jpeg"),
+        "gif" => Some("image/gif"),
+        "webp" => Some("image/webp"),
+        "svg" => Some("image/svg+xml"),
+        "bmp" => Some("image/bmp"),
+        "ico" => Some("image/x-icon"),
+        "avif" => Some("image/avif"),
+        "md" | "markdown" => Some("text/markdown"),
+        "txt" => Some("text/plain"),
+        "json" => Some("application/json"),
+        "yaml" | "yml" => Some("application/yaml"),
+        "toml" => Some("application/toml"),
+        "csv" => Some("text/csv"),
+        "tsv" => Some("text/tab-separated-values"),
+        "xml" => Some("application/xml"),
+        "html" | "htm" => Some("text/html"),
+        "css" => Some("text/css"),
+        "js" => Some("text/javascript"),
+        "mjs" => Some("text/javascript"),
+        "cjs" => Some("text/javascript"),
+        "ts" => Some("text/typescript"),
+        "mts" => Some("text/typescript"),
+        "py" => Some("text/x-python"),
+        "rs" => Some("text/x-rust"),
+        "go" => Some("text/x-go"),
+        "java" => Some("text/x-java"),
+        "c" => Some("text/x-c"),
+        "cpp" => Some("text/x-c++"),
+        "h" => Some("text/x-c-header"),
+        "sql" => Some("application/sql"),
+        "sh" => Some("application/x-sh"),
+        "ps1" => Some("text/plain"),
+        "tex" => Some("application/x-tex"),
+        "pdf" => Some("application/pdf"),
+        "zip" => Some("application/zip"),
+        "gz" => Some("application/gzip"),
+        _ => None,
+    }
+}
+
+fn library_is_binary(bytes: &[u8]) -> bool {
+    let head_len = bytes.len().min(4096);
+    bytes[..head_len].iter().filter(|&&byte| byte == 0).count() > 32
+}
+
+fn library_permissions(meta: &std::fs::Metadata) -> (bool, Option<String>) {
+    #[cfg(target_os = "windows")]
+    {
+        (meta.permissions().readonly(), None)
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = meta.permissions().mode();
+        (mode & 0o222 == 0, Some(format!("{:04o}", mode & 0o777)))
+    }
+    #[cfg(not(any(target_os = "windows", unix)))]
+    {
+        (meta.permissions().readonly(), None)
+    }
+}
+
+// direct and recursive counts for the folder information panel. The walk is
+// deliberately bounded like /api/lib/meta: a huge folder is marked truncated
+// instead of making the info request hang.
+fn library_dir_stats(abs: &Path) -> (u64, u64, u64, u64, u64, bool) {
+    let mut direct_files = 0u64;
+    let mut direct_dirs = 0u64;
+    if let Ok(entries) = std::fs::read_dir(abs) {
+        for entry in entries.flatten() {
+            let Ok(file_type) = entry.file_type() else {
+                continue;
+            };
+            if file_type.is_dir() {
+                direct_dirs += 1;
+            } else if file_type.is_file() {
+                direct_files += 1;
+            }
+        }
+    }
+
+    const MAX_ENTRIES: usize = 5000;
+    const MAX_MS: u128 = 120;
+    let start = std::time::Instant::now();
+    let mut total_files = 0u64;
+    let mut total_dirs = 0u64;
+    let mut total_size = 0u64;
+    let mut truncated = false;
+    let mut visited = 0usize;
+    let mut stack = vec![abs.to_path_buf()];
+    while let Some(current) = stack.pop() {
+        if visited >= MAX_ENTRIES || start.elapsed().as_millis() > MAX_MS {
+            truncated = true;
+            break;
+        }
+        let entries = match std::fs::read_dir(&current) {
+            Ok(entries) => entries,
+            Err(_) => continue,
+        };
+        for entry in entries.flatten() {
+            if visited >= MAX_ENTRIES || start.elapsed().as_millis() > MAX_MS {
+                truncated = true;
+                break;
+            }
+            visited += 1;
+            let Ok(file_type) = entry.file_type() else {
+                continue;
+            };
+            let name = entry.file_name().to_string_lossy().to_string();
+            if file_type.is_dir() {
+                total_dirs += 1;
+                if name != "node_modules" && name != ".git" {
+                    stack.push(entry.path());
+                } else {
+                    truncated = true;
+                }
+            } else if file_type.is_file() {
+                total_files += 1;
+                if let Ok(meta) = entry.metadata() {
+                    total_size = total_size.saturating_add(meta.len());
+                }
+            }
+        }
+    }
+    (direct_files, direct_dirs, total_files, total_dirs, total_size, truncated)
+}
+
+// Full filesystem metadata for one library entry. resolve_library_file keeps
+// every read inside the library root; symlink_metadata is taken on the original
+// relative path so a final symlink is still reported even though reads use its
+// canonical target.
+fn library_entry_meta_inner(root: &Path, rel: &str, library_name: &str) -> Option<LibraryEntryMeta> {
+    let real_root = root.canonicalize().ok()?;
+    if !real_root.is_dir() {
+        return None;
+    }
+    let normalized = lib_rel_normalize(rel);
+    let is_root = normalized.is_empty() || normalized == ".";
+    let abs = if is_root {
+        real_root.clone()
+    } else {
+        resolve_library_file(&real_root, &normalized)?
+    };
+    if !abs.exists() {
+        return None;
+    }
+    let link_path = if is_root {
+        real_root.clone()
+    } else {
+        real_root.join(&normalized)
+    };
+    let is_symlink = std::fs::symlink_metadata(&link_path)
+        .map(|meta| meta.file_type().is_symlink())
+        .unwrap_or(false);
+    let meta = std::fs::metadata(&abs).ok()?;
+    let is_dir = meta.is_dir();
+    let name = if is_root {
+        if library_name.is_empty() {
+            folder_name(&abs)
+        } else {
+            library_name.to_string()
+        }
+    } else {
+        abs.file_name()
+            .map(|name| name.to_string_lossy().to_string())
+            .unwrap_or_else(|| normalized.clone())
+    };
+    let ext_no_dot = if is_dir {
+        String::new()
+    } else {
+        Path::new(&name)
+            .extension()
+            .map(|ext| ext.to_string_lossy().to_lowercase())
+            .unwrap_or_default()
+    };
+    let ext = if ext_no_dot.is_empty() {
+        String::new()
+    } else {
+        format!(".{}", ext_no_dot)
+    };
+    let (readonly, permissions) = library_permissions(&meta);
+    let mut out = LibraryEntryMeta {
+        ok: true,
+        name,
+        path: if is_root { String::new() } else { normalized },
+        abs_path: abs.display().to_string(),
+        kind: if is_dir { "dir" } else { "file" },
+        is_root,
+        is_symlink,
+        size: if is_dir { 0 } else { meta.len() },
+        mtime_ms: meta_time_ms(meta.modified()).unwrap_or(0),
+        birthtime_ms: meta_time_ms(meta.created()),
+        atime_ms: meta_time_ms(meta.accessed()),
+        readonly,
+        permissions,
+        ext,
+        mime: None,
+        is_binary: None,
+        encoding: None,
+        lines: None,
+        words: None,
+        chars: None,
+        direct_files: None,
+        direct_dirs: None,
+        total_files: None,
+        total_dirs: None,
+        total_size: None,
+        truncated: None,
+    };
+
+    if is_dir {
+        let (direct_files, direct_dirs, total_files, total_dirs, total_size, truncated) =
+            library_dir_stats(&abs);
+        out.direct_files = Some(direct_files);
+        out.direct_dirs = Some(direct_dirs);
+        out.total_files = Some(total_files);
+        out.total_dirs = Some(total_dirs);
+        out.total_size = Some(total_size);
+        out.truncated = Some(truncated);
+        return Some(out);
+    }
+
+    out.mime = library_file_mime(&ext_no_dot).map(str::to_string);
+    let head_len = meta.len().min(4096) as usize;
+    let mut head = vec![0u8; head_len];
+    let is_binary = {
+        let mut file = std::fs::File::open(&abs).ok()?;
+        let filled = file.read(&mut head).ok()?;
+        head.truncate(filled);
+        library_is_binary(&head)
+    };
+    out.is_binary = Some(is_binary);
+
+    // Text statistics are intentionally lightweight: only files up to 2 MiB
+    // are read, matching the web endpoint's TEXT_STATS_LIMIT.
+    if !is_binary && meta.len() <= 2 * 1024 * 1024 {
+        let buf = std::fs::read(&abs).ok()?;
+        let has_utf8_bom = buf.len() >= 3 && buf[0] == 0xef && buf[1] == 0xbb && buf[2] == 0xbf;
+        let has_utf16_le_bom = buf.len() >= 2 && buf[0] == 0xff && buf[1] == 0xfe;
+        let has_utf16_be_bom = buf.len() >= 2 && buf[0] == 0xfe && buf[1] == 0xff;
+        let encoding = if has_utf8_bom {
+            "UTF-8 BOM".to_string()
+        } else if has_utf16_le_bom {
+            "UTF-16 LE".to_string()
+        } else if has_utf16_be_bom {
+            "UTF-16 BE".to_string()
+        } else if buf.iter().all(|&byte| byte <= 0x7f) {
+            "ASCII".to_string()
+        } else {
+            "UTF-8".to_string()
+        };
+        let text = String::from_utf8_lossy(&buf).to_string();
+        let text = text.strip_prefix('\u{feff}').unwrap_or(text.as_str());
+        let normalized_text = text.replace("\r\n", "\n").replace('\r', "\n");
+        out.encoding = Some(encoding);
+        out.lines = Some(if text.is_empty() {
+            0
+        } else {
+            normalized_text.split('\n').count() as u64
+        });
+        out.words = Some(text.split_whitespace().count() as u64);
+        // JavaScript's String.length counts UTF-16 code units, so use the
+        // same unit for the panel's character count.
+        out.chars = Some(text.encode_utf16().count() as u64);
+    }
+    Some(out)
+}
+
 #[tauri::command]
 fn list_libraries(app: AppHandle) -> Vec<LibraryEntry> {
     libraries_json(&app)
@@ -1891,6 +2214,26 @@ async fn list_library_dir(
             out.total_files = count_library_files(Path::new(&root));
         }
         Ok(out)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn library_entry_meta(
+    app: AppHandle,
+    id: String,
+    path: String,
+) -> Result<LibraryEntryMeta, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(library) = libraries_json(&app)
+            .into_iter()
+            .find(|item| item.id.as_str() == id.as_str())
+        else {
+            return Err("библиотека не найдена".to_string());
+        };
+        library_entry_meta_inner(Path::new(&library.path), &path, &library.name)
+            .ok_or_else(|| "элемент библиотеки не найден".to_string())
     })
     .await
     .map_err(|e| e.to_string())?
@@ -3392,6 +3735,7 @@ pub fn run() {
             update_library,
             remove_library,
             list_library_dir,
+            library_entry_meta,
             search_library,
             read_library_file,
             write_library_file,
@@ -3454,4 +3798,82 @@ pub fn run() {
             let _ = (app_handle, event);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_root() -> PathBuf {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|duration| duration.as_nanos())
+            .unwrap_or(0);
+        let root = std::env::temp_dir().join(format!(
+            "matan-library-meta-{}-{}",
+            std::process::id(),
+            nanos
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    #[test]
+    fn library_metadata_reads_file_attributes_and_text_stats() {
+        let root = test_root();
+        std::fs::write(root.join("chapter.md"), "one two\r\nthree").unwrap();
+        let meta = library_entry_meta_inner(&root, "chapter.md", "Test library").unwrap();
+
+        assert!(meta.ok);
+        assert_eq!(meta.name, "chapter.md");
+        assert_eq!(meta.path, "chapter.md");
+        assert_eq!(meta.kind, "file");
+        assert_eq!(meta.size, 14);
+        assert_eq!(meta.ext, ".md");
+        assert_eq!(meta.mime.as_deref(), Some("text/markdown"));
+        assert_eq!(meta.is_binary, Some(false));
+        assert_eq!(meta.encoding.as_deref(), Some("ASCII"));
+        assert_eq!(meta.lines, Some(2));
+        assert_eq!(meta.words, Some(3));
+        assert_eq!(meta.chars, Some(14));
+        assert!(meta.mtime_ms > 0);
+        assert!(library_entry_meta_inner(&root, "../outside.md", "Test library").is_none());
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn library_metadata_reads_directory_counts_and_binary_files() {
+        let root = test_root();
+        std::fs::create_dir(root.join("docs")).unwrap();
+        std::fs::write(root.join("docs/a.md"), "a b").unwrap();
+        std::fs::write(root.join("root.txt"), "root").unwrap();
+        std::fs::write(root.join("data.bin"), vec![0u8; 40]).unwrap();
+
+        let dir = library_entry_meta_inner(&root, "docs", "Test library").unwrap();
+        assert_eq!(dir.kind, "dir");
+        assert_eq!(dir.direct_files, Some(1));
+        assert_eq!(dir.direct_dirs, Some(0));
+        assert_eq!(dir.total_files, Some(1));
+        assert_eq!(dir.total_dirs, Some(0));
+        assert_eq!(dir.total_size, Some(3));
+        assert_eq!(dir.truncated, Some(false));
+
+        let library_root = library_entry_meta_inner(&root, "", "Test library").unwrap();
+        assert!(library_root.is_root);
+        assert_eq!(library_root.name, "Test library");
+        assert_eq!(library_root.path, "");
+        assert_eq!(library_root.direct_files, Some(2));
+        assert_eq!(library_root.direct_dirs, Some(1));
+        assert_eq!(library_root.total_files, Some(3));
+        assert_eq!(library_root.total_dirs, Some(1));
+        assert_eq!(library_root.total_size, Some(47));
+
+        let binary = library_entry_meta_inner(&root, "data.bin", "Test library").unwrap();
+        assert_eq!(binary.is_binary, Some(true));
+        assert_eq!(binary.encoding, None);
+        assert_eq!(binary.lines, None);
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 }
