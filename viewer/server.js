@@ -993,6 +993,7 @@ export function startServer({
       '/api/lib/file',
       '/api/lib/binary',
       '/api/lib/open',
+      '/api/lib/watch',
       '/api/lib/raw',
       '/api/anyraw',
     ]);

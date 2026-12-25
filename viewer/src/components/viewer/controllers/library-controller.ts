@@ -11,10 +11,12 @@ import {
   libraryRawImageUrl,
   moveLibraryEntry,
   openLibraryDir,
+  openLibraryFile,
   readLibraryImage,
   removeLibrary,
   renameLibraryEntry,
   searchLibraryFiles,
+  subscribeLibraryWatch,
   updateLibrary,
   writeLibraryFile,
 } from '../../../domain/api';
@@ -101,18 +103,187 @@ export interface LibraryControllerHost {
   getActiveHexOffset(): number;
   renderBinaryView(ref: ActiveBinaryRef, mode: 'converted' | 'hex', offset: number): Promise<void>;
   requestUpdate(): void;
+  onEntryRelocated?(libraryId: string, fromRel: string, toRel: string, baseName: string): void;
+  onEntryDeleted?(libraryId: string, relPath: string): void;
 }
 
 export class LibraryController {
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private watchUnsub: (() => void) | null = null;
+  private watchedLibraryId = '';
+  private watchRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+  private watchRefreshing = false;
+  private watchPendingDirs = new Set<string>();
+  private watchPendingAll = false;
+  private tauriPollTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(private readonly host: LibraryControllerHost) {}
 
-  dispose(): void {
+  private clearSearchTimer(): void {
     if (this.searchTimer) {
       clearTimeout(this.searchTimer);
       this.searchTimer = null;
     }
+  }
+
+  private stopWatching(): void {
+    if (this.watchRefreshTimer) {
+      clearTimeout(this.watchRefreshTimer);
+      this.watchRefreshTimer = null;
+    }
+    this.watchPendingDirs.clear();
+    this.watchPendingAll = false;
+    if (this.watchUnsub) {
+      this.watchUnsub();
+      this.watchUnsub = null;
+    }
+    if (this.tauriPollTimer) {
+      clearInterval(this.tauriPollTimer);
+      this.tauriPollTimer = null;
+    }
+    this.watchedLibraryId = '';
+  }
+
+  private startWatching(id: string): void {
+    if (!id || this.host.isWebLibrary()) {
+      this.stopWatching();
+      return;
+    }
+    if (this.watchedLibraryId === id && (this.watchUnsub || this.tauriPollTimer)) return;
+    this.stopWatching();
+    this.watchedLibraryId = id;
+    if (isTauri()) {
+      this.tauriPollTimer = setInterval(() => {
+        if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+          this.scheduleWatchRefresh(id, ['*']);
+        }
+      }, 5000);
+    } else {
+      this.watchUnsub = subscribeLibraryWatch(id, (dirs) => {
+        this.scheduleWatchRefresh(id, dirs);
+      });
+    }
+  }
+
+  private scheduleWatchRefresh(id: string, dirs: string[]): void {
+    if (!id || this.host.getActiveLibraryId() !== id) return;
+    if (dirs.length === 0 || dirs.includes('*')) {
+      this.watchPendingAll = true;
+    } else {
+      for (const dir of dirs) this.watchPendingDirs.add(dir);
+    }
+    if (this.watchRefreshTimer) clearTimeout(this.watchRefreshTimer);
+    this.watchRefreshTimer = setTimeout(() => {
+      this.watchRefreshTimer = null;
+      void this.flushWatchRefresh(id);
+    }, 150);
+  }
+
+  private async flushWatchRefresh(id: string): Promise<void> {
+    if (!id || this.host.getActiveLibraryId() !== id || this.host.isWebLibrary()) {
+      this.watchPendingDirs.clear();
+      this.watchPendingAll = false;
+      return;
+    }
+    if (this.watchRefreshing) {
+      if (this.watchRefreshTimer) clearTimeout(this.watchRefreshTimer);
+      this.watchRefreshTimer = setTimeout(() => {
+        this.watchRefreshTimer = null;
+        void this.flushWatchRefresh(id);
+      }, 150);
+      return;
+    }
+    const refreshAll = this.watchPendingAll;
+    const dirs = [...this.watchPendingDirs];
+    this.watchPendingAll = false;
+    this.watchPendingDirs.clear();
+    this.watchRefreshing = true;
+    try {
+      await this.refreshLoadedDirsSilently(id, refreshAll ? null : dirs);
+    } finally {
+      this.watchRefreshing = false;
+      if (this.watchPendingAll || this.watchPendingDirs.size > 0) {
+        if (this.watchRefreshTimer) clearTimeout(this.watchRefreshTimer);
+        this.watchRefreshTimer = setTimeout(() => {
+          this.watchRefreshTimer = null;
+          void this.flushWatchRefresh(id);
+        }, 150);
+      }
+    }
+  }
+
+  private async refreshLoadedDirsSilently(id: string, targetDirs: string[] | null): Promise<void> {
+    const loadedDirs = this.host.getLibraryLoadedDirs();
+    const dirsToRefresh =
+      targetDirs === null ? [...loadedDirs] : targetDirs.filter((d) => loadedDirs.has(d));
+
+    if (dirsToRefresh.length > 0) {
+      const results = await Promise.all(
+        dirsToRefresh.map(async (dir) => ({ dir, res: await fetchLibraryDir(id, dir) })),
+      );
+      if (this.host.getActiveLibraryId() !== id) return;
+
+      const prevNodes = this.host.getLibraryNodes();
+      const succeededDirs = new Set<string>();
+      const nextTruncated = new Set(this.host.getLibraryTruncatedDirs());
+      const removedDirPrefixes: string[] = [];
+      let nextNodes = prevNodes;
+      let totalFiles: number | undefined;
+
+      for (const { dir, res } of results) {
+        if (!res.ok) continue;
+        succeededDirs.add(dir);
+        const prevChildDirs = prevNodes
+          .filter((n) => n.kind === 'dir' && this.parentOf(n.path) === dir)
+          .map((n) => n.path);
+        const nextChildDirSet = new Set(
+          res.nodes.filter((n) => n.kind === 'dir').map((n) => n.path),
+        );
+        for (const oldDir of prevChildDirs) {
+          if (!nextChildDirSet.has(oldDir)) removedDirPrefixes.push(oldDir);
+        }
+        nextNodes = [...nextNodes.filter((n) => this.parentOf(n.path) !== dir), ...res.nodes];
+        if (res.truncated) nextTruncated.add(dir);
+        else nextTruncated.delete(dir);
+        if (dir === '' && res.totalFiles !== undefined) totalFiles = res.totalFiles;
+      }
+
+      if (succeededDirs.size > 0) {
+        if (removedDirPrefixes.length > 0) {
+          const isRemoved = (p: string) =>
+            removedDirPrefixes.some((rem) => p === rem || p.startsWith(rem + '/'));
+          nextNodes = nextNodes.filter((n) => !isRemoved(n.path));
+          const prunedLoaded = new Set(
+            Array.from(this.host.getLibraryLoadedDirs()).filter((d) => !isRemoved(d)),
+          );
+          this.host.setLibraryLoadedDirs(prunedLoaded);
+          for (const d of [...nextTruncated]) {
+            if (isRemoved(d)) nextTruncated.delete(d);
+          }
+          const nextCollapsed = this.host.getLibraryCollapsedDirs().filter((d) => !isRemoved(d));
+          if (nextCollapsed.length !== this.host.getLibraryCollapsedDirs().length) {
+            this.host.setLibraryCollapsedDirs(nextCollapsed);
+            saveCollapsedDirs(id, nextCollapsed);
+          }
+        }
+        this.host.setLibraryNodes(nextNodes);
+        this.host.setLibraryTruncatedDirs(nextTruncated);
+        if (totalFiles !== undefined) this.host.setLibraryTotalFiles(totalFiles);
+      }
+    }
+
+    const query = this.host.getFileLibraryFilter().trim();
+    if (this.host.getLibrarySearch() && query) {
+      const res = await searchLibraryFiles(id, query);
+      if (this.host.getActiveLibraryId() === id && this.host.getFileLibraryFilter().trim() === query) {
+        this.host.setLibrarySearch(res.ok ? res : null);
+      }
+    }
+  }
+
+  dispose(): void {
+    this.clearSearchTimer();
+    this.stopWatching();
   }
 
   async refreshLibraries(preferId?: string): Promise<void> {
@@ -120,6 +291,7 @@ export class LibraryController {
     const list = await fetchLibraries();
     this.host.setLibraries(list);
     if (list.length === 0) {
+      this.stopWatching();
       this.host.setActiveLibraryId('');
       this.resetTreeState();
       saveActiveLibraryId('');
@@ -131,7 +303,9 @@ export class LibraryController {
     saveActiveLibraryId(resolved.id);
     if (resolved.exists !== false) {
       await this.loadRoot(resolved.id);
+      this.startWatching(resolved.id);
     } else {
+      this.stopWatching();
       this.resetTreeState();
     }
   }
@@ -215,10 +389,12 @@ export class LibraryController {
     this.host.setLibraryNewFileError('');
     this.host.setLibraryRenameDialog(null);
     this.host.setLibraryRenameError('');
-    this.dispose();
+    this.clearSearchTimer();
+    this.stopWatching();
     const lib = this.host.getLibraries().find((l) => l.id === id);
     if (lib && lib.exists !== false) {
       await this.loadRoot(id);
+      this.startWatching(id);
     } else {
       this.resetTreeState();
     }
@@ -237,6 +413,10 @@ export class LibraryController {
 
   async openDir(libraryId: string, dir: string): Promise<void> {
     await openLibraryDir(libraryId, dir);
+  }
+
+  async revealFile(libraryId: string, relPath: string): Promise<void> {
+    await openLibraryFile(libraryId, relPath);
   }
 
   openNewDialog(libraryId: string, dir: string, kind: 'file' | 'folder'): void {
@@ -386,6 +566,7 @@ export class LibraryController {
     // search results are stale after a relocation: rerun the active query
     const query = this.host.getFileLibraryFilter().trim();
     if (this.host.getLibrarySearch() && query) void this.runSearch(libraryId, query);
+    this.host.onEntryRelocated?.(libraryId, fromRel, toRel, baseName);
     this.host.requestUpdate();
   }
 
@@ -405,7 +586,7 @@ export class LibraryController {
   // folders the reader opened, so client-side matching would miss the rest)
   filter(value: string): void {
     this.host.setFileLibraryFilter(value);
-    this.dispose();
+    this.clearSearchTimer();
     const query = value.trim();
     const id = this.host.getActiveLibraryId();
     if (!query || this.host.isWebLibrary()) {
@@ -502,5 +683,6 @@ export class LibraryController {
         matches: search.matches.filter((m) => m.path !== req.path),
       });
     }
+    this.host.onEntryDeleted?.(req.libraryId, req.path);
   }
 }

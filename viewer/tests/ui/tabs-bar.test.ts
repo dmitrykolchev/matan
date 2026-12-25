@@ -227,6 +227,30 @@ describe('<viewer-tabs-bar>', () => {
     await el.updateComplete;
     expect(countMenus()).toBe(beforeCount);
   });
+
+  it('marks the tab selected for compare with class, data attribute, tooltip, and icon', async () => {
+    const el = document.createElement('viewer-tabs-bar') as ViewerTabsBar;
+    el.lang = 'en';
+    el.tabs = [
+      { id: 'a.md', label: 'A', path: '/book/a.md' },
+      { id: 'b.md', label: 'B', path: '/book/b.md' },
+    ];
+    el.activeId = 'a.md';
+    el.hasCompareSelected = true;
+    el.compareSelectedId = 'b.md';
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const tabs = el.shadowRoot!.querySelectorAll<HTMLElement>('.tab-item');
+    expect(tabs[0].classList.contains('is-compare-selected')).toBe(false);
+    expect(tabs[0].getAttribute('data-compare-selected')).toBeNull();
+    expect(tabs[0].querySelector('.compare-mark')).toBeNull();
+
+    expect(tabs[1].classList.contains('is-compare-selected')).toBe(true);
+    expect(tabs[1].getAttribute('data-compare-selected')).toBe('true');
+    expect(tabs[1].querySelector('.compare-mark')).toBeTruthy();
+    expect(tabs[1].getAttribute('title')).toContain('Selected for compare');
+  });
 });
 
 

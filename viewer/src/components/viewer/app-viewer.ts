@@ -981,6 +981,31 @@ export class AppViewer extends LitElement {
     getActiveHexOffset: () => this.activeHexOffset,
     renderBinaryView: (refObj, mode, offset) => this.renderBinaryView(refObj, mode, offset),
     requestUpdate: () => this.requestUpdate(),
+    onEntryRelocated: (libraryId, fromRel, toRel, baseName) => {
+      const anchor = this.compareAnchorRef;
+      if (!anchor || anchor.libraryId !== libraryId || !anchor.relPath) return;
+      const nextRel =
+        anchor.relPath === fromRel
+          ? toRel
+          : anchor.relPath.startsWith(fromRel + '/')
+            ? toRel + anchor.relPath.slice(fromRel.length)
+            : anchor.relPath;
+      if (nextRel !== anchor.relPath) {
+        const nextLabel = nextRel === toRel ? baseName : anchor.label;
+        this.compareAnchorRef = buildLibraryCompareRef(libraryId, nextRel, nextLabel, this.tabBuffers);
+      }
+    },
+    onEntryDeleted: (libraryId, relPath) => {
+      const anchor = this.compareAnchorRef;
+      if (
+        anchor &&
+        anchor.libraryId === libraryId &&
+        anchor.relPath &&
+        (anchor.relPath === relPath || anchor.relPath.startsWith(relPath + '/'))
+      ) {
+        this.compareAnchorRef = null;
+      }
+    },
   });
   private latexController = new LatexController({
     getEditor: () => this.editorEl()?.getEditor(),
@@ -2118,6 +2143,10 @@ export class AppViewer extends LitElement {
 
   private async handleLibraryDirOpen(libraryId: string, dir: string) {
     return this.libraryController.openDir(libraryId, dir);
+  }
+
+  private async handleLibraryFileReveal(libraryId: string, relPath: string) {
+    return this.libraryController.revealFile(libraryId, relPath);
   }
 
   private handleLibraryNewOpen(libraryId: string, dir: string, kind: 'file' | 'folder') {
@@ -7081,6 +7110,8 @@ export class AppViewer extends LitElement {
             void this.ensureLibraryDirLoaded(e.detail.libraryId, e.detail.path, true)}"
           @lib-dir-open="${(e: CustomEvent<{ libraryId: string; path: string }>) =>
             void this.handleLibraryDirOpen(e.detail.libraryId, e.detail.path)}"
+          @lib-file-reveal="${(e: CustomEvent<{ libraryId: string; path: string }>) =>
+            void this.handleLibraryFileReveal(e.detail.libraryId, e.detail.path)}"
           @lib-new-file-open="${(e: CustomEvent<{ libraryId: string; dir: string }>) =>
             this.handleLibraryNewOpen(e.detail.libraryId, e.detail.dir, 'file')}"
           @lib-new-folder-open="${(e: CustomEvent<{ libraryId: string; dir: string }>) =>

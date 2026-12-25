@@ -190,7 +190,7 @@ export class ViewerLibraryTree extends LitElement {
   private openDirMenu(e: MouseEvent | null, anchor: HTMLElement, activeLib: FileLibrary, row: LibraryDisplayRow) {
     const lib = getTranslation(this.lang).libraries;
     this.openContextMenu(e, anchor, { libraryId: activeLib.id, path: row.path, name: row.name, kind: 'dir' }, [
-      { id: 'rename', label: lib.renameAction, icon: iconEdit(14) },
+      { id: 'rename', label: lib.renameAction, shortcut: 'F2', icon: iconEdit(14) },
       { id: 'sep-1', divider: true },
       { id: 'dir-refresh', label: lib.refreshDirAction, icon: iconRefreshCw(14) },
       { id: 'dir-open', label: lib.openDirAction, icon: iconArrowUpRight(14) },
@@ -232,7 +232,8 @@ export class ViewerLibraryTree extends LitElement {
     }
     items.push(
       { id: 'sep-compare', divider: true },
-      { id: 'rename', label: lib.renameAction, icon: iconEdit(14) },
+      { id: 'file-reveal', label: lib.openFileLocationAction, icon: iconArrowUpRight(14) },
+      { id: 'rename', label: lib.renameAction, shortcut: 'F2', icon: iconEdit(14) },
       { id: 'sep-1', divider: true },
       { id: 'delete', label: lib.deleteAction, icon: iconTrash(14), danger: true },
     );
@@ -263,6 +264,9 @@ export class ViewerLibraryTree extends LitElement {
         break;
       case 'dir-open':
         this.emit('lib-dir-open', { libraryId: target.libraryId, path: target.path });
+        break;
+      case 'file-reveal':
+        this.emit('lib-file-reveal', { libraryId: target.libraryId, path: target.path });
         break;
       case 'new-folder':
         this.emit('lib-new-folder-open', { libraryId: target.libraryId, dir: target.path });
@@ -328,7 +332,14 @@ export class ViewerLibraryTree extends LitElement {
       const input = this.renderRoot.querySelector<HTMLInputElement>('.tree-rename-input');
       if (input) {
         input.focus();
-        input.select();
+        const isFile = this.renameDialog?.kind === 'file';
+        const val = input.value;
+        const dot = isFile ? val.lastIndexOf('.') : -1;
+        if (dot > 0) {
+          input.setSelectionRange(0, dot);
+        } else {
+          input.select();
+        }
       }
     }
     if (rp === null) this.renameFocusedPath = null;
@@ -418,35 +429,42 @@ export class ViewerLibraryTree extends LitElement {
     `;
   }
 
-  // the rename prompt shown under the row of the entry being renamed: the
-  // current name is pre-filled and selected, Enter submits, Escape cancels
-  private renderRenamePrompt(indentPx: number) {
+  // inline rename input rendered inside the tree row itself (replacing the
+  // filename label): Enter submits, Escape cancels
+  private renderInlineRenameInput() {
     const lib = getTranslation(this.lang).libraries;
     const placeholder = lib.renamePlaceholder;
     return html`
-      <div class="tree-new-file" style="padding-left: ${indentPx + 14}px">
-        <input
-          class="tree-rename-input"
-          type="text"
-          .value="${this.renameDialog?.name ?? ''}"
-          placeholder="${placeholder}"
-          aria-label="${placeholder}"
-          @keydown="${(e: KeyboardEvent) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              this.emit('lib-rename-submit', {
-                name: (e.target as HTMLInputElement).value,
-              });
-            } else if (e.key === 'Escape') {
-              this.emit('lib-rename-cancel');
-            }
-          }}"
-        />
-        ${this.renameError
-          ? html`
-              <span class="tree-new-file-error">${this.renameError}</span>
-            `
-          : nothing}
+      <input
+        class="tree-rename-input"
+        type="text"
+        .value="${this.renameDialog?.name ?? ''}"
+        placeholder="${placeholder}"
+        aria-label="${placeholder}"
+        @click="${(e: MouseEvent) => e.stopPropagation()}"
+        @dblclick="${(e: MouseEvent) => e.stopPropagation()}"
+        @mousedown="${(e: MouseEvent) => e.stopPropagation()}"
+        @keydown="${(e: KeyboardEvent) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            this.emit('lib-rename-submit', {
+              name: (e.target as HTMLInputElement).value,
+            });
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            this.emit('lib-rename-cancel');
+          }
+        }}"
+      />
+    `;
+  }
+
+  private renderRenameError(indentPx: number) {
+    if (!this.renameError) return nothing;
+    return html`
+      <div class="tree-rename-error-row" style="padding-left: ${indentPx}px">
+        <span class="tree-new-file-error">${this.renameError}</span>
       </div>
     `;
   }
@@ -583,21 +601,26 @@ export class ViewerLibraryTree extends LitElement {
                         : rows.map((row) => {
                           const indentPx = 8 + (row.depth + 1) * 14;
                           if (row.kind === 'dir') {
-                            const toggle = () =>
+                            const isRenaming = Boolean(
+                              this.renameDialog && this.renameDialog.path === row.path,
+                            );
+                            const toggle = () => {
+                              if (isRenaming) return;
                               this.emit('lib-toggle-dir', {
                                 libraryId: activeLib.id,
                                 path: row.path,
                               });
+                            };
                             return html`
                               <div
                                 role="treeitem"
                                 tabindex="0"
                                 aria-expanded="${row.collapsed ? 'false' : 'true'}"
                                 aria-haspopup="menu"
-                                class="tree-row is-dir ${this.dragOverDir === row.path ? 'is-drop-target' : ''} ${this.dragSrcPath === row.path ? 'is-dragging' : ''}"
+                                class="tree-row is-dir ${isRenaming ? 'is-renaming' : ''} ${this.dragOverDir === row.path ? 'is-drop-target' : ''} ${this.dragSrcPath === row.path ? 'is-dragging' : ''}"
                                 style="padding-left: ${indentPx}px"
                                 title="${row.path}"
-                                draggable="true"
+                                draggable="${isRenaming ? 'false' : 'true'}"
                                 @dragstart="${(e: DragEvent) => this.startRowDrag(e, row.path)}"
                                 @dragend="${() => this.endRowDrag()}"
                                 @dragover="${(e: DragEvent) => this.rowDragOver(e, row.path)}"
@@ -607,7 +630,17 @@ export class ViewerLibraryTree extends LitElement {
                                 @contextmenu="${(e: MouseEvent) =>
                                   this.openDirMenu(e, e.currentTarget as HTMLElement, activeLib, row)}"
                                 @keydown="${(e: KeyboardEvent) => {
-                                  if (e.key === 'Enter' || e.key === ' ') {
+                                  if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
+                                  if (e.key === 'F2') {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    this.emit('lib-rename-open', {
+                                      libraryId: activeLib.id,
+                                      path: row.path,
+                                      name: row.name,
+                                      kind: 'dir',
+                                    });
+                                  } else if (e.key === 'Enter' || e.key === ' ') {
                                     e.preventDefault();
                                     toggle();
                                   } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
@@ -622,13 +655,13 @@ export class ViewerLibraryTree extends LitElement {
                                 <span class="tree-icon">
                                   ${row.collapsed ? iconFolder(14) : iconFolderOpen(14)}
                                 </span>
-                                <span class="tree-name">${row.name}</span>
+                                ${isRenaming
+                                  ? this.renderInlineRenameInput()
+                                  : html`<span class="tree-name">${row.name}</span>`}
                               </div>
+                              ${isRenaming ? this.renderRenameError(indentPx + 36) : nothing}
                               ${this.newFileDialog && this.newFileDialog.dir === row.path
                                 ? this.renderNewFilePrompt(indentPx)
-                                : nothing}
-                              ${this.renameDialog && this.renameDialog.path === row.path
-                                ? this.renderRenamePrompt(indentPx)
                                 : nothing}
                               ${!row.collapsed && this.loadingDirs.includes(row.path)
                                 ? html`
@@ -648,31 +681,54 @@ export class ViewerLibraryTree extends LitElement {
                           }
                           const docKey = makeLibraryDocPath(activeLib.id, row.path);
                           const isActive = this.activeDocFile === docKey;
+                          const isCompareSelected = Boolean(
+                            this.hasCompareSelected && this.compareSelectedPath === docKey,
+                          );
+                          const isRenaming = Boolean(
+                            this.renameDialog && this.renameDialog.path === row.path,
+                          );
+                          const fc = t.fileCompare;
                           const { icon, cls } = this.renderFileIcon(row.path);
-                          const open = () =>
+                          const rowTitle = isCompareSelected
+                            ? `${row.path} · ${formatFileSize(row.size)} · ${fc.selectedForCompareHint}`
+                            : `${row.path} · ${formatFileSize(row.size)}`;
+                          const open = () => {
+                            if (isRenaming) return;
                             this.emit('lib-open-file', {
                               libraryId: activeLib.id,
                               relPath: row.path,
                               name: row.name,
                               size: row.size,
                             });
+                          };
                           return html`
                             <div
                               role="treeitem"
                               tabindex="0"
                               aria-selected="${isActive ? 'true' : 'false'}"
                               aria-haspopup="menu"
-                              class="tree-row ${isActive ? 'is-active' : ''} ${this.dragSrcPath === row.path ? 'is-dragging' : ''}"
+                              data-compare-selected="${isCompareSelected ? 'true' : nothing}"
+                              class="tree-row ${isActive ? 'is-active' : ''} ${isCompareSelected ? 'is-compare-selected' : ''} ${isRenaming ? 'is-renaming' : ''} ${this.dragSrcPath === row.path ? 'is-dragging' : ''}"
                               style="padding-left: ${indentPx + 14}px"
-                              title="${row.path} · ${formatFileSize(row.size)}"
-                              draggable="true"
+                              title="${rowTitle}"
+                              draggable="${isRenaming ? 'false' : 'true'}"
                               @dragstart="${(e: DragEvent) => this.startRowDrag(e, row.path)}"
                               @dragend="${() => this.endRowDrag()}"
                               @click="${open}"
                               @contextmenu="${(e: MouseEvent) =>
                                 this.openFileMenu(e, e.currentTarget as HTMLElement, activeLib, row)}"
                               @keydown="${(e: KeyboardEvent) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
+                                if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
+                                if (e.key === 'F2') {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  this.emit('lib-rename-open', {
+                                    libraryId: activeLib.id,
+                                    path: row.path,
+                                    name: row.name,
+                                    kind: 'file',
+                                  });
+                                } else if (e.key === 'Enter' || e.key === ' ') {
                                   e.preventDefault();
                                   open();
                                 } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
@@ -682,12 +738,25 @@ export class ViewerLibraryTree extends LitElement {
                               }}"
                             >
                               <span class="tree-icon ${cls}">${icon}</span>
-                              <span class="tree-name">${row.name}</span>
-                              <span class="tree-badge">${fileBadgeLabel(row.name)}</span>
+                              ${isRenaming
+                                ? this.renderInlineRenameInput()
+                                : html`
+                                    <span class="tree-name">${row.name}</span>
+                                    ${isCompareSelected
+                                      ? html`
+                                          <span
+                                            class="tree-compare-mark"
+                                            title="${fc.selectedForCompareHint}"
+                                            aria-label="${fc.selectedForCompareHint}"
+                                          >
+                                            ${iconGitCompare(12)}
+                                          </span>
+                                        `
+                                      : nothing}
+                                    <span class="tree-badge">${fileBadgeLabel(row.name)}</span>
+                                  `}
                             </div>
-                            ${this.renameDialog && this.renameDialog.path === row.path
-                              ? this.renderRenamePrompt(indentPx + 14)
-                              : nothing}
+                            ${isRenaming ? this.renderRenameError(indentPx + 35) : nothing}
                           `;
                         })}
                         ${this.searchTruncated

@@ -338,19 +338,27 @@ export class ViewerTabsBar extends LitElement {
   render() {
     if (!this.tabs || this.tabs.length === 0) return nothing;
     const v = getTranslation(this.lang).viewer;
+    const fc = getTranslation(this.lang).fileCompare;
     return html`
       <div class="tabs-strip" role="tablist" aria-label="${v.tabsAriaLabel}">
         ${this.tabs.map((tab, index) => {
           const active = tab.id === this.activeId;
           const isPreview = Boolean(tab.preview);
+          const isCompareSelected = Boolean(
+            this.hasCompareSelected && this.compareSelectedId === tab.id,
+          );
           const isDragging = this.draggingTabId === tab.id;
           const isDropBefore = this.dropTargetId === tab.id && this.dropPosition === 'before' && !isDragging;
           const isDropAfter = this.dropTargetId === tab.id && this.dropPosition === 'after' && !isDragging;
-          const tabTitle = isPreview ? `${tab.path} — ${v.tabPreviewHint}` : tab.path;
+          const titleParts = [tab.path];
+          if (isPreview) titleParts.push(v.tabPreviewHint);
+          if (isCompareSelected) titleParts.push(fc.selectedForCompareHint);
+          const tabTitle = titleParts.join(' — ');
           const classes = [
             'tab-item',
             active ? 'is-active' : '',
             isPreview ? 'is-preview' : '',
+            isCompareSelected ? 'is-compare-selected' : '',
             isDragging ? 'is-dragging' : '',
             isDropBefore ? 'is-drop-before' : '',
             isDropAfter ? 'is-drop-after' : '',
@@ -363,6 +371,7 @@ export class ViewerTabsBar extends LitElement {
               draggable="true"
               tabindex="${active ? 0 : -1}"
               aria-selected="${active ? 'true' : 'false'}"
+              data-compare-selected="${isCompareSelected ? 'true' : nothing}"
               class="${classes}"
               title="${tabTitle}"
               @click="${() => this.emitSelect(tab.id)}"
@@ -388,6 +397,17 @@ export class ViewerTabsBar extends LitElement {
                 ? html`<span class="dirty-dot" title="${v.tabUnsavedTitle}" aria-label="${v.tabUnsavedLabel}"></span>`
                 : nothing}
               <span class="tab-label">${tab.label}</span>
+              ${isCompareSelected
+                ? html`
+                    <span
+                      class="compare-mark"
+                      title="${fc.selectedForCompareHint}"
+                      aria-label="${fc.selectedForCompareHint}"
+                    >
+                      ${iconGitCompare(12)}
+                    </span>
+                  `
+                : nothing}
               <button
                 type="button"
                 class="close-btn"

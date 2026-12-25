@@ -1855,6 +1855,53 @@ export async function openLibraryDir(id: string, dir: string): Promise<boolean> 
   }
 }
 
+// reveal a library file in the system file manager (Explorer / Finder)
+export async function openLibraryFile(id: string, relPath: string): Promise<boolean> {
+  if (!id || !relPath) return false;
+  if (isTauri()) {
+    const normalized = relPath.replace(/\\/g, '/').replace(/^\/+/, '');
+    const slash = normalized.lastIndexOf('/');
+    const parentDir = slash > 0 ? normalized.slice(0, slash) : '';
+    return openLibraryDir(id, parentDir);
+  }
+  if (isWebLibraryMode()) return false;
+  try {
+    const res = await fetch(
+      '/api/lib/open?id=' + encodeURIComponent(id) + '&file=' + encodeURIComponent(relPath),
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+// subscribe to live filesystem change notifications for a library directory
+export function subscribeLibraryWatch(
+  id: string,
+  onChange: (dirs: string[]) => void,
+): () => void {
+  if (!id || isTauri() || isWebLibraryMode() || typeof EventSource === 'undefined') {
+    return () => {};
+  }
+  const source = new EventSource('/api/lib/watch?id=' + encodeURIComponent(id));
+  const handler = (event: MessageEvent) => {
+    try {
+      const payload = JSON.parse(String(event.data || '{}')) as { dirs?: unknown };
+      const dirs = Array.isArray(payload.dirs)
+        ? payload.dirs.filter((d): d is string => typeof d === 'string')
+        : ['*'];
+      onChange(dirs.length > 0 ? dirs : ['*']);
+    } catch {
+      onChange(['*']);
+    }
+  };
+  source.addEventListener('change', handler as EventListener);
+  return () => {
+    source.removeEventListener('change', handler as EventListener);
+    source.close();
+  };
+}
+
 export async function readLibraryBinarySlice(
   id: string,
   relPath: string,

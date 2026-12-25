@@ -565,16 +565,40 @@ export function handleLibraryRoutes(ctx, req, res, url) {
     return true;
   }
 
-  // open a library folder in the system file manager (the server runs on the
-  // machine that holds the files, like the desktop reveal command)
+  // open a library folder or reveal a library file in the system file manager
+  // (the server runs on the machine that holds the files, like the desktop reveal command)
   if (url.pathname === '/api/lib/open' && req.method === 'GET') {
     const id = url.searchParams.get('id') || '';
+    const file = url.searchParams.get('file') || '';
     const dir = url.searchParams.get('dir') || '';
     const lib = readLibrariesList(readSettings).find((item) => item.id === id);
     if (!lib) {
       json(res, 404, { ok: false });
       return true;
     }
+
+    if (file) {
+      const abs = resolveLibraryFileSafe(lib.path, file);
+      if (!abs || !fs.existsSync(abs)) {
+        json(res, 404, { ok: false });
+        return true;
+      }
+      const isDir = fs.statSync(abs).isDirectory();
+      const spawned = (() => {
+        if (process.platform === 'win32') {
+          return isDir ? spawn('explorer', [abs]) : spawn('explorer', [`/select,${abs}`]);
+        }
+        if (process.platform === 'darwin') {
+          return isDir ? spawn('open', [abs]) : spawn('open', ['-R', abs]);
+        }
+        return spawn('xdg-open', [isDir ? abs : path.dirname(abs)]);
+      })();
+      spawned.on('error', () => {});
+      spawned.unref();
+      json(res, 200, { ok: true });
+      return true;
+    }
+
     const abs = resolveLibraryFileSafe(lib.path, dir || '.');
     if (!abs || !fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) {
       json(res, 404, { ok: false });
@@ -588,6 +612,127 @@ export function handleLibraryRoutes(ctx, req, res, url) {
     spawned.on('error', () => {});
     spawned.unref();
     json(res, 200, { ok: true });
+    return true;
+  }
+
+  // watch a library directory for filesystem changes and stream debounced SSE
+  // notifications listing affected relative parent directories ('' = root, '*' = refresh all)
+  if (url.pathname === '/api/lib/watch' && req.method === 'GET') {
+    const id = url.searchParams.get('id') || '';
+    const lib = readLibrariesList(readSettings).find((item) => item.id === id);
+    if (!lib || !lib.path || !fs.existsSync(lib.path) || !fs.statSync(lib.path).isDirectory()) {
+      json(res, 404, { ok: false });
+      return true;
+    }
+
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+    res.flushHeaders?.();
+    res.write(`event: ready\ndata: ${JSON.stringify({ id })}\n\n`);
+
+    const pendingDirs = new Set();
+    let flushAll = false;
+    let debounceTimer = null;
+    let closed = false;
+    let watcher = null;
+
+    const sendChange = () => {
+      debounceTimer = null;
+      if (closed || res.writableEnded) return;
+      const dirs = flushAll ? ['*'] : Array.from(pendingDirs);
+      pendingDirs.clear();
+      flushAll = false;
+      if (dirs.length === 0) return;
+      try {
+        res.write(`event: change\ndata: ${JSON.stringify({ id, dirs })}\n\n`);
+      } catch {
+        cleanup();
+      }
+    };
+
+    const scheduleChange = (filename) => {
+      if (closed) return;
+      if (!filename) {
+        flushAll = true;
+      } else {
+        const rel = String(filename).replace(/\\/g, '/').replace(/^\/+/, '');
+        if (!rel || rel === '.') {
+          pendingDirs.add('');
+        } else {
+          const slash = rel.lastIndexOf('/');
+          const parent = slash > 0 ? rel.slice(0, slash) : '';
+          pendingDirs.add(parent);
+          // also notify parent when a subfolder itself may have been created/removed
+          const grandSlash = parent.lastIndexOf('/');
+          if (grandSlash > 0) pendingDirs.add(parent.slice(0, grandSlash));
+          else if (parent) pendingDirs.add('');
+        }
+      }
+      if (!debounceTimer) {
+        debounceTimer = setTimeout(sendChange, 250);
+      }
+    };
+
+    const heartbeat = setInterval(() => {
+      if (closed || res.writableEnded) {
+        cleanup();
+        return;
+      }
+      try {
+        res.write(': keep-alive\n\n');
+      } catch {
+        cleanup();
+      }
+    }, 25000);
+    heartbeat.unref?.();
+
+    const cleanup = () => {
+      if (closed) return;
+      closed = true;
+      clearInterval(heartbeat);
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+      try {
+        watcher?.close();
+      } catch {
+        // ignore close errors
+      }
+      watcher = null;
+      if (!res.writableEnded) {
+        try {
+          res.end();
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    try {
+      watcher = fs.watch(lib.path, { recursive: true }, (_event, filename) => {
+        scheduleChange(filename);
+      });
+    } catch {
+      try {
+        watcher = fs.watch(lib.path, (_event, filename) => {
+          scheduleChange(filename);
+        });
+      } catch {
+        // unsupported filesystem watcher; keep stream open harmlessly until close
+        watcher = null;
+      }
+    }
+
+    watcher?.on?.('error', () => {
+      cleanup();
+    });
+
+    req.on('close', cleanup);
     return true;
   }
 

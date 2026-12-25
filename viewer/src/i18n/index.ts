@@ -1519,6 +1519,7 @@ export interface TranslationType {
     addError: string;
     readOnlyBinary: string;
     openDirAction: string;
+    openFileLocationAction: string;
     refreshDirAction: string;
     newFileAction: string;
     newFilePlaceholder: string;
@@ -1645,6 +1646,8 @@ export interface TranslationType {
     compareWithCurrent: string;
     selectForCompare: string;
     compareWithSelected: string;
+    selectedForCompareBadge: string;
+    selectedForCompareHint: string;
     cmdCompareWithCurrent: string;
     cmdCompareTwoFiles: string;
     statsAddedRemoved: string;

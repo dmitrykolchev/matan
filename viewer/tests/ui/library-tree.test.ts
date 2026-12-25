@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, afterEach } from 'vitest';
-import { buildLazyLibraryRows, type FileLibrary, type LibraryTreeNode } from '../../src/domain/libraries';
+import { buildLazyLibraryRows, makeLibraryDocPath, type FileLibrary, type LibraryTreeNode } from '../../src/domain/libraries';
 import '../../src/components/viewer/viewer-library-tree/viewer-library-tree';
 import type { ViewerLibraryTree } from '../../src/components/viewer/viewer-library-tree/viewer-library-tree';
 
@@ -94,6 +94,7 @@ describe('<viewer-library-tree>', () => {
     // the menu renders inside the portal's own update cycle: await it first
     await (menu as unknown as { updateComplete: Promise<unknown> }).updateComplete;
     const labels = Array.from(menu!.shadowRoot!.querySelectorAll('.menu-item-label')).map((n) => n.textContent);
+    expect(labels).toContain('Reveal in file manager');
     expect(labels).toContain('Rename');
     expect(labels).toContain('Delete');
 
@@ -110,5 +111,136 @@ describe('<viewer-library-tree>', () => {
       return host?.shadowRoot ? Array.from(host.shadowRoot.querySelectorAll('app-menu')) : [];
     });
     expect(leftoverMenus).toHaveLength(0);
+  });
+
+  it('emits lib-file-reveal from the file context menu and shows F2 shortcut on Rename', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    el.rows = buildLazyLibraryRows(NODES, new Set(['']), new Set()).rows;
+    el.matchCount = 2;
+    let revealDetail: { libraryId: string; path: string } | null = null;
+    el.addEventListener('lib-file-reveal', (e: Event) => {
+      revealDetail = (e as CustomEvent<{ libraryId: string; path: string }>).detail;
+    });
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const fileRow = el.shadowRoot!.querySelectorAll('.tree-row')[1]!;
+    fileRow.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 100, clientY: 140 })
+    );
+    await el.updateComplete;
+
+    const portal = document.querySelector('app-modal-portal') as HTMLElement | null;
+    const shadowHost = portal?.shadowRoot?.querySelector('.portal-shadow-host') as HTMLElement | null;
+    const menu = shadowHost?.shadowRoot?.querySelector('app-menu') as HTMLElement & {
+      updateComplete: Promise<unknown>;
+    };
+    await menu.updateComplete;
+
+    const renameBtn = Array.from(menu.shadowRoot!.querySelectorAll<HTMLButtonElement>('button.menu-item')).find(
+      (b) => b.textContent?.includes('Rename')
+    )!;
+    expect(renameBtn.textContent).toContain('F2');
+
+    const revealBtn = Array.from(menu.shadowRoot!.querySelectorAll<HTMLButtonElement>('button.menu-item')).find(
+      (b) => b.textContent?.includes('Reveal in file manager')
+    )!;
+    expect(revealBtn).toBeTruthy();
+    revealBtn.click();
+    await el.updateComplete;
+
+    expect(revealDetail).toEqual({ libraryId: 'lib-1', path: 'chapter_01.md' });
+  });
+
+  it('opens inline rename on F2 for files and folders and renders textbox inside the row', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    const nodesWithDir: LibraryTreeNode[] = [
+      { path: 'docs', name: 'docs', kind: 'dir', size: 0, mtimeMs: 0, ext: '' },
+      ...NODES,
+    ];
+    el.rows = buildLazyLibraryRows(nodesWithDir, new Set(['']), new Set(['docs'])).rows;
+    el.matchCount = 2;
+
+    const renameRequests: Array<{ libraryId: string; path: string; name: string; kind: 'file' | 'dir' }> = [];
+    let submittedName = '';
+    let cancelledCount = 0;
+    el.addEventListener('lib-rename-open', (e: Event) => {
+      renameRequests.push((e as CustomEvent<{ libraryId: string; path: string; name: string; kind: 'file' | 'dir' }>).detail);
+    });
+    el.addEventListener('lib-rename-submit', (e: Event) => {
+      submittedName = (e as CustomEvent<{ name: string }>).detail.name;
+    });
+    el.addEventListener('lib-rename-cancel', () => {
+      cancelledCount++;
+    });
+
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const rows = el.shadowRoot!.querySelectorAll<HTMLElement>('.tree-row');
+    // root = 0, dir = 1, chapter_01.md = 2
+    rows[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, cancelable: true }));
+    rows[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, cancelable: true }));
+    expect(renameRequests).toEqual([
+      { libraryId: 'lib-1', path: 'docs', name: 'docs', kind: 'dir' },
+      { libraryId: 'lib-1', path: 'chapter_01.md', name: 'chapter_01.md', kind: 'file' },
+    ]);
+
+    el.renameDialog = {
+      libraryId: 'lib-1',
+      path: 'chapter_01.md',
+      name: 'chapter_01.md',
+      kind: 'file',
+    };
+    await el.updateComplete;
+
+    const fileRow = el.shadowRoot!.querySelectorAll<HTMLElement>('.tree-row')[2];
+    expect(fileRow.classList.contains('is-renaming')).toBe(true);
+    expect(fileRow.querySelector('.tree-name')).toBeNull();
+    const input = fileRow.querySelector<HTMLInputElement>('.tree-rename-input');
+    expect(input).toBeTruthy();
+    expect(input!.value).toBe('chapter_01.md');
+    expect(input!.selectionStart).toBe(0);
+    expect(input!.selectionEnd).toBe('chapter_01'.length);
+
+    // F2 while typing inside the inline textbox must not re-emit lib-rename-open
+    input!.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, cancelable: true }));
+    expect(renameRequests).toHaveLength(2);
+
+    input!.value = 'chapter_01_renamed.md';
+    input!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(submittedName).toBe('chapter_01_renamed.md');
+
+    input!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(cancelledCount).toBe(1);
+  });
+
+  it('marks the file selected for compare with class, data attribute, and icon', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    el.rows = buildLazyLibraryRows(NODES, new Set(['']), new Set()).rows;
+    el.matchCount = 2;
+    el.hasCompareSelected = true;
+    el.compareSelectedPath = makeLibraryDocPath('lib-1', 'chapter_01.md');
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const rows = el.shadowRoot!.querySelectorAll<HTMLElement>('.tree-row');
+    expect(rows[1].classList.contains('is-compare-selected')).toBe(true);
+    expect(rows[1].getAttribute('data-compare-selected')).toBe('true');
+    expect(rows[1].querySelector('.tree-compare-mark')).toBeTruthy();
+    expect(rows[1].getAttribute('title')).toContain('Selected for compare');
+
+    expect(rows[2].classList.contains('is-compare-selected')).toBe(false);
+    expect(rows[2].getAttribute('data-compare-selected')).toBeNull();
+    expect(rows[2].querySelector('.tree-compare-mark')).toBeNull();
   });
 });
