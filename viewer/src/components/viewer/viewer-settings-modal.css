@@ -20,7 +20,8 @@ app-modal {
 }
 
 /* The reset confirmation is a small dialog, not another settings-sized modal. */
-app-modal.settings-reset-confirm-modal {
+app-modal.settings-reset-confirm-modal,
+app-modal.settings-theme-reset-confirm-modal {
   --modal-height: auto;
   --modal-max-height: 90vh;
   --modal-body-padding: 1.25rem;

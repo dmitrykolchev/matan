@@ -283,6 +283,16 @@ export class ViewerSettingsPanel extends LitElement {
     }
   }
 
+  private requestThemeReset(theme: ThemeMode) {
+    this.dispatchEvent(
+      new CustomEvent('reset-theme-colors-request', {
+        detail: { theme },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
   render() {
     const t = getTranslation(this.custom.language);
     const c = this.custom;
@@ -411,7 +421,7 @@ export class ViewerSettingsPanel extends LitElement {
                   <app-button
                     size="sm"
                     variant="outline"
-                    @click="${() => store.resetThemeBaseColors(activeTheme)}"
+                    @click="${() => this.requestThemeReset(activeTheme)}"
                   >
                     ${t.settings.resetThemeColors}
                   </app-button>

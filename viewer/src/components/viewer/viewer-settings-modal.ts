@@ -2,7 +2,7 @@ import { LitElement, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { getTranslation } from '../../i18n';
 import { store } from '../../state/store';
-import type { SupportedLang } from '../../types';
+import type { SupportedLang, ThemeMode } from '../../types';
 import '../common/app-button/app-button';
 import '../common/app-modal/app-modal';
 import './viewer-settings-panel';
@@ -27,6 +27,7 @@ export class ViewerSettingsModal extends LitElement {
   @property() latestVersion = '';
   @property({ type: Number }) demoUpdatesCount = 0;
   @state() private resetConfirmOpen = false;
+  @state() private themeResetTarget: ThemeMode | null = null;
 
   static styles = styles;
 
@@ -36,6 +37,7 @@ export class ViewerSettingsModal extends LitElement {
 
   private closeSettings() {
     this.resetConfirmOpen = false;
+    this.themeResetTarget = null;
     this.emit('settings-close');
   }
 
@@ -50,6 +52,21 @@ export class ViewerSettingsModal extends LitElement {
   private confirmResetDefaults() {
     store.resetCustomization();
     this.resetConfirmOpen = false;
+  }
+
+  private requestThemeReset(theme: ThemeMode) {
+    this.themeResetTarget = theme;
+  }
+
+  private cancelThemeReset() {
+    this.themeResetTarget = null;
+  }
+
+  private confirmThemeReset() {
+    const theme = this.themeResetTarget;
+    if (!theme) return;
+    store.resetThemeBaseColors(theme);
+    this.themeResetTarget = null;
   }
 
   public scrollToAiSection() {
@@ -74,6 +91,7 @@ export class ViewerSettingsModal extends LitElement {
           .webLibrary="${this.webLibrary}"
           @save-books-dir="${(e: CustomEvent<{ value: string }>) => this.emit('settings-save-dir', e.detail)}"
           @choose-books-dir="${() => this.emit('settings-choose-dir')}"
+          @reset-theme-colors-request="${(e: CustomEvent<{ theme: ThemeMode }>) => this.requestThemeReset(e.detail.theme)}"
           @editor-options-open="${() => this.emit('settings-editor-options')}"
           @open-storybook="${() => this.emit('open-storybook')}"
         >
@@ -173,6 +191,32 @@ export class ViewerSettingsModal extends LitElement {
           @click="${() => this.confirmResetDefaults()}"
         >
           ${t.settings.resetDefaults}
+        </app-button>
+      </app-modal>
+      <app-modal
+        class="settings-theme-reset-confirm-modal"
+        .open="${this.themeResetTarget !== null}"
+        .caption="${t.settings.resetThemeColors}"
+        size="sm"
+        hideclose
+        @close="${() => this.cancelThemeReset()}"
+      >
+        <p class="settings-reset-confirm-text">${t.settings.resetThemeColorsConfirm}</p>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="secondary"
+          @click="${() => this.cancelThemeReset()}"
+        >
+          ${t.viewer.cancel}
+        </app-button>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="danger"
+          @click="${() => this.confirmThemeReset()}"
+        >
+          ${t.settings.resetThemeColors}
         </app-button>
       </app-modal>
     `;

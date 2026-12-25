@@ -475,6 +475,7 @@ export interface TranslationType {
     colorBorder: string;
     basePalettes: string;
     resetThemeColors: string;
+    resetThemeColorsConfirm: string;
     background: string;
     backgroundDesc: string;
     bgDefault: string;

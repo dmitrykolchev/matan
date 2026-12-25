@@ -471,6 +471,7 @@ export const en: TranslationType = {
     colorBorder: 'Borders & Grid',
     basePalettes: 'Curated combinations for this theme',
     resetThemeColors: 'Reset theme colors',
+    resetThemeColorsConfirm: 'Custom colors of the selected theme and a custom background color will be restored to their defaults. This action cannot be undone.',
     background: 'Background Palette',
     backgroundDesc: 'Choose a curated surface palette or define a custom canvas color',
     bgDefault: 'Abyss Slate',
