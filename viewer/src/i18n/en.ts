@@ -1437,6 +1437,7 @@ export const en: TranslationType = {
     tabQuotes: 'Block quotes',
     addType: 'Add type',
     resetBlocks: 'Reset blocks',
+    resetBlocksConfirm: 'All custom callout and block quote types will be restored to their defaults. This action cannot be undone.',
     emptyList: 'No block types configured. Add a custom type or reset to defaults.',
     orderHint: 'Rules are matched top to bottom: the first match determines the block type and style.',
     moveUp: 'Move up',

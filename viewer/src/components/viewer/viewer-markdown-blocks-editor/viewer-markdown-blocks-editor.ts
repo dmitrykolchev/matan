@@ -26,6 +26,7 @@ import {
   iconX,
 } from '../../common/icons';
 import '../../common/app-button/app-button';
+import '../../common/app-modal/app-modal';
 import '../../common/app-select/app-select';
 import type { SelectChangeDetail } from '../../common/app-select/app-select';
 import baseStyles from '../../../styles/reset.css';
@@ -41,6 +42,7 @@ export class ViewerMarkdownBlocksEditor extends LitElement {
   @state() private newKeyword = '';
   @state() private newRefPrefix = '';
   @state() private hexDrafts: Record<string, string> = {};
+  @state() private resetConfirmOpen = false;
 
   static styles = [baseStyles, styles];
 
@@ -165,8 +167,17 @@ export class ViewerMarkdownBlocksEditor extends LitElement {
   }
 
   private handleReset() {
+    this.resetConfirmOpen = true;
+  }
+
+  private cancelReset() {
+    this.resetConfirmOpen = false;
+  }
+
+  private confirmReset() {
     this.hexDrafts = {};
     this.expandedId = null;
+    this.resetConfirmOpen = false;
     this.dispatchEvent(new CustomEvent('blocks-reset', { bubbles: true, composed: true }));
   }
 
@@ -630,6 +641,32 @@ export class ViewerMarkdownBlocksEditor extends LitElement {
               })}
             </div>
           `}
+      <app-modal
+        class="mb-reset-confirm-modal"
+        .open="${this.resetConfirmOpen}"
+        .caption="${mb.resetBlocks}"
+        size="sm"
+        hideclose
+        @close="${() => this.cancelReset()}"
+      >
+        <p class="mb-reset-confirm-text">${mb.resetBlocksConfirm}</p>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="secondary"
+          @click="${() => this.cancelReset()}"
+        >
+          ${t.viewer.cancel}
+        </app-button>
+        <app-button
+          slot="footer"
+          size="sm"
+          variant="danger"
+          @click="${() => this.confirmReset()}"
+        >
+          ${mb.resetBlocks}
+        </app-button>
+      </app-modal>
     `;
   }
 }

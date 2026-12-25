@@ -1429,6 +1429,7 @@ export interface TranslationType {
     tabQuotes: string;
     addType: string;
     resetBlocks: string;
+    resetBlocksConfirm: string;
     emptyList: string;
     orderHint: string;
     moveUp: string;
