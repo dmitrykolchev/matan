@@ -255,4 +255,111 @@ describe('<app-markdown> inline block editing', () => {
     expect(md.shadowRoot!.querySelector('.inline-edit-btn')).toBeNull();
     expect(md.shadowRoot!.querySelector('.math-edit-btn')).toBeTruthy();
   });
+
+  it('opens long, tilde, and indented code blocks with their complete raw source', async () => {
+    const sources = [
+      ['````js', 'const x = 1;', '````'].join('\n'),
+      ['~~~py', 'print(1)', '~~~'].join('\n'),
+      ['    indented();', '    indented2();'].join('\n'),
+    ];
+
+    for (const source of sources) {
+      const md = document.createElement('app-markdown') as AppMarkdown;
+      md.content = source;
+      md.editable = true;
+      document.body.appendChild(md);
+      await md.updateComplete;
+
+      const pre = md.shadowRoot!.querySelector<HTMLElement>('.code-block-pre')!;
+      pre.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      await md.updateComplete;
+
+      const editor = md.shadowRoot!.querySelector<InlineBlockEditor>('inline-block-editor')!;
+      expect(editor).toBeTruthy();
+      expect(editor.kind).toBe('code');
+      expect(editor.initialValue).toBe(source);
+      md.remove();
+    }
+  });
+
+  it('supports mmd and graph aliases in the inline editor', async () => {
+    const cases = [
+      {
+        source: ['```mmd', 'graph LR', '  A --> B', '```'].join('\n'),
+        wrap: '.mermaid-block-wrap',
+      },
+      {
+        source: ['```graph', 'f(x) = x^2', '```'].join('\n'),
+        wrap: '.plot-block-wrap',
+      },
+    ];
+
+    for (const { source, wrap } of cases) {
+      const md = document.createElement('app-markdown') as AppMarkdown;
+      md.content = source;
+      md.editable = true;
+      document.body.appendChild(md);
+      await md.updateComplete;
+
+      expect(md.shadowRoot!.querySelector(wrap)).toBeTruthy();
+      const editBtn = md.shadowRoot!.querySelector<HTMLButtonElement>('.inline-edit-btn')!;
+      expect(editBtn).toBeTruthy();
+      editBtn.click();
+      await md.updateComplete;
+
+      const editor = md.shadowRoot!.querySelector<InlineBlockEditor>('inline-block-editor')!;
+      expect(editor).toBeTruthy();
+      expect(editor.kind).toBe('code');
+      expect(editor.initialValue).toBe(source);
+      md.remove();
+    }
+  });
+
+  it('hides edit buttons for code, mermaid, and plot in read-only mode', async () => {
+    const md = document.createElement('app-markdown') as AppMarkdown;
+    md.content = [
+      '```js',
+      'const x = 1;',
+      '```',
+      '',
+      '```mermaid',
+      'graph LR',
+      '  A --> B',
+      '```',
+      '',
+      '```plot',
+      'f(x) = x^2',
+      '```',
+    ].join('\n');
+    md.editable = false;
+    document.body.appendChild(md);
+    await md.updateComplete;
+
+    expect(md.shadowRoot!.querySelectorAll('.inline-edit-btn')).toHaveLength(0);
+  });
+
+  it('keeps the code editor open with a conflict error after an external source change', async () => {
+    const md = document.createElement('app-markdown') as AppMarkdown;
+    md.content = '```js\nconst x = 1;\n```';
+    md.editable = true;
+    document.body.appendChild(md);
+    await md.updateComplete;
+
+    const editBtn = md.shadowRoot!.querySelector<HTMLButtonElement>('.inline-edit-btn')!;
+    editBtn.click();
+    await md.updateComplete;
+
+    const editor = md.shadowRoot!.querySelector<InlineBlockEditor>('inline-block-editor')!;
+    await editor.updateComplete;
+    const ta = editor.shadowRoot!.querySelector<HTMLTextAreaElement>('.ibe-textarea')!;
+    ta.value = '```js\nconst x = 2;\n```';
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    await editor.updateComplete;
+
+    md.content = '```js\nconst x = 3;\n```';
+    await md.updateComplete;
+
+    expect(md.shadowRoot!.querySelector('inline-block-editor')).toBeTruthy();
+    expect(editor.shadowRoot!.querySelector('.ibe-status.is-error')).toBeTruthy();
+  });
 });

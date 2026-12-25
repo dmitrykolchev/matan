@@ -142,4 +142,64 @@ describe('inline-block-edit domain helpers', () => {
       expect(res.next.startsWith('~~~ts\nconst x: number = 2;\n~~~')).toBe(true);
     }
   });
+
+  it('preserves raw ranges for long, tilde, indented, and aliased code blocks', () => {
+    const md = [
+      '````js',
+      'const x = 1;',
+      '````',
+      '',
+      '~~~py',
+      'print(1)',
+      '~~~',
+      '',
+      '    indented();',
+      '    indented2();',
+      '',
+      '```mmd',
+      'graph LR',
+      '  A --> B',
+      '```',
+      '',
+      '```graph',
+      'f(x) = x^2',
+      '```',
+    ].join('\n');
+
+    const blocks = parseMarkdownBlocks(md);
+    expect(blocks.map((b) => b.type)).toEqual(['code', 'code', 'code', 'mermaid', 'code']);
+    expect(blocks.map((b) => b.lang)).toEqual(['js', 'py', '', 'mmd', 'graph']);
+    expect(blocks.map((b) => [b.startLine, b.endLine])).toEqual([
+      [1, 3],
+      [5, 7],
+      [9, 10],
+      [12, 15],
+      [17, 19],
+    ]);
+
+    const rawSources = blocks.map((b) => extractSourceLineRange(md, b.startLine!, b.endLine!));
+    expect(rawSources).toEqual([
+      '````js\nconst x = 1;\n````',
+      '~~~py\nprint(1)\n~~~',
+      '    indented();\n    indented2();',
+      '```mmd\ngraph LR\n  A --> B\n```',
+      '```graph\nf(x) = x^2\n```',
+    ]);
+    for (const block of blocks) {
+      expect(editableBlockKindForType(block.type)).toBe('code');
+    }
+  });
+
+  it('deletes a complete code block and collapses its separator', () => {
+    const md = ['# Title', '', '```js', 'const x = 1;', '```', '', 'After'].join('\n');
+    const block = parseMarkdownBlocks(md)[1];
+    const source = extractSourceLineRange(md, block.startLine!, block.endLine!);
+    const res = replaceSourceLineRange(
+      md,
+      { kind: 'code', startLine: block.startLine!, endLine: block.endLine!, source },
+      '   \n',
+    );
+
+    expect(res).toEqual({ ok: true, next: '# Title\n\nAfter' });
+  });
 });
