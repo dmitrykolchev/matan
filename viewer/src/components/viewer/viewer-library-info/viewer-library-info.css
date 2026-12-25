@@ -6,12 +6,16 @@
   color: var(--text-primary);
 }
 
+/* Fixed outer height so switching between files, binaries, folders, root, or
+   loading states never resizes the library tree above it. Every inner row also
+   keeps a fixed slot height so all data fits with zero scrollbar needed. */
 .info-panel {
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: auto;
-  max-height: 100%;
+  height: 218px;
+  min-height: 218px;
+  max-height: 218px;
   border-top: 1px solid var(--border-subtle, #334155);
   background: var(--bg-surface, #111827);
   overflow: hidden;
@@ -23,14 +27,15 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 0 0 auto;
-  padding: 8px 8px 8px 10px;
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 0 8px 0 10px;
   border-bottom: 1px solid color-mix(in srgb, var(--border-subtle, #334155) 75%, transparent);
   background: color-mix(in srgb, var(--bg-subtle, rgba(26, 36, 56, 0.55)) 60%, var(--bg-surface, #111827));
   box-sizing: border-box;
 }
 
-/* Hairline progress accent shown while metadata refreshes — zero height shift */
+/* Hairline progress accent shown only for slow refreshes — zero height shift */
 .info-head.is-loading::after {
   content: '';
   position: absolute;
@@ -92,6 +97,7 @@
 .info-title-wrap {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 1px;
   min-width: 0;
   flex: 1 1 auto;
@@ -100,7 +106,7 @@
 .info-name {
   font-size: 12px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 15px;
   color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -108,8 +114,9 @@
 }
 
 .info-subtitle {
+  height: 13px;
   font-size: 10.5px;
-  line-height: 1.2;
+  line-height: 13px;
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -155,77 +162,58 @@
 }
 
 .info-body {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px 9px;
+  padding: 9px 10px 10px;
   min-width: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden;
   box-sizing: border-box;
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb, var(--border-subtle)) var(--scrollbar-track, transparent);
-}
-
-.info-body::-webkit-scrollbar {
-  width: 5px;
-}
-
-.info-body::-webkit-scrollbar-track {
-  background: var(--scrollbar-track, transparent);
-}
-
-.info-body::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb, var(--border-subtle));
-  border-radius: 999px;
-}
-
-.info-body::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-thumb-hover, var(--text-muted));
 }
 
 .info-empty {
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 16px 8px;
+  padding: 12px 8px;
   color: var(--text-muted);
   font-size: 11.5px;
   text-align: center;
 }
 
-/* Compact metric cards row: Size / Lines / Words or Files / Subfolders / Size */
+/* Fixed 3-column metric cards row — same height for files, binaries, folders */
 .info-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
-}
-
-.info-metrics.is-two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.info-metrics.is-one {
-  grid-template-columns: minmax(0, 1fr);
+  flex: 0 0 40px;
+  height: 40px;
 }
 
 .info-metric {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 1px;
   min-width: 0;
-  padding: 5px 6px;
+  height: 40px;
+  padding: 0 6px;
   border-radius: var(--radius-sm, 6px);
   border: 1px solid color-mix(in srgb, var(--border-subtle, #334155) 85%, transparent);
   background: color-mix(in srgb, var(--bg-subtle, rgba(26, 36, 56, 0.5)) 75%, transparent);
+  box-sizing: border-box;
 }
 
 .info-metric-val {
   font-family: var(--font-mono, monospace);
   font-size: 11.5px;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 15px;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
@@ -237,27 +225,26 @@
   font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  line-height: 1.15;
+  line-height: 12px;
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Two-column compact dates row */
+/* Always two-column dates row */
 .info-dates {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
-}
-
-.info-dates.is-single {
-  grid-template-columns: minmax(0, 1fr);
+  flex: 0 0 26px;
+  height: 26px;
 }
 
 .info-meta-item {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 1px;
   min-width: 0;
 }
@@ -265,13 +252,13 @@
 .info-meta-lbl {
   font-size: 9.5px;
   font-weight: 500;
-  line-height: 1.15;
+  line-height: 11px;
   color: var(--text-muted);
 }
 
 .info-meta-val {
-  font-size: 11px;
-  line-height: 1.25;
+  font-size: 10.5px;
+  line-height: 14px;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
@@ -281,16 +268,19 @@
 
 .info-meta-val.is-mono {
   font-family: var(--font-mono, monospace);
-  font-size: 10.5px;
 }
 
-/* Compact horizontal attribute rows */
+/* Always two fixed attribute rows */
 .info-attrs {
+  flex: 0 0 38px;
+  height: 38px;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 4px;
   padding-top: 6px;
   border-top: 1px solid color-mix(in srgb, var(--border-subtle, #334155) 60%, transparent);
+  box-sizing: border-box;
 }
 
 .info-attr-row {
@@ -299,8 +289,9 @@
   justify-content: space-between;
   gap: 8px;
   min-width: 0;
+  height: 14px;
   font-size: 11px;
-  line-height: 1.25;
+  line-height: 14px;
 }
 
 .info-attr-lbl {
@@ -321,17 +312,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+.is-muted-placeholder {
+  color: var(--text-muted);
+  opacity: 0.65;
+}
+
 /* Path pill with integrated copy button */
 .info-path-bar {
   display: flex;
   align-items: center;
   gap: 4px;
+  flex: 0 0 26px;
   min-width: 0;
   height: 26px;
   padding: 0 3px 0 7px;
   border-radius: var(--radius-sm, 6px);
   border: 1px solid color-mix(in srgb, var(--border-subtle, #334155) 85%, transparent);
   background: color-mix(in srgb, var(--bg-subtle, rgba(26, 36, 56, 0.45)) 70%, transparent);
+  box-sizing: border-box;
 }
 
 .info-path-text {

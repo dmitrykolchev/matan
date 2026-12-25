@@ -143,107 +143,92 @@ export class ViewerLibraryInfo extends LitElement {
     const lib = getTranslation(this.lang).libraries;
     const fmt = (n: number) => n.toLocaleString(this.lang === 'ru' ? 'ru-RU' : 'en-US');
 
+    let tiles: Array<{ label: string; value: string; title: string; muted?: boolean }>;
     if (meta.kind === 'dir') {
-      const tiles: Array<{ label: string; value: string; title: string }> = [];
-      if (meta.directFiles !== undefined || meta.totalFiles !== undefined) {
-        const suffix = meta.truncated ? '+' : '';
-        const val =
-          meta.directFiles !== undefined &&
+      const suffix = meta.truncated ? '+' : '';
+      const hasFiles = meta.directFiles !== undefined || meta.totalFiles !== undefined;
+      const filesVal = hasFiles
+        ? meta.directFiles !== undefined &&
           meta.totalFiles !== undefined &&
           meta.totalFiles !== meta.directFiles
-            ? `${fmt(meta.directFiles)} / ${fmt(meta.totalFiles)}${suffix}`
-            : `${fmt(meta.directFiles ?? meta.totalFiles ?? 0)}${suffix}`;
-        const title =
-          meta.directFiles !== undefined &&
-          meta.totalFiles !== undefined &&
-          meta.totalFiles !== meta.directFiles
-            ? lib.infoDirectTotal
-                .replace('{direct}', fmt(meta.directFiles))
-                .replace('{total}', `${fmt(meta.totalFiles)}${suffix}`)
-            : val;
-        tiles.push({ label: lib.infoFiles, value: val, title });
-      }
-      if (meta.directDirs !== undefined || meta.totalDirs !== undefined) {
-        const suffix = meta.truncated ? '+' : '';
-        const val =
-          meta.directDirs !== undefined &&
+          ? `${fmt(meta.directFiles)} / ${fmt(meta.totalFiles)}${suffix}`
+          : `${fmt(meta.directFiles ?? meta.totalFiles ?? 0)}${suffix}`
+        : '—';
+      const filesTitle =
+        meta.directFiles !== undefined &&
+        meta.totalFiles !== undefined &&
+        meta.totalFiles !== meta.directFiles
+          ? lib.infoDirectTotal
+              .replace('{direct}', fmt(meta.directFiles))
+              .replace('{total}', `${fmt(meta.totalFiles)}${suffix}`)
+          : filesVal;
+
+      const hasDirs = meta.directDirs !== undefined || meta.totalDirs !== undefined;
+      const dirsVal = hasDirs
+        ? meta.directDirs !== undefined &&
           meta.totalDirs !== undefined &&
           meta.totalDirs !== meta.directDirs
-            ? `${fmt(meta.directDirs)} / ${fmt(meta.totalDirs)}${suffix}`
-            : `${fmt(meta.directDirs ?? meta.totalDirs ?? 0)}${suffix}`;
-        const title =
-          meta.directDirs !== undefined &&
-          meta.totalDirs !== undefined &&
-          meta.totalDirs !== meta.directDirs
-            ? lib.infoDirectTotal
-                .replace('{direct}', fmt(meta.directDirs))
-                .replace('{total}', `${fmt(meta.totalDirs)}${suffix}`)
-            : val;
-        tiles.push({ label: lib.infoSubfolders, value: val, title });
-      }
-      if (meta.totalSize !== undefined) {
-        tiles.push({
+          ? `${fmt(meta.directDirs)} / ${fmt(meta.totalDirs)}${suffix}`
+          : `${fmt(meta.directDirs ?? meta.totalDirs ?? 0)}${suffix}`
+        : '—';
+      const dirsTitle =
+        meta.directDirs !== undefined &&
+        meta.totalDirs !== undefined &&
+        meta.totalDirs !== meta.directDirs
+          ? lib.infoDirectTotal
+              .replace('{direct}', fmt(meta.directDirs))
+              .replace('{total}', `${fmt(meta.totalDirs)}${suffix}`)
+          : dirsVal;
+
+      const hasSize = meta.totalSize !== undefined;
+      tiles = [
+        { label: lib.infoFiles, value: filesVal, title: filesTitle, muted: !hasFiles },
+        { label: lib.infoSubfolders, value: dirsVal, title: dirsTitle, muted: !hasDirs },
+        {
           label: lib.infoSize,
-          value: `${meta.truncated ? '~' : ''}${formatFileSize(meta.totalSize)}`,
-          title: lib.infoSizeBytes.replace('{n}', fmt(meta.totalSize)),
-        });
-      }
-      if (tiles.length === 0) return nothing;
-      const cls = tiles.length === 1 ? 'is-one' : tiles.length === 2 ? 'is-two' : '';
-      return html`
-        <div class="info-metrics ${cls}">
-          ${tiles.map(
-            (tile) => html`
-              <div class="info-metric" title="${tile.title}">
-                <span class="info-metric-val">${tile.value}</span>
-                <span class="info-metric-lbl">${tile.label}</span>
-              </div>
-            `,
-          )}
-        </div>
-      `;
+          value: hasSize ? `${meta.truncated ? '~' : ''}${formatFileSize(meta.totalSize!)}` : '—',
+          title: hasSize ? lib.infoSizeBytes.replace('{n}', fmt(meta.totalSize!)) : '',
+          muted: !hasSize,
+        },
+      ];
+    } else {
+      tiles = [
+        {
+          label: lib.infoSize,
+          value: formatFileSize(meta.size),
+          title: lib.infoSizeBytes.replace('{n}', fmt(meta.size)),
+        },
+        {
+          label: lib.infoLines,
+          value: meta.lines !== undefined ? fmt(meta.lines) : '—',
+          title:
+            meta.lines !== undefined
+              ? meta.chars !== undefined
+                ? `${fmt(meta.lines)} · ${lib.infoChars}: ${fmt(meta.chars)}`
+                : fmt(meta.lines)
+              : '',
+          muted: meta.lines === undefined,
+        },
+        {
+          label: lib.infoWords,
+          value: meta.words !== undefined ? fmt(meta.words) : '—',
+          title:
+            meta.words !== undefined
+              ? meta.chars !== undefined
+                ? `${fmt(meta.words)} · ${lib.infoChars}: ${fmt(meta.chars)}`
+                : fmt(meta.words)
+              : '',
+          muted: meta.words === undefined,
+        },
+      ];
     }
 
-    const tiles: Array<{ label: string; value: string; title: string }> = [
-      {
-        label: lib.infoSize,
-        value: formatFileSize(meta.size),
-        title: lib.infoSizeBytes.replace('{n}', fmt(meta.size)),
-      },
-    ];
-    if (meta.lines !== undefined) {
-      tiles.push({
-        label: lib.infoLines,
-        value: fmt(meta.lines),
-        title:
-          meta.chars !== undefined
-            ? `${fmt(meta.lines)} · ${lib.infoChars}: ${fmt(meta.chars)}`
-            : fmt(meta.lines),
-      });
-    }
-    if (meta.words !== undefined) {
-      tiles.push({
-        label: lib.infoWords,
-        value: fmt(meta.words),
-        title:
-          meta.chars !== undefined
-            ? `${fmt(meta.words)} · ${lib.infoChars}: ${fmt(meta.chars)}`
-            : fmt(meta.words),
-      });
-    } else if (meta.encoding) {
-      tiles.push({
-        label: lib.infoEncoding,
-        value: meta.encoding,
-        title: meta.encoding,
-      });
-    }
-    const cls = tiles.length === 1 ? 'is-one' : tiles.length === 2 ? 'is-two' : '';
     return html`
-      <div class="info-metrics ${cls}">
+      <div class="info-metrics">
         ${tiles.map(
           (tile) => html`
             <div class="info-metric" title="${tile.title}">
-              <span class="info-metric-val">${tile.value}</span>
+              <span class="info-metric-val ${tile.muted ? 'is-muted-placeholder' : ''}">${tile.value}</span>
               <span class="info-metric-lbl">${tile.label}</span>
             </div>
           `,
@@ -258,19 +243,22 @@ export class ViewerLibraryInfo extends LitElement {
     const desc = meta ? this.describeItem(meta) : null;
     const displayPath = meta ? meta.path || meta.absPath || '/' : '';
     const copyTarget = meta ? meta.absPath || meta.path || '' : '';
-    const hasAttrs = Boolean(
-      meta &&
-        (meta.encoding ||
-          meta.mime ||
-          meta.readonly !== undefined ||
-          meta.permissions),
-    );
-    const formatValue = meta
-      ? [meta.encoding, meta.mime].filter(Boolean).join(' · ')
-      : '';
-    const accessValue = meta
-      ? `${meta.readonly ? lib.infoReadOnly : lib.infoReadWrite}${meta.permissions ? ` (${meta.permissions})` : ''}`
-      : '';
+
+    const formatValue =
+      meta && meta.kind === 'file'
+        ? [meta.encoding, meta.mime].filter(Boolean).join(' · ')
+        : meta?.isSymlink
+          ? lib.infoTypeSymlink
+          : meta
+            ? desc?.typeLabel ?? ''
+            : '';
+    const formatLabel = meta?.kind === 'file'
+      ? (meta.mime ? lib.infoMime : lib.infoEncoding)
+      : lib.infoType;
+    const accessKnown = Boolean(meta && (meta.readonly !== undefined || meta.permissions));
+    const accessValue = accessKnown
+      ? `${meta!.readonly ? lib.infoReadOnly : lib.infoReadWrite}${meta!.permissions ? ` (${meta!.permissions})` : ''}`
+      : '—';
 
     return html`
       <aside class="info-panel" aria-label="${lib.infoTitle}">
@@ -282,9 +270,9 @@ export class ViewerLibraryInfo extends LitElement {
             <span class="info-name" title="${meta?.name ?? lib.infoTitle}">
               ${meta?.name ?? lib.infoTitle}
             </span>
-            ${desc
-              ? html`<span class="info-subtitle" title="${desc.typeLabel}">${desc.typeLabel}</span>`
-              : nothing}
+            <span class="info-subtitle" title="${desc?.typeLabel ?? ''}">
+              ${desc ? desc.typeLabel : '—'}
+            </span>
           </div>
           ${desc ? html`<span class="info-badge">${desc.badge}</span>` : nothing}
           <button
@@ -309,43 +297,41 @@ export class ViewerLibraryInfo extends LitElement {
             : html`
                 ${this.renderMetrics(meta)}
 
-                <div class="info-dates ${meta.birthtimeMs ? '' : 'is-single'}">
+                <div class="info-dates">
                   <div class="info-meta-item">
                     <span class="info-meta-lbl">${lib.infoModified}</span>
-                    <span class="info-meta-val is-mono">${this.formatTimestamp(meta.mtimeMs)}</span>
+                    <span class="info-meta-val is-mono ${meta.mtimeMs ? '' : 'is-muted-placeholder'}">
+                      ${this.formatTimestamp(meta.mtimeMs)}
+                    </span>
                   </div>
-                  ${meta.birthtimeMs
-                    ? html`
-                        <div class="info-meta-item">
-                          <span class="info-meta-lbl">${lib.infoCreated}</span>
-                          <span class="info-meta-val is-mono">${this.formatTimestamp(meta.birthtimeMs)}</span>
-                        </div>
-                      `
-                    : nothing}
+                  <div class="info-meta-item">
+                    <span class="info-meta-lbl">${lib.infoCreated}</span>
+                    <span class="info-meta-val is-mono ${meta.birthtimeMs ? '' : 'is-muted-placeholder'}">
+                      ${this.formatTimestamp(meta.birthtimeMs)}
+                    </span>
+                  </div>
                 </div>
 
-                ${hasAttrs
-                  ? html`
-                      <div class="info-attrs">
-                        ${formatValue && meta.kind === 'file'
-                          ? html`
-                              <div class="info-attr-row">
-                                <span class="info-attr-lbl">${meta.mime ? lib.infoMime : lib.infoEncoding}</span>
-                                <span class="info-attr-val" title="${formatValue}">${formatValue}</span>
-                              </div>
-                            `
-                          : nothing}
-                        ${meta.readonly !== undefined || meta.permissions
-                          ? html`
-                              <div class="info-attr-row">
-                                <span class="info-attr-lbl">${lib.infoPermissions}</span>
-                                <span class="info-attr-val" title="${accessValue}">${accessValue}</span>
-                              </div>
-                            `
-                          : nothing}
-                      </div>
-                    `
-                  : nothing}
+                <div class="info-attrs">
+                  <div class="info-attr-row">
+                    <span class="info-attr-lbl">${formatLabel}</span>
+                    <span
+                      class="info-attr-val ${formatValue ? '' : 'is-muted-placeholder'}"
+                      title="${formatValue}"
+                    >
+                      ${formatValue || '—'}
+                    </span>
+                  </div>
+                  <div class="info-attr-row">
+                    <span class="info-attr-lbl">${lib.infoPermissions}</span>
+                    <span
+                      class="info-attr-val ${accessKnown ? '' : 'is-muted-placeholder'}"
+                      title="${accessKnown ? accessValue : ''}"
+                    >
+                      ${accessValue}
+                    </span>
+                  </div>
+                </div>
 
                 <div class="info-path-bar">
                   <span class="info-path-text" title="${meta.absPath || displayPath}">

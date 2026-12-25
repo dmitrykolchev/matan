@@ -137,8 +137,66 @@ export class LibraryController {
   private watchPendingAll = false;
   private tauriPollTimer: ReturnType<typeof setInterval> | null = null;
   private metaReqSeq = 0;
+  private metaLoadingTimer: ReturnType<typeof setTimeout> | null = null;
+  private metaCache = new Map<string, LibraryEntryMeta>();
 
   constructor(private readonly host: LibraryControllerHost) {}
+
+  private metaCacheKey(libraryId: string, path: string): string {
+    return `${libraryId}::${path}`;
+  }
+
+  private clearMetaLoadingTimer(): void {
+    if (this.metaLoadingTimer) {
+      clearTimeout(this.metaLoadingTimer);
+      this.metaLoadingTimer = null;
+    }
+  }
+
+  private invalidateMetaCache(libraryId: string, pathPrefix?: string): void {
+    const libPrefix = `${libraryId}::`;
+    for (const key of this.metaCache.keys()) {
+      if (!key.startsWith(libPrefix)) continue;
+      if (pathPrefix === undefined) {
+        this.metaCache.delete(key);
+        continue;
+      }
+      const rel = key.slice(libPrefix.length);
+      if (
+        pathPrefix === '' ||
+        rel === '' ||
+        rel === pathPrefix ||
+        rel.startsWith(pathPrefix + '/')
+      ) {
+        this.metaCache.delete(key);
+      }
+    }
+  }
+
+  private isSameMeta(a: LibraryEntryMeta | undefined, b: LibraryEntryMeta): boolean {
+    if (!a) return false;
+    return (
+      a.name === b.name &&
+      a.path === b.path &&
+      a.kind === b.kind &&
+      a.size === b.size &&
+      a.mtimeMs === b.mtimeMs &&
+      a.birthtimeMs === b.birthtimeMs &&
+      a.readonly === b.readonly &&
+      a.permissions === b.permissions &&
+      a.mime === b.mime &&
+      a.encoding === b.encoding &&
+      a.lines === b.lines &&
+      a.words === b.words &&
+      a.chars === b.chars &&
+      a.directFiles === b.directFiles &&
+      a.directDirs === b.directDirs &&
+      a.totalFiles === b.totalFiles &&
+      a.totalDirs === b.totalDirs &&
+      a.totalSize === b.totalSize &&
+      a.truncated === b.truncated
+    );
+  }
 
   private clearSearchTimer(): void {
     if (this.searchTimer) {
@@ -303,6 +361,11 @@ export class LibraryController {
 
     // refresh the info panel metadata when the selected entry or its parent changed
     const selectedPath = this.host.getLibrarySelectedPath?.() ?? null;
+    if (targetDirs === null) {
+      this.invalidateMetaCache(id);
+    } else {
+      for (const d of targetDirs) this.invalidateMetaCache(id, d);
+    }
     if (this.host.getLibraryInfoOpen?.() && selectedPath !== null) {
       const selectedParent = selectedPath ? this.parentOf(selectedPath) : '';
       const affected =
@@ -372,10 +435,23 @@ export class LibraryController {
   ): Promise<void> {
     if (!this.host.setLibrarySelectedMeta) return;
     const reqId = ++this.metaReqSeq;
-    const base = this.buildFallbackMeta(libraryId, path, fallback);
+    this.clearMetaLoadingTimer();
+    const cacheKey = this.metaCacheKey(libraryId, path);
+    const cached = this.metaCache.get(cacheKey);
+    const base = cached ?? this.buildFallbackMeta(libraryId, path, fallback);
+
     if (!silent) {
       this.host.setLibrarySelectedMeta(base);
-      this.host.setLibrarySelectedMetaLoading?.(true);
+      this.host.setLibrarySelectedMetaLoading?.(false);
+      if (!cached) {
+        // Only reveal the hairline loading bar if disk metadata is genuinely slow
+        this.metaLoadingTimer = setTimeout(() => {
+          this.metaLoadingTimer = null;
+          if (reqId === this.metaReqSeq) {
+            this.host.setLibrarySelectedMetaLoading?.(true);
+          }
+        }, 180);
+      }
     }
     try {
       const remote = await fetchLibraryEntryMeta(libraryId, path);
@@ -387,12 +463,16 @@ export class LibraryController {
         return;
       }
       if (remote) {
-        this.host.setLibrarySelectedMeta(remote);
-      } else if (base) {
+        this.metaCache.set(cacheKey, remote);
+        if (!this.isSameMeta(cached, remote)) {
+          this.host.setLibrarySelectedMeta(remote);
+        }
+      } else if (!cached && base) {
         this.host.setLibrarySelectedMeta(base);
       }
     } finally {
       if (reqId === this.metaReqSeq) {
+        this.clearMetaLoadingTimer();
         this.host.setLibrarySelectedMetaLoading?.(false);
       }
     }
@@ -403,6 +483,7 @@ export class LibraryController {
     this.host.setLibraryInfoOpen?.(next);
     saveLibraryInfoOpen(next);
     if (!next) {
+      this.clearMetaLoadingTimer();
       this.host.setLibrarySelectedMetaLoading?.(false);
       return;
     }
@@ -419,16 +500,23 @@ export class LibraryController {
   }
 
   selectEntry(entry: LibraryEntrySelection): void {
+    const prevPath = this.host.getLibrarySelectedPath?.() ?? null;
     this.host.setLibrarySelectedPath?.(entry.path);
-    const fallback = this.buildFallbackMeta(entry.libraryId, entry.path, entry);
-    this.host.setLibrarySelectedMeta?.(fallback);
     if (this.host.getLibraryInfoOpen?.() && !this.host.isWebLibrary()) {
-      void this.refreshSelectedMeta(entry.libraryId, entry.path, false, entry);
+      if (prevPath === entry.path && this.metaCache.has(this.metaCacheKey(entry.libraryId, entry.path))) {
+        void this.refreshSelectedMeta(entry.libraryId, entry.path, true, entry);
+      } else {
+        void this.refreshSelectedMeta(entry.libraryId, entry.path, false, entry);
+      }
+      return;
     }
+    const cached = this.metaCache.get(this.metaCacheKey(entry.libraryId, entry.path));
+    this.host.setLibrarySelectedMeta?.(cached ?? this.buildFallbackMeta(entry.libraryId, entry.path, entry));
   }
 
   dispose(): void {
     this.clearSearchTimer();
+    this.clearMetaLoadingTimer();
     this.stopWatching();
   }
 
@@ -475,6 +563,8 @@ export class LibraryController {
     this.host.setLibraryNewFileError('');
     this.host.setLibraryRenameDialog(null);
     this.host.setLibraryRenameError('');
+    this.clearMetaLoadingTimer();
+    this.metaCache.clear();
     this.host.setLibrarySelectedPath?.(null);
     this.host.setLibrarySelectedMeta?.(null);
     this.host.setLibrarySelectedMetaLoading?.(false);
@@ -729,6 +819,8 @@ export class LibraryController {
     // search results are stale after a relocation: rerun the active query
     const query = this.host.getFileLibraryFilter().trim();
     if (this.host.getLibrarySearch() && query) void this.runSearch(libraryId, query);
+    this.invalidateMetaCache(libraryId, fromRel);
+    this.invalidateMetaCache(libraryId, toRel);
     const selectedPath = this.host.getLibrarySelectedPath?.() ?? null;
     if (selectedPath !== null) {
       const nextSelected = moved(selectedPath);
@@ -856,6 +948,7 @@ export class LibraryController {
         matches: search.matches.filter((m) => m.path !== req.path),
       });
     }
+    this.invalidateMetaCache(req.libraryId, req.path);
     const selectedPath = this.host.getLibrarySelectedPath?.() ?? null;
     if (selectedPath && (selectedPath === req.path || selectedPath.startsWith(prefix))) {
       this.host.setLibrarySelectedPath?.(null);

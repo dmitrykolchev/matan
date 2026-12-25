@@ -95,4 +95,26 @@ describe('<viewer-library-info>', () => {
     expect(el.shadowRoot!.querySelector('.info-subtitle')).toBeTruthy();
     expect(el.shadowRoot!.querySelector('.info-path-bar')).toBeTruthy();
   });
+
+  it('keeps fixed slot counts mounted for minimal fallback metadata to avoid layout shift', async () => {
+    const minimal: LibraryEntryMeta = {
+      ok: true,
+      name: 'data.bin',
+      path: 'bin/data.bin',
+      kind: 'file',
+      size: 512,
+      mtimeMs: 0,
+      ext: '.bin',
+    };
+    const el = document.createElement('viewer-library-info') as ViewerLibraryInfo;
+    el.lang = 'en';
+    el.meta = minimal;
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    expect(el.shadowRoot!.querySelectorAll('.info-metric')).toHaveLength(3);
+    expect(el.shadowRoot!.querySelectorAll('.info-meta-item')).toHaveLength(2);
+    expect(el.shadowRoot!.querySelectorAll('.info-attr-row')).toHaveLength(2);
+    expect(el.shadowRoot!.querySelector('.info-path-bar')).toBeTruthy();
+  });
 });

@@ -47,7 +47,7 @@
   min-height: 0;
   width: 100%;
   overflow: hidden;
-  padding: 0.45rem 0.5rem 0.4rem;
+  padding: 0;
 }
 
 .sidebar.is-libraries-mode #sidebar-panel-libraries > viewer-library-info {

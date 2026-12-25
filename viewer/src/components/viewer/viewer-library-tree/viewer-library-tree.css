@@ -33,26 +33,27 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding-right: 2px;
+  padding: 0.45rem 0.5rem 0.4rem;
   scrollbar-width: thin;
-  scrollbar-color: var(--border-subtle) transparent;
+  scrollbar-color: var(--scrollbar-thumb, #475569) var(--scrollbar-track, transparent);
 }
 
 .lib-tree-scroll::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 
 .lib-tree-scroll::-webkit-scrollbar-track {
-  background: transparent;
+  background: var(--scrollbar-track, transparent);
 }
 
 .lib-tree-scroll::-webkit-scrollbar-thumb {
-  background: var(--border-subtle);
+  background: var(--scrollbar-thumb, rgba(148, 163, 184, 0.35));
   border-radius: 999px;
 }
 
 .lib-tree-scroll::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+  background: var(--scrollbar-thumb-hover, rgba(148, 163, 184, 0.6));
 }
 
 .tree-row {
@@ -143,12 +144,17 @@
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+  margin: 0.45rem 0.5rem 0;
   padding: 2px 4px 2px 8px;
   border-radius: var(--radius-sm, 6px);
   border: 1px solid var(--color-danger-border, rgba(239, 68, 68, 0.28));
   background: var(--color-danger-bg, rgba(239, 68, 68, 0.12));
   font-size: 11px;
   color: var(--color-danger, #dc2626);
+}
+
+.tree-status + .lib-tree-scroll {
+  padding-top: 0;
 }
 
 .tree-status-text {
@@ -394,7 +400,7 @@
   text-align: center;
   gap: 8px;
   padding: 24px 12px;
-  margin: auto 0;
+  margin: auto 0.5rem;
   border: 1px dashed var(--border-subtle);
   border-radius: var(--radius-md, 8px);
   background: var(--bg-subtle);
@@ -444,6 +450,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  margin: 0.45rem 0.5rem 0.4rem;
   padding: 12px;
   border: 1px solid rgba(245, 158, 11, 0.35);
   border-radius: var(--radius-md, 8px);
@@ -470,7 +477,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 4px 0;
+  padding: 0.45rem 0.5rem 0.4rem;
 }
 
 .lib-skeleton-row {
