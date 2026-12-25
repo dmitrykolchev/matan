@@ -92,6 +92,8 @@
           href: chapter_12.md#1214-presentation-slides
         - name: "12.15. File converters"
           href: chapter_12.md#1215-file-converters
+        - name: "12.16. Comparing files"
+          href: chapter_12.md#1216-comparing-files
     - name: "Chapter 13. Creating a book"
       href: chapter_13.md
       items:

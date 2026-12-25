@@ -580,6 +580,26 @@ or network. The sandbox has ready templates, and the test button shows
 the fixed output console: the captured `console.log` / `info` / `warn` /
 `error` and the execution time.
 
+## 12.16. Comparing files
+
+File comparison opens in a separate modal window based on `app-monaco-diff`.
+The editor is read-only and does not change open tabs. There are two scenarios:
+«Compare with current…» compares the active document with a selected file, while
+«Compare two files…» provides independent left and right slots. Entry points are
+the context menus of tabs and library-tree files («Compare with current», «Select
+for compare», «Compare with selected») and the command palette (`Ctrl+K`).
+
+Files can be chosen from open tabs, book chapters, libraries, and disk. If a file
+is open in a tab with unsaved edits, the comparison uses the tab buffer and marks
+it as «unsaved». In browser mode a local file is chosen through `<input type="file">`;
+an arbitrary path through the file API is available only where that API is supported.
+
+Controls include «Side by side» / «Inline», swapping sides, ignoring leading and
+trailing whitespace, word wrap, previous/next change navigation, and `+N / −M`
+stats. Identical texts are reported in the status line. Binary files and files
+larger than 2 MB are not compared; the reason appears in the reserved status row.
+Closing the window with `Esc` leaves tabs and their buffers untouched.
+
 > **Tip.** Start your own notes book: a folder, `toc.yaml`, chapters with
 > definitions and problems. The app becomes a working notebook: checklists,
 > annotations, search across all chapters and cross-reference links — all on
