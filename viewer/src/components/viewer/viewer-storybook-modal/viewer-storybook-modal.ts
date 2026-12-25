@@ -23,6 +23,7 @@ import '../viewer-library-dialog/viewer-library-dialog';
 import '../viewer-markdown-blocks-editor/viewer-markdown-blocks-editor';
 import '../viewer-rewrite-diff/viewer-rewrite-diff';
 import type { RewriteDiffAcceptDetail } from '../viewer-rewrite-diff/viewer-rewrite-diff';
+import '../viewer-file-diff-modal/viewer-file-diff-modal';
 import '../viewer-shortcuts-modal/viewer-shortcuts-modal';
 import '../viewer-csv-editor/viewer-csv-editor';
 import '../viewer-problems-panel/viewer-problems-panel';
@@ -49,6 +50,7 @@ export const STORYBOOK_ENTRIES: StoryEntry[] = [
   { id: 'markdown-blocks-editor', label: 'Markdown Blocks Editor', tag: '<viewer-markdown-blocks-editor>' },
   { id: 'library-dialog', label: 'Library Dialog', tag: '<viewer-library-dialog>' },
   { id: 'rewrite-diff', label: 'Rewrite Diff', tag: '<viewer-rewrite-diff>' },
+  { id: 'file-diff-modal', label: 'File Diff Modal', tag: '<viewer-file-diff-modal>' },
   { id: 'shortcuts-modal', label: 'Shortcuts Modal', tag: '<viewer-shortcuts-modal>' },
   { id: 'csv-editor', label: 'CSV Editor', tag: '<viewer-csv-editor>' },
   { id: 'problems-panel', label: 'Problems Panel', tag: '<viewer-problems-panel>' },
@@ -166,6 +168,7 @@ export class ViewerStorybookModal extends LitElement {
   @state() private libDialogResult = '';
   @state() private rewriteOpen = false;
   @state() private rewriteResult = '';
+  @state() private fileDiffOpen = false;
   @state() private shortcutsOpen = false;
   @state() private slidesOpen = false;
   @state() private demoBlocksConfig = defaultMarkdownBlocksConfig();
@@ -427,6 +430,69 @@ export class ViewerStorybookModal extends LitElement {
                 this.rewriteOpen = false;
               }}"
             ></viewer-rewrite-diff>
+          </div>
+        `;
+      case 'file-diff-modal':
+        return html`
+          <div class="sb-stack">
+            <p class="sb-hint">
+              ${isEn
+                ? 'Launch the full-screen file comparison dialog powered by Monaco Diff Editor.'
+                : 'Запустите окно сравнения файлов на базе Monaco Diff Editor.'}
+            </p>
+            <app-button
+              variant="primary"
+              size="sm"
+              @click="${() => {
+                this.fileDiffOpen = true;
+              }}"
+            >
+              ${isEn ? 'Open File Diff Modal' : 'Открыть сравнение файлов'}
+            </app-button>
+            <viewer-file-diff-modal
+              .open="${this.fileDiffOpen}"
+              .lang="${this.lang}"
+              theme="dark"
+              .candidates="${[
+                {
+                  id: 'chapter_01_v1.md',
+                  label: 'chapter_01_v1.md',
+                  path: 'chapter_01_v1.md',
+                  kind: 'chapter' as const,
+                  language: 'markdown',
+                  content: DEMO_ORIG_PROOF,
+                },
+                {
+                  id: 'chapter_01_v2.md',
+                  label: 'chapter_01_v2.md',
+                  path: 'chapter_01_v2.md',
+                  kind: 'active' as const,
+                  dirty: true,
+                  language: 'markdown',
+                  content: DEMO_REVISED_PROOF,
+                },
+              ]}"
+              .initialLeft="${{
+                id: 'chapter_01_v1.md',
+                label: 'chapter_01_v1.md',
+                path: 'chapter_01_v1.md',
+                kind: 'chapter' as const,
+                language: 'markdown',
+                content: DEMO_ORIG_PROOF,
+              }}"
+              .initialRight="${{
+                id: 'chapter_01_v2.md',
+                label: 'chapter_01_v2.md',
+                path: 'chapter_01_v2.md',
+                kind: 'active' as const,
+                dirty: true,
+                language: 'markdown',
+                content: DEMO_REVISED_PROOF,
+              }}"
+              @file-diff-close="${() => {
+                this.fileDiffOpen = false;
+              }}"
+            ></viewer-file-diff-modal>
           </div>
         `;
       case 'shortcuts-modal':

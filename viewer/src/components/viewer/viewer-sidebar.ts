@@ -89,6 +89,8 @@ export class ViewerSidebar extends LitElement {
   @property() libraryRenameError = '';
   @property() libraryMoveError = '';
   @property({ type: Number }) libraryMoveErrorSeq = 0;
+  @property({ type: Boolean }) hasCompareSelected = false;
+  @property() compareSelectedPath = '';
 
   static styles = [baseStyles, styles];
 
@@ -324,6 +326,9 @@ export class ViewerSidebar extends LitElement {
                   .matchCount="${this.libraryMatchCount}"
                   .filter="${this.libraryFilter}"
                   .activeDocFile="${this.docFile}"
+                  .hasActiveDoc="${Boolean(this.docFile)}"
+                  .hasCompareSelected="${this.hasCompareSelected}"
+                  .compareSelectedPath="${this.compareSelectedPath}"
                   .loading="${this.libraryLoading}"
                   .loadingDirs="${this.libraryLoadingDirs}"
                   .truncatedDirs="${this.libraryTruncatedDirs}"

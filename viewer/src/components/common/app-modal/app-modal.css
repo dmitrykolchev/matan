@@ -57,7 +57,7 @@
 .size-sm { max-width: 420px; }
 .size-md { max-width: 580px; }
 .size-lg { max-width: 800px; }
-.size-xl { max-width: 1040px; }
+.size-xl { max-width: var(--modal-max-width, 1040px); }
 
 .modal-header {
   display: flex;

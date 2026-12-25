@@ -21,6 +21,7 @@ import {
   iconFolder,
   iconFolderOpen,
   iconFolderPlus,
+  iconGitCompare,
   iconImage,
   iconPlus,
   iconRefreshCw,
@@ -46,6 +47,9 @@ export class ViewerLibraryTree extends LitElement {
   @property({ type: Number }) matchCount = 0;
   @property() filter = '';
   @property() activeDocFile = '';
+  @property({ type: Boolean }) hasActiveDoc = false;
+  @property({ type: Boolean }) hasCompareSelected = false;
+  @property() compareSelectedPath = '';
   @property({ type: Boolean }) loading = false;
   @property({ attribute: false }) loadingDirs: string[] = [];
   @property({ attribute: false }) truncatedDirs: string[] = [];
@@ -198,11 +202,46 @@ export class ViewerLibraryTree extends LitElement {
 
   private openFileMenu(e: MouseEvent | null, anchor: HTMLElement, activeLib: FileLibrary, row: LibraryDisplayRow) {
     const lib = getTranslation(this.lang).libraries;
-    this.openContextMenu(e, anchor, { libraryId: activeLib.id, path: row.path, name: row.name, kind: 'file' }, [
+    const fc = getTranslation(this.lang).fileCompare;
+    const docKey = makeLibraryDocPath(activeLib.id, row.path);
+    const canCompareWithCurrent = Boolean(
+      (this.hasActiveDoc || this.activeDocFile) && this.activeDocFile !== docKey,
+    );
+    const canCompareWithSelected = Boolean(
+      this.hasCompareSelected && this.compareSelectedPath !== docKey,
+    );
+    const items: MenuItem[] = [];
+    if (canCompareWithCurrent) {
+      items.push({
+        id: 'compare-with-current',
+        label: fc.compareWithCurrent,
+        icon: iconGitCompare(14),
+      });
+    }
+    items.push({
+      id: 'compare-select',
+      label: fc.selectForCompare,
+      icon: iconGitCompare(14),
+    });
+    if (canCompareWithSelected) {
+      items.push({
+        id: 'compare-with-selected',
+        label: fc.compareWithSelected,
+        icon: iconGitCompare(14),
+      });
+    }
+    items.push(
+      { id: 'sep-compare', divider: true },
       { id: 'rename', label: lib.renameAction, icon: iconEdit(14) },
       { id: 'sep-1', divider: true },
       { id: 'delete', label: lib.deleteAction, icon: iconTrash(14), danger: true },
-    ]);
+    );
+    this.openContextMenu(
+      e,
+      anchor,
+      { libraryId: activeLib.id, path: row.path, name: row.name, kind: 'file' },
+      items,
+    );
   }
 
   private handleMenuSelect(e: CustomEvent<MenuSelectDetail>) {
@@ -230,6 +269,27 @@ export class ViewerLibraryTree extends LitElement {
         break;
       case 'new-file':
         this.emit('lib-new-file-open', { libraryId: target.libraryId, dir: target.path });
+        break;
+      case 'compare-with-current':
+        this.emit('lib-compare-current', {
+          libraryId: target.libraryId,
+          path: target.path,
+          name: target.name,
+        });
+        break;
+      case 'compare-select':
+        this.emit('lib-compare-select', {
+          libraryId: target.libraryId,
+          path: target.path,
+          name: target.name,
+        });
+        break;
+      case 'compare-with-selected':
+        this.emit('lib-compare-with-selected', {
+          libraryId: target.libraryId,
+          path: target.path,
+          name: target.name,
+        });
         break;
       case 'delete':
         this.emit('lib-delete-request', {

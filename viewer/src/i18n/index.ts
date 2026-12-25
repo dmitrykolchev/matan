@@ -1620,6 +1620,35 @@ export interface TranslationType {
       arrows: string;
     };
   };
+  fileCompare: {
+    title: string;
+    leftLabel: string;
+    rightLabel: string;
+    pickPlaceholder: string;
+    openDiskFile: string;
+    swap: string;
+    sideBySide: string;
+    inline: string;
+    ignoreWhitespace: string;
+    wordWrap: string;
+    prevChange: string;
+    nextChange: string;
+    identical: string;
+    statsSkipped: string;
+    unsavedTag: string;
+    loading: string;
+    selectBothHint: string;
+    binaryError: string;
+    tooLargeError: string;
+    loadError: string;
+    close: string;
+    compareWithCurrent: string;
+    selectForCompare: string;
+    compareWithSelected: string;
+    cmdCompareWithCurrent: string;
+    cmdCompareTwoFiles: string;
+    statsAddedRemoved: string;
+  };
 }
 
 export function getTranslation(lang: SupportedLang): TranslationType {

@@ -27,7 +27,10 @@ export class AppMonacoDiff extends LitElement {
 
   @property() original = '';
   @property() modified = '';
+  @property({ type: String }) originalLanguage = 'markdown';
+  @property({ type: String }) modifiedLanguage = 'markdown';
   @property({ type: Boolean }) sideBySide = false;
+  @property({ type: Boolean }) ignoreTrimWhitespace = false;
   // word wrap follows the app editor's setting; both diff panes wrap alike
   @property({ type: String }) wordWrap: 'on' | 'off' = 'on';
   @property({ type: String, reflect: true }) theme: 'dark' | 'light' = 'dark';
@@ -62,12 +65,20 @@ export class AppMonacoDiff extends LitElement {
 
   protected updated(changed: Map<string, unknown>) {
     if (!this.diffEditor) return;
-    if (changed.has('original') || changed.has('modified')) {
+    if (
+      changed.has('original') ||
+      changed.has('modified') ||
+      changed.has('originalLanguage') ||
+      changed.has('modifiedLanguage')
+    ) {
       this.syncModels();
     }
     if (changed.has('sideBySide')) {
       this.diffEditor.updateOptions({ renderSideBySide: this.sideBySide });
       this.forceSymmetricWordWrap();
+    }
+    if (changed.has('ignoreTrimWhitespace')) {
+      this.diffEditor.updateOptions({ ignoreTrimWhitespace: this.ignoreTrimWhitespace });
     }
     if (changed.has('wordWrap')) {
       this.diffEditor.updateOptions({
@@ -78,6 +89,45 @@ export class AppMonacoDiff extends LitElement {
     if (changed.has('theme')) {
       void this.refreshTheme();
     }
+  }
+
+  /** Jump to the next diff hunk in the modified pane (wrapping around). */
+  public nextChange(): boolean {
+    return this.navigateChange(1);
+  }
+
+  /** Jump to the previous diff hunk in the modified pane (wrapping around). */
+  public prevChange(): boolean {
+    return this.navigateChange(-1);
+  }
+
+  private navigateChange(dir: 1 | -1): boolean {
+    if (!this.diffEditor) return false;
+    const changes = this.diffEditor.getLineChanges();
+    if (!changes || changes.length === 0) return false;
+    const modEditor = this.diffEditor.getModifiedEditor();
+    const curLine = modEditor.getPosition()?.lineNumber ?? 1;
+    const starts = changes.map((c) => Math.max(1, c.modifiedStartLineNumber || c.modifiedEndLineNumber || 1));
+
+    let targetIdx = 0;
+    if (dir === 1) {
+      const next = starts.findIndex((line) => line > curLine);
+      targetIdx = next >= 0 ? next : 0;
+    } else {
+      let prev = -1;
+      for (let i = starts.length - 1; i >= 0; i -= 1) {
+        if (starts[i] < curLine) {
+          prev = i;
+          break;
+        }
+      }
+      targetIdx = prev >= 0 ? prev : starts.length - 1;
+    }
+
+    const targetLine = starts[targetIdx];
+    modEditor.setPosition({ lineNumber: targetLine, column: 1 });
+    modEditor.revealLineInCenter(targetLine);
+    return true;
   }
 
   private async init() {
@@ -118,6 +168,7 @@ export class AppMonacoDiff extends LitElement {
       readOnly: true,
       originalEditable: false,
       renderSideBySide: this.sideBySide,
+      ignoreTrimWhitespace: this.ignoreTrimWhitespace,
       automaticLayout: true,
       fontSize: this.fontSize,
       fontFamily: "'JetBrains Mono', monospace",
@@ -154,15 +205,23 @@ export class AppMonacoDiff extends LitElement {
 
   private syncModels() {
     if (!this.monaco || !this.diffEditor) return;
+    const origLang = this.originalLanguage || 'markdown';
+    const modLang = this.modifiedLanguage || 'markdown';
     const model = this.diffEditor.getModel();
     if (model) {
       if (model.original.getValue() !== this.original) model.original.setValue(this.original);
       if (model.modified.getValue() !== this.modified) model.modified.setValue(this.modified);
+      if (model.original.getLanguageId?.() !== origLang) {
+        this.monaco.editor.setModelLanguage(model.original, origLang);
+      }
+      if (model.modified.getLanguageId?.() !== modLang) {
+        this.monaco.editor.setModelLanguage(model.modified, modLang);
+      }
       return;
     }
     this.diffEditor.setModel({
-      original: this.monaco.editor.createModel(this.original, 'markdown'),
-      modified: this.monaco.editor.createModel(this.modified, 'markdown'),
+      original: this.monaco.editor.createModel(this.original, origLang),
+      modified: this.monaco.editor.createModel(this.modified, modLang),
     });
   }
 
@@ -181,8 +240,8 @@ export class AppMonacoDiff extends LitElement {
     this.diffEditor = this.createEditor();
     this.forceSymmetricWordWrap();
     this.diffEditor.setModel({
-      original: monaco.editor.createModel(original, 'markdown'),
-      modified: monaco.editor.createModel(modified, 'markdown'),
+      original: monaco.editor.createModel(original, this.originalLanguage || 'markdown'),
+      modified: monaco.editor.createModel(modified, this.modifiedLanguage || 'markdown'),
     });
     void restoreEditorHoverDelegate();
   }

@@ -7,7 +7,7 @@ import {
 } from '../../../domain/open-tabs';
 import { getTranslation } from '../../../i18n';
 import type { SupportedLang } from '../../../types';
-import { iconFile, iconFileText, iconPin, iconX } from '../../common/icons';
+import { iconFile, iconFileText, iconGitCompare, iconPin, iconX } from '../../common/icons';
 import { portalManager, type PortalHandle } from '../../common/app-modal-portal/app-modal-portal';
 import type { MenuItem, MenuSelectDetail } from '../../common/app-menu/app-menu';
 import '../../common/app-menu/app-menu';
@@ -37,6 +37,8 @@ export class ViewerTabsBar extends LitElement {
   @property({ attribute: false }) tabs: OpenDocTab[] = [];
   @property({ type: String }) activeId = '';
   @property({ type: String }) lang: SupportedLang = 'ru';
+  @property({ type: Boolean }) hasCompareSelected = false;
+  @property({ type: String }) compareSelectedId = '';
 
   @state() private draggingTabId: string | null = null;
   @state() private dropTargetId: string | null = null;
@@ -114,16 +116,42 @@ export class ViewerTabsBar extends LitElement {
     e.preventDefault();
     e.stopPropagation();
     const v = getTranslation(this.lang).viewer;
+    const fc = getTranslation(this.lang).fileCompare;
     const hasLeft = index > 0;
     const hasRight = index < this.tabs.length - 1;
     const hasOthers = this.tabs.length > 1;
+    const isActive = tab.id === this.activeId;
+    const canCompareWithCurrent = Boolean(this.activeId && !isActive);
+    const canCompareWithSelected = Boolean(
+      this.hasCompareSelected && this.compareSelectedId !== tab.id,
+    );
 
     const items: MenuItem[] = [];
     if (tab.preview) {
       items.push({ id: 'pin', label: v.tabPin, icon: iconPin(14) });
       items.push({ id: 'sep-pin', divider: true });
     }
+    if (canCompareWithCurrent) {
+      items.push({
+        id: 'compare-with-current',
+        label: fc.compareWithCurrent,
+        icon: iconGitCompare(14),
+      });
+    }
+    items.push({
+      id: 'compare-select',
+      label: fc.selectForCompare,
+      icon: iconGitCompare(14),
+    });
+    if (canCompareWithSelected) {
+      items.push({
+        id: 'compare-with-selected',
+        label: fc.compareWithSelected,
+        icon: iconGitCompare(14),
+      });
+    }
     items.push(
+      { id: 'sep-compare', divider: true },
       { id: 'close', label: v.tabClose, shortcut: 'Ctrl+W', icon: iconX(13) },
       { id: 'close-others', label: v.tabCloseOthers, disabled: !hasOthers },
       { id: 'close-left', label: v.tabCloseLeft, disabled: !hasLeft },
@@ -161,6 +189,33 @@ export class ViewerTabsBar extends LitElement {
     switch (action) {
       case 'pin':
         this.emitPin(targetId);
+        break;
+      case 'compare-with-current':
+        this.dispatchEvent(
+          new CustomEvent<{ id: string }>('tab-compare-current', {
+            detail: { id: targetId },
+            bubbles: true,
+            composed: true,
+          }),
+        );
+        break;
+      case 'compare-select':
+        this.dispatchEvent(
+          new CustomEvent<{ id: string }>('tab-compare-select', {
+            detail: { id: targetId },
+            bubbles: true,
+            composed: true,
+          }),
+        );
+        break;
+      case 'compare-with-selected':
+        this.dispatchEvent(
+          new CustomEvent<{ id: string }>('tab-compare-with-selected', {
+            detail: { id: targetId },
+            bubbles: true,
+            composed: true,
+          }),
+        );
         break;
       case 'close':
         this.emitCloseBatch(targetId, 'single');

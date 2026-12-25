@@ -147,6 +147,8 @@ export interface CommandPaletteContext {
   openBookDialog(): void;
   checkDemoUpdates?: () => void;
   createNewFile?: () => void;
+  openCompareWithCurrent?: () => void;
+  openCompareTwoFiles?: () => void;
   pickMdFile(): void;
   pickBooksDir(): void;
   revealBookDir(): void;
@@ -630,6 +632,29 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
     icon: iconFileText(15),
     action: () => void ctx.pickMdFile(),
   });
+
+  if (ctx.openCompareWithCurrent) {
+    items.push({
+      id: 'compare-with-current',
+      category: v.cmdCatFile,
+      label: t.fileCompare.cmdCompareWithCurrent,
+      keywords: 'compare diff current file сравнить текущий различия diff',
+      icon: iconGitCompare(15),
+      disabled: !onBook || !ctx.doc,
+      action: () => void ctx.openCompareWithCurrent?.(),
+    });
+  }
+
+  if (ctx.openCompareTwoFiles) {
+    items.push({
+      id: 'compare-two-files',
+      category: v.cmdCatFile,
+      label: t.fileCompare.cmdCompareTwoFiles,
+      keywords: 'compare diff two files сравнить два файла различия diff',
+      icon: iconGitCompare(15),
+      action: () => void ctx.openCompareTwoFiles?.(),
+    });
+  }
 
   // shelf → reading area without opening a book or file: only offered off the
   // book screen, where it is the direct way back to the reader workspace

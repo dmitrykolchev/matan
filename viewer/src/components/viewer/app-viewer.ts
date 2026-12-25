@@ -386,6 +386,17 @@ import type {
 } from './viewer-ai-drawer/viewer-ai-drawer';
 import './viewer-rewrite-diff/viewer-rewrite-diff';
 import type { RewriteDiffAcceptDetail } from './viewer-rewrite-diff/viewer-rewrite-diff';
+import './viewer-file-diff-modal/viewer-file-diff-modal';
+import type { CompareLoadResult } from './viewer-file-diff-modal/viewer-file-diff-modal';
+import {
+  buildCompareCandidates,
+  buildDiskCompareRef,
+  buildLibraryCompareRef,
+  detectCompareLanguage,
+  isLikelyBinaryText,
+  MAX_COMPARE_BYTES,
+  type CompareFileRef,
+} from '../../domain/file-compare';
 import './viewer-whiteboard/viewer-whiteboard';
 import './viewer-diagram-modal/viewer-diagram-modal';
 import type { MermaidExpandDetail } from '../common/app-mermaid/app-mermaid';
@@ -567,6 +578,10 @@ export class AppViewer extends LitElement {
   @state() private libraryStatus: LibraryStatus = 'all';
   @state() private libraryOnlyNotes = false;
   @state() private shortcutsOpen = false;
+  @state() private fileDiffOpen = false;
+  @state() private fileDiffLeft: CompareFileRef | null = null;
+  @state() private fileDiffRight: CompareFileRef | null = null;
+  @state() private compareAnchorRef: CompareFileRef | null = null;
   // the last book switch result, shown under the switcher for a few seconds
 
   // the «Открыть книгу» dialog (GitHub URL, book folder path, or Web Library catalog)
@@ -7023,6 +7038,8 @@ export class AppViewer extends LitElement {
           .libraryRenameError="${this.libraryRenameError}"
           .libraryMoveError="${this.libraryMoveError}"
           .libraryMoveErrorSeq="${this.libraryMoveErrorSeq}"
+          .hasCompareSelected="${Boolean(this.compareAnchorRef)}"
+          .compareSelectedPath="${this.compareAnchorRef?.path ?? ''}"
           @set-sidebar-tab="${(e: CustomEvent<{ tab: 'book' | 'libraries' | 'files' | 'problems' }>) => this.setSidebarTab(e.detail.tab)}"
           @lint-refresh="${() => void this.runBookLint()}"
           @jump-issue="${(e: CustomEvent<JumpIssueDetail>) => void this.handleJumpIssue(e.detail)}"
@@ -7080,6 +7097,12 @@ export class AppViewer extends LitElement {
             void this.handleLibraryMove(e.detail.libraryId, e.detail.from, e.detail.dir)}"
           @lib-delete-request="${(e: CustomEvent<{ libraryId: string; path: string; name: string }>) =>
             this.requestRemoveFile(e.detail.libraryId, e.detail.path, e.detail.name)}"
+          @lib-compare-current="${(e: CustomEvent<{ libraryId: string; path: string; name: string }>) =>
+            this.openCompareLibraryWithCurrent(e.detail.libraryId, e.detail.path, e.detail.name)}"
+          @lib-compare-select="${(e: CustomEvent<{ libraryId: string; path: string; name: string }>) =>
+            this.selectLibraryFileForCompare(e.detail.libraryId, e.detail.path, e.detail.name)}"
+          @lib-compare-with-selected="${(e: CustomEvent<{ libraryId: string; path: string; name: string }>) =>
+            this.openCompareLibraryWithSelected(e.detail.libraryId, e.detail.path, e.detail.name)}"
         ></viewer-sidebar>
         <div
           class="resizer is-sidebar ${this.resizingKind === 'sidebar' ? 'is-dragging' : ''}"
@@ -7100,12 +7123,17 @@ export class AppViewer extends LitElement {
               .tabs="${this.openTabs}"
               .activeId="${this.doc?.file ?? ''}"
               .lang="${this.currentLang}"
+              .hasCompareSelected="${Boolean(this.compareAnchorRef)}"
+              .compareSelectedId="${this.compareAnchorRef?.id ?? ''}"
               @tab-select="${(e: CustomEvent<{ id: string }>) => this.handleTabSelect(e.detail.id)}"
               @tab-pin="${(e: CustomEvent<{ id: string }>) => this.pinTab(e.detail.id)}"
               @tab-close="${(e: CustomEvent<{ id: string }>) => this.handleTabClose(e.detail.id)}"
               @tab-close-batch="${(e: CustomEvent<TabCloseBatchDetail>) =>
                 this.handleTabCloseBatch(e.detail.ids)}"
               @tab-reorder="${(e: CustomEvent<TabReorderDetail>) => this.handleTabReorder(e.detail)}"
+              @tab-compare-current="${(e: CustomEvent<{ id: string }>) => this.openCompareTabWithCurrent(e.detail.id)}"
+              @tab-compare-select="${(e: CustomEvent<{ id: string }>) => this.selectTabForCompare(e.detail.id)}"
+              @tab-compare-with-selected="${(e: CustomEvent<{ id: string }>) => this.openCompareTabWithSelected(e.detail.id)}"
             ></viewer-tabs-bar>
             <div
               class="workspace-panes"
@@ -7750,6 +7778,23 @@ export class AppViewer extends LitElement {
         .open="${this.shortcutsOpen}"
         @shortcuts-close="${() => (this.shortcutsOpen = false)}"
       ></viewer-shortcuts-modal>
+
+      <viewer-file-diff-modal
+        .open="${this.fileDiffOpen}"
+        .lang="${this.currentLang}"
+        .theme="${store.isDarkFamily() ? 'dark' : 'light'}"
+        .wordWrap="${this.mdWordWrap}"
+        .fontSize="${Math.round(13 * (this.readerScale / 100))}"
+        .candidates="${this.fileDiffOpen ? this.getCompareCandidates() : []}"
+        .initialLeft="${this.fileDiffLeft}"
+        .initialRight="${this.fileDiffRight}"
+        .webLibrary="${this.webLibrary}"
+        .resolveFile="${(ref: CompareFileRef) => this.resolveCompareFile(ref)}"
+        .pickDiskFile="${isTauri() && !this.webLibrary ? () => this.pickCompareDiskFile() : undefined}"
+        @file-diff-close="${() => {
+          this.fileDiffOpen = false;
+        }}"
+      ></viewer-file-diff-modal>
 
       <!-- taking a book out of the library is confirmed the same way as an
            unsaved switch: a small app-modal with the yes/no pair -->
@@ -8994,6 +9039,8 @@ export class AppViewer extends LitElement {
       openBookDialog: () => void this.openBookDialog(),
       checkDemoUpdates: () => void this.openDemoUpdatesManager(),
       createNewFile: () => this.documentOpener.createNewFile(),
+      openCompareWithCurrent: () => this.openCompareWithCurrent(),
+      openCompareTwoFiles: () => this.openCompareTwoFiles(),
       pickMdFile: () => void this.pickMdFile(),
       pickBooksDir: () => void this.pickBooksDir(),
       revealBookDir: () => void revealBookDir(),
@@ -9013,6 +9060,191 @@ export class AppViewer extends LitElement {
       setTheme: (theme) => store.setTheme(theme),
       openDoc: (chapter) => this.documentOpener.openDoc(chapter),
     });
+  }
+
+  private getActiveCompareRef(): CompareFileRef | null {
+    if (!this.doc?.file) return null;
+    const lib = isLibraryDocPath(this.doc.file) ? parseLibraryDocPath(this.doc.file) : null;
+    return {
+      id: this.doc.file,
+      label: this.doc.label || this.doc.file,
+      path: this.doc.file,
+      kind: 'active',
+      dirty: this.dirty,
+      language: detectCompareLanguage(this.doc.file),
+      libraryId: lib?.libraryId,
+      relPath: lib?.relPath,
+      content: this.editorValue,
+    };
+  }
+
+  private getCompareCandidates(): CompareFileRef[] {
+    return buildCompareCandidates({
+      activeDoc: this.doc?.file
+        ? {
+            file: this.doc.file,
+            label: this.doc.label || this.doc.file,
+            content: this.editorValue,
+            dirty: this.dirty,
+            external: this.doc.external,
+          }
+        : null,
+      openTabs: this.openTabs,
+      tabBuffers: this.tabBuffers,
+      toc: this.toc,
+      contentsFile: this.hasActiveBook ? this.contentsFile : undefined,
+    });
+  }
+
+  private tabToCompareRef(tabId: string): CompareFileRef | null {
+    if (this.doc?.file === tabId) return this.getActiveCompareRef();
+    const tab = this.openTabs.find((t) => t.id === tabId);
+    if (!tab) return null;
+    const buf = this.tabBuffers.get(tab.path) ?? this.tabBuffers.get(tab.id);
+    const lib = isLibraryDocPath(tab.path) ? parseLibraryDocPath(tab.path) : null;
+    return {
+      id: tab.path,
+      label: tab.label || tab.path,
+      path: tab.path,
+      kind: lib ? 'library' : tab.kind === 'file' ? 'external' : 'tab',
+      dirty: Boolean(buf?.dirty || tab.dirty),
+      language: detectCompareLanguage(tab.path),
+      libraryId: lib?.libraryId,
+      relPath: lib?.relPath,
+      content: buf ? buf.content : undefined,
+    };
+  }
+
+  private openFileDiffPair(left: CompareFileRef | null, right: CompareFileRef | null) {
+    this.fileDiffLeft = left;
+    this.fileDiffRight = right;
+    this.fileDiffOpen = true;
+  }
+
+  private openCompareWithCurrent() {
+    const active = this.getActiveCompareRef();
+    if (!active) {
+      this.openCompareTwoFiles();
+      return;
+    }
+    const candidates = this.getCompareCandidates();
+    const fallbackRight = candidates.find((c) => c.id !== active.id) ?? null;
+    this.openFileDiffPair(active, fallbackRight);
+  }
+
+  private openCompareTwoFiles() {
+    const candidates = this.getCompareCandidates();
+    const left = this.compareAnchorRef ?? candidates[0] ?? null;
+    const right = candidates.find((c) => c.id !== left?.id) ?? null;
+    this.openFileDiffPair(left, right);
+  }
+
+  private openCompareTabWithCurrent(tabId: string) {
+    const active = this.getActiveCompareRef();
+    const target = this.tabToCompareRef(tabId);
+    if (!active || !target) return;
+    this.openFileDiffPair(active, target);
+  }
+
+  private selectTabForCompare(tabId: string) {
+    this.compareAnchorRef = this.tabToCompareRef(tabId);
+  }
+
+  private openCompareTabWithSelected(tabId: string) {
+    const anchor = this.compareAnchorRef;
+    const target = this.tabToCompareRef(tabId);
+    if (!anchor || !target) return;
+    this.openFileDiffPair(anchor, target);
+  }
+
+  private openCompareLibraryWithCurrent(libraryId: string, relPath: string, name: string) {
+    const active = this.getActiveCompareRef();
+    const target = buildLibraryCompareRef(libraryId, relPath, name, this.tabBuffers);
+    if (!active) {
+      this.openFileDiffPair(target, null);
+      return;
+    }
+    this.openFileDiffPair(active, target);
+  }
+
+  private selectLibraryFileForCompare(libraryId: string, relPath: string, name: string) {
+    this.compareAnchorRef = buildLibraryCompareRef(libraryId, relPath, name, this.tabBuffers);
+  }
+
+  private openCompareLibraryWithSelected(libraryId: string, relPath: string, name: string) {
+    const anchor = this.compareAnchorRef;
+    const target = buildLibraryCompareRef(libraryId, relPath, name, this.tabBuffers);
+    if (!anchor) {
+      this.openFileDiffPair(target, null);
+      return;
+    }
+    this.openFileDiffPair(anchor, target);
+  }
+
+  private async pickCompareDiskFile(): Promise<CompareFileRef | null> {
+    const path = await chooseMdFile();
+    if (!path) return null;
+    const label = path.split(/[\\/]/).pop() || path;
+    return buildDiskCompareRef(path, label);
+  }
+
+  private async resolveCompareFile(ref: CompareFileRef): Promise<CompareLoadResult> {
+    const fc = getTranslation(this.currentLang).fileCompare;
+    if (this.doc?.file && ref.path === this.doc.file) {
+      return {
+        ok: true,
+        content: this.editorValue,
+        language: detectCompareLanguage(ref.path),
+        dirty: this.dirty,
+      };
+    }
+
+    const buf = this.tabBuffers.get(ref.path) ?? this.tabBuffers.get(ref.id);
+    if (buf) {
+      return {
+        ok: true,
+        content: buf.content,
+        language: detectCompareLanguage(ref.path),
+        dirty: buf.dirty,
+      };
+    }
+
+    const lib = ref.libraryId && ref.relPath
+      ? { libraryId: ref.libraryId, relPath: ref.relPath }
+      : isLibraryDocPath(ref.path)
+        ? parseLibraryDocPath(ref.path)
+        : null;
+
+    let res: { ok: boolean; content?: string; isBinary?: boolean; error?: string };
+    if (lib) {
+      res = await readLibraryFile(lib.libraryId, lib.relPath);
+    } else if (ref.kind === 'external' || /^([a-zA-Z]:[\\/]|\/)/.test(ref.path)) {
+      res = await readAny(ref.path);
+    } else if (this.rootPath) {
+      res = await readBookFile(this.rootPath, ref.path);
+    } else {
+      res = await readAny(ref.path);
+    }
+
+    if (!res.ok) {
+      return { ok: false, error: res.error || fc.loadError };
+    }
+    if (res.isBinary) {
+      return { ok: false, error: fc.binaryError };
+    }
+    const content = res.content ?? '';
+    if (new TextEncoder().encode(content).length > MAX_COMPARE_BYTES) {
+      return { ok: false, error: fc.tooLargeError };
+    }
+    if (isLikelyBinaryText(content)) {
+      return { ok: false, error: fc.binaryError };
+    }
+    return {
+      ok: true,
+      content,
+      language: detectCompareLanguage(ref.path),
+      dirty: false,
+    };
   }
 
   private async handleImageFilePick(e: Event) {
