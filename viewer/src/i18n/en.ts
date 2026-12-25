@@ -1719,6 +1719,8 @@ export const en: TranslationType = {
     compareWithSelected: 'Compare with selected',
     selectedForCompareBadge: 'Cmp',
     selectedForCompareHint: 'Selected for compare',
+    clearCompare: 'Clear compare selection',
+    clearCompareHint: 'Selected for compare — click to clear',
     cmdCompareWithCurrent: 'Compare with current file…',
     cmdCompareTwoFiles: 'Compare two files…',
     statsAddedRemoved: '+{added} / −{removed}',

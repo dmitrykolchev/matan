@@ -220,6 +220,9 @@ export class ViewerLibraryTree extends LitElement {
     const canCompareWithCurrent = Boolean(
       (this.hasActiveDoc || this.activeDocFile) && this.activeDocFile !== docKey,
     );
+    const isThisCompareSelected = Boolean(
+      this.hasCompareSelected && this.compareSelectedPath === docKey,
+    );
     const canCompareWithSelected = Boolean(
       this.hasCompareSelected && this.compareSelectedPath !== docKey,
     );
@@ -231,16 +234,29 @@ export class ViewerLibraryTree extends LitElement {
         icon: iconGitCompare(14),
       });
     }
-    items.push({
-      id: 'compare-select',
-      label: fc.selectForCompare,
-      icon: iconGitCompare(14),
-    });
+    if (isThisCompareSelected) {
+      items.push({
+        id: 'clear-compare',
+        label: fc.clearCompare,
+        icon: iconX(14),
+      });
+    } else {
+      items.push({
+        id: 'compare-select',
+        label: fc.selectForCompare,
+        icon: iconGitCompare(14),
+      });
+    }
     if (canCompareWithSelected) {
       items.push({
         id: 'compare-with-selected',
         label: fc.compareWithSelected,
         icon: iconGitCompare(14),
+      });
+      items.push({
+        id: 'clear-compare',
+        label: fc.clearCompare,
+        icon: iconX(14),
       });
     }
     items.push(
@@ -307,6 +323,9 @@ export class ViewerLibraryTree extends LitElement {
           path: target.path,
           name: target.name,
         });
+        break;
+      case 'clear-compare':
+        this.emit('lib-compare-clear');
         break;
       case 'delete':
         this.emit('lib-delete-request', {
@@ -816,13 +835,26 @@ export class ViewerLibraryTree extends LitElement {
                                     <span class="tree-name">${row.name}</span>
                                     ${isCompareSelected
                                       ? html`
-                                          <span
+                                          <button
+                                            type="button"
                                             class="tree-compare-mark"
-                                            title="${fc.selectedForCompareHint}"
-                                            aria-label="${fc.selectedForCompareHint}"
+                                            title="${fc.clearCompareHint}"
+                                            aria-label="${fc.clearCompareHint}"
+                                            @click="${(e: MouseEvent) => {
+                                              e.stopPropagation();
+                                              this.emit('lib-compare-clear');
+                                            }}"
+                                            @keydown="${(e: KeyboardEvent) => {
+                                              if (e.key === 'Enter' || e.key === ' ') {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                this.emit('lib-compare-clear');
+                                              }
+                                            }}"
                                           >
-                                            ${iconGitCompare(12)}
-                                          </span>
+                                            <span class="mark-compare">${iconGitCompare(12)}</span>
+                                            <span class="mark-clear">${iconX(12)}</span>
+                                          </button>
                                         `
                                       : nothing}
                                     <span class="tree-badge">${fileBadgeLabel(row.name)}</span>

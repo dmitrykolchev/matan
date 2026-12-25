@@ -75,7 +75,7 @@ export class ViewerLibraryInfo extends LitElement {
     const locale = this.lang === 'ru' ? 'ru-RU' : 'en-US';
     try {
       return new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
+        year: '2-digit',
         month: '2-digit',
         day: '2-digit',
         hour: '2-digit',
@@ -139,31 +139,142 @@ export class ViewerLibraryInfo extends LitElement {
     };
   }
 
-  private formatCountPair(direct: number | undefined, total: number | undefined, truncated: boolean | undefined): string {
+  private renderMetrics(meta: LibraryEntryMeta) {
     const lib = getTranslation(this.lang).libraries;
     const fmt = (n: number) => n.toLocaleString(this.lang === 'ru' ? 'ru-RU' : 'en-US');
-    if (direct === undefined && total === undefined) return '—';
-    const suffix = truncated ? '+' : '';
-    if (direct !== undefined && total !== undefined && total !== direct) {
-      return lib.infoDirectTotal
-        .replace('{direct}', fmt(direct))
-        .replace('{total}', `${fmt(total)}${suffix}`);
+
+    if (meta.kind === 'dir') {
+      const tiles: Array<{ label: string; value: string; title: string }> = [];
+      if (meta.directFiles !== undefined || meta.totalFiles !== undefined) {
+        const suffix = meta.truncated ? '+' : '';
+        const val =
+          meta.directFiles !== undefined &&
+          meta.totalFiles !== undefined &&
+          meta.totalFiles !== meta.directFiles
+            ? `${fmt(meta.directFiles)} / ${fmt(meta.totalFiles)}${suffix}`
+            : `${fmt(meta.directFiles ?? meta.totalFiles ?? 0)}${suffix}`;
+        const title =
+          meta.directFiles !== undefined &&
+          meta.totalFiles !== undefined &&
+          meta.totalFiles !== meta.directFiles
+            ? lib.infoDirectTotal
+                .replace('{direct}', fmt(meta.directFiles))
+                .replace('{total}', `${fmt(meta.totalFiles)}${suffix}`)
+            : val;
+        tiles.push({ label: lib.infoFiles, value: val, title });
+      }
+      if (meta.directDirs !== undefined || meta.totalDirs !== undefined) {
+        const suffix = meta.truncated ? '+' : '';
+        const val =
+          meta.directDirs !== undefined &&
+          meta.totalDirs !== undefined &&
+          meta.totalDirs !== meta.directDirs
+            ? `${fmt(meta.directDirs)} / ${fmt(meta.totalDirs)}${suffix}`
+            : `${fmt(meta.directDirs ?? meta.totalDirs ?? 0)}${suffix}`;
+        const title =
+          meta.directDirs !== undefined &&
+          meta.totalDirs !== undefined &&
+          meta.totalDirs !== meta.directDirs
+            ? lib.infoDirectTotal
+                .replace('{direct}', fmt(meta.directDirs))
+                .replace('{total}', `${fmt(meta.totalDirs)}${suffix}`)
+            : val;
+        tiles.push({ label: lib.infoSubfolders, value: val, title });
+      }
+      if (meta.totalSize !== undefined) {
+        tiles.push({
+          label: lib.infoSize,
+          value: `${meta.truncated ? '~' : ''}${formatFileSize(meta.totalSize)}`,
+          title: lib.infoSizeBytes.replace('{n}', fmt(meta.totalSize)),
+        });
+      }
+      if (tiles.length === 0) return nothing;
+      const cls = tiles.length === 1 ? 'is-one' : tiles.length === 2 ? 'is-two' : '';
+      return html`
+        <div class="info-metrics ${cls}">
+          ${tiles.map(
+            (tile) => html`
+              <div class="info-metric" title="${tile.title}">
+                <span class="info-metric-val">${tile.value}</span>
+                <span class="info-metric-lbl">${tile.label}</span>
+              </div>
+            `,
+          )}
+        </div>
+      `;
     }
-    const val = direct ?? total ?? 0;
-    return `${fmt(val)}${suffix}`;
+
+    const tiles: Array<{ label: string; value: string; title: string }> = [
+      {
+        label: lib.infoSize,
+        value: formatFileSize(meta.size),
+        title: lib.infoSizeBytes.replace('{n}', fmt(meta.size)),
+      },
+    ];
+    if (meta.lines !== undefined) {
+      tiles.push({
+        label: lib.infoLines,
+        value: fmt(meta.lines),
+        title:
+          meta.chars !== undefined
+            ? `${fmt(meta.lines)} · ${lib.infoChars}: ${fmt(meta.chars)}`
+            : fmt(meta.lines),
+      });
+    }
+    if (meta.words !== undefined) {
+      tiles.push({
+        label: lib.infoWords,
+        value: fmt(meta.words),
+        title:
+          meta.chars !== undefined
+            ? `${fmt(meta.words)} · ${lib.infoChars}: ${fmt(meta.chars)}`
+            : fmt(meta.words),
+      });
+    } else if (meta.encoding) {
+      tiles.push({
+        label: lib.infoEncoding,
+        value: meta.encoding,
+        title: meta.encoding,
+      });
+    }
+    const cls = tiles.length === 1 ? 'is-one' : tiles.length === 2 ? 'is-two' : '';
+    return html`
+      <div class="info-metrics ${cls}">
+        ${tiles.map(
+          (tile) => html`
+            <div class="info-metric" title="${tile.title}">
+              <span class="info-metric-val">${tile.value}</span>
+              <span class="info-metric-lbl">${tile.label}</span>
+            </div>
+          `,
+        )}
+      </div>
+    `;
   }
 
   render() {
     const lib = getTranslation(this.lang).libraries;
     const meta = this.meta;
     const desc = meta ? this.describeItem(meta) : null;
-    const displayPath = meta ? (meta.path || meta.absPath || '/') : '';
-    const copyTarget = meta ? (meta.absPath || meta.path || '') : '';
-    const fmtNum = (n: number) => n.toLocaleString(this.lang === 'ru' ? 'ru-RU' : 'en-US');
+    const displayPath = meta ? meta.path || meta.absPath || '/' : '';
+    const copyTarget = meta ? meta.absPath || meta.path || '' : '';
+    const hasAttrs = Boolean(
+      meta &&
+        (meta.encoding ||
+          meta.mime ||
+          meta.readonly !== undefined ||
+          meta.permissions),
+    );
+    const formatValue = meta
+      ? [meta.encoding, meta.mime].filter(Boolean).join(' · ')
+      : '';
+    const accessValue = meta
+      ? `${meta.readonly ? lib.infoReadOnly : lib.infoReadWrite}${meta.permissions ? ` (${meta.permissions})` : ''}`
+      : '';
 
     return html`
       <aside class="info-panel" aria-label="${lib.infoTitle}">
-        <header class="info-head">
+        <header class="info-head ${this.loading ? 'is-loading' : ''}">
           <span class="info-icon ${desc?.iconCls ?? ''}">
             ${desc ? desc.icon : iconInfo(14)}
           </span>
@@ -171,6 +282,9 @@ export class ViewerLibraryInfo extends LitElement {
             <span class="info-name" title="${meta?.name ?? lib.infoTitle}">
               ${meta?.name ?? lib.infoTitle}
             </span>
+            ${desc
+              ? html`<span class="info-subtitle" title="${desc.typeLabel}">${desc.typeLabel}</span>`
+              : nothing}
           </div>
           ${desc ? html`<span class="info-badge">${desc.badge}</span>` : nothing}
           <button
@@ -188,139 +302,69 @@ export class ViewerLibraryInfo extends LitElement {
           ${!meta
             ? html`
                 <div class="info-empty">
-                  ${iconInfo(18)}
+                  ${iconInfo(16)}
                   <span>${lib.infoEmpty}</span>
                 </div>
               `
             : html`
-                <div class="info-status-slot" aria-live="polite">
-                  ${this.loading ? lib.infoLoading : ''}
-                </div>
-                <dl class="info-grid">
-                  <dt class="info-label">${lib.infoType}</dt>
-                  <dd class="info-value" title="${desc?.typeLabel ?? ''}">${desc?.typeLabel ?? '—'}</dd>
+                ${this.renderMetrics(meta)}
 
-                  ${meta.kind === 'dir'
-                    ? html`
-                        ${meta.directFiles !== undefined || meta.totalFiles !== undefined
-                          ? html`
-                              <dt class="info-label">${lib.infoFiles}</dt>
-                              <dd class="info-value is-mono">
-                                ${this.formatCountPair(meta.directFiles, meta.totalFiles, meta.truncated)}
-                              </dd>
-                            `
-                          : nothing}
-                        ${meta.directDirs !== undefined || meta.totalDirs !== undefined
-                          ? html`
-                              <dt class="info-label">${lib.infoSubfolders}</dt>
-                              <dd class="info-value is-mono">
-                                ${this.formatCountPair(meta.directDirs, meta.totalDirs, meta.truncated)}
-                              </dd>
-                            `
-                          : nothing}
-                        ${meta.totalSize !== undefined
-                          ? html`
-                              <dt class="info-label">${lib.infoSize}</dt>
-                              <dd
-                                class="info-value is-mono"
-                                title="${lib.infoSizeBytes.replace('{n}', fmtNum(meta.totalSize))}"
-                              >
-                                ${meta.truncated ? '~' : ''}${formatFileSize(meta.totalSize)}
-                              </dd>
-                            `
-                          : nothing}
-                      `
-                    : html`
-                        <dt class="info-label">${lib.infoSize}</dt>
-                        <dd
-                          class="info-value is-mono"
-                          title="${lib.infoSizeBytes.replace('{n}', fmtNum(meta.size))}"
-                        >
-                          ${formatFileSize(meta.size)}
-                        </dd>
-                        ${meta.lines !== undefined
-                          ? html`
-                              <dt class="info-label">${lib.infoLines}</dt>
-                              <dd class="info-value is-mono">${fmtNum(meta.lines)}</dd>
-                            `
-                          : nothing}
-                        ${meta.words !== undefined
-                          ? html`
-                              <dt class="info-label">${lib.infoWords}</dt>
-                              <dd class="info-value is-mono">${fmtNum(meta.words)}</dd>
-                            `
-                          : nothing}
-                        ${meta.chars !== undefined
-                          ? html`
-                              <dt class="info-label">${lib.infoChars}</dt>
-                              <dd class="info-value is-mono">${fmtNum(meta.chars)}</dd>
-                            `
-                          : nothing}
-                        ${meta.encoding
-                          ? html`
-                              <dt class="info-label">${lib.infoEncoding}</dt>
-                              <dd class="info-value is-mono">${meta.encoding}</dd>
-                            `
-                          : nothing}
-                        ${meta.mime
-                          ? html`
-                              <dt class="info-label">${lib.infoMime}</dt>
-                              <dd class="info-value is-mono" title="${meta.mime}">${meta.mime}</dd>
-                            `
-                          : nothing}
-                      `}
-
-                  <dt class="info-label">${lib.infoModified}</dt>
-                  <dd class="info-value is-mono">${this.formatTimestamp(meta.mtimeMs)}</dd>
-
+                <div class="info-dates ${meta.birthtimeMs ? '' : 'is-single'}">
+                  <div class="info-meta-item">
+                    <span class="info-meta-lbl">${lib.infoModified}</span>
+                    <span class="info-meta-val is-mono">${this.formatTimestamp(meta.mtimeMs)}</span>
+                  </div>
                   ${meta.birthtimeMs
                     ? html`
-                        <dt class="info-label">${lib.infoCreated}</dt>
-                        <dd class="info-value is-mono">${this.formatTimestamp(meta.birthtimeMs)}</dd>
+                        <div class="info-meta-item">
+                          <span class="info-meta-lbl">${lib.infoCreated}</span>
+                          <span class="info-meta-val is-mono">${this.formatTimestamp(meta.birthtimeMs)}</span>
+                        </div>
                       `
                     : nothing}
+                </div>
 
-                  ${meta.readonly !== undefined || meta.permissions
+                ${hasAttrs
+                  ? html`
+                      <div class="info-attrs">
+                        ${formatValue && meta.kind === 'file'
+                          ? html`
+                              <div class="info-attr-row">
+                                <span class="info-attr-lbl">${meta.mime ? lib.infoMime : lib.infoEncoding}</span>
+                                <span class="info-attr-val" title="${formatValue}">${formatValue}</span>
+                              </div>
+                            `
+                          : nothing}
+                        ${meta.readonly !== undefined || meta.permissions
+                          ? html`
+                              <div class="info-attr-row">
+                                <span class="info-attr-lbl">${lib.infoPermissions}</span>
+                                <span class="info-attr-val" title="${accessValue}">${accessValue}</span>
+                              </div>
+                            `
+                          : nothing}
+                      </div>
+                    `
+                  : nothing}
+
+                <div class="info-path-bar">
+                  <span class="info-path-text" title="${meta.absPath || displayPath}">
+                    ${displayPath}
+                  </span>
+                  ${copyTarget
                     ? html`
-                        <dt class="info-label">${lib.infoPermissions}</dt>
-                        <dd
-                          class="info-value is-mono"
-                          title="${[
-                            meta.readonly ? lib.infoReadOnly : lib.infoReadWrite,
-                            meta.permissions,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}"
+                        <button
+                          type="button"
+                          class="info-copy-btn ${this.copied ? 'is-copied' : ''}"
+                          title="${this.copied ? lib.infoCopied : lib.infoCopyPath}"
+                          aria-label="${this.copied ? lib.infoCopied : lib.infoCopyPath}"
+                          @click="${() => void this.copyPath(copyTarget)}"
                         >
-                          ${meta.readonly ? lib.infoReadOnly : lib.infoReadWrite}${meta.permissions
-                            ? ` (${meta.permissions})`
-                            : ''}
-                        </dd>
+                          ${this.copied ? iconCheck(12) : iconCopy(12)}
+                        </button>
                       `
                     : nothing}
-
-                  <dt class="info-label">${lib.infoPath}</dt>
-                  <dd class="info-value">
-                    <div class="info-path-row">
-                      <span class="info-path-text" title="${meta.absPath || displayPath}">
-                        ${displayPath}
-                      </span>
-                      ${copyTarget
-                        ? html`
-                            <button
-                              type="button"
-                              class="info-copy-btn ${this.copied ? 'is-copied' : ''}"
-                              title="${this.copied ? lib.infoCopied : lib.infoCopyPath}"
-                              aria-label="${this.copied ? lib.infoCopied : lib.infoCopyPath}"
-                              @click="${() => void this.copyPath(copyTarget)}"
-                            >
-                              ${this.copied ? iconCheck(12) : iconCopy(12)}
-                            </button>
-                          `
-                        : nothing}
-                    </div>
-                  </dd>
-                </dl>
+                </div>
               `}
         </div>
       </aside>

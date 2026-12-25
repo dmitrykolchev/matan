@@ -122,6 +122,9 @@ export class ViewerTabsBar extends LitElement {
     const hasOthers = this.tabs.length > 1;
     const isActive = tab.id === this.activeId;
     const canCompareWithCurrent = Boolean(this.activeId && !isActive);
+    const isThisCompareSelected = Boolean(
+      this.hasCompareSelected && this.compareSelectedId === tab.id,
+    );
     const canCompareWithSelected = Boolean(
       this.hasCompareSelected && this.compareSelectedId !== tab.id,
     );
@@ -138,16 +141,29 @@ export class ViewerTabsBar extends LitElement {
         icon: iconGitCompare(14),
       });
     }
-    items.push({
-      id: 'compare-select',
-      label: fc.selectForCompare,
-      icon: iconGitCompare(14),
-    });
+    if (isThisCompareSelected) {
+      items.push({
+        id: 'clear-compare',
+        label: fc.clearCompare,
+        icon: iconX(14),
+      });
+    } else {
+      items.push({
+        id: 'compare-select',
+        label: fc.selectForCompare,
+        icon: iconGitCompare(14),
+      });
+    }
     if (canCompareWithSelected) {
       items.push({
         id: 'compare-with-selected',
         label: fc.compareWithSelected,
         icon: iconGitCompare(14),
+      });
+      items.push({
+        id: 'clear-compare',
+        label: fc.clearCompare,
+        icon: iconX(14),
       });
     }
     items.push(
@@ -212,6 +228,14 @@ export class ViewerTabsBar extends LitElement {
         this.dispatchEvent(
           new CustomEvent<{ id: string }>('tab-compare-with-selected', {
             detail: { id: targetId },
+            bubbles: true,
+            composed: true,
+          }),
+        );
+        break;
+      case 'clear-compare':
+        this.dispatchEvent(
+          new CustomEvent('tab-compare-clear', {
             bubbles: true,
             composed: true,
           }),
@@ -399,13 +423,36 @@ export class ViewerTabsBar extends LitElement {
               <span class="tab-label">${tab.label}</span>
               ${isCompareSelected
                 ? html`
-                    <span
+                    <button
+                      type="button"
                       class="compare-mark"
-                      title="${fc.selectedForCompareHint}"
-                      aria-label="${fc.selectedForCompareHint}"
+                      title="${fc.clearCompareHint}"
+                      aria-label="${fc.clearCompareHint}"
+                      @click="${(e: MouseEvent) => {
+                        e.stopPropagation();
+                        this.dispatchEvent(
+                          new CustomEvent('tab-compare-clear', {
+                            bubbles: true,
+                            composed: true,
+                          }),
+                        );
+                      }}"
+                      @keydown="${(e: KeyboardEvent) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          this.dispatchEvent(
+                            new CustomEvent('tab-compare-clear', {
+                              bubbles: true,
+                              composed: true,
+                            }),
+                          );
+                        }
+                      }}"
                     >
-                      ${iconGitCompare(12)}
-                    </span>
+                      <span class="mark-compare">${iconGitCompare(12)}</span>
+                      <span class="mark-clear">${iconX(12)}</span>
+                    </button>
                   `
                 : nothing}
               <button

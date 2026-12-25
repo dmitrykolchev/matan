@@ -89,8 +89,10 @@ describe('<viewer-library-info>', () => {
 
     const text = el.shadowRoot!.textContent ?? '';
     expect(text).toContain('Folder');
-    expect(text).toContain('3 (12 total)');
-    expect(text).toContain('1 (2 total)');
+    expect(text).toContain('3 / 12');
+    expect(text).toContain('1 / 2');
     expect(text).toContain('Read-only (0555)');
+    expect(el.shadowRoot!.querySelector('.info-subtitle')).toBeTruthy();
+    expect(el.shadowRoot!.querySelector('.info-path-bar')).toBeTruthy();
   });
 });

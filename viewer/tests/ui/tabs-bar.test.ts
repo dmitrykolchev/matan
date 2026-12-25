@@ -248,8 +248,34 @@ describe('<viewer-tabs-bar>', () => {
 
     expect(tabs[1].classList.contains('is-compare-selected')).toBe(true);
     expect(tabs[1].getAttribute('data-compare-selected')).toBe('true');
-    expect(tabs[1].querySelector('.compare-mark')).toBeTruthy();
+    const markBtn = tabs[1].querySelector<HTMLButtonElement>('.compare-mark');
+    expect(markBtn).toBeTruthy();
     expect(tabs[1].getAttribute('title')).toContain('Selected for compare');
+
+    let cleared = 0;
+    let selected = 0;
+    el.addEventListener('tab-compare-clear', () => { cleared++; });
+    el.addEventListener('tab-select', () => { selected++; });
+    markBtn!.click();
+    expect(cleared).toBe(1);
+    expect(selected).toBe(0);
+
+    tabs[1].dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 120, clientY: 20 })
+    );
+    await el.updateComplete;
+    const portal = document.querySelector('app-modal-portal');
+    const hosts = portal?.shadowRoot?.querySelectorAll('.portal-shadow-host') ?? [];
+    const menu = hosts[hosts.length - 1]?.shadowRoot?.querySelector('app-menu') as HTMLElement & {
+      updateComplete: Promise<unknown>;
+    };
+    await menu.updateComplete;
+    const clearItem = Array.from(menu.shadowRoot!.querySelectorAll<HTMLButtonElement>('button.menu-item')).find(
+      (b) => b.textContent?.includes('Clear compare selection')
+    );
+    expect(clearItem).toBeTruthy();
+    clearItem!.click();
+    expect(cleared).toBe(2);
   });
 });
 

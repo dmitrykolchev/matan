@@ -1718,6 +1718,8 @@ export const ru: TranslationType = {
     compareWithSelected: 'Сравнить с выбранным',
     selectedForCompareBadge: 'Сравн.',
     selectedForCompareHint: 'Выбран для сравнения',
+    clearCompare: 'Снять отметку сравнения',
+    clearCompareHint: 'Выбран для сравнения — нажмите, чтобы снять',
     cmdCompareWithCurrent: 'Сравнить с текущим файлом…',
     cmdCompareTwoFiles: 'Сравнить два файла…',
     statsAddedRemoved: '+{added} / −{removed}',

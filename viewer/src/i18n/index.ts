@@ -1680,6 +1680,8 @@ export interface TranslationType {
     compareWithSelected: string;
     selectedForCompareBadge: string;
     selectedForCompareHint: string;
+    clearCompare: string;
+    clearCompareHint: string;
     cmdCompareWithCurrent: string;
     cmdCompareTwoFiles: string;
     statsAddedRemoved: string;

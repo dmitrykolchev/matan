@@ -11,7 +11,7 @@
   width: 100%;
   padding: 0;
   gap: 0;
-  overflow: visible;
+  overflow: hidden;
   background: transparent;
   scrollbar-gutter: auto;
 }
@@ -229,14 +229,39 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
   border-radius: var(--radius-sm, 4px);
   color: var(--accent-primary);
   background: color-mix(in srgb, var(--accent-primary) 16%, transparent);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
 .tree-compare-mark svg {
+  display: block;
+}
+
+.tree-compare-mark .mark-clear {
+  display: none;
+}
+
+.tree-compare-mark:hover,
+.tree-compare-mark:focus-visible {
+  background: color-mix(in srgb, var(--color-danger, #ef4444) 18%, transparent);
+  color: var(--color-danger, #ef4444);
+  outline: none;
+}
+
+.tree-compare-mark:hover .mark-compare,
+.tree-compare-mark:focus-visible .mark-compare {
+  display: none;
+}
+
+.tree-compare-mark:hover .mark-clear,
+.tree-compare-mark:focus-visible .mark-clear {
   display: block;
 }
 

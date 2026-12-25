@@ -183,15 +183,40 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
   border-radius: var(--radius-sm, 4px);
   color: var(--accent-primary);
   background: color-mix(in srgb, var(--accent-primary) 16%, transparent);
   flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
 .compare-mark svg {
+  display: block;
+}
+
+.compare-mark .mark-clear {
+  display: none;
+}
+
+.compare-mark:hover,
+.compare-mark:focus-visible {
+  background: color-mix(in srgb, var(--color-danger, #ef4444) 18%, transparent);
+  color: var(--color-danger, #ef4444);
+  outline: none;
+}
+
+.compare-mark:hover .mark-compare,
+.compare-mark:focus-visible .mark-compare {
+  display: none;
+}
+
+.compare-mark:hover .mark-clear,
+.compare-mark:focus-visible .mark-clear {
   display: block;
 }
 

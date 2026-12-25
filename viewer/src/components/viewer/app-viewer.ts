@@ -7155,6 +7155,7 @@ export class AppViewer extends LitElement {
             this.selectLibraryFileForCompare(e.detail.libraryId, e.detail.path, e.detail.name)}"
           @lib-compare-with-selected="${(e: CustomEvent<{ libraryId: string; path: string; name: string }>) =>
             this.openCompareLibraryWithSelected(e.detail.libraryId, e.detail.path, e.detail.name)}"
+          @lib-compare-clear="${() => { this.compareAnchorRef = null; }}"
         ></viewer-sidebar>
         <div
           class="resizer is-sidebar ${this.resizingKind === 'sidebar' ? 'is-dragging' : ''}"
@@ -7185,6 +7186,7 @@ export class AppViewer extends LitElement {
               @tab-reorder="${(e: CustomEvent<TabReorderDetail>) => this.handleTabReorder(e.detail)}"
               @tab-compare-current="${(e: CustomEvent<{ id: string }>) => this.openCompareTabWithCurrent(e.detail.id)}"
               @tab-compare-select="${(e: CustomEvent<{ id: string }>) => this.selectTabForCompare(e.detail.id)}"
+              @tab-compare-clear="${() => { this.compareAnchorRef = null; }}"
               @tab-compare-with-selected="${(e: CustomEvent<{ id: string }>) => this.openCompareTabWithSelected(e.detail.id)}"
             ></viewer-tabs-bar>
             <div

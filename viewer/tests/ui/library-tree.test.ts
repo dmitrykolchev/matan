@@ -236,8 +236,35 @@ describe('<viewer-library-tree>', () => {
     const rows = el.shadowRoot!.querySelectorAll<HTMLElement>('.tree-row');
     expect(rows[1].classList.contains('is-compare-selected')).toBe(true);
     expect(rows[1].getAttribute('data-compare-selected')).toBe('true');
-    expect(rows[1].querySelector('.tree-compare-mark')).toBeTruthy();
+    const markBtn = rows[1].querySelector<HTMLButtonElement>('.tree-compare-mark');
+    expect(markBtn).toBeTruthy();
     expect(rows[1].getAttribute('title')).toContain('Selected for compare');
+
+    let cleared = 0;
+    let opened = 0;
+    el.addEventListener('lib-compare-clear', () => { cleared++; });
+    el.addEventListener('lib-open-file', () => { opened++; });
+    markBtn!.click();
+    expect(cleared).toBe(1);
+    expect(opened).toBe(0);
+
+    // context menu on the marked file shows "Clear compare selection"
+    rows[1].dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 100, clientY: 140 })
+    );
+    await el.updateComplete;
+    const portal = document.querySelector('app-modal-portal') as HTMLElement | null;
+    const shadowHost = portal?.shadowRoot?.querySelector('.portal-shadow-host') as HTMLElement | null;
+    const menu = shadowHost?.shadowRoot?.querySelector('app-menu') as HTMLElement & {
+      updateComplete: Promise<unknown>;
+    };
+    await menu.updateComplete;
+    const clearItem = Array.from(menu.shadowRoot!.querySelectorAll<HTMLButtonElement>('button.menu-item')).find(
+      (b) => b.textContent?.includes('Clear compare selection')
+    );
+    expect(clearItem).toBeTruthy();
+    clearItem!.click();
+    expect(cleared).toBe(2);
 
     expect(rows[2].classList.contains('is-compare-selected')).toBe(false);
     expect(rows[2].getAttribute('data-compare-selected')).toBeNull();
