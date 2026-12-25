@@ -355,8 +355,12 @@ export class AppPlot extends LitElement {
   private seriesColor(idx: number, custom?: string): string {
     if (custom) return custom;
     if (idx === 0) {
-      const accent = getComputedStyle(this).getPropertyValue('--accent-primary').trim();
-      if (accent) return accent;
+      try {
+        const accent = getComputedStyle(this).getPropertyValue('--accent-primary').trim();
+        if (accent) return accent;
+      } catch {
+        // Fallback to DEFAULT_PALETTE when computed styles are unavailable (e.g. happy-dom)
+      }
     }
     return DEFAULT_PALETTE[idx % DEFAULT_PALETTE.length];
   }

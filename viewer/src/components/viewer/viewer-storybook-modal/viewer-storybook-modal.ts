@@ -477,6 +477,14 @@ export class ViewerStorybookModal extends LitElement {
                 : 'Исходный текст блока изменился извне — переоткройте редактор'}"
               .autofocus="${false}"
             ></inline-block-editor>
+            <inline-block-editor
+              .lang="${this.lang}"
+              kind="code"
+              .startLine="${34}"
+              .endLine="${38}"
+              .initialValue="${'```ts\nexport function square(x: number): number {\n  return x * x;\n}\n```'}"
+              .autofocus="${false}"
+            ></inline-block-editor>
           </div>
         `;
       case 'storybook-modal':

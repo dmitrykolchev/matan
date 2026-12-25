@@ -1376,6 +1376,7 @@ export class AppMarkdown extends LitElement {
       if (
         tag === 'a' ||
         tag === 'button' ||
+        tag === 'app-button' ||
         tag === 'input' ||
         tag === 'textarea' ||
         tag === 'select' ||
@@ -1390,7 +1391,6 @@ export class AppMarkdown extends LitElement {
         node.classList.contains('ann-card') ||
         node.classList.contains('math-wrap') ||
         node.classList.contains('katex-display') ||
-        node.classList.contains('code-block-wrap') ||
         node.classList.contains('mermaid-block-wrap') ||
         node.classList.contains('plot-block-wrap') ||
         node.classList.contains('table-wrap') ||

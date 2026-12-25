@@ -44,6 +44,7 @@ export const ru: TranslationType = {
     inlineEditKindHeading: 'Заголовок',
     inlineEditKindQuote: 'Цитата',
     inlineEditKindList: 'Список',
+    inlineEditKindCode: 'Код',
     inlineEditSingleLine: 'стр. {n}',
     inlineEditLineRange: 'стр. {start}–{end}',
   },

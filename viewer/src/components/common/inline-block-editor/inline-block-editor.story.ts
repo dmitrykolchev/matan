@@ -55,3 +55,14 @@ export const ConfirmSwitch = () => html`
     .autofocus="${false}"
   ></inline-block-editor>
 `;
+
+export const CodeBlock = () => html`
+  <inline-block-editor
+    lang="ru"
+    kind="code"
+    .startLine="${68}"
+    .endLine="${72}"
+    .initialValue="${'```ts\nfunction greet(name: string) {\n  return `Hello, ${name}!`;\n}\n```'}"
+    .autofocus="${false}"
+  ></inline-block-editor>
+`;

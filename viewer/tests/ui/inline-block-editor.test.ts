@@ -162,4 +162,97 @@ describe('<app-markdown> inline block editing', () => {
 
     expect(md.shadowRoot!.querySelector('inline-block-editor')).toBeNull();
   });
+
+  it('edits plain fenced code blocks on double-click with full fences and ignores copy button double-click', async () => {
+    const md = document.createElement('app-markdown') as AppMarkdown;
+    md.content = '```js\nconst x = 1;\n```';
+    md.editable = true;
+
+    let editedNext = '';
+    md.addEventListener('inline-block-edit', (e: Event) => {
+      editedNext = (e as CustomEvent<{ nextContent: string }>).detail.nextContent;
+    });
+
+    document.body.appendChild(md);
+    await md.updateComplete;
+
+    // Double-clicking the copy button in the code header must not open the inline editor
+    const copyBtn = md.shadowRoot!.querySelector<HTMLElement>('.code-block-head app-button')!;
+    expect(copyBtn).toBeTruthy();
+    copyBtn.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await md.updateComplete;
+    expect(md.shadowRoot!.querySelector('inline-block-editor')).toBeNull();
+
+    // Double-clicking the code body opens the inline editor with full fenced block
+    const pre = md.shadowRoot!.querySelector<HTMLElement>('.code-block-pre')!;
+    pre.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await md.updateComplete;
+
+    const editor = md.shadowRoot!.querySelector<InlineBlockEditor>('inline-block-editor')!;
+    expect(editor).toBeTruthy();
+    expect(editor.kind).toBe('code');
+    expect(editor.initialValue).toBe('```js\nconst x = 1;\n```');
+
+    await editor.updateComplete;
+    const ta = editor.shadowRoot!.querySelector<HTMLTextAreaElement>('.ibe-textarea')!;
+    ta.value = '~~~ts\nconst x: number = 42;\n~~~';
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    await editor.updateComplete;
+    ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }));
+    await md.updateComplete;
+
+    expect(editedNext).toBe('~~~ts\nconst x: number = 42;\n~~~');
+  });
+
+  it('supports hover edit button for mermaid and plot blocks while keeping canvas dblclick excluded', async () => {
+    const md = document.createElement('app-markdown') as AppMarkdown;
+    md.content = [
+      '```mermaid',
+      'graph LR',
+      '  A --> B',
+      '```',
+      '',
+      '```plot',
+      'f(x) = x^2',
+      '```',
+    ].join('\n');
+    md.editable = true;
+    document.body.appendChild(md);
+    await md.updateComplete;
+
+    const mermaidWrap = md.shadowRoot!.querySelector<HTMLElement>('.mermaid-block-wrap')!;
+    const plotWrap = md.shadowRoot!.querySelector<HTMLElement>('.plot-block-wrap')!;
+    expect(mermaidWrap).toBeTruthy();
+    expect(plotWrap).toBeTruthy();
+    const plotEl = plotWrap.querySelector('app-plot') as (HTMLElement & { updateComplete?: Promise<boolean> }) | null;
+    if (plotEl?.updateComplete) await plotEl.updateComplete;
+
+    // Canvas double-click must not open the inline editor
+    mermaidWrap.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    plotWrap.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await md.updateComplete;
+    expect(md.shadowRoot!.querySelector('inline-block-editor')).toBeNull();
+
+    // Hover edit buttons must exist for both blocks
+    const editBtns = md.shadowRoot!.querySelectorAll<HTMLButtonElement>('.inline-edit-btn');
+    expect(editBtns.length).toBe(2);
+
+    editBtns[0].click();
+    await md.updateComplete;
+    const editor = md.shadowRoot!.querySelector<InlineBlockEditor>('inline-block-editor')!;
+    expect(editor).toBeTruthy();
+    expect(editor.kind).toBe('code');
+    expect(editor.initialValue).toContain('```mermaid');
+  });
+
+  it('keeps ```latex fences on the formula builder without an inline code edit button', async () => {
+    const md = document.createElement('app-markdown') as AppMarkdown;
+    md.content = '```latex\nE = mc^2\n```';
+    md.editable = true;
+    document.body.appendChild(md);
+    await md.updateComplete;
+
+    expect(md.shadowRoot!.querySelector('.inline-edit-btn')).toBeNull();
+    expect(md.shadowRoot!.querySelector('.math-edit-btn')).toBeTruthy();
+  });
 });

@@ -1,4 +1,4 @@
-export type EditableBlockKind = 'paragraph' | 'callout' | 'heading' | 'quote' | 'list';
+export type EditableBlockKind = 'paragraph' | 'callout' | 'heading' | 'quote' | 'list' | 'code';
 
 export interface EditableBlockTarget {
   kind: EditableBlockKind;
@@ -32,6 +32,9 @@ export function editableBlockKindForType(type: string): EditableBlockKind | null
     case 'ol':
     case 'checklist':
       return 'list';
+    case 'code':
+    case 'mermaid':
+      return 'code';
     default:
       return null;
   }

@@ -44,6 +44,7 @@ export const en: TranslationType = {
     inlineEditKindHeading: 'Heading',
     inlineEditKindQuote: 'Quote',
     inlineEditKindList: 'List',
+    inlineEditKindCode: 'Code',
     inlineEditSingleLine: 'line {n}',
     inlineEditLineRange: 'lines {start}–{end}',
   },

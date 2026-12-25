@@ -96,6 +96,8 @@ export class InlineBlockEditor extends LitElement {
         return t.inlineEditKindQuote;
       case 'list':
         return t.inlineEditKindList;
+      case 'code':
+        return t.inlineEditKindCode;
       case 'paragraph':
       default:
         return t.inlineEditKindParagraph;

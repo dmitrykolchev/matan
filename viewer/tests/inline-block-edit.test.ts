@@ -15,7 +15,8 @@ describe('inline-block-edit domain helpers', () => {
     expect(editableBlockKindForType('ul')).toBe('list');
     expect(editableBlockKindForType('ol')).toBe('list');
     expect(editableBlockKindForType('checklist')).toBe('list');
-    expect(editableBlockKindForType('code')).toBeNull();
+    expect(editableBlockKindForType('code')).toBe('code');
+    expect(editableBlockKindForType('mermaid')).toBe('code');
     expect(editableBlockKindForType('hr')).toBeNull();
     expect(editableBlockKindForType('math')).toBeNull();
   });
@@ -97,5 +98,48 @@ describe('inline-block-edit domain helpers', () => {
     expect(blocks[1]).toMatchObject({ type: 'p', startLine: 3, endLine: 4 });
     expect(blocks[2]).toMatchObject({ type: 'ul', startLine: 6, endLine: 8 });
     expect(blocks[3]).toMatchObject({ type: 'quote', startLine: 10, endLine: 11 });
+  });
+
+  it('tracks endLine for code fences, mermaid, plot, and keeps latex fences as math', () => {
+    const md = [
+      '```js',
+      'const x = 1;',
+      '```',
+      '',
+      '~~~py',
+      'print(1)',
+      '~~~',
+      '',
+      '```mermaid',
+      'graph LR',
+      '  A --> B',
+      '```',
+      '',
+      '```plot',
+      'f(x) = x^2',
+      '```',
+      '',
+      '```latex',
+      'E = mc^2',
+      '```',
+    ].join('\n');
+
+    const blocks = parseMarkdownBlocks(md);
+    expect(blocks).toHaveLength(5);
+    expect(blocks[0]).toMatchObject({ type: 'code', lang: 'js', startLine: 1, endLine: 3 });
+    expect(blocks[1]).toMatchObject({ type: 'code', lang: 'py', startLine: 5, endLine: 7 });
+    expect(blocks[2]).toMatchObject({ type: 'mermaid', startLine: 9, endLine: 12 });
+    expect(blocks[3]).toMatchObject({ type: 'code', lang: 'plot', startLine: 14, endLine: 16 });
+    expect(blocks[4]).toMatchObject({ type: 'math', startLine: 18, endLine: 20 });
+
+    const res = replaceSourceLineRange(
+      md,
+      { kind: 'code', startLine: 1, endLine: 3, source: '```js\nconst x = 1;\n```' },
+      '~~~ts\nconst x: number = 2;\n~~~',
+    );
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.next.startsWith('~~~ts\nconst x: number = 2;\n~~~')).toBe(true);
+    }
   });
 });

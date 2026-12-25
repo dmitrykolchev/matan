@@ -48,6 +48,7 @@ export interface TranslationType {
     inlineEditKindHeading: string;
     inlineEditKindQuote: string;
     inlineEditKindList: string;
+    inlineEditKindCode: string;
     inlineEditSingleLine: string;
     inlineEditLineRange: string;
   };
