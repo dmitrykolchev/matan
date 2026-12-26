@@ -3,6 +3,7 @@ import type { SupportedLang } from '../../../types';
 import {
   addLibrary,
   chooseBookRoot,
+  cloneLibraryFromGitHub,
   createLibraryDir,
   deleteLibraryEntry,
   fetchLibraries,
@@ -117,6 +118,7 @@ export interface LibraryControllerHost {
   getLibrarySelectedMeta?(): LibraryEntryMeta | null;
   setLibrarySelectedMeta?(meta: LibraryEntryMeta | null): void;
   setLibrarySelectedMetaLoading?(loading: boolean): void;
+  onGitStatusNeeded?(libraryId: string): void;
 }
 
 export interface LibraryEntrySelection {
@@ -379,6 +381,7 @@ export class LibraryController {
         void this.refreshSelectedMeta(id, selectedPath, true);
       }
     }
+    this.host.onGitStatusNeeded?.(id);
   }
 
   private buildFallbackMeta(
@@ -626,6 +629,7 @@ export class LibraryController {
     const loadedDirs = [...this.host.getLibraryLoadedDirs()].filter((d) => d !== '');
     await this.loadRoot(id);
     await Promise.all(loadedDirs.map((d) => this.ensureDirLoaded(id, d, true)));
+    this.host.onGitStatusNeeded?.(id);
   }
 
   async selectLibrary(id: string): Promise<void> {
@@ -650,6 +654,7 @@ export class LibraryController {
         this.host.setLibrarySelectedPath?.('');
         void this.refreshSelectedMeta(id, '', false);
       }
+      this.host.onGitStatusNeeded?.(id);
     } else {
       this.resetTreeState();
     }
@@ -952,6 +957,28 @@ export class LibraryController {
     if (res.libraries) this.host.setLibraries(res.libraries);
     await this.refreshLibraries(res.library?.id ?? detail.id);
     this.host.setSidebarTab('libraries');
+    if (res.library?.id) this.host.onGitStatusNeeded?.(res.library.id);
+  }
+
+  async cloneGitHubLibrary(detail: {
+    url: string;
+    targetDir: string;
+    name?: string;
+    branch?: string;
+  }): Promise<{ ok: boolean; errorCode?: string; message?: string; libraryId?: string }> {
+    const res = await cloneLibraryFromGitHub(detail);
+    if (!res.ok) {
+      return { ok: false, errorCode: res.errorCode, message: res.message };
+    }
+    this.host.setLibraryDialogOpen(false);
+    this.host.setLibraryDialogEditing(null);
+    if (res.libraries) this.host.setLibraries(res.libraries);
+    if (res.library?.id) {
+      await this.refreshLibraries(res.library.id);
+      this.host.setSidebarTab('libraries');
+      this.host.onGitStatusNeeded?.(res.library.id);
+    }
+    return { ok: true, libraryId: res.library?.id };
   }
 
   requestRemoveLibrary(id: string): void {
@@ -1010,5 +1037,6 @@ export class LibraryController {
       this.host.setLibrarySelectedMetaLoading?.(false);
     }
     this.host.onEntryDeleted?.(req.libraryId, req.path);
+    this.host.onGitStatusNeeded?.(req.libraryId);
   }
 }

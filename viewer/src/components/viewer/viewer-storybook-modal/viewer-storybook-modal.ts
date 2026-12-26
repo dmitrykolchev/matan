@@ -33,6 +33,8 @@ import '../viewer-tabs-bar/viewer-tabs-bar';
 import '../viewer-empty-workspace/viewer-empty-workspace';
 import '../viewer-snippets-panel/viewer-snippets-panel';
 import '../viewer-slides-overlay/viewer-slides-overlay';
+import '../viewer-git-modal/viewer-git-modal';
+import { DEMO_GIT_DIFF, DEMO_GIT_STATUS } from '../viewer-git-modal/viewer-git-modal.story';
 import styles from './viewer-storybook-modal.css';
 
 interface StoryEntry {
@@ -52,6 +54,7 @@ export const STORYBOOK_ENTRIES: StoryEntry[] = [
   { id: 'ai-writing-studio', label: 'AI Writing Studio', tag: '<viewer-ai-writing-studio>' },
   { id: 'markdown-blocks-editor', label: 'Markdown Blocks Editor', tag: '<viewer-markdown-blocks-editor>' },
   { id: 'library-dialog', label: 'Library Dialog', tag: '<viewer-library-dialog>' },
+  { id: 'git-modal', label: 'Git Modal', tag: '<viewer-git-modal>' },
   { id: 'rewrite-diff', label: 'Rewrite Diff', tag: '<viewer-rewrite-diff>' },
   { id: 'file-diff-modal', label: 'File Diff Modal', tag: '<viewer-file-diff-modal>' },
   { id: 'shortcuts-modal', label: 'Shortcuts Modal', tag: '<viewer-shortcuts-modal>' },
@@ -640,6 +643,18 @@ export class ViewerStorybookModal extends LitElement {
               }}"
             ></viewer-library-info>
           </div>
+        `;
+      case 'git-modal':
+        return html`
+          <viewer-git-modal
+            .open="${true}"
+            .lang="${this.lang}"
+            theme="dark"
+            libraryName="analysis-book"
+            .status="${DEMO_GIT_STATUS}"
+            selectedFile="chapter_01.md"
+            .diff="${DEMO_GIT_DIFF}"
+          ></viewer-git-modal>
         `;
       case 'library-tree':
       default:

@@ -107,8 +107,19 @@ import {
   writeBookFile,
   writeBrowserHandle,
   writeFile,
+  commitLibraryGit,
+  fetchLibraryGitDiff,
+  fetchLibraryGitStatus,
+  pullLibraryGit,
+  pushLibraryGit,
   writeLibraryFile,
 } from '../../domain/api';
+import {
+  buildGitStatusMaps,
+  type LibraryGitDiff,
+  type LibraryGitErrorCode,
+  type LibraryGitStatus,
+} from '../../domain/library-git';
 import type { BookEntry, BrowserFileHandleLike, OpenFile } from '../../domain/api';
 import { clearBookImageCache, coverUrl, resolveImages, resolveLibraryImages } from '../../domain/book-images';
 import { emptyMeta, parseBookMeta, serializeBookMeta } from '../../domain/book-meta';
@@ -287,6 +298,8 @@ import './viewer-shell-overlays';
 import './viewer-image-preview/viewer-image-preview';
 import './viewer-library-dialog/viewer-library-dialog';
 import type { ViewerLibraryDialog } from './viewer-library-dialog/viewer-library-dialog';
+import './viewer-git-modal/viewer-git-modal';
+import { resolveGitErrorText } from './viewer-git-modal/viewer-git-modal';
 import './viewer-storybook-modal/viewer-storybook-modal';
 import './viewer-latex-builder/viewer-latex-builder';
 import type { LatexInsertDetail } from './viewer-latex-builder/viewer-latex-builder';
@@ -636,6 +649,19 @@ export class AppViewer extends LitElement {
   @state() private libraryDialogOpen = false;
   @state() private libraryDialogEditing: FileLibrary | null = null;
   @state() private libraryDialogError = '';
+  @state() private libraryCloning = false;
+  @state() private gitStatus: LibraryGitStatus | null = null;
+  @state() private gitLoading = false;
+  @state() private gitModalOpen = false;
+  @state() private gitSelectedFile = '';
+  @state() private gitDiff: LibraryGitDiff | null = null;
+  @state() private gitDiffLoading = false;
+  @state() private gitBusyAction: '' | 'commit' | 'pull' | 'push' | 'refresh' = '';
+  @state() private gitNoticeText = '';
+  @state() private gitNoticeKind: '' | 'ok' | 'error' = '';
+  private gitStatusTimer: ReturnType<typeof setTimeout> | null = null;
+  private gitStatusSeq = 0;
+  private gitDiffSeq = 0;
   // the «new file» prompt of the library tree: one folder at a time
   @state() private libraryNewFileDialog: { libraryId: string; dir: string; kind: 'file' | 'folder' } | null = null;
   @state() private libraryNewFileError = '';
@@ -1023,6 +1049,7 @@ export class AppViewer extends LitElement {
     getLibrarySelectedMeta: () => this.librarySelectedMeta,
     setLibrarySelectedMeta: (meta) => { this.librarySelectedMeta = meta; },
     setLibrarySelectedMetaLoading: (loading) => { this.librarySelectedMetaLoading = loading; },
+    onGitStatusNeeded: (libraryId) => { this.scheduleGitStatusRefresh(libraryId); },
   });
   private latexController = new LatexController({
     getEditor: () => this.editorEl()?.getEditor(),
@@ -2157,7 +2184,177 @@ export class AppViewer extends LitElement {
   }
 
   private async refreshLibraries(preferId?: string) {
-    return this.libraryController.refreshLibraries(preferId);
+    await this.libraryController.refreshLibraries(preferId);
+    if (this.activeLibraryId && !this.webLibrary) {
+      this.scheduleGitStatusRefresh(this.activeLibraryId, 120);
+    }
+  }
+
+  private scheduleGitStatusRefresh(libraryId: string, delayMs = 250) {
+    if (!libraryId || this.webLibrary || libraryId !== this.activeLibraryId) return;
+    if (this.gitStatusTimer) clearTimeout(this.gitStatusTimer);
+    this.gitStatusTimer = setTimeout(() => {
+      this.gitStatusTimer = null;
+      void this.refreshGitStatus(libraryId, false);
+    }, delayMs);
+  }
+
+  private async refreshGitStatus(libraryId: string, fetchRemote = false) {
+    if (!libraryId || this.webLibrary) {
+      this.gitStatus = null;
+      return;
+    }
+    const seq = ++this.gitStatusSeq;
+    this.gitLoading = true;
+    try {
+      const next = await fetchLibraryGitStatus(libraryId, { fetchRemote });
+      if (seq !== this.gitStatusSeq || libraryId !== this.activeLibraryId) return;
+      this.gitStatus = next;
+      if (this.gitModalOpen && this.gitSelectedFile) {
+        const stillExists = next.files.some((f) => f.path === this.gitSelectedFile);
+        if (stillExists) {
+          void this.loadGitDiff(libraryId, this.gitSelectedFile);
+        } else {
+          this.gitSelectedFile = '';
+          this.gitDiff = null;
+        }
+      }
+    } finally {
+      if (seq === this.gitStatusSeq) this.gitLoading = false;
+    }
+  }
+
+  private async openGitModal(libraryId?: string) {
+    const id = libraryId || this.activeLibraryId;
+    if (!id || this.webLibrary) return;
+    this.gitNoticeText = '';
+    this.gitNoticeKind = '';
+    this.gitModalOpen = true;
+    await this.refreshGitStatus(id, false);
+    if (!this.gitSelectedFile && this.gitStatus?.files?.length) {
+      const first = this.gitStatus.files[0].path;
+      await this.loadGitDiff(id, first);
+    }
+  }
+
+  private async openGitDiffForFile(libraryId: string, relPath: string) {
+    if (!libraryId || !relPath || this.webLibrary) return;
+    this.gitNoticeText = '';
+    this.gitNoticeKind = '';
+    this.gitModalOpen = true;
+    this.gitSelectedFile = relPath;
+    await Promise.all([
+      this.refreshGitStatus(libraryId, false),
+      this.loadGitDiff(libraryId, relPath),
+    ]);
+  }
+
+  private async loadGitDiff(libraryId: string, relPath: string) {
+    if (!libraryId || !relPath) return;
+    const seq = ++this.gitDiffSeq;
+    this.gitSelectedFile = relPath;
+    this.gitDiffLoading = true;
+    try {
+      const diff = await fetchLibraryGitDiff(libraryId, relPath);
+      if (seq !== this.gitDiffSeq) return;
+      this.gitDiff = diff;
+    } finally {
+      if (seq === this.gitDiffSeq) this.gitDiffLoading = false;
+    }
+  }
+
+  private async handleGitCommit(detail: { message: string; paths: string[] }) {
+    const id = this.activeLibraryId;
+    if (!id || this.gitBusyAction) return;
+    const g = getTranslation(this.currentLang).libraryGit;
+    this.gitBusyAction = 'commit';
+    this.gitNoticeText = '';
+    this.gitNoticeKind = '';
+    try {
+      const res = await commitLibraryGit(id, detail.message, detail.paths);
+      if (res.status) this.gitStatus = res.status;
+      if (res.ok) {
+        this.gitNoticeKind = 'ok';
+        this.gitNoticeText = g.commitSuccess.replace('{hash}', res.commitHash || 'HEAD');
+        this.gitSelectedFile = '';
+        this.gitDiff = null;
+      } else {
+        this.gitNoticeKind = 'error';
+        this.gitNoticeText = resolveGitErrorText(this.currentLang, res.errorCode, res.message);
+      }
+    } finally {
+      this.gitBusyAction = '';
+    }
+  }
+
+  private async handleGitPull() {
+    const id = this.activeLibraryId;
+    if (!id || this.gitBusyAction) return;
+    const g = getTranslation(this.currentLang).libraryGit;
+    this.gitBusyAction = 'pull';
+    this.gitNoticeText = '';
+    this.gitNoticeKind = '';
+    try {
+      const res = await pullLibraryGit(id);
+      if (res.status) this.gitStatus = res.status;
+      if (res.ok) {
+        this.gitNoticeKind = 'ok';
+        this.gitNoticeText = res.summary || g.pullSuccess;
+        await this.libraryController.refreshLibrary(id);
+      } else {
+        this.gitNoticeKind = 'error';
+        this.gitNoticeText = resolveGitErrorText(this.currentLang, res.errorCode, res.message);
+      }
+    } finally {
+      this.gitBusyAction = '';
+    }
+  }
+
+  private async handleGitPush() {
+    const id = this.activeLibraryId;
+    if (!id || this.gitBusyAction) return;
+    const g = getTranslation(this.currentLang).libraryGit;
+    this.gitBusyAction = 'push';
+    this.gitNoticeText = '';
+    this.gitNoticeKind = '';
+    try {
+      const res = await pushLibraryGit(id);
+      if (res.status) this.gitStatus = res.status;
+      if (res.ok) {
+        this.gitNoticeKind = 'ok';
+        this.gitNoticeText = res.summary || g.pushSuccess;
+      } else {
+        this.gitNoticeKind = 'error';
+        this.gitNoticeText = resolveGitErrorText(this.currentLang, res.errorCode, res.message);
+      }
+    } finally {
+      this.gitBusyAction = '';
+    }
+  }
+
+  private async handleLibraryDialogClone(detail: {
+    url: string;
+    targetDir: string;
+    name: string;
+    branch: string;
+  }) {
+    if (this.libraryCloning) return;
+    this.libraryCloning = true;
+    this.libraryDialogError = '';
+    try {
+      const res = await this.libraryController.cloneGitHubLibrary(detail);
+      if (!res.ok) {
+        this.libraryDialogError = resolveGitErrorText(
+          this.currentLang,
+          res.errorCode as LibraryGitErrorCode | undefined,
+          res.message,
+        );
+      } else {
+        this.showNotice(getTranslation(this.currentLang).libraryGit.cloneSuccess);
+      }
+    } finally {
+      this.libraryCloning = false;
+    }
   }
 
   private resetLibraryTreeState() {
@@ -6210,6 +6407,7 @@ export class AppViewer extends LitElement {
         await this.fileContentAndPreview(this.editorValue, false);
       }
       this.flashJustSaved();
+      if (libParsed) this.scheduleGitStatusRefresh(libParsed.libraryId);
       this.requestUpdate();
       return true;
     }
@@ -7288,6 +7486,14 @@ export class AppViewer extends LitElement {
           .librarySelectedPath="${this.librarySelectedPath}"
           .librarySelectedMeta="${this.librarySelectedMeta}"
           .librarySelectedMetaLoading="${this.librarySelectedMetaLoading}"
+          .gitIsRepo="${Boolean(this.gitStatus?.isRepo)}"
+          .gitDirtyCount="${this.gitStatus?.dirtyCount ?? 0}"
+          .gitAheadCount="${this.gitStatus?.ahead ?? 0}"
+          .gitFileStatuses="${this.gitStatus?.isRepo ? buildGitStatusMaps(this.gitStatus.files).fileStatuses : null}"
+          .gitDirChanges="${this.gitStatus?.isRepo ? buildGitStatusMaps(this.gitStatus.files).dirChanges : null}"
+          @lib-git-open="${(e: CustomEvent<{ id?: string }>) => void this.openGitModal(e.detail?.id)}"
+          @lib-git-diff="${(e: CustomEvent<{ libraryId: string; path: string }>) =>
+            void this.openGitDiffForFile(e.detail.libraryId, e.detail.path)}"
           @lib-info-toggle="${() => this.libraryController.toggleInfoPanel()}"
           @lib-info-open="${() => this.libraryController.toggleInfoPanel(true)}"
           @lib-info-close="${() => this.libraryController.toggleInfoPanel(false)}"
@@ -8205,9 +8411,12 @@ export class AppViewer extends LitElement {
         ${ref(this.libraryDialogRef)}
         .lang="${this.currentLang}"
         .open="${this.libraryDialogOpen}"
+        .webLibrary="${this.webLibrary}"
+        .cloning="${this.libraryCloning}"
         .editing="${this.libraryDialogEditing}"
         .errorText="${this.libraryDialogError}"
         @lib-dialog-close="${() => {
+          if (this.libraryCloning) return;
           this.libraryDialogOpen = false;
           this.libraryDialogEditing = null;
           this.libraryDialogError = '';
@@ -8215,7 +8424,41 @@ export class AppViewer extends LitElement {
         @lib-dialog-browse="${() => void this.handleLibraryDialogBrowse()}"
         @lib-dialog-save="${(e: CustomEvent<{ id: string; name: string; path: string }>) =>
           void this.handleLibraryDialogSave(e.detail)}"
+        @lib-dialog-clone="${(e: CustomEvent<{ url: string; targetDir: string; name: string; branch: string }>) =>
+          void this.handleLibraryDialogClone(e.detail)}"
       ></viewer-library-dialog>
+
+      <viewer-git-modal
+        .open="${this.gitModalOpen}"
+        .lang="${this.currentLang}"
+        .theme="${store.isDarkFamily() ? 'dark' : 'light'}"
+        .wordWrap="${this.mdWordWrap}"
+        .fontSize="${Math.round(13 * (this.readerScale / 100))}"
+        .libraryName="${this.libraries.find((l) => l.id === this.activeLibraryId)?.name ?? ''}"
+        .status="${this.gitStatus}"
+        .loading="${this.gitLoading}"
+        .diffLoading="${this.gitDiffLoading}"
+        .busyAction="${this.gitBusyAction}"
+        .selectedFile="${this.gitSelectedFile}"
+        .diff="${this.gitDiff}"
+        .noticeText="${this.gitNoticeText}"
+        .noticeKind="${this.gitNoticeKind}"
+        @git-close="${() => {
+          this.gitModalOpen = false;
+        }}"
+        @git-refresh="${(e: CustomEvent<{ fetchRemote?: boolean }>) => {
+          this.gitBusyAction = 'refresh';
+          void this.refreshGitStatus(this.activeLibraryId, Boolean(e.detail?.fetchRemote)).finally(() => {
+            this.gitBusyAction = '';
+          });
+        }}"
+        @git-select-file="${(e: CustomEvent<{ path: string }>) =>
+          void this.loadGitDiff(this.activeLibraryId, e.detail.path)}"
+        @git-commit="${(e: CustomEvent<{ message: string; paths: string[] }>) =>
+          void this.handleGitCommit(e.detail)}"
+        @git-pull="${() => void this.handleGitPull()}"
+        @git-push="${() => void this.handleGitPush()}"
+      ></viewer-git-modal>
 
       <viewer-storybook-modal
         .lang="${this.currentLang}"

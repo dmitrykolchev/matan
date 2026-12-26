@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url';
 import { unzipSync } from 'fflate';
 import { handleAiRoutes } from './routes/ai.js';
 import { handleBookRoutes } from './routes/books.js';
+import { handleGitRoutes } from './routes/git.js';
 import { handleLibraryRoutes, handleWebLibraryRoutes } from './routes/libraries.js';
 
 // Local server for the viewer: serves the built renderer (dist) and a small file
@@ -996,6 +997,13 @@ export function startServer({
       '/api/lib/open',
       '/api/lib/watch',
       '/api/lib/raw',
+      '/api/lib/git/config',
+      '/api/lib/git/status',
+      '/api/lib/git/diff',
+      '/api/lib/git/commit',
+      '/api/lib/git/pull',
+      '/api/lib/git/push',
+      '/api/lib/git/clone',
       '/api/anyraw',
     ]);
 
@@ -1100,6 +1108,7 @@ export function startServer({
         return;
       }
 
+      if (handleGitRoutes(routeCtx, req, res, url)) return;
       if (handleLibraryRoutes(routeCtx, req, res, url)) return;
       if (handleBookRoutes(routeCtx, req, res, url)) return;
 

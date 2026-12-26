@@ -33,13 +33,70 @@
   flex: 1 1 auto;
 }
 
-.lib-error {
-  padding: 8px 10px;
+.lib-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
   border-radius: var(--radius-sm, 6px);
-  border: 1px solid rgba(239, 68, 68, 0.35);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-base, var(--bg-surface));
+}
+
+.lib-mode-btn {
+  height: 28px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.lib-mode-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.lib-mode-btn.is-active {
+  background: color-mix(in srgb, var(--accent-primary) 18%, transparent);
+  color: var(--accent-text, var(--accent-primary));
+  font-weight: 600;
+}
+
+.lib-mode-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.lib-error-slot {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.lib-error {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: transparent;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lib-error.is-visible {
+  border-color: rgba(239, 68, 68, 0.35);
   background: rgba(239, 68, 68, 0.08);
   color: #ef4444;
-  font-size: 12px;
 }
 
 .lib-dialog-footer {
@@ -48,4 +105,8 @@
   justify-content: flex-end;
   gap: 8px;
   width: 100%;
+}
+
+.lib-submit-btn {
+  min-width: 8.5rem;
 }

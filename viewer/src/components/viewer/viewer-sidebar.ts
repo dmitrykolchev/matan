@@ -15,6 +15,7 @@ import {
   iconFilePlus,
   iconFileText,
   iconFolderOpen,
+  iconGithub,
   iconInfo,
   iconLayers,
   iconMessageSquare,
@@ -33,6 +34,7 @@ import './viewer-problems-panel/viewer-problems-panel';
 import type { OpenFile } from '../../domain/api';
 import type { BookLintIssue } from '../../domain/book-lint';
 import type { FileLibrary, FileManagerPlatform, LibraryDisplayRow, LibraryEntryMeta } from '../../domain/libraries';
+import type { GitFileStatusKind } from '../../domain/library-git';
 import { formatParentDir } from '../../domain/open-files';
 import { sectionDepth, tocSectionKey, type Toc, type TocChapter, type TocSection } from '../../domain/toc';
 import baseStyles from '../../styles/reset.css';
@@ -101,6 +103,11 @@ export class ViewerSidebar extends LitElement {
   @property({ type: String }) librarySelectedPath: string | null = null;
   @property({ attribute: false }) librarySelectedMeta: LibraryEntryMeta | null = null;
   @property({ type: Boolean }) librarySelectedMetaLoading = false;
+  @property({ type: Boolean }) gitIsRepo = false;
+  @property({ type: Number }) gitDirtyCount = 0;
+  @property({ type: Number }) gitAheadCount = 0;
+  @property({ attribute: false }) gitFileStatuses: Map<string, GitFileStatusKind> | null = null;
+  @property({ attribute: false }) gitDirChanges: Set<string> | null = null;
 
   private libraryTreeRef = createRef<ViewerLibraryTree>();
 
@@ -164,6 +171,30 @@ export class ViewerSidebar extends LitElement {
           >
             ${iconChevronsUp(14)}
           </button>
+          ${!this.webLibrary
+            ? (() => {
+                const badgeCount = this.gitDirtyCount > 0 ? this.gitDirtyCount : this.gitAheadCount;
+                const title = this.gitIsRepo
+                  ? this.gitDirtyCount > 0
+                    ? t.libraryGit.openButtonChanges.replace('{n}', String(this.gitDirtyCount))
+                    : t.libraryGit.openButtonClean
+                  : t.libraryGit.openButton;
+                return html`
+                  <button
+                    type="button"
+                    class="sb-lib-icon-btn has-git-badge ${this.gitIsRepo && badgeCount > 0 ? 'is-git-dirty' : ''}"
+                    title="${title}"
+                    aria-label="${title}"
+                    @click="${() => this.emit('lib-git-open', { id: activeLib.id })}"
+                  >
+                    ${iconGithub(14)}
+                    ${this.gitIsRepo && badgeCount > 0
+                      ? html`<span class="sb-lib-git-badge">${badgeCount > 99 ? '99+' : badgeCount}</span>`
+                      : nothing}
+                  </button>
+                `;
+              })()
+            : nothing}
           <button
             type="button"
             class="sb-lib-icon-btn ${this.libraryInfoOpen ? 'is-active' : ''}"
@@ -384,6 +415,9 @@ export class ViewerSidebar extends LitElement {
                   .moveError="${this.libraryMoveError}"
                   .moveErrorSeq="${this.libraryMoveErrorSeq}"
                   .selectedPath="${this.librarySelectedPath}"
+                  .gitIsRepo="${this.gitIsRepo}"
+                  .gitFileStatuses="${this.gitFileStatuses}"
+                  .gitDirChanges="${this.gitDirChanges}"
                 ></viewer-library-tree>
                 ${this.libraryInfoOpen && !this.webLibrary && this.libraries.length > 0
                   ? html`

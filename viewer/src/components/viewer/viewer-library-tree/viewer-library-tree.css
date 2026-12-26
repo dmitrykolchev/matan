@@ -330,6 +330,57 @@
   font-variant-numeric: tabular-nums;
 }
 
+.tree-git-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
+  font-family: var(--font-mono, monospace);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tree-git-badge.is-modified {
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.tree-git-badge.is-untracked,
+.tree-git-badge.is-added {
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.tree-git-badge.is-deleted {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.tree-git-badge.is-renamed,
+.tree-git-badge.is-copied {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.tree-git-badge.is-conflicted {
+  color: #f43f5e;
+  background: rgba(244, 63, 94, 0.18);
+}
+
+.tree-git-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f59e0b;
+  opacity: 0.85;
+  margin-right: 4px;
+}
+
 /* right-click context menu: a fixed popover mounted through the modal portal;
    the app-menu surface is the scroll container and inherits the max-height */
 .ctx-menu {

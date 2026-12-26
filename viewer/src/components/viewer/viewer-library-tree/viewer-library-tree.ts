@@ -10,6 +10,10 @@ import {
   type LibraryDisplayRow,
 } from '../../../domain/libraries';
 import {
+  gitStatusBadgeMeta,
+  type GitFileStatusKind,
+} from '../../../domain/library-git';
+import {
   iconAlertTriangle,
   iconArrowUpRight,
   iconChevronDown,
@@ -71,6 +75,9 @@ export class ViewerLibraryTree extends LitElement {
   @property({ attribute: false }) truncatedDirs: string[] = [];
   @property({ type: Boolean }) searchTruncated = false;
   @property({ attribute: false }) customPluginExts: string[] = [];
+  @property({ type: Boolean }) gitIsRepo = false;
+  @property({ attribute: false }) gitFileStatuses: Map<string, GitFileStatusKind> | null = null;
+  @property({ attribute: false }) gitDirChanges: Set<string> | null = null;
   // the «new file»/«new folder» prompt the shell opened for one folder (null closes it)
   @property({ attribute: false }) newFileDialog: { dir: string; kind: 'file' | 'folder' } | null = null;
   @property() newFileError = '';
@@ -664,6 +671,14 @@ export class ViewerLibraryTree extends LitElement {
         icon: iconX(14),
       });
     }
+    const gitStatus = this.gitFileStatuses?.get(row.path);
+    if (!this.webLibrary && this.gitIsRepo && gitStatus) {
+      items.push({
+        id: 'git-diff',
+        label: getTranslation(this.lang).libraryGit.contextDiffAction,
+        icon: iconGitCompare(14),
+      });
+    }
     items.push(
       { id: 'sep-compare', divider: true },
       { id: 'file-reveal', label: revealLabel, icon: iconArrowUpRight(14) },
@@ -731,6 +746,12 @@ export class ViewerLibraryTree extends LitElement {
         break;
       case 'clear-compare':
         this.emit('lib-compare-clear');
+        break;
+      case 'git-diff':
+        this.emit('lib-git-diff', {
+          libraryId: target.libraryId,
+          path: target.path,
+        });
         break;
       case 'delete':
         this.emit('lib-delete-request', {
@@ -1247,6 +1268,9 @@ export class ViewerLibraryTree extends LitElement {
                                   ? this.renderInlineRenameInput()
                                   : html`
                                       <span class="tree-name">${this.renderHighlightedName(row.name)}</span>
+                                      ${this.gitDirChanges?.has(row.path)
+                                        ? html`<span class="tree-git-dot" title="${t.libraryGit.dirHasChanges}"></span>`
+                                        : nothing}
                                       ${this.renderDirQuickActions(activeLib, row.path)}
                                     `}
                               </div>
@@ -1361,6 +1385,18 @@ export class ViewerLibraryTree extends LitElement {
                                           </button>
                                         `
                                       : nothing}
+                                    ${(() => {
+                                      const gs = this.gitFileStatuses?.get(row.path);
+                                      if (!gs) return nothing;
+                                      const gm = gitStatusBadgeMeta(gs);
+                                      const gKey = gm.titleKey.split('.')[1] as keyof typeof t.libraryGit;
+                                      return html`
+                                        <span
+                                          class="tree-git-badge ${gm.cssClass}"
+                                          title="${(t.libraryGit[gKey] as string) || ''}"
+                                        >${gm.letter}</span>
+                                      `;
+                                    })()}
                                     <span class="tree-badge">${fileBadgeLabel(row.name)}</span>
                                   `}
                             </div>

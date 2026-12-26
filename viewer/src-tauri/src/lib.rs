@@ -3716,6 +3716,1427 @@ async fn save_book(app: AppHandle, name: String, files: Vec<BookFile>) -> Result
     .map_err(|e| e.to_string())?
 }
 
+// ---- Library Git & GitHub integration ----
+
+const GIT_MAX_DIFF_BYTES: usize = 2 * 1024 * 1024;
+const GIT_MAX_STATUS_BYTES: usize = 1024 * 1024;
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct LibraryGitFile {
+    path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    orig_path: Option<String>,
+    status: String,
+    staged: bool,
+    unstaged: bool,
+    xy: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LibraryGitStatus {
+    ok: bool,
+    is_repo: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    root_path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    branch: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    upstream: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    remote_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    remote_url: Option<String>,
+    ahead: usize,
+    behind: usize,
+    files: Vec<LibraryGitFile>,
+    has_changes: bool,
+    dirty_count: usize,
+    conflict_count: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    detached: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    error_code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    message: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LibraryGitDiff {
+    ok: bool,
+    path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    status: Option<String>,
+    original: String,
+    modified: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    binary: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    truncated: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    error_code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    message: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LibraryGitActionResult {
+    ok: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    summary: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    commit_hash: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    status: Option<LibraryGitStatus>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    error_code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    message: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LibraryGitCloneResult {
+    ok: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    library: Option<LibraryEntry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    libraries: Option<Vec<LibraryEntry>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    duplicate: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    status: Option<LibraryGitStatus>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    error_code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    message: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LibraryGitConfigStatus {
+    has_token: bool,
+    source: &'static str,
+    can_edit: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LibraryGitTokenResult {
+    ok: bool,
+    has_token: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    message: Option<String>,
+}
+
+struct GitCmdOutput {
+    code: i32,
+    stdout: Vec<u8>,
+    stderr: String,
+    git_missing: bool,
+}
+
+fn read_git_token(app: &AppHandle) -> String {
+    let val = settings_value(app);
+    val.get("githubToken")
+        .and_then(|v| v.as_str())
+        .map(|s| s.trim().to_string())
+        .unwrap_or_default()
+}
+
+fn git_is_likely_binary(bytes: &[u8]) -> bool {
+    let len = bytes.len().min(4096);
+    let mut nuls = 0usize;
+    for &b in &bytes[..len] {
+        if b == 0 {
+            nuls += 1;
+            if nuls > 32 {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn git_encode_basic_token(token: &str) -> String {
+    use base64::Engine;
+    let raw = format!("x-access-token:{}", token);
+    base64::engine::general_purpose::STANDARD.encode(raw.as_bytes())
+}
+
+fn git_redact_secrets(input: &str, token: &str) -> String {
+    let mut out = input.to_string();
+    if !token.is_empty() {
+        out = out.replace(token, "***");
+        let b64 = git_encode_basic_token(token);
+        out = out.replace(&b64, "***");
+    }
+    // Strip embedded user:pass@ credentials from HTTP(S) URLs
+    let mut cleaned = String::with_capacity(out.len());
+    let mut rest = out.as_str();
+    while let Some(pos) = rest.find("://") {
+        let prefix_end = pos + 3;
+        cleaned.push_str(&rest[..prefix_end]);
+        rest = &rest[prefix_end..];
+        let end = rest.find('/').unwrap_or(rest.len());
+        let auth = &rest[..end];
+        if let Some(at_pos) = auth.rfind('@') {
+            if !auth[..at_pos].contains(' ') {
+                cleaned.push_str("***@");
+                cleaned.push_str(&auth[at_pos + 1..]);
+                rest = &rest[end..];
+                continue;
+            }
+        }
+        cleaned.push_str(auth);
+        rest = &rest[end..];
+    }
+    cleaned.push_str(rest);
+    cleaned
+}
+
+fn git_sanitize_remote_url(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let redacted = git_redact_secrets(trimmed, "");
+    redacted.trim_end_matches('/').to_string()
+}
+
+fn git_is_github_https_url(url: &str) -> bool {
+    let lower = url.trim().to_ascii_lowercase();
+    if !lower.starts_with("https://") {
+        return false;
+    }
+    let rest = &lower["https://".len()..];
+    let authority = rest.split('/').next().unwrap_or("");
+    let host = authority.split('@').next_back().unwrap_or("");
+    let host = host.split(':').next().unwrap_or("");
+    host == "github.com" || host.ends_with(".github.com")
+}
+
+fn git_is_valid_branch_name(branch: &str) -> bool {
+    let b = branch.trim();
+    if b.is_empty() {
+        return true;
+    }
+    if b.len() > 200
+        || b.starts_with('-')
+        || b.starts_with('/')
+        || b.ends_with('/')
+        || b.ends_with('.')
+        || b.ends_with(".lock")
+        || b.contains("..")
+        || b.contains("//")
+        || b.contains("@{")
+    {
+        return false;
+    }
+    !b.chars().any(|c| {
+        c.is_whitespace()
+            || c.is_control()
+            || matches!(c, '~' | '^' | ':' | '?' | '*' | '[' | '\\')
+    })
+}
+
+fn git_normalize_clone_url(input: &str) -> Result<(String, String), (&'static str, &'static str)> {
+    let raw = input.trim();
+    if raw.is_empty() {
+        return Err(("invalid_url", "Repository URL is empty"));
+    }
+    if raw.starts_with('-') || raw.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err(("invalid_url", "Invalid characters in repository URL"));
+    }
+    let lower = raw.to_ascii_lowercase();
+    for blocked in ["file:", "ext:", "git::", "http:", "ftp:", "javascript:", "data:"] {
+        if lower.starts_with(blocked) {
+            return Err(("invalid_url", "Unsupported repository protocol"));
+        }
+    }
+    // SCP-style git@host:owner/repo(.git)
+    if let Some(after_at) = raw.strip_prefix("git@") {
+        if let Some((host, path_part)) = after_at.split_once(':') {
+            let parts: Vec<&str> = path_part.split('/').collect();
+            if parts.len() == 2
+                && !host.is_empty()
+                && parts.iter().all(|p| !p.is_empty() && !p.contains(".."))
+            {
+                let repo = parts[1].strip_suffix(".git").unwrap_or(parts[1]);
+                if !repo.is_empty() {
+                    return Ok((
+                        format!("git@{}:{}/{}.git", host.to_ascii_lowercase(), parts[0], repo),
+                        repo.to_string(),
+                    ));
+                }
+            }
+        }
+        return Err(("invalid_url", "Malformed SSH repository URL"));
+    }
+    // Bare owner/repo shorthand
+    if !raw.contains("://") {
+        let parts: Vec<&str> = raw.split('/').collect();
+        if parts.len() == 2
+            && parts.iter().all(|p| {
+                !p.is_empty()
+                    && !p.starts_with('.')
+                    && !p.contains("..")
+                    && p.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
+            })
+        {
+            let repo = parts[1].strip_suffix(".git").unwrap_or(parts[1]);
+            if !repo.is_empty() {
+                return Ok((
+                    format!("https://github.com/{}/{}.git", parts[0], repo),
+                    repo.to_string(),
+                ));
+            }
+        }
+        return Err(("invalid_url", "Malformed repository URL"));
+    }
+    // Standard https:// or ssh:// URL
+    let (scheme, rest) = if let Some(r) = raw.strip_prefix("https://") {
+        ("https://", r)
+    } else if let Some(r) = raw.strip_prefix("ssh://") {
+        ("ssh://", r)
+    } else {
+        return Err(("invalid_url", "Only https:// and ssh:// URLs are allowed"));
+    };
+    let (authority, path_part) = match rest.split_once('/') {
+        Some((a, p)) => (a, p),
+        None => return Err(("invalid_url", "Repository URL must include owner and repository name")),
+    };
+    if authority.is_empty() {
+        return Err(("invalid_url", "Repository URL is missing a host"));
+    }
+    if let Some((userinfo, _)) = authority.split_once('@') {
+        if userinfo.contains(':') {
+            return Err(("invalid_url", "Do not embed passwords or tokens in the URL"));
+        }
+    }
+    let path_clean = path_part.split('?').next().unwrap_or(path_part);
+    let path_clean = path_clean.split('#').next().unwrap_or(path_clean);
+    let segments: Vec<&str> = path_clean.split('/').filter(|s| !s.is_empty()).collect();
+    if segments.len() < 2 || segments.iter().any(|s| *s == "." || *s == "..") {
+        return Err(("invalid_url", "Repository URL must include owner and repository name"));
+    }
+    let last = segments[segments.len() - 1];
+    let repo = last.strip_suffix(".git").unwrap_or(last);
+    if repo.is_empty() {
+        return Err(("invalid_url", "Repository URL is missing a repository name"));
+    }
+    Ok((format!("{}{}/{}", scheme, authority, path_clean.trim_end_matches('/')), repo.to_string()))
+}
+
+fn run_git_cmd(
+    args: &[&str],
+    cwd: Option<&Path>,
+    stdin_data: Option<&str>,
+    use_token: bool,
+    token: &str,
+) -> GitCmdOutput {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    let mut cmd = Command::new("git");
+    cmd.args(args)
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env("LC_ALL", "C")
+        .stdin(if stdin_data.is_some() { Stdio::piped() } else { Stdio::null() })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+
+    if let Some(dir) = cwd {
+        cmd.current_dir(dir);
+    }
+    if use_token && !token.is_empty() {
+        let b64 = git_encode_basic_token(token);
+        cmd.env("GIT_CONFIG_COUNT", "1")
+            .env("GIT_CONFIG_KEY_0", "http.https://github.com/.extraheader")
+            .env("GIT_CONFIG_VALUE_0", format!("AUTHORIZATION: basic {}", b64));
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000);
+    }
+
+    let mut child = match cmd.spawn() {
+        Ok(c) => c,
+        Err(e) => {
+            let missing = e.kind() == std::io::ErrorKind::NotFound;
+            return GitCmdOutput {
+                code: -1,
+                stdout: Vec::new(),
+                stderr: git_redact_secrets(&e.to_string(), token),
+                git_missing: missing,
+            };
+        }
+    };
+
+    if let Some(data) = stdin_data {
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(data.as_bytes());
+        }
+    }
+
+    match child.wait_with_output() {
+        Ok(out) => GitCmdOutput {
+            code: out.status.code().unwrap_or(-1),
+            stdout: out.stdout,
+            stderr: git_redact_secrets(&String::from_utf8_lossy(&out.stderr).trim(), token),
+            git_missing: false,
+        },
+        Err(e) => GitCmdOutput {
+            code: -1,
+            stdout: Vec::new(),
+            stderr: git_redact_secrets(&e.to_string(), token),
+            git_missing: false,
+        },
+    }
+}
+
+fn git_classify_error(out: &GitCmdOutput) -> &'static str {
+    if out.git_missing {
+        return "git_missing";
+    }
+    let text = format!(
+        "{}\n{}",
+        out.stderr.to_ascii_lowercase(),
+        String::from_utf8_lossy(&out.stdout).to_ascii_lowercase()
+    );
+    if text.contains("not a git repository") {
+        return "not_git";
+    }
+    if text.contains("authentication failed")
+        || text.contains("could not read username")
+        || text.contains("permission denied (publickey)")
+        || text.contains("invalid username or password")
+        || text.contains("repository not found")
+        || text.contains("http 401")
+        || text.contains("http 403")
+        || text.contains("terminal prompts disabled")
+    {
+        return "auth_failed";
+    }
+    if text.contains("conflict")
+        || text.contains("automatic merge failed")
+        || text.contains("non-fast-forward")
+        || text.contains("fetch first")
+    {
+        return "conflict";
+    }
+    if text.contains("would be overwritten by merge")
+        || text.contains("cannot pull with rebase")
+        || text.contains("please commit your changes or stash them")
+    {
+        return "dirty_pull";
+    }
+    if text.contains("could not resolve host")
+        || text.contains("unable to access")
+        || text.contains("failed to connect")
+        || text.contains("connection timed out")
+        || text.contains("network is unreachable")
+    {
+        return "network";
+    }
+    if text.contains("no configured push destination")
+        || text.contains("no remote configured")
+        || text.contains("does not appear to be a git repository")
+    {
+        return "no_remote";
+    }
+    if text.contains("nothing to commit") {
+        return "no_changes";
+    }
+    "failed"
+}
+
+fn git_classify_xy(xy: &str) -> (&'static str, bool, bool) {
+    let bytes = xy.as_bytes();
+    let x = bytes.first().copied().unwrap_or(b'.') as char;
+    let y = bytes.get(1).copied().unwrap_or(b'.') as char;
+    let staged = x != '.' && x != '?';
+    let unstaged = y != '.';
+    let status = if x == 'U' || y == 'U' || (x == 'A' && y == 'A') || (x == 'D' && y == 'D') {
+        "conflicted"
+    } else if x == 'R' || y == 'R' {
+        "renamed"
+    } else if x == 'C' || y == 'C' {
+        "copied"
+    } else if x == 'D' || y == 'D' {
+        "deleted"
+    } else if x == 'A' {
+        "added"
+    } else {
+        "modified"
+    };
+    (status, staged, unstaged)
+}
+
+fn git_parse_status_v2(raw: &str) -> (String, String, usize, usize, bool, Vec<LibraryGitFile>) {
+    let mut branch = String::new();
+    let mut upstream = String::new();
+    let mut ahead = 0usize;
+    let mut behind = 0usize;
+    let mut detached = false;
+    let mut files = Vec::new();
+    let tokens: Vec<&str> = raw.split('\0').collect();
+    let mut i = 0usize;
+    while i < tokens.len() {
+        let entry = tokens[i];
+        i += 1;
+        if entry.is_empty() {
+            continue;
+        }
+        if let Some(head) = entry.strip_prefix("# branch.head ") {
+            let h = head.trim();
+            if h == "(detached)" {
+                detached = true;
+                branch = "HEAD".to_string();
+            } else {
+                branch = h.to_string();
+            }
+            continue;
+        }
+        if let Some(up) = entry.strip_prefix("# branch.upstream ") {
+            upstream = up.trim().to_string();
+            continue;
+        }
+        if let Some(ab) = entry.strip_prefix("# branch.ab ") {
+            for part in ab.split_whitespace() {
+                if let Some(n) = part.strip_prefix('+') {
+                    ahead = n.parse().unwrap_or(0);
+                } else if let Some(n) = part.strip_prefix('-') {
+                    behind = n.parse().unwrap_or(0);
+                }
+            }
+            continue;
+        }
+        if entry.starts_with("# ") {
+            continue;
+        }
+        if let Some(p) = entry.strip_prefix("? ") {
+            let clean = p.replace('\\', "/").trim_start_matches('/').to_string();
+            if !clean.is_empty() {
+                files.push(LibraryGitFile {
+                    path: clean,
+                    orig_path: None,
+                    status: "untracked".to_string(),
+                    staged: false,
+                    unstaged: true,
+                    xy: "??".to_string(),
+                });
+            }
+            continue;
+        }
+        if entry.starts_with("1 ") {
+            let parts: Vec<&str> = entry.split(' ').collect();
+            if parts.len() >= 9 {
+                let xy = parts[1];
+                let clean = parts[8..].join(" ").replace('\\', "/").trim_start_matches('/').to_string();
+                let (status, staged, unstaged) = git_classify_xy(xy);
+                if !clean.is_empty() {
+                    files.push(LibraryGitFile {
+                        path: clean,
+                        orig_path: None,
+                        status: status.to_string(),
+                        staged,
+                        unstaged,
+                        xy: xy.to_string(),
+                    });
+                }
+            }
+            continue;
+        }
+        if entry.starts_with("2 ") {
+            let parts: Vec<&str> = entry.split(' ').collect();
+            if parts.len() >= 10 {
+                let xy = parts[1];
+                let clean = parts[9..].join(" ").replace('\\', "/").trim_start_matches('/').to_string();
+                let orig = if i < tokens.len() && !tokens[i].is_empty() {
+                    let o = tokens[i].replace('\\', "/").trim_start_matches('/').to_string();
+                    i += 1;
+                    Some(o)
+                } else {
+                    None
+                };
+                let (status, staged, unstaged) = git_classify_xy(xy);
+                if !clean.is_empty() {
+                    files.push(LibraryGitFile {
+                        path: clean,
+                        orig_path: orig,
+                        status: status.to_string(),
+                        staged,
+                        unstaged,
+                        xy: xy.to_string(),
+                    });
+                }
+            }
+            continue;
+        }
+        if entry.starts_with("u ") {
+            let parts: Vec<&str> = entry.split(' ').collect();
+            if parts.len() >= 11 {
+                let xy = parts[1];
+                let clean = parts[10..].join(" ").replace('\\', "/").trim_start_matches('/').to_string();
+                if !clean.is_empty() {
+                    files.push(LibraryGitFile {
+                        path: clean,
+                        orig_path: None,
+                        status: "conflicted".to_string(),
+                        staged: true,
+                        unstaged: true,
+                        xy: xy.to_string(),
+                    });
+                }
+            }
+        }
+    }
+    (branch, upstream, ahead, behind, detached, files)
+}
+
+fn git_empty_status(ok: bool, is_repo: bool, err: Option<(&str, String)>) -> LibraryGitStatus {
+    LibraryGitStatus {
+        ok,
+        is_repo,
+        root_path: None,
+        branch: None,
+        upstream: None,
+        remote_name: None,
+        remote_url: None,
+        ahead: 0,
+        behind: 0,
+        files: Vec::new(),
+        has_changes: false,
+        dirty_count: 0,
+        conflict_count: 0,
+        detached: None,
+        error_code: err.as_ref().map(|(c, _)| c.to_string()),
+        message: err.map(|(_, m)| m),
+    }
+}
+
+fn git_resolve_repo_root(dir_path: &str) -> Result<Option<(PathBuf, PathBuf)>, (&'static str, String)> {
+    let real_dir = std::fs::canonicalize(dir_path)
+        .map_err(|_| ("invalid_path", "Library directory not found".to_string()))?;
+    if !real_dir.is_dir() {
+        return Err(("invalid_path", "Library directory not found".to_string()));
+    }
+    let probe = run_git_cmd(&["rev-parse", "--show-toplevel"], Some(&real_dir), None, false, "");
+    if probe.git_missing {
+        return Err(("git_missing", "Git is not installed on this system".to_string()));
+    }
+    if probe.code != 0 {
+        return Ok(None);
+    }
+    let top = String::from_utf8_lossy(&probe.stdout).trim().to_string();
+    if top.is_empty() {
+        return Ok(None);
+    }
+    let real_root = std::fs::canonicalize(&top).unwrap_or_else(|_| PathBuf::from(&top));
+    Ok(Some((real_root, real_dir)))
+}
+
+fn git_get_remote_info(real_root: &Path) -> (String, String, String) {
+    let origin = run_git_cmd(&["remote", "get-url", "origin"], Some(real_root), None, false, "");
+    if origin.code == 0 {
+        let raw = String::from_utf8_lossy(&origin.stdout).trim().to_string();
+        if !raw.is_empty() {
+            let sanitized = git_sanitize_remote_url(&raw);
+            return ("origin".to_string(), raw, sanitized);
+        }
+    }
+    let list = run_git_cmd(&["remote"], Some(real_root), None, false, "");
+    let first = String::from_utf8_lossy(&list.stdout)
+        .lines()
+        .map(|s| s.trim().to_string())
+        .find(|s| !s.is_empty())
+        .unwrap_or_default();
+    if first.is_empty() {
+        return (String::new(), String::new(), String::new());
+    }
+    let url_res = run_git_cmd(&["remote", "get-url", "--", &first], Some(real_root), None, false, "");
+    let raw = if url_res.code == 0 {
+        String::from_utf8_lossy(&url_res.stdout).trim().to_string()
+    } else {
+        String::new()
+    };
+    let sanitized = git_sanitize_remote_url(&raw);
+    (first, raw, sanitized)
+}
+
+fn git_resolve_path_safe(real_dir: &Path, rel_path: &str) -> Option<(String, PathBuf)> {
+    if rel_path.is_empty() || rel_path.contains('\0') {
+        return None;
+    }
+    let p = Path::new(rel_path);
+    if p.is_absolute() {
+        return None;
+    }
+    let cleaned = rel_path.replace('\\', "/").trim_start_matches('/').to_string();
+    if cleaned.is_empty() || cleaned == ".." || cleaned.starts_with("../") {
+        return None;
+    }
+    let candidate = real_dir.join(&cleaned);
+    if candidate.exists() {
+        let real_target = std::fs::canonicalize(&candidate).ok()?;
+        if !real_target.starts_with(real_dir) {
+            return None;
+        }
+        return Some((cleaned, real_target));
+    }
+    // Verify nearest existing parent stays inside real_dir (supports deleted files)
+    let mut parent = candidate.parent()?;
+    while parent != real_dir && !parent.exists() {
+        parent = parent.parent()?;
+    }
+    let real_parent = std::fs::canonicalize(parent).ok()?;
+    if !real_parent.starts_with(real_dir) {
+        return None;
+    }
+    Some((cleaned, candidate))
+}
+
+fn git_rel_to_root(real_root: &Path, abs_path: &Path) -> Option<String> {
+    let rel = abs_path.strip_prefix(real_root).ok()?;
+    let s = rel.to_string_lossy().replace('\\', "/");
+    if s.is_empty() || s.starts_with("..") {
+        return None;
+    }
+    Some(s)
+}
+
+fn git_status_for_dir(dir_path: &str, token: &str, fetch_remote: bool) -> LibraryGitStatus {
+    let (real_root, real_dir) = match git_resolve_repo_root(dir_path) {
+        Ok(Some(pair)) => pair,
+        Ok(None) => return git_empty_status(true, false, None),
+        Err((code, msg)) => return git_empty_status(false, false, Some((code, msg))),
+    };
+    let (remote_name, raw_remote_url, remote_url) = git_get_remote_info(&real_root);
+    if fetch_remote && !remote_name.is_empty() {
+        let use_tok = !token.is_empty() && git_is_github_https_url(&raw_remote_url);
+        let _ = run_git_cmd(
+            &["fetch", "--quiet", "--", &remote_name],
+            Some(&real_root),
+            None,
+            use_tok,
+            token,
+        );
+    }
+    let status_out = run_git_cmd(
+        &["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"],
+        Some(&real_root),
+        None,
+        false,
+        "",
+    );
+    if status_out.code != 0 {
+        let code = git_classify_error(&status_out);
+        let msg = if status_out.stderr.is_empty() {
+            "git status failed".to_string()
+        } else {
+            status_out.stderr
+        };
+        return git_empty_status(false, true, Some((code, msg)));
+    }
+    let slice = if status_out.stdout.len() > GIT_MAX_STATUS_BYTES {
+        &status_out.stdout[..GIT_MAX_STATUS_BYTES]
+    } else {
+        &status_out.stdout[..]
+    };
+    let text = String::from_utf8_lossy(slice);
+    let (branch, upstream, ahead, behind, detached, parsed_files) = git_parse_status_v2(&text);
+
+    let prefix = real_dir
+        .strip_prefix(&real_root)
+        .ok()
+        .map(|p| p.to_string_lossy().replace('\\', "/"))
+        .unwrap_or_default();
+
+    let files: Vec<LibraryGitFile> = parsed_files
+        .into_iter()
+        .filter_map(|mut f| {
+            if prefix.is_empty() {
+                return Some(f);
+            }
+            let pfx = format!("{}/", prefix);
+            if !f.path.starts_with(&pfx) {
+                return None;
+            }
+            f.path = f.path[pfx.len()..].to_string();
+            f.orig_path = f.orig_path.and_then(|o| o.strip_prefix(&pfx).map(|s| s.to_string()));
+            Some(f)
+        })
+        .collect();
+
+    let dirty_count = files.len();
+    let conflict_count = files.iter().filter(|f| f.status == "conflicted").count();
+
+    LibraryGitStatus {
+        ok: true,
+        is_repo: true,
+        root_path: Some(real_root.display().to_string()),
+        branch: Some(if branch.is_empty() { "HEAD".to_string() } else { branch }),
+        upstream: if upstream.is_empty() { None } else { Some(upstream) },
+        remote_name: if remote_name.is_empty() { None } else { Some(remote_name) },
+        remote_url: if remote_url.is_empty() { None } else { Some(remote_url) },
+        ahead,
+        behind,
+        has_changes: dirty_count > 0,
+        dirty_count,
+        conflict_count,
+        files,
+        detached: if detached { Some(true) } else { None },
+        error_code: None,
+        message: None,
+    }
+}
+
+#[tauri::command]
+async fn lib_git_status(
+    app: AppHandle,
+    id: String,
+    fetch_remote: Option<bool>,
+) -> Result<LibraryGitStatus, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(root) = library_by_id(&app, &id) else {
+            return Ok(git_empty_status(
+                false,
+                false,
+                Some(("invalid_path", "Library not found".to_string())),
+            ));
+        };
+        let token = read_git_token(&app);
+        Ok(git_status_for_dir(&root, &token, fetch_remote.unwrap_or(false)))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn lib_git_diff(app: AppHandle, id: String, path: String) -> Result<LibraryGitDiff, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let fail = |code: &str, msg: &str| {
+            Ok(LibraryGitDiff {
+                ok: false,
+                path: path.clone(),
+                status: None,
+                original: String::new(),
+                modified: String::new(),
+                binary: None,
+                truncated: None,
+                error_code: Some(code.to_string()),
+                message: Some(msg.to_string()),
+            })
+        };
+        let Some(root) = library_by_id(&app, &id) else {
+            return fail("invalid_path", "Library not found");
+        };
+        let (real_root, real_dir) = match git_resolve_repo_root(&root) {
+            Ok(Some(pair)) => pair,
+            Ok(None) => return fail("not_git", "Not a Git repository"),
+            Err((code, msg)) => return fail(code, &msg),
+        };
+        let Some((rel, abs)) = git_resolve_path_safe(&real_dir, &path) else {
+            return fail("invalid_path", "Path is outside the library directory");
+        };
+        let Some(repo_rel) = git_rel_to_root(&real_root, &abs) else {
+            return fail("invalid_path", "Path is outside the repository root");
+        };
+        let spec = format!("HEAD:{}", repo_rel);
+        let head_out = run_git_cmd(&["show", &spec], Some(&real_root), None, false, "");
+        let has_head = head_out.code == 0;
+        let mut truncated = head_out.stdout.len() > GIT_MAX_DIFF_BYTES;
+        let head_slice = if truncated {
+            &head_out.stdout[..GIT_MAX_DIFF_BYTES]
+        } else {
+            &head_out.stdout[..]
+        };
+        let mut binary = has_head && git_is_likely_binary(head_slice);
+        let original = if has_head && !binary {
+            String::from_utf8_lossy(head_slice).to_string()
+        } else {
+            String::new()
+        };
+
+        let mut modified = String::new();
+        let mut exists = false;
+        if abs.is_file() {
+            exists = true;
+            if let Ok(bytes) = std::fs::read(&abs) {
+                if bytes.len() > GIT_MAX_DIFF_BYTES {
+                    truncated = true;
+                }
+                let slice = &bytes[..bytes.len().min(GIT_MAX_DIFF_BYTES)];
+                if git_is_likely_binary(slice) {
+                    binary = true;
+                } else {
+                    modified = String::from_utf8_lossy(slice).to_string();
+                }
+            }
+        }
+        let status = if !has_head && exists {
+            "untracked"
+        } else if has_head && !exists {
+            "deleted"
+        } else {
+            "modified"
+        };
+
+        Ok(LibraryGitDiff {
+            ok: true,
+            path: rel,
+            status: Some(status.to_string()),
+            original: if binary { String::new() } else { original },
+            modified: if binary { String::new() } else { modified },
+            binary: if binary { Some(true) } else { None },
+            truncated: if truncated { Some(true) } else { None },
+            error_code: None,
+            message: None,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn lib_git_commit(
+    app: AppHandle,
+    id: String,
+    message: String,
+    paths: Vec<String>,
+) -> Result<LibraryGitActionResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let clean_msg = message.trim();
+        if clean_msg.is_empty() {
+            return Ok(LibraryGitActionResult {
+                ok: false,
+                summary: None,
+                commit_hash: None,
+                status: None,
+                error_code: Some("empty_message".to_string()),
+                message: Some("Commit message is required".to_string()),
+            });
+        }
+        if paths.is_empty() {
+            return Ok(LibraryGitActionResult {
+                ok: false,
+                summary: None,
+                commit_hash: None,
+                status: None,
+                error_code: Some("no_changes".to_string()),
+                message: Some("No files selected to commit".to_string()),
+            });
+        }
+        let Some(root) = library_by_id(&app, &id) else {
+            return Ok(LibraryGitActionResult {
+                ok: false,
+                summary: None,
+                commit_hash: None,
+                status: None,
+                error_code: Some("invalid_path".to_string()),
+                message: Some("Library not found".to_string()),
+            });
+        };
+        let (real_root, real_dir) = match git_resolve_repo_root(&root) {
+            Ok(Some(pair)) => pair,
+            Ok(None) => {
+                return Ok(LibraryGitActionResult {
+                    ok: false,
+                    summary: None,
+                    commit_hash: None,
+                    status: None,
+                    error_code: Some("not_git".to_string()),
+                    message: Some("Not a Git repository".to_string()),
+                });
+            }
+            Err((code, msg)) => {
+                return Ok(LibraryGitActionResult {
+                    ok: false,
+                    summary: None,
+                    commit_hash: None,
+                    status: None,
+                    error_code: Some(code.to_string()),
+                    message: Some(msg),
+                });
+            }
+        };
+
+        let mut repo_paths = Vec::with_capacity(paths.len());
+        for raw in &paths {
+            let Some((_, abs)) = git_resolve_path_safe(&real_dir, raw) else {
+                return Ok(LibraryGitActionResult {
+                    ok: false,
+                    summary: None,
+                    commit_hash: None,
+                    status: None,
+                    error_code: Some("invalid_path".to_string()),
+                    message: Some(format!("Invalid path: {}", raw)),
+                });
+            };
+            let Some(repo_rel) = git_rel_to_root(&real_root, &abs) else {
+                return Ok(LibraryGitActionResult {
+                    ok: false,
+                    summary: None,
+                    commit_hash: None,
+                    status: None,
+                    error_code: Some("invalid_path".to_string()),
+                    message: Some(format!("Path outside repository: {}", raw)),
+                });
+            };
+            repo_paths.push(repo_rel);
+        }
+
+        let mut add_args: Vec<&str> = vec!["add", "-A", "--"];
+        for p in &repo_paths {
+            add_args.push(p.as_str());
+        }
+        let add_out = run_git_cmd(&add_args, Some(&real_root), None, false, "");
+        if add_out.code != 0 {
+            let code = git_classify_error(&add_out);
+            return Ok(LibraryGitActionResult {
+                ok: false,
+                summary: None,
+                commit_hash: None,
+                status: None,
+                error_code: Some(code.to_string()),
+                message: Some(if add_out.stderr.is_empty() {
+                    "git add failed".to_string()
+                } else {
+                    add_out.stderr
+                }),
+            });
+        }
+
+        let mut commit_args: Vec<&str> = vec!["commit", "-F", "-", "--"];
+        for p in &repo_paths {
+            commit_args.push(p.as_str());
+        }
+        let msg_stdin = format!("{}\n", clean_msg);
+        let commit_out = run_git_cmd(&commit_args, Some(&real_root), Some(&msg_stdin), false, "");
+        let token = read_git_token(&app);
+        let status = git_status_for_dir(&root, &token, false);
+        if commit_out.code != 0 {
+            let code = git_classify_error(&commit_out);
+            let stdout_msg = String::from_utf8_lossy(&commit_out.stdout).trim().to_string();
+            return Ok(LibraryGitActionResult {
+                ok: false,
+                summary: None,
+                commit_hash: None,
+                status: Some(status),
+                error_code: Some(code.to_string()),
+                message: Some(if !commit_out.stderr.is_empty() {
+                    commit_out.stderr
+                } else if !stdout_msg.is_empty() {
+                    stdout_msg
+                } else {
+                    "git commit failed".to_string()
+                }),
+            });
+        }
+        let hash_out = run_git_cmd(&["rev-parse", "--short", "HEAD"], Some(&real_root), None, false, "");
+        let commit_hash = if hash_out.code == 0 {
+            let h = String::from_utf8_lossy(&hash_out.stdout).trim().to_string();
+            if h.is_empty() { None } else { Some(h) }
+        } else {
+            None
+        };
+        let summary = String::from_utf8_lossy(&commit_out.stdout)
+            .lines()
+            .next()
+            .map(|s| s.trim().to_string());
+        Ok(LibraryGitActionResult {
+            ok: true,
+            summary,
+            commit_hash,
+            status: Some(status),
+            error_code: None,
+            message: None,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn lib_git_pull(app: AppHandle, id: String) -> Result<LibraryGitActionResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(root) = library_by_id(&app, &id) else {
+            return Ok(LibraryGitActionResult {
+                ok: false,
+                summary: None,
+                commit_hash: None,
+                status: None,
+                error_code: Some("invalid_path".to_string()),
+                message: Some("Library not found".to_string()),
+            });
+        };
+        let (real_root, _) = match git_resolve_repo_root(&root) {
+            Ok(Some(pair)) => pair,
+            Ok(None) => {
+                return Ok(LibraryGitActionResult {
+                    ok: false,
+                    summary: None,
+                    commit_hash: None,
+                    status: None,
+                    error_code: Some("not_git".to_string()),
+                    message: Some("Not a Git repository".to_string()),
+                });
+            }
+            Err((code, msg)) => {
+                return Ok(LibraryGitActionResult {
+                    ok: false,
+                    summary: None,
+                    commit_hash: None,
+                    status: None,
+                    error_code: Some(code.to_string()),
+                    message: Some(msg),
+                });
+            }
+        };
+        let (remote_name, raw_url, _) = git_get_remote_info(&real_root);
+        if remote_name.is_empty() {
+            return Ok(LibraryGitActionResult {
+                ok: false,
+                summary: None,
+                commit_hash: None,
+                status: None,
+                error_code: Some("no_remote".to_string()),
+                message: Some("No Git remote configured".to_string()),
+            });
+        }
+        let token = read_git_token(&app);
+        let use_tok = !token.is_empty() && git_is_github_https_url(&raw_url);
+        let out = run_git_cmd(&["pull", "--ff-only"], Some(&real_root), None, use_tok, &token);
+        let status = git_status_for_dir(&root, &token, false);
+        if out.code != 0 {
+            let code = git_classify_error(&out);
+            let stdout_msg = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            return Ok(LibraryGitActionResult {
+                ok: false,
+                summary: None,
+                commit_hash: None,
+                status: Some(status),
+                error_code: Some(code.to_string()),
+                message: Some(if !out.stderr.is_empty() { out.stderr } else { stdout_msg }),
+            });
+        }
+        let summary = String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .last()
+            .map(|s| s.trim().to_string());
+        Ok(LibraryGitActionResult {
+            ok: true,
+            summary,
+            commit_hash: None,
+            status: Some(status),
+            error_code: None,
+            message: None,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn lib_git_push(app: AppHandle, id: String) -> Result<LibraryGitActionResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(root) = library_by_id(&app, &id) else {
+            return Ok(LibraryGitActionResult {
+                ok: false,
+                summary: None,
+                commit_hash: None,
+                status: None,
+                error_code: Some("invalid_path".to_string()),
+                message: Some("Library not found".to_string()),
+            });
+        };
+        let (real_root, _) = match git_resolve_repo_root(&root) {
+            Ok(Some(pair)) => pair,
+            Ok(None) => {
+                return Ok(LibraryGitActionResult {
+                    ok: false,
+                    summary: None,
+                    commit_hash: None,
+                    status: None,
+                    error_code: Some("not_git".to_string()),
+                    message: Some("Not a Git repository".to_string()),
+                });
+            }
+            Err((code, msg)) => {
+                return Ok(LibraryGitActionResult {
+                    ok: false,
+                    summary: None,
+                    commit_hash: None,
+                    status: None,
+                    error_code: Some(code.to_string()),
+                    message: Some(msg),
+                });
+            }
+        };
+        let (remote_name, raw_url, _) = git_get_remote_info(&real_root);
+        if remote_name.is_empty() {
+            return Ok(LibraryGitActionResult {
+                ok: false,
+                summary: None,
+                commit_hash: None,
+                status: None,
+                error_code: Some("no_remote".to_string()),
+                message: Some("No Git remote configured".to_string()),
+            });
+        }
+        let token = read_git_token(&app);
+        let before = git_status_for_dir(&root, &token, false);
+        let use_tok = !token.is_empty() && git_is_github_https_url(&raw_url);
+        let branch_opt = before.branch.clone().unwrap_or_default();
+        let out = if before.upstream.is_none()
+            && !branch_opt.is_empty()
+            && branch_opt != "HEAD"
+            && git_is_valid_branch_name(&branch_opt)
+        {
+            run_git_cmd(
+                &["push", "--set-upstream", "--", &remote_name, &branch_opt],
+                Some(&real_root),
+                None,
+                use_tok,
+                &token,
+            )
+        } else {
+            run_git_cmd(&["push"], Some(&real_root), None, use_tok, &token)
+        };
+        let status = git_status_for_dir(&root, &token, false);
+        if out.code != 0 {
+            let code = git_classify_error(&out);
+            let stdout_msg = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            return Ok(LibraryGitActionResult {
+                ok: false,
+                summary: None,
+                commit_hash: None,
+                status: Some(status),
+                error_code: Some(code.to_string()),
+                message: Some(if !out.stderr.is_empty() { out.stderr } else { stdout_msg }),
+            });
+        }
+        let summary = out
+            .stderr
+            .lines()
+            .last()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        Ok(LibraryGitActionResult {
+            ok: true,
+            summary,
+            commit_hash: None,
+            status: Some(status),
+            error_code: None,
+            message: None,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn lib_git_clone(
+    app: AppHandle,
+    url: String,
+    target_dir: String,
+    name: Option<String>,
+    branch: Option<String>,
+) -> Result<LibraryGitCloneResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let fail = |code: &str, msg: &str| {
+            Ok(LibraryGitCloneResult {
+                ok: false,
+                library: None,
+                libraries: None,
+                duplicate: None,
+                status: None,
+                error_code: Some(code.to_string()),
+                message: Some(msg.to_string()),
+            })
+        };
+        let (norm_url, repo_name) = match git_normalize_clone_url(&url) {
+            Ok(pair) => pair,
+            Err((code, msg)) => return fail(code, msg),
+        };
+        let branch_clean = branch.unwrap_or_default().trim().to_string();
+        if !branch_clean.is_empty() && !git_is_valid_branch_name(&branch_clean) {
+            return fail("invalid_branch", "Invalid branch name");
+        }
+        let target_raw = target_dir.trim();
+        if target_raw.is_empty() || target_raw.contains('\0') {
+            return fail("invalid_path", "Target directory is required");
+        }
+        let target_path = PathBuf::from(target_raw);
+        if target_path.exists() {
+            match std::fs::read_dir(&target_path) {
+                Ok(mut it) => {
+                    if it.next().is_some() {
+                        return fail("target_exists", "Target directory already exists and is not empty");
+                    }
+                }
+                Err(_) => return fail("invalid_path", "Target directory is not accessible"),
+            }
+        } else if let Some(parent) = target_path.parent() {
+            if let Err(e) = std::fs::create_dir_all(parent) {
+                return fail("invalid_path", &e.to_string());
+            }
+        }
+
+        let target_str = target_path.display().to_string();
+        let mut args: Vec<&str> = vec!["clone"];
+        if !branch_clean.is_empty() {
+            args.push("--branch");
+            args.push(&branch_clean);
+        }
+        args.push("--");
+        args.push(&norm_url);
+        args.push(&target_str);
+
+        let token = read_git_token(&app);
+        let use_tok = !token.is_empty() && git_is_github_https_url(&norm_url);
+        let out = run_git_cmd(&args, None, None, use_tok, &token);
+        if out.code != 0 {
+            let code = git_classify_error(&out);
+            let msg = if out.stderr.is_empty() {
+                "git clone failed".to_string()
+            } else {
+                out.stderr
+            };
+            return fail(code, &msg);
+        }
+
+        let real = canonical_or_self(&target_path);
+        let existing = libraries_raw(&app);
+        let status = git_status_for_dir(&target_str, &token, false);
+        if let Some(dup) = existing.iter().find(|item| {
+            item.get("path")
+                .and_then(|v| v.as_str())
+                .map(|p| canonical_or_self(Path::new(p)) == real)
+                .unwrap_or(false)
+        }) {
+            return Ok(LibraryGitCloneResult {
+                ok: true,
+                library: library_entry_from(dup),
+                libraries: Some(libraries_json(&app)),
+                duplicate: Some(true),
+                status: Some(status),
+                error_code: None,
+                message: None,
+            });
+        }
+        let lib_name = name
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        let final_name = if lib_name.is_empty() {
+            if repo_name.is_empty() { folder_name(&target_path) } else { repo_name }
+        } else {
+            lib_name
+        };
+        let entry_value = json!({
+            "id": new_library_id(),
+            "name": final_name,
+            "path": target_str,
+            "addedAt": now_ms(),
+        });
+        let entry = library_entry_from(&entry_value);
+        let mut list = existing;
+        list.push(entry_value);
+        persist_libraries(&app, &list);
+        Ok(LibraryGitCloneResult {
+            ok: true,
+            library: entry,
+            libraries: Some(libraries_json(&app)),
+            duplicate: None,
+            status: Some(status),
+            error_code: None,
+            message: None,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn get_git_token_status(app: AppHandle) -> LibraryGitConfigStatus {
+    let has = !read_git_token(&app).is_empty();
+    LibraryGitConfigStatus {
+        has_token: has,
+        source: if has { "settings" } else { "none" },
+        can_edit: true,
+    }
+}
+
+#[tauri::command]
+fn set_git_token(app: AppHandle, token: String) -> LibraryGitTokenResult {
+    let clean = token.trim().to_string();
+    if clean.is_empty() {
+        return LibraryGitTokenResult {
+            ok: false,
+            has_token: !read_git_token(&app).is_empty(),
+            message: Some("Token is empty".to_string()),
+        };
+    }
+    if clean.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return LibraryGitTokenResult {
+            ok: false,
+            has_token: !read_git_token(&app).is_empty(),
+            message: Some("Invalid characters in token".to_string()),
+        };
+    }
+    let Ok(_guard) = SETTINGS_LOCK.lock() else {
+        return LibraryGitTokenResult {
+            ok: false,
+            has_token: false,
+            message: Some("Settings lock error".to_string()),
+        };
+    };
+    let mut value = settings_value(&app);
+    if value.is_object() {
+        value["githubToken"] = json!(clean);
+        write_settings(&app, &value);
+        LibraryGitTokenResult {
+            ok: true,
+            has_token: true,
+            message: None,
+        }
+    } else {
+        LibraryGitTokenResult {
+            ok: false,
+            has_token: false,
+            message: Some("Invalid settings file".to_string()),
+        }
+    }
+}
+
+#[tauri::command]
+fn clear_git_token(app: AppHandle) -> LibraryGitTokenResult {
+    let Ok(_guard) = SETTINGS_LOCK.lock() else {
+        return LibraryGitTokenResult {
+            ok: false,
+            has_token: false,
+            message: Some("Settings lock error".to_string()),
+        };
+    };
+    let mut value = settings_value(&app);
+    if let Some(obj) = value.as_object_mut() {
+        obj.remove("githubToken");
+        write_settings(&app, &value);
+    }
+    LibraryGitTokenResult {
+        ok: true,
+        has_token: false,
+        message: None,
+    }
+}
+
 pub fn run() {
     let app = tauri::Builder::default()
         .manage(AppState {
@@ -3847,6 +5268,15 @@ pub fn run() {
             read_library_image,
             open_library_dir,
             reveal_library_file,
+            lib_git_status,
+            lib_git_diff,
+            lib_git_commit,
+            lib_git_pull,
+            lib_git_push,
+            lib_git_clone,
+            get_git_token_status,
+            set_git_token,
+            clear_git_token,
             get_editor_options,
             save_editor_options,
             reveal_editor_options,

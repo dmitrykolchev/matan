@@ -16,7 +16,15 @@ import {
   resolveEffectiveAiConfig,
   type AiServerStatus,
 } from '../../domain/ai';
-import { fetchAiStatus, testAiConnection, type AiTestResult } from '../../domain/api';
+import {
+  clearGitToken,
+  fetchAiStatus,
+  fetchGitTokenStatus,
+  saveGitToken,
+  testAiConnection,
+  type AiTestResult,
+} from '../../domain/api';
+import type { LibraryGitConfigStatus } from '../../domain/library-git';
 import {
   iconAlertTriangle,
   iconBookOpen,
@@ -148,6 +156,15 @@ export class ViewerSettingsPanel extends LitElement {
   @property({ type: String }) booksDir = '';
   @property({ type: Boolean }) webLibrary = false;
 
+  @state() private gitTokenStatus: LibraryGitConfigStatus = {
+    hasToken: false,
+    source: 'none',
+    canEdit: false,
+  };
+  @state() private gitTokenInput = '';
+  @state() private gitTokenNotice = '';
+  @state() private gitTokenBusy = false;
+
   private unsubscribe?: () => void;
   private narrowMedia?: MediaQueryList;
   private readonly handleNarrowChange = (e: MediaQueryListEvent) => {
@@ -169,6 +186,9 @@ export class ViewerSettingsPanel extends LitElement {
       this.narrowMedia.addEventListener('change', this.handleNarrowChange);
     }
     void this.refreshAiStatus();
+    if (!this.webLibrary) {
+      void this.refreshGitTokenStatus();
+    }
   }
 
   disconnectedCallback() {
@@ -179,6 +199,44 @@ export class ViewerSettingsPanel extends LitElement {
 
   private async refreshAiStatus() {
     this.aiStatus = await fetchAiStatus();
+  }
+
+  private async refreshGitTokenStatus() {
+    this.gitTokenStatus = await fetchGitTokenStatus();
+  }
+
+  private async handleSaveGitToken() {
+    const token = this.gitTokenInput.trim();
+    if (!token || this.gitTokenBusy) return;
+    this.gitTokenBusy = true;
+    this.gitTokenNotice = '';
+    try {
+      const res = await saveGitToken(token);
+      if (res.ok) {
+        this.gitTokenInput = '';
+        this.gitTokenStatus = { hasToken: res.hasToken, source: 'settings', canEdit: true };
+        this.gitTokenNotice = getTranslation(this.custom.language).libraryGit.tokenSaved;
+      } else {
+        this.gitTokenNotice = res.message || getTranslation(this.custom.language).libraryGit.errFailed;
+      }
+    } finally {
+      this.gitTokenBusy = false;
+    }
+  }
+
+  private async handleClearGitToken() {
+    if (this.gitTokenBusy) return;
+    this.gitTokenBusy = true;
+    this.gitTokenNotice = '';
+    try {
+      const res = await clearGitToken();
+      if (res.ok) {
+        this.gitTokenStatus = { hasToken: false, source: 'none', canEdit: true };
+        this.gitTokenNotice = getTranslation(this.custom.language).libraryGit.tokenCleared;
+      }
+    } finally {
+      this.gitTokenBusy = false;
+    }
   }
 
   private getSections(t: TranslationType) {
@@ -684,6 +742,59 @@ export class ViewerSettingsPanel extends LitElement {
           >
             ${t.library.chooseFolder}
           </app-button>
+        </div>
+      </app-section-card>
+
+      <app-section-card variant="panel" caption="${t.libraryGit.tokenSectionTitle}">
+        <p class="section-desc">
+          ${this.gitTokenStatus.canEdit ? t.libraryGit.tokenDescDesktop : t.libraryGit.tokenDescWeb}
+        </p>
+        <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);margin-bottom:8px;">
+          ${this.gitTokenStatus.hasToken ? iconCheckCircle(14) : iconKey(14)}
+          <span>
+            ${this.gitTokenStatus.hasToken
+              ? this.gitTokenStatus.source === 'env'
+                ? t.libraryGit.tokenEnvConfigured
+                : t.libraryGit.tokenConfigured
+              : t.libraryGit.tokenNotConfigured}
+          </span>
+        </div>
+        ${this.gitTokenStatus.canEdit
+          ? html`
+              <div class="library-actions">
+                <app-input
+                  type="password"
+                  .value="${this.gitTokenInput}"
+                  placeholder="${t.libraryGit.tokenPlaceholder}"
+                  @change="${(e: CustomEvent<InputChangeDetail>) => {
+                    this.gitTokenInput = e.detail.value;
+                  }}"
+                  @input="${(e: Event) => {
+                    const el = e.target as HTMLInputElement;
+                    if (typeof el.value === 'string') this.gitTokenInput = el.value;
+                  }}"
+                ></app-input>
+                <app-button
+                  size="sm"
+                  variant="primary"
+                  ?disabled="${!this.gitTokenInput.trim() || this.gitTokenBusy}"
+                  @click="${() => void this.handleSaveGitToken()}"
+                >${t.libraryGit.tokenSave}</app-button>
+                ${this.gitTokenStatus.hasToken
+                  ? html`
+                      <app-button
+                        size="sm"
+                        variant="ghost"
+                        ?disabled="${this.gitTokenBusy}"
+                        @click="${() => void this.handleClearGitToken()}"
+                      >${t.libraryGit.tokenClear}</app-button>
+                    `
+                  : ''}
+              </div>
+            `
+          : ''}
+        <div style="height:20px;line-height:20px;font-size:12px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${this.gitTokenNotice}">
+          ${this.gitTokenNotice || '\u00A0'}
         </div>
       </app-section-card>
 
