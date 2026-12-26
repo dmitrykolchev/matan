@@ -21,8 +21,8 @@
 }
 
 .ibe-card.has-error {
-  border-color: var(--danger, #ef4444);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger, #ef4444) 18%, transparent);
+  border-color: var(--color-danger, #ef4444);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-danger, #ef4444) 18%, transparent);
 }
 
 .ibe-header {
@@ -93,7 +93,7 @@
   resize: vertical;
   overflow-y: auto;
   overflow-x: auto;
-  background: var(--bg-input, var(--bg-base, #0b1120));
+  background: var(--bg-subtle, #f8fafc);
   color: var(--text-primary, #f1f5f9);
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
   font-size: 0.88rem;
@@ -128,8 +128,8 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.45rem 0.7rem;
-  background: color-mix(in srgb, var(--warning, #f59e0b) 12%, var(--bg-surface, #111827));
-  border-top: 1px solid color-mix(in srgb, var(--warning, #f59e0b) 35%, transparent);
+  background: color-mix(in srgb, var(--color-warning, #f59e0b) 12%, var(--bg-surface, #111827));
+  border-top: 1px solid color-mix(in srgb, var(--color-warning, #f59e0b) 35%, transparent);
 }
 
 .ibe-confirm-text {
@@ -172,12 +172,12 @@
 }
 
 .ibe-status.is-error {
-  color: var(--danger, #ef4444);
+  color: var(--color-danger, #ef4444);
   font-weight: 500;
 }
 
 .ibe-status.is-warn {
-  color: var(--warning, #f59e0b);
+  color: var(--color-warning, #f59e0b);
 }
 
 .ibe-actions {
