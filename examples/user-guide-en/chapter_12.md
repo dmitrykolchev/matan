@@ -183,7 +183,9 @@ versions (chapter 1).
 * `Ctrl+Shift+G` — the «Open a book» dialog;
 * `Ctrl+Shift+O` — open a Markdown or text file;
 * `Ctrl+Shift+D` — duplicate the current place in a new window;
-* `Ctrl+N` (desktop) / `Alt+N` (browser) — new file (draft);
+* `Ctrl+N` (desktop) / `Alt+N` (browser) — new file (draft); in the
+  «Libraries» tab of a local library, `Ctrl+N` / `Ctrl+Shift+N` create a file or
+  folder in the tree (chapter 3);
 * `Ctrl+Shift+S` — «Save as…» for the open file;
 * `Ctrl+Shift+F` — search across the whole book;
 * `Ctrl+W` — close the book or document;
@@ -527,6 +529,10 @@ opens. The command palette (`Ctrl+K`) carries the «Save all modified
 files» command: all modified tabs are saved in one action (a count notice
 is shown); a nameless new draft is moved to focus so you can pick a save
 path.
+
+When a modal dialog opens, focus moves inside it; `Tab` and `Shift+Tab` do not
+move focus outside the dialog. After closing, focus returns to the element that
+was active before opening; for nested dialogs, it returns to the previous layer.
 
 Temporary tabs (like in VS Code): new documents — from libraries, from
 files and from book chapters — open with an italic title and replace the

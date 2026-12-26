@@ -20,9 +20,10 @@ folders open on click (images in the viewer, binary files in the binary
 view). Row actions live in a context menu (right-click a row; from the
 keyboard — the Menu key or Shift+F10): «New file» and «New folder»,
 «Rename», «Refresh folder», «Open folder in Explorer»; files also carry
-«Delete»: a confirmation dialog asks first, and the file is then gone from
-disk for good. After creating a file with «New file», it is automatically
-selected, expanded in the tree, and opened. Files and folders can be dragged from
+«Move to trash» and «Delete permanently». Both actions require confirmation:
+the first moves the file to the system trash, and the second deletes it from
+disk without the possibility of restoration. After creating a file with
+«New file», it is automatically selected, expanded in the tree, and opened. Files and folders can be dragged from
 one directory into another: the drop target highlights on hover, the name is
 kept across the move; an occupied landing spot and a folder dropped into
 itself are rejected — a status bar above the tree reports the rejection and
@@ -100,6 +101,14 @@ unchanged. The tree refreshes automatically when disk contents change: in web
 mode through
 `fs.watch` and the `/api/lib/watch` stream, and in Tauri through periodic
 synchronization every five seconds while a tab is active.
+
+In a local library, `Ctrl+N` opens an inline new-file field in the tree row,
+and `Ctrl+Shift+N` opens a new-folder field; the parent folder is the selected
+folder or the folder containing the selected file. With focus on a tree row,
+`F5` refreshes the active library, and `Alt+Enter` opens the information panel
+for the current row. `Delete` (on macOS, `Backspace`) moves a file to the trash,
+while `Shift+Delete` deletes it permanently; both require confirmation. After
+renaming, focus returns to the tree row.
 
 The info button with the `i` icon enables an information panel at the bottom of
 the sidebar. Selecting a file, folder, or library root shows its type, size,
