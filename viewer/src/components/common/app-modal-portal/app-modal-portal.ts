@@ -24,6 +24,7 @@ export interface PortalHandle {
   id: string;
   update(template: TemplateResult): void;
   setActive(active: boolean): void;
+  focus(): void;
   close(): void;
 }
 
@@ -152,31 +153,45 @@ export class AppModalPortal extends LitElement {
       if (entry) this.handleModalTab(e, entry);
       return;
     }
-    if (e.key !== 'Escape') return;
-    // components that own keyboard focus and handle Escape themselves — the code
-    // editor's suggestion popup closes on Escape, the layer must stay open. The
-    // window capture listener fires before any shadow-DOM handler, so the guard
-    // checks the composed path for an app-code-editor origin, plus the light-DOM
-    // widgets layer anchored at the editor (find widget lives there).
-    for (const node of e.composedPath()) {
-      if (node instanceof HTMLElement && (node.tagName === 'APP-CODE-EDITOR' || node.hasAttribute('data-code-editor-widgets'))) {
-        return;
+    if (e.key === 'Escape') {
+      // components that own keyboard focus and handle Escape themselves — the code
+      // editor's suggestion popup closes on Escape, the layer must stay open. The
+      // window capture listener fires before any shadow-DOM handler, so the guard
+      // checks the composed path for an app-code-editor origin, plus the light-DOM
+      // widgets layer anchored at the editor (find widget lives there).
+      for (const node of e.composedPath()) {
+        if (node instanceof HTMLElement && (node.tagName === 'APP-CODE-EDITOR' || node.hasAttribute('data-code-editor-widgets'))) {
+          return;
+        }
       }
+      if (document.documentElement.classList.contains('has-open-lightbox')) return;
+      const topEntry = this.getTopActiveEntry();
+      if (!topEntry) return;
+      e.preventDefault();
+      e.stopPropagation();
+      topEntry.onClose?.();
+      return;
     }
-    if (document.documentElement.classList.contains('has-open-lightbox')) return;
-    const topEntry = this.getTopActiveEntry();
-    if (!topEntry) return;
-    e.preventDefault();
-    e.stopPropagation();
-    topEntry.onClose?.();
+
+    const entry = this.getTopActiveModalEntry();
+    // A key event can still originate in the page if the browser could not move
+    // focus while the modal was becoming visible. Do not let tree rows, editors,
+    // or global shortcuts handle it underneath the active modal. Events dispatched
+    // directly on window belong to the top layer's own global handlers.
+    const path = e.composedPath();
+    const fromPage = path.some((node) => node instanceof Node);
+    if (entry && fromPage && !this.eventIsWithinEntry(entry, e)) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.focusEntry(entry, false, true);
+    }
   };
 
   private handleWindowFocusIn = (e: FocusEvent) => {
     const entry = this.getTopActiveModalEntry();
     if (!entry) return;
-    const target = e.target;
-    if (target instanceof Node && this.isWithinEntry(entry, target)) return;
-    this.focusEntry(entry);
+    if (this.eventIsWithinEntry(entry, e)) return;
+    this.focusEntry(entry, false, true);
   };
 
   private getTopActiveEntry(): PortalEntry | undefined {
@@ -205,13 +220,17 @@ export class AppModalPortal extends LitElement {
     return false;
   }
 
+  private eventIsWithinEntry(entry: PortalEntry, e: Event): boolean {
+    return e.composedPath().some((node) => node instanceof Node && this.isWithinEntry(entry, node));
+  }
+
   private focusableElements(entry: PortalEntry): HTMLElement[] {
     return collectFocusableElements(this.entryScope(entry));
   }
 
-  private focusEntry(entry: PortalEntry, preferLast = false): void {
+  private focusEntry(entry: PortalEntry, preferLast = false, force = false): void {
     const active = getDeepActiveElement();
-    if (active && this.isWithinEntry(entry, active)) return;
+    if (!force && active && this.isWithinEntry(entry, active)) return;
 
     const focusable = this.focusableElements(entry);
     const target = preferLast
@@ -223,10 +242,10 @@ export class AppModalPortal extends LitElement {
     next.focus({ preventScroll: true });
   }
 
-  private focusEntryIfActive(entry: PortalEntry): void {
+  private focusEntryIfActive(entry: PortalEntry, force = false): void {
     const current = this.entries.find((item) => item.id === entry.id);
     if (!current?.active || current.kind !== 'modal' || this.getTopActiveEntry() !== current) return;
-    this.focusEntry(current);
+    this.focusEntry(current, false, force);
   }
 
   private scheduleEntryFocus(entry: PortalEntry): void {
@@ -526,6 +545,7 @@ export class AppModalPortal extends LitElement {
         if (active && entry.kind === 'modal') this.scheduleEntryFocus(entry);
         else this.scheduleTopModalFocus();
       },
+      focus: () => this.focusEntryIfActive(entry, true),
       close: () => {
         this.unmountEntry(entry.id);
       },
@@ -591,6 +611,7 @@ export class AppModalPortal extends LitElement {
         if (active && entry.kind === 'modal') this.scheduleEntryFocus(entry);
         else this.scheduleTopModalFocus();
       },
+      focus: () => this.focusEntryIfActive(entry, true),
       close: () => {
         this.unmountEntry(entry.id);
       },

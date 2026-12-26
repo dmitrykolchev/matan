@@ -101,6 +101,12 @@ export class AppModal extends LitElement {
     requestAnimationFrame(() => {
       if (this.open) {
         this.isVisualOpen = true;
+        // The portal may have tried to focus while the backdrop was still hidden.
+        // Focus again after Lit renders the visible modal so slotted buttons and
+        // inputs, including the library deletion confirmation, receive focus.
+        void this.updateComplete.then(() => {
+          if (this.open) this.portalHandle?.focus();
+        });
       }
     });
   }
