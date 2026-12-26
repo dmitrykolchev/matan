@@ -203,6 +203,25 @@ export class ViewerLibraryTree extends LitElement {
     }
   }
 
+  private restoreRenameFocus(path: string) {
+    const activeLib = this.libraries.find((l) => l.id === this.activeLibraryId) ?? this.libraries[0];
+    if (!activeLib) return;
+    const items = this.buildNavItems(activeLib);
+    const targetPath = items.some((i) => i.path === path)
+      ? path
+      : this.selectedPath !== null && items.some((i) => i.path === this.selectedPath)
+        ? this.selectedPath
+        : items[0]?.path;
+    if (targetPath === undefined) return;
+    const rowEl = this.findRowElement(targetPath);
+    if (!rowEl) return;
+    this.focusedPath = targetPath;
+    rowEl.focus();
+    if (typeof rowEl.scrollIntoView === 'function') {
+      rowEl.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
   public focusFirstItem(): void {
     if (this.libraries.length === 0 || this.webLibrary || this.loading) return;
     const activeLib = this.libraries.find((l) => l.id === this.activeLibraryId) ?? this.libraries[0];
@@ -692,6 +711,8 @@ export class ViewerLibraryTree extends LitElement {
   // the rename input takes focus once per opened prompt, with the text selected
   private renameFocusedPath: string | null = null;
   private renameCancelSent = false;
+  private renameFocusReturn = false;
+  private renameReturnPath: string | null = null;
 
   protected willUpdate(changed: Map<PropertyKey, unknown>) {
     // a fresh move attempt re-shows the status bar after a previous dismissal
@@ -717,6 +738,8 @@ export class ViewerLibraryTree extends LitElement {
     if (rp !== null && this.renameFocusedPath !== rp) {
       this.renameFocusedPath = rp;
       this.renameCancelSent = false;
+      this.renameFocusReturn = false;
+      this.renameReturnPath = null;
       const input = this.renderRoot.querySelector<HTMLInputElement>('.tree-rename-input');
       if (input) {
         input.focus();
@@ -730,9 +753,19 @@ export class ViewerLibraryTree extends LitElement {
         }
       }
     }
+    if (rp !== null && this.renameError) {
+      // A rejected submit keeps the input open; allow a later blur to cancel it.
+      this.renameCancelSent = false;
+      this.renameFocusReturn = false;
+      this.renameReturnPath = null;
+    }
     if (rp === null) {
+      const returnPath = this.renameFocusReturn ? this.renameReturnPath : null;
       this.renameFocusedPath = null;
       this.renameCancelSent = false;
+      this.renameFocusReturn = false;
+      this.renameReturnPath = null;
+      if (returnPath !== null && this.newFileDialog === null) this.restoreRenameFocus(returnPath);
     }
 
     // the context menu lives in a portal layer above everything: mount it while
@@ -847,18 +880,31 @@ export class ViewerLibraryTree extends LitElement {
           e.stopPropagation();
           if (e.key === 'Enter') {
             e.preventDefault();
-            this.emit('lib-rename-submit', {
-              name: (e.target as HTMLInputElement).value,
-            });
+            const dialog = this.renameDialog;
+            const name = (e.target as HTMLInputElement).value;
+            if (dialog) {
+              const trimmed = name.trim();
+              const slash = dialog.path.lastIndexOf('/');
+              const parent = slash > 0 ? dialog.path.slice(0, slash) : '';
+              this.renameReturnPath = parent ? `${parent}/${trimmed}` : trimmed;
+              this.renameFocusReturn = true;
+            }
+            // Do not turn the input removal into a second, canceling blur event.
+            this.renameCancelSent = true;
+            this.emit('lib-rename-submit', { name });
           } else if (e.key === 'Escape') {
             e.preventDefault();
             this.renameCancelSent = true;
+            this.renameReturnPath = this.renameDialog?.path ?? null;
+            this.renameFocusReturn = true;
             this.emit('lib-rename-cancel');
           }
         }}"
         @blur="${() => {
           if (!this.renameDialog || this.renameCancelSent) return;
           this.renameCancelSent = true;
+          this.renameFocusReturn = false;
+          this.renameReturnPath = null;
           this.emit('lib-rename-cancel');
         }}"
       />

@@ -219,6 +219,42 @@ describe('<viewer-library-tree>', () => {
     expect(cancelledCount).toBe(1);
   });
 
+  it('returns focus to the tree after rename submit and cancel', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    el.rows = buildLazyLibraryRows(NODES, new Set(['']), new Set()).rows;
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    el.renameDialog = { libraryId: 'lib-1', path: 'chapter_01.md', name: 'chapter_01.md', kind: 'file' };
+    await el.updateComplete;
+    const input = el.shadowRoot!.querySelector<HTMLInputElement>('.tree-rename-input')!;
+    input.value = 'chapter_01_renamed.md';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+
+    // Simulate the shell completing the relocation before closing the prompt.
+    el.rows = buildLazyLibraryRows([
+      { path: 'chapter_01_renamed.md', name: 'chapter_01_renamed.md', kind: 'file', size: 1200, mtimeMs: 0, ext: '.md' },
+      NODES[1],
+    ], new Set(['']), new Set()).rows;
+    el.selectedPath = 'chapter_01_renamed.md';
+    el.renameDialog = null;
+    await el.updateComplete;
+    const renamedRow = el.shadowRoot!.querySelector<HTMLElement>('[data-tree-path="chapter_01_renamed.md"]')!;
+    expect(el.shadowRoot!.activeElement).toBe(renamedRow);
+
+    el.renameDialog = { libraryId: 'lib-1', path: 'notes.txt', name: 'notes.txt', kind: 'file' };
+    await el.updateComplete;
+    const cancelInput = el.shadowRoot!.querySelector<HTMLInputElement>('.tree-rename-input')!;
+    cancelInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    el.renameDialog = null;
+    await el.updateComplete;
+    const notesRow = el.shadowRoot!.querySelector<HTMLElement>('[data-tree-path="notes.txt"]')!;
+    expect(el.shadowRoot!.activeElement).toBe(notesRow);
+  });
+
   it('marks the file selected for compare with class, data attribute, and icon', async () => {
     const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
     el.lang = 'en';
