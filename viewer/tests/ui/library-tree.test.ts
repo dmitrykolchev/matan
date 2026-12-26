@@ -326,4 +326,116 @@ describe('<viewer-library-tree>', () => {
       { path: 'chapter_01.md', kind: 'file' },
     ]);
   });
+
+  it('supports standard keyboard navigation: roving tabindex, arrows, Home/End, Enter, Delete, and type-ahead', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    const treeNodes: LibraryTreeNode[] = [
+      { path: 'docs', name: 'docs', kind: 'dir', size: 0, mtimeMs: 0, ext: '' },
+      { path: 'docs/intro.md', name: 'intro.md', kind: 'file', size: 500, mtimeMs: 0, ext: '.md' },
+      { path: 'chapter_01.md', name: 'chapter_01.md', kind: 'file', size: 1200, mtimeMs: 0, ext: '.md' },
+      { path: 'notes.txt', name: 'notes.txt', kind: 'file', size: 400, mtimeMs: 0, ext: '.txt' },
+    ];
+    // Start with docs collapsed
+    el.rows = buildLazyLibraryRows(treeNodes, new Set(['', 'docs']), new Set(['docs'])).rows;
+
+    const selected: string[] = [];
+    const toggled: string[] = [];
+    const opened: string[] = [];
+    const deleted: string[] = [];
+    el.addEventListener('lib-select-entry', (e: Event) => {
+      selected.push((e as CustomEvent<{ path: string }>).detail.path);
+    });
+    el.addEventListener('lib-toggle-dir', (e: Event) => {
+      toggled.push((e as CustomEvent<{ path: string }>).detail.path);
+    });
+    el.addEventListener('lib-open-file', (e: Event) => {
+      opened.push((e as CustomEvent<{ relPath: string }>).detail.relPath);
+    });
+    el.addEventListener('lib-delete-request', (e: Event) => {
+      deleted.push((e as CustomEvent<{ path: string }>).detail.path);
+    });
+
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const getRows = () => el.shadowRoot!.querySelectorAll<HTMLElement>('.tree-row');
+    const tabZeros = () => Array.from(getRows()).filter((r) => r.getAttribute('tabindex') === '0');
+
+    // Only root has tabindex="0" initially, with aria-level="1"
+    expect(tabZeros()).toHaveLength(1);
+    expect(getRows()[0].getAttribute('tabindex')).toBe('0');
+    expect(getRows()[0].getAttribute('aria-level')).toBe('1');
+    expect(getRows()[1].getAttribute('aria-level')).toBe('2');
+
+    // ArrowDown from root -> docs
+    getRows()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    await el.updateComplete;
+    expect(el.shadowRoot!.activeElement).toBe(getRows()[1]);
+    expect(tabZeros()).toEqual([getRows()[1]]);
+    expect(selected.at(-1)).toBe('docs');
+
+    // ArrowRight on collapsed dir expands it (emits lib-toggle-dir)
+    getRows()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    expect(toggled).toEqual(['docs']);
+
+    // Delete on dir does nothing
+    getRows()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+    expect(deleted).toEqual([]);
+
+    // Expand docs in rows -> root, docs, docs/intro.md, chapter_01.md, notes.txt
+    el.rows = buildLazyLibraryRows(treeNodes, new Set(['', 'docs']), new Set()).rows;
+    await el.updateComplete;
+
+    // ArrowRight on expanded dir moves focus to first child (docs/intro.md)
+    getRows()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    await el.updateComplete;
+    expect(el.shadowRoot!.activeElement).toBe(getRows()[2]);
+    expect(getRows()[2].dataset.treePath).toBe('docs/intro.md');
+    expect(getRows()[2].getAttribute('aria-level')).toBe('3');
+
+    // Enter on file opens it
+    getRows()[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(opened).toEqual(['docs/intro.md']);
+
+    // ArrowLeft on file moves focus back to parent dir (docs)
+    getRows()[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+    await el.updateComplete;
+    expect(el.shadowRoot!.activeElement).toBe(getRows()[1]);
+    expect(getRows()[1].dataset.treePath).toBe('docs');
+
+    // ArrowLeft on expanded dir collapses it
+    getRows()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+    expect(toggled).toEqual(['docs', 'docs']);
+
+    // End jumps to last row (notes.txt), Delete emits lib-delete-request
+    getRows()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
+    await el.updateComplete;
+    expect(el.shadowRoot!.activeElement).toBe(getRows()[4]);
+    getRows()[4].dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+    expect(deleted).toEqual(['notes.txt']);
+
+    // ArrowUp moves to chapter_01.md
+    getRows()[4].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+    await el.updateComplete;
+    expect(el.shadowRoot!.activeElement).toBe(getRows()[3]);
+    expect(getRows()[3].dataset.treePath).toBe('chapter_01.md');
+
+    // Home jumps back to root
+    getRows()[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }));
+    await el.updateComplete;
+    expect(el.shadowRoot!.activeElement).toBe(getRows()[0]);
+    expect(getRows()[0].dataset.treePath).toBe('');
+
+    // Type-ahead 'n' jumps to notes.txt
+    getRows()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }));
+    await el.updateComplete;
+    expect(el.shadowRoot!.activeElement).toBe(getRows()[4]);
+    expect(getRows()[4].dataset.treePath).toBe('notes.txt');
+
+    // Moving with arrows never opens files
+    expect(opened).toEqual(['docs/intro.md']);
+  });
 });

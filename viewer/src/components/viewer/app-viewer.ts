@@ -280,6 +280,7 @@ import './viewer-remove-library-modal';
 import './viewer-remove-file-modal';
 import './viewer-demo-modal';
 import './viewer-update-modal';
+import './viewer-about-modal/viewer-about-modal';
 import './viewer-lightbox';
 import './viewer-shell-overlays';
 import './viewer-image-preview/viewer-image-preview';
@@ -565,9 +566,12 @@ export class AppViewer extends LitElement {
   @state() private latestVersion = '';
   @state() private updateCheckedAt = 0;
   @state() private updateState: 'idle' | 'latest' | 'new' | 'fail' = 'idle';
+  @state() private updateChecking = false;
   @state() private updateOpen = false;
+  @state() private aboutOpen = false;
   // the app is on the start screen (the library tiles) or reading a book
   @state() private screen: 'start' | 'book' = 'start';
+  private bootRevealed = false;
   // the tiles of the start screen: the library books with the cover, the title and
   // the chapter count read from the book folder
   @state() private tiles: BookTile[] = [];
@@ -1439,6 +1443,9 @@ export class AppViewer extends LitElement {
     // the advanced Monaco options come from the JSON config (a file next to
     // settings.json on Tauri, localStorage in the browser); a missing config is
     // seeded with the commented template
+    if (!this.bootRevealed) {
+      this.classList.add('is-booting');
+    }
     void this.loadEditorOptions();
     this.syncDocScrollClasses();
     void this.init();
@@ -4122,6 +4129,7 @@ export class AppViewer extends LitElement {
     const modalBusy =
       this.commandPaletteOpen ||
       this.shortcutsOpen ||
+      this.aboutOpen ||
       this.whiteboardOpen ||
       this.settingsOpen ||
       this.bookOpen ||
@@ -4481,70 +4489,129 @@ export class AppViewer extends LitElement {
     return lastFileKey(this.bookKey);
   }
 
+  private revealShell(): void {
+    if (this.bootRevealed) return;
+    this.bootRevealed = true;
+    this.classList.remove('is-booting');
+    this.classList.add('is-boot-ready');
+  }
+
+  private async waitForChildUpdates(): Promise<void> {
+    if (!this.shadowRoot) return;
+    const stack: ShadowRoot[] = [this.shadowRoot];
+    const visited = new Set<ShadowRoot>();
+    while (stack.length > 0) {
+      const root = stack.pop()!;
+      if (visited.has(root)) continue;
+      visited.add(root);
+      const promises: Promise<unknown>[] = [];
+      for (const el of root.querySelectorAll('*')) {
+        const lit = el as HTMLElement & { updateComplete?: Promise<unknown> };
+        if (lit.updateComplete && typeof lit.updateComplete.then === 'function') {
+          promises.push(lit.updateComplete.catch(() => {}));
+        }
+        if (el.shadowRoot && !visited.has(el.shadowRoot)) {
+          stack.push(el.shadowRoot);
+        }
+      }
+      if (promises.length > 0) {
+        await Promise.all(promises);
+      }
+    }
+  }
+
+  private async settleAndReveal(): Promise<void> {
+    try {
+      await this.updateComplete;
+      await this.waitForChildUpdates();
+      await new Promise<void>((resolve) => {
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => resolve());
+        } else {
+          resolve();
+        }
+      });
+    } finally {
+      this.revealShell();
+    }
+  }
+
   // the app opens on the start screen: the config gives the books folder and the
   // book the reader was last at, the tiles list the library
   private async init() {
     try {
-      const cfg = await fetchConfig();
-      this.webLibrary = Boolean(!isTauri() && cfg.webLibrary);
-      this.contentsFile = cfg.contents;
-      this.tocFile = cfg.toc;
-      this.rootPath = cfg.root;
-      this.booksDir = this.webLibrary ? '' : cfg.booksDir ?? '';
-      if (this.webLibrary) {
-        this.mode = 'view';
+      try {
+        const cfg = await fetchConfig();
+        this.webLibrary = Boolean(!isTauri() && cfg.webLibrary);
+        this.contentsFile = cfg.contents;
+        this.tocFile = cfg.toc;
+        this.rootPath = cfg.root;
+        this.booksDir = this.webLibrary ? '' : cfg.booksDir ?? '';
+        if (this.webLibrary) {
+          this.mode = 'view';
+        }
+      } catch {
+        // server unavailable: the start screen stays empty
       }
-    } catch {
-      // server unavailable: the start screen stays empty
-    }
-    const booksReady = this.refreshBooks();
-    if (!this.webLibrary) void this.refreshLibraries(this.activeLibraryId || undefined);
-    void this.refreshAiStatus();
-    this.appVersion = await fetchAppVersion().catch(() => '0.0.0');
-    if (!this.webLibrary) {
-      await this.openMdListenerReady;
-    }
-    // the .md file association: the file the operating system started the app with
-    // opens as a document in focus mode, the same route as a file picked with the dialog
-    const start = this.webLibrary ? '' : await startupFile();
-    if (!this.webLibrary) {
-      // the first launch asks once whether to import the demo books of the repository;
-      // skip covering an OS-opened file with the prompt so the requested document is visible immediately
-      const asked = await fetchDemoAsked().catch(() => true);
-      if (!asked && !start) {
-        this.demoMode = 'first-launch';
-        this.demoOpen = true;
-      } else if (asked) {
-        void this.maybeAutoCheckDemoUpdates(booksReady, Boolean(start));
+      const booksReady = this.refreshBooks().catch(() => {});
+      const libsReady = !this.webLibrary
+        ? this.refreshLibraries(this.activeLibraryId || undefined).catch(() => {})
+        : Promise.resolve();
+      void this.refreshAiStatus();
+      const versionReady = fetchAppVersion().catch(() => '0.0.0');
+      const [, , appVersion] = await Promise.all([booksReady, libsReady, versionReady]);
+      this.appVersion = appVersion;
+      let start = '';
+      if (!this.webLibrary) {
+        await this.openMdListenerReady;
+        // the .md file association: the file the operating system started the app with
+        // opens as a document in focus mode, the same route as a file picked with the dialog
+        start = (await startupFile().catch(() => null)) || '';
+        const [asked, openFiles, updateCheckedAt] = await Promise.all([
+          fetchDemoAsked().catch(() => true),
+          fetchOpenFiles().catch(() => []),
+          fetchUpdateCheck().catch(() => 0),
+        ]);
+        // the first launch asks once whether to import the demo books of the repository;
+        // skip covering an OS-opened file with the prompt so the requested document is visible immediately
+        if (!asked && !start) {
+          this.demoMode = 'first-launch';
+          this.demoOpen = true;
+        } else if (asked) {
+          void this.maybeAutoCheckDemoUpdates(booksReady, Boolean(start));
+        }
+        this.openFiles = openFiles;
+        // release updates: the version of the running app and the time of the last
+        // check come from the shell, GitHub is asked only when a day has passed since
+        // that check, so the startup check never runs more than once a day
+        this.updateCheckedAt = updateCheckedAt;
+        if (Date.now() - this.updateCheckedAt >= DAY_MS) {
+          void this.checkForUpdate();
+        }
       }
-      this.openFiles = await fetchOpenFiles();
-      // release updates: the version of the running app and the time of the last
-      // check come from the shell, GitHub is asked only when a day has passed since
-      // that check, so the startup check never runs more than once a day
-      this.updateCheckedAt = await fetchUpdateCheck().catch(() => 0);
-      if (Date.now() - this.updateCheckedAt >= DAY_MS) {
-        void this.checkForUpdate();
+      // a URL that carries a place (a shared link, a duplicated window or the
+      // reload of the current one) opens that place, taking precedence over the
+      // start-up file; the web build keeps the place in the browser history
+      const webSnap = decodeWebNavHash(location.hash);
+      if (webSnap) {
+        this.navCoordinator.markInitialNav();
+        const externalKnown = isTauri() || !this.webLibrary || this.browserLocalFiles.has(webSnap.file);
+        if (webSnap.kind === 'external' && externalKnown) {
+          await this.documentOpener.openMdFile(webSnap.file, Boolean(webSnap.zen));
+        } else if (webSnap.root && (isTauri() || !this.webLibrary || isWebLibraryRoot(webSnap.root))) {
+          await this.documentOpener.doOpenBook(webSnap.root, { target: webSnap });
+        } else {
+          this.navCoordinator.clearInitialNav();
+          history.replaceState(null, '', location.pathname + location.search);
+          if (this.rootPath) await this.ensureLastBookLoaded();
+        }
+      } else if (start) {
+        await this.documentOpener.openMdFile(start, true);
+      } else if (this.rootPath) {
+        await this.ensureLastBookLoaded();
       }
-    }
-    // a URL that carries a place (a shared link, a duplicated window or the
-    // reload of the current one) opens that place, taking precedence over the
-    // start-up file; the web build keeps the place in the browser history
-    const webSnap = decodeWebNavHash(location.hash);
-    if (webSnap) {
-      this.navCoordinator.markInitialNav();
-      const externalKnown = isTauri() || !this.webLibrary || this.browserLocalFiles.has(webSnap.file);
-      if (webSnap.kind === 'external' && externalKnown) void this.documentOpener.openMdFile(webSnap.file, Boolean(webSnap.zen));
-      else if (webSnap.root && (isTauri() || !this.webLibrary || isWebLibraryRoot(webSnap.root))) {
-        void this.documentOpener.doOpenBook(webSnap.root, { target: webSnap });
-      } else {
-        this.navCoordinator.clearInitialNav();
-        history.replaceState(null, '', location.pathname + location.search);
-        if (this.rootPath) void this.ensureLastBookLoaded();
-      }
-    } else if (start) {
-      void this.documentOpener.openMdFile(start, true);
-    } else if (this.rootPath) {
-      void this.ensureLastBookLoaded();
+    } finally {
+      await this.settleAndReveal();
     }
   }
 
@@ -4552,21 +4619,30 @@ export class AppViewer extends LitElement {
   // The day is marked as checked whether the check succeeded or not, so a startup
   // check stays at most once a day and a failed check does not repeat itself; a
   // newer release opens the dialog that leads to the release page
-  private async checkForUpdate(): Promise<void> {
-    const now = Date.now();
-    this.updateCheckedAt = now;
-    void setUpdateCheck(now).catch(() => {});
-    const latest = await fetchLatestRelease();
-    if (!latest) {
-      this.updateState = 'fail';
-      return;
-    }
-    this.latestVersion = latest.version;
-    if (compareVersions(latest.version, this.appVersion) > 0) {
-      this.updateState = 'new';
-      this.updateOpen = true;
-    } else {
-      this.updateState = 'latest';
+  private async checkForUpdate(opts?: { openModal?: boolean }): Promise<void> {
+    if (this.updateChecking) return;
+    const openModal = opts?.openModal ?? true;
+    this.updateChecking = true;
+    try {
+      const now = Date.now();
+      this.updateCheckedAt = now;
+      void setUpdateCheck(now).catch(() => {});
+      const latest = await fetchLatestRelease();
+      if (!latest) {
+        this.updateState = 'fail';
+        return;
+      }
+      this.latestVersion = latest.version;
+      if (compareVersions(latest.version, this.appVersion) > 0) {
+        this.updateState = 'new';
+        if (openModal && !this.aboutOpen) {
+          this.updateOpen = true;
+        }
+      } else {
+        this.updateState = 'latest';
+      }
+    } finally {
+      this.updateChecking = false;
     }
   }
 
@@ -6985,6 +7061,7 @@ export class AppViewer extends LitElement {
         .navBackLabel="${this.navBackLabel}"
         .navForwardLabel="${this.navForwardLabel}"
         .canBrowseBook="${this.canBrowseBook}"
+        .updateAvailable="${this.updateState === 'new'}"
         @toggle-sidebar="${() => this.toggleSidebar()}"
         @toggle-outline="${() => this.toggleOutline()}"
         @toggle-zen="${() => this.toggleZenMode()}"
@@ -7013,6 +7090,7 @@ export class AppViewer extends LitElement {
         @export-latex="${() => this.handleExportLatex()}"
         @export-zip="${() => void this.handleExportZip()}"
         @start-slides="${() => { if (this.doc) this.slidesOpen = true; }}"
+        @open-about="${() => (this.aboutOpen = true)}"
         @open-settings="${() => (this.settingsOpen = true)}"
       ></viewer-topbar>
     `;
@@ -7416,6 +7494,7 @@ export class AppViewer extends LitElement {
                           this.libraryOnlyNotes = !this.libraryOnlyNotes;
                         }}"
                         @reset-filters="${() => this.resetLibraryFilters()}"
+                        @open-about="${() => (this.aboutOpen = true)}"
                       ></viewer-web-welcome>
                     `
                   : html`
@@ -7932,6 +8011,20 @@ export class AppViewer extends LitElement {
         @update-close="${() => (this.updateOpen = false)}"
         @update-open-releases="${() => void openReleases()}"
       ></viewer-update-modal>
+
+      <viewer-about-modal
+        .lang="${this.currentLang}"
+        .open="${this.aboutOpen}"
+        .appVersion="${this.appVersion}"
+        .latestVersion="${this.latestVersion}"
+        .updateState="${this.updateState}"
+        .updateChecking="${this.updateChecking}"
+        .updateCheckedAt="${this.updateCheckedAt}"
+        .webLibrary="${this.webLibrary}"
+        @about-close="${() => (this.aboutOpen = false)}"
+        @about-check-update="${() => void this.checkForUpdate({ openModal: false })}"
+        @about-open-releases="${() => void openReleases()}"
+      ></viewer-about-modal>
 
       <viewer-unsaved-modal
         .lang="${this.currentLang}"

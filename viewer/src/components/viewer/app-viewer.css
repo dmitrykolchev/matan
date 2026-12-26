@@ -12,6 +12,25 @@
   text-size-adjust: 100%;
 }
 
+:host(.is-booting) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+:host(.is-boot-ready) {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 120ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.is-boot-ready) {
+    transition: none;
+  }
+}
+
 :host(.is-doc-scroll) {
   height: auto;
   min-height: 100dvh;

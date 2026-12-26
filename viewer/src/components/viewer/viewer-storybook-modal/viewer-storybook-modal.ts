@@ -26,6 +26,7 @@ import '../viewer-rewrite-diff/viewer-rewrite-diff';
 import type { RewriteDiffAcceptDetail } from '../viewer-rewrite-diff/viewer-rewrite-diff';
 import '../viewer-file-diff-modal/viewer-file-diff-modal';
 import '../viewer-shortcuts-modal/viewer-shortcuts-modal';
+import '../viewer-about-modal/viewer-about-modal';
 import '../viewer-csv-editor/viewer-csv-editor';
 import '../viewer-problems-panel/viewer-problems-panel';
 import '../viewer-tabs-bar/viewer-tabs-bar';
@@ -54,6 +55,7 @@ export const STORYBOOK_ENTRIES: StoryEntry[] = [
   { id: 'rewrite-diff', label: 'Rewrite Diff', tag: '<viewer-rewrite-diff>' },
   { id: 'file-diff-modal', label: 'File Diff Modal', tag: '<viewer-file-diff-modal>' },
   { id: 'shortcuts-modal', label: 'Shortcuts Modal', tag: '<viewer-shortcuts-modal>' },
+  { id: 'about-modal', label: 'About Modal', tag: '<viewer-about-modal>' },
   { id: 'csv-editor', label: 'CSV Editor', tag: '<viewer-csv-editor>' },
   { id: 'problems-panel', label: 'Problems Panel', tag: '<viewer-problems-panel>' },
   { id: 'tabs-bar', label: 'Tabs Bar', tag: '<viewer-tabs-bar>' },
@@ -172,6 +174,7 @@ export class ViewerStorybookModal extends LitElement {
   @state() private rewriteResult = '';
   @state() private fileDiffOpen = false;
   @state() private shortcutsOpen = false;
+  @state() private aboutOpen = false;
   @state() private slidesOpen = false;
   @state() private demoBlocksConfig = defaultMarkdownBlocksConfig();
 
@@ -521,6 +524,36 @@ export class ViewerStorybookModal extends LitElement {
                 this.shortcutsOpen = false;
               }}"
             ></viewer-shortcuts-modal>
+          </div>
+        `;
+      case 'about-modal':
+        return html`
+          <div class="sb-stack">
+            <p class="sb-hint">
+              ${isEn
+                ? 'Launch the About dialog showcasing the welcome screen topological surfaces, software version, and update status.'
+                : 'Запустите диалог «О программе» с топологическими поверхностями приветственного экрана, версией ПО и проверкой обновлений.'}
+            </p>
+            <app-button
+              variant="primary"
+              size="sm"
+              @click="${() => {
+                this.aboutOpen = true;
+              }}"
+            >
+              ${isEn ? 'Open About Dialog' : 'Открыть «О программе»'}
+            </app-button>
+            <viewer-about-modal
+              .lang="${this.lang}"
+              .open="${this.aboutOpen}"
+              appVersion="1.8.0"
+              latestVersion="1.9.0"
+              updateState="new"
+              .updateCheckedAt="${Date.now()}"
+              @about-close="${() => {
+                this.aboutOpen = false;
+              }}"
+            ></viewer-about-modal>
           </div>
         `;
       case 'inline-block-editor':

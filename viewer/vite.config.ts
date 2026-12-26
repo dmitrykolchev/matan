@@ -10,7 +10,12 @@ function litCssPlugin(): Plugin {
     name: 'vite-plugin-lit-css',
     enforce: 'pre',
     async resolveId(source: string, importer?: string) {
-      if (source.endsWith('.css') && !source.endsWith('index.css') && importer) {
+      if (
+        source.endsWith('.css') &&
+        !source.endsWith('index.css') &&
+        !source.includes('html-proxy') &&
+        importer
+      ) {
         const cleanImporter = importer.startsWith(VIRTUAL_PREFIX)
           ? importer.slice(VIRTUAL_PREFIX.length).replace(/\.js$/, '')
           : importer;

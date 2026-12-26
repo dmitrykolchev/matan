@@ -371,6 +371,24 @@ button.save-indicator.is-draft-action:focus-visible {
   color: var(--accent-primary, #818cf8);
 }
 
+.about-btn.has-update {
+  position: relative;
+  --icon-btn-color: var(--accent-primary, #818cf8);
+  color: var(--accent-primary, #818cf8);
+}
+
+.about-btn.has-update::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent-primary, #6366f1);
+  pointer-events: none;
+}
+
 /* Dropdown trigger buttons aligned cleanly with the 28px app-toolbar-button row */
 .topbar-dropdowns {
   display: inline-flex;

@@ -35,6 +35,19 @@ import '../../common/app-menu/app-menu';
 import baseStyles from '../../../styles/reset.css';
 import styles from './viewer-library-tree.css';
 
+interface TreeNavItem {
+  path: string;
+  name: string;
+  kind: 'root' | 'dir' | 'file';
+  depth: number;
+  parentPath: string | null;
+  collapsed: boolean;
+  size: number;
+  mtimeMs: number;
+  ext: string;
+  row?: LibraryDisplayRow;
+}
+
 @customElement('viewer-library-tree')
 export class ViewerLibraryTree extends LitElement {
   @property() lang: SupportedLang = 'ru';
@@ -91,6 +104,11 @@ export class ViewerLibraryTree extends LitElement {
   @state() private dragOverDir: string | null = null;
   @state() private dragSrcPath: string | null = null;
 
+  // roving tabindex target for standard tree keyboard navigation
+  @state() private focusedPath: string | null = null;
+  private typeaheadBuffer = '';
+  private typeaheadTimer: ReturnType<typeof setTimeout> | null = null;
+
   static styles = [baseStyles, styles];
 
   private emit(name: string, detail?: unknown) {
@@ -107,6 +125,271 @@ export class ViewerLibraryTree extends LitElement {
     ext: string;
   }) {
     this.emit('lib-select-entry', entry);
+  }
+
+  private parentOf(relPath: string): string {
+    const slash = relPath.lastIndexOf('/');
+    return slash > 0 ? relPath.slice(0, slash) : '';
+  }
+
+  private buildNavItems(activeLib: FileLibrary): TreeNavItem[] {
+    const items: TreeNavItem[] = [
+      {
+        path: '',
+        name: activeLib.name,
+        kind: 'root',
+        depth: -1,
+        parentPath: null,
+        collapsed: false,
+        size: 0,
+        mtimeMs: 0,
+        ext: '',
+      },
+    ];
+    for (const row of this.rows) {
+      items.push({
+        path: row.path,
+        name: row.name,
+        kind: row.kind,
+        depth: row.depth,
+        parentPath: this.parentOf(row.path),
+        collapsed: Boolean(row.collapsed),
+        size: row.size,
+        mtimeMs: row.mtimeMs,
+        ext: row.ext,
+        row,
+      });
+    }
+    return items;
+  }
+
+  private resolveRovingPath(items: TreeNavItem[]): string {
+    if (this.focusedPath !== null && items.some((i) => i.path === this.focusedPath)) {
+      return this.focusedPath;
+    }
+    if (this.selectedPath !== null && items.some((i) => i.path === this.selectedPath)) {
+      return this.selectedPath;
+    }
+    return items[0]?.path ?? '';
+  }
+
+  private findRowElement(path: string): HTMLElement | null {
+    const all = this.renderRoot.querySelectorAll<HTMLElement>('.tree-row');
+    for (const el of all) {
+      if (el.dataset.treePath === path) return el;
+    }
+    return null;
+  }
+
+  private focusTreePath(path: string, items: TreeNavItem[], activeLib: FileLibrary) {
+    const target = items.find((i) => i.path === path);
+    if (!target) return;
+    this.focusedPath = target.path;
+    this.emitSelectEntry({
+      libraryId: activeLib.id,
+      path: target.path,
+      name: target.name,
+      kind: target.kind,
+      size: target.size,
+      mtimeMs: target.mtimeMs,
+      ext: target.ext,
+    });
+    const rowEl = this.findRowElement(target.path);
+    if (rowEl) {
+      rowEl.focus();
+      if (typeof rowEl.scrollIntoView === 'function') {
+        rowEl.scrollIntoView({ block: 'nearest' });
+      }
+    }
+  }
+
+  private clearTypeahead() {
+    if (this.typeaheadTimer) {
+      clearTimeout(this.typeaheadTimer);
+      this.typeaheadTimer = null;
+    }
+    this.typeaheadBuffer = '';
+  }
+
+  private handleTypeahead(
+    char: string,
+    currentIdx: number,
+    items: TreeNavItem[],
+    activeLib: FileLibrary,
+  ) {
+    if (this.typeaheadTimer) clearTimeout(this.typeaheadTimer);
+    const lower = char.toLowerCase();
+    this.typeaheadBuffer += lower;
+    this.typeaheadTimer = setTimeout(() => {
+      this.typeaheadBuffer = '';
+      this.typeaheadTimer = null;
+    }, 500);
+
+    const query = this.typeaheadBuffer;
+    const allSameChar = query.length > 1 && [...query].every((c) => c === lower);
+    const searchQuery = allSameChar ? lower : query;
+    const startIdx =
+      query.length === 1 || allSameChar ? (currentIdx + 1) % items.length : currentIdx;
+
+    for (let offset = 0; offset < items.length; offset++) {
+      const i = (startIdx + offset) % items.length;
+      if (items[i].name.toLowerCase().startsWith(searchQuery)) {
+        this.focusTreePath(items[i].path, items, activeLib);
+        return;
+      }
+    }
+  }
+
+  private handleRowKeydown(
+    e: KeyboardEvent,
+    activeLib: FileLibrary,
+    items: TreeNavItem[],
+    current: TreeNavItem,
+    isRenaming: boolean,
+  ) {
+    if (e.isComposing) return;
+    const target = e.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+
+    const idx = items.findIndex((i) => i.path === current.path);
+    if (idx === -1) return;
+    const hasMod = e.ctrlKey || e.metaKey || e.altKey;
+
+    if (!hasMod) {
+      switch (e.key) {
+        case 'ArrowDown':
+          e.preventDefault();
+          if (idx < items.length - 1) {
+            this.focusTreePath(items[idx + 1].path, items, activeLib);
+          }
+          return;
+        case 'ArrowUp':
+          e.preventDefault();
+          if (idx > 0) {
+            this.focusTreePath(items[idx - 1].path, items, activeLib);
+          }
+          return;
+        case 'Home':
+          e.preventDefault();
+          this.focusTreePath(items[0].path, items, activeLib);
+          return;
+        case 'End':
+          e.preventDefault();
+          this.focusTreePath(items[items.length - 1].path, items, activeLib);
+          return;
+        case 'ArrowRight':
+          e.preventDefault();
+          if (current.kind === 'dir' && current.collapsed) {
+            this.focusedPath = current.path;
+            this.emit('lib-toggle-dir', { libraryId: activeLib.id, path: current.path });
+          } else if (current.kind === 'root' || (current.kind === 'dir' && !current.collapsed)) {
+            const next = items[idx + 1];
+            if (next && next.depth > current.depth) {
+              this.focusTreePath(next.path, items, activeLib);
+            }
+          }
+          return;
+        case 'ArrowLeft':
+          e.preventDefault();
+          if (current.kind === 'dir' && !current.collapsed) {
+            this.focusedPath = current.path;
+            this.emit('lib-toggle-dir', { libraryId: activeLib.id, path: current.path });
+          } else if (current.parentPath !== null) {
+            let parent: string | null = current.parentPath;
+            while (parent !== null && !items.some((i) => i.path === parent)) {
+              parent = parent === '' ? null : this.parentOf(parent);
+            }
+            if (parent !== null) {
+              this.focusTreePath(parent, items, activeLib);
+            }
+          }
+          return;
+        case 'Enter':
+        case ' ':
+          e.preventDefault();
+          this.focusedPath = current.path;
+          this.emitSelectEntry({
+            libraryId: activeLib.id,
+            path: current.path,
+            name: current.name,
+            kind: current.kind,
+            size: current.size,
+            mtimeMs: current.mtimeMs,
+            ext: current.ext,
+          });
+          if (current.kind === 'dir' && !isRenaming) {
+            this.emit('lib-toggle-dir', { libraryId: activeLib.id, path: current.path });
+          } else if (current.kind === 'file' && !isRenaming) {
+            this.emit('lib-open-file', {
+              libraryId: activeLib.id,
+              relPath: current.path,
+              name: current.name,
+              size: current.size,
+            });
+          }
+          return;
+        case 'Delete':
+          if (current.kind === 'file') {
+            e.preventDefault();
+            e.stopPropagation();
+            this.emit('lib-delete-request', {
+              libraryId: activeLib.id,
+              path: current.path,
+              name: current.name,
+            });
+          }
+          return;
+      }
+    }
+
+    if (e.key === 'F2' && (current.kind === 'dir' || current.kind === 'file')) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.focusedPath = current.path;
+      this.emit('lib-rename-open', {
+        libraryId: activeLib.id,
+        path: current.path,
+        name: current.name,
+        kind: current.kind,
+      });
+      return;
+    }
+
+    if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+      e.preventDefault();
+      this.focusedPath = current.path;
+      const anchor = e.currentTarget as HTMLElement;
+      this.emitSelectEntry({
+        libraryId: activeLib.id,
+        path: current.path,
+        name: current.name,
+        kind: current.kind,
+        size: current.size,
+        mtimeMs: current.mtimeMs,
+        ext: current.ext,
+      });
+      if (current.kind === 'root') {
+        this.openRootMenu(null, anchor, activeLib);
+      } else if (current.kind === 'dir' && current.row) {
+        this.openDirMenu(null, anchor, activeLib, current.row);
+      } else if (current.kind === 'file' && current.row) {
+        this.openFileMenu(null, anchor, activeLib, current.row);
+      }
+      return;
+    }
+
+    if (e.key.length === 1 && !hasMod && e.key !== ' ') {
+      e.preventDefault();
+      this.handleTypeahead(e.key, idx, items, activeLib);
+    }
   }
 
   private static readonly DRAG_MIME = 'application/x-matan-lib';
@@ -408,6 +691,7 @@ export class ViewerLibraryTree extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.closeContextMenu();
+    this.clearTypeahead();
   }
 
   private renderFileIcon(relPath: string) {
@@ -504,10 +788,12 @@ export class ViewerLibraryTree extends LitElement {
   // the library root folder as the tree's root node: it carries the folder
   // actions too, so a file can be created at the library root itself, not only
   // inside its subfolders
-  private renderRootRow(activeLib: FileLibrary) {
+  private renderRootRow(activeLib: FileLibrary, navItems: TreeNavItem[], rovingPath: string) {
     const lib = getTranslation(this.lang).libraries;
     const isSelected = this.selectedPath === '';
+    const navItem = navItems[0];
     const selectRoot = () => {
+      this.focusedPath = '';
       this.emitSelectEntry({
         libraryId: activeLib.id,
         path: '',
@@ -521,7 +807,9 @@ export class ViewerLibraryTree extends LitElement {
     return html`
       <div
         role="treeitem"
-        tabindex="0"
+        data-tree-path=""
+        tabindex="${rovingPath === '' ? '0' : '-1'}"
+        aria-level="1"
         aria-expanded="true"
         aria-haspopup="menu"
         aria-selected="${isSelected ? 'true' : 'false'}"
@@ -531,17 +819,12 @@ export class ViewerLibraryTree extends LitElement {
         @dragover="${(e: DragEvent) => this.rowDragOver(e, '')}"
         @dragleave="${(e: DragEvent) => this.rowDragLeave(e, '')}"
         @drop="${(e: DragEvent) => this.dropOnDir(e, activeLib.id, '')}"
-        @click="${selectRoot}"
-        @keydown="${(e: KeyboardEvent) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            selectRoot();
-          } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
-            e.preventDefault();
-            selectRoot();
-            this.openRootMenu(null, e.currentTarget as HTMLElement, activeLib);
-          }
+        @focus="${() => {
+          this.focusedPath = '';
         }}"
+        @click="${selectRoot}"
+        @keydown="${(e: KeyboardEvent) =>
+          this.handleRowKeydown(e, activeLib, navItems, navItem, false)}"
         @contextmenu="${(e: MouseEvent) => {
           selectRoot();
           this.openRootMenu(e, e.currentTarget as HTMLElement, activeLib);
@@ -599,6 +882,8 @@ export class ViewerLibraryTree extends LitElement {
 
     const activeLib = this.libraries.find((l) => l.id === this.activeLibraryId) ?? this.libraries[0];
     const rows = this.rows;
+    const navItems = this.buildNavItems(activeLib);
+    const rovingPath = this.resolveRovingPath(navItems);
 
     return html`
       <div class="lib-panel">
@@ -651,21 +936,25 @@ export class ViewerLibraryTree extends LitElement {
                         `
                       : nothing}
                     <div class="lib-tree-scroll" role="tree" aria-label="${activeLib.name}">
-                      ${this.renderRootRow(activeLib)}
+                      ${this.renderRootRow(activeLib, navItems, rovingPath)}
                       ${rows.length === 0
                         ? html`
                             <div class="tree-notice">
                               ${this.filter.trim() ? lib.noMatches : lib.emptyFolder}
                             </div>
                           `
-                        : rows.map((row) => {
+                        : rows.map((row, rowIdx) => {
                           const indentPx = 8 + (row.depth + 1) * 14;
+                          const navItem = navItems[rowIdx + 1];
+                          const tabIndex = rovingPath === row.path ? '0' : '-1';
+                          const ariaLevel = row.depth + 2;
                           if (row.kind === 'dir') {
                             const isRenaming = Boolean(
                               this.renameDialog && this.renameDialog.path === row.path,
                             );
                             const isSelected = this.selectedPath === row.path;
                             const selectDir = () => {
+                              this.focusedPath = row.path;
                               this.emitSelectEntry({
                                 libraryId: activeLib.id,
                                 path: row.path,
@@ -687,7 +976,9 @@ export class ViewerLibraryTree extends LitElement {
                             return html`
                               <div
                                 role="treeitem"
-                                tabindex="0"
+                                data-tree-path="${row.path}"
+                                tabindex="${tabIndex}"
+                                aria-level="${ariaLevel}"
                                 aria-expanded="${row.collapsed ? 'false' : 'true'}"
                                 aria-selected="${isSelected ? 'true' : 'false'}"
                                 aria-haspopup="menu"
@@ -700,30 +991,16 @@ export class ViewerLibraryTree extends LitElement {
                                 @dragover="${(e: DragEvent) => this.rowDragOver(e, row.path)}"
                                 @dragleave="${(e: DragEvent) => this.rowDragLeave(e, row.path)}"
                                 @drop="${(e: DragEvent) => this.dropOnDir(e, activeLib.id, row.path)}"
+                                @focus="${() => {
+                                  this.focusedPath = row.path;
+                                }}"
                                 @click="${toggle}"
                                 @contextmenu="${(e: MouseEvent) => {
                                   selectDir();
                                   this.openDirMenu(e, e.currentTarget as HTMLElement, activeLib, row);
                                 }}"
-                                @keydown="${(e: KeyboardEvent) => {
-                                  if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
-                                  if (e.key === 'F2') {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    this.emit('lib-rename-open', {
-                                      libraryId: activeLib.id,
-                                      path: row.path,
-                                      name: row.name,
-                                      kind: 'dir',
-                                    });
-                                  } else if (e.key === 'Enter' || e.key === ' ') {
-                                    e.preventDefault();
-                                    toggle();
-                                  } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
-                                    e.preventDefault();
-                                    this.openDirMenu(null, e.currentTarget as HTMLElement, activeLib, row);
-                                  }
-                                }}"
+                                @keydown="${(e: KeyboardEvent) =>
+                                  this.handleRowKeydown(e, activeLib, navItems, navItem, isRenaming)}"
                               >
                                 <span class="tree-chevron">
                                   ${row.collapsed ? iconChevronRight(12) : iconChevronDown(12)}
@@ -770,6 +1047,7 @@ export class ViewerLibraryTree extends LitElement {
                             ? `${row.path} · ${formatFileSize(row.size)} · ${fc.selectedForCompareHint}`
                             : `${row.path} · ${formatFileSize(row.size)}`;
                           const selectFile = () => {
+                            this.focusedPath = row.path;
                             this.emitSelectEntry({
                               libraryId: activeLib.id,
                               path: row.path,
@@ -793,7 +1071,9 @@ export class ViewerLibraryTree extends LitElement {
                           return html`
                             <div
                               role="treeitem"
-                              tabindex="0"
+                              data-tree-path="${row.path}"
+                              tabindex="${tabIndex}"
+                              aria-level="${ariaLevel}"
                               aria-selected="${isActive || isSelected ? 'true' : 'false'}"
                               aria-haspopup="menu"
                               data-compare-selected="${isCompareSelected ? 'true' : nothing}"
@@ -803,30 +1083,16 @@ export class ViewerLibraryTree extends LitElement {
                               draggable="${isRenaming ? 'false' : 'true'}"
                               @dragstart="${(e: DragEvent) => this.startRowDrag(e, row.path)}"
                               @dragend="${() => this.endRowDrag()}"
+                              @focus="${() => {
+                                this.focusedPath = row.path;
+                              }}"
                               @click="${open}"
                               @contextmenu="${(e: MouseEvent) => {
                                 selectFile();
                                 this.openFileMenu(e, e.currentTarget as HTMLElement, activeLib, row);
                               }}"
-                              @keydown="${(e: KeyboardEvent) => {
-                                if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
-                                if (e.key === 'F2') {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  this.emit('lib-rename-open', {
-                                    libraryId: activeLib.id,
-                                    path: row.path,
-                                    name: row.name,
-                                    kind: 'file',
-                                  });
-                                } else if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
-                                  open();
-                                } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
-                                  e.preventDefault();
-                                  this.openFileMenu(null, e.currentTarget as HTMLElement, activeLib, row);
-                                }
-                              }}"
+                              @keydown="${(e: KeyboardEvent) =>
+                                this.handleRowKeydown(e, activeLib, navItems, navItem, isRenaming)}"
                             >
                               <span class="tree-icon ${cls}">${icon}</span>
                               ${isRenaming

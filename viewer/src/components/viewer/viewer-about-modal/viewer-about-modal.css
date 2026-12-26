@@ -1,0 +1,349 @@
+/* About dialog stylesheet. No baseStyles on the component because app-modal
+   portals its content and copies this stylesheet into the portal shadow root. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.about-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+  color: var(--text-primary, #f1f5f9);
+}
+
+/* ── Topological Surface Gallery (from Web Welcome screen) ───────────────── */
+.about-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.surface-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-md, 10px);
+  background: var(--bg-subtle, #0f172a);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.surface-card:hover {
+  border-color: var(--accent-primary, #6366f1);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -14px rgba(0, 0, 0, 0.6);
+}
+
+.surface-card:focus-visible {
+  outline: 2px solid var(--accent-primary, #6366f1);
+  outline-offset: 2px;
+}
+
+.surface-card.is-wireframe {
+  border-color: color-mix(in srgb, var(--color-info, #38bdf8) 60%, var(--border-subtle, #334155));
+}
+
+.surface-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 112px;
+  background:
+    radial-gradient(circle at 50% 45%, var(--accent-soft, rgba(99, 102, 241, 0.14)), transparent 72%),
+    var(--bg-canvas, #090d16);
+}
+
+.surface-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.surface-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  padding: 0.45rem 0.58rem 0.52rem;
+  border-top: 1px solid var(--border-subtle, #1e293b);
+  background: var(--bg-surface, #111827);
+}
+
+.surface-card-name {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.surface-card-sub {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.63rem;
+  line-height: 1.25;
+  color: var(--text-muted, #94a3b8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.about-gallery-hint {
+  margin: -0.55rem 0 0;
+  font-size: 0.72rem;
+  color: var(--text-muted, #94a3b8);
+  text-align: center;
+}
+
+/* ── Identity & Version Row ──────────────────────────────────────────────── */
+.about-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-md, 10px);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent-primary, #6366f1) 8%, var(--bg-surface, #111827)),
+    var(--bg-surface, #111827) 60%
+  );
+}
+
+.about-identity-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+
+.about-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.about-app-name {
+  margin: 0;
+  font-size: 1.18rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary, #f8fafc);
+}
+
+.about-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.about-version-badge {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 0.18rem 0.52rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--accent-border, rgba(99, 102, 241, 0.4));
+  background: var(--accent-soft, rgba(99, 102, 241, 0.14));
+  color: var(--accent-primary, #818cf8);
+}
+
+.about-license-badge {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.7rem;
+  font-weight: 500;
+  padding: 0.18rem 0.48rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-subtle, #334155);
+  background: var(--bg-subtle, #0f172a);
+  color: var(--text-secondary, #cbd5e1);
+}
+
+.about-tagline {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: var(--text-secondary, #cbd5e1);
+}
+
+.about-copyright {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text-muted, #94a3b8);
+}
+
+/* ── Update Card (fixed status container height to prevent layout jump) ─── */
+.about-update-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-md, 10px);
+  background: var(--bg-subtle, #0f172a);
+}
+
+.about-update-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+}
+
+.about-update-title {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+}
+
+.about-update-last {
+  font-size: 0.74rem;
+  color: var(--text-muted, #94a3b8);
+  font-variant-numeric: tabular-nums;
+}
+
+.about-update-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem 1rem;
+}
+
+/* Fixed-height status line to guarantee zero vertical jump across states */
+.about-update-status {
+  flex: 1 1 240px;
+  min-width: 0;
+  height: 2.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.68rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-subtle, #334155);
+  background: var(--bg-surface, #111827);
+  font-size: 0.8rem;
+  line-height: 1.25;
+  color: var(--text-secondary, #cbd5e1);
+}
+
+.about-update-status svg {
+  flex: 0 0 auto;
+}
+
+.about-update-status-text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.about-update-status.is-latest {
+  border-color: color-mix(in srgb, var(--color-success, #10b981) 42%, var(--border-subtle, #334155));
+  background: color-mix(in srgb, var(--color-success, #10b981) 10%, var(--bg-surface, #111827));
+  color: var(--color-success, #10b981);
+}
+
+.about-update-status.is-new {
+  border-color: color-mix(in srgb, var(--accent-primary, #6366f1) 50%, var(--border-subtle, #334155));
+  background: color-mix(in srgb, var(--accent-primary, #6366f1) 12%, var(--bg-surface, #111827));
+  color: var(--text-primary, #f8fafc);
+}
+
+.about-update-status.is-new svg {
+  color: var(--accent-primary, #818cf8);
+}
+
+.about-update-status.is-fail {
+  border-color: color-mix(in srgb, var(--color-danger, #ef4444) 42%, var(--border-subtle, #334155));
+  background: color-mix(in srgb, var(--color-danger, #ef4444) 10%, var(--bg-surface, #111827));
+  color: var(--color-danger, #f87171);
+}
+
+.about-update-status.is-checking {
+  border-color: color-mix(in srgb, var(--color-info, #38bdf8) 42%, var(--border-subtle, #334155));
+  background: color-mix(in srgb, var(--color-info, #38bdf8) 10%, var(--bg-surface, #111827));
+  color: var(--text-primary, #f1f5f9);
+}
+
+.about-update-status.is-checking svg {
+  color: var(--color-info, #38bdf8);
+  animation: about-spin 1s linear infinite;
+}
+
+.about-update-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+/* Stable min-width prevents sibling shift when label toggles Checking… / Check for updates */
+.about-check-btn {
+  min-width: 11.2rem;
+}
+
+@keyframes about-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Footer slot ─────────────────────────────────────────────────────────── */
+.about-footer-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  margin-right: auto;
+}
+
+.about-footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary, #94a3b8);
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.about-footer-link:hover {
+  color: var(--accent-primary, #818cf8);
+}
+
+@media (max-width: 680px) {
+  .about-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .surface-canvas-wrap {
+    height: 98px;
+  }
+
+  .about-update-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-update-status.is-checking svg {
+    animation: none;
+  }
+}

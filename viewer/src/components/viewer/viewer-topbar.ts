@@ -13,6 +13,7 @@ import {
   iconFilePlus,
   iconFileText,
   iconFolder,
+  iconInfo,
   iconLibrary,
   iconMaximize,
   iconMinimize,
@@ -78,6 +79,7 @@ export class ViewerTopbar extends LitElement {
   @property() navBackLabel = '';
   @property() navForwardLabel = '';
   @property({ type: Boolean }) canBrowseBook = false;
+  @property({ type: Boolean }) updateAvailable = false;
 
   static styles = [baseStyles, styles];
 
@@ -280,6 +282,15 @@ export class ViewerTopbar extends LitElement {
                     @click="${() => this.emit('toggle-ai')}"
                   >
                     ${iconSparkles(18)}
+                  </button>
+                  <button
+                    type="button"
+                    class="mobile-icon-btn about-btn ${this.updateAvailable ? 'has-update' : ''}"
+                    aria-label="${t.about.title}"
+                    title="${t.about.title}"
+                    @click="${() => this.emit('open-about')}"
+                  >
+                    ${iconInfo(18)}
                   </button>
                   <button
                     type="button"
@@ -676,6 +687,16 @@ export class ViewerTopbar extends LitElement {
                 ${this.screen === 'book'
                   ? ''
                   : html`
+                      <app-button
+                        class="about-btn ${this.updateAvailable ? 'has-update' : ''}"
+                        size="sm"
+                        variant="icon"
+                        aria-label="${t.about.title}"
+                        title="${t.about.title}"
+                        @click="${() => this.emit('open-about')}"
+                      >
+                        <span slot="start">${iconInfo(15)}</span>
+                      </app-button>
                       <app-button
                         size="sm"
                         variant="icon"

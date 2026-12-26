@@ -1690,6 +1690,25 @@ export interface TranslationType {
     cmdCompareTwoFiles: string;
     statsAddedRemoved: string;
   };
+  about: {
+    title: string;
+    versionLabel: string;
+    webModeHint: string;
+    updateSectionTitle: string;
+    updateIdle: string;
+    updateChecking: string;
+    updateLatest: string;
+    updateAvailable: string;
+    updateFail: string;
+    checkUpdates: string;
+    checking: string;
+    openReleases: string;
+    surfacesHint: string;
+    licenseLabel: string;
+    sourceLink: string;
+    releasesLink: string;
+    issuesLink: string;
+  };
 }
 
 export function getTranslation(lang: SupportedLang): TranslationType {
