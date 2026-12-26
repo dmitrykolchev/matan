@@ -1118,6 +1118,14 @@ html.has-mobile-drawer body {
   overscroll-behavior: none;
 }
 
+/* The document scroller owns the window scrollbar. Portal layers still intercept
+   scroll events, but must not change its overflow geometry in document mode. */
+html.is-doc-scroll.has-open-portal,
+html.is-doc-scroll.has-open-portal body {
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+}
+
 html[data-theme='cyberpunk'] body::after {
   content: '';
   position: fixed;

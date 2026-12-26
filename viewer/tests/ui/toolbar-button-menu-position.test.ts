@@ -1,7 +1,11 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { html } from 'lit';
 import '../../src/components/common/app-toolbar-button/app-toolbar-button';
 import type { AppToolbarButton } from '../../src/components/common/app-toolbar-button/app-toolbar-button';
+import { portalManager } from '../../src/components/common/app-modal-portal/app-modal-portal';
 
 type ToolbarButtonTestHost = {
   evaluateContent(): void;
@@ -44,8 +48,18 @@ async function openMenu(left: number, right: number): Promise<HTMLElement> {
   return popover!;
 }
 
+const globalCss = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+
+function expectDocumentOverflowRule(): void {
+  const rule = globalCss.match(
+    /html\.is-doc-scroll\.has-open-portal,\s*html\.is-doc-scroll\.has-open-portal body\s*\{([^}]+)\}/,
+  );
+  expect(rule?.[1]).toContain('overflow-y: visible !important');
+}
+
 afterEach(() => {
   document.body.innerHTML = '';
+  document.documentElement.classList.remove('has-open-portal', 'is-doc-scroll');
 });
 
 describe('toolbar dropdown horizontal position', () => {
@@ -59,5 +73,32 @@ describe('toolbar dropdown horizontal position', () => {
     const popover = await openMenu(600, 700);
     expect(popover.getAttribute('style')).toContain('left: auto');
     expect(popover.getAttribute('style')).toContain(`right: ${window.innerWidth - 700}px`);
+  });
+
+  it('keeps document overflow visible when a popup opens in focus mode', async () => {
+    document.documentElement.classList.add('is-doc-scroll');
+    await openMenu(20, 100);
+
+    expect(document.documentElement.classList.contains('has-open-portal')).toBe(true);
+    expectDocumentOverflowRule();
+  });
+
+  it('keeps modal scroll interception without changing document overflow', async () => {
+    document.documentElement.classList.add('is-doc-scroll');
+    const handle = portalManager.mountTemplate({
+      kind: 'modal',
+      template: html`<div>Modal</div>`,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 30));
+
+    expect(document.documentElement.classList.contains('has-open-portal')).toBe(true);
+    expectDocumentOverflowRule();
+
+    const layer = document.querySelector('app-modal-portal')?.shadowRoot?.querySelector<HTMLElement>('.portal-layer');
+    expect(layer).toBeTruthy();
+    const event = new WheelEvent('wheel', { deltaY: 100, cancelable: true });
+    layer!.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    handle.close();
   });
 });
