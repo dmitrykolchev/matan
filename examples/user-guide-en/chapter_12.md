@@ -545,7 +545,8 @@ right away.
 When the last tab is closed, the document state is cleared completely
 and the work area shows an empty screen with quick actions — open a file,
 open a book, create a new document, open the command palette (`Ctrl+K`) —
-and the list of recent files and chapters.
+and the list of recent files and chapters. Files from libraries are included in
+this list as well.
 
 ## 12.14. Presentation (slides)
 

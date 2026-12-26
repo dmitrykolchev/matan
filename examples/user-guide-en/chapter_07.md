@@ -53,7 +53,8 @@ A bookmark marks the place where you stopped: the bookmark button (in the
 preview-panel toolbar) and `Ctrl+D` save the current place of the chapter, the bookmark
 goes into the right panel (the «Bookmarks» tab) with the chapter and heading
 label, and it returns you to the same place. A bookmark is removed by the same
-button (`Ctrl+D`).
+button (`Ctrl+D`). Bookmarks can be reordered by dragging them; the new order
+is saved.
 
 ![The bookmarks panel](images/gs-bookmarks.png)
 

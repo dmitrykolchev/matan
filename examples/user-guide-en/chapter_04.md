@@ -24,8 +24,10 @@ current percent, the zoom in/out buttons and the presets; the keys
 `Ctrl+=`, `Ctrl+-` and `Ctrl+0` do the same, and the choice is saved between
 launches. Next to the zoom stands the **text-width switch**: «Narrow (60
 ch)», «Standard (76 ch)» or «Full width»; the mobile menu and the command
-palette carry the same switch. When everything extra gets in the way,
-switch on **focus mode**:
+palette carry the same switch. If the text-size or text-width menu opens near
+the screen edge, it aligns to the button's left edge. In focus mode, opening a
+menu or modal dialog does not shift the document or hide its scrollbar. When
+everything extra gets in the way, switch on **focus mode**:
 `F11` (or `Esc` to exit; the focus button lives in the top bar). The
 table of contents and panels are removed, and only a clean strip of text
 remains.
