@@ -2186,6 +2186,18 @@ export class AppViewer extends LitElement {
     return this.libraryController.revealFile(libraryId, relPath);
   }
 
+  private libraryNewEntryDir(): string {
+    const selected = this.librarySelectedPath;
+    if (!selected) return '';
+    const node =
+      this.libraryNodes.find((entry) => entry.path === selected) ??
+      this.librarySearch?.matches.find((entry) => entry.path === selected);
+    const kind = node?.kind ?? this.librarySelectedMeta?.kind;
+    if (kind !== 'file') return selected;
+    const slash = selected.lastIndexOf('/');
+    return slash >= 0 ? selected.slice(0, slash) : '';
+  }
+
   private handleLibraryNewOpen(libraryId: string, dir: string, kind: 'file' | 'folder') {
     this.libraryController.openNewDialog(libraryId, dir, kind);
   }
@@ -4282,6 +4294,24 @@ export class AppViewer extends LitElement {
     }
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const k = shortcutChar(e);
+    if (k === 'n' && this.sidebarTab === 'libraries') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (
+        !this.webLibrary &&
+        this.activeLibraryId &&
+        !modalBusy &&
+        !this.libraryDialogOpen &&
+        !this.libraryNewFileDialog
+      ) {
+        this.handleLibraryNewOpen(
+          this.activeLibraryId,
+          this.libraryNewEntryDir(),
+          e.shiftKey ? 'folder' : 'file',
+        );
+      }
+      return;
+    }
     if (k === 'f' && e.shiftKey) {
       if (this.screen === 'book') {
         e.preventDefault();
