@@ -52,5 +52,10 @@ describe('modal portal focus', () => {
     input.focus();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
     expect(deepActiveElement()).toBe(action);
+
+    modal.open = false;
+    await modal.updateComplete;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(deepActiveElement()).toBe(outside);
   });
 });

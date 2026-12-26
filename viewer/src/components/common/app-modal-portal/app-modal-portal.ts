@@ -42,6 +42,7 @@ interface PortalEntry {
   mountedElement?: HTMLElement;
   slotEl?: HTMLSlotElement;
   editorWatcher?: MutationObserver;
+  returnFocus?: HTMLElement | null;
 }
 
 const BASE_Z_INDEX = 9000;
@@ -462,6 +463,7 @@ export class AppModalPortal extends LitElement {
       layerEl,
       backdropEl,
       contentEl,
+      returnFocus: kind === 'modal' ? getDeepActiveElement() : null,
     };
 
     this.entries.push(entry);
@@ -595,6 +597,31 @@ export class AppModalPortal extends LitElement {
     };
   }
 
+  private restoreEntryFocus(entry: PortalEntry): void {
+    const target = entry.returnFocus;
+    entry.returnFocus = null;
+    if (!target?.isConnected) {
+      this.scheduleTopModalFocus();
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      if (!target.isConnected) return;
+      const top = this.getTopActiveEntry();
+      if (!top) {
+        target.focus({ preventScroll: true });
+        return;
+      }
+      if (this.isWithinEntry(top, target)) {
+        target.focus({ preventScroll: true });
+      } else if (top.kind === 'modal') {
+        this.scheduleEntryFocus(top);
+      } else {
+        this.focusEntry(top);
+      }
+    });
+  }
+
   public unmountEntry(id: string) {
     const idx = this.entries.findIndex((item) => item.id === id);
     if (idx === -1) return;
@@ -617,7 +644,7 @@ export class AppModalPortal extends LitElement {
     }
     entry.layerEl.remove();
     this.syncPortalState();
-    this.scheduleTopModalFocus();
+    this.restoreEntryFocus(entry);
   }
 }
 
