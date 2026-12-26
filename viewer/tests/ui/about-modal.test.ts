@@ -132,5 +132,14 @@ describe('<viewer-about-modal>', () => {
     expect(getFsOverlay()).toBeNull();
     expect(aboutClosed).toBe(0);
     expect(el.open).toBe(true);
+
+    // Ensure portal overlay re-enables pointer events (portal wrappers default to pointer-events: none)
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const cssText = readFileSync(
+      resolve(process.cwd(), 'src/components/viewer/viewer-about-modal/viewer-about-modal.css'),
+      'utf8',
+    );
+    expect(cssText).toMatch(/\.surface-fs-overlay\s*\{[^}]*pointer-events:\s*auto/);
   });
 });

@@ -381,6 +381,7 @@ export class ViewerAboutModal extends LitElement {
 
   private handleFsWheel = (e: WheelEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     const factor = e.deltaY < 0 ? 1.08 : 0.92;
     this.fsZoom = Math.max(0.55, Math.min(2.2, this.fsZoom * factor));
     this.drawFullscreen();
