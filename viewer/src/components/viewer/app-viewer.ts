@@ -2393,6 +2393,13 @@ export class AppViewer extends LitElement {
     this.scrollMemory.beginProgrammaticScroll();
     try {
       this.saveScrollPos();
+      this.recordNavEntry({
+        kind: 'external',
+        file: docPath,
+        label: name,
+        targetLabel: name,
+        source: 'open',
+      });
       this.resetFileViewState();
       this.catalogOpen = false;
       this.searchOpen = false;
