@@ -1606,6 +1606,8 @@ export const en: TranslationType = {
     infoCopyPath: 'Copy path',
     infoCopied: 'Copied',
     infoDirectTotal: '{direct} ({total} total)',
+    collapseAllAction: 'Collapse all folders',
+    clearFilterAction: 'Clear filter',
   },
   imagePreview: {
     zoomIn: 'Zoom in',

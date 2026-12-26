@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { createRef, ref } from 'lit/directives/ref.js';
 import { getTranslation, type TranslationType } from '../../i18n';
 import type { SupportedLang } from '../../types';
 import { isTauri } from '../../domain/api';
@@ -9,6 +10,7 @@ import {
   iconCheck,
   iconChevronDown,
   iconChevronRight,
+  iconChevronsUp,
   iconEdit,
   iconFilePlus,
   iconFileText,
@@ -25,6 +27,7 @@ import '../common/app-button/app-button';
 import '../common/app-select/app-select';
 import type { SelectChangeDetail } from '../common/app-select/app-select';
 import './viewer-library-tree/viewer-library-tree';
+import type { ViewerLibraryTree } from './viewer-library-tree/viewer-library-tree';
 import './viewer-library-info/viewer-library-info';
 import './viewer-problems-panel/viewer-problems-panel';
 import type { OpenFile } from '../../domain/api';
@@ -98,6 +101,8 @@ export class ViewerSidebar extends LitElement {
   @property({ attribute: false }) librarySelectedMeta: LibraryEntryMeta | null = null;
   @property({ type: Boolean }) librarySelectedMetaLoading = false;
 
+  private libraryTreeRef = createRef<ViewerLibraryTree>();
+
   static styles = [baseStyles, styles];
 
   private emit(name: string, detail?: unknown) {
@@ -151,6 +156,15 @@ export class ViewerSidebar extends LitElement {
           </button>
           <button
             type="button"
+            class="sb-lib-icon-btn"
+            title="${lib.collapseAllAction}"
+            aria-label="${lib.collapseAllAction}"
+            @click="${() => this.emit('lib-collapse-all')}"
+          >
+            ${iconChevronsUp(14)}
+          </button>
+          <button
+            type="button"
             class="sb-lib-icon-btn ${this.libraryInfoOpen ? 'is-active' : ''}"
             title="${this.libraryInfoOpen ? lib.infoToggleHide : lib.infoToggleShow}"
             aria-label="${this.libraryInfoOpen ? lib.infoToggleHide : lib.infoToggleShow}"
@@ -196,6 +210,16 @@ export class ViewerSidebar extends LitElement {
             aria-label="${lib.filterPlaceholder}"
             @input="${(e: InputEvent) => {
               this.emit('lib-filter', { value: (e.target as HTMLInputElement).value });
+            }}"
+            @keydown="${(e: KeyboardEvent) => {
+              if (e.key === 'Escape' && this.libraryFilter) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.emit('lib-filter', { value: '' });
+              } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                this.libraryTreeRef.value?.focusFirstItem();
+              }
             }}"
           />
           ${this.libraryFilter
@@ -334,6 +358,7 @@ export class ViewerSidebar extends LitElement {
                 class="sidebar-tabpanel files-tab-panel"
               >
                 <viewer-library-tree
+                  ${ref(this.libraryTreeRef)}
                   .lang="${this.lang}"
                   .webLibrary="${this.webLibrary}"
                   .libraries="${this.libraries}"

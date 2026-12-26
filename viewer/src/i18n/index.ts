@@ -1567,6 +1567,8 @@ export interface TranslationType {
     infoCopyPath: string;
     infoCopied: string;
     infoDirectTotal: string;
+    collapseAllAction: string;
+    clearFilterAction: string;
   };
   imagePreview: {
     zoomIn: string;

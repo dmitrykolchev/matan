@@ -1605,6 +1605,8 @@ export const ru: TranslationType = {
     infoCopyPath: 'Копировать путь',
     infoCopied: 'Скопировано',
     infoDirectTotal: '{direct} (всего {total})',
+    collapseAllAction: 'Свернуть все папки',
+    clearFilterAction: 'Сбросить фильтр',
   },
   imagePreview: {
     zoomIn: 'Увеличить',

@@ -203,6 +203,72 @@ export class ViewerLibraryTree extends LitElement {
     }
   }
 
+  public focusFirstItem(): void {
+    if (this.libraries.length === 0 || this.webLibrary || this.loading) return;
+    const activeLib = this.libraries.find((l) => l.id === this.activeLibraryId) ?? this.libraries[0];
+    if (!activeLib || !activeLib.exists) return;
+    const items = this.buildNavItems(activeLib);
+    if (items.length === 0) return;
+    const targetPath = this.filter.trim() && this.rows.length > 0 ? this.rows[0].path : items[0].path;
+    this.focusTreePath(targetPath, items, activeLib);
+  }
+
+  private renderHighlightedName(name: string) {
+    const query = this.filter.trim();
+    if (!query) return name;
+    const lowerName = name.toLowerCase();
+    const lowerQuery = query.toLowerCase();
+    const parts: Array<string | ReturnType<typeof html>> = [];
+    let cursor = 0;
+    while (cursor < name.length) {
+      const idx = lowerName.indexOf(lowerQuery, cursor);
+      if (idx === -1) {
+        parts.push(name.slice(cursor));
+        break;
+      }
+      if (idx > cursor) parts.push(name.slice(cursor, idx));
+      parts.push(html`<mark class="tree-match">${name.slice(idx, idx + query.length)}</mark>`);
+      cursor = idx + query.length;
+    }
+    return parts;
+  }
+
+  private renderDirQuickActions(activeLib: FileLibrary, dirPath: string) {
+    const lib = getTranslation(this.lang).libraries;
+    return html`
+      <span class="tree-row-actions">
+        <button
+          type="button"
+          class="tree-row-action-btn"
+          tabindex="-1"
+          title="${lib.newFileAction}"
+          aria-label="${lib.newFileAction}"
+          @mousedown="${(e: MouseEvent) => e.stopPropagation()}"
+          @click="${(e: MouseEvent) => {
+            e.stopPropagation();
+            this.emit('lib-new-file-open', { libraryId: activeLib.id, dir: dirPath });
+          }}"
+        >
+          ${iconFilePlus(12)}
+        </button>
+        <button
+          type="button"
+          class="tree-row-action-btn"
+          tabindex="-1"
+          title="${lib.newFolderAction}"
+          aria-label="${lib.newFolderAction}"
+          @mousedown="${(e: MouseEvent) => e.stopPropagation()}"
+          @click="${(e: MouseEvent) => {
+            e.stopPropagation();
+            this.emit('lib-new-folder-open', { libraryId: activeLib.id, dir: dirPath });
+          }}"
+        >
+          ${iconFolderPlus(12)}
+        </button>
+      </span>
+    `;
+  }
+
   private clearTypeahead() {
     if (this.typeaheadTimer) {
       clearTimeout(this.typeaheadTimer);
@@ -622,8 +688,10 @@ export class ViewerLibraryTree extends LitElement {
 
   // the name input takes focus once per opened folder
   private newFileFocusedDir: string | null = null;
+  private newFileCancelSent = false;
   // the rename input takes focus once per opened prompt, with the text selected
   private renameFocusedPath: string | null = null;
+  private renameCancelSent = false;
 
   protected willUpdate(changed: Map<PropertyKey, unknown>) {
     // a fresh move attempt re-shows the status bar after a previous dismissal
@@ -636,14 +704,19 @@ export class ViewerLibraryTree extends LitElement {
     const dir = this.newFileDialog?.dir ?? null;
     if (dir !== null && this.newFileFocusedDir !== dir) {
       this.newFileFocusedDir = dir;
+      this.newFileCancelSent = false;
       const input = this.renderRoot.querySelector<HTMLInputElement>('.tree-new-file-input');
       if (input) input.focus();
     }
-    if (dir === null) this.newFileFocusedDir = null;
+    if (dir === null) {
+      this.newFileFocusedDir = null;
+      this.newFileCancelSent = false;
+    }
 
     const rp = this.renameDialog?.path ?? null;
     if (rp !== null && this.renameFocusedPath !== rp) {
       this.renameFocusedPath = rp;
+      this.renameCancelSent = false;
       const input = this.renderRoot.querySelector<HTMLInputElement>('.tree-rename-input');
       if (input) {
         input.focus();
@@ -657,7 +730,10 @@ export class ViewerLibraryTree extends LitElement {
         }
       }
     }
-    if (rp === null) this.renameFocusedPath = null;
+    if (rp === null) {
+      this.renameFocusedPath = null;
+      this.renameCancelSent = false;
+    }
 
     // the context menu lives in a portal layer above everything: mount it while
     // items are set, refresh on updates, drop the layer when the menu closes
@@ -732,8 +808,15 @@ export class ViewerLibraryTree extends LitElement {
                 name: (e.target as HTMLInputElement).value,
               });
             } else if (e.key === 'Escape') {
+              e.preventDefault();
+              this.newFileCancelSent = true;
               this.emit('lib-new-file-cancel');
             }
+          }}"
+          @blur="${() => {
+            if (!this.newFileDialog || this.newFileCancelSent) return;
+            this.newFileCancelSent = true;
+            this.emit('lib-new-file-cancel');
           }}"
         />
         ${this.newFileError
@@ -746,7 +829,7 @@ export class ViewerLibraryTree extends LitElement {
   }
 
   // inline rename input rendered inside the tree row itself (replacing the
-  // filename label): Enter submits, Escape cancels
+  // filename label): Enter submits, Escape or blur cancels without modifying files
   private renderInlineRenameInput() {
     const lib = getTranslation(this.lang).libraries;
     const placeholder = lib.renamePlaceholder;
@@ -769,8 +852,14 @@ export class ViewerLibraryTree extends LitElement {
             });
           } else if (e.key === 'Escape') {
             e.preventDefault();
+            this.renameCancelSent = true;
             this.emit('lib-rename-cancel');
           }
+        }}"
+        @blur="${() => {
+          if (!this.renameDialog || this.renameCancelSent) return;
+          this.renameCancelSent = true;
+          this.emit('lib-rename-cancel');
         }}"
       />
     `;
@@ -830,9 +919,9 @@ export class ViewerLibraryTree extends LitElement {
           this.openRootMenu(e, e.currentTarget as HTMLElement, activeLib);
         }}"
       >
-        <span class="tree-chevron">${iconFolderOpen(12)}</span>
         <span class="tree-icon">${iconFolderOpen(14)}</span>
         <span class="tree-name">${activeLib.name}</span>
+        ${this.renderDirQuickActions(activeLib, '')}
       </div>
       ${this.newFileDialog && this.newFileDialog.dir === '' ? this.renderNewFilePrompt(8) : nothing}
       ${this.loadingDirs.includes('')
@@ -939,8 +1028,19 @@ export class ViewerLibraryTree extends LitElement {
                       ${this.renderRootRow(activeLib, navItems, rovingPath)}
                       ${rows.length === 0
                         ? html`
-                            <div class="tree-notice">
-                              ${this.filter.trim() ? lib.noMatches : lib.emptyFolder}
+                            <div class="tree-notice tree-notice-empty">
+                              <span>${this.filter.trim() ? lib.noMatches : lib.emptyFolder}</span>
+                              ${this.filter.trim()
+                                ? html`
+                                    <button
+                                      type="button"
+                                      class="tree-clear-filter-btn"
+                                      @click="${() => this.emit('lib-filter', { value: '' })}"
+                                    >
+                                      ${lib.clearFilterAction}
+                                    </button>
+                                  `
+                                : nothing}
                             </div>
                           `
                         : rows.map((row, rowIdx) => {
@@ -1010,7 +1110,10 @@ export class ViewerLibraryTree extends LitElement {
                                 </span>
                                 ${isRenaming
                                   ? this.renderInlineRenameInput()
-                                  : html`<span class="tree-name">${row.name}</span>`}
+                                  : html`
+                                      <span class="tree-name">${this.renderHighlightedName(row.name)}</span>
+                                      ${this.renderDirQuickActions(activeLib, row.path)}
+                                    `}
                               </div>
                               ${isRenaming ? this.renderRenameError(indentPx + 36) : nothing}
                               ${this.newFileDialog && this.newFileDialog.dir === row.path
@@ -1098,7 +1201,7 @@ export class ViewerLibraryTree extends LitElement {
                               ${isRenaming
                                 ? this.renderInlineRenameInput()
                                 : html`
-                                    <span class="tree-name">${row.name}</span>
+                                    <span class="tree-name">${this.renderHighlightedName(row.name)}</span>
                                     ${isCompareSelected
                                       ? html`
                                           <button

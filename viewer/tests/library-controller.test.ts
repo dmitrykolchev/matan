@@ -143,4 +143,21 @@ describe('LibraryController new file creation', () => {
     expect(onFileCreated).not.toHaveBeenCalled();
     expect(fetchLibraryDir).not.toHaveBeenCalled();
   });
+
+  it('collapses all directory nodes when collapseAllDirs is called', () => {
+    const { host, state } = makeHost(null);
+    state.nodes = [
+      { path: 'docs', name: 'docs', kind: 'dir', size: 0, mtimeMs: 0, ext: '' },
+      { path: 'docs/sub', name: 'sub', kind: 'dir', size: 0, mtimeMs: 0, ext: '' },
+      { path: 'docs/sub/a.md', name: 'a.md', kind: 'file', size: 10, mtimeMs: 0, ext: '.md' },
+      { path: 'notes', name: 'notes', kind: 'dir', size: 0, mtimeMs: 0, ext: '' },
+    ];
+    state.collapsedDirs = ['existing'];
+    const controller = new LibraryController(host);
+
+    controller.collapseAllDirs('lib-1');
+
+    expect(state.collapsedDirs).toEqual(expect.arrayContaining(['existing', 'docs', 'docs/sub', 'notes']));
+    expect(state.collapsedDirs).not.toContain('docs/sub/a.md');
+  });
 });

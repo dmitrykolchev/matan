@@ -7216,6 +7216,7 @@ export class AppViewer extends LitElement {
           @lib-remove="${(e: CustomEvent<{ id: string }>) => this.requestRemoveLibrary(e.detail.id)}"
           @lib-select="${(e: CustomEvent<{ id: string }>) => void this.handleSelectLibrary(e.detail.id)}"
           @lib-refresh="${(e: CustomEvent<{ id: string }>) => void this.refreshLibrary(e.detail.id)}"
+          @lib-collapse-all="${() => this.libraryController.collapseAllDirs(this.activeLibraryId)}"
           @lib-filter="${(e: CustomEvent<{ value: string }>) => this.handleLibraryFilter(e.detail.value)}"
           @lib-toggle-dir="${(e: CustomEvent<{ libraryId: string; path: string }>) =>
             this.handleToggleLibraryDir(e.detail.libraryId, e.detail.path)}"

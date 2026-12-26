@@ -77,11 +77,9 @@ describe('<viewer-library-tree>', () => {
     document.body.appendChild(el);
     await el.updateComplete;
 
-    // the in-row action buttons are gone: rows reserve no space for operations
-    expect(el.shadowRoot!.querySelector('.tree-row-actions')).toBeNull();
-
-    // right-click the first file row (root row + two files)
+    // right-click the first file row (root row + two files); file rows have no inline action buttons
     const fileRow = el.shadowRoot!.querySelectorAll('.tree-row')[1]!;
+    expect(fileRow.querySelector('.tree-row-actions')).toBeNull();
     fileRow.dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 120, clientY: 160 })
     );
@@ -437,5 +435,173 @@ describe('<viewer-library-tree>', () => {
 
     // Moving with arrows never opens files
     expect(opened).toEqual(['docs/intro.md']);
+  });
+
+  it('highlights search matches and offers a clear-filter button when empty', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    el.filter = 'ch';
+    const treeNodes: LibraryTreeNode[] = [
+      { path: 'charts', name: 'charts', kind: 'dir', size: 0, mtimeMs: 0, ext: '' },
+      { path: 'chapter_01.md', name: 'chapter_01.md', kind: 'file', size: 1200, mtimeMs: 0, ext: '.md' },
+    ];
+    el.rows = buildLazyLibraryRows(treeNodes, new Set(['']), new Set(['charts'])).rows;
+    el.matchCount = 2;
+
+    let clearedFilter: string | null = null;
+    el.addEventListener('lib-filter', (e: Event) => {
+      clearedFilter = (e as CustomEvent<{ value: string }>).detail.value;
+    });
+
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const marks = Array.from(el.shadowRoot!.querySelectorAll('mark.tree-match')).map((m) => m.textContent);
+    expect(marks).toEqual(['ch', 'ch']);
+
+    el.rows = [];
+    el.matchCount = 0;
+    await el.updateComplete;
+
+    const clearBtn = el.shadowRoot!.querySelector<HTMLButtonElement>('.tree-clear-filter-btn');
+    expect(clearBtn).toBeTruthy();
+    clearBtn!.click();
+    expect(clearedFilter).toBe('');
+  });
+
+  it('renders a single folder icon on the root row without a duplicate chevron icon', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    el.rows = buildLazyLibraryRows(NODES, new Set(['']), new Set()).rows;
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const rootRow = el.shadowRoot!.querySelectorAll<HTMLElement>('.tree-row')[0];
+    expect(rootRow.querySelector('.tree-chevron')).toBeNull();
+    expect(rootRow.querySelectorAll('.tree-icon svg')).toHaveLength(1);
+  });
+
+  it('auto-cancels inline rename and new-item inputs on blur without double-emitting after Escape', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    el.rows = buildLazyLibraryRows(NODES, new Set(['']), new Set()).rows;
+
+    let renameCancels = 0;
+    let newFileCancels = 0;
+    el.addEventListener('lib-rename-cancel', () => { renameCancels++; });
+    el.addEventListener('lib-new-file-cancel', () => { newFileCancels++; });
+
+    document.body.appendChild(el);
+
+    // Inline rename blur
+    el.renameDialog = { libraryId: 'lib-1', path: 'chapter_01.md', name: 'chapter_01.md', kind: 'file' };
+    await el.updateComplete;
+    const renameInput = el.shadowRoot!.querySelector<HTMLInputElement>('.tree-rename-input')!;
+    renameInput.dispatchEvent(new FocusEvent('blur'));
+    expect(renameCancels).toBe(1);
+
+    // Escape followed by blur must not double-emit
+    el.renameDialog = null;
+    await el.updateComplete;
+    el.renameDialog = { libraryId: 'lib-1', path: 'notes.txt', name: 'notes.txt', kind: 'file' };
+    await el.updateComplete;
+    const renameInput2 = el.shadowRoot!.querySelector<HTMLInputElement>('.tree-rename-input')!;
+    renameInput2.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    renameInput2.dispatchEvent(new FocusEvent('blur'));
+    expect(renameCancels).toBe(2);
+
+    // Inline new-item blur
+    el.renameDialog = null;
+    el.newFileDialog = { dir: '', kind: 'file' };
+    await el.updateComplete;
+    const newInput = el.shadowRoot!.querySelector<HTMLInputElement>('.tree-new-file-input')!;
+    newInput.dispatchEvent(new FocusEvent('blur'));
+    expect(newFileCancels).toBe(1);
+
+    // Escape followed by blur must not double-emit
+    el.newFileDialog = null;
+    await el.updateComplete;
+    el.newFileDialog = { dir: '', kind: 'folder' };
+    await el.updateComplete;
+    const newInput2 = el.shadowRoot!.querySelector<HTMLInputElement>('.tree-new-file-input')!;
+    newInput2.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    newInput2.dispatchEvent(new FocusEvent('blur'));
+    expect(newFileCancels).toBe(2);
+  });
+
+  it('emits quick action events from root and folder rows without toggling folders', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    const treeNodes: LibraryTreeNode[] = [
+      { path: 'docs', name: 'docs', kind: 'dir', size: 0, mtimeMs: 0, ext: '' },
+      ...NODES,
+    ];
+    el.rows = buildLazyLibraryRows(treeNodes, new Set(['']), new Set(['docs'])).rows;
+
+    const newFiles: Array<{ libraryId: string; dir: string }> = [];
+    const newFolders: Array<{ libraryId: string; dir: string }> = [];
+    const toggled: string[] = [];
+    el.addEventListener('lib-new-file-open', (e: Event) => {
+      newFiles.push((e as CustomEvent<{ libraryId: string; dir: string }>).detail);
+    });
+    el.addEventListener('lib-new-folder-open', (e: Event) => {
+      newFolders.push((e as CustomEvent<{ libraryId: string; dir: string }>).detail);
+    });
+    el.addEventListener('lib-toggle-dir', (e: Event) => {
+      toggled.push((e as CustomEvent<{ path: string }>).detail.path);
+    });
+
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const rows = el.shadowRoot!.querySelectorAll<HTMLElement>('.tree-row');
+    const rootButtons = rows[0].querySelectorAll<HTMLButtonElement>('.tree-row-action-btn');
+    expect(rootButtons).toHaveLength(2);
+    rootButtons[0].click();
+    rootButtons[1].click();
+
+    const dirButtons = rows[1].querySelectorAll<HTMLButtonElement>('.tree-row-action-btn');
+    expect(dirButtons).toHaveLength(2);
+    dirButtons[0].click();
+    dirButtons[1].click();
+
+    expect(newFiles).toEqual([
+      { libraryId: 'lib-1', dir: '' },
+      { libraryId: 'lib-1', dir: 'docs' },
+    ]);
+    expect(newFolders).toEqual([
+      { libraryId: 'lib-1', dir: '' },
+      { libraryId: 'lib-1', dir: 'docs' },
+    ]);
+    expect(toggled).toEqual([]);
+  });
+
+  it('focusFirstItem focuses the first filtered row when searching, or root otherwise', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    el.rows = buildLazyLibraryRows(NODES, new Set(['']), new Set()).rows;
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    el.focusFirstItem();
+    await el.updateComplete;
+    expect(el.shadowRoot!.activeElement).toBe(el.shadowRoot!.querySelectorAll('.tree-row')[0]);
+
+    el.filter = 'chap';
+    await el.updateComplete;
+    el.focusFirstItem();
+    await el.updateComplete;
+    const focused = el.shadowRoot!.activeElement as HTMLElement;
+    expect(focused.dataset.treePath).toBe('chapter_01.md');
   });
 });

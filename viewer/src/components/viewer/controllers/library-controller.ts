@@ -665,6 +665,17 @@ export class LibraryController {
     if (isCollapsed) void this.ensureDirLoaded(libraryId, dirPath);
   }
 
+  collapseAllDirs(libraryId: string): void {
+    if (!libraryId) return;
+    const allDirs = this.host
+      .getLibraryNodes()
+      .filter((n) => n.kind === 'dir')
+      .map((n) => n.path);
+    const next = Array.from(new Set([...this.host.getLibraryCollapsedDirs(), ...allDirs]));
+    this.host.setLibraryCollapsedDirs(next);
+    saveCollapsedDirs(libraryId, next);
+  }
+
   async openDir(libraryId: string, dir: string): Promise<void> {
     await openLibraryDir(libraryId, dir);
   }
