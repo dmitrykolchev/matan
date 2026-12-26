@@ -19,9 +19,8 @@ build is ad-hoc signed, so the first launch opens the app by right click →
 “Open”. After installation the app opens with the library start screen.
 
 The interface speaks Russian and English: the language is switched in the
-settings (`Ctrl+,`). The screenshots of this guide are taken in the Russian
-interface; the labels quoted here are the English ones, and the buttons are
-recognized by their icons and places.
+settings (`Ctrl+,`). This English guide uses screenshots of the English
+interface; the Russian guide uses the Russian interface.
 
 ## 1.1. Demo books
 
