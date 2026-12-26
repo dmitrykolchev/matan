@@ -91,8 +91,13 @@ move the selection with automatic scrolling; `ArrowRight` / `ArrowLeft` expand,
 collapse, and move between levels without automatically opening files. `Enter` /
 `Space` open or switch documents, `Delete` requests file deletion,
 `ContextMenu` / `Shift+F10` opens the context menu, and typing the first letters
-performs a search. The tree refreshes automatically when disk contents change: in
-web mode through
+performs a search. Search highlights matches and has a clear-filter button;
+`ArrowDown` moves focus from the search field to the tree, and `Escape` clears
+the filter. Losing focus cancels inline renaming and new-item prompts without
+modifying files. Rows offer quick actions on hover and a «Collapse all» button;
+the library root row has no duplicate folder icon. Single-click file opening is
+unchanged. The tree refreshes automatically when disk contents change: in web
+mode through
 `fs.watch` and the `/api/lib/watch` stream, and in Tauri through periodic
 synchronization every five seconds while a tab is active.
 

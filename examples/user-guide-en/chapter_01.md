@@ -115,8 +115,13 @@ The last tile — «Open a book…»: it opens the dialog that fills the library
 The «About» dialog opens from the information button in the start-screen top
 bar and from the footer of the web welcome screen. It shows the current version,
 the four topological surfaces of the welcome screen (clicking switches between
-faceted and wireframe views), and update checks. The theme and background color
-are applied before the first render, so startup does not flash.
+faceted and wireframe views), and update checks. Each surface card has a fullscreen
+button on hover or focus, and double-clicking the card opens the same mode. The
+fullscreen view supports mouse rotation, wheel zoom, synchronized faceted/wireframe
+switching, viewpoint reset, and navigation between all four figures with ←/→ or
+the buttons at the bottom. Escape closes only the fullscreen view and leaves the
+dialog open. The theme and background color are applied before the first render,
+so startup does not flash.
 
 > **Tip.** Remove everything you are not reading from the list, and the
 > library becomes short and clear: tiles sort by title, the current book is
