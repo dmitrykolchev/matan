@@ -424,7 +424,7 @@ describe('<viewer-library-tree>', () => {
     expect(opened).toEqual([]);
   });
 
-  it('refreshes the active library with F5 when a tree row has focus', async () => {
+  it('refreshes the active library with F5 and restores row focus', async () => {
     const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
     el.lang = 'en';
     el.libraries = LIBS;
@@ -438,9 +438,44 @@ describe('<viewer-library-tree>', () => {
     await el.updateComplete;
 
     const fileRow = el.shadowRoot!.querySelectorAll<HTMLElement>('.tree-row')[1]!;
+    fileRow.focus();
+    await el.updateComplete;
     fileRow.dispatchEvent(new KeyboardEvent('keydown', { key: 'F5', bubbles: true, cancelable: true }));
 
     expect(refreshed).toEqual(['lib-1']);
+
+    el.loading = true;
+    await el.updateComplete;
+    el.rows = buildLazyLibraryRows(NODES, new Set(['']), new Set()).rows;
+    el.loading = false;
+    await el.updateComplete;
+
+    const refreshedRow = el.shadowRoot!.querySelector<HTMLElement>('[data-tree-path="chapter_01.md"]')!;
+    expect(el.shadowRoot!.activeElement).toBe(refreshedRow);
+  });
+
+  it('restores inline input focus after a tree refresh', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    el.rows = buildLazyLibraryRows(NODES, new Set(['']), new Set()).rows;
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    el.renameDialog = { libraryId: 'lib-1', path: 'chapter_01.md', name: 'chapter_01.md', kind: 'file' };
+    await el.updateComplete;
+    const input = el.shadowRoot!.querySelector<HTMLInputElement>('.tree-rename-input')!;
+    expect(el.shadowRoot!.activeElement).toBe(input);
+
+    el.loading = true;
+    await el.updateComplete;
+    el.rows = buildLazyLibraryRows(NODES, new Set(['']), new Set()).rows;
+    el.loading = false;
+    await el.updateComplete;
+
+    const refreshedInput = el.shadowRoot!.querySelector<HTMLInputElement>('.tree-rename-input')!;
+    expect(el.shadowRoot!.activeElement).toBe(refreshedInput);
   });
 
   it('supports standard keyboard navigation: roving tabindex, arrows, Home/End, Enter, Delete, and type-ahead', async () => {

@@ -106,6 +106,9 @@ export class ViewerLibraryTree extends LitElement {
 
   // roving tabindex target for standard tree keyboard navigation
   @state() private focusedPath: string | null = null;
+  // A refresh can replace the focused row or input while the tree is loading.
+  // Keep its target until the refreshed tree is rendered again.
+  private refreshFocusTarget: { kind: 'row' | 'rename' | 'new-file'; path: string } | null = null;
   private typeaheadBuffer = '';
   private typeaheadTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -740,13 +743,60 @@ export class ViewerLibraryTree extends LitElement {
   private renameReturnPath: string | null = null;
 
   protected willUpdate(changed: Map<PropertyKey, unknown>) {
+    if (changed.has('loading') || changed.has('rows')) {
+      const active = this.shadowRoot?.activeElement;
+      if (active instanceof HTMLElement) {
+        if (active.classList.contains('tree-row')) {
+          this.refreshFocusTarget = { kind: 'row', path: active.dataset.treePath ?? '' };
+        } else if (active.classList.contains('tree-rename-input') && this.renameDialog) {
+          this.refreshFocusTarget = { kind: 'rename', path: this.renameDialog.path };
+        } else if (active.classList.contains('tree-new-file-input') && this.newFileDialog) {
+          this.refreshFocusTarget = { kind: 'new-file', path: this.newFileDialog.dir };
+        } else {
+          this.refreshFocusTarget = null;
+        }
+      }
+    }
     // a fresh move attempt re-shows the status bar after a previous dismissal
     if ((changed.has('moveErrorSeq') || changed.has('moveError')) && this.moveError) {
       this.statusDismissed = false;
     }
   }
 
-  updated() {
+  private restoreRefreshFocus() {
+    if (!this.refreshFocusTarget || this.loading) return;
+    const active = this.shadowRoot?.activeElement;
+    const pageActive = document.activeElement;
+    // Do not steal focus back from another control after the refresh.
+    if (active || (pageActive && pageActive !== document.body && pageActive !== this)) {
+      this.refreshFocusTarget = null;
+      return;
+    }
+
+    const target = this.refreshFocusTarget;
+    let targetEl: HTMLElement | null = null;
+    if (target.kind === 'row') {
+      targetEl = this.findRowElement(target.path);
+    } else if (target.kind === 'rename' && this.renameDialog?.path === target.path) {
+      targetEl = this.renderRoot.querySelector<HTMLInputElement>('.tree-rename-input');
+    } else if (target.kind === 'new-file' && this.newFileDialog?.dir === target.path) {
+      targetEl = this.renderRoot.querySelector<HTMLInputElement>('.tree-new-file-input');
+    }
+
+    if (!targetEl) {
+      // The refreshed list may have removed the original row. Fall back to the
+      // selected entry or the root without losing keyboard navigation.
+      this.restoreRenameFocus(target.path);
+    } else {
+      targetEl.focus();
+      if (target.kind === 'row' && typeof targetEl.scrollIntoView === 'function') {
+        targetEl.scrollIntoView({ block: 'nearest' });
+      }
+    }
+    this.refreshFocusTarget = null;
+  }
+
+  updated(changed: Map<PropertyKey, unknown>) {
     const dir = this.newFileDialog?.dir ?? null;
     if (dir !== null && this.newFileFocusedDir !== dir) {
       this.newFileFocusedDir = dir;
@@ -819,6 +869,10 @@ export class ViewerLibraryTree extends LitElement {
     } else if (this.menuPortal) {
       this.menuPortal.close();
       this.menuPortal = null;
+    }
+
+    if (changed.has('loading') || changed.has('rows')) {
+      this.restoreRefreshFocus();
     }
   }
 
