@@ -14,6 +14,8 @@ export interface ToolbarButtonChangeDetail {
 }
 
 const DECLARATIVE_MENU_TAGS = new Set(['app-menu-item', 'app-menu-header', 'app-menu-divider']);
+const MENU_MIN_WIDTH = 200;
+const SCREEN_MARGIN = 8;
 
 /**
  * A toolbar control for app-toolbar rows. Two types:
@@ -38,7 +40,8 @@ export class AppToolbarButton extends LitElement {
   @state() private isOpen: boolean = false;
   @state() private hasMenu: boolean = false;
   @state() private autoIconOnly: boolean = false;
-  @state() private menuRight: number = 8;
+  @state() private menuLeft: number | null = null;
+  @state() private menuRight: number | null = SCREEN_MARGIN;
   @state() private menuTop: number | null = null;
   @state() private menuBottom: number | null = null;
   @state() private menuMaxHeight: number = 280;
@@ -160,7 +163,13 @@ export class AppToolbarButton extends LitElement {
     if (!button) return;
 
     const rect = button.getBoundingClientRect();
-    this.menuRight = Math.max(8, Math.round(window.innerWidth - rect.right));
+    // Right alignment keeps the menu's right edge on the button. If that would
+    // put the menu beyond the left screen edge, flip it to the button's left edge.
+    const alignLeft = rect.right - MENU_MIN_WIDTH < SCREEN_MARGIN;
+    this.menuLeft = alignLeft ? Math.max(SCREEN_MARGIN, Math.round(rect.left)) : null;
+    this.menuRight = alignLeft
+      ? null
+      : Math.max(SCREEN_MARGIN, Math.round(window.innerWidth - rect.right));
 
     const spaceBelow = window.innerHeight - rect.bottom - 12;
     const spaceAbove = rect.top - 12;
@@ -183,7 +192,10 @@ export class AppToolbarButton extends LitElement {
       this.menuBottom !== null
         ? `bottom: ${this.menuBottom}px; top: auto;`
         : `top: ${this.menuTop ?? 0}px; bottom: auto;`;
-    const popoverStyle = `right: ${this.menuRight}px; left: auto; ${vertStyle} max-height: ${this.menuMaxHeight}px;`;
+    const horizontalStyle = this.menuLeft !== null
+      ? `left: ${this.menuLeft}px; right: auto;`
+      : `right: ${this.menuRight ?? SCREEN_MARGIN}px; left: auto;`;
+    const popoverStyle = `${horizontalStyle} ${vertStyle} max-height: ${this.menuMaxHeight}px;`;
 
     return html`
       <div class="popover-menu" style="${popoverStyle}">
