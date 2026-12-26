@@ -20,10 +20,11 @@ folders open on click (images in the viewer, binary files in the binary
 view). Row actions live in a context menu (right-click a row; from the
 keyboard — the Menu key or Shift+F10): «New file» and «New folder»,
 «Rename», «Refresh folder», «Open folder in Explorer»; files also carry
-«Move to trash» and «Delete permanently». Both actions require confirmation:
-the first moves the file to the system trash, and the second deletes it from
-disk without the possibility of restoration. After creating a file with
-«New file», it is automatically selected, expanded in the tree, and opened. Files and folders can be dragged from
+«Move to trash». This action requires confirmation and moves the file to the
+system trash. Permanent deletion is available only from the keyboard: Shift+Del
+(on macOS, Shift+Backspace); it also requires confirmation. After creating a
+file with «New file», it is automatically selected, expanded in the tree, and
+opened. Files and folders can be dragged from
 one directory into another: the drop target highlights on hover, the name is
 kept across the move; an occupied landing spot and a folder dropped into
 itself are rejected — a status bar above the tree reports the rejection and

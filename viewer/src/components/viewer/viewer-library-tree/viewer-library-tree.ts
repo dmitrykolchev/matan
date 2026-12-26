@@ -657,13 +657,6 @@ export class ViewerLibraryTree extends LitElement {
       { id: 'rename', label: lib.renameAction, shortcut: 'F2', icon: iconEdit(14) },
       { id: 'sep-1', divider: true },
       { id: 'delete', label: lib.deleteAction, shortcut: 'Del', icon: iconTrash(14), danger: true },
-      {
-        id: 'delete-permanent',
-        label: lib.deletePermanentAction,
-        shortcut: 'Shift+Del',
-        icon: iconTrash(14),
-        danger: true,
-      },
     );
     this.openContextMenu(
       e,
@@ -727,12 +720,11 @@ export class ViewerLibraryTree extends LitElement {
         this.emit('lib-compare-clear');
         break;
       case 'delete':
-      case 'delete-permanent':
         this.emit('lib-delete-request', {
           libraryId: target.libraryId,
           path: target.path,
           name: target.name,
-          permanent: id === 'delete-permanent',
+          permanent: false,
         });
         break;
     }

@@ -95,7 +95,7 @@ describe('<viewer-library-tree>', () => {
     expect(labels).toContain('Reveal in file manager');
     expect(labels).toContain('Rename');
     expect(labels).toContain('Move to trash');
-    expect(labels).toContain('Delete permanently');
+    expect(labels).not.toContain('Delete permanently');
 
     // pick Delete: the event reaches the shell and the menu layer is dropped
     const delBtn = Array.from(menu!.shadowRoot!.querySelectorAll<HTMLButtonElement>('button.menu-item')).find(
