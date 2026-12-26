@@ -5,15 +5,14 @@ import type { SupportedLang } from '../../types';
 import '../common/app-button/app-button';
 import '../common/app-modal/app-modal';
 
-// the delete-library-file confirmation modal: a file removed from a library is
-// gone from disk for good, so the tree's delete button asks for an explicit
-// yes/no pair first (hideclose: the choice is explicit). Same shape as
-// viewer-remove-library-modal.
+// The library-file confirmation modal distinguishes Del (move to Trash) from
+// Shift+Del (permanent deletion). Both choices require an explicit yes/no pair.
 @customElement('viewer-remove-file-modal')
 export class ViewerRemoveFileModal extends LitElement {
   @property() lang: SupportedLang = 'en';
   @property({ type: Boolean }) open = false;
   @property() name = '';
+  @property({ type: Boolean }) permanent = false;
 
   static styles = css`
     .lib-remove-text {
@@ -31,14 +30,17 @@ export class ViewerRemoveFileModal extends LitElement {
   render() {
     const t = getTranslation(this.lang);
     const lib = t.libraries;
+    const title = this.permanent ? lib.deletePermanentTitle : lib.deleteFileTitle;
+    const confirmation = this.permanent ? lib.deletePermanentConfirm : lib.deleteFileConfirm;
+    const action = this.permanent ? lib.deletePermanentAction : lib.deleteFileAction;
     return html`
-      <app-modal .open="${this.open}" .caption="${lib.deleteFileTitle}" size="md" hideclose>
-        <p class="lib-remove-text">${lib.deleteFileConfirm.replace('{name}', this.name)}</p>
+      <app-modal .open="${this.open}" .caption="${title}" size="md" hideclose>
+        <p class="lib-remove-text">${confirmation.replace('{name}', this.name)}</p>
         <app-button slot="footer" size="sm" variant="secondary" @click="${() => this.emit('lib-file-remove-cancel')}">
           ${t.viewer.cancel}
         </app-button>
-        <app-button slot="footer" size="sm" variant="danger" @click="${() => this.emit('lib-file-remove-confirm')}">
-          ${lib.deleteFileAction}
+        <app-button slot="footer" size="sm" variant="${this.permanent ? 'danger' : 'primary'}" @click="${() => this.emit('lib-file-remove-confirm')}">
+          ${action}
         </app-button>
       </app-modal>
     `;

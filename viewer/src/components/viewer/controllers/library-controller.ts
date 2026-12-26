@@ -55,6 +55,7 @@ export interface RemoveFileRequestState {
   libraryId: string;
   path: string;
   name: string;
+  permanent: boolean;
 }
 
 export interface LibraryControllerHost {
@@ -970,8 +971,8 @@ export class LibraryController {
     await this.refreshLibraries();
   }
 
-  requestRemoveFile(libraryId: string, path: string, name: string): void {
-    this.host.setRemoveFileRequest({ libraryId, path, name });
+  requestRemoveFile(libraryId: string, path: string, name: string, permanent = false): void {
+    this.host.setRemoveFileRequest({ libraryId, path, name, permanent });
   }
 
   cancelRemoveFile(): void {
@@ -983,9 +984,9 @@ export class LibraryController {
     this.host.setRemoveFileRequest(null);
     if (!req) return;
     const libT = getTranslation(this.host.getCurrentLang()).libraries;
-    const res = await deleteLibraryEntry(req.libraryId, req.path);
+    const res = await deleteLibraryEntry(req.libraryId, req.path, req.permanent);
     if (!res.ok) {
-      this.host.setLibraryMoveError(libT.deleteFileError);
+      this.host.setLibraryMoveError(req.permanent ? libT.deleteFileError : libT.trashFileError);
       this.host.requestUpdate();
       return;
     }

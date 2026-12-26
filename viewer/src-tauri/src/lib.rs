@@ -2518,10 +2518,15 @@ async fn write_matan_scratchpad(app: AppHandle, id: String, rel: String, text: S
     std::fs::write(&abs, text).map_err(|e| e.to_string())
 }
 
-// delete a library file (the «delete» action of the library tree): the file is
-// removed from disk for good; folders are not deletable through this command
+// Del moves a library file to the OS Trash; Shift+Del removes it permanently.
+// Folders are not deletable through this command.
 #[tauri::command]
-async fn delete_library_entry(app: AppHandle, id: String, from: String) -> Result<(), String> {
+async fn delete_library_entry(
+    app: AppHandle,
+    id: String,
+    from: String,
+    permanent: bool,
+) -> Result<(), String> {
     let Some(root) = library_by_id(&app, &id) else {
         return Err("библиотека не найдена".to_string());
     };
@@ -2532,7 +2537,11 @@ async fn delete_library_entry(app: AppHandle, id: String, from: String) -> Resul
     if src.is_dir() {
         return Err("удалять можно только файлы".to_string());
     }
-    std::fs::remove_file(&src).map_err(|e| e.to_string())
+    if permanent {
+        std::fs::remove_file(&src).map_err(|e| e.to_string())
+    } else {
+        trash::delete(&src).map_err(|e| e.to_string())
+    }
 }
 
 #[tauri::command]

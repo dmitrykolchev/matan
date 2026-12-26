@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'fs';
 import path from 'path';
+import trash from 'trash';
 
 export function handleWebLibraryRoutes(ctx, req, res, url) {
   const {
@@ -532,10 +533,10 @@ export function handleLibraryRoutes(ctx, req, res, url) {
     return true;
   }
 
-  // delete a library file: the file is removed from disk for good; folders
-  // are not deletable through this endpoint
+  // Del moves a library file to the OS Trash; Shift+Del permanently removes it.
+  // Folders are not deletable through this endpoint.
   if (url.pathname === '/api/lib/delete' && req.method === 'POST') {
-    readJson(req, DEFAULT_JSON_LIMIT).then((body) => {
+    readJson(req, DEFAULT_JSON_LIMIT).then(async (body) => {
       if (!body || body.__tooLarge) {
         json(res, body?.__tooLarge ? 413 : 400, { ok: false, code: 'invalid_request', message: 'Invalid request body' });
         return;
@@ -556,7 +557,12 @@ export function handleLibraryRoutes(ctx, req, res, url) {
         return;
       }
       try {
-        fs.rmSync(abs);
+        if (body.permanent === true) {
+          fs.rmSync(abs);
+        } else {
+          await trash(abs, { glob: false });
+          if (fs.existsSync(abs)) throw new Error('file still exists after trashing');
+        }
         json(res, 200, { ok: true });
       } catch {
         json(res, 500, { ok: false });

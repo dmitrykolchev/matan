@@ -27,6 +27,9 @@ base64 = "0.22"
 # whole response, so streaming needs a direct client here)
 reqwest = { version = "0.12", features = ["json", "stream"] }
 futures-util = "0.3"
+# Del moves a library file to the operating system Trash / Recycle Bin;
+# Shift+Del keeps the explicit permanent-delete path.
+trash = "5.4.2"
 
 [lib]
 name = "matan_viewer_lib"

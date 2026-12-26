@@ -542,8 +542,9 @@ export class AppViewer extends LitElement {
   @state() private removeRoot = '';
   // the folder library whose detach from the list the reader is asked to confirm
   @state() private removeLibraryId: string | null = null;
-  // the library file whose permanent deletion the reader is asked to confirm
-  @state() private removeFileRequest: { libraryId: string; path: string; name: string } | null = null;
+  // the library file whose deletion the reader is asked to confirm; Del uses
+  // the OS Trash, while Shift+Del requests permanent removal
+  @state() private removeFileRequest: { libraryId: string; path: string; name: string; permanent: boolean } | null = null;
   // first launch & starter books updates: the app asks once whether to import
   // the demo books of the repository (folder examples/), and later checks for
   // updates to installed starter books on startup or when requested
@@ -2237,8 +2238,8 @@ export class AppViewer extends LitElement {
     return this.libraryController.confirmRemoveLibrary();
   }
 
-  private requestRemoveFile(libraryId: string, path: string, name: string) {
-    this.libraryController.requestRemoveFile(libraryId, path, name);
+  private requestRemoveFile(libraryId: string, path: string, name: string, permanent = false) {
+    this.libraryController.requestRemoveFile(libraryId, path, name, permanent);
   }
 
   private cancelRemoveFile() {
@@ -7243,8 +7244,8 @@ export class AppViewer extends LitElement {
           @lib-rename-cancel="${() => this.handleLibraryRenameCancel()}"
           @lib-move="${(e: CustomEvent<{ libraryId: string; from: string; dir: string }>) =>
             void this.handleLibraryMove(e.detail.libraryId, e.detail.from, e.detail.dir)}"
-          @lib-delete-request="${(e: CustomEvent<{ libraryId: string; path: string; name: string }>) =>
-            this.requestRemoveFile(e.detail.libraryId, e.detail.path, e.detail.name)}"
+          @lib-delete-request="${(e: CustomEvent<{ libraryId: string; path: string; name: string; permanent: boolean }>) =>
+            this.requestRemoveFile(e.detail.libraryId, e.detail.path, e.detail.name, e.detail.permanent)}"
           @lib-compare-current="${(e: CustomEvent<{ libraryId: string; path: string; name: string }>) =>
             this.openCompareLibraryWithCurrent(e.detail.libraryId, e.detail.path, e.detail.name)}"
           @lib-compare-select="${(e: CustomEvent<{ libraryId: string; path: string; name: string }>) =>
@@ -7967,12 +7968,13 @@ export class AppViewer extends LitElement {
         @lib-remove-confirm="${() => void this.confirmRemoveLibrary()}"
       ></viewer-remove-library-modal>
 
-      <!-- deleting a library file asks for confirmation too: the file is
-           removed from disk for good -->
+      <!-- Del asks to move a library file to the OS Trash; Shift+Del asks for
+           permanent deletion. Both require explicit confirmation. -->
       <viewer-remove-file-modal
         .lang="${this.currentLang}"
         .open="${this.removeFileRequest !== null}"
         .name="${this.removeFileRequest?.name ?? ''}"
+        .permanent="${this.removeFileRequest?.permanent ?? false}"
         @lib-file-remove-cancel="${() => this.cancelRemoveFile()}"
         @lib-file-remove-confirm="${() => void this.confirmRemoveFile()}"
       ></viewer-remove-file-modal>

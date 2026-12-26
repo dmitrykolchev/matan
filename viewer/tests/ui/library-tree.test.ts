@@ -94,11 +94,12 @@ describe('<viewer-library-tree>', () => {
     const labels = Array.from(menu!.shadowRoot!.querySelectorAll('.menu-item-label')).map((n) => n.textContent);
     expect(labels).toContain('Reveal in file manager');
     expect(labels).toContain('Rename');
-    expect(labels).toContain('Delete');
+    expect(labels).toContain('Move to trash');
+    expect(labels).toContain('Delete permanently');
 
     // pick Delete: the event reaches the shell and the menu layer is dropped
     const delBtn = Array.from(menu!.shadowRoot!.querySelectorAll<HTMLButtonElement>('button.menu-item')).find(
-      (b) => b.textContent?.includes('Delete')
+      (b) => b.textContent?.includes('Move to trash')
     )!;
     delBtn.click();
     await el.updateComplete;
@@ -385,6 +386,42 @@ describe('<viewer-library-tree>', () => {
     expect(infoRequests).toEqual([{ libraryId: 'lib-1', path: 'chapter_01.md' }]);
     expect(opened).toEqual([]);
     expect(el.shadowRoot!.activeElement).toBe(fileRow);
+  });
+
+  it('requests Trash for Del and permanent deletion for Shift+Del, including macOS Backspace', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    el.rows = buildLazyLibraryRows(NODES, new Set(['']), new Set()).rows;
+    const requests: Array<{ path: string; permanent: boolean }> = [];
+    const opened: string[] = [];
+    el.addEventListener('lib-delete-request', (e: Event) => {
+      const detail = (e as CustomEvent<{ path: string; permanent: boolean }>).detail;
+      requests.push({ path: detail.path, permanent: detail.permanent });
+    });
+    el.addEventListener('lib-open-file', (e: Event) => {
+      opened.push((e as CustomEvent<{ relPath: string }>).detail.relPath);
+    });
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const fileRow = el.shadowRoot!.querySelectorAll<HTMLElement>('.tree-row')[1]!;
+    const press = (key: string, shiftKey = false) => {
+      fileRow.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true }));
+    };
+    press('Delete');
+    press('Delete', true);
+    press('Backspace');
+    press('Backspace', true);
+
+    expect(requests).toEqual([
+      { path: 'chapter_01.md', permanent: false },
+      { path: 'chapter_01.md', permanent: true },
+      { path: 'chapter_01.md', permanent: false },
+      { path: 'chapter_01.md', permanent: true },
+    ]);
+    expect(opened).toEqual([]);
   });
 
   it('supports standard keyboard navigation: roving tabindex, arrows, Home/End, Enter, Delete, and type-ahead', async () => {

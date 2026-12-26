@@ -355,6 +355,25 @@ export class ViewerLibraryTree extends LitElement {
       return;
     }
 
+    // Del moves a file to the OS Trash; Shift+Del permanently deletes it.
+    // macOS keyboards report the Delete key as Backspace.
+    if (
+      (e.key === 'Delete' || e.key === 'Backspace' || e.key === 'Del') &&
+      !e.ctrlKey && !e.metaKey && !e.altKey
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (current.kind === 'file') {
+        this.emit('lib-delete-request', {
+          libraryId: activeLib.id,
+          path: current.path,
+          name: current.name,
+          permanent: e.shiftKey,
+        });
+      }
+      return;
+    }
+
     const hasMod = e.ctrlKey || e.metaKey || e.altKey;
 
     if (!hasMod) {
@@ -427,17 +446,6 @@ export class ViewerLibraryTree extends LitElement {
               relPath: current.path,
               name: current.name,
               size: current.size,
-            });
-          }
-          return;
-        case 'Delete':
-          if (current.kind === 'file') {
-            e.preventDefault();
-            e.stopPropagation();
-            this.emit('lib-delete-request', {
-              libraryId: activeLib.id,
-              path: current.path,
-              name: current.name,
             });
           }
           return;
@@ -641,7 +649,14 @@ export class ViewerLibraryTree extends LitElement {
       { id: 'file-reveal', label: lib.openFileLocationAction, icon: iconArrowUpRight(14) },
       { id: 'rename', label: lib.renameAction, shortcut: 'F2', icon: iconEdit(14) },
       { id: 'sep-1', divider: true },
-      { id: 'delete', label: lib.deleteAction, icon: iconTrash(14), danger: true },
+      { id: 'delete', label: lib.deleteAction, shortcut: 'Del', icon: iconTrash(14), danger: true },
+      {
+        id: 'delete-permanent',
+        label: lib.deletePermanentAction,
+        shortcut: 'Shift+Del',
+        icon: iconTrash(14),
+        danger: true,
+      },
     );
     this.openContextMenu(
       e,
@@ -705,10 +720,12 @@ export class ViewerLibraryTree extends LitElement {
         this.emit('lib-compare-clear');
         break;
       case 'delete':
+      case 'delete-permanent':
         this.emit('lib-delete-request', {
           libraryId: target.libraryId,
           path: target.path,
           name: target.name,
+          permanent: id === 'delete-permanent',
         });
         break;
     }

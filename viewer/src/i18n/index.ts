@@ -1496,6 +1496,10 @@ export interface TranslationType {
     deleteFileAction: string;
     deleteFileTitle: string;
     deleteFileConfirm: string;
+    deletePermanentAction: string;
+    deletePermanentTitle: string;
+    deletePermanentConfirm: string;
+    trashFileError: string;
     deleteFileError: string;
     removeAction: string;
     removeTitle: string;

@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   LibraryController,
   type LibraryControllerHost,
+  type RemoveFileRequestState,
 } from '../src/components/viewer/controllers/library-controller';
-import { fetchLibraryDir, writeLibraryFile } from '../src/domain/api';
+import { deleteLibraryEntry, fetchLibraryDir, writeLibraryFile } from '../src/domain/api';
 import {
   buildLazyLibraryRows,
   type FileLibrary,
@@ -17,6 +18,7 @@ vi.mock('../src/domain/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/domain/api')>();
   return {
     ...actual,
+    deleteLibraryEntry: vi.fn(),
     fetchLibraryDir: vi.fn(),
     writeLibraryFile: vi.fn(),
   };
@@ -36,6 +38,7 @@ interface ControllerTestState {
   collapsedDirs: string[];
   selectedPath: string | null;
   selectedMeta: LibraryEntryMeta | null;
+  removeFileRequest: RemoveFileRequestState | null;
   filter: string;
   search: LibrarySearchResult | null;
 }
@@ -51,6 +54,7 @@ function makeHost(dialog: ControllerTestState['dialog'], filter = '') {
     collapsedDirs: ['docs'],
     selectedPath: null,
     selectedMeta: null,
+    removeFileRequest: null,
     filter,
     search: filter
       ? { ok: true, matches: [], total: 0, truncated: false }
@@ -75,12 +79,15 @@ function makeHost(dialog: ControllerTestState['dialog'], filter = '') {
     getLibraryNewFileDialog: () => state.dialog,
     setLibraryNewFileDialog: (next: ControllerTestState['dialog']) => { state.dialog = next; },
     setLibraryNewFileError: (error: string) => { state.newFileError = error; },
+    setLibraryMoveError: vi.fn(),
     getFileLibraryFilter: () => state.filter,
     setFileLibraryFilter: (value: string) => { state.filter = value; },
     getLibrarySearch: () => state.search,
     setLibrarySearch: (search: LibrarySearchResult | null) => { state.search = search; },
     getLibrarySelectedPath: () => state.selectedPath,
     setLibrarySelectedPath: (path: string | null) => { state.selectedPath = path; },
+    getRemoveFileRequest: () => state.removeFileRequest,
+    setRemoveFileRequest: (req: RemoveFileRequestState | null) => { state.removeFileRequest = req; },
     getLibraryInfoOpen: () => false,
     getLibrarySelectedMeta: () => state.selectedMeta,
     setLibrarySelectedMeta: (meta: LibraryEntryMeta | null) => { state.selectedMeta = meta; },
@@ -92,6 +99,7 @@ function makeHost(dialog: ControllerTestState['dialog'], filter = '') {
 
 beforeEach(() => {
   window.localStorage.clear();
+  vi.mocked(deleteLibraryEntry).mockReset();
   vi.mocked(writeLibraryFile).mockReset();
   vi.mocked(fetchLibraryDir).mockReset();
 });
@@ -159,5 +167,22 @@ describe('LibraryController new file creation', () => {
 
     expect(state.collapsedDirs).toEqual(expect.arrayContaining(['existing', 'docs', 'docs/sub', 'notes']));
     expect(state.collapsedDirs).not.toContain('docs/sub/a.md');
+  });
+
+  it('passes the permanent flag when confirming file deletion', async () => {
+    vi.mocked(deleteLibraryEntry).mockResolvedValue({ ok: true });
+    const { host, state } = makeHost(null);
+    state.removeFileRequest = {
+      libraryId: 'lib-1',
+      path: 'notes.txt',
+      name: 'notes.txt',
+      permanent: true,
+    };
+    const controller = new LibraryController(host);
+
+    await controller.confirmRemoveFile();
+
+    expect(deleteLibraryEntry).toHaveBeenCalledWith('lib-1', 'notes.txt', true);
+    expect(state.removeFileRequest).toBeNull();
   });
 });

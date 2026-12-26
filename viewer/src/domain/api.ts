@@ -1808,13 +1808,17 @@ export async function moveLibraryEntry(id: string, from: string, dir: string): P
   }
 }
 
-// delete a library file: the file is removed from disk for good (the UI asks
-// for confirmation first); folders are not deletable through this api
-export async function deleteLibraryEntry(id: string, from: string): Promise<{ ok: boolean }> {
+// Delete a library file after confirmation. Del moves it to the OS Trash;
+// Shift+Del permanently removes it. Folders are not deletable through this API.
+export async function deleteLibraryEntry(
+  id: string,
+  from: string,
+  permanent = false,
+): Promise<{ ok: boolean }> {
   if (!id || !from) return { ok: false };
   if (isTauri()) {
     try {
-      await invoke('delete_library_entry', { id, from });
+      await invoke('delete_library_entry', { id, from, permanent });
       return { ok: true };
     } catch {
       return { ok: false };
@@ -1825,7 +1829,7 @@ export async function deleteLibraryEntry(id: string, from: string): Promise<{ ok
     const res = await fetch('/api/lib/delete', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, from }),
+      body: JSON.stringify({ id, from, permanent }),
     });
     return { ok: res.ok };
   } catch {
