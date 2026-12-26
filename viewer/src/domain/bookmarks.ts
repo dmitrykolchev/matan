@@ -63,6 +63,30 @@ export function saveBookmarks(bookKey: string, items: BookBookmark[]): void {
   }
 }
 
+/** Move a bookmark immediately before or after another bookmark. */
+export function reorderBookmarks(
+  items: BookBookmark[],
+  fromId: string,
+  toId: string,
+  position: 'before' | 'after' = 'before',
+): BookBookmark[] {
+  if (!fromId || !toId || fromId === toId) return items;
+  const fromIdx = items.findIndex((item) => item.id === fromId);
+  const toIdx = items.findIndex((item) => item.id === toId);
+  if (fromIdx < 0 || toIdx < 0) return items;
+
+  const moved = items[fromIdx];
+  const rest = items.filter((_, index) => index !== fromIdx);
+  const anchorIdx = rest.findIndex((item) => item.id === toId);
+  if (anchorIdx < 0) return items;
+  const insertIdx = position === 'after' ? anchorIdx + 1 : anchorIdx;
+  if (insertIdx === fromIdx) return items;
+
+  const next = [...rest];
+  next.splice(insertIdx, 0, moved);
+  return next;
+}
+
 export interface StudyNotesExportOptions {
   bookTitle: string;
   bookKey: string;

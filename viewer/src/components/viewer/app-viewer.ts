@@ -22,6 +22,7 @@ import {
   buildStudyNotesMarkdown,
   createBookmarkId,
   loadBookmarks,
+  reorderBookmarks,
   saveBookmarks,
   type BookBookmark,
 } from '../../domain/bookmarks';
@@ -407,7 +408,7 @@ import type { MermaidExpandDetail } from '../common/app-mermaid/app-mermaid';
 import './viewer-sidebar';
 import './viewer-mobile-sheet';
 import './viewer-rail';
-import type { OutlineItem } from './viewer-rail';
+import type { BookmarkReorderDetail, OutlineItem } from './viewer-rail';
 import './viewer-editor-toolbar';
 import type { EditorSnippetDetail } from './viewer-editor-toolbar';
 import './viewer-preview-toolbar';
@@ -7524,6 +7525,7 @@ export class AppViewer extends LitElement {
                   @delete-annotation="${(e: CustomEvent<{ id: string }>) => this.deleteAnnotation(e.detail.id)}"
                   @jump-bookmark="${(e: CustomEvent<{ bookmark: BookBookmark }>) => this.jumpToBookmark(e.detail.bookmark)}"
                   @delete-bookmark="${(e: CustomEvent<{ id: string }>) => this.deleteBookmark(e.detail.id)}"
+                  @reorder-bookmark="${(e: CustomEvent<BookmarkReorderDetail>) => this.handleBookmarkReorder(e.detail)}"
                   @export-notes="${() => void this.exportStudyNotes()}"
                 ></viewer-rail>
               `
@@ -9181,6 +9183,14 @@ export class AppViewer extends LitElement {
   private deleteBookmark(id: string) {
     this.bookmarks = this.bookmarks.filter((b) => b.id !== id);
     saveBookmarks(this.bookKey, this.bookmarks);
+  }
+
+  private handleBookmarkReorder(detail: BookmarkReorderDetail) {
+    const next = reorderBookmarks(this.bookmarks, detail.fromId, detail.toId, detail.position);
+    if (next !== this.bookmarks) {
+      this.bookmarks = next;
+      saveBookmarks(this.bookKey, next);
+    }
   }
 
   private async jumpToAnnotation(ann: TextAnnotation) {

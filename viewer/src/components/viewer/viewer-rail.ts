@@ -1,5 +1,5 @@
 import { LitElement, html } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import { getTranslation, type TranslationType } from '../../i18n';
 import type { SupportedLang } from '../../types';
 import { normalizeAnnotationCategory, type AnnotationCategory, type TextAnnotation } from '../../domain/annotations';
@@ -29,6 +29,14 @@ export interface OutlineItem {
   line?: number;
 }
 
+export interface BookmarkReorderDetail {
+  fromId: string;
+  toId: string;
+  position: 'before' | 'after';
+}
+
+const BOOKMARK_DRAG_MIME = 'application/x-matan-bookmark';
+
 // the right rail of the viewer shell: the outline / annotations / bookmarks
 // tabs, the annotation controls (search, category filter, expand/collapse) and
 // the three tab bodies. A dumb renderer over the shell state (props) that
@@ -49,6 +57,10 @@ export class ViewerRail extends LitElement {
   @property({ attribute: false }) bookmarks: BookBookmark[] = [];
   @property({ type: Number }) readingMinutes = 0;
   @property({ type: Number }) wordCount = 0;
+
+  @state() private draggingBookmarkId: string | null = null;
+  @state() private bookmarkDropTargetId: string | null = null;
+  @state() private bookmarkDropPosition: 'before' | 'after' = 'before';
 
   static styles = [baseStyles, styles];
 
@@ -222,6 +234,71 @@ export class ViewerRail extends LitElement {
     `;
   }
 
+  private isBookmarkDrag(e: DragEvent): boolean {
+    if (this.draggingBookmarkId) return true;
+    return Boolean(e.dataTransfer?.types?.includes(BOOKMARK_DRAG_MIME));
+  }
+
+  private handleBookmarkDragStart(e: DragEvent, bm: BookBookmark) {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('.notes-rail-tool')) {
+      e.preventDefault();
+      return;
+    }
+    this.draggingBookmarkId = bm.id;
+    this.bookmarkDropTargetId = null;
+    this.bookmarkDropPosition = 'before';
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData(BOOKMARK_DRAG_MIME, bm.id);
+      e.dataTransfer.setData('text/plain', bm.id);
+    }
+  }
+
+  private handleBookmarkDragOver(e: DragEvent, bm: BookBookmark) {
+    if (!this.isBookmarkDrag(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    const el = e.currentTarget as HTMLElement;
+    const rect = el.getBoundingClientRect();
+    const position: 'before' | 'after' =
+      e.clientY >= rect.top + rect.height / 2 ? 'after' : 'before';
+    if (this.bookmarkDropTargetId !== bm.id || this.bookmarkDropPosition !== position) {
+      this.bookmarkDropTargetId = bm.id;
+      this.bookmarkDropPosition = position;
+    }
+  }
+
+  private handleBookmarkDragLeave(e: DragEvent, bm: BookBookmark) {
+    const el = e.currentTarget as HTMLElement;
+    const related = e.relatedTarget as Node | null;
+    if (related && el.contains(related)) return;
+    if (this.bookmarkDropTargetId === bm.id) this.bookmarkDropTargetId = null;
+  }
+
+  private handleBookmarkDrop(e: DragEvent, bm: BookBookmark) {
+    if (!this.isBookmarkDrag(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const fromId =
+      this.draggingBookmarkId ||
+      e.dataTransfer?.getData(BOOKMARK_DRAG_MIME) ||
+      e.dataTransfer?.getData('text/plain') ||
+      '';
+    const position = this.bookmarkDropPosition;
+    this.clearBookmarkDragState();
+    if (fromId && fromId !== bm.id) {
+      this.emit('reorder-bookmark', { fromId, toId: bm.id, position });
+    }
+  }
+
+  private clearBookmarkDragState() {
+    this.draggingBookmarkId = null;
+    this.bookmarkDropTargetId = null;
+    this.bookmarkDropPosition = 'before';
+  }
+
   private renderBookmarksRail(t: TranslationType) {
     if (this.bookmarks.length === 0) {
       return html`<div class="notes-rail-empty">${t.viewer.bookmarksEmpty}</div>`;
@@ -230,7 +307,21 @@ export class ViewerRail extends LitElement {
       <div class="notes-rail-list">
         ${this.bookmarks.map(
           (bm) => html`
-            <div class="notes-rail-item">
+            <div
+              class="notes-rail-item bookmark-rail-item ${this.draggingBookmarkId === bm.id
+                ? 'is-dragging'
+                : ''} ${this.bookmarkDropTargetId === bm.id && this.bookmarkDropPosition === 'before' && this.draggingBookmarkId !== bm.id
+                ? 'is-drop-before'
+                : ''} ${this.bookmarkDropTargetId === bm.id && this.bookmarkDropPosition === 'after' && this.draggingBookmarkId !== bm.id
+                ? 'is-drop-after'
+                : ''}"
+              draggable="true"
+              @dragstart="${(e: DragEvent) => this.handleBookmarkDragStart(e, bm)}"
+              @dragover="${(e: DragEvent) => this.handleBookmarkDragOver(e, bm)}"
+              @dragleave="${(e: DragEvent) => this.handleBookmarkDragLeave(e, bm)}"
+              @drop="${(e: DragEvent) => this.handleBookmarkDrop(e, bm)}"
+              @dragend="${() => this.clearBookmarkDragState()}"
+            >
               <button type="button" class="notes-rail-jump" @click="${() => this.emit('jump-bookmark', { bookmark: bm })}">
                 <div class="notes-rail-meta">
                   <span class="notes-rail-kind">${bm.chapterLabel}</span>
