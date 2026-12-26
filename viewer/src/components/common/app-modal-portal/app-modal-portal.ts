@@ -69,6 +69,46 @@ function collectShadowRoots(root: Node, out: Node[]): void {
   }
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button, input, select, textarea, [contenteditable="true"], [tabindex]';
+
+function getDeepActiveElement(): HTMLElement | null {
+  let el: Element | null = document.activeElement;
+  while (el?.shadowRoot?.activeElement) {
+    el = el.shadowRoot.activeElement;
+  }
+  return el instanceof HTMLElement ? el : null;
+}
+
+function isFocusable(el: HTMLElement): boolean {
+  if (el.hidden || el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true') {
+    return false;
+  }
+  if (el.getAttribute('aria-hidden') === 'true') return false;
+  if (el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'hidden') return false;
+  const tabindex = el.getAttribute('tabindex');
+  return tabindex === null || Number(tabindex) >= 0;
+}
+
+// Focus order has to cross shadow boundaries: inputs and buttons often live in
+// nested Lit components rather than in the portal's light DOM.
+function collectFocusableElements(root: HTMLElement): HTMLElement[] {
+  const result: HTMLElement[] = [];
+  const seen = new Set<HTMLElement>();
+  const visit = (node: Node) => {
+    if (node instanceof HTMLElement) {
+      if (node.matches(FOCUSABLE_SELECTOR) && isFocusable(node) && !seen.has(node)) {
+        seen.add(node);
+        result.push(node);
+      }
+      if (node.shadowRoot) visit(node.shadowRoot);
+    }
+    for (const child of node.childNodes) visit(child);
+  };
+  visit(root);
+  return result;
+}
+
 @customElement('app-modal-portal')
 export class AppModalPortal extends LitElement {
   private entries: PortalEntry[] = [];
@@ -82,11 +122,13 @@ export class AppModalPortal extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     window.addEventListener('keydown', this.handleWindowKeyDown, true);
+    window.addEventListener('focusin', this.handleWindowFocusIn, true);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     window.removeEventListener('keydown', this.handleWindowKeyDown, true);
+    window.removeEventListener('focusin', this.handleWindowFocusIn, true);
   }
 
   protected firstUpdated() {
@@ -104,6 +146,11 @@ export class AppModalPortal extends LitElement {
   }
 
   private handleWindowKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Tab') {
+      const entry = this.getTopActiveModalEntry();
+      if (entry) this.handleModalTab(e, entry);
+      return;
+    }
     if (e.key !== 'Escape') return;
     // components that own keyboard focus and handle Escape themselves — the code
     // editor's suggestion popup closes on Escape, the layer must stay open. The
@@ -123,11 +170,103 @@ export class AppModalPortal extends LitElement {
     topEntry.onClose?.();
   };
 
+  private handleWindowFocusIn = (e: FocusEvent) => {
+    const entry = this.getTopActiveModalEntry();
+    if (!entry) return;
+    const target = e.target;
+    if (target instanceof Node && this.isWithinEntry(entry, target)) return;
+    this.focusEntry(entry);
+  };
+
   private getTopActiveEntry(): PortalEntry | undefined {
     for (let i = this.entries.length - 1; i >= 0; i--) {
       if (this.entries[i].active) return this.entries[i];
     }
     return undefined;
+  }
+
+  private getTopActiveModalEntry(): PortalEntry | undefined {
+    const entry = this.getTopActiveEntry();
+    return entry?.kind === 'modal' ? entry : undefined;
+  }
+
+  private entryScope(entry: PortalEntry): HTMLElement {
+    return entry.shadowHost ?? entry.mountedElement ?? entry.contentEl;
+  }
+
+  private isWithinEntry(entry: PortalEntry, node: Node): boolean {
+    const scope = this.entryScope(entry);
+    let current: Node | null = node;
+    while (current) {
+      if (current === scope) return true;
+      current = current instanceof ShadowRoot ? current.host : current.parentNode;
+    }
+    return false;
+  }
+
+  private focusableElements(entry: PortalEntry): HTMLElement[] {
+    return collectFocusableElements(this.entryScope(entry));
+  }
+
+  private focusEntry(entry: PortalEntry, preferLast = false): void {
+    const active = getDeepActiveElement();
+    if (active && this.isWithinEntry(entry, active)) return;
+
+    const focusable = this.focusableElements(entry);
+    const target = preferLast
+      ? focusable[focusable.length - 1]
+      : focusable.find((el) => el.matches('input:not([type="hidden"]), textarea, select')) ?? focusable[0];
+    const fallback = this.entryScope(entry);
+    const next = target ?? fallback;
+    if (!target && !next.hasAttribute('tabindex')) next.setAttribute('tabindex', '-1');
+    next.focus({ preventScroll: true });
+  }
+
+  private focusEntryIfActive(entry: PortalEntry): void {
+    const current = this.entries.find((item) => item.id === entry.id);
+    if (!current?.active || current.kind !== 'modal' || this.getTopActiveEntry() !== current) return;
+    this.focusEntry(current);
+  }
+
+  private scheduleEntryFocus(entry: PortalEntry): void {
+    // app-modal makes its backdrop visible in the next animation frame. Focus
+    // after that frame so a hidden input cannot swallow the initial focus.
+    requestAnimationFrame(() => {
+      window.setTimeout(() => this.focusEntryIfActive(entry), 0);
+    });
+  }
+
+  private scheduleTopModalFocus(): void {
+    const entry = this.getTopActiveModalEntry();
+    if (entry) this.scheduleEntryFocus(entry);
+  }
+
+  private handleModalTab(e: KeyboardEvent, entry: PortalEntry): void {
+    const focusable = this.focusableElements(entry);
+    if (focusable.length === 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.focusEntry(entry);
+      return;
+    }
+
+    const active = getDeepActiveElement();
+    const index = active ? focusable.indexOf(active) : -1;
+    if (index === -1) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.focusEntry(entry, e.shiftKey);
+      return;
+    }
+
+    const atStart = index === 0;
+    const atEnd = index === focusable.length - 1;
+    if ((e.shiftKey && atStart) || (!e.shiftKey && atEnd)) {
+      e.preventDefault();
+      e.stopPropagation();
+      const next = e.shiftKey ? focusable[focusable.length - 1] : focusable[0];
+      next.focus({ preventScroll: true });
+    }
   }
 
   private syncPortalState() {
@@ -371,6 +510,7 @@ export class AppModalPortal extends LitElement {
     entry.host = options.host;
 
     render(options.template, shadowRootRef, { host: options.host });
+    this.scheduleEntryFocus(entry);
 
     return {
       id: entry.id,
@@ -381,6 +521,8 @@ export class AppModalPortal extends LitElement {
       setActive: (active: boolean) => {
         entry.active = active;
         this.syncPortalState();
+        if (active && entry.kind === 'modal') this.scheduleEntryFocus(entry);
+        else this.scheduleTopModalFocus();
       },
       close: () => {
         this.unmountEntry(entry.id);
@@ -434,6 +576,7 @@ export class AppModalPortal extends LitElement {
 
     // re-evaluate the backdrop click-through now that the element is in the entry
     this.syncPortalState();
+    this.scheduleEntryFocus(entry);
 
     return {
       id: entry.id,
@@ -443,6 +586,8 @@ export class AppModalPortal extends LitElement {
       setActive: (active: boolean) => {
         entry.active = active;
         this.syncPortalState();
+        if (active && entry.kind === 'modal') this.scheduleEntryFocus(entry);
+        else this.scheduleTopModalFocus();
       },
       close: () => {
         this.unmountEntry(entry.id);
@@ -472,6 +617,7 @@ export class AppModalPortal extends LitElement {
     }
     entry.layerEl.remove();
     this.syncPortalState();
+    this.scheduleTopModalFocus();
   }
 }
 
