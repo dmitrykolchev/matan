@@ -424,6 +424,25 @@ describe('<viewer-library-tree>', () => {
     expect(opened).toEqual([]);
   });
 
+  it('refreshes the active library with F5 when a tree row has focus', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    el.rows = buildLazyLibraryRows(NODES, new Set(['']), new Set()).rows;
+    const refreshed: string[] = [];
+    el.addEventListener('lib-refresh', (e: Event) => {
+      refreshed.push((e as CustomEvent<{ id: string }>).detail.id);
+    });
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const fileRow = el.shadowRoot!.querySelectorAll<HTMLElement>('.tree-row')[1]!;
+    fileRow.dispatchEvent(new KeyboardEvent('keydown', { key: 'F5', bubbles: true, cancelable: true }));
+
+    expect(refreshed).toEqual(['lib-1']);
+  });
+
   it('supports standard keyboard navigation: roving tabindex, arrows, Home/End, Enter, Delete, and type-ahead', async () => {
     const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
     el.lang = 'en';

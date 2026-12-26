@@ -452,6 +452,13 @@ export class ViewerLibraryTree extends LitElement {
       }
     }
 
+    if (e.key === 'F5' && !hasMod) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.emit('lib-refresh', { id: activeLib.id });
+      return;
+    }
+
     if (e.key === 'F2' && (current.kind === 'dir' || current.kind === 'file')) {
       e.preventDefault();
       e.stopPropagation();
