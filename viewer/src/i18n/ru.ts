@@ -49,7 +49,7 @@ export const ru: TranslationType = {
     inlineEditLineRange: 'стр. {start}–{end}',
   },
   viewer: {
-    appName: 'Матан — просмотр и редактирование учебника',
+    appName: 'Матан — Markdown: написание, вёрстка и аннотирование любых текстов',
     tocTitle: 'Оглавление',
     contentsDoc: 'Оглавление (contents.md)',
     viewMode: 'Просмотр',

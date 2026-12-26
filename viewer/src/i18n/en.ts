@@ -49,7 +49,7 @@ export const en: TranslationType = {
     inlineEditLineRange: 'lines {start}–{end}',
   },
   viewer: {
-    appName: 'Matan — textbook viewer and editor',
+    appName: 'Matan — Markdown Authoring, Typesetting, and Annotation Notebook',
     tocTitle: 'Contents',
     contentsDoc: 'Contents (contents.md)',
     viewMode: 'View',
