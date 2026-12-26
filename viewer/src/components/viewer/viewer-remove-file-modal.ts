@@ -34,7 +34,13 @@ export class ViewerRemoveFileModal extends LitElement {
     const confirmation = this.permanent ? lib.deletePermanentConfirm : lib.deleteFileConfirm;
     const action = this.permanent ? lib.deletePermanentAction : lib.deleteFileAction;
     return html`
-      <app-modal .open="${this.open}" .caption="${title}" size="md" hideclose>
+      <app-modal
+        .open="${this.open}"
+        .caption="${title}"
+        size="md"
+        hideclose
+        @close="${() => this.emit('lib-file-remove-cancel')}"
+      >
         <p class="lib-remove-text">${confirmation.replace('{name}', this.name)}</p>
         <app-button slot="footer" size="sm" variant="secondary" @click="${() => this.emit('lib-file-remove-cancel')}">
           ${t.viewer.cancel}
