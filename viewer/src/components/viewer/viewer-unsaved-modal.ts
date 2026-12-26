@@ -26,7 +26,13 @@ export class ViewerUnsavedModal extends LitElement {
   render() {
     const t = getTranslation(this.lang);
     return html`
-      <app-modal .open="${this.open}" .caption="${t.viewer.unsavedTitle}" size="md" hideclose>
+      <app-modal
+        .open="${this.open}"
+        .caption="${t.viewer.unsavedTitle}"
+        size="md"
+        hideclose
+        @close="${() => this.emit('unsaved-confirm', { action: 'cancel' })}"
+      >
         <viewer-unsaved-dialog .quit="${this.quit}"></viewer-unsaved-dialog>
         <app-button
           slot="footer"

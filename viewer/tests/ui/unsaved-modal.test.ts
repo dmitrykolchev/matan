@@ -37,4 +37,22 @@ describe('<viewer-unsaved-modal>', () => {
 
     expect(actions).toEqual(['cancel', 'discard', 'save']);
   });
+
+  it('emits cancel when Escape closes the modal', async () => {
+    const el = document.createElement('viewer-unsaved-modal') as ViewerUnsavedModal;
+    el.lang = 'en';
+    el.open = true;
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const actions: UnsavedAction[] = [];
+    el.addEventListener('unsaved-confirm', (e) => {
+      actions.push((e as CustomEvent<{ action: UnsavedAction }>).detail.action);
+    });
+
+    await new Promise((r) => setTimeout(r, 0));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+
+    expect(actions).toEqual(['cancel']);
+  });
 });

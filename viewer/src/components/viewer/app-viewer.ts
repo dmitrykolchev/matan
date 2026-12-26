@@ -373,7 +373,7 @@ import { ScrollMemoryController } from './scroll-memory-controller';
 import { NavCoordinator } from './nav-coordinator';
 import { ShellBindings } from './shell-bindings';
 import { DocumentOpener, type BrowserLocalFile, type NavMeta, type OpenDoc } from './document-opener';
-import { LibraryController } from './controllers/library-controller';
+import { LibraryController, type RemoveFileRequestState } from './controllers/library-controller';
 import { ConverterController, type ActiveBinaryRef } from './controllers/converter-controller';
 import { LatexController } from './controllers/latex-controller';
 import { PrintExportController } from './controllers/print-export-controller';
@@ -544,7 +544,10 @@ export class AppViewer extends LitElement {
   @state() private removeLibraryId: string | null = null;
   // the library file whose deletion the reader is asked to confirm; Del uses
   // the OS Trash, while Shift+Del requests permanent removal
-  @state() private removeFileRequest: { libraryId: string; path: string; name: string; permanent: boolean } | null = null;
+  @state() private removeFileRequest: RemoveFileRequestState | null = null;
+  // a dirty file first goes through the standard unsaved-changes dialog; the
+  // deletion request stays pending until that dialog is answered
+  @state() private removeFileUnsavedRequest: RemoveFileRequestState | null = null;
   // first launch & starter books updates: the app asks once whether to import
   // the demo books of the repository (folder examples/), and later checks for
   // updates to installed starter books on startup or when requested
@@ -2251,15 +2254,77 @@ export class AppViewer extends LitElement {
   }
 
   private requestRemoveFile(libraryId: string, path: string, name: string, permanent = false) {
+    const req: RemoveFileRequestState = { libraryId, path, name, permanent };
+    const docPath = makeLibraryDocPath(libraryId, path);
+    if (isTabFileDirty(this.tabBuffers, docPath, this.doc?.file, this.dirty)) {
+      this.removeFileUnsavedRequest = req;
+      this.confirmOpen = true;
+      return;
+    }
     this.libraryController.requestRemoveFile(libraryId, path, name, permanent);
   }
 
   private cancelRemoveFile() {
+    this.removeFileUnsavedRequest = null;
     this.libraryController.cancelRemoveFile();
   }
 
   private async confirmRemoveFile() {
+    this.removeFileUnsavedRequest = null;
     return this.libraryController.confirmRemoveFile();
+  }
+
+  private handleUnsavedConfirm(action: UnsavedAction) {
+    if (this.removeFileUnsavedRequest) {
+      void this.handleRemoveFileUnsavedConfirm(action);
+      return;
+    }
+    void this.documentOpener.handleConfirm(action);
+  }
+
+  private async handleRemoveFileUnsavedConfirm(action: UnsavedAction): Promise<void> {
+    const req = this.removeFileUnsavedRequest;
+    if (!req) return;
+    if (action === 'cancel') {
+      this.removeFileUnsavedRequest = null;
+      this.confirmOpen = false;
+      return;
+    }
+
+    const docPath = makeLibraryDocPath(req.libraryId, req.path);
+    if (action === 'save') {
+      let saved = false;
+      if (this.doc?.file === docPath) {
+        saved = await this.save();
+      } else {
+        // Save a background tab without switching documents. A failed write
+        // leaves both the buffer and the deletion request untouched.
+        const buffer = getTabBuffer(this.tabBuffers, docPath);
+        if (!buffer?.dirty) {
+          saved = true;
+        } else {
+          const res = await writeLibraryFile(req.libraryId, req.path, buffer.content);
+          if (res.ok) {
+            deleteTabBuffer(this.tabBuffers, docPath);
+            this.syncTabDirtyIndicators();
+            setDirtyState(this.hasAnyDirtyTab());
+            saved = true;
+          } else {
+            this.showNotice(getTranslation(this.currentLang).viewer.saveFailed);
+          }
+        }
+      }
+      if (!saved || isTabFileDirty(this.tabBuffers, docPath, this.doc?.file, this.dirty)) {
+        this.confirmOpen = true;
+        return;
+      }
+    }
+
+    // On «discard», the buffer is discarded only when the subsequent deletion
+    // is confirmed. Cancelling that second dialog therefore cannot lose edits.
+    this.removeFileUnsavedRequest = null;
+    this.confirmOpen = false;
+    this.libraryController.requestRemoveFile(req.libraryId, req.path, req.name, req.permanent);
   }
 
   private async runTextConverter(fileName: string, content: string, size: number) {
@@ -8063,9 +8128,9 @@ export class AppViewer extends LitElement {
       <viewer-unsaved-modal
         .lang="${this.currentLang}"
         .open="${this.confirmOpen}"
-        .quit="${Boolean(this.documentOpener.pending?.quit)}"
+        .quit="${!this.removeFileUnsavedRequest && Boolean(this.documentOpener.pending?.quit)}"
         @unsaved-confirm="${(e: CustomEvent<{ action: UnsavedAction }>) =>
-          void this.documentOpener.handleConfirm(e.detail.action)}"
+          this.handleUnsavedConfirm(e.detail.action)}"
       ></viewer-unsaved-modal>
 
       <viewer-search-modal
