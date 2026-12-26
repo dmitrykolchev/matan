@@ -112,6 +112,12 @@ A tile has six places of control:
 The last tile — «Open a book…»: it opens the dialog that fills the library
 (chapter 2).
 
+The «About» dialog opens from the information button in the start-screen top
+bar and from the footer of the web welcome screen. It shows the current version,
+the four topological surfaces of the welcome screen (clicking switches between
+faceted and wireframe views), and update checks. The theme and background color
+are applied before the first render, so startup does not flash.
+
 > **Tip.** Remove everything you are not reading from the list, and the
 > library becomes short and clear: tiles sort by title, the current book is
 > marked with the «Opened» label.

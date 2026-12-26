@@ -86,7 +86,13 @@ hover — or by choosing «Clear compare selection» in the context menu.
 
 Press F2 to rename an entry directly in its tree row; for a file, the name without
 its extension is selected. The file context menu includes «Reveal in file manager».
-The tree refreshes automatically when disk contents change: in web mode through
+The tree supports keyboard navigation: `ArrowUp` / `ArrowDown` and `Home` / `End`
+move the selection with automatic scrolling; `ArrowRight` / `ArrowLeft` expand,
+collapse, and move between levels without automatically opening files. `Enter` /
+`Space` open or switch documents, `Delete` requests file deletion,
+`ContextMenu` / `Shift+F10` opens the context menu, and typing the first letters
+performs a search. The tree refreshes automatically when disk contents change: in
+web mode through
 `fs.watch` and the `/api/lib/watch` stream, and in Tauri through periodic
 synchronization every five seconds while a tab is active.
 
