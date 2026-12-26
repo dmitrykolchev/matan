@@ -361,6 +361,32 @@ describe('<viewer-library-tree>', () => {
     ]);
   });
 
+  it('opens file information with Alt+Enter without opening the file', async () => {
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = LIBS;
+    el.activeLibraryId = 'lib-1';
+    el.rows = buildLazyLibraryRows(NODES, new Set(['']), new Set()).rows;
+    const infoRequests: Array<{ libraryId: string; path: string }> = [];
+    const opened: string[] = [];
+    el.addEventListener('lib-info-open', (e: Event) => {
+      infoRequests.push((e as CustomEvent<{ libraryId: string; path: string }>).detail);
+    });
+    el.addEventListener('lib-open-file', (e: Event) => {
+      opened.push((e as CustomEvent<{ relPath: string }>).detail.relPath);
+    });
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const fileRow = el.shadowRoot!.querySelectorAll<HTMLElement>('.tree-row')[1]!;
+    fileRow.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', altKey: true, bubbles: true, cancelable: true }),
+    );
+    expect(infoRequests).toEqual([{ libraryId: 'lib-1', path: 'chapter_01.md' }]);
+    expect(opened).toEqual([]);
+    expect(el.shadowRoot!.activeElement).toBe(fileRow);
+  });
+
   it('supports standard keyboard navigation: roving tabindex, arrows, Home/End, Enter, Delete, and type-ahead', async () => {
     const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
     el.lang = 'en';

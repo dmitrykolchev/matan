@@ -7181,6 +7181,7 @@ export class AppViewer extends LitElement {
           .librarySelectedMeta="${this.librarySelectedMeta}"
           .librarySelectedMetaLoading="${this.librarySelectedMetaLoading}"
           @lib-info-toggle="${() => this.libraryController.toggleInfoPanel()}"
+          @lib-info-open="${() => this.libraryController.toggleInfoPanel(true)}"
           @lib-info-close="${() => this.libraryController.toggleInfoPanel(false)}"
           @lib-select-entry="${(e: CustomEvent<{ libraryId: string; path: string; name: string; kind: 'file' | 'dir' | 'root'; size: number; mtimeMs: number; ext: string }>) =>
             this.libraryController.selectEntry(e.detail)}"

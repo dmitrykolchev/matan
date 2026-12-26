@@ -346,6 +346,15 @@ export class ViewerLibraryTree extends LitElement {
 
     const idx = items.findIndex((i) => i.path === current.path);
     if (idx === -1) return;
+
+    if (e.altKey && e.key === 'Enter') {
+      e.preventDefault();
+      e.stopPropagation();
+      this.focusTreePath(current.path, items, activeLib);
+      this.emit('lib-info-open', { libraryId: activeLib.id, path: current.path });
+      return;
+    }
+
     const hasMod = e.ctrlKey || e.metaKey || e.altKey;
 
     if (!hasMod) {
