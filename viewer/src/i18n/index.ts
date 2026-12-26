@@ -1710,6 +1710,13 @@ export interface TranslationType {
     sourceLink: string;
     releasesLink: string;
     issuesLink: string;
+    expandSurface: string;
+    closeFullscreen: string;
+    prevSurface: string;
+    nextSurface: string;
+    toggleWireframe: string;
+    resetView: string;
+    fullscreenHint: string;
   };
 }
 

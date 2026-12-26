@@ -74,4 +74,63 @@ describe('<viewer-about-modal>', () => {
     await el.updateComplete;
     expect(modal!.querySelector('.about-update-status')?.classList.contains('is-checking')).toBe(true);
   });
+
+  it('expands any surface fullscreen, switches with arrows, syncs wireframe, and closes on Escape alone', async () => {
+    const el = document.createElement('viewer-about-modal') as ViewerAboutModal;
+    el.lang = 'ru';
+    el.open = true;
+    el.appVersion = '1.8.0';
+    let aboutClosed = 0;
+    el.addEventListener('about-close', () => { aboutClosed++; });
+    document.body.appendChild(el);
+
+    const modal = await getPortaledModal(el);
+    expect(modal).toBeTruthy();
+
+    const expandBtns = Array.from(modal!.querySelectorAll<HTMLButtonElement>('button.surface-expand-btn'));
+    expect(expandBtns.map((b) => b.dataset.expandSurface)).toEqual(['klein', 'mobius', 'torusWave', 'enneper']);
+
+    // Expand Mobius strip fullscreen
+    expandBtns[1].click();
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 0));
+
+    const getFsOverlay = (): Element | null => {
+      const portal = document.querySelector('app-modal-portal');
+      const hosts = portal?.shadowRoot?.querySelectorAll('.portal-shadow-host') ?? [];
+      for (const h of Array.from(hosts)) {
+        const found = h.shadowRoot?.querySelector('.surface-fs-overlay');
+        if (found) return found;
+      }
+      return null;
+    };
+
+    let overlay = getFsOverlay();
+    expect(overlay).toBeTruthy();
+    expect(overlay!.getAttribute('data-fullscreen-surface')).toBe('mobius');
+
+    // Card wireframe state behind stays untouched when clicking expand
+    const mobiusCard = modal!.querySelector<HTMLButtonElement>('button.surface-card[data-surface="mobius"]')!;
+    expect(mobiusCard.getAttribute('aria-pressed')).toBe('false');
+
+    // Toggle wireframe from fullscreen syncs with the card
+    const wireBtn = overlay!.querySelector<HTMLButtonElement>('button.surface-fs-btn[aria-pressed]')!;
+    wireBtn.click();
+    await el.updateComplete;
+    expect(mobiusCard.getAttribute('aria-pressed')).toBe('true');
+
+    // ArrowRight switches to torusWave
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await el.updateComplete;
+    overlay = getFsOverlay();
+    expect(overlay!.getAttribute('data-fullscreen-surface')).toBe('torusWave');
+
+    // Escape closes only the fullscreen overlay, not the About modal
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 0));
+    expect(getFsOverlay()).toBeNull();
+    expect(aboutClosed).toBe(0);
+    expect(el.open).toBe(true);
+  });
 });

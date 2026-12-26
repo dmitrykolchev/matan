@@ -1749,5 +1749,12 @@ export const en: TranslationType = {
     sourceLink: 'GitHub',
     releasesLink: 'Releases',
     issuesLink: 'Issues',
+    expandSurface: 'Expand fullscreen',
+    closeFullscreen: 'Exit fullscreen',
+    prevSurface: 'Previous surface',
+    nextSurface: 'Next surface',
+    toggleWireframe: 'Toggle wireframe / shaded',
+    resetView: 'Reset view',
+    fullscreenHint: 'Drag to rotate · Scroll to zoom · ←/→ to switch · Esc to close',
   },
 };

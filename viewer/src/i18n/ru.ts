@@ -1748,5 +1748,12 @@ export const ru: TranslationType = {
     sourceLink: 'GitHub',
     releasesLink: 'Релизы',
     issuesLink: 'Обратная связь',
+    expandSurface: 'Развернуть на весь экран',
+    closeFullscreen: 'Выйти из полноэкранного режима',
+    prevSurface: 'Предыдущая поверхность',
+    nextSurface: 'Следующая поверхность',
+    toggleWireframe: 'Каркасный / гранёный вид',
+    resetView: 'Сбросить вид',
+    fullscreenHint: 'Перетаскивайте для вращения · Колёсико — масштаб · ←/→ — переключение · Esc — закрыть',
   },
 };

@@ -15,11 +15,18 @@ import {
   iconAlertTriangle,
   iconArrowUpRight,
   iconCheckCircle,
+  iconChevronLeft,
+  iconChevronRight,
   iconDownload,
   iconGithub,
+  iconGrid,
   iconInfo,
+  iconMaximize,
+  iconMinimize,
   iconRefreshCw,
+  iconRotateCw,
 } from '../../common/icons';
+import { portalManager, type PortalHandle } from '../../common/app-modal-portal/app-modal-portal';
 import '../../common/app-button/app-button';
 import '../../common/app-modal/app-modal';
 import styles from './viewer-about-modal.css';
@@ -64,6 +71,7 @@ export class ViewerAboutModal extends LitElement {
   @property({ type: Boolean }) webLibrary = false;
 
   @state() private wireframeMap: Partial<Record<SurfaceId, boolean>> = {};
+  @state() private fullscreenSurface: SurfaceId | null = null;
 
   private canvasRefs: Record<SurfaceId, Ref<HTMLCanvasElement>> = {
     klein: createRef<HTMLCanvasElement>(),
@@ -71,6 +79,16 @@ export class ViewerAboutModal extends LitElement {
     torusWave: createRef<HTMLCanvasElement>(),
     enneper: createRef<HTMLCanvasElement>(),
   };
+
+  private fsCanvasRef: Ref<HTMLCanvasElement> = createRef<HTMLCanvasElement>();
+  private fsPortalHandle: PortalHandle | null = null;
+  private fsRotX = 0.52;
+  private fsRotY = 0.38;
+  private fsZoom = 1;
+  private fsDragging = false;
+  private fsLastX = 0;
+  private fsLastY = 0;
+  private fsKeyAttached = false;
 
   private rafId = 0;
   private lastTick = 0;
@@ -101,6 +119,7 @@ export class ViewerAboutModal extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.stopLoop();
+    this.teardownFullscreenPortal();
     if (this.themeObserver) {
       this.themeObserver.disconnect();
       this.themeObserver = undefined;
@@ -122,9 +141,32 @@ export class ViewerAboutModal extends LitElement {
         });
       } else {
         this.stopLoop();
+        if (this.fullscreenSurface) {
+          this.fullscreenSurface = null;
+        }
+        this.teardownFullscreenPortal();
       }
     } else if (changed.has('wireframeMap') && this.open) {
       this.drawAll();
+      if (this.fullscreenSurface) {
+        this.syncFullscreenPortal();
+        this.drawFullscreen();
+      }
+    }
+
+    if (changed.has('fullscreenSurface') || (changed.has('lang') && this.fullscreenSurface)) {
+      if (this.fullscreenSurface && this.open) {
+        this.syncFullscreenPortal();
+        this.attachFullscreenKeys();
+        requestAnimationFrame(() => {
+          if (!this.fullscreenSurface) return;
+          this.syncPalette();
+          this.resizeFullscreen();
+          this.drawFullscreen();
+        });
+      } else {
+        this.teardownFullscreenPortal();
+      }
     }
   }
 
@@ -175,6 +217,44 @@ export class ViewerAboutModal extends LitElement {
     }
   }
 
+  private resizeFullscreen() {
+    if (typeof window === 'undefined') return;
+    const canvas = this.fsCanvasRef.value;
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.floor((rect.width || window.innerWidth || 800) * dpr));
+    const h = Math.max(1, Math.floor((rect.height || window.innerHeight || 600) * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+
+  private drawFullscreen() {
+    const id = this.fullscreenSurface;
+    if (!id) return;
+    const canvas = this.fsCanvasRef.value;
+    if (!canvas) return;
+    const ctx = canvas.getContext?.('2d');
+    if (!ctx) return;
+    const cfg = SURFACE_CONFIGS.find((c) => c.id === id) ?? SURFACE_CONFIGS[0];
+    const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+    renderSurfaceFrame(ctx, canvas.width, canvas.height, {
+      surface: cfg.id,
+      morph: cfg.morph,
+      phase: cfg.phaseOffset + this.elapsed * 0.65,
+      rotX: this.fsRotX,
+      rotY: this.fsRotY,
+      wireframe: Boolean(this.wireframeMap[cfg.id]),
+      palette: this.palette,
+      dpr,
+      uSegsOverride: cfg.id === 'enneper' ? 36 : 44,
+      vSegsOverride: cfg.id === 'mobius' ? 18 : cfg.id === 'enneper' ? 36 : 26,
+      scaleFactor: 0.36 * this.fsZoom,
+    });
+  }
+
   private startLoop() {
     this.stopLoop();
     this.lastTick = 0;
@@ -187,8 +267,17 @@ export class ViewerAboutModal extends LitElement {
       const dt = Math.min(0.05, (now - this.lastTick) / 1000);
       this.lastTick = now;
       this.elapsed += dt;
-      this.resizeAll();
-      this.drawAll();
+      if (this.fullscreenSurface) {
+        if (!this.fsDragging) {
+          const cfg = SURFACE_CONFIGS.find((c) => c.id === this.fullscreenSurface);
+          this.fsRotY += dt * (cfg?.speed ?? 0.32) * 0.85;
+        }
+        this.resizeFullscreen();
+        this.drawFullscreen();
+      } else {
+        this.resizeAll();
+        this.drawAll();
+      }
       this.rafId = requestAnimationFrame(step);
     };
     this.rafId = requestAnimationFrame(step);
@@ -204,6 +293,241 @@ export class ViewerAboutModal extends LitElement {
 
   private toggleWireframe(id: SurfaceId) {
     this.wireframeMap = { ...this.wireframeMap, [id]: !this.wireframeMap[id] };
+  }
+
+  public openFullscreen(id: SurfaceId) {
+    const cfg = SURFACE_CONFIGS.find((c) => c.id === id) ?? SURFACE_CONFIGS[0];
+    this.fsRotX = cfg.rotX;
+    this.fsRotY = cfg.rotY + this.elapsed * cfg.speed;
+    this.fsZoom = 1;
+    this.fsDragging = false;
+    this.fullscreenSurface = cfg.id;
+  }
+
+  public closeFullscreen() {
+    this.fsDragging = false;
+    this.fullscreenSurface = null;
+  }
+
+  private stepFullscreen(delta: number) {
+    if (!this.fullscreenSurface) return;
+    const idx = SURFACE_CONFIGS.findIndex((c) => c.id === this.fullscreenSurface);
+    const nextIdx = (idx + delta + SURFACE_CONFIGS.length) % SURFACE_CONFIGS.length;
+    this.openFullscreen(SURFACE_CONFIGS[nextIdx].id);
+  }
+
+  private resetFullscreenView() {
+    if (!this.fullscreenSurface) return;
+    const cfg = SURFACE_CONFIGS.find((c) => c.id === this.fullscreenSurface) ?? SURFACE_CONFIGS[0];
+    this.fsRotX = cfg.rotX;
+    this.fsRotY = cfg.rotY;
+    this.fsZoom = 1;
+    this.drawFullscreen();
+  }
+
+  private handleFsKeyDown = (e: KeyboardEvent) => {
+    if (!this.fullscreenSurface) return;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      this.stepFullscreen(-1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      this.stepFullscreen(1);
+    } else if (e.key === ' ' || e.key === 'w' || e.key === 'W') {
+      e.preventDefault();
+      this.toggleWireframe(this.fullscreenSurface);
+    } else if (e.key === 'r' || e.key === 'R' || e.key === '0') {
+      e.preventDefault();
+      this.resetFullscreenView();
+    }
+  };
+
+  private attachFullscreenKeys() {
+    if (this.fsKeyAttached || typeof window === 'undefined') return;
+    window.addEventListener('keydown', this.handleFsKeyDown);
+    this.fsKeyAttached = true;
+  }
+
+  private detachFullscreenKeys() {
+    if (!this.fsKeyAttached || typeof window === 'undefined') return;
+    window.removeEventListener('keydown', this.handleFsKeyDown);
+    this.fsKeyAttached = false;
+  }
+
+  private handleFsPointerDown = (e: PointerEvent) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    this.fsDragging = true;
+    this.fsLastX = e.clientX;
+    this.fsLastY = e.clientY;
+    (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
+  };
+
+  private handleFsPointerMove = (e: PointerEvent) => {
+    if (!this.fsDragging) return;
+    const dx = e.clientX - this.fsLastX;
+    const dy = e.clientY - this.fsLastY;
+    this.fsLastX = e.clientX;
+    this.fsLastY = e.clientY;
+    this.fsRotY += dx * 0.008;
+    this.fsRotX = Math.max(-1.45, Math.min(1.45, this.fsRotX + dy * 0.008));
+    this.drawFullscreen();
+  };
+
+  private handleFsPointerUp = (e: PointerEvent) => {
+    if (!this.fsDragging) return;
+    this.fsDragging = false;
+    (e.currentTarget as HTMLElement)?.releasePointerCapture?.(e.pointerId);
+  };
+
+  private handleFsWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.08 : 0.92;
+    this.fsZoom = Math.max(0.55, Math.min(2.2, this.fsZoom * factor));
+    this.drawFullscreen();
+  };
+
+  private syncFullscreenPortal() {
+    if (!this.fullscreenSurface || !this.open) {
+      this.teardownFullscreenPortal();
+      return;
+    }
+    const tpl = this.renderFullscreenTemplate();
+    if (!this.fsPortalHandle) {
+      this.fsPortalHandle = portalManager.mountTemplate({
+        kind: 'modal',
+        styles,
+        template: tpl,
+        host: this,
+        closeOnBackdrop: false,
+        onClose: () => this.closeFullscreen(),
+      });
+    } else {
+      this.fsPortalHandle.update(tpl);
+    }
+    this.fsPortalHandle.setActive(true);
+  }
+
+  private teardownFullscreenPortal() {
+    this.detachFullscreenKeys();
+    this.fsDragging = false;
+    if (this.fsPortalHandle) {
+      this.fsPortalHandle.close();
+      this.fsPortalHandle = null;
+    }
+  }
+
+  private renderFullscreenTemplate() {
+    const id = this.fullscreenSurface;
+    if (!id) return html``;
+    const t = getTranslation(this.lang);
+    const ab = t.about;
+    const info = this.surfaceLabels(id);
+    const isWire = Boolean(this.wireframeMap[id]);
+    const idx = SURFACE_CONFIGS.findIndex((c) => c.id === id);
+
+    return html`
+      <div
+        class="surface-fs-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-label="${info.name}"
+        data-fullscreen-surface="${id}"
+      >
+        <div class="surface-fs-topbar">
+          <div class="surface-fs-heading">
+            <h2 class="surface-fs-title">${info.name}</h2>
+            <span class="surface-fs-meta">${info.meta}</span>
+          </div>
+          <div class="surface-fs-actions">
+            <button
+              type="button"
+              class="surface-fs-btn ${isWire ? 'is-active' : ''}"
+              aria-pressed="${isWire ? 'true' : 'false'}"
+              aria-label="${ab.toggleWireframe}"
+              title="${ab.toggleWireframe}"
+              @click="${() => this.toggleWireframe(id)}"
+            >
+              ${iconGrid(16)}
+            </button>
+            <button
+              type="button"
+              class="surface-fs-btn"
+              aria-label="${ab.resetView}"
+              title="${ab.resetView}"
+              @click="${() => this.resetFullscreenView()}"
+            >
+              ${iconRotateCw(16)}
+            </button>
+            <button
+              type="button"
+              class="surface-fs-btn is-close"
+              aria-label="${ab.closeFullscreen}"
+              title="${ab.closeFullscreen}"
+              @click="${() => this.closeFullscreen()}"
+            >
+              ${iconMinimize(16)}
+            </button>
+          </div>
+        </div>
+
+        <div
+          class="surface-fs-stage"
+          @pointerdown="${this.handleFsPointerDown}"
+          @pointermove="${this.handleFsPointerMove}"
+          @pointerup="${this.handleFsPointerUp}"
+          @pointercancel="${this.handleFsPointerUp}"
+          @wheel="${this.handleFsWheel}"
+        >
+          <canvas
+            class="surface-fs-canvas"
+            ${ref(this.fsCanvasRef)}
+            aria-label="${info.name}"
+          ></canvas>
+        </div>
+
+        <div class="surface-fs-bottombar">
+          <button
+            type="button"
+            class="surface-fs-nav-btn"
+            aria-label="${ab.prevSurface}"
+            title="${ab.prevSurface}"
+            @click="${() => this.stepFullscreen(-1)}"
+          >
+            ${iconChevronLeft(18)}
+          </button>
+          <div class="surface-fs-switcher" role="tablist" aria-label="${t.webLibrary.topoTitle}">
+            ${SURFACE_CONFIGS.map((cfg, i) => {
+              const sInfo = this.surfaceLabels(cfg.id);
+              const active = cfg.id === id;
+              return html`
+                <button
+                  type="button"
+                  role="tab"
+                  class="surface-fs-tab ${active ? 'is-active' : ''}"
+                  aria-selected="${active ? 'true' : 'false'}"
+                  data-fs-tab="${cfg.id}"
+                  @click="${() => this.openFullscreen(cfg.id)}"
+                >
+                  <span class="surface-fs-tab-idx">${i + 1}</span>
+                  <span class="surface-fs-tab-name">${sInfo.name}</span>
+                </button>
+              `;
+            })}
+          </div>
+          <span class="surface-fs-counter">${idx + 1} / ${SURFACE_CONFIGS.length}</span>
+          <button
+            type="button"
+            class="surface-fs-nav-btn"
+            aria-label="${ab.nextSurface}"
+            title="${ab.nextSurface}"
+            @click="${() => this.stepFullscreen(1)}"
+          >
+            ${iconChevronRight(18)}
+          </button>
+        </div>
+        <p class="surface-fs-hint">${ab.fullscreenHint}</p>
+      </div>
+    `;
   }
 
   private surfaceLabels(id: SurfaceId): { name: string; meta: string } {
@@ -290,26 +614,42 @@ export class ViewerAboutModal extends LitElement {
               const info = this.surfaceLabels(cfg.id);
               const isWire = Boolean(this.wireframeMap[cfg.id]);
               return html`
-                <button
-                  type="button"
-                  class="surface-card ${isWire ? 'is-wireframe' : ''}"
-                  data-surface="${cfg.id}"
-                  aria-pressed="${isWire ? 'true' : 'false'}"
-                  title="${info.name} — ${info.meta}"
-                  @click="${() => this.toggleWireframe(cfg.id)}"
-                >
-                  <div class="surface-canvas-wrap">
-                    <canvas
-                      class="surface-canvas"
-                      ${ref(this.canvasRefs[cfg.id])}
-                      aria-label="${info.name}"
-                    ></canvas>
-                  </div>
-                  <div class="surface-card-meta">
-                    <span class="surface-card-name">${info.name}</span>
-                    <span class="surface-card-sub">${info.meta}</span>
-                  </div>
-                </button>
+                <div class="surface-card-wrap">
+                  <button
+                    type="button"
+                    class="surface-card ${isWire ? 'is-wireframe' : ''}"
+                    data-surface="${cfg.id}"
+                    aria-pressed="${isWire ? 'true' : 'false'}"
+                    title="${info.name} — ${info.meta}"
+                    @click="${() => this.toggleWireframe(cfg.id)}"
+                    @dblclick="${() => this.openFullscreen(cfg.id)}"
+                  >
+                    <div class="surface-canvas-wrap">
+                      <canvas
+                        class="surface-canvas"
+                        ${ref(this.canvasRefs[cfg.id])}
+                        aria-label="${info.name}"
+                      ></canvas>
+                    </div>
+                    <div class="surface-card-meta">
+                      <span class="surface-card-name">${info.name}</span>
+                      <span class="surface-card-sub">${info.meta}</span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    class="surface-expand-btn"
+                    data-expand-surface="${cfg.id}"
+                    aria-label="${ab.expandSurface}: ${info.name}"
+                    title="${ab.expandSurface}"
+                    @click="${(e: MouseEvent) => {
+                      e.stopPropagation();
+                      this.openFullscreen(cfg.id);
+                    }}"
+                  >
+                    ${iconMaximize(13)}
+                  </button>
+                </div>
               `;
             })}
           </div>
