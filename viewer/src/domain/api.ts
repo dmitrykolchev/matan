@@ -18,6 +18,7 @@ import {
 } from './ai';
 import type { AiReasoningEffort } from '../types';
 import { bookTitle } from './toc';
+import type { FileManagerPlatform } from './libraries';
 import {
   getStoredWebLibraryCurrentRoot,
   getWebLibraryBook,
@@ -43,6 +44,7 @@ export interface BookConfig {
   toc: string;
   booksDir: string;
   webLibrary?: boolean;
+  platform?: FileManagerPlatform;
 }
 
 export interface FileResult {
@@ -1863,10 +1865,14 @@ export async function openLibraryDir(id: string, dir: string): Promise<boolean> 
 export async function openLibraryFile(id: string, relPath: string): Promise<boolean> {
   if (!id || !relPath) return false;
   if (isTauri()) {
-    const normalized = relPath.replace(/\\/g, '/').replace(/^\/+/, '');
-    const slash = normalized.lastIndexOf('/');
-    const parentDir = slash > 0 ? normalized.slice(0, slash) : '';
-    return openLibraryDir(id, parentDir);
+    try {
+      const meta = await fetchLibraryEntryMeta(id, relPath);
+      if (!meta?.absPath) return false;
+      await invoke('reveal_library_file', { id, path: meta.absPath });
+      return true;
+    } catch {
+      return false;
+    }
   }
   if (isWebLibraryMode()) return false;
   try {

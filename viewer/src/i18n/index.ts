@@ -1528,6 +1528,9 @@ export interface TranslationType {
     readOnlyBinary: string;
     openDirAction: string;
     openFileLocationAction: string;
+    openFileLocationWindowsAction: string;
+    openFileLocationMacosAction: string;
+    openFileLocationLinuxAction: string;
     refreshDirAction: string;
     newFileAction: string;
     newFilePlaceholder: string;

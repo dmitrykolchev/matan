@@ -32,7 +32,7 @@ import './viewer-library-info/viewer-library-info';
 import './viewer-problems-panel/viewer-problems-panel';
 import type { OpenFile } from '../../domain/api';
 import type { BookLintIssue } from '../../domain/book-lint';
-import type { FileLibrary, LibraryDisplayRow, LibraryEntryMeta } from '../../domain/libraries';
+import type { FileLibrary, FileManagerPlatform, LibraryDisplayRow, LibraryEntryMeta } from '../../domain/libraries';
 import { formatParentDir } from '../../domain/open-files';
 import { sectionDepth, tocSectionKey, type Toc, type TocChapter, type TocSection } from '../../domain/toc';
 import baseStyles from '../../styles/reset.css';
@@ -49,6 +49,7 @@ export class ViewerSidebar extends LitElement {
   @property() lang: SupportedLang = 'en';
   @property({ type: Boolean }) externalDoc = false;
   @property({ type: Boolean }) webLibrary = false;
+  @property() platform: FileManagerPlatform = 'unknown';
   @property() rootPath = '';
   @property({ type: Boolean }) rootFound = true;
   @property({ type: Boolean }) canChooseRoot = false;
@@ -361,6 +362,7 @@ export class ViewerSidebar extends LitElement {
                   ${ref(this.libraryTreeRef)}
                   .lang="${this.lang}"
                   .webLibrary="${this.webLibrary}"
+                  .platform="${this.platform}"
                   .libraries="${this.libraries}"
                   .activeLibraryId="${this.activeLibraryId}"
                   .rows="${this.libraryRows}"

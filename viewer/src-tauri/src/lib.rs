@@ -42,6 +42,7 @@ struct Config {
     contents: String,
     toc: String,
     books_dir: String,
+    platform: String,
 }
 
 #[derive(Serialize)]
@@ -416,6 +417,25 @@ fn meta_mtime_ms(meta: &std::fs::Metadata) -> Option<u64> {
     meta_time_ms(meta.modified())
 }
 
+fn file_manager_platform() -> &'static str {
+    #[cfg(target_os = "windows")]
+    {
+        "windows"
+    }
+    #[cfg(target_os = "macos")]
+    {
+        "macos"
+    }
+    #[cfg(target_os = "linux")]
+    {
+        "linux"
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+    {
+        "unknown"
+    }
+}
+
 #[tauri::command]
 fn get_config(app: AppHandle, state: State<'_, AppState>) -> Config {
     let root = state.root.read().unwrap_or_else(|e| e.into_inner()).clone();
@@ -425,6 +445,7 @@ fn get_config(app: AppHandle, state: State<'_, AppState>) -> Config {
         contents: CONTENTS_REL.to_string(),
         toc: TOC_REL.to_string(),
         books_dir: books_dir.display().to_string(),
+        platform: file_manager_platform().to_string(),
     }
 }
 
@@ -1679,6 +1700,27 @@ fn resolve_library_file(root: &Path, rel: &str) -> Option<PathBuf> {
     Some(candidate)
 }
 
+// Reveal receives an absolute path from the renderer's metadata response.
+// Resolve it again and keep it inside the requested library root.
+fn resolve_library_absolute_file(root: &Path, path: &str) -> Option<PathBuf> {
+    let real_root = root.canonicalize().ok()?;
+    if !real_root.is_dir() {
+        return None;
+    }
+    let candidate = Path::new(path);
+    if !candidate.is_absolute() {
+        return None;
+    }
+    let real_target = candidate.canonicalize().ok()?;
+    if real_target == real_root || !real_target.starts_with(&real_root) {
+        return None;
+    }
+    if !real_target.is_file() {
+        return None;
+    }
+    Some(real_target)
+}
+
 // the text formats the reader can edit, mirroring the web server's allow list
 fn is_editable_text_path(rel: &str) -> bool {
     const EDIT_EXT: [&str; 64] = [
@@ -2630,6 +2672,19 @@ fn open_library_dir(app: AppHandle, id: String, dir: String) -> Result<(), Strin
     open_folder(&target)
 }
 
+// reveal a library file in its containing folder in the system file manager
+#[tauri::command]
+fn reveal_library_file(app: AppHandle, id: String, path: String) -> Result<(), String> {
+    let Some(root) = library_by_id(&app, &id) else {
+        return Err("библиотека не найдена".to_string());
+    };
+    let target = match resolve_library_absolute_file(Path::new(&root), &path) {
+        Some(p) => p,
+        None => return Err("файл не найден".to_string()),
+    };
+    reveal_file(&target)
+}
+
 // the desktop has no /api/lib/raw server: images travel as base64 and the
 // renderer turns them into data: URLs
 #[tauri::command]
@@ -3259,6 +3314,38 @@ fn open_folder(dir: &Path) -> Result<(), String> {
     spawned.map(|_| ()).map_err(|e| format!("не удалось открыть папку: {e}"))
 }
 
+fn reveal_file(file: &Path) -> Result<(), String> {
+    if !file.is_file() {
+        return Err("файл не найден".to_string());
+    }
+    let spawned = {
+        #[cfg(target_os = "windows")]
+        {
+            std::process::Command::new("explorer")
+                .arg(format!("/select,{}", file.display()))
+                .spawn()
+        }
+        #[cfg(target_os = "macos")]
+        {
+            std::process::Command::new("open").arg("-R").arg(file).spawn()
+        }
+        #[cfg(target_os = "linux")]
+        {
+            std::process::Command::new("xdg-open")
+                .arg(file.parent().unwrap_or(file))
+                .spawn()
+        }
+        #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+        {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::Unsupported,
+                "no file revealer for this platform",
+            ))
+        }
+    };
+    spawned.map(|_| ()).map_err(|e| format!("не удалось показать файл: {e}"))
+}
+
 // external links open in the system browser: the webview cannot navigate to
 // them on its own (target="_blank" does nothing there), so the renderer hands
 // the URL to the OS opener
@@ -3759,6 +3846,7 @@ pub fn run() {
             read_library_binary_slice,
             read_library_image,
             open_library_dir,
+            reveal_library_file,
             get_editor_options,
             save_editor_options,
             reveal_editor_options,
@@ -3882,6 +3970,24 @@ mod tests {
         assert_eq!(binary.is_binary, Some(true));
         assert_eq!(binary.encoding, None);
         assert_eq!(binary.lines, None);
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn library_reveal_requires_an_absolute_file_path() {
+        let root = test_root();
+        std::fs::create_dir(root.join("docs")).unwrap();
+        let file = root.join("docs/chapter.md");
+        std::fs::write(&file, "chapter").unwrap();
+        let absolute = file.canonicalize().unwrap();
+
+        assert_eq!(
+            resolve_library_absolute_file(&root, absolute.to_str().unwrap()),
+            Some(absolute)
+        );
+        assert!(resolve_library_absolute_file(&root, "docs/chapter.md").is_none());
+        assert!(resolve_library_absolute_file(&root, root.join("docs").to_str().unwrap()).is_none());
 
         std::fs::remove_dir_all(&root).unwrap();
     }

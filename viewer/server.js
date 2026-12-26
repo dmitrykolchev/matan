@@ -1065,6 +1065,14 @@ export function startServer({
           toc: 'toc.yaml',
           booksDir,
           webLibrary: isWebLibrary,
+          platform:
+            process.platform === 'win32'
+              ? 'windows'
+              : process.platform === 'darwin'
+                ? 'macos'
+                : process.platform === 'linux'
+                  ? 'linux'
+                  : 'unknown',
         });
         return;
       }

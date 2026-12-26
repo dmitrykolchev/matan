@@ -9,6 +9,8 @@ export interface FileLibrary {
   addedAt: number;
 }
 
+export type FileManagerPlatform = 'windows' | 'macos' | 'linux' | 'unknown';
+
 export interface LibraryTreeNode {
   path: string;
   name: string;

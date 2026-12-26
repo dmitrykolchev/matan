@@ -348,6 +348,7 @@ import {
   saveActiveLibraryId,
   saveCollapsedDirs,
   type FileLibrary,
+  type FileManagerPlatform,
   type LibraryEntryMeta,
   type LibrarySearchResult,
   type LibraryTreeNode,
@@ -597,6 +598,7 @@ export class AppViewer extends LitElement {
   // the «Открыть книгу» dialog (GitHub URL, book folder path, or Web Library catalog)
   @state() private bookOpen = false;
   @state() private webLibrary = false;
+  @state() private platform: FileManagerPlatform = 'unknown';
   // authoring mode dialogs: create new book wizard & TOC/metadata studio
   @state() private createBookOpen = false;
   @state() private createBookCanSubmit = false;
@@ -4639,6 +4641,7 @@ export class AppViewer extends LitElement {
       try {
         const cfg = await fetchConfig();
         this.webLibrary = Boolean(!isTauri() && cfg.webLibrary);
+        this.platform = cfg.platform ?? 'unknown';
         this.contentsFile = cfg.contents;
         this.tocFile = cfg.toc;
         this.rootPath = cfg.root;
@@ -7231,6 +7234,7 @@ export class AppViewer extends LitElement {
           .lang="${this.currentLang}"
           .externalDoc="${this.isExternalDoc}"
           .webLibrary="${this.webLibrary}"
+          .platform="${this.platform}"
           .rootPath="${this.rootPath}"
           .rootFound="${this.rootFound}"
           .canChooseRoot="${this.canChooseRoot}"

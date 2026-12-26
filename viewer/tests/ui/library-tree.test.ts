@@ -154,6 +154,43 @@ describe('<viewer-library-tree>', () => {
     expect(revealDetail).toEqual({ libraryId: 'lib-1', path: 'chapter_01.md' });
   });
 
+  it('uses platform-specific file reveal labels', async () => {
+    const cases = [
+      { platform: 'windows', label: 'Открыть в проводнике' },
+      { platform: 'macos', label: 'Открыть в Finder' },
+      { platform: 'linux', label: 'Открыть в файловом менеджере' },
+    ] as const;
+
+    for (const { platform, label } of cases) {
+      const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+      el.lang = 'ru';
+      el.platform = platform;
+      el.libraries = LIBS;
+      el.activeLibraryId = 'lib-1';
+      el.rows = buildLazyLibraryRows(NODES, new Set(['']), new Set()).rows;
+      document.body.appendChild(el);
+      await el.updateComplete;
+
+      const fileRow = el.shadowRoot!.querySelectorAll<HTMLElement>('.tree-row')[1]!;
+      fileRow.dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 100, clientY: 140 }),
+      );
+      await el.updateComplete;
+
+      const portal = document.querySelector('app-modal-portal') as HTMLElement | null;
+      const shadowHost = portal?.shadowRoot?.querySelector('.portal-shadow-host') as HTMLElement | null;
+      const menu = shadowHost!.shadowRoot!.querySelector('app-menu') as HTMLElement & {
+        updateComplete: Promise<unknown>;
+      };
+      await menu.updateComplete;
+      const labels = Array.from(menu.shadowRoot!.querySelectorAll('.menu-item-label')).map((n) => n.textContent);
+      expect(labels).toContain(label);
+
+      el.remove();
+      document.body.innerHTML = '';
+    }
+  });
+
   it('opens inline rename on F2 for files and folders and renders textbox inside the row', async () => {
     const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
     el.lang = 'en';

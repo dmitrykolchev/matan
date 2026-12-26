@@ -6,6 +6,7 @@ import { classifyFileKind, fileBadgeLabel, formatFileSize } from '../../../domai
 import {
   makeLibraryDocPath,
   type FileLibrary,
+  type FileManagerPlatform,
   type LibraryDisplayRow,
 } from '../../../domain/libraries';
 import {
@@ -52,6 +53,7 @@ interface TreeNavItem {
 export class ViewerLibraryTree extends LitElement {
   @property() lang: SupportedLang = 'ru';
   @property({ type: Boolean }) webLibrary = false;
+  @property() platform: FileManagerPlatform = 'unknown';
   @property({ attribute: false }) libraries: FileLibrary[] = [];
   @property() activeLibraryId = '';
   // the lazy tree: rows are precomputed by the shell (loaded folders only, or
@@ -611,6 +613,14 @@ export class ViewerLibraryTree extends LitElement {
   private openFileMenu(e: MouseEvent | null, anchor: HTMLElement, activeLib: FileLibrary, row: LibraryDisplayRow) {
     const lib = getTranslation(this.lang).libraries;
     const fc = getTranslation(this.lang).fileCompare;
+    const revealLabel =
+      this.platform === 'windows'
+        ? lib.openFileLocationWindowsAction
+        : this.platform === 'macos'
+          ? lib.openFileLocationMacosAction
+          : this.platform === 'linux'
+            ? lib.openFileLocationLinuxAction
+            : lib.openFileLocationAction;
     const docKey = makeLibraryDocPath(activeLib.id, row.path);
     const canCompareWithCurrent = Boolean(
       (this.hasActiveDoc || this.activeDocFile) && this.activeDocFile !== docKey,
@@ -656,7 +666,7 @@ export class ViewerLibraryTree extends LitElement {
     }
     items.push(
       { id: 'sep-compare', divider: true },
-      { id: 'file-reveal', label: lib.openFileLocationAction, icon: iconArrowUpRight(14) },
+      { id: 'file-reveal', label: revealLabel, icon: iconArrowUpRight(14) },
       { id: 'rename', label: lib.renameAction, shortcut: 'F2', icon: iconEdit(14) },
       { id: 'sep-1', divider: true },
       { id: 'delete', label: lib.deleteAction, shortcut: 'Del', icon: iconTrash(14), danger: true },

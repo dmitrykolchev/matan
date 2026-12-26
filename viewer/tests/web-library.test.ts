@@ -119,10 +119,24 @@ describe('web library HTTP server', () => {
     try {
       const cfgRes = await fetch(`${baseUrl}/api/config`);
       expect(cfgRes.status).toBe(200);
-      const cfg = (await cfgRes.json()) as { webLibrary: boolean; root: string; booksDir: string };
+      const cfg = (await cfgRes.json()) as {
+        webLibrary: boolean;
+        root: string;
+        booksDir: string;
+        platform: string;
+      };
       expect(cfg.webLibrary).toBe(true);
       expect(cfg.root).toBe('');
       expect(cfg.booksDir).toBe('');
+      const expectedPlatform =
+        process.platform === 'win32'
+          ? 'windows'
+          : process.platform === 'darwin'
+            ? 'macos'
+            : process.platform === 'linux'
+              ? 'linux'
+              : 'unknown';
+      expect(cfg.platform).toBe(expectedPlatform);
 
       const listRes = await fetch(`${baseUrl}/api/library`);
       expect(listRes.status).toBe(200);
