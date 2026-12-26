@@ -106,6 +106,26 @@ describe('<viewer-git-modal>', () => {
     expect(bar!.textContent).toContain('Authentication failed');
   });
 
+  it('keeps the diff editor mounted while the same file reloads', async () => {
+    const el = document.createElement('viewer-git-modal') as ViewerGitModal;
+    el.open = true;
+    el.lang = 'en';
+    el.libraryName = 'analysis-book';
+    el.status = DEMO_GIT_STATUS;
+    el.selectedFile = 'chapter_01.md';
+    el.diff = DEMO_GIT_DIFF;
+    el.diffLoading = true;
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const modal = await getPortalModal();
+    expect(modal).toBeTruthy();
+    expect(modal!.querySelector('app-monaco-diff')).toBeTruthy();
+    const notice = modal!.querySelector('.git-diff-notice');
+    expect(notice).toBeTruthy();
+    expect(notice!.textContent).toContain('Loading diff');
+  });
+
   it('exports a valid Storybook story module', () => {
     const tpl = renderStory('ru', 'dark');
     expect(tpl).toBeTruthy();

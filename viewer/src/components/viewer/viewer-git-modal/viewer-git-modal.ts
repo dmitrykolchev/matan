@@ -203,46 +203,51 @@ export class ViewerGitModal extends LitElement {
           </div>
         </div>
         <div class="git-diff-body">
-          ${this.diffLoading
-            ? html`<div class="git-empty"><span class="git-empty-desc">${g.diffLoading}</span></div>`
-            : !this.selectedFile || !diff
+          ${!this.selectedFile || !diff
+            ? html`
+                <div class="git-empty">
+                  ${this.diffLoading
+                    ? html`<span class="git-empty-desc">${g.diffLoading}</span>`
+                    : html`
+                        <div class="git-empty-icon">${iconGitCompare(18)}</div>
+                        <div class="git-empty-desc">${g.diffPlaceholder}</div>
+                      `}
+                </div>
+              `
+            : !diff.ok
               ? html`
                   <div class="git-empty">
-                    <div class="git-empty-icon">${iconGitCompare(18)}</div>
-                    <div class="git-empty-desc">${g.diffPlaceholder}</div>
+                    <div class="git-empty-icon">${iconAlertTriangle(18)}</div>
+                    <div class="git-empty-desc">
+                      ${resolveGitErrorText(this.lang, diff.errorCode, diff.message)}
+                    </div>
                   </div>
                 `
-              : !diff.ok
+              : diff.binary
                 ? html`
                     <div class="git-empty">
-                      <div class="git-empty-icon">${iconAlertTriangle(18)}</div>
-                      <div class="git-empty-desc">
-                        ${resolveGitErrorText(this.lang, diff.errorCode, diff.message)}
-                      </div>
+                      <div class="git-empty-icon">${iconGitCompare(18)}</div>
+                      <div class="git-empty-desc">${g.diffBinary}</div>
                     </div>
                   `
-                : diff.binary
-                  ? html`
-                      <div class="git-empty">
-                        <div class="git-empty-icon">${iconGitCompare(18)}</div>
-                        <div class="git-empty-desc">${g.diffBinary}</div>
-                      </div>
-                    `
-                  : html`
-                      ${diff.truncated
-                        ? html`<div class="git-diff-notice">${g.diffTruncated}</div>`
-                        : nothing}
-                      <app-monaco-diff
-                        .original="${diff.original}"
-                        .modified="${diff.modified}"
-                        .originalLanguage="${langId}"
-                        .modifiedLanguage="${langId}"
-                        .sideBySide="${this.sideBySide}"
-                        .wordWrap="${this.wordWrap}"
-                        .fontSize="${this.fontSize}"
-                        .theme="${this.theme}"
-                      ></app-monaco-diff>
-                    `}
+                : html`
+                    ${diff.truncated
+                      ? html`<div class="git-diff-notice">${g.diffTruncated}</div>`
+                      : nothing}
+                    ${this.diffLoading
+                      ? html`<div class="git-diff-notice">${g.diffLoading}</div>`
+                      : nothing}
+                    <app-monaco-diff
+                      .original="${diff.original}"
+                      .modified="${diff.modified}"
+                      .originalLanguage="${langId}"
+                      .modifiedLanguage="${langId}"
+                      .sideBySide="${this.sideBySide}"
+                      .wordWrap="${this.wordWrap}"
+                      .fontSize="${this.fontSize}"
+                      .theme="${this.theme}"
+                    ></app-monaco-diff>
+                  `}
         </div>
       </div>
     `;

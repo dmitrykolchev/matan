@@ -2252,8 +2252,12 @@ export class AppViewer extends LitElement {
   private async loadGitDiff(libraryId: string, relPath: string) {
     if (!libraryId || !relPath) return;
     const seq = ++this.gitDiffSeq;
+    const fileChanged = this.gitSelectedFile !== relPath;
     this.gitSelectedFile = relPath;
-    this.gitDiffLoading = true;
+    if (fileChanged) this.gitDiff = null;
+    // Keep the current diff mounted while reloading the same file: the diff
+    // editor is updated in place instead of being disposed and recreated.
+    if (fileChanged || !this.gitDiff) this.gitDiffLoading = true;
     try {
       const diff = await fetchLibraryGitDiff(libraryId, relPath);
       if (seq !== this.gitDiffSeq) return;
