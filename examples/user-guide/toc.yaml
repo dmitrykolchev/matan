@@ -23,8 +23,8 @@
     - name: "Глава 3. Оглавление и навигация"
       href: chapter_03.md
       items:
-        - name: "3.1. Библиотека"
-          href: chapter_03.md#31-библиотека
+        - name: "3.1. Проекты"
+          href: chapter_03.md#31-проекты
     - name: "Глава 4. Читатель"
       href: chapter_04.md
       items:

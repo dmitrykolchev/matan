@@ -7,14 +7,15 @@ highlighted, and a finished chapter carries a checkmark — so you can see what
 you have already read.
 
 The left panel carries three tabs: «Book» (the contents of the open book),
-«Libraries» (files from disk) and «Files» (the list of opened documents).
+«Projects» (files from disk) and «Files» (the list of opened documents).
 The tab switches itself: open a textbook — «Book» is shown, work with a
 separate file — «Files»; access to the last opened book is kept, and without
 a book the «Book» tab offers to open one («Open a book…»). On desktop and on
 a phone the panel is arranged the same way.
 
-The «Libraries» tab holds disk folders connected as libraries: at the top
-there is the active-library switcher and an «Add library» button (name and
+The «Projects» tab holds disk folders connected as projects — areas for
+creating a book or a large document with version control (Git). At the top
+there is the active-project switcher and an «Add project» button (name and
 directory path). Below is the file tree: search by name and text, files and
 folders open on click (images in the viewer, binary files in the binary
 view). Row actions live in a context menu (right-click a row; from the
@@ -29,10 +30,10 @@ one directory into another: the drop target highlights on hover, the name is
 kept across the move; an occupied landing spot and a folder dropped into
 itself are rejected — a status bar above the tree reports the rejection and
 can be dismissed with its × button. If an open file is moved, its edits and unsaved state
-are kept — saving writes to the new location. In the desktop app the library
+are kept — saving writes to the new location. In the desktop app the project
 also gains a service `.matan/` folder: the notes and scratchpad drafts of its
 files persist there next to the documents — it is created on the first write,
-stays out of the tree, and travels with the library folder (backups, sync).
+stays out of the tree, and travels with the project folder (backups, sync).
 
 The panel builds the hierarchy as a staircase: parts are the top level,
 chapters are indented from there, chapter sections are indented one more step
@@ -79,7 +80,7 @@ editor cursor on the line of that heading (chapter 12).
 > **Tip.** The table of contents of the book you are editing changes as soon
 > as you save the file: the app rereads the contents and rebuilds the panel.
 
-## 3.1. Library tree and metadata
+## 3.1. Project tree and metadata
 
 The file selected for comparison is marked with an icon, highlight, and tooltip;
 the same markers appear in tabs. Renaming, moving, or deleting the file updates
@@ -97,22 +98,22 @@ performs a search. Search highlights matches and has a clear-filter button;
 `ArrowDown` moves focus from the search field to the tree, and `Escape` clears
 the filter. Losing focus cancels inline renaming and new-item prompts without
 modifying files. Rows offer quick actions on hover and a «Collapse all» button;
-the library root row has no duplicate folder icon. Single-click file opening is
+the project root row has no duplicate folder icon. Single-click file opening is
 unchanged. The tree refreshes automatically when disk contents change: in web
 mode through
 `fs.watch` and the `/api/lib/watch` stream, and in Tauri through periodic
 synchronization every five seconds while a tab is active.
 
-In a local library, `Ctrl+N` opens an inline new-file field in the tree row,
+In a local project, `Ctrl+N` opens an inline new-file field in the tree row,
 and `Ctrl+Shift+N` opens a new-folder field; the parent folder is the selected
 folder or the folder containing the selected file. With focus on a tree row,
-`F5` refreshes the active library, and `Alt+Enter` opens the information panel
+`F5` refreshes the active project, and `Alt+Enter` opens the information panel
 for the current row. `Delete` (on macOS, `Backspace`) moves a file to the trash,
 while `Shift+Delete` deletes it permanently; both require confirmation. After
 renaming, focus returns to the tree row.
 
 The info button with the `i` icon enables an information panel at the bottom of
-the sidebar. Selecting a file, folder, or library root shows its type, size,
+the sidebar. Selecting a file, folder, or project root shows its type, size,
 modification and creation dates, permissions, and path with a copy button. Files
 also show line, word, and character counts, encoding, and MIME type; folders show
 file/subfolder counts and total size. The panel state is kept between sessions,

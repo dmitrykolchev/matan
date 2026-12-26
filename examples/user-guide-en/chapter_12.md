@@ -184,7 +184,7 @@ versions (chapter 1).
 * `Ctrl+Shift+O` — open a Markdown or text file;
 * `Ctrl+Shift+D` — duplicate the current place in a new window;
 * `Ctrl+N` (desktop) / `Alt+N` (browser) — new file (draft); in the
-  «Libraries» tab of a local library, `Ctrl+N` / `Ctrl+Shift+N` create a file or
+  «Projects» tab of a local project, `Ctrl+N` / `Ctrl+Shift+N` create a file or
   folder in the tree (chapter 3);
 * `Ctrl+Shift+S` — «Save as…» for the open file;
 * `Ctrl+Shift+F` — search across the whole book;
