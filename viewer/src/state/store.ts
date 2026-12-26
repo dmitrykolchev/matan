@@ -44,15 +44,20 @@ function systemLanguages(): string[] {
   return navigator.language ? [navigator.language] : [];
 }
 
-// The default theme follows the OS appearance setting: dark when the system
-// prefers dark, light otherwise. Without matchMedia (node tests, ancient
-// browser) light matches the historic default.
-function systemColorScheme(): 'dark' | 'light' {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return 'light';
-  }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
+// The initial theme is Cyberpunk with the Chrome Violet dark palette. An
+// explicitly pinned user choice still wins; legacy unpinned dark/light values
+// are migrated to this default instead of following the OS appearance.
+const DEFAULT_THEME: ThemeMode = 'cyberpunk';
+const DEFAULT_THEME_BASE_COLORS: ThemeBaseColors = {
+  bgCanvas: '#070614',
+  bgSurface: '#100d26',
+  bgSubtle: '#171336',
+  textPrimary: '#f3f1ff',
+  textSecondary: '#c0b8ff',
+  textMuted: '#7e75c9',
+  accentPrimary: '#a855f7',
+  borderSubtle: '#2b2263',
+};
 
 export const DEFAULT_AI_CONFIG: AiProviderConfig = {
   preset: 'openai',
@@ -70,18 +75,31 @@ export const DEFAULT_AI_CONFIG: AiProviderConfig = {
 };
 
 const defaultCustomization: UserCustomization = {
-  theme: 'light',
+  theme: DEFAULT_THEME,
   density: 'comfortable',
   accentColor: 'indigo',
   backgroundPreset: 'default',
   customBgColor: '#0c101d',
-  themeOverrides: {},
+  themeOverrides: {
+    [DEFAULT_THEME]: { ...DEFAULT_THEME_BASE_COLORS },
+  },
   language: 'en',
   readerWidth: 'standard',
   readerFont: 'sans',
   markdownBlocks: defaultMarkdownBlocksConfig(),
   ai: { ...DEFAULT_AI_CONFIG },
 };
+
+function freshDefaultCustomization(): UserCustomization {
+  return {
+    ...defaultCustomization,
+    themeOverrides: {
+      [DEFAULT_THEME]: { ...DEFAULT_THEME_BASE_COLORS },
+    },
+    markdownBlocks: defaultMarkdownBlocksConfig(),
+    ai: { ...DEFAULT_AI_CONFIG },
+  };
+}
 
 export const THEME_DEFAULT_BASE_COLORS: Record<ThemeMode, ThemeBaseColors> = {
   dark: {
@@ -329,11 +347,9 @@ const READER_WIDTH_MAP: Record<ReaderWidth, string> = {
 type Listener = () => void;
 
 class ViewerStore {
-  public customization: UserCustomization = { ...defaultCustomization };
+  public customization: UserCustomization = freshDefaultCustomization();
 
   private listeners = new Set<Listener>();
-
-  private systemThemeWatched = false;
 
   public subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
@@ -347,12 +363,15 @@ class ViewerStore {
   }
 
   public loadFromStorage(): void {
+    let storedTheme: ThemeMode | undefined;
+    this.customization = freshDefaultCustomization();
     try {
       const stored = localStorage.getItem(STORAGE_KEY_CUSTOMIZATION);
       if (stored) {
         const parsed = JSON.parse(stored) as Partial<UserCustomization>;
+        storedTheme = parsed.theme;
         this.customization = {
-          ...defaultCustomization,
+          ...freshDefaultCustomization(),
           ...parsed,
           markdownBlocks: normalizeMarkdownBlocksConfig(parsed.markdownBlocks),
           ai: {
@@ -362,31 +381,28 @@ class ViewerStore {
         };
       }
     } catch {
-      this.customization = {
-        ...defaultCustomization,
-        markdownBlocks: defaultMarkdownBlocksConfig(),
-        ai: { ...DEFAULT_AI_CONFIG },
-      };
+      storedTheme = undefined;
+      this.customization = freshDefaultCustomization();
     }
     // Without an explicit user choice the language follows the OS locale:
     // Russian for a Russian primary locale, English everywhere else.
     if (!this.customization.languagePinned) {
       this.customization.language = isRussianPrimaryLocale(systemLanguages()) ? 'ru' : 'en';
     }
-    // Without an explicit user choice the theme follows the OS appearance.
-    // A theme stored before the pin flag existed is only a deliberate choice
-    // when it is not dark/light — the two values reachable by default or by
-    // following the system — so exotic themes are pinned and an unpinned
-    // dark/light is re-detected.
-    if (
-      !this.customization.themePinned &&
-      this.customization.theme !== 'dark' &&
-      this.customization.theme !== 'light'
-    ) {
-      this.customization.themePinned = true;
-    }
+    // The default is Cyberpunk with the Chrome Violet palette, not an OS-derived
+    // dark/light choice. Legacy unpinned dark/light values migrate to it. Other
+    // exotic themes stored before the pin flag were deliberate choices and stay
+    // pinned; an unpinned stored Cyberpunk value remains the default theme.
     if (!this.customization.themePinned) {
-      this.customization.theme = systemColorScheme();
+      if (!storedTheme || storedTheme === 'dark' || storedTheme === 'light') {
+        this.customization.theme = DEFAULT_THEME;
+        this.customization.themeOverrides = {
+          ...(this.customization.themeOverrides ?? {}),
+          [DEFAULT_THEME]: { ...DEFAULT_THEME_BASE_COLORS },
+        };
+      } else if (storedTheme !== DEFAULT_THEME) {
+        this.customization.themePinned = true;
+      }
     }
     // components upgraded before this call (app-viewer lives in index.html and
     // is constructed during module evaluation, ahead of main.ts) cache store
@@ -675,23 +691,6 @@ class ViewerStore {
     this.setTheme(next);
   }
 
-  // While no theme is pinned the appearance follows the OS setting: switch to
-  // dark/light live when the system appearance changes. Idempotent; called
-  // once from main.ts after the first loadFromStorage.
-  public watchSystemTheme(): void {
-    if (this.systemThemeWatched) return;
-    this.systemThemeWatched = true;
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    mq.addEventListener('change', () => {
-      if (this.customization.themePinned) return;
-      this.customization.theme = systemColorScheme();
-      this.applyThemeAndCustomization();
-      this.saveCustomization();
-      this.notify();
-    });
-  }
-
   public setThemeBaseColor(key: keyof ThemeBaseColors, hex: string): void {
     const theme = this.customization.theme;
     const prevAll = this.customization.themeOverrides || {};
@@ -731,13 +730,7 @@ class ViewerStore {
   }
 
   public resetCustomization(): void {
-    this.customization = {
-      ...defaultCustomization,
-      markdownBlocks: defaultMarkdownBlocksConfig(),
-      ai: { ...DEFAULT_AI_CONFIG },
-    };
-    // the reset state carries no pin: the theme goes back to the OS appearance
-    this.customization.theme = systemColorScheme();
+    this.customization = freshDefaultCustomization();
     this.applyThemeAndCustomization();
     this.saveCustomization();
     this.notify();

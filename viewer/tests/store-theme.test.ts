@@ -2,14 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { store } from '../src/state/store'
 import type { UserCustomization } from '../src/types'
 
-// The store resolves the default theme from the OS appearance
-// (prefers-color-scheme) and pins it once the user chooses one, so the tests
-// stub the browser globals and restore them afterwards.
+// The default theme is Cyberpunk with the Chrome Violet palette. Explicitly
+// pinned choices are restored from storage; legacy unpinned dark/light values
+// migrate to the default rather than following the OS appearance.
 
 let savedCustomization: string | null
 
 function stubBrowser(stored: string | null = null) {
   savedCustomization = stored
+  vi.stubGlobal('navigator', { languages: ['en-US'], language: 'en-US' })
   vi.stubGlobal('localStorage', {
     getItem: () => savedCustomization,
     setItem: (_key: string, value: string) => {
@@ -21,22 +22,14 @@ function stubBrowser(stored: string | null = null) {
   })
 }
 
-// matchMedia stub with a mutable scheme; every registered change handler is
-// captured so a test can simulate an OS theme switch
+// A dark OS preference must not affect the fixed default theme.
 let schemeDark = false
-const mqHandlers: Array<() => void> = []
-
 function stubMatchMedia() {
   vi.stubGlobal('window', {
-    matchMedia: (query: string) => ({
-      media: query,
+    matchMedia: () => ({
       get matches() {
         return schemeDark
       },
-      addEventListener: (_type: string, handler: () => void) => {
-        mqHandlers.push(handler)
-      },
-      removeEventListener: () => {},
     }),
   })
 }
@@ -62,6 +55,17 @@ const customization = (): UserCustomization => ({
   language: 'en',
 })
 
+const chromeViolet = {
+  bgCanvas: '#070614',
+  bgSurface: '#100d26',
+  bgSubtle: '#171336',
+  textPrimary: '#f3f1ff',
+  textSecondary: '#c0b8ff',
+  textMuted: '#7e75c9',
+  accentPrimary: '#a855f7',
+  borderSubtle: '#2b2263',
+}
+
 beforeEach(() => {
   store.customization = customization()
 })
@@ -71,30 +75,24 @@ afterEach(() => {
 })
 
 describe('loadFromStorage theme detection', () => {
-  it('picks dark when the OS prefers dark', () => {
+  it('uses Cyberpunk with Chrome Violet on a first run, even for a dark OS', () => {
     stubBrowser()
     stubMatchMedia()
     schemeDark = true
     store.loadFromStorage()
-    expect(store.customization.theme).toBe('dark')
+    expect(store.customization.theme).toBe('cyberpunk')
+    expect(store.customization.themePinned).toBeUndefined()
+    expect(store.getEffectiveBaseColors()).toEqual(chromeViolet)
   })
 
-  it('picks light when the OS prefers light', () => {
+  it('does not need matchMedia to choose the default', () => {
     stubBrowser()
-    stubMatchMedia()
-    schemeDark = false
     store.loadFromStorage()
-    expect(store.customization.theme).toBe('light')
+    expect(store.customization.theme).toBe('cyberpunk')
+    expect(store.getEffectiveBaseColors()).toEqual(chromeViolet)
   })
 
-  it('falls back to light when matchMedia is unavailable', () => {
-    stubBrowser()
-    // no window stub: the node test environment has no matchMedia
-    store.loadFromStorage()
-    expect(store.customization.theme).toBe('light')
-  })
-
-  it('keeps a pinned theme against the OS appearance', () => {
+  it('keeps a pinned light theme against the OS appearance', () => {
     stubBrowser(
       JSON.stringify({ ...customization(), theme: 'light', themePinned: true })
     )
@@ -104,18 +102,25 @@ describe('loadFromStorage theme detection', () => {
     expect(store.customization.theme).toBe('light')
   })
 
-  it('re-detects a stored dark/light theme saved before the pin flag existed', () => {
-    // the product defaulted to light, so an unpinned stored value is not a
-    // user choice and must follow the OS
-    stubBrowser(JSON.stringify({ ...customization(), theme: 'light' }))
+  it.each(['dark', 'light'] as const)('migrates legacy unpinned %s to the default', (theme) => {
+    stubBrowser(JSON.stringify({ ...customization(), theme }))
     stubMatchMedia()
-    schemeDark = true
+    schemeDark = theme === 'dark'
+    store.loadFromStorage()
+    expect(store.customization.theme).toBe('cyberpunk')
+    expect(store.customization.themePinned).toBeUndefined()
+    expect(store.getEffectiveBaseColors()).toEqual(chromeViolet)
+  })
+
+  it('keeps a pinned dark theme', () => {
+    stubBrowser(JSON.stringify({ ...customization(), theme: 'dark', themePinned: true }))
+    stubMatchMedia()
+    schemeDark = false
     store.loadFromStorage()
     expect(store.customization.theme).toBe('dark')
   })
 
-  it('pins an exotic theme stored before the pin flag existed', () => {
-    // cyberpunk/matrix/barbie/high-contrast could only be reached deliberately
+  it('pins other exotic themes stored before the pin flag existed', () => {
     stubBrowser(JSON.stringify({ ...customization(), theme: 'matrix' }))
     stubMatchMedia()
     schemeDark = false
@@ -124,12 +129,15 @@ describe('loadFromStorage theme detection', () => {
     expect(store.customization.themePinned).toBe(true)
   })
 
+  it('keeps an unpinned Cyberpunk value as the default theme', () => {
+    stubBrowser(JSON.stringify({ ...customization(), theme: 'cyberpunk' }))
+    store.loadFromStorage()
+    expect(store.customization.theme).toBe('cyberpunk')
+    expect(store.customization.themePinned).toBeUndefined()
+  })
+
   it('notifies subscribers so components built before the load catch up', () => {
-    // app-viewer is upgraded during module evaluation, before loadFromStorage
-    // runs; without a notify its cached language stays on the default and the
-    // persisted UI language never reaches the rendered interface
     stubBrowser(JSON.stringify({ ...customization(), language: 'ru', languagePinned: true }))
-    stubMatchMedia()
     const seen: string[] = []
     const unsubscribe = store.subscribe(() => seen.push(store.customization.language))
     store.loadFromStorage()
@@ -142,11 +150,9 @@ describe('loadFromStorage theme detection', () => {
 describe('setTheme', () => {
   it('pins the chosen theme and persists it', () => {
     stubBrowser()
-    stubMatchMedia()
     stubDocument()
-    schemeDark = false
     store.loadFromStorage()
-    expect(store.customization.theme).toBe('light')
+    expect(store.customization.theme).toBe('cyberpunk')
 
     store.setTheme('dark')
 
@@ -158,55 +164,11 @@ describe('setTheme', () => {
   })
 })
 
-describe('watchSystemTheme', () => {
-  it('follows OS appearance changes while no theme is pinned', () => {
-    stubBrowser()
-    stubMatchMedia()
-    stubDocument()
-    schemeDark = false
-    store.loadFromStorage()
-    store.watchSystemTheme()
-    // idempotent: a second call must not register another listener
-    store.watchSystemTheme()
-    expect(mqHandlers).toHaveLength(1)
-    expect(store.customization.theme).toBe('light')
-
-    // the OS switches to dark: the unpinned theme follows live
-    schemeDark = true
-    for (const handler of mqHandlers) handler()
-    expect(store.customization.theme).toBe('dark')
-
-    // and back to light
-    schemeDark = false
-    for (const handler of mqHandlers) handler()
-    expect(store.customization.theme).toBe('light')
-  })
-
-  it('stays put once the user pinned a theme', () => {
-    stubBrowser()
-    stubMatchMedia()
-    stubDocument()
-    schemeDark = false
-    store.loadFromStorage()
-    store.setTheme('dark')
-    // the handler was registered by the previous test (the watcher is a
-    // singleton); firing it with the OS now preferring light must not move
-    // the pinned theme
-    expect(mqHandlers.length).toBeGreaterThan(0)
-    schemeDark = true
-    for (const handler of mqHandlers) handler()
-    expect(store.customization.theme).toBe('dark')
-  })
-})
-
 describe('setCustomBackgroundColor', () => {
-  it('pins the theme when the custom color dictates dark or light', () => {
-    stubBrowser()
-    stubMatchMedia()
+  it('pins the theme when a custom color dictates dark or light', () => {
+    stubBrowser(JSON.stringify({ ...customization(), theme: 'light', themePinned: true }))
     stubDocument()
-    schemeDark = false
     store.loadFromStorage()
-    expect(store.customization.theme).toBe('light')
 
     store.setCustomBackgroundColor('#101418') // a dark custom color
 
@@ -216,19 +178,16 @@ describe('setCustomBackgroundColor', () => {
 })
 
 describe('resetCustomization', () => {
-  it('returns the theme to following the system appearance', () => {
+  it('restores Cyberpunk with Chrome Violet instead of following the OS', () => {
     stubBrowser()
-    stubMatchMedia()
     stubDocument()
-    schemeDark = true
     store.loadFromStorage()
-    expect(store.customization.theme).toBe('dark')
-
-    store.setTheme('light') // pin light while the OS is dark
-    expect(store.customization.theme).toBe('light')
+    store.setTheme('light')
 
     store.resetCustomization()
+
     expect(store.customization.themePinned).toBeUndefined()
-    expect(store.customization.theme).toBe('dark')
+    expect(store.customization.theme).toBe('cyberpunk')
+    expect(store.getEffectiveBaseColors()).toEqual(chromeViolet)
   })
 })

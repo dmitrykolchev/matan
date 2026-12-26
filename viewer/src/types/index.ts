@@ -75,8 +75,9 @@ export interface ThemeBaseColors {
 
 export interface UserCustomization {
   theme: ThemeMode;
-  // Once the user picks a theme the choice is pinned and survives restarts;
-  // until then the theme follows the OS appearance (prefers-color-scheme).
+  // Once the user picks a theme the choice is pinned and survives restarts.
+  // The default is Cyberpunk (Chrome Violet); legacy unpinned dark/light values
+  // migrate to that default instead of following the OS appearance.
   themePinned?: boolean;
   density: DensityMode;
   accentColor: AccentColor;
