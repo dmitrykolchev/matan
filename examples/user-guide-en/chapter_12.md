@@ -509,7 +509,10 @@ check covers:
 Problems split into three severities (error, warning, info) and filter;
 clicking a problem opens the file and puts the cursor on the line (in
 view mode the app switches to split). The refresh button re-runs the
-check.
+check. Numbering problems carry a «Fix numbering» button on their row: it
+renumbers the chapter's statements and updates the references to them in
+the same chapter (the open document is patched in the editor, a file on disk
+is rewritten), then the check runs again.
 
 ## 12.13. Open tabs bar
 

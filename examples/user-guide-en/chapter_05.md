@@ -24,7 +24,10 @@ opens the source card — the name and the place where it is defined; the
 So cross-reference links turn from a decoration into navigation: the
 definition today, its application three chapters later — one click. Clicking a
 link opens a card: the name, the chapter, the line and the callout text
-itself; the «Go to source» button scrolls the reader to the place.
+itself; the «Go to source» button scrolls the reader to the place. The card
+also carries a reverse list — «Referenced in»: every place in the book that
+links to this statement (chapter, file, line and a piece of text); clicking a
+row jumps to the place. With no references the list says so.
 
 ![A cross-reference link card](images/gs-refs.png)
 
@@ -57,6 +60,11 @@ formulas; the «Go to text» button scrolls the book to the place and records
 the jump in the navigation history (chapter 3).
 
 ![Statements and problems catalog](images/gs-catalog.png)
+
+On the right of the catalog status bar there is a «Graph» button: it builds
+the book's statement-dependency graph (an edge means one statement cites
+another) as a Mermaid diagram and highlights cycles in red. With a chapter or
+file filter active, the graph is built for that file only.
 
 When the book carries an answers appendix, exercises gain an «Answer»
 button: it opens the card with the solution from the appendix — self-study
