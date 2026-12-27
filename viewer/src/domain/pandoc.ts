@@ -294,12 +294,19 @@ export function detectPandocFormatFromPath(filePath: string): PandocFormatId | n
 const KNOWN_DOC_EXTENSIONS = /\.(md|markdown|mdx|txt|docx|epub|tex|ltx|latex|html|htm|odt|rtf|fb2)$/i;
 
 export function detectPathSeparator(samplePath?: string, platform?: string): '\\' | '/' {
-  if (platform && /^win/i.test(platform.trim())) return '\\';
+  // a concrete path sample decides first; an explicit platform key decides when
+  // there is no sample (never let the host navigator override it); otherwise the
+  // host navigator is the last resort
   const sample = String(samplePath || '').trim();
   if (sample) {
     if (/^[A-Za-z]:([\\/]|$)/.test(sample) || sample.startsWith('\\\\')) return '\\';
     if (sample.includes('\\') && !sample.includes('/')) return '\\';
     if (sample.startsWith('/')) return '/';
+  }
+  if (platform) {
+    const p = platform.trim().toLowerCase();
+    if (/^win/.test(p)) return '\\';
+    if (/^(mac|linux)/.test(p)) return '/';
   }
   const nav = (globalThis as { navigator?: { platform?: string; userAgent?: string; userAgentData?: { platform?: string } } }).navigator;
   const navPlat = nav?.userAgentData?.platform || nav?.platform || nav?.userAgent || '';
