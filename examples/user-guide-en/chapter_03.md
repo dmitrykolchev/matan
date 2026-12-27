@@ -33,9 +33,13 @@ kept across the move; an occupied landing spot and a folder dropped into
 itself are rejected — a status bar above the tree reports the rejection and
 can be dismissed with its × button. If an open file is moved, its edits and unsaved state
 are kept — saving writes to the new location. In the desktop app the project
-also gains a service `.matan/` folder: the notes and scratchpad drafts of its
-files persist there next to the documents — it is created on the first write,
-stays out of the tree, and travels with the project folder (backups, sync).
+also gains a service `.matan/` folder: the notes, scratchpad drafts and the
+file states persist there next to the documents — it is created on the first
+write, stays out of the tree, and travels with the project folder (backups,
+sync). Each project file remembers its own state — view mode, zoom, pane
+position and sync scroll, converter settings; a file without a saved state
+inherits the state of the previously opened file, and without one the defaults
+apply.
 
 The panel builds the hierarchy as a staircase: parts are the top level,
 chapters are indented from there, chapter sections are indented one more step
