@@ -752,6 +752,30 @@ export async function commitLibraryGitForDir(dirPath, message, paths) {
   };
 }
 
+export async function initLibraryGitForDir(dirPath) {
+  const existing = await resolveRepoRoot(dirPath);
+  if (existing.ok && existing.isRepo) {
+    return {
+      ok: true,
+      summary: 'Repository already initialized',
+      status: await getLibraryGitStatusForDir(dirPath),
+    };
+  }
+  const res = await runGit(['init'], { cwd: dirPath });
+  if (res.code !== 0) {
+    return {
+      ok: false,
+      errorCode: classifyGitError(res),
+      message: res.stderr || res.stdout.trim() || 'git init failed',
+    };
+  }
+  return {
+    ok: true,
+    summary: res.stdout.trim().split(/\r?\n/).pop() || 'Initialized empty repository',
+    status: await getLibraryGitStatusForDir(dirPath),
+  };
+}
+
 export async function pullLibraryGitForDir(dirPath) {
   const repo = await resolveRepoRoot(dirPath);
   if (!repo.ok || !repo.isRepo) {
@@ -1024,6 +1048,23 @@ export function handleGitRoutes(ctx, req, res, url) {
         return;
       }
       const out = await pushLibraryGitForDir(lib.path);
+      json(res, out.ok ? 200 : 400, out);
+    });
+    return true;
+  }
+
+  if (url.pathname === '/api/lib/git/init' && req.method === 'POST') {
+    readJson(req, DEFAULT_JSON_LIMIT).then(async (body) => {
+      if (!body || body.__tooLarge || !body.id) {
+        json(res, 400, { ok: false, errorCode: 'invalid_path', message: 'Invalid request' });
+        return;
+      }
+      const lib = readLibrariesList(readSettings).find((item) => item.id === body.id);
+      if (!lib) {
+        json(res, 404, { ok: false, errorCode: 'invalid_path', message: 'Library not found' });
+        return;
+      }
+      const out = await initLibraryGitForDir(lib.path);
       json(res, out.ok ? 200 : 400, out);
     });
     return true;

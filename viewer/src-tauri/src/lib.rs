@@ -4677,6 +4677,60 @@ async fn lib_git_status(
     .map_err(|e| e.to_string())?
 }
 
+/// Create a Git repository inside an existing library folder. Idempotent: when
+/// the folder is already inside a repository the current status is returned
+/// unchanged. Never touches remotes or the history.
+#[tauri::command]
+async fn lib_git_init(app: AppHandle, id: String) -> Result<LibraryGitActionResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let fail = |code: &'static str, msg: String| {
+            Ok(LibraryGitActionResult {
+                ok: false,
+                summary: None,
+                commit_hash: None,
+                status: None,
+                error_code: Some(code.to_string()),
+                message: Some(msg),
+            })
+        };
+        let Some(root) = library_by_id(&app, &id) else {
+            return fail("invalid_path", "Library not found".to_string());
+        };
+        if let Ok(Some(_)) = git_resolve_repo_root(&root) {
+            let token = read_git_token(&app);
+            return Ok(LibraryGitActionResult {
+                ok: true,
+                summary: Some("Repository already initialized".to_string()),
+                commit_hash: None,
+                status: Some(git_status_for_dir(&root, &token, false)),
+                error_code: None,
+                message: None,
+            });
+        }
+        let out = run_git_cmd(&["init"], Some(std::path::Path::new(root.as_str())), None, false, "");
+        if out.code != 0 {
+            let code = git_classify_error(&out);
+            let msg = if out.stderr.is_empty() {
+                "git init failed".to_string()
+            } else {
+                out.stderr
+            };
+            return fail(code, msg);
+        }
+        let token = read_git_token(&app);
+        Ok(LibraryGitActionResult {
+            ok: true,
+            summary: Some(String::from_utf8_lossy(&out.stdout).trim().to_string()),
+            commit_hash: None,
+            status: Some(git_status_for_dir(&root, &token, false)),
+            error_code: None,
+            message: None,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 async fn lib_git_diff(app: AppHandle, id: String, path: String) -> Result<LibraryGitDiff, String> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -5428,6 +5482,7 @@ pub fn run() {
             open_library_dir,
             reveal_library_file,
             lib_git_status,
+            lib_git_init,
             lib_git_diff,
             lib_git_commit,
             lib_git_pull,

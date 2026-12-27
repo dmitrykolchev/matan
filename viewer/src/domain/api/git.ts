@@ -141,6 +141,28 @@ export async function pushLibraryGit(id: string): Promise<LibraryGitActionResult
   }
 }
 
+export async function initLibraryGit(id: string): Promise<LibraryGitActionResult> {
+  if (!id) return { ok: false, errorCode: 'invalid_path', message: 'Missing library id' };
+  if (isTauri()) {
+    try {
+      return await invoke<LibraryGitActionResult>('lib_git_init', { id });
+    } catch (e) {
+      return { ok: false, errorCode: 'failed', message: String(e) };
+    }
+  }
+  if (isWebLibraryMode()) return { ok: false, errorCode: 'disabled', message: 'disabled' };
+  try {
+    const res = await fetch('/api/lib/git/init', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    return (await res.json().catch(() => ({ ok: false, errorCode: 'failed' }))) as LibraryGitActionResult;
+  } catch (e) {
+    return { ok: false, errorCode: 'network', message: String(e) };
+  }
+}
+
 export async function cloneLibraryFromGitHub(params: {
   url: string;
   targetDir: string;

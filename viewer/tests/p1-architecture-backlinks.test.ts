@@ -136,7 +136,7 @@ describe('GitController', () => {
     let modalOpen = false;
     let selectedFile = '';
     let diff: unknown = null;
-    let busy: '' | 'commit' | 'pull' | 'push' | 'refresh' = '';
+    let busy: '' | 'commit' | 'pull' | 'push' | 'refresh' | 'init' = '';
     let notice = { text: '', kind: '' };
 
     const ctrl = new GitController({

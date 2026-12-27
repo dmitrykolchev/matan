@@ -688,7 +688,7 @@ export class AppViewer extends LitElement {
   @state() private gitSelectedFile = '';
   @state() private gitDiff: LibraryGitDiff | null = null;
   @state() private gitDiffLoading = false;
-  @state() private gitBusyAction: '' | 'commit' | 'pull' | 'push' | 'refresh' = '';
+  @state() private gitBusyAction: '' | 'commit' | 'pull' | 'push' | 'refresh' | 'init' = '';
   @state() private gitNoticeText = '';
   @state() private gitNoticeKind: '' | 'ok' | 'error' = '';
   @state() private pandocStatus: PandocStatus = { ...EMPTY_PANDOC_STATUS };
@@ -8465,6 +8465,7 @@ export class AppViewer extends LitElement {
           void this.loadGitDiff(this.activeLibraryId, e.detail.path)}"
         @git-commit="${(e: CustomEvent<{ message: string; paths: string[] }>) =>
           void this.handleGitCommit(e.detail)}"
+        @git-init="${() => void this.gitController.init()}"
         @git-pull="${() => void this.handleGitPull()}"
         @git-push="${() => void this.handleGitPush()}"
       ></viewer-git-modal>

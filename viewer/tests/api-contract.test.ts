@@ -8,6 +8,7 @@ import contract from './fixtures/api-contract.json';
 import { isValidLibraryId, isWebLibraryApiAllowed, startServer } from '../server.js';
 import {
   getLibraryGitDiffForDir,
+  initLibraryGitForDir,
   isValidBranchName as serverIsValidBranchName,
   normalizeCloneUrl as serverNormalizeCloneUrl,
   redactSecrets as serverRedactSecrets,
@@ -197,5 +198,21 @@ describe('shared API contract fixtures (TS + Node)', () => {
       const out = await getLibraryGitDiffForDir(repo, rel);
       expect(out.ok, `expected allowed path: ${rel}`).toBe(true);
     }
+  });
+
+  it('initializes a repository for an existing folder and stays idempotent', async () => {
+    const dir = makeTempDir('matan-contract-git-init-');
+    fs.writeFileSync(path.join(dir, 'chapter_01.md'), '# One\n', 'utf8');
+
+    const first = await initLibraryGitForDir(dir);
+    expect(first.ok).toBe(true);
+    expect(first.status?.isRepo).toBe(true);
+    expect(fs.existsSync(path.join(dir, '.git'))).toBe(true);
+
+    // already a repository: idempotent success, history untouched
+    const second = await initLibraryGitForDir(dir);
+    expect(second.ok).toBe(true);
+    expect(second.summary).toContain('already initialized');
+    expect(second.status?.isRepo).toBe(true);
   });
 });

@@ -85,7 +85,7 @@ export class ViewerGitModal extends LitElement {
   @property({ attribute: false }) status: LibraryGitStatus | null = null;
   @property({ type: Boolean }) loading = false;
   @property({ type: Boolean }) diffLoading = false;
-  @property({ type: String }) busyAction: '' | 'commit' | 'pull' | 'push' | 'refresh' = '';
+  @property({ type: String }) busyAction: '' | 'commit' | 'pull' | 'push' | 'refresh' | 'init' = '';
   @property({ type: String }) selectedFile = '';
   @property({ attribute: false }) diff: LibraryGitDiff | null = null;
   @property({ type: String }) noticeText = '';
@@ -332,6 +332,16 @@ export class ViewerGitModal extends LitElement {
           <div class="git-empty-icon">${iconGithub(18)}</div>
           <div class="git-empty-title">${g.notRepoTitle}</div>
           <div class="git-empty-desc">${g.notRepoDesc}</div>
+          <app-button
+            class="git-btn-init"
+            variant="primary"
+            size="sm"
+            ?disabled="${Boolean(this.busyAction)}"
+            @click="${() => this.emit('git-init')}"
+          >
+            ${iconGithub(13)}
+            ${g.initRepo}
+          </app-button>
         </div>
       `;
     }

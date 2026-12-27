@@ -3,6 +3,7 @@ import {
   commitLibraryGit,
   fetchLibraryGitDiff,
   fetchLibraryGitStatus,
+  initLibraryGit,
   pullLibraryGit,
   pushLibraryGit,
 } from '../../../domain/api';
@@ -10,7 +11,7 @@ import type { LibraryGitDiff, LibraryGitStatus } from '../../../domain/library-g
 import type { SupportedLang } from '../../../types';
 import { resolveGitErrorText } from '../viewer-git-modal/viewer-git-modal';
 
-export type GitBusyAction = '' | 'commit' | 'pull' | 'push' | 'refresh';
+export type GitBusyAction = '' | 'commit' | 'pull' | 'push' | 'refresh' | 'init';
 export type GitNoticeKind = '' | 'ok' | 'error';
 
 export interface GitControllerHost {
@@ -144,6 +145,28 @@ export class GitController {
         this.host.setNotice(g.commitSuccess.replace('{hash}', res.commitHash || 'HEAD'), 'ok');
         this.host.setSelectedFile('');
         this.host.setDiff(null);
+      } else {
+        this.host.setNotice(resolveGitErrorText(lang, res.errorCode, res.message), 'error');
+      }
+    } finally {
+      this.host.setBusyAction('');
+    }
+  }
+
+  async init(): Promise<void> {
+    const id = this.host.getActiveLibraryId();
+    if (!id || this.host.getBusyAction() || this.host.isWebLibrary()) return;
+    const lang = this.host.getCurrentLang();
+    const g = getTranslation(lang).libraryGit;
+    this.host.setBusyAction('init');
+    this.host.setNotice('', '');
+    try {
+      const res = await initLibraryGit(id);
+      if (res.status) this.host.setStatus(res.status);
+      if (res.ok) {
+        this.host.setNotice(res.summary || g.initSuccess, 'ok');
+        // the library list carries the git badge: refresh it after init
+        await this.host.refreshLibrary(id);
       } else {
         this.host.setNotice(resolveGitErrorText(lang, res.errorCode, res.message), 'error');
       }

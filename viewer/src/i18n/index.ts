@@ -1775,6 +1775,8 @@ export interface TranslationType {
     noChangesDesc: string;
     notRepoTitle: string;
     notRepoDesc: string;
+    initRepo: string;
+    initSuccess: string;
     gitMissingTitle: string;
     gitMissingDesc: string;
     groupConflicted: string;

@@ -106,6 +106,38 @@ describe('<viewer-git-modal>', () => {
     expect(bar!.textContent).toContain('Authentication failed');
   });
 
+  it('offers repository creation in the non-repo state and emits git-init', async () => {
+    const el = document.createElement('viewer-git-modal') as ViewerGitModal;
+    el.open = true;
+    el.lang = 'en';
+    el.status = {
+      ok: true,
+      isRepo: false,
+      ahead: 0,
+      behind: 0,
+      files: [],
+      hasChanges: false,
+      dirtyCount: 0,
+      conflictCount: 0,
+    };
+    let emittedInit = false;
+    el.addEventListener('git-init', () => (emittedInit = true));
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const modal = await getPortalModal();
+    const initBtn = modal!.querySelector<HTMLElement>('.git-btn-init');
+    expect(initBtn).toBeTruthy();
+    expect(initBtn!.textContent).toContain('Create repository');
+    initBtn!.click();
+    expect(emittedInit).toBe(true);
+
+    // while busy the button is disabled: no double init
+    el.busyAction = 'init';
+    await el.updateComplete;
+    expect((modal!.querySelector('.git-btn-init') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('keeps the diff editor mounted while the same file reloads', async () => {
     const el = document.createElement('viewer-git-modal') as ViewerGitModal;
     el.open = true;
