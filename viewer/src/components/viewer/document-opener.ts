@@ -73,6 +73,9 @@ export interface OpenPending {
   closeTabId?: string;
   // remaining tab IDs queued behind closeTabId for Close Others / Left / Right / All
   closeTabQueue?: string[];
+  // runs once every queued tab is closed: the batch's continuation (e.g. the
+  // book switch that waits for the previous book's tabs to close first)
+  closeTabContinuation?: () => void;
 }
 
 export interface BrowserLocalFile {
@@ -147,6 +150,13 @@ export interface DocumentOpenerContext {
   focusTabForClose?: (id: string) => Promise<void>;
   hasOpenTab?: (id: string) => boolean;
   isTabDirty?: (id: string) => boolean;
+  /** Closes the tabs bound to the current book (chapters, contents, book
+   *  files) before a book switch; dirty ones are confirmed while the old root
+   *  is still active. Returns true when tabs were found and the switch is
+   *  queued behind their close (`proceed` then re-enters the switch). */
+  closeBookTabsBeforeSwitch?: (proceed: () => void) => boolean;
+  /** the unsaved-changes dialog behind a tab-close batch was cancelled */
+  onTabCloseBatchCancel?: () => void;
 }
 
 export class DocumentOpener {
@@ -190,6 +200,13 @@ export class DocumentOpener {
     root: string,
     options?: { openFirstChapter?: boolean; target?: { file: string; anchor?: string; line?: number } }
   ) {
+    // the previous book's tabs are paths relative to the old root: close them
+    // first (dirty ones confirmed while the old book is still active, so their
+    // edits save into the right folder); the continuation re-enters this switch
+    const queued = this.ctx.closeBookTabsBeforeSwitch?.(
+      () => void this.doOpenBook(root, options),
+    );
+    if (queued) return;
     this.ctx.saveScrollPos();
     const res = await setBookRoot(root);
     if (!res.ok) {
@@ -666,9 +683,12 @@ export class DocumentOpener {
   async handleConfirm(action: 'save' | 'discard' | 'cancel') {
     this.ctx.setConfirmOpen(false);
     if (action === 'cancel') {
+      const cancelled = this.pendingEntry;
       this.pendingEntry = null;
       // a web history open that was abandoned: the next push must not be muted
       this.ctx.unmutePush();
+      // a cancelled tab-close batch must not keep its shell-side state active
+      if (cancelled?.closeTabId) this.ctx.onTabCloseBatchCancel?.();
       return;
     }
     const pending = this.pendingEntry;
@@ -716,11 +736,18 @@ export class DocumentOpener {
             continue;
           }
           await this.ctx.focusTabForClose?.(nextId);
-          this.setPending({ chapter: null, closeTabId: nextId, closeTabQueue: remaining });
+          this.setPending({
+            chapter: null,
+            closeTabId: nextId,
+            closeTabQueue: remaining,
+            closeTabContinuation: pending.closeTabContinuation,
+          });
           this.ctx.setConfirmOpen(true);
           return;
         }
       }
+      // every queued tab is closed: run the batch continuation (if any)
+      pending.closeTabContinuation?.();
     } else if (typeof pending.historyTargetIndex === 'number') {
       void this.ctx.restoreHistoryIndex(pending.historyTargetIndex);
     } else if (pending.close) {

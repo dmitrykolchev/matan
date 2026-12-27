@@ -1,3 +1,5 @@
+import { parseLibraryDocPath } from './libraries';
+
 export interface OpenDocTab {
   id: string;
   label: string;
@@ -187,5 +189,28 @@ export function collectTabsToClose(
     case 'right':
       return tabs.slice(idx + 1).map((t) => t.id);
   }
+}
+
+/**
+ * True when a tab belongs to the currently open book: its path is relative to
+ * the book root (chapter, contents, book file) and is neither a library
+ * document nor an external file. Such tabs go stale when the book changes and
+ * must close together with it. `isExternal` reports the shell-side knowledge
+ * (opened-files list, browser-local store) that a plain path check misses.
+ */
+export function isBookBoundTab(
+  tab: { path: string },
+  isExternal: (path: string) => boolean,
+): boolean {
+  if (!tab.path) return false;
+  return !parseLibraryDocPath(tab.path) && !isExternal(tab.path);
+}
+
+/** IDs of every book-bound tab, in strip order — the tabs to close with the book. */
+export function collectBookBoundTabIds(
+  tabs: ReadonlyArray<{ id: string; path: string }>,
+  isExternal: (path: string) => boolean,
+): string[] {
+  return tabs.filter((t) => isBookBoundTab(t, isExternal)).map((t) => t.id);
 }
 

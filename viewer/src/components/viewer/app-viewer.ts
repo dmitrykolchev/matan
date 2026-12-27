@@ -308,7 +308,13 @@ import type { LatexInsertDetail } from './viewer-latex-builder/viewer-latex-buil
 import { stripMathDelimiters } from './viewer-latex-builder/latex-catalog';
 import './viewer-csv-editor/viewer-csv-editor';
 import type { CsvSaveDetail } from './viewer-csv-editor/viewer-csv-editor';
-import { pinDocTab, replaceActiveDocTab, reorderDocTabs, upsertActiveDocTab } from '../../domain/open-tabs';
+import {
+  collectBookBoundTabIds,
+  pinDocTab,
+  replaceActiveDocTab,
+  reorderDocTabs,
+  upsertActiveDocTab,
+} from '../../domain/open-tabs';
 import {
   clearReplacedTabBuffers,
   deleteTabBuffer,
@@ -508,6 +514,15 @@ function isExternalDocumentPath(file: string): boolean {
   );
 }
 
+// options for a batch tab close (viewer-tabs-bar context menu and the
+// book-bound close that precedes a book switch or close)
+interface TabCloseBatchOptions {
+  // runs once every tab of the batch is closed (immediately when all clean)
+  continuation?: () => void;
+  // do not focus a fallback document when the active tab is part of the batch
+  suppressActiveFallback?: boolean;
+}
+
 /**
  * Viewer shell: sidebar with the parsed book TOC (part labels and chapter
  * links — headings below chapter level belong to the document outline rail),
@@ -664,6 +679,9 @@ export class AppViewer extends LitElement {
   private lastActiveDocFile = '';
   private closingTabId: string | null = null;
   private discardStashFile: string | null = null;
+  // while a book-bound tab batch closes, the active tab is not refocused into a
+  // fallback document: the book switch / close that follows resets the state
+  private suppressTabFallbackFocus = false;
   @state() private slidesOpen = false;
   @state() private libraries: FileLibrary[] = [];
   @state() private activeLibraryId = loadActiveLibraryId();
@@ -987,6 +1005,10 @@ export class AppViewer extends LitElement {
     focusTabForClose: (id) => this.focusTabForClose(id),
     hasOpenTab: (id) => this.openTabs.some((t) => t.id === id),
     isTabDirty: (id) => isTabFileDirty(this.tabBuffers, id, this.doc?.file, this.dirty),
+    closeBookTabsBeforeSwitch: (proceed) => this.closeBookTabs(proceed),
+    onTabCloseBatchCancel: () => {
+      this.suppressTabFallbackFocus = false;
+    },
   });
   private converterController = new ConverterController({
     getCurrentLang: () => this.currentLang,
@@ -1973,10 +1995,38 @@ export class AppViewer extends LitElement {
     }
   }
 
-  private handleTabCloseBatch(ids: string[]) {
+  /** Closes every tab bound to the currently open book (chapters, contents and
+   *  book files — paths relative to the book root) before the book switch or
+   *  close. Dirty tabs go through the unsaved-changes dialog while the book is
+   *  still active, so their edits save into the right folder; the buffers are
+   *  dropped afterwards because their paths are book-relative and the next book
+   *  may reuse them. `proceed` runs once all book tabs are closed, or right away
+   *  when there are none; the boolean variant reports whether it queued. */
+  private closeBookTabs(proceed: () => void): boolean {
+    const ids = collectBookBoundTabIds(this.openTabs, (p) => this.isExternalLocation(p));
+    if (ids.length === 0) return false;
+    this.handleTabCloseBatch(ids, {
+      suppressActiveFallback: true,
+      continuation: () => {
+        for (const id of ids) this.deleteDocTabBuffer(id);
+        proceed();
+      },
+    });
+    return true;
+  }
+
+  private handleTabCloseBatch(ids: string[], opts: TabCloseBatchOptions = {}) {
+    const { continuation, suppressActiveFallback = false } = opts;
+    const finish = () => {
+      if (suppressActiveFallback) this.suppressTabFallbackFocus = false;
+      continuation?.();
+    };
     const targetSet = new Set(ids);
     const orderedIds = this.openTabs.filter((t) => targetSet.has(t.id)).map((t) => t.id);
-    if (orderedIds.length === 0) return;
+    if (orderedIds.length === 0) {
+      finish();
+      return;
+    }
 
     const dirtyIds: string[] = [];
     const cleanIds: string[] = [];
@@ -1997,13 +2047,14 @@ export class AppViewer extends LitElement {
       this.openTabs = nextTabs;
       if (activeClosed) {
         const fallback = nextTabs[Math.min(Math.max(0, firstClosedIdx), nextTabs.length - 1)];
-        if (fallback) {
+        if (fallback && !suppressActiveFallback) {
           this.closingTabId = activeFile;
           this.handleTabSelect(fallback.id);
         } else {
           this.clearActiveDocumentState();
         }
       }
+      finish();
       return;
     }
 
@@ -2016,6 +2067,7 @@ export class AppViewer extends LitElement {
       this.openTabs = this.openTabs.filter((t) => !cleanSet.has(t.id));
     }
 
+    this.suppressTabFallbackFocus = suppressActiveFallback;
     const [firstDirty, ...restDirty] = dirtyIds;
     void (async () => {
       if (this.doc?.file !== firstDirty) {
@@ -2025,6 +2077,7 @@ export class AppViewer extends LitElement {
         chapter: null,
         closeTabId: firstDirty,
         closeTabQueue: restDirty,
+        closeTabContinuation: finish,
       });
       this.confirmOpen = true;
     })();
@@ -2059,7 +2112,7 @@ export class AppViewer extends LitElement {
       this.dirty = false;
     }
     const fallback = nextTabs[Math.min(idx, nextTabs.length - 1)];
-    if (fallback) {
+    if (fallback && !this.suppressTabFallbackFocus) {
       this.closingTabId = id;
       this.handleTabSelect(fallback.id);
     } else {
@@ -5295,25 +5348,31 @@ export class AppViewer extends LitElement {
     if (this.canStashActiveDoc()) {
       this.stashActiveDoc();
     }
-    const dirtyId = this.firstDirtyTabId();
-    if (dirtyId) {
-      void (async () => {
-        if (this.doc?.file !== dirtyId) {
-          await this.focusTabForClose(dirtyId);
-        }
-        this.documentOpener.setPending({ chapter: null, close: true });
-        this.confirmOpen = true;
-      })();
-      return;
-    }
-    this.saveScrollPos();
-    this.zenMode = false;
-    this.rewriteDiff = null;
-    this.catalogOpen = false;
-    this.clearHoverPreview();
-    this.closeMobileOverlays();
-    this.screen = 'start';
-    void this.refreshBooks();
+    const finishClose = () => {
+      const dirtyId = this.firstDirtyTabId();
+      if (dirtyId) {
+        void (async () => {
+          if (this.doc?.file !== dirtyId) {
+            await this.focusTabForClose(dirtyId);
+          }
+          this.documentOpener.setPending({ chapter: null, close: true });
+          this.confirmOpen = true;
+        })();
+        return;
+      }
+      this.saveScrollPos();
+      this.zenMode = false;
+      this.rewriteDiff = null;
+      this.catalogOpen = false;
+      this.clearHoverPreview();
+      this.closeMobileOverlays();
+      this.screen = 'start';
+      void this.refreshBooks();
+    };
+    // the book's tabs die with the book: close them (confirming dirty ones
+    // while the book is still active) before falling back to the start screen
+    if (this.closeBookTabs(finishClose)) return;
+    finishClose();
   }
 
   // shelf → reading area without opening a book or a file: the workspace keeps
@@ -5497,13 +5556,19 @@ export class AppViewer extends LitElement {
 
   private removeTile(tile: BookTile) {
     if (tile.current) {
-      if (this.dirty) {
-        this.documentOpener.setPending({ chapter: null, close: true, removeRoot: tile.root });
-        this.confirmOpen = true;
-        return;
-      }
-      this.saveScrollPos();
-      this.screen = 'start';
+      // the tile's book is going away: its tabs close with it (dirty ones are
+      // confirmed while the book is still active), then the removal proceeds
+      const proceed = () => {
+        if (this.dirty) {
+          this.documentOpener.setPending({ chapter: null, close: true, removeRoot: tile.root });
+          this.confirmOpen = true;
+          return;
+        }
+        this.saveScrollPos();
+        this.screen = 'start';
+      };
+      if (this.closeBookTabs(proceed)) return;
+      proceed();
     }
     this.removeRoot = tile.root;
     this.removeName = tile.title || tile.name;

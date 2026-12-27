@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  collectBookBoundTabIds,
   collectTabsToClose,
   pinDocTab,
   replaceActiveDocTab,
@@ -7,6 +8,40 @@ import {
   upsertActiveDocTab,
   type OpenDocTab,
 } from '../src/domain/open-tabs';
+
+describe('collectBookBoundTabIds', () => {
+  const noExternal = () => false;
+
+  it('collects book-relative tabs and skips library, absolute and draft paths', () => {
+    // mirrors the shell-side predicate: absolute, draft and browser-local paths
+    // are external; library documents are recognised by their virtual lib: path
+    const shellExternal = (p: string) =>
+      p.startsWith('/') ||
+      /^[A-Za-z]:[\\/]/.test(p) ||
+      /^(local-file|drop|draft):/i.test(p);
+    const tabs: OpenDocTab[] = [
+      { id: 'chapter_01.md', label: 'Ch 1', path: 'chapter_01.md' },
+      { id: 'lib:abc::notes.md', label: 'Notes', path: 'lib:abc::notes.md' },
+      { id: '/abs/file.md', label: 'File', path: '/abs/file.md' },
+      { id: 'draft:untitled.md', label: 'Draft', path: 'draft:untitled.md' },
+      { id: 'appendix_B.md', label: 'App B', path: 'appendix_B.md' },
+    ];
+    expect(collectBookBoundTabIds(tabs, shellExternal)).toEqual([
+      'chapter_01.md',
+      'appendix_B.md',
+    ]);
+  });
+
+  it('honours the shell-side external predicate (opened files, browser store)', () => {
+    const tabs: OpenDocTab[] = [{ id: 'rel.md', label: 'Rel', path: 'rel.md' }];
+    expect(collectBookBoundTabIds(tabs, noExternal)).toEqual(['rel.md']);
+    expect(collectBookBoundTabIds(tabs, () => true)).toEqual([]);
+  });
+
+  it('ignores tabs without a path', () => {
+    expect(collectBookBoundTabIds([{ id: 'x', path: '' }], noExternal)).toEqual([]);
+  });
+});
 
 describe('open-tabs preview tab behavior', () => {
   it('opens a new normal document as a preview tab', () => {
