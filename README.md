@@ -384,11 +384,12 @@ the environment variable `MATAN_ROOT`.
 - **One way into a book**: the “Open a book…” tile (the same icon-button in
   the header, the command palette, `Ctrl+Shift+G`). The dialog takes one
   field — a GitHub repository URL, a path to a book folder or a path to a
-  `.zip` archive of a book; a URL opens the repository fields, a folder path
-  — the folder buttons, a `.zip` — the archive check: “Check the archive”
-  lists its files and the book marker, “Unpack into the library” unpacks it
-  into the books folder and opens the book (the archive layout is the book
-  folder layout; a single root prefix is stripped).
+  book archive (`.mbk`/`.matan`, legacy `.zip` too); a URL opens the
+  repository fields, a folder path — the folder buttons, an archive — the
+  archive check: “Check the archive” lists its files and the book marker,
+  “Unpack into the library” unpacks it into the books folder and opens the
+  book (the archive layout is the book folder layout; a single root prefix is
+  stripped).
 - URL: “Find the book files” lists the given repository folder through the
   GitHub Contents API (recursively) and checks the book marker — `toc.yaml`
   or `contents.md`; “Download” fetches `.md`/`.yaml`/`.txt` and images
@@ -427,9 +428,10 @@ the environment variable `MATAN_ROOT`.
   (`reveal_book_dir`).
 - **Drag and drop into the window** (Tauri): `onDrop` and the
   `inspect_dropped_path` command determine what is dropped: a folder with a
-  book marker opens as a book, a `.md` file opens as a document, a `.zip`
-  goes into the “Open a book” dialog with the path filled in; anything else
-  gets the hint “Drop an .md file, a book .zip archive, or a book folder”.
+  book marker opens as a book, a `.md` file opens as a document, a book
+  archive (`.mbk`/`.matan`/`.zip`) goes into the “Open a book” dialog with the
+  path filled in; anything else gets the hint “Drop an .md file, a book
+  archive, or a book folder”.
 - **Demo books on first launch**: the “Demo books” dialog offers to load the
   books of the `examples` folder of this repository (`dmitrykolchev/matan`).
   Every subfolder with a book marker is downloaded — the textbook, the

@@ -21,7 +21,7 @@ The top bar became compact: the scattered buttons are joined into logical
 groups with separators, and the rarer ones are gathered into a themed
 menu with hotkey hints — «Files & book» (new file, open file, open book,
 «Save as…», print/PDF, presentation (slides), export to HTML,
-.tex and .zip, close book, command palette, settings). Reading and study
+.tex and .mbk, close book, command palette, settings). Reading and study
 controls live in the preview-panel toolbar:
 text size, text width, study mode, mark chapter, bookmark and
 the statements & problems catalog; the interactive whiteboard and the
@@ -108,7 +108,7 @@ the line `![name](images/paste-....png)` into the text, and says where the
 file landed. The image is made by a screen capture, copied from a browser or
 from a graphics editor — formats png, jpg, gif, webp, svg. The image becomes
 part of the book: it is read in the reader, lies next to the chapters, and
-goes into the book's zip archive.
+goes into the book's archive (.mbk).
 
 ## 12.3. Formula checking
 
@@ -486,7 +486,7 @@ desktop every export opens the native save dialog:
   Cyrillic-capable family, pdfLaTeX keeps inputenc and T2A; the babel
   language follows the document content, so Cyrillic typesets in all
   three engines;
-* «Export book (.zip)» — the book archive: `toc.yaml`, `book.yaml`,
+* «Export book (.mbk)» — the book archive: `toc.yaml`, `book.yaml`,
   `contents.md`, chapters and images — the structure of the book folder
   (chapter 2).
 

@@ -599,7 +599,7 @@ export class ViewerTopbar extends LitElement {
                           <app-menu-item
                             value="export-zip"
                             .icon="${iconFolder(14)}"
-                            label="${this.lang === 'en' ? 'Export book (.zip)' : 'Экспорт книги (.zip)'}"
+                            label="${this.lang === 'en' ? 'Export book (.mbk)' : 'Экспорт книги (.mbk)'}"
                             ?disabled="${!this.canBrowseBook}"
                           ></app-menu-item>
                           <app-menu-divider></app-menu-divider>

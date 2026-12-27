@@ -8,6 +8,7 @@
 // callbacks; the shell writes the dragOver/dirty state through the accessors.
 import { ReactiveController } from 'lit';
 import { isTauri, onAppShortcut, onDropPaths, onCloseRequested, onOpenMdFile } from '../../domain/api';
+import { isBookArchiveName } from '../../domain/book-zip';
 import { decodeWebNavHash } from '../../domain/web-nav';
 import { store } from '../../state/store';
 
@@ -124,11 +125,11 @@ export class ShellBindings implements ReactiveController {
     e.preventDefault();
     if (isTauri()) return;
     const list = Array.from(files);
-    if (list.length === 1 && /\.zip$/i.test(list[0].name)) {
+    if (list.length === 1 && isBookArchiveName(list[0].name)) {
       void this.ctx.handleBrowserDropFile(list[0]);
       return;
     }
-    const nonZip = list.filter((f) => !/\.zip$/i.test(f.name));
+    const nonZip = list.filter((f) => !isBookArchiveName(f.name));
     if (nonZip.length > 0) {
       void this.ctx.openBrowserMdFiles(nonZip);
       return;

@@ -15,7 +15,7 @@ import {
   serverLibraryCoverUrl,
   type ServerLibraryBook,
 } from '../../domain/api';
-import { bookFromZip, zipBookName } from '../../domain/book-zip';
+import { bookFromZip, isBookArchiveName, zipBookName } from '../../domain/book-zip';
 import { parseBookMeta } from '../../domain/book-meta';
 import { webLibraryRoot } from '../../domain/web-library-storage';
 import {
@@ -58,8 +58,9 @@ function formatByteSize(bytes: number, units: { sizeKB: string; sizeMB: string }
 
 /**
  * «Открыть книгу» — in desktop mode accepts a GitHub repository URL, local folder,
- * or .zip archive; in Web Library mode displays the read-only catalog of server
- * library books (.zip + .yaml) and unpacks selected books into browser storage.
+ * or book archive (.mbk / .matan, legacy .zip); in Web Library mode displays the
+ * read-only catalog of server library books (.zip + .yaml) and unpacks selected
+ * books into browser storage.
  */
 @customElement('viewer-open-book-dialog')
 export class ViewerOpenBookDialog extends LitElement {
@@ -80,8 +81,9 @@ export class ViewerOpenBookDialog extends LitElement {
   @state() private info: RepoInfo | null = null;
   @state() private files: BookFileRef[] = [];
   @state() private marker = false;
-  // the zip mode: the archive is a .zip path typed in the same field, its files
-  // are read through the shell API, unzipped and saved into the library
+  // the archive mode: a book archive path (.mbk / .matan, legacy .zip) typed in
+  // the same field, its files are read through the shell API, unzipped and
+  // saved into the library
   @state() private zipFiles: BookFile[] = [];
   @state() private zipMarker = false;
   @state() private status = '';
@@ -263,9 +265,10 @@ export class ViewerOpenBookDialog extends LitElement {
     if (root) this.source = root;
   }
 
-  // the same field takes an archive path; the native picker fills it with a .zip
-  private isZip(value = this.source): boolean {
-    return /\.zip$/i.test(value.trim());
+  // the same field takes a book archive path (.mbk / .matan, legacy .zip); the
+  // native picker fills it with one
+  private isBookArchive(value = this.source): boolean {
+    return isBookArchiveName(value);
   }
 
   public async openWithZipPath(path: string): Promise<void> {
@@ -524,7 +527,7 @@ export class ViewerOpenBookDialog extends LitElement {
         >
           <input
             type="file"
-            accept=".zip,application/zip"
+            accept=".zip,.mbk,.matan,application/zip"
             hidden
             ${ref(this.localZipInputRef)}
             @change="${(e: Event) => {
@@ -743,7 +746,7 @@ export class ViewerOpenBookDialog extends LitElement {
               <!-- the field is a folder path: the book opens from where it lies, the
                    app reads toc.yaml (or contents.md) in it and remembers the folder,
                    so its tile appears on the start screen -->
-              ${path ? html`<div class="path-hint">${this.isZip(path) ? t.zipHint : t.pathHint}</div>` : ''}
+              ${path ? html`<div class="path-hint">${this.isBookArchive(path) ? t.zipHint : t.pathHint}</div>` : ''}
               <div class="actions-row">
                 ${isTauri()
                   ? html`
@@ -755,14 +758,14 @@ export class ViewerOpenBookDialog extends LitElement {
                       </app-button>
                     `
                   : ''}
-                ${this.isZip(path)
+                ${this.isBookArchive(path)
                   ? html`
                       <!-- the archive path: read as bytes, unzipped, saved into the
                            library under the archive name, the book opens from there -->
                       <app-button
                         size="sm"
                         variant="secondary"
-                        ?disabled="${!this.isZip(path) || this.busy}"
+                        ?disabled="${!this.isBookArchive(path) || this.busy}"
                         @click="${() => void this.scanZip()}"
                       >
                         ${t.scanZip}

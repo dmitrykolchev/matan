@@ -316,6 +316,7 @@ import {
   exportDocumentToHtml,
   exportMarkdownToLatex,
 } from '../../domain/book-export';
+import { isBookArchiveName } from '../../domain/book-zip';
 import type { BookLintIssue } from '../../domain/book-lint';
 import {
   computeScrollRatio,
@@ -2298,13 +2299,13 @@ export class AppViewer extends LitElement {
       }
     }
     if (files.length === 0) {
-      this.showNotice('Нет файлов для экспорта в ZIP');
+      this.showNotice('Нет файлов для экспорта в архив книги');
       return;
     }
     const zipBytes = exportBookToZip(title, files);
     const slug = title.toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'book';
-    const saved = await saveFileDialog(`${slug}.zip`, zipBytes, 'zip');
-    if (saved) this.showNotice(`Книга экспортирована в ${slug}.zip (${files.length} ф.)`);
+    const saved = await saveFileDialog(`${slug}.mbk`, zipBytes, 'mbk');
+    if (saved) this.showNotice(`Книга экспортирована в ${slug}.mbk (${files.length} ф.)`);
   }
 
   private resetFileViewState() {
@@ -9577,7 +9578,7 @@ export class AppViewer extends LitElement {
 
   private async handleWebZipFile(file: File) {
     const t = getTranslation(this.currentLang);
-    if (!/\.zip$/i.test(file.name)) {
+    if (!isBookArchiveName(file.name)) {
       this.showNotice(t.webLibrary.localZipOnly);
       return;
     }
@@ -9601,7 +9602,7 @@ export class AppViewer extends LitElement {
   }
 
   private async handleBrowserDropFile(file: File) {
-    if (/\.zip$/i.test(file.name)) {
+    if (isBookArchiveName(file.name)) {
       if (this.webLibrary) {
         await this.handleWebZipFile(file);
         return;

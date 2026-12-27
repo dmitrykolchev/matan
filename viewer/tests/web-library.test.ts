@@ -265,12 +265,15 @@ describe('web library client storage (memory fallback)', () => {
     expect(await listWebLibraryEntries('')).toEqual([]);
   });
 
-  it('imports local .zip archives into isolated local web-lib storage and validates marker', async () => {
+  it('imports local book archives (.zip/.mbk/.matan) into isolated local web-lib storage and validates marker', async () => {
     const id1 = localZipBookId('analysis.zip');
     expect(id1.startsWith('local-')).toBe(true);
     expect(id1).not.toBe('analysis');
     expect(isLocalZipWebRoot(webLibraryRoot(id1))).toBe(true);
     expect(isLocalZipWebRoot(webLibraryRoot('analysis'))).toBe(false);
+    // the canonical book archive extensions map to the same library id
+    expect(localZipBookId('analysis.mbk')).toBe(id1);
+    expect(localZipBookId('analysis.matan')).toBe(id1);
 
     const emptyRes = await importLocalZipBook('empty.zip', new Uint8Array(0));
     expect(emptyRes.ok).toBe(false);
@@ -291,6 +294,13 @@ describe('web library client storage (memory fallback)', () => {
     expect(okRes.ok).toBe(true);
     expect(okRes.name).toBe('Custom Local Book');
     expect(okRes.root).toBe(webLibraryRoot(id1));
+
+    // a .mbk archive imports through the same path as the legacy .zip
+    const mbkRes = await importLocalZipBook('analysis.mbk', validZip);
+    expect(mbkRes.ok).toBe(true);
+    expect(mbkRes.root).toBe(webLibraryRoot(id1));
+    const noMarkerMbk = await importLocalZipBook('notes.mbk', noMarkerZip);
+    expect(noMarkerMbk).toEqual({ ok: false, message: 'MISSING_MARKER' });
 
     const stored = await getWebLibraryBook(id1);
     expect(stored?.sourceKind).toBe('local-zip');

@@ -6,7 +6,26 @@ import {
   exportDocumentToHtml,
   exportMarkdownToLatex,
 } from '../src/domain/book-export.ts';
-import { entriesToBook } from '../src/domain/book-zip.ts';
+import { entriesToBook, isBookArchiveName, zipBookName } from '../src/domain/book-zip.ts';
+
+describe('book-zip', () => {
+  it('recognizes the book archive extensions (.mbk/.matan canonical, .zip legacy)', () => {
+    expect(isBookArchiveName('book.mbk')).toBe(true);
+    expect(isBookArchiveName('book.matan')).toBe(true);
+    expect(isBookArchiveName('book.zip')).toBe(true);
+    expect(isBookArchiveName('  book.MBK  ')).toBe(true);
+    expect(isBookArchiveName('book.md')).toBe(false);
+    expect(isBookArchiveName('book.zipx')).toBe(false);
+    expect(isBookArchiveName('book')).toBe(false);
+  });
+
+  it('derives the library name from the archive name', () => {
+    expect(zipBookName('books/analysis.mbk')).toBe('analysis');
+    expect(zipBookName('books\\analysis.matan')).toBe('analysis');
+    expect(zipBookName('analysis.zip')).toBe('analysis');
+    expect(zipBookName('analysis.md')).toBe('analysis.md');
+  });
+});
 
 describe('book-export', () => {
   it('exports a standalone HTML document with KaTeX MathML and inline plot SVG', () => {

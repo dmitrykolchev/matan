@@ -943,13 +943,14 @@ async fn choose_md_file(app: AppHandle) -> Result<Option<String>, String> {
     Ok(Some(path))
 }
 
-// file picker for a book archive: one .zip file, the app unzips it into the library
+// file picker for a book archive: one .mbk / .matan (.zip legacy) file, the app
+// unzips it into the library
 #[tauri::command]
 async fn choose_zip(app: AppHandle) -> Result<Option<String>, String> {
     let picked = app
         .dialog()
         .file()
-        .add_filter("Zip", &["zip"])
+        .add_filter("Book archive", &["mbk", "matan", "zip"])
         .set_title("Архив книги")
         .blocking_pick_file();
     let Some(chosen) = picked else {
@@ -3513,7 +3514,8 @@ fn inspect_dropped_path(path: String) -> DropTarget {
         .extension()
         .map(|e| e.to_string_lossy().to_lowercase())
         .unwrap_or_default();
-    if ext == "zip" && p.is_file() {
+    // book archives: .mbk / .matan are the canonical extensions, .zip is legacy
+    if matches!(ext.as_str(), "zip" | "mbk" | "matan") && p.is_file() {
         return DropTarget {
             kind: "zip".to_string(),
             path,

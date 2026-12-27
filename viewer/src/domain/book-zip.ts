@@ -1,14 +1,23 @@
-// A book archive: a .zip file whose structure mirrors the book folder — the book
-// files (toc.yaml, contents.md, chapters, book.yaml, cover) in one root folder,
-// the pictures under images/. The archive bytes travel as base64 through the
-// shell API and are unzipped in a dedicated worker: unzipSync on the UI thread
-// blocks the interface for seconds on a large archive (a textbook with
-// pictures). Entries under a single root folder are normalized: the root prefix
-// is dropped, so the archive root becomes the book folder. Directories and the
-// OS junk (macOS resource forks, Thumbs.db) are skipped; the backslash path
-// separator of old Windows archivers is normalized to '/'.
+// A book archive: a ZIP file (.mbk / .matan, legacy .zip accepted too) whose
+// structure mirrors the book folder — the book files (toc.yaml, contents.md,
+// chapters, book.yaml, cover) in one root folder, the pictures under images/.
+// The archive bytes travel as base64 through the shell API and are unzipped in
+// a dedicated worker: unzipSync on the UI thread blocks the interface for
+// seconds on a large archive (a textbook with pictures). Entries under a
+// single root folder are normalized: the root prefix is dropped, so the
+// archive root becomes the book folder. Directories and the OS junk (macOS
+// resource forks, Thumbs.db) are skipped; the backslash path separator of old
+// Windows archivers is normalized to '/'.
 
 import type { BookFile } from './api.ts';
+
+// the book archive extensions: .mbk / .matan are the canonical ones, .zip is
+// the legacy spelling of the same ZIP container
+const BOOK_ARCHIVE_RE = /\.(zip|mbk|matan)$/i;
+
+export function isBookArchiveName(name: string): boolean {
+  return BOOK_ARCHIVE_RE.test(name.trim());
+}
 
 export interface ZipBook {
   files: BookFile[];
@@ -121,8 +130,8 @@ function zipWorker(): Worker {
   return worker;
 }
 
-/** the library name from the archive name: analysis.zip → analysis */
+/** the library name from the archive name: analysis.mbk → analysis */
 export function zipBookName(path: string): string {
   const name = path.split(/[\\/]/).filter(Boolean).pop() ?? '';
-  return name.replace(/\.zip$/i, '');
+  return name.replace(/\.(zip|mbk|matan)$/i, '');
 }

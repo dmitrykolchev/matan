@@ -49,7 +49,7 @@ export function localZipBookId(filename: string): string {
     .split(/[\\/]/)
     .filter(Boolean)
     .pop()
-    ?.replace(/\.zip$/i, '')
+    ?.replace(/\.(zip|mbk|matan)$/i, '')
     .trim() || 'book';
   const normalized = base.toLowerCase();
   const slug = normalized

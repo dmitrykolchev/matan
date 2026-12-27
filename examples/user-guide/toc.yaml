@@ -14,8 +14,8 @@
           href: chapter_02.md#21-книга-из-github
         - name: "2.2. Книга из папки"
           href: chapter_02.md#22-книга-из-папки
-        - name: "2.3. Книга из zip-архива"
-          href: chapter_02.md#23-книга-из-zip-архива
+        - name: "2.3. Книга из архива (.mbk/.matan)"
+          href: chapter_02.md#23-книга-из-архива-mbkmatan
         - name: "2.4. Перетаскивание"
           href: chapter_02.md#24-перетаскивание
 - name: "Часть II. Чтение и инструменты"

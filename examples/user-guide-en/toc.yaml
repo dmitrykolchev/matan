@@ -14,8 +14,8 @@
           href: chapter_02.md#21-a-book-from-github
         - name: "2.2. A book from a folder"
           href: chapter_02.md#22-a-book-from-a-folder
-        - name: "2.3. A book from a zip archive"
-          href: chapter_02.md#23-a-book-from-a-zip-archive
+        - name: "2.3. A book from an archive (.mbk/.matan)"
+          href: chapter_02.md#23-a-book-from-an-archive-mbkmatan
         - name: "2.4. Drag and drop"
           href: chapter_02.md#24-drag-and-drop
 - name: "Part II. Reading and tools"
