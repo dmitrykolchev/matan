@@ -727,7 +727,8 @@ export class ViewerSidebar extends LitElement {
   // by the section number, which is the reliable key. The chevron collapses the
   // chapter's sections (persisted per book); chapters without sections get no
   // chevron — there is nothing to expand — only a spacer to keep the labels
-  // aligned with sectioned chapters.
+  // aligned with sectioned chapters, and no (empty) sections block, so the gap
+  // after them matches the gap after a collapsed chapter.
   private renderChapter(ch: TocChapter) {
     const t = getTranslation(this.lang);
     const active = this.activeChapterId === ch.id;
@@ -780,7 +781,7 @@ export class ViewerSidebar extends LitElement {
             </span>
           </a>
         </div>
-        ${collapsed
+        ${collapsed || sections.length === 0
           ? ''
           : html`
               <div class="toc-sections">

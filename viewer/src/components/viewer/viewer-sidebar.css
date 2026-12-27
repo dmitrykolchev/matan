@@ -1034,11 +1034,12 @@
 
 .toc-chapter {
   font-size: 0.85rem;
-  /* compact rows: the vertical padding matches the Part labels, the hierarchy
-     stays in the font size and weight */
-  padding: 0.3rem 0.5rem 0.3rem 0.25rem;
+  /* compact rows: the chapter row height matches the Part labels (same idea
+     as the Part padding, tighter line-height), the hierarchy stays in the
+     font size and weight */
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.2;
 }
 
 .toc-chapter {
@@ -1064,7 +1065,8 @@
   justify-content: center;
   flex-shrink: 0;
   width: 1.15rem;
-  margin-top: 0.44rem;
+  /* keeps the 12px glyph centred on the chapter label of the compact row */
+  margin-top: 0.16rem;
   padding: 0.1rem 0;
   font-family: inherit;
   color: var(--text-muted, #94a3b8);
@@ -1086,7 +1088,7 @@
 .toc-chapter-chevron-spacer {
   flex-shrink: 0;
   width: 1.15rem;
-  margin-top: 0.44rem;
+  margin-top: 0.16rem;
 }
 
 /* the section rows of a chapter, indented clearly under Chapter text */

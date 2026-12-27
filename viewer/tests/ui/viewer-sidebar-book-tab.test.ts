@@ -93,6 +93,9 @@ describe('<viewer-sidebar> book section visibility', () => {
     // chapter 1 has a section (chevron button), chapter 2 has none (spacer only)
     expect(el.shadowRoot?.querySelectorAll('button.toc-chapter-chevron').length).toBe(1);
     expect(el.shadowRoot?.querySelectorAll('.toc-chapter-chevron-spacer').length).toBe(1);
+    // the sectionless chapter renders no sections block: the gap after it
+    // matches the gap after a collapsed chapter
+    expect(el.shadowRoot?.querySelectorAll('.toc-sections').length).toBe(1);
   });
 
   it('keeps an explicitly chosen tab when a book is open', async () => {
