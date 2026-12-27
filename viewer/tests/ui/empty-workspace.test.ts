@@ -230,6 +230,42 @@ describe('DocumentOpener closeTabId confirmation', () => {
     expect(opener.pending).toEqual({ chapter: null, closeTabId: 'c.md', closeTabQueue: [] });
     expect(ctx.setConfirmOpen).toHaveBeenCalledWith(true);
   });
+
+  it('opens a virtual library path through the library command', () => {
+    const openLibraryFileNow = vi.fn();
+    const { opener, ctx } = makeOpener({
+      isDirty: () => false,
+      canStashActiveDoc: () => false,
+      getDoc: () => null,
+      openLibraryFileNow,
+    });
+
+    opener.openMdFile('lib:lib-1::docs/notes.md');
+
+    expect(openLibraryFileNow).toHaveBeenCalledWith('lib-1', 'docs/notes.md', 'notes.md', 0);
+    expect(ctx.setOpenFiles).not.toHaveBeenCalled();
+  });
+
+  it('queues a virtual library path behind the unsaved-changes confirmation', async () => {
+    const openLibraryFileNow = vi.fn();
+    const { opener, ctx } = makeOpener({ openLibraryFileNow });
+
+    opener.openMdFile('lib:lib-1::docs/notes.md');
+
+    expect(opener.pending).toEqual({
+      chapter: null,
+      libOpen: {
+        libraryId: 'lib-1',
+        relPath: 'docs/notes.md',
+        name: 'notes.md',
+        size: 0,
+      },
+    });
+    expect(ctx.setConfirmOpen).toHaveBeenCalledWith(true);
+
+    await opener.handleConfirm('discard');
+    expect(openLibraryFileNow).toHaveBeenCalledWith('lib-1', 'docs/notes.md', 'notes.md', 0);
+  });
 });
 
 

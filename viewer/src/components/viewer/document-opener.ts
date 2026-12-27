@@ -21,6 +21,7 @@ import type { WebNavSnapshot } from '../../domain/web-nav';
 import type { TextAnnotation } from '../../domain/annotations';
 
 import { isDraftPath, nextDraftEntry } from '../../domain/open-files';
+import { parseLibraryDocPath } from '../../domain/libraries';
 import type { TabDocBuffer } from '../../domain/tab-buffers';
 
 // the opened document: a book file (path relative to the book root) or a file the
@@ -474,8 +475,31 @@ export class DocumentOpener {
   // Files handed over by the shell (the .md association at startup and the open-file
   // events while running) open in focus mode
   openMdFile(path: string, zen = false) {
-    if (this.ctx.getWebLibrary() && !this.ctx.getBrowserLocalFiles().has(path)) return;
     if (this.ctx.getMobileViewport()) this.ctx.closeMobileOverlays();
+    const library = parseLibraryDocPath(path);
+    if (library) {
+      if (this.ctx.getDoc()?.file === path && !zen) {
+        this.ctx.setSidebarTab('libraries');
+        return;
+      }
+      const name = library.relPath.split('/').pop() || path;
+      if (this.shouldPromptBeforeSwitch()) {
+        this.setPending({
+          chapter: null,
+          libOpen: {
+            libraryId: library.libraryId,
+            relPath: library.relPath,
+            name,
+            size: 0,
+          },
+        });
+        this.ctx.setConfirmOpen(true);
+        return;
+      }
+      this.ctx.openLibraryFileNow(library.libraryId, library.relPath, name, 0);
+      return;
+    }
+    if (this.ctx.getWebLibrary() && !this.ctx.getBrowserLocalFiles().has(path)) return;
     if (this.ctx.getDoc()?.file === path && !zen) {
       this.ctx.setSidebarTab('files');
       if (isDraftPath(path)) {

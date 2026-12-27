@@ -3851,9 +3851,23 @@ export class AppViewer extends LitElement {
       this.saveScrollPos();
       this.screen = 'book';
 
-      if (entry.kind === 'external') {
+      const buffered = getTabBuffer(this.tabBuffers, entry.file);
+      const library = parseLibraryDocPath(entry.file);
+      if (library) {
+        // library documents use a virtual `lib:` path, not an absolute disk path.
+        // Restore them through the library API and do not add them to the
+        // standalone-files list.
+        await this.doOpenLibraryFile(
+          library.libraryId,
+          library.relPath,
+          entry.label || fileBaseName(library.relPath),
+          0,
+        );
+      } else if (entry.kind === 'external') {
         const localEntry = this.browserLocalFiles.get(entry.file);
-        const res = await this.documentOpener.readExternalContent(entry.file);
+        const res = buffered
+          ? { ok: true, content: buffered.content }
+          : await this.documentOpener.readExternalContent(entry.file);
         const draft = isDraftPath(entry.file);
         const localOnly = draft || /^(local-file|drop):/i.test(entry.file);
         const label = localEntry?.name ?? entry.label;
@@ -3873,14 +3887,20 @@ export class AppViewer extends LitElement {
         this.catalogOpen = false;
         this.searchOpen = false;
         this.loadDocAnnotations();
-        const savedBaseline = localEntry ? (localEntry.savedContent ?? localEntry.content) : undefined;
+        const savedBaseline = buffered
+          ? buffered.savedContent
+          : localEntry
+            ? (localEntry.savedContent ?? localEntry.content)
+            : undefined;
         await this.fileContentAndPreview(res.content ?? '', !res.ok, savedBaseline);
         this.activeChapterId = this.doc.id;
         this.activeHeadingIndex = 0;
         this.sidebarTab = 'files';
         this.openFiles = await this.syncOpenFilesList('add', entry.file, label);
       } else if (entry.file === this.contentsFile) {
-        const res = await readFile(this.contentsFile);
+        const res = buffered
+          ? { ok: true, content: buffered.content }
+          : await readFile(this.contentsFile);
         this.doc = {
           id: 'contents',
           label: getTranslation(this.currentLang).viewer.contentsDoc,
@@ -3889,15 +3909,17 @@ export class AppViewer extends LitElement {
         this.activeChapterId = 'contents';
         this.sidebarTab = 'book';
         this.loadDocAnnotations();
-        await this.fileContentAndPreview(res.content ?? '', !res.ok);
+        await this.fileContentAndPreview(res.content ?? '', !res.ok, buffered?.savedContent);
         this.activeHeadingIndex = 0;
       } else {
         const chapter = this.toc?.parts.flatMap((p) => p.chapters).find((c) => c.file === entry.file);
-        const res = await readFile(entry.file);
+        const res = buffered
+          ? { ok: true, content: buffered.content }
+          : await readFile(entry.file);
         if (chapter) {
           this.doc = { id: chapter.id, label: chapter.label, file: chapter.file };
           this.loadDocAnnotations();
-          await this.fileContentAndPreview(res.content ?? '', !res.ok);
+          await this.fileContentAndPreview(res.content ?? '', !res.ok, buffered?.savedContent);
           this.activeChapterId = chapter.id;
           localStorage.setItem(this.lastKey(), chapter.file);
         } else {
@@ -3907,7 +3929,7 @@ export class AppViewer extends LitElement {
             file: entry.file,
           };
           this.loadDocAnnotations();
-          await this.fileContentAndPreview(res.content ?? '', !res.ok);
+          await this.fileContentAndPreview(res.content ?? '', !res.ok, buffered?.savedContent);
           this.activeChapterId = this.doc.id;
         }
         this.sidebarTab = 'book';
