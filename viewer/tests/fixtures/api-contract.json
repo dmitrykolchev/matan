@@ -1,0 +1,187 @@
+{
+  "webLibraryPolicy": {
+    "allowed": [
+      { "method": "GET", "path": "/api/version" },
+      { "method": "GET", "path": "/api/config" },
+      { "method": "GET", "path": "/api/library" },
+      { "method": "GET", "path": "/api/library/book?id=alpha" },
+      { "method": "GET", "path": "/api/library/cover?id=alpha" },
+      { "method": "GET", "path": "/api/ai/status" },
+      { "method": "POST", "path": "/api/ai/test" },
+      { "method": "POST", "path": "/api/ai/chat" }
+    ],
+    "denied": [
+      { "method": "POST", "path": "/api/library" },
+      { "method": "DELETE", "path": "/api/library/book?id=alpha" },
+      { "method": "POST", "path": "/api/config" },
+      { "method": "GET", "path": "/api/ai/chat" },
+      { "method": "GET", "path": "/api/books" },
+      { "method": "POST", "path": "/api/booksdir" },
+      { "method": "POST", "path": "/api/bookroot" },
+      { "method": "POST", "path": "/api/bookremove" },
+      { "method": "POST", "path": "/api/book" },
+      { "method": "GET", "path": "/api/file?path=toc.yaml" },
+      { "method": "GET", "path": "/api/anyfile?path=/etc/passwd" },
+      { "method": "GET", "path": "/api/anybinary?path=/etc/passwd" },
+      { "method": "GET", "path": "/api/anyraw?path=/etc/passwd" },
+      { "method": "GET", "path": "/api/openfiles" },
+      { "method": "GET", "path": "/api/demoasked" },
+      { "method": "GET", "path": "/api/updatecheck" },
+      { "method": "GET", "path": "/api/libraries" },
+      { "method": "GET", "path": "/api/lib/tree?id=x" },
+      { "method": "GET", "path": "/api/lib/search?id=x&q=a" },
+      { "method": "GET", "path": "/api/lib/file?id=x&path=a.md" },
+      { "method": "POST", "path": "/api/lib/mkdir" },
+      { "method": "POST", "path": "/api/lib/rename" },
+      { "method": "POST", "path": "/api/lib/move" },
+      { "method": "POST", "path": "/api/lib/delete" },
+      { "method": "POST", "path": "/api/lib/mkdir/" },
+      { "method": "GET", "path": "/api/lib/git/config" },
+      { "method": "GET", "path": "/api/lib/git/status?id=x" },
+      { "method": "GET", "path": "/api/lib/git/diff?id=x&path=a.md" },
+      { "method": "POST", "path": "/api/lib/git/commit" },
+      { "method": "POST", "path": "/api/lib/git/pull" },
+      { "method": "POST", "path": "/api/lib/git/push" },
+      { "method": "POST", "path": "/api/lib/git/clone" },
+      { "method": "GET", "path": "/api/future-unlisted-route" },
+      { "method": "POST", "path": "/api//lib/delete" }
+    ]
+  },
+  "webLibraryIds": {
+    "valid": ["analysis", "user-guide-en", "book_01.v2", "A-Z_0.9"],
+    "invalid": ["", ".", "..", "../secret", "sub/book", "sub\\book", "a..b", "bad id", "lib:colon"]
+  },
+  "libraryDocPaths": {
+    "roundTrip": [
+      { "libraryId": "lib-1", "relPath": "chapter_01.md" },
+      { "libraryId": "lib-1", "relPath": "docs/nested/chapter_02.md" },
+      { "libraryId": "lib-mxxpi2dg-IN1E:", "relPath": "chapter_02.md" },
+      { "libraryId": "org:sub:id", "relPath": "notes/a.md" }
+    ],
+    "legacy": [
+      {
+        "raw": "lib:lib-mxxpi2dg-IN1E:::chapter_02.md",
+        "expected": { "libraryId": "lib-mxxpi2dg-IN1E:", "relPath": "chapter_02.md" }
+      },
+      {
+        "raw": "lib:simple::docs/intro.md",
+        "expected": { "libraryId": "simple", "relPath": "docs/intro.md" }
+      }
+    ],
+    "invalid": [
+      "",
+      "chapter_01.md",
+      "/abs/file.md",
+      "lib:",
+      "lib::file.md",
+      "lib:only-id::",
+      "lib:%E0%A4%A::file.md"
+    ]
+  },
+  "gitCloneUrls": {
+    "valid": [
+      {
+        "input": "owner/repo",
+        "expectedUrl": "https://github.com/owner/repo.git",
+        "expectedRepoName": "repo"
+      },
+      {
+        "input": "openai/docs.git",
+        "expectedUrl": "https://github.com/openai/docs.git",
+        "expectedRepoName": "docs"
+      },
+      {
+        "input": "https://github.com/openai/docs",
+        "expectedUrl": "https://github.com/openai/docs",
+        "expectedRepoName": "docs"
+      },
+      {
+        "input": "git@github.com:org/book.git",
+        "expectedUrl": "git@github.com:org/book.git",
+        "expectedRepoName": "book"
+      }
+    ],
+    "invalid": [
+      "",
+      "   ",
+      "--upload-pack=sh",
+      "file:///etc/passwd",
+      "ext::sh -c id",
+      "http://github.com/a/b",
+      "ftp://github.com/a/b",
+      "javascript:alert(1)",
+      "https://user:secret@github.com/a/b",
+      "https://github.com/a/b with space",
+      "../local/repo"
+    ]
+  },
+  "gitBranchNames": {
+    "valid": ["", "main", "feature/git-ui", "release-1.62.4"],
+    "invalid": ["-evil", "/leading", "trailing/", "dot.", "branch.lock", "a..b", "a//b", "a@{0}", "bad branch", "a:b", "a\\b"]
+  },
+  "gitRemoteSanitize": [
+    {
+      "input": "https://x-access-token:ghp_secret@github.com/owner/repo.git",
+      "expected": "https://github.com/owner/repo.git"
+    },
+    {
+      "input": "https://user:pass@github.com/owner/repo/",
+      "expected": "https://github.com/owner/repo"
+    },
+    {
+      "input": "git@github.com:owner/repo.git",
+      "expected": "git@github.com:owner/repo.git"
+    },
+    {
+      "input": "",
+      "expected": ""
+    }
+  ],
+  "gitSecretRedaction": [
+    {
+      "token": "ghp_ContractToken98765",
+      "input": "fatal: unable to access https://user:ghp_ContractToken98765@github.com/o/r.git header AUTHORIZATION: basic eC1hY2Nlc3MtdG9rZW46Z2hwX0NvbnRyYWN0VG9rZW45ODc2NQ==",
+      "mustNotContain": [
+        "ghp_ContractToken98765",
+        "eC1hY2Nlc3MtdG9rZW46Z2hwX0NvbnRyYWN0VG9rZW45ODc2NQ=="
+      ],
+      "mustContain": ["***"]
+    },
+    {
+      "token": "",
+      "input": "header AUTHORIZATION: basic dXNlcjpzZWNyZXQ= failed",
+      "mustNotContain": ["dXNlcjpzZWNyZXQ="],
+      "mustContain": ["***"]
+    }
+  ],
+  "gitStatusPorcelainV2": {
+    "rawRecords": [
+      "# branch.oid abcdef",
+      "# branch.head main",
+      "# branch.upstream origin/main",
+      "# branch.ab +3 -1",
+      "1 .M N... 100644 100644 100644 aaa bbb docs/chapter_01.md",
+      "2 R. N... 100644 100644 100644 aaa bbb R100 docs/new_name.md",
+      "docs/old_name.md",
+      "u UU N... 100644 100644 100644 100644 aaa bbb ccc conflict.md",
+      "? notes/todo.md"
+    ],
+    "expected": {
+      "branch": "main",
+      "upstream": "origin/main",
+      "ahead": 3,
+      "behind": 1,
+      "detached": false,
+      "files": [
+        { "path": "docs/chapter_01.md", "status": "modified", "staged": false, "unstaged": true },
+        { "path": "docs/new_name.md", "origPath": "docs/old_name.md", "status": "renamed", "staged": true, "unstaged": false },
+        { "path": "conflict.md", "status": "conflicted", "staged": true, "unstaged": true },
+        { "path": "notes/todo.md", "status": "untracked", "staged": false, "unstaged": true }
+      ]
+    }
+  },
+  "gitPathConfinement": {
+    "rejected": ["", "../outside.md", "docs/../../escape.md", "/etc/passwd", ".."],
+    "allowed": ["chapter_01.md", "docs/chapter_02.md"]
+  }
+}

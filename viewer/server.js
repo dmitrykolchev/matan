@@ -634,6 +634,36 @@ export function isValidLibraryId(id) {
   return VALID_LIBRARY_ID.test(id);
 }
 
+// Strict allowlist for read-only webLibrary mode: every /api/* route or HTTP
+// method not explicitly listed here is denied with 403 by default, preventing
+// newly added local/write routes (such as /api/lib/mkdir or /api/lib/delete)
+// from ever slipping through a drifting denylist.
+export const WEB_LIBRARY_ALLOWED_ROUTES = new Map([
+  ['/api/version', new Set(['GET'])],
+  ['/api/config', new Set(['GET'])],
+  ['/api/library', new Set(['GET'])],
+  ['/api/library/book', new Set(['GET'])],
+  ['/api/library/cover', new Set(['GET'])],
+  ['/api/ai/status', new Set(['GET'])],
+  ['/api/ai/test', new Set(['POST'])],
+  ['/api/ai/chat', new Set(['POST'])],
+]);
+
+function normalizeApiPathname(pathname) {
+  const collapsed = String(pathname || '').replace(/\/+/g, '/');
+  if (collapsed.length > 1 && collapsed.endsWith('/')) {
+    return collapsed.slice(0, -1);
+  }
+  return collapsed;
+}
+
+export function isWebLibraryApiAllowed(pathname, method = 'GET') {
+  const normalized = normalizeApiPathname(pathname);
+  const allowedMethods = WEB_LIBRARY_ALLOWED_ROUTES.get(normalized);
+  if (!allowedMethods) return false;
+  return allowedMethods.has(String(method || '').toUpperCase());
+}
+
 export function resolveLibraryZipPath(libraryDir, id) {
   if (!libraryDir || !isValidLibraryId(id)) return null;
   const base = path.resolve(libraryDir);
@@ -989,43 +1019,6 @@ export function startServer({
       return entries;
     };
 
-    const WEB_LIBRARY_DISABLED_PATHS = new Set([
-      '/api/zip',
-      '/api/books',
-      '/api/booksdir',
-      '/api/bookroot',
-      '/api/bookremove',
-      '/api/book',
-      '/api/bookfile',
-      '/api/bookbinary',
-      '/api/bookimage',
-      '/api/bookmd',
-      '/api/anyfile',
-      '/api/anybinary',
-      '/api/file',
-      '/api/openfiles',
-      '/api/startupfile',
-      '/api/demoasked',
-      '/api/updatecheck',
-      '/api/libraries',
-      '/api/lib/tree',
-      '/api/lib/search',
-      '/api/lib/file',
-      '/api/lib/binary',
-      '/api/lib/meta',
-      '/api/lib/open',
-      '/api/lib/watch',
-      '/api/lib/raw',
-      '/api/lib/git/config',
-      '/api/lib/git/status',
-      '/api/lib/git/diff',
-      '/api/lib/git/commit',
-      '/api/lib/git/pull',
-      '/api/lib/git/push',
-      '/api/lib/git/clone',
-      '/api/anyraw',
-    ]);
-
     const isLoopback = (r) =>
       ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(r.socket.remoteAddress ?? '');
 
@@ -1080,6 +1073,14 @@ export function startServer({
 
     const server = http.createServer((req, res) => {
       const url = new URL(req.url, 'http://127.0.0.1');
+      const apiPath = normalizeApiPathname(url.pathname);
+
+      // Fail-closed guard for read-only webLibrary mode: deny every /api/*
+      // route or HTTP method not explicitly permitted by the allowlist.
+      if (isWebLibrary && apiPath.startsWith('/api/') && !isWebLibraryApiAllowed(apiPath, req.method)) {
+        json(res, 403, { ok: false, message: 'disabled in web library mode' });
+        return;
+      }
 
       if (url.pathname === '/api/version') {
         json(res, 200, { version: appVersion() });
@@ -1107,11 +1108,6 @@ export function startServer({
 
       if (handleAiRoutes(routeCtx, req, res, url)) return;
       if (handleWebLibraryRoutes(routeCtx, req, res, url)) return;
-
-      if (isWebLibrary && WEB_LIBRARY_DISABLED_PATHS.has(url.pathname)) {
-        json(res, 403, { ok: false, message: 'disabled in web library mode' });
-        return;
-      }
 
       // the by-absolute-path endpoints read and write anywhere on the disk: they
       // answer loopback clients only. The server binds 127.0.0.1 by default, but

@@ -3983,7 +3983,41 @@ fn git_redact_secrets(input: &str, token: &str) -> String {
         rest = &rest[end..];
     }
     cleaned.push_str(rest);
-    cleaned
+    // Redact `AUTHORIZATION: basic <base64>` even when no token is passed
+    let lower = cleaned.to_ascii_lowercase();
+    let needle = "authorization:";
+    let mut final_out = String::with_capacity(cleaned.len());
+    let mut cursor = 0;
+    while let Some(rel_idx) = lower[cursor..].find(needle) {
+        let start = cursor + rel_idx;
+        let after_colon = start + needle.len();
+        let after_ws_rel = lower[after_colon..]
+            .find(|c: char| !c.is_whitespace())
+            .unwrap_or(lower.len() - after_colon);
+        let basic_start = after_colon + after_ws_rel;
+        if lower[basic_start..].starts_with("basic") {
+            let after_basic = basic_start + "basic".len();
+            let val_ws_rel = lower[after_basic..]
+                .find(|c: char| !c.is_whitespace())
+                .unwrap_or(lower.len() - after_basic);
+            let val_start = after_basic + val_ws_rel;
+            if val_ws_rel > 0 {
+                let val_len = cleaned[val_start..]
+                    .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '+' | '/' | '=')))
+                    .unwrap_or(cleaned.len() - val_start);
+                if val_len > 0 {
+                    final_out.push_str(&cleaned[cursor..val_start]);
+                    final_out.push_str("***");
+                    cursor = val_start + val_len;
+                    continue;
+                }
+            }
+        }
+        final_out.push_str(&cleaned[cursor..after_colon]);
+        cursor = after_colon;
+    }
+    final_out.push_str(&cleaned[cursor..]);
+    final_out
 }
 
 fn git_sanitize_remote_url(raw: &str) -> String {
@@ -3991,8 +4025,27 @@ fn git_sanitize_remote_url(raw: &str) -> String {
     if trimmed.is_empty() {
         return String::new();
     }
-    let redacted = git_redact_secrets(trimmed, "");
-    redacted.trim_end_matches('/').to_string()
+    // Strip embedded credentials (user:pass@) completely to match Node/TS
+    let mut cleaned = String::with_capacity(trimmed.len());
+    let mut rest = trimmed;
+    while let Some(pos) = rest.find("://") {
+        let prefix_end = pos + 3;
+        cleaned.push_str(&rest[..prefix_end]);
+        rest = &rest[prefix_end..];
+        let end = rest.find('/').unwrap_or(rest.len());
+        let auth = &rest[..end];
+        if let Some(at_pos) = auth.rfind('@') {
+            if !auth[..at_pos].contains(' ') {
+                cleaned.push_str(&auth[at_pos + 1..]);
+                rest = &rest[end..];
+                continue;
+            }
+        }
+        cleaned.push_str(auth);
+        rest = &rest[end..];
+    }
+    cleaned.push_str(rest);
+    cleaned.trim_end_matches('/').to_string()
 }
 
 fn git_is_github_https_url(url: &str) -> bool {
@@ -4468,6 +4521,16 @@ fn git_resolve_path_safe(real_dir: &Path, rel_path: &str) -> Option<(String, Pat
     }
     let cleaned = rel_path.replace('\\', "/").trim_start_matches('/').to_string();
     if cleaned.is_empty() || cleaned == ".." || cleaned.starts_with("../") {
+        return None;
+    }
+    if Path::new(&cleaned).components().any(|c| {
+        matches!(
+            c,
+            std::path::Component::ParentDir
+                | std::path::Component::RootDir
+                | std::path::Component::Prefix(_)
+        )
+    }) {
         return None;
     }
     let candidate = real_dir.join(&cleaned);
@@ -5544,6 +5607,115 @@ mod tests {
         assert!(resolve_library_absolute_file(&root, "docs/chapter.md").is_none());
         assert!(resolve_library_absolute_file(&root, root.join("docs").to_str().unwrap()).is_none());
 
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn contract_fixtures_match_node_and_ts() {
+        let fixture_raw = include_str!("../../tests/fixtures/api-contract.json");
+        let fixture: serde_json::Value = serde_json::from_str(fixture_raw).unwrap();
+
+        for item in fixture["gitCloneUrls"]["valid"].as_array().unwrap() {
+            let input = item["input"].as_str().unwrap();
+            let expected_url = item["expectedUrl"].as_str().unwrap();
+            let expected_repo = item["expectedRepoName"].as_str().unwrap();
+            let (url, repo) = git_normalize_clone_url(input)
+                .unwrap_or_else(|e| panic!("rejected valid clone URL {}: {:?}", input, e));
+            assert_eq!(url, expected_url, "URL mismatch for {}", input);
+            assert_eq!(repo, expected_repo, "repo mismatch for {}", input);
+        }
+        for item in fixture["gitCloneUrls"]["invalid"].as_array().unwrap() {
+            let bad = item.as_str().unwrap();
+            assert!(
+                git_normalize_clone_url(bad).is_err(),
+                "accepted invalid clone URL {}",
+                bad
+            );
+        }
+
+        for item in fixture["gitBranchNames"]["valid"].as_array().unwrap() {
+            let branch = item.as_str().unwrap();
+            assert!(
+                git_is_valid_branch_name(branch),
+                "rejected valid branch {}",
+                branch
+            );
+        }
+        for item in fixture["gitBranchNames"]["invalid"].as_array().unwrap() {
+            let branch = item.as_str().unwrap();
+            assert!(
+                !git_is_valid_branch_name(branch),
+                "accepted invalid branch {}",
+                branch
+            );
+        }
+
+        for item in fixture["gitRemoteSanitize"].as_array().unwrap() {
+            let input = item["input"].as_str().unwrap();
+            let expected = item["expected"].as_str().unwrap();
+            assert_eq!(git_sanitize_remote_url(input), expected, "sanitize {}", input);
+        }
+
+        for item in fixture["gitSecretRedaction"].as_array().unwrap() {
+            let token = item["token"].as_str().unwrap();
+            let input = item["input"].as_str().unwrap();
+            let redacted = git_redact_secrets(input, token);
+            for secret in item["mustNotContain"].as_array().unwrap() {
+                let s = secret.as_str().unwrap();
+                assert!(!redacted.contains(s), "leaked secret {} in {}", s, redacted);
+            }
+            for marker in item["mustContain"].as_array().unwrap() {
+                let m = marker.as_str().unwrap();
+                assert!(redacted.contains(m), "missing marker {} in {}", m, redacted);
+            }
+        }
+
+        let raw_records: Vec<&str> = fixture["gitStatusPorcelainV2"]["rawRecords"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        let mut raw_status = raw_records.join("\0");
+        raw_status.push('\0');
+        let (branch, upstream, ahead, behind, detached, files) = git_parse_status_v2(&raw_status);
+        let expected_status = &fixture["gitStatusPorcelainV2"]["expected"];
+        assert_eq!(branch, expected_status["branch"].as_str().unwrap());
+        assert_eq!(upstream, expected_status["upstream"].as_str().unwrap());
+        assert_eq!(ahead, expected_status["ahead"].as_u64().unwrap() as usize);
+        assert_eq!(behind, expected_status["behind"].as_u64().unwrap() as usize);
+        assert_eq!(detached, expected_status["detached"].as_bool().unwrap());
+        let expected_files = expected_status["files"].as_array().unwrap();
+        assert_eq!(files.len(), expected_files.len());
+        for (actual, exp) in files.iter().zip(expected_files.iter()) {
+            assert_eq!(actual.path, exp["path"].as_str().unwrap());
+            assert_eq!(actual.orig_path.as_deref(), exp["origPath"].as_str());
+            assert_eq!(actual.status, exp["status"].as_str().unwrap());
+            assert_eq!(actual.staged, exp["staged"].as_bool().unwrap());
+            assert_eq!(actual.unstaged, exp["unstaged"].as_bool().unwrap());
+        }
+
+        let root = test_root();
+        let real_root = root.canonicalize().unwrap();
+        std::fs::create_dir(real_root.join("docs")).unwrap();
+        std::fs::write(real_root.join("chapter_01.md"), "# One").unwrap();
+        std::fs::write(real_root.join("docs/chapter_02.md"), "# Two").unwrap();
+        for item in fixture["gitPathConfinement"]["rejected"].as_array().unwrap() {
+            let rel = item.as_str().unwrap();
+            assert!(
+                git_resolve_path_safe(&real_root, rel).is_none(),
+                "accepted unsafe path {}",
+                rel
+            );
+        }
+        for item in fixture["gitPathConfinement"]["allowed"].as_array().unwrap() {
+            let rel = item.as_str().unwrap();
+            assert!(
+                git_resolve_path_safe(&real_root, rel).is_some(),
+                "rejected safe path {}",
+                rel
+            );
+        }
         std::fs::remove_dir_all(&root).unwrap();
     }
 }
