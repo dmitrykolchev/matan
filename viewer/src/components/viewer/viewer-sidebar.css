@@ -1077,6 +1077,14 @@
   color: var(--text-primary, #f8fafc);
 }
 
+/* chapters without sections get no chevron; the spacer keeps the labels of
+   sectioned and sectionless chapters aligned */
+.toc-chapter-chevron-spacer {
+  flex-shrink: 0;
+  width: 1.15rem;
+  margin-top: 0.44rem;
+}
+
 /* the section rows of a chapter, indented clearly under Chapter text */
 .toc-sections {
   display: flex;

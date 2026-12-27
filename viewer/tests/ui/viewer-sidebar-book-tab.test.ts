@@ -22,7 +22,16 @@ const bookToc: Toc = {
   parts: [
     {
       label: 'Part 1',
-      chapters: [{ id: 'ch-1', label: 'Chapter 1', file: 'chapter_01.md', sections: [] }],
+      chapters: [
+        {
+          id: 'ch-1',
+          label: 'Chapter 1',
+          file: 'chapter_01.md',
+          sections: [{ number: '1.1', title: null, label: 'Section 1.1', anchor: null }],
+        },
+        // a chapter without sections: no chevron, only the spacer
+        { id: 'ch-2', label: 'Chapter 2', file: 'chapter_02.md', sections: [] },
+      ],
     },
   ],
 };
@@ -76,6 +85,14 @@ describe('<viewer-sidebar> book section visibility', () => {
     await el.updateComplete;
     expect(el.shadowRoot?.querySelector('#sidebar-tab-book')).not.toBeNull();
     expect(el.shadowRoot?.querySelector('.sidebar-loading')).not.toBeNull();
+  });
+
+  it('renders the chapter chevron only when the chapter has sections', async () => {
+    const el = mount({ toc: bookToc, bookSectionOpen: true });
+    await el.updateComplete;
+    // chapter 1 has a section (chevron button), chapter 2 has none (spacer only)
+    expect(el.shadowRoot?.querySelectorAll('button.toc-chapter-chevron').length).toBe(1);
+    expect(el.shadowRoot?.querySelectorAll('.toc-chapter-chevron-spacer').length).toBe(1);
   });
 
   it('keeps an explicitly chosen tab when a book is open', async () => {

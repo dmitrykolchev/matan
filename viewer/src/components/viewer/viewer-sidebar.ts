@@ -725,7 +725,9 @@ export class ViewerSidebar extends LitElement {
   // grandchildren; contents.md fallback builds the same section list). Clicking a
   // section opens the chapter and scrolls to the heading — by the href anchor, or
   // by the section number, which is the reliable key. The chevron collapses the
-  // chapter's sections (persisted per book).
+  // chapter's sections (persisted per book); chapters without sections get no
+  // chevron — there is nothing to expand — only a spacer to keep the labels
+  // aligned with sectioned chapters.
   private renderChapter(ch: TocChapter) {
     const t = getTranslation(this.lang);
     const active = this.activeChapterId === ch.id;
@@ -738,15 +740,19 @@ export class ViewerSidebar extends LitElement {
     return html`
       <div class="toc-chapter-wrap ${collapsed ? 'is-collapsed' : ''}">
         <div class="toc-chapter-row">
-          <button
-            type="button"
-            class="toc-chapter-chevron"
-            aria-expanded="${collapsed ? 'false' : 'true'}"
-            title="${collapsed ? t.viewer.expandSections : t.viewer.collapseSections}"
-            @click="${() => this.emit('toggle-chapter', { id: ch.id })}"
-          >
-            ${collapsed ? iconChevronRight(12) : iconChevronDown(12)}
-          </button>
+          ${ch.sections.length > 0
+            ? html`
+                <button
+                  type="button"
+                  class="toc-chapter-chevron"
+                  aria-expanded="${collapsed ? 'false' : 'true'}"
+                  title="${collapsed ? t.viewer.expandSections : t.viewer.collapseSections}"
+                  @click="${() => this.emit('toggle-chapter', { id: ch.id })}"
+                >
+                  ${collapsed ? iconChevronRight(12) : iconChevronDown(12)}
+                </button>
+              `
+            : html`<span class="toc-chapter-chevron-spacer" aria-hidden="true"></span>`}
           <a
             class="toc-chapter ${active ? 'is-active' : ''} ${completed ? 'is-completed' : ''}"
             href="${ch.file}"
