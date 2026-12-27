@@ -27,6 +27,7 @@ import {
   type AiTestResult,
 } from '../../domain/api';
 import type { LibraryGitConfigStatus } from '../../domain/library-git';
+import type { ConverterConfigState } from '../../domain/converters';
 import {
   iconAlertTriangle,
   iconBookOpen,
@@ -160,6 +161,9 @@ export class ViewerSettingsPanel extends LitElement {
   // and the books list are in app-viewer (the start screen shows the books)
   @property({ type: String }) booksDir = '';
   @property({ type: Boolean }) webLibrary = false;
+  // the converter config of the open project file (per-file state); null keeps
+  // the converters panel's global config
+  @property({ attribute: false }) converterConfig: ConverterConfigState | null = null;
 
   @state() private gitTokenStatus: LibraryGitConfigStatus = {
     hasToken: false,
@@ -866,7 +870,10 @@ export class ViewerSettingsPanel extends LitElement {
         break;
       case 'converters':
         sectionContent = html`
-          <viewer-converters-panel .lang="${this.custom.language}"></viewer-converters-panel>
+          <viewer-converters-panel
+            .lang="${this.custom.language}"
+            .converterConfig="${this.converterConfig}"
+          ></viewer-converters-panel>
           <app-section-card variant="panel" caption="${t.settings.openStorybook}">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
               <span style="font-size:12px;color:var(--text-muted);">${t.settings.openStorybookDesc}</span>

@@ -350,6 +350,14 @@ import {
   type LibraryTreeNode,
 } from '../../domain/libraries';
 import {
+  ensureFileStates,
+  getFileState,
+  getPreviousFileState,
+  setFileState,
+  setLastOpenedFile,
+  type FileViewState,
+} from '../../domain/file-state';
+import {
   base64ToBytes,
   convertZipToMarkdown,
   findMatchingBuiltIn,
@@ -2678,16 +2686,19 @@ export class AppViewer extends LitElement {
 
       if (kind === 'markdown') {
         this.loadDocAnnotations();
+        await this.applyStoredFileViewState();
         await this.fileContentAndPreview(content, false, this.savedContent);
         await this.scrollAfterLoad();
       } else if (kind === 'code') {
         this.mode = 'edit';
         this.docAnnotations = [];
         this.previewContent = '';
+        await this.applyStoredFileViewState();
       } else {
         this.activeConverterViewMode = 'converted';
         this.mode = 'view';
         this.docAnnotations = [];
+        await this.applyStoredFileViewState();
         await this.runTextConverter(name, content, size || content.length);
       }
     } finally {
@@ -2869,6 +2880,7 @@ export class AppViewer extends LitElement {
     if (targetMode === 'view') this.rewriteDiff = null;
     this.mode = targetMode;
     if (!this.webLibrary) this.saveLayout();
+    this.persistFileViewState();
   }
 
   private toggleSidebar() {
@@ -3212,6 +3224,7 @@ export class AppViewer extends LitElement {
       this.resizingKind = null;
       this.resizeCleanup = null;
       this.saveLayout();
+      this.persistFileViewState();
     };
 
     window.addEventListener('pointermove', onMove);
@@ -3323,11 +3336,13 @@ export class AppViewer extends LitElement {
       this.syncUnlockFrame = null;
     }
     if (!this.webLibrary) this.saveLayout();
+    this.persistFileViewState();
   }
 
   private toggleSplitSwapped() {
     this.splitSwapped = !this.splitSwapped;
     if (!this.webLibrary) this.saveLayout();
+    this.persistFileViewState();
   }
 
   // split-sync geometry: rendered blocks carry their 1-based source line
@@ -4526,12 +4541,14 @@ export class AppViewer extends LitElement {
     if (next === this.readerScale) return;
     this.readerScale = next;
     this.saveViewParams();
+    this.persistFileViewState();
   }
 
   private zoomTo(pct: number) {
     if (!ZOOM_SCALES.includes(pct)) return;
     this.readerScale = pct;
     this.saveViewParams();
+    this.persistFileViewState();
   }
 
   // view params (zoom + reading width) are stored per file kind, so switching
@@ -4549,6 +4566,9 @@ export class AppViewer extends LitElement {
   }
 
   private saveViewParams() {
+    // project files keep their view params in the per-file state, not in the
+    // per-kind map (which books and previews share)
+    if (this.fileStateContext()) return;
     try {
       const map = JSON.parse(localStorage.getItem(VIEW_PARAMS_KEY) ?? '{}') as Record<
         string,
@@ -4565,8 +4585,10 @@ export class AppViewer extends LitElement {
   }
 
   // apply the stored params of the file kind that just opened: kinds without
-  // an entry fall back to the legacy global zoom and the global width setting
+  // an entry fall back to the legacy global zoom and the global width setting;
+  // project files are governed by their per-file state instead
   private applyViewParamsForKind() {
+    if (this.fileStateContext()) return;
     const params = this.viewParamsForKind(this.activeFileKind);
     const scale = params?.scale;
     this.readerScale = scale !== undefined && ZOOM_SCALES.includes(scale) ? scale : this.legacyZoom;
@@ -4581,6 +4603,89 @@ export class AppViewer extends LitElement {
     this.viewWidth = width;
     store.applyReaderWidth(width);
     this.saveViewParams();
+    this.persistFileViewState();
+  }
+
+  // per-file state of project files: the library context of the active document
+  private fileStateContext(): { libraryId: string; relPath: string } | null {
+    const file = this.doc?.file;
+    if (!file || !isLibraryDocPath(file)) return null;
+    return parseLibraryDocPath(file);
+  }
+
+  // applies one stored per-file state: editor mode/options, viewer zoom/width,
+  // split-pane position, sync scroll and the converter config
+  private applyFileViewState(state: FileViewState) {
+    const editor = state.editor;
+    if (editor) {
+      if (editor.mode === 'view' || editor.mode === 'edit' || editor.mode === 'split') {
+        this.mode = editor.mode;
+        if (this.activeFileKind === 'convertible-text') {
+          this.activeConverterViewMode = editor.mode === 'edit' ? 'raw' : 'converted';
+        }
+      }
+      if (editor.lineNumbers === 'on' || editor.lineNumbers === 'off') {
+        this.mdLineNumbers = editor.lineNumbers;
+      }
+      if (editor.wordWrap === 'on' || editor.wordWrap === 'off') {
+        this.mdWordWrap = editor.wordWrap;
+      }
+    }
+    const viewer = state.viewer;
+    if (viewer) {
+      if (typeof viewer.scale === 'number' && ZOOM_SCALES.includes(viewer.scale)) {
+        this.readerScale = viewer.scale;
+      }
+      if (viewer.width === 'narrow' || viewer.width === 'standard' || viewer.width === 'wide') {
+        this.viewWidth = viewer.width;
+        store.applyReaderWidth(viewer.width);
+      }
+    }
+    const pane = state.pane;
+    if (pane) {
+      if (typeof pane.ratio === 'number' && Number.isFinite(pane.ratio)) {
+        this.splitRatio = Math.min(0.75, Math.max(0.25, pane.ratio));
+      }
+      if (typeof pane.swapped === 'boolean') this.splitSwapped = pane.swapped;
+      if (typeof pane.scrollSync === 'boolean') this.splitScrollSync = pane.scrollSync;
+    }
+    const converter = state.converter;
+    if (converter && Array.isArray(converter.disabledBuiltins) && Array.isArray(converter.plugins)) {
+      this.converterConfig = {
+        disabledBuiltins: converter.disabledBuiltins as ConverterConfigState['disabledBuiltins'],
+        plugins: converter.plugins as ConverterConfigState['plugins'],
+      };
+    }
+  }
+
+  // records the current effective settings of the active project file in the
+  // project's .matan store and remembers it as the last opened file
+  private persistFileViewState() {
+    const ctx = this.fileStateContext();
+    if (!ctx) return;
+    setFileState(ctx.libraryId, ctx.relPath, {
+      editor: { mode: this.mode, lineNumbers: this.mdLineNumbers, wordWrap: this.mdWordWrap },
+      viewer: { scale: this.readerScale, width: this.viewWidth ?? undefined },
+      pane: { ratio: this.splitRatio, swapped: this.splitSwapped, scrollSync: this.splitScrollSync },
+      converter: {
+        disabledBuiltins: [...this.converterConfig.disabledBuiltins],
+        plugins: this.converterConfig.plugins.map((plugin) => ({ ...plugin })),
+      },
+    });
+    setLastOpenedFile(ctx.libraryId, ctx.relPath);
+  }
+
+  // on opening a project file: the file's own saved state wins, a file without
+  // one inherits the previous file's state, and without either the app defaults
+  // stay in place; the resolved state is recorded for the next file
+  private async applyStoredFileViewState() {
+    const ctx = this.fileStateContext();
+    if (!ctx) return;
+    await ensureFileStates(ctx.libraryId);
+    const own = getFileState(ctx.libraryId, ctx.relPath);
+    const state = own ?? getPreviousFileState(ctx.libraryId);
+    if (state) this.applyFileViewState(state);
+    this.persistFileViewState();
   }
 
   // the last opened chapter is remembered per book (the key carries the stable
@@ -6077,6 +6182,7 @@ export class AppViewer extends LitElement {
       MDOPTS_KEY,
       JSON.stringify({ lineNumbers: this.mdLineNumbers, wordWrap: this.mdWordWrap })
     );
+    this.persistFileViewState();
   }
 
   // the advanced Monaco options config: read it (seeding the commented template
@@ -7858,6 +7964,7 @@ export class AppViewer extends LitElement {
         .open="${this.settingsOpen}"
         .booksDir="${this.booksDir}"
         .webLibrary="${this.webLibrary}"
+        .converterConfig="${this.converterConfig}"
         .appVersion="${this.appVersion}"
         .updateCheckedAt="${this.updateCheckedAt}"
         .updateState="${this.updateState}"
@@ -7878,6 +7985,7 @@ export class AppViewer extends LitElement {
         }}"
         @converters-change="${(e: CustomEvent<{ config: ConverterConfigState }>) => {
           this.converterConfig = e.detail.config;
+          this.persistFileViewState();
         }}"
       ></viewer-settings-modal>
 

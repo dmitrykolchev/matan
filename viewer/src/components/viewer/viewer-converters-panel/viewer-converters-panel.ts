@@ -29,6 +29,11 @@ export class ViewerConvertersPanel extends LitElement {
   @property() lang: SupportedLang = 'ru';
 
   @state() private config: ConverterConfigState = loadConverterConfig();
+  // the converter config of the open project file (per-file state): when the
+  // shell provides one and it changes from outside, it replaces the panel's
+  // working config; null keeps the global config the panel loads itself
+  @property({ attribute: false }) converterConfig: ConverterConfigState | null = null;
+  private appliedConverterConfig: ConverterConfigState | null = null;
   @state() private pluginName = '';
   @state() private pluginDesc = '';
   @state() private pluginExts = '.log2';
@@ -46,6 +51,14 @@ export class ViewerConvertersPanel extends LitElement {
   private emitChanged() {
     saveConverterConfig(this.config);
     this.dispatchEvent(new CustomEvent('converters-change', { detail: { config: this.config }, bubbles: true, composed: true }));
+  }
+
+  protected willUpdate(changed: Map<string, unknown>) {
+    super.willUpdate(changed);
+    if (changed.has('converterConfig') && this.converterConfig && this.converterConfig !== this.appliedConverterConfig) {
+      this.config = this.converterConfig;
+      this.appliedConverterConfig = this.converterConfig;
+    }
   }
 
   private toggleBuiltIn(id: BuiltInConverterId, enabled: boolean) {

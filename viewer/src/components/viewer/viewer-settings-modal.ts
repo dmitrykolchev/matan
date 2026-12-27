@@ -2,6 +2,7 @@ import { LitElement, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { getTranslation } from '../../i18n';
 import { store } from '../../state/store';
+import type { ConverterConfigState } from '../../domain/converters';
 import type { SupportedLang, ThemeMode } from '../../types';
 import '../common/app-button/app-button';
 import '../common/app-modal/app-modal';
@@ -26,6 +27,9 @@ export class ViewerSettingsModal extends LitElement {
   @property() updateState: 'idle' | 'latest' | 'new' | 'fail' = 'idle';
   @property() latestVersion = '';
   @property({ type: Number }) demoUpdatesCount = 0;
+  // the converter config of the open project file (per-file state); null keeps
+  // the panel's global config
+  @property({ attribute: false }) converterConfig: ConverterConfigState | null = null;
   @state() private resetConfirmOpen = false;
   @state() private themeResetTarget: ThemeMode | null = null;
 
@@ -89,6 +93,7 @@ export class ViewerSettingsModal extends LitElement {
         <viewer-settings-panel
           .booksDir="${this.booksDir}"
           .webLibrary="${this.webLibrary}"
+          .converterConfig="${this.converterConfig}"
           @save-books-dir="${(e: CustomEvent<{ value: string }>) => this.emit('settings-save-dir', e.detail)}"
           @choose-books-dir="${() => this.emit('settings-choose-dir')}"
           @reset-theme-colors-request="${(e: CustomEvent<{ theme: ThemeMode }>) => this.requestThemeReset(e.detail.theme)}"

@@ -8,6 +8,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { parseLibraryDocPath } from './libraries';
 import type { TextAnnotation } from './annotations';
+import type { FileViewState } from './file-state';
 
 // the scratchpad document key prefix of a library file on the desktop shell;
 // the key carries the library id and the document's library-relative path
@@ -17,6 +18,8 @@ interface MatanCache {
   libraryId: string;
   annotations: Record<string, TextAnnotation[]>;
   scratchpads: Map<string, string>;
+  fileStates: Record<string, FileViewState>;
+  lastFile: string | null;
   loaded: boolean;
   saveTimer: ReturnType<typeof setTimeout> | null;
 }
@@ -62,13 +65,15 @@ export async function ensureMatanState(libraryId: string): Promise<void> {
     libraryId,
     annotations: {},
     scratchpads: new Map(),
+    fileStates: {},
+    lastFile: null,
     loaded: false,
     saveTimer: null,
   };
   caches.set(libraryId, cache);
   try {
     const state = (await invoke('read_matan_state', { id: libraryId })) as
-      | { annotations?: unknown }
+      | { annotations?: unknown; fileStates?: unknown; lastFile?: unknown }
       | null;
     const ann = state && typeof state === 'object' ? state.annotations : null;
     if (ann && typeof ann === 'object') {
@@ -76,6 +81,14 @@ export async function ensureMatanState(libraryId: string): Promise<void> {
         if (Array.isArray(items)) cache.annotations[rel] = items as TextAnnotation[];
       }
     }
+    const fileStates = state && typeof state === 'object' ? state.fileStates : null;
+    if (fileStates && typeof fileStates === 'object') {
+      for (const [rel, item] of Object.entries(fileStates as Record<string, unknown>)) {
+        if (item && typeof item === 'object') cache.fileStates[rel] = item as FileViewState;
+      }
+    }
+    const lastFile = state && typeof state === 'object' ? state.lastFile : null;
+    if (typeof lastFile === 'string') cache.lastFile = lastFile;
   } catch {
     // unreadable disk state: keep working from memory
   }
@@ -154,11 +167,16 @@ function scheduleSave(cache: MatanCache) {
 }
 
 function flushMatanState(cache: MatanCache) {
-  void invoke('write_matan_state', { id: cache.libraryId, state: { annotations: cache.annotations } }).catch(
-    () => {
-      // disk unwritable: the in-memory state stays authoritative for the session
-    }
-  );
+  void invoke('write_matan_state', {
+    id: cache.libraryId,
+    state: {
+      annotations: cache.annotations,
+      fileStates: cache.fileStates,
+      lastFile: cache.lastFile,
+    },
+  }).catch(() => {
+    // disk unwritable: the in-memory state stays authoritative for the session
+  });
 }
 
 export function getMatanAnnotations(libraryId: string, relPath: string): TextAnnotation[] {
@@ -170,6 +188,28 @@ export function setMatanAnnotations(libraryId: string, relPath: string, items: T
   if (!cache) return;
   if (items.length === 0) delete cache.annotations[relPath];
   else cache.annotations[relPath] = items;
+  scheduleSave(cache);
+}
+
+export function getMatanFileState(libraryId: string, relPath: string): FileViewState | null {
+  return loadedCache(libraryId)?.fileStates[relPath] ?? null;
+}
+
+export function setMatanFileState(libraryId: string, relPath: string, state: FileViewState) {
+  const cache = loadedCache(libraryId);
+  if (!cache) return;
+  cache.fileStates[relPath] = state;
+  scheduleSave(cache);
+}
+
+export function getMatanLastFile(libraryId: string): string | null {
+  return loadedCache(libraryId)?.lastFile ?? null;
+}
+
+export function setMatanLastFile(libraryId: string, relPath: string) {
+  const cache = loadedCache(libraryId);
+  if (!cache) return;
+  cache.lastFile = relPath;
   scheduleSave(cache);
 }
 
