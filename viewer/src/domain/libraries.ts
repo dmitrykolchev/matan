@@ -6,6 +6,8 @@ export interface FileLibrary {
   name: string;
   path: string;
   exists: boolean;
+  // the folder carries a .git marker: the project is integrated with git
+  isGit?: boolean;
   addedAt: number;
 }
 

@@ -1186,6 +1186,7 @@ struct LibraryEntry {
     name: String,
     path: String,
     exists: bool,
+    is_git: bool,
     added_at: i64,
 }
 
@@ -1311,6 +1312,25 @@ fn lib_dir_exists(path: &str) -> bool {
     !path.is_empty() && Path::new(path).is_dir()
 }
 
+// a project counts as git-integrated when its folder sits inside a git work
+// tree: walk up looking for a .git marker (a directory for a normal repo, a
+// file for a linked worktree or submodule), the same scope git itself covers
+// with `rev-parse --show-toplevel`
+fn lib_git_marker_exists(path: &str) -> bool {
+    if !lib_dir_exists(path) {
+        return false;
+    }
+    let mut cur = std::fs::canonicalize(path).unwrap_or_else(|_| PathBuf::from(path));
+    loop {
+        if cur.join(".git").exists() {
+            return true;
+        }
+        if !cur.pop() {
+            return false;
+        }
+    }
+}
+
 fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -1378,11 +1398,13 @@ fn library_entry_from(value: &serde_json::Value) -> Option<LibraryEntry> {
         .map(|n| n.to_string())
         .unwrap_or(fallback);
     let exists = lib_dir_exists(&path);
+    let is_git = lib_git_marker_exists(&path);
     Some(LibraryEntry {
         id,
         name,
         path,
         exists,
+        is_git,
         added_at: value.get("addedAt").and_then(|v| v.as_i64()).unwrap_or(0),
     })
 }
@@ -5468,6 +5490,41 @@ mod tests {
         assert_eq!(binary.is_binary, Some(true));
         assert_eq!(binary.encoding, None);
         assert_eq!(binary.lines, None);
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn library_entry_flags_git_projects() {
+        let root = test_root();
+        let plain = root.join("plain");
+        std::fs::create_dir(&plain).unwrap();
+        let repo = root.join("repo");
+        std::fs::create_dir(&repo).unwrap();
+        std::fs::create_dir(repo.join(".git")).unwrap();
+        let worktree = root.join("worktree");
+        std::fs::create_dir(&worktree).unwrap();
+        std::fs::write(worktree.join(".git"), "gitdir: /somewhere/else").unwrap();
+        // a folder inside a repo counts as git-integrated even without its own marker
+        let nested = repo.join("docs");
+        std::fs::create_dir(&nested).unwrap();
+        let missing = root.join("missing");
+
+        let entry = |path: &PathBuf| {
+            library_entry_from(&json!({
+                "id": "lib-test",
+                "name": "Test",
+                "path": path.display().to_string(),
+                "addedAt": 0,
+            }))
+            .unwrap()
+        };
+
+        assert!(!entry(&plain).is_git);
+        assert!(entry(&repo).is_git);
+        assert!(entry(&worktree).is_git);
+        assert!(entry(&nested).is_git);
+        assert!(!entry(&missing).is_git);
 
         std::fs::remove_dir_all(&root).unwrap();
     }

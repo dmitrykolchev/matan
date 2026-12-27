@@ -80,6 +80,16 @@ label {
   flex-shrink: 0;
 }
 
+/* optional leading glyph of an option (trigger and dropdown row) */
+.option-icon,
+.trigger-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-muted, #64748b);
+}
+
 .chevron {
   display: inline-flex;
   align-items: center;

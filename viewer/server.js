@@ -358,6 +358,24 @@ function isDirExists(dirPath) {
   }
 }
 
+// a project counts as git-integrated when its folder sits inside a git work
+// tree: walk up looking for a .git marker (a directory for a normal repo, a
+// file for a linked worktree or submodule)
+function libHasGit(dirPath) {
+  try {
+    if (!dirPath || !fs.existsSync(dirPath)) return false;
+    let cur = fs.realpathSync(dirPath);
+    for (;;) {
+      if (fs.existsSync(path.join(cur, '.git'))) return true;
+      const parent = path.dirname(cur);
+      if (parent === cur) return false;
+      cur = parent;
+    }
+  } catch {
+    return false;
+  }
+}
+
 function readLibrariesList(readSettings) {
   const raw = readSettings().libraries;
   if (!Array.isArray(raw)) return [];
@@ -368,6 +386,7 @@ function readLibrariesList(readSettings) {
       name: String(item.name || path.basename(item.path) || item.path),
       path: item.path,
       exists: isDirExists(item.path),
+      isGit: libHasGit(item.path),
       addedAt: Number(item.addedAt) || 0,
     }));
 }
@@ -1018,6 +1037,7 @@ export function startServer({
       writeSettings,
       readLibrariesList,
       isDirExists,
+      libHasGit,
       scanLibraryDir,
       countLibraryFiles,
       searchLibrary,

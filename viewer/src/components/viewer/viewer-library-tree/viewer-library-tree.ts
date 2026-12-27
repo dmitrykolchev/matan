@@ -26,6 +26,7 @@ import {
   iconFolder,
   iconFolderOpen,
   iconFolderPlus,
+  iconGithub,
   iconGitCompare,
   iconImage,
   iconPlus,
@@ -1077,6 +1078,9 @@ export class ViewerLibraryTree extends LitElement {
       >
         <span class="tree-icon">${iconFolderOpen(14)}</span>
         <span class="tree-name">${activeLib.name}</span>
+        ${activeLib.isGit
+          ? html`<span class="tree-git-badge" title="${lib.gitProjectTitle}">${iconGithub(12)}</span>`
+          : nothing}
         ${this.renderDirQuickActions(activeLib, '')}
       </div>
       ${this.newFileDialog && this.newFileDialog.dir === '' ? this.renderNewFilePrompt(8) : nothing}

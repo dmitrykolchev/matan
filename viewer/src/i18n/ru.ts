@@ -1538,6 +1538,7 @@ export const ru: TranslationType = {
   },
   libraries: {
     switcherLabel: 'Активный проект',
+    gitProjectTitle: 'Проект интегрирован с Git',
     addAction: 'Добавить проект',
     refreshAction: 'Обновить дерево',
     renameAction: 'Переименовать',

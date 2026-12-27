@@ -1,4 +1,4 @@
-import { LitElement, html } from 'lit';
+import { LitElement, html, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { store } from '../../../state/store';
 import { getTranslation } from '../../../i18n';
@@ -11,7 +11,7 @@ export interface SelectOption {
   value: string;
   label: string;
   color?: string;
-  icon?: string;
+  icon?: TemplateResult | string;
 }
 
 export type SelectSize = 'sm' | 'md' | 'lg'; // canonical control scale (docs/ComponentApiSpecs.md, Priority E)
@@ -169,6 +169,7 @@ export class AppSelect extends LitElement {
                 ${opt.color
                   ? html`<span class="dot-indicator" style="background-color: ${opt.color}"></span>`
                   : ''}
+                ${opt.icon ? html`<span class="option-icon">${opt.icon}</span>` : ''}
                 ${opt.start ? html`<span class="option-slot-start">${opt.start}</span>` : ''}
                 <span class="option-label">${opt.label}</span>
                 ${opt.end ? html`<span class="option-slot-end">${opt.end}</span>` : ''}
@@ -199,6 +200,7 @@ export class AppSelect extends LitElement {
             ${selectedOpt?.color
               ? html`<span class="dot-indicator" style="background-color: ${selectedOpt.color}"></span>`
               : ''}
+            ${selectedOpt?.icon ? html`<span class="trigger-icon">${selectedOpt.icon}</span>` : ''}
             <span>${selectedOpt ? selectedOpt.label : placeholderText}</span>
           </div>
           <span class="chevron">${iconChevronDown(14)}</span>

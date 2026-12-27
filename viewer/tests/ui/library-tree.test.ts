@@ -794,4 +794,29 @@ describe('<viewer-library-tree>', () => {
     const focused = el.shadowRoot!.activeElement as HTMLElement;
     expect(focused.dataset.treePath).toBe('chapter_01.md');
   });
+
+  it('marks a git-integrated project root with the git glyph and hides it for plain projects', async () => {
+    const libs: FileLibrary[] = [
+      { id: 'lib-1', name: 'Analysis', path: '/tmp/analysis', exists: true, isGit: true, addedAt: 0 },
+      { id: 'lib-2', name: 'Notes', path: '/tmp/notes', exists: true, addedAt: 0 },
+    ];
+    const el = document.createElement('viewer-library-tree') as ViewerLibraryTree;
+    el.lang = 'en';
+    el.libraries = libs;
+    el.activeLibraryId = 'lib-1';
+    el.rows = buildLazyLibraryRows(NODES, new Set(['']), new Set()).rows;
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const rootRow = el.shadowRoot!.querySelector<HTMLElement>('.tree-row.is-root')!;
+    const badge = rootRow.querySelector('.tree-git-badge');
+    expect(badge).toBeTruthy();
+    expect(badge!.getAttribute('title')).toBe('Project integrated with Git');
+    expect(badge!.querySelector('svg')).toBeTruthy();
+
+    // switching to a plain project hides the glyph
+    el.activeLibraryId = 'lib-2';
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.tree-row.is-root .tree-git-badge')).toBeNull();
+  });
 });

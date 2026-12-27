@@ -1539,6 +1539,7 @@ export const en: TranslationType = {
   },
   libraries: {
     switcherLabel: 'Active project',
+    gitProjectTitle: 'Project integrated with Git',
     addAction: 'Add project',
     refreshAction: 'Refresh tree',
     renameAction: 'Rename',

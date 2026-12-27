@@ -1500,6 +1500,7 @@ export interface TranslationType {
   };
   libraries: {
     switcherLabel: string;
+    gitProjectTitle: string;
     addAction: string;
     refreshAction: string;
     renameAction: string;

@@ -138,7 +138,12 @@ export class ViewerSidebar extends LitElement {
           <app-select
             class="sb-lib-select"
             size="sm"
-            .options="${this.libraries.map((entry) => ({ value: entry.id, label: entry.name }))}"
+            .options="${this.libraries.map((entry) => ({
+              value: entry.id,
+              label: entry.name,
+              // git-integrated projects carry the git glyph in the switcher
+              icon: entry.isGit ? iconGithub(13) : undefined,
+            }))}"
             .value="${activeLib.id}"
             @change="${(e: CustomEvent<SelectChangeDetail>) => {
               this.emit('lib-select', { id: e.detail.value });
