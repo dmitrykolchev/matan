@@ -1013,7 +1013,9 @@
   border: 0;
   border-radius: var(--radius-sm, 6px);
   padding: 0.32rem 0.45rem 0.32rem 0.2rem;
-  margin: 0.75rem 0 0.2rem;
+  /* the hierarchy levels (indent, uppercase label, chapter height) already
+     separate the parts; the margins only keep them from touching */
+  margin: 0.3rem 0 0.1rem;
   cursor: pointer;
   transition: background var(--transition-fast, 150ms ease),
               color var(--transition-fast, 150ms ease);
