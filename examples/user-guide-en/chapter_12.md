@@ -625,3 +625,28 @@ their buffers untouched.
 > definitions and problems. The app becomes a working notebook: checklists,
 > annotations, search across all chapters and cross-reference links — all on
 > your own files.
+
+## 12.17. Pandoc: document import and export
+
+External documents (DOCX, EPUB, LaTeX, HTML, ODT, RTF) import and export
+through managed Pandoc: the «single file» mode (a plain `.md` with images) or
+the «Matan book» mode (a folder with `book.yaml`, `toc.yaml`, `chapter_NN.md`
+chapters and images in `images/`). Exporting takes the current document or the
+whole book in `toc.yaml` chapter order, with format and options (table of
+contents, section numbering, standalone HTML).
+
+Pandoc is never searched for in the system: on first use the app shows a
+confirmation dialog — the `github.com/jgm/pandoc` source, version, platform,
+archive size and the install location inside the app data directory. The
+download runs over HTTPS from GitHub releases only, the SHA-256 checksum is
+verified before unpacking, the archive is protected against path traversal and
+symlinks, the binary gets execute permissions and is checked with a
+`--version` run. The copy is pinned inside the app data and reused; the
+Settings carry a Pandoc status block (version, path, «Install/Reinstall»,
+«Remove»).
+
+Book import splits the Markdown into chapters by the chosen heading level,
+generates unique anchors and `toc.yaml`, moves images to `images/` (the first
+one can become the cover) and shows a summary with Pandoc warnings. The web
+library (read-only mode) does not support the feature: `/api/pandoc/*` routes
+are refused with 403; the desktop app and the local server support it.
