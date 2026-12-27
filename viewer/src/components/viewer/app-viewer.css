@@ -329,8 +329,11 @@
 }
 
 :host(.is-doc-scroll) .read-progress-track {
+  /* the reading progress tracker sits at the very top of the screen (above the
+     sticky topbar, z-index 36 > 35), not below it at the text edge;
+     --reader-sticky-top stays the topbar offset for heading anchors */
   position: fixed;
-  top: var(--reader-sticky-top, 0px);
+  top: 0;
   left: 0;
   right: 0;
   z-index: 36;
