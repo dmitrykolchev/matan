@@ -650,6 +650,9 @@ Settings carry a Pandoc status block (version, path, «Install/Reinstall»,
 
 Book import splits the Markdown into chapters by the chosen heading level,
 generates unique anchors and `toc.yaml`, moves images to `images/` (the first
-one can become the cover) and shows a summary with Pandoc warnings. The web
-library (read-only mode) does not support the feature: `/api/pandoc/*` routes
-are refused with 403; the desktop app and the local server support it.
+one can become the cover) and shows a summary with Pandoc warnings. The target
+folder can be picked with «Browse folder…» (the native dialog on desktop), the
+«Project folder» / «Books folder» quick chips, or typed manually; the «Result»
+row previews the final path. The web library (read-only mode) does not support
+the feature: `/api/pandoc/*` routes are refused with 403; the desktop app and
+the local server support it.
