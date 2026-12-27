@@ -75,6 +75,16 @@ describe('toolbar dropdown horizontal position', () => {
     expect(popover.getAttribute('style')).toContain(`right: ${window.innerWidth - 700}px`);
   });
 
+  it('lets the menu use the full work area below the button without an artificial cap', async () => {
+    const popover = await openMenu(600, 700);
+    const match = /max-height: (\d+)px/.exec(popover.getAttribute('style') ?? '');
+    expect(match).toBeTruthy();
+    // the fixture button sits at top 100 / bottom 128; the menu may stretch to
+    // the bottom of the screen (minus the 12px margin) instead of stopping at 480px
+    const expected = Math.max(100, window.innerHeight - 128 - 12);
+    expect(Number(match![1])).toBe(expected);
+  });
+
   it('keeps document overflow visible when a popup opens in focus mode', async () => {
     document.documentElement.classList.add('is-doc-scroll');
     await openMenu(20, 100);

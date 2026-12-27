@@ -177,13 +177,13 @@ export class AppToolbarButton extends LitElement {
     if (spaceBelow >= 160 || spaceBelow >= spaceAbove) {
       this.menuTop = Math.round(rect.bottom + 6);
       this.menuBottom = null;
-      /* cap grows with the available screen space so the menu scrolls only when it
-         genuinely does not fit on screen */
-      this.menuMaxHeight = Math.max(100, Math.min(480, spaceBelow));
+      /* the menu may use the full work area below the button and scrolls only
+         when its content genuinely exceeds the space on screen */
+      this.menuMaxHeight = Math.max(100, spaceBelow);
     } else {
       this.menuTop = null;
       this.menuBottom = Math.round(window.innerHeight - rect.top + 6);
-      this.menuMaxHeight = Math.max(100, Math.min(480, spaceAbove));
+      this.menuMaxHeight = Math.max(100, spaceAbove);
     }
   }
 
