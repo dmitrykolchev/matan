@@ -300,8 +300,9 @@ function quoteLines(node, prefix = '> ') {
       continue;
     }
     if (k.name === 'p' || k.name === 'v') {
+      const cls = (k.attrs.class ?? '').toLowerCase();
       const t = collapse(renderInline(k));
-      if (t) lines.push(prefix + t);
+      if (t) lines.push(cls.includes('text-author') ? `${prefix}*— ${t}*` : prefix + t);
     } else if (k.name === 'cite') {
       const t = collapse(textOf(k));
       if (t) lines.push(prefix + `*— ${t}*`);

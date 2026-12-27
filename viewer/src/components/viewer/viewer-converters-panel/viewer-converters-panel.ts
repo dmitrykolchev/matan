@@ -220,6 +220,10 @@ export class ViewerConvertersPanel extends LitElement {
         return ru
           ? { name: 'Встроенный просмотр PDF', desc: 'Встроенный предпросмотр документа и метаданные PDF' }
           : { name: 'Embedded PDF Preview', desc: 'Built-in document preview and PDF metadata' };
+      case 'fb2':
+        return ru
+          ? { name: 'Книги FB2', desc: 'FictionBook 2.0: заголовки, эпиграфы, стихи, таблицы и картинки' }
+          : { name: 'FB2 Books', desc: 'FictionBook 2.0: headings, epigraphs, poetry, tables and images' };
       case 'hex-dump': return { name: c.builtinHexTitle, desc: c.builtinHexDesc };
     }
   }

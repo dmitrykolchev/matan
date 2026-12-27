@@ -2,6 +2,7 @@
 // structured JSON & YAML preview) plus registry & persistence for local JS plugins.
 
 import { fileExtension, formatFileSize } from './file-types';
+import { convertFb2ToMarkdown } from './fb2';
 import {
   convertArchiveToMarkdown,
   convertLatexToMarkdown,
@@ -24,7 +25,8 @@ export type BuiltInConverterId =
   | 'latex-text'
   | 'archive-list'
   | 'sqlite-dump'
-  | 'pdf-preview';
+  | 'pdf-preview'
+  | 'fb2';
 
 export interface ConverterInput {
   fileName: string;
@@ -67,6 +69,7 @@ export const BUILTIN_CONVERTERS: BuiltInConverterMeta[] = [
   { id: 'pdf-preview', extensions: ['.pdf'], mode: 'binary' },
   { id: 'media-preview', extensions: ['.mp3', '.wav', '.ogg', '.oga', '.m4a', '.aac', '.flac', '.opus', '.mp4', '.m4v', '.webm', '.mov', '.ogv'], mode: 'binary' },
   { id: 'json-yaml', extensions: ['.json', '.jsonc', '.yaml', '.yml'], mode: 'text' },
+  { id: 'fb2', extensions: ['.fb2'], mode: 'text' },
   { id: 'hex-dump', extensions: ['*'], mode: 'binary', isFallback: true },
 ];
 
@@ -1592,6 +1595,8 @@ export function runBuiltInConverter(
       return convertSqliteToMarkdown(input);
     case 'pdf-preview':
       return convertPdfMetaToMarkdown(input);
+    case 'fb2':
+      return convertFb2ToMarkdown(input);
     case 'hex-dump':
     default:
       return convertHexDumpToMarkdown(input);

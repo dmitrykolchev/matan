@@ -584,6 +584,9 @@ converters turn files into a readable Markdown view in the work area:
 * structured data: JSON/YAML, XML, TOML/INI (and `.cfg`, `.conf`);
 * LaTeX (`.tex`): headings, statement callouts, lists and `$…$` / `$$…$$`
   formulas — a readable Markdown preview;
+* FB2 books (`.fb2`, FictionBook 2.0): headings and parts, epigraphs,
+  poetry and quotes, tables and embedded images — a readable Markdown
+  preview;
 * databases: SQLite3 (`.db`, `.sqlite`, `.sqlite3`) — the schema and the
   first rows;
 * archives: ZIP — the contents; TAR, TAR.GZ, TGZ, GZ — the file list;
