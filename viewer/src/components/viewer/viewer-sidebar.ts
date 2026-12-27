@@ -278,6 +278,10 @@ export class ViewerSidebar extends LitElement {
 
   render() {
     const t = getTranslation(this.lang);
+    // the «Book» section exists only while a book is open for reading (its
+    // table of contents is loaded or its folder is pointed at); with no book
+    // open the reader opens one from the shelf or continues the last book
+    const hasBookSection = Boolean(this.toc || this.rootPath);
     const activeTab: 'book' | 'libraries' | 'files' | 'problems' =
       this.activeTab === 'files'
         ? 'files'
@@ -285,25 +289,31 @@ export class ViewerSidebar extends LitElement {
           ? 'libraries'
           : this.activeTab === 'problems'
             ? 'problems'
-            : 'book';
+            : hasBookSection
+              ? 'book'
+              : 'libraries';
 
     return html`
       <aside class="sidebar ${this.externalDoc ? 'is-external-mode' : ''} ${activeTab === 'libraries' ? 'is-libraries-mode' : ''}">
         <div class="sidebar-topbar">
         <div class="sidebar-header">
           <div class="sidebar-tabs" role="tablist" aria-label="${t.viewer.tocTitle}">
-            <button
-              type="button"
-              role="tab"
-              id="sidebar-tab-book"
-              class="sidebar-tab ${activeTab === 'book' ? 'is-active' : ''}"
-              aria-selected="${activeTab === 'book' ? 'true' : 'false'}"
-              aria-controls="sidebar-panel-book"
-              @click="${() => this.emit('set-sidebar-tab', { tab: 'book' })}"
-            >
-              ${iconBookOpen(14)}
-              <span>${t.viewer.sidebarTabBook}</span>
-            </button>
+            ${hasBookSection
+              ? html`
+                  <button
+                    type="button"
+                    role="tab"
+                    id="sidebar-tab-book"
+                    class="sidebar-tab ${activeTab === 'book' ? 'is-active' : ''}"
+                    aria-selected="${activeTab === 'book' ? 'true' : 'false'}"
+                    aria-controls="sidebar-panel-book"
+                    @click="${() => this.emit('set-sidebar-tab', { tab: 'book' })}"
+                  >
+                    ${iconBookOpen(14)}
+                    <span>${t.viewer.sidebarTabBook}</span>
+                  </button>
+                `
+              : nothing}
             <button
               type="button"
               role="tab"
@@ -612,24 +622,9 @@ export class ViewerSidebar extends LitElement {
                   : ''}
                 ${this.toc
                   ? this.renderTocParts(t)
-                  : !this.rootPath
-                    ? html`
-                        <div class="sidebar-empty-book">
-                          <span class="sidebar-empty-icon">${iconBookOpen(26)}</span>
-                          <p class="sidebar-empty-title">${t.viewer.sidebarNoBookTitle}</p>
-                          <p class="sidebar-empty-desc">${t.viewer.sidebarNoBookDesc}</p>
-                          <button
-                            type="button"
-                            class="root-choose"
-                            @click="${() => this.emit('open-book')}"
-                          >
-                            ${t.viewer.openLastBook}
-                          </button>
-                        </div>
-                      `
-                    : this.rootFound
-                      ? html`<div class="sidebar-loading">…</div>`
-                      : html`
+                  : this.rootFound
+                    ? html`<div class="sidebar-loading">…</div>`
+                    : html`
                           <div class="sidebar-root-missing">
                             <span class="root-prompt">
                               ${t.viewer.rootPrompt.replace('{root}', this.rootPath)}

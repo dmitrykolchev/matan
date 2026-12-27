@@ -205,9 +205,6 @@ export interface TranslationType {
     sidebarTabBook: string;
     sidebarTabLibraries: string;
     sidebarTabFiles: string;
-    sidebarNoBookTitle: string;
-    sidebarNoBookDesc: string;
-    openLastBook: string;
     filePath: string;
     pathPlaceholder: string;
     prevChapter: string;
