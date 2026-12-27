@@ -145,3 +145,57 @@ describe('history restoration of open documents', () => {
     expect(openFiles).not.toHaveBeenCalled();
   });
 });
+
+type LocationViewer = {
+  doc: { file: string; external?: boolean } | null;
+  openTabs: Array<{ id: string; path: string; kind?: string; preview?: boolean }>;
+  documentOpener: {
+    openBookFile: (...args: unknown[]) => void;
+    openMdFile: (path: string) => void;
+  };
+  jumpToLocation(
+    file: string,
+    line?: number,
+    anchor?: string,
+    navMeta?: unknown,
+  ): void;
+};
+
+describe('library locations', () => {
+  it('opens a pinned project tab through the external-file route', () => {
+    const viewer = new AppViewer() as unknown as LocationViewer;
+    const openMd = vi.fn();
+    const openBook = vi.fn();
+    const file = 'lib:lib-1::chapter_01.md';
+    Object.assign(viewer, {
+      doc: { id: 'chapter', label: 'Chapter 1', file: 'chapter_01.md' },
+      openTabs: [{ id: file, path: file, kind: 'file', preview: false }],
+      documentOpener: { openBookFile: openBook, openMdFile: openMd },
+    });
+
+    viewer.jumpToLocation(file, undefined, 'intro', {
+      source: 'bookmark',
+      targetLabel: 'Chapter 1',
+    });
+
+    expect(openMd).toHaveBeenCalledWith(file);
+    expect(openBook).not.toHaveBeenCalled();
+  });
+
+  it('does not treat an absolute Tauri project path as a book file', () => {
+    const viewer = new AppViewer() as unknown as LocationViewer;
+    const openMd = vi.fn();
+    const openBook = vi.fn();
+    const file = 'C:\\project\\any-name.md';
+    Object.assign(viewer, {
+      doc: { id: 'chapter', label: 'Chapter 1', file: 'chapter_01.md' },
+      openTabs: [{ id: file, path: file, kind: 'file', preview: false }],
+      documentOpener: { openBookFile: openBook, openMdFile: openMd },
+    });
+
+    viewer.jumpToLocation(file);
+
+    expect(openMd).toHaveBeenCalledWith(file);
+    expect(openBook).not.toHaveBeenCalled();
+  });
+});

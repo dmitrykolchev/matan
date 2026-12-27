@@ -7035,6 +7035,18 @@ export class AppViewer extends LitElement {
       return;
     }
 
+    const targetTab = this.openTabs.find((tab) => tab.id === file || tab.path === file);
+    const library = parseLibraryDocPath(file);
+    if (targetTab?.kind === 'file' || library) {
+      if (this.doc?.file === file) {
+        void this.doJumpInCurrentFile(line, anchor, navMeta);
+      } else {
+        // The tab knows whether this is an external file or a project document.
+        // Neither kind should be read as a book-relative path.
+        this.documentOpener.openMdFile(file);
+      }
+      return;
+    }
     if (file === this.contentsFile) {
       this.documentOpener.openContents(anchor, line, navMeta);
       return;
