@@ -347,6 +347,51 @@
   flex-shrink: 0;
 }
 
+/* the diff line stats (+added / −removed) and the hunk navigation buttons,
+   mirroring the file-compare modal */
+.git-diff-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.git-stat-add {
+  color: var(--color-success, #34d399);
+}
+
+.git-stat-del {
+  color: var(--color-danger, #f87171);
+}
+
+.git-diff-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.git-diff-nav-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.git-diff-nav-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .git-diff-modes {
   display: inline-flex;
   align-items: center;

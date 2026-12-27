@@ -1,5 +1,7 @@
 import { LitElement, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { createRef, ref } from 'lit/directives/ref.js';
+import { computeCompareStats } from '../../../domain/file-compare';
 import {
   detectDiffLanguage,
   gitStatusBadgeMeta,
@@ -14,10 +16,13 @@ import type { SupportedLang } from '../../../types';
 import '../../common/app-button/app-button';
 import '../../common/app-modal/app-modal';
 import '../../common/app-monaco-diff/app-monaco-diff';
+import type { AppMonacoDiff } from '../../common/app-monaco-diff/app-monaco-diff';
 import {
   iconAlertTriangle,
   iconCheck,
   iconCheckCircle,
+  iconChevronDown,
+  iconChevronUp,
   iconDownload,
   iconGitCompare,
   iconGithub,
@@ -91,6 +96,7 @@ export class ViewerGitModal extends LitElement {
   @state() private commitMessage = '';
   @state() private sideBySide = true;
   private knownPaths = new Set<string>();
+  private diffRef = createRef<AppMonacoDiff>();
 
   protected willUpdate(changed: PropertyValues) {
     if (changed.has('open') && this.open && !changed.get('open')) {
@@ -177,8 +183,13 @@ export class ViewerGitModal extends LitElement {
   private renderDiffPane() {
     const t = getTranslation(this.lang);
     const g = t.libraryGit;
+    const fc = t.fileCompare;
     const diff = this.diff;
     const langId = this.selectedFile ? detectDiffLanguage(this.selectedFile) : 'plaintext';
+    // the diff navigation and the line stats work on a real text diff only
+    const showDiff = Boolean(this.selectedFile && diff && diff.ok && !diff.binary);
+    const stats = showDiff && diff ? computeCompareStats(diff.original, diff.modified) : null;
+    const canNavigate = Boolean(stats && !stats.identical);
 
     return html`
       <div class="git-diff-pane">
@@ -186,7 +197,41 @@ export class ViewerGitModal extends LitElement {
           <div class="git-diff-title" title="${this.selectedFile || ''}">
             ${this.selectedFile || g.diffPlaceholder}
           </div>
+          ${stats && !stats.skipped
+            ? html`
+                <span class="git-diff-stats">
+                  <span class="git-stat-add">+${stats.added}</span>
+                  <span class="git-stat-del">−${stats.removed}</span>
+                </span>
+              `
+            : nothing}
           <div class="git-diff-tags">
+            ${showDiff
+              ? html`
+                  <button
+                    type="button"
+                    class="git-diff-nav-btn"
+                    data-nav="prev"
+                    title="${fc.prevChange}"
+                    aria-label="${fc.prevChange}"
+                    ?disabled="${!canNavigate}"
+                    @click="${() => this.diffRef.value?.prevChange()}"
+                  >
+                    ${iconChevronUp(15)}
+                  </button>
+                  <button
+                    type="button"
+                    class="git-diff-nav-btn"
+                    data-nav="next"
+                    title="${fc.nextChange}"
+                    aria-label="${fc.nextChange}"
+                    ?disabled="${!canNavigate}"
+                    @click="${() => this.diffRef.value?.nextChange()}"
+                  >
+                    ${iconChevronDown(15)}
+                  </button>
+                `
+              : nothing}
             ${this.selectedFile
               ? html`
                   <div class="git-diff-modes" role="tablist" aria-label="${g.modalTitle}">
@@ -251,6 +296,7 @@ export class ViewerGitModal extends LitElement {
                       ? html`<div class="git-diff-notice">${g.diffLoading}</div>`
                       : nothing}
                     <app-monaco-diff
+                      ${ref(this.diffRef)}
                       .original="${diff.original}"
                       .modified="${diff.modified}"
                       .originalLanguage="${langId}"

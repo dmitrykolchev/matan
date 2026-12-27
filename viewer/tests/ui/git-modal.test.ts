@@ -149,6 +149,49 @@ describe('<viewer-git-modal>', () => {
     expect(modal!.querySelector('app-monaco-diff')).toBeTruthy();
   });
 
+  it('shows the diff line stats and the hunk navigation for a text diff', async () => {
+    const el = document.createElement('viewer-git-modal') as ViewerGitModal;
+    el.open = true;
+    el.lang = 'en';
+    el.libraryName = 'analysis-book';
+    el.status = DEMO_GIT_STATUS;
+    el.selectedFile = 'chapter_01.md';
+    el.diff = DEMO_GIT_DIFF;
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const modal = await getPortalModal();
+    expect(modal).toBeTruthy();
+    // the demo diff replaces one line: +1 / −1
+    const stats = modal!.querySelector('.git-diff-stats');
+    expect(stats).toBeTruthy();
+    expect(stats!.textContent).toContain('+1');
+    expect(stats!.textContent).toContain('−1');
+    const prev = modal!.querySelector<HTMLButtonElement>('[data-nav="prev"]');
+    const next = modal!.querySelector<HTMLButtonElement>('[data-nav="next"]');
+    expect(prev).toBeTruthy();
+    expect(next).toBeTruthy();
+    expect(prev!.disabled).toBe(false);
+    expect(next!.disabled).toBe(false);
+  });
+
+  it('hides the stats and navigation without a text diff', async () => {
+    const el = document.createElement('viewer-git-modal') as ViewerGitModal;
+    el.open = true;
+    el.lang = 'en';
+    el.status = DEMO_GIT_STATUS;
+    el.selectedFile = 'chapter_01.md';
+    el.diff = { ...DEMO_GIT_DIFF, binary: true };
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const modal = await getPortalModal();
+    expect(modal).toBeTruthy();
+    expect(modal!.querySelector('.git-diff-stats')).toBeNull();
+    expect(modal!.querySelector('[data-nav="prev"]')).toBeNull();
+    expect(modal!.querySelector('[data-nav="next"]')).toBeNull();
+  });
+
   it('provides a localized Close button in the footer', async () => {
     const el = document.createElement('viewer-git-modal') as ViewerGitModal;
     el.open = true;
