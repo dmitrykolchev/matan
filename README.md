@@ -92,6 +92,15 @@ The rule: **chapters are numbered as in the table of contents; the textbook uses
 “File not found”, and saving creates the file — this is how a book can be filled
 in gradually.
 
+A book folder can also be produced from an FB2 e-book:
+`node viewer/scripts/fb2-to-matan.mjs <file.fb2> [--out <dir>] [--mbk]` builds
+`book.yaml`, `toc.yaml`, the `chapter_NN.md` files and the referenced images
+under `images/` (top-level sections become parts/chapters, repeated section
+titles inside one chapter are numbered so every toc row resolves to exactly one
+heading, the first referenced image becomes the cover). `--mbk` additionally
+packs the folder into a `.mbk` book archive; `viewer/scripts/pack-book.mjs`
+packs any book folder into an archive the same way.
+
 ### Book metadata (book.yaml)
 
 In the book folder there is an optional file `book.yaml` — the book metadata,
