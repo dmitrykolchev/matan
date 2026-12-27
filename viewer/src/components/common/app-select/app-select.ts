@@ -12,6 +12,8 @@ export interface SelectOption {
   label: string;
   color?: string;
   icon?: TemplateResult | string;
+  /** optional muted secondary text shown in the dropdown row only (e.g. folder) */
+  subtitle?: string;
 }
 
 export type SelectSize = 'sm' | 'md' | 'lg'; // canonical control scale (docs/ComponentApiSpecs.md, Priority E)
@@ -172,6 +174,9 @@ export class AppSelect extends LitElement {
                 ${opt.icon ? html`<span class="option-icon">${opt.icon}</span>` : ''}
                 ${opt.start ? html`<span class="option-slot-start">${opt.start}</span>` : ''}
                 <span class="option-label">${opt.label}</span>
+                ${opt.subtitle
+                  ? html`<span class="option-subtitle" title="${opt.subtitle}">${opt.subtitle}</span>`
+                  : ''}
                 ${opt.end ? html`<span class="option-slot-end">${opt.end}</span>` : ''}
               </div>
               ${opt.value === this.value ? html`<span class="check-mark">✓</span>` : ''}

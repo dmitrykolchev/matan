@@ -33,6 +33,7 @@ import './viewer-library-info/viewer-library-info';
 import './viewer-problems-panel/viewer-problems-panel';
 import type { OpenFile } from '../../domain/api';
 import type { BookLintIssue } from '../../domain/book-lint';
+import { fileBaseName } from '../../domain/file-types';
 import type { FileLibrary, FileManagerPlatform, LibraryDisplayRow, LibraryEntryMeta } from '../../domain/libraries';
 import type { GitFileStatusKind } from '../../domain/library-git';
 import { formatParentDir } from '../../domain/open-files';
@@ -142,12 +143,16 @@ export class ViewerSidebar extends LitElement {
           <app-select
             class="sb-lib-select"
             size="sm"
-            .options="${this.libraries.map((entry) => ({
-              value: entry.id,
-              label: entry.name,
-              // git-integrated projects carry the git glyph in the switcher
-              icon: entry.isGit ? iconGithub(13) : undefined,
-            }))}"
+            .options="${[...this.libraries]
+              .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+              .map((entry) => ({
+                value: entry.id,
+                label: entry.name,
+                // the folder of the project disambiguates same-named entries
+                subtitle: fileBaseName(entry.path),
+                // git-integrated projects carry the git glyph in the switcher
+                icon: entry.isGit ? iconGithub(13) : undefined,
+              }))}"
             .value="${activeLib.id}"
             @change="${(e: CustomEvent<SelectChangeDetail>) => {
               this.emit('lib-select', { id: e.detail.value });

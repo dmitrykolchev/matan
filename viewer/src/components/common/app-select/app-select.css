@@ -154,6 +154,17 @@ label {
   white-space: nowrap;
 }
 
+/* optional muted secondary text of an option row (folder, hint); truncates
+   with ellipsis and carries the full text in its title attribute */
+.option-subtitle {
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
 /* graphic elements from the canonical start / end slots of <app-option> */
 .option-slot-start,
 .option-slot-end {
