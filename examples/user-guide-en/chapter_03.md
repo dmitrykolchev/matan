@@ -120,3 +120,7 @@ file/subfolder counts and total size. The panel state is kept between sessions,
 its height is fixed, and metadata is cached with invalidation on changes. In
 Tauri, full metadata is read through the local `library_entry_meta` command; web
 mode uses `/api/lib/meta`.
+
+In the desktop app, the Git button opens the «Git and GitHub» dialog with the
+branch, remote repository, changed files, and commit, pull, push, and fetch
+actions. The dialog footer contains a «Close» button.

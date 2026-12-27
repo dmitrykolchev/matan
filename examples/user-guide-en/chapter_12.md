@@ -605,11 +605,12 @@ is open in a tab with unsaved edits, the comparison uses the tab buffer and mark
 it as «unsaved». In browser mode a local file is chosen through `<input type="file">`;
 an arbitrary path through the file API is available only where that API is supported.
 
-Controls include «Side by side» / «Inline», swapping sides, ignoring leading and
+Controls include «Diff» / «Before / After», swapping sides, ignoring leading and
 trailing whitespace, word wrap, previous/next change navigation, and `+N / −M`
 stats. Identical texts are reported in the status line. Binary files and files
 larger than 2 MB are not compared; the reason appears in the reserved status row.
-Closing the window with `Esc` leaves tabs and their buffers untouched.
+Closing the window with `Esc` or the «Close» button in the footer leaves tabs and
+their buffers untouched.
 
 > **Tip.** Start your own notes book: a folder, `toc.yaml`, chapters with
 > definitions and problems. The app becomes a working notebook: checklists,
