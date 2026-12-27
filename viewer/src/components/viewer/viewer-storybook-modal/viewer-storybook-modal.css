@@ -138,6 +138,11 @@
   overflow: hidden;
 }
 
+.sb-frame-tall {
+  min-height: 460px;
+  display: flex;
+}
+
 .sb-frame-blocks {
   width: 100%;
   max-width: 680px;

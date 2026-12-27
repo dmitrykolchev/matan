@@ -35,6 +35,10 @@ import '../viewer-snippets-panel/viewer-snippets-panel';
 import '../viewer-slides-overlay/viewer-slides-overlay';
 import '../viewer-git-modal/viewer-git-modal';
 import { DEMO_GIT_DIFF, DEMO_GIT_STATUS } from '../viewer-git-modal/viewer-git-modal.story';
+import '../viewer-book-catalog/viewer-book-catalog';
+import { DEMO_CATALOG_ENTRIES } from '../viewer-book-catalog/viewer-book-catalog.story';
+import '../viewer-ref-modal';
+import { DEMO_REF_BACKLINKS, DEMO_REF_ENTRY } from '../viewer-ref-modal.story';
 import styles from './viewer-storybook-modal.css';
 
 interface StoryEntry {
@@ -61,6 +65,8 @@ export const STORYBOOK_ENTRIES: StoryEntry[] = [
   { id: 'about-modal', label: 'About Modal', tag: '<viewer-about-modal>' },
   { id: 'csv-editor', label: 'CSV Editor', tag: '<viewer-csv-editor>' },
   { id: 'problems-panel', label: 'Problems Panel', tag: '<viewer-problems-panel>' },
+  { id: 'book-catalog', label: 'Book Catalog', tag: '<viewer-book-catalog>' },
+  { id: 'ref-modal', label: 'Reference Modal', tag: '<viewer-ref-modal>' },
   { id: 'tabs-bar', label: 'Tabs Bar', tag: '<viewer-tabs-bar>' },
   { id: 'empty-workspace', label: 'Empty Workspace', tag: '<viewer-empty-workspace>' },
   { id: 'snippets-panel', label: 'Snippets & Macros', tag: '<viewer-snippets-panel>' },
@@ -179,6 +185,8 @@ export class ViewerStorybookModal extends LitElement {
   @state() private shortcutsOpen = false;
   @state() private aboutOpen = false;
   @state() private slidesOpen = false;
+  @state() private refModalOpen = false;
+  @state() private lastActionNotice = '';
   @state() private demoBlocksConfig = defaultMarkdownBlocksConfig();
 
   static styles = styles;
@@ -209,15 +217,63 @@ export class ViewerStorybookModal extends LitElement {
         `;
       case 'problems-panel':
         return html`
-          <div class="sb-frame-narrow">
-            <viewer-problems-panel
-              scopeLabel="Демо-книга"
-              .issues="${[
-                { id: 'd1', severity: 'error', kind: 'katex', file: 'chapter_01.md', line: 42, message: 'Ошибка формулы: Expected EOF' },
-                { id: 'd2', severity: 'warning', kind: 'numbering', file: 'chapter_01.md', line: 78, message: 'Пропуск нумерации перед Теорема 1.3' },
-                { id: 'd3', severity: 'info', kind: 'unused-image', file: 'images/old.png', line: 1, message: 'Неиспользуемое изображение: old.png' },
-              ]}"
-            ></viewer-problems-panel>
+          <div class="sb-stack">
+            <div class="sb-frame-narrow">
+              <viewer-problems-panel
+                scopeLabel="Демо-книга"
+                .issues="${[
+                  { id: 'd1', severity: 'error', kind: 'katex', file: 'chapter_01.md', line: 42, message: 'Ошибка формулы: Expected EOF' },
+                  { id: 'd2', severity: 'warning', kind: 'numbering', file: 'chapter_01.md', line: 78, message: 'Пропуск нумерации перед Теорема 1.3' },
+                  { id: 'd3', severity: 'info', kind: 'unused-image', file: 'images/old.png', line: 1, message: 'Неиспользуемое изображение: old.png' },
+                ]}"
+                @fix-numbering="${(e: CustomEvent<{ file: string }>) => {
+                  this.lastActionNotice = `fix-numbering: ${e.detail.file}`;
+                }}"
+              ></viewer-problems-panel>
+            </div>
+            ${this.lastActionNotice
+              ? html`<pre class="sb-output">${this.lastActionNotice}</pre>`
+              : ''}
+          </div>
+        `;
+      case 'book-catalog':
+        return html`
+          <div class="sb-stack">
+            <div class="sb-frame-panel">
+              <viewer-book-catalog
+                .entries="${DEMO_CATALOG_ENTRIES}"
+                activeFile="chapter_01.md"
+                .knownRefs="${new Set(DEMO_CATALOG_ENTRIES.map((e) => e.key))}"
+                @catalog-graph="${(e: CustomEvent<{ filterFile: string }>) => {
+                  this.lastActionNotice = `catalog-graph: ${e.detail.filterFile || 'all chapters'}`;
+                }}"
+              ></viewer-book-catalog>
+            </div>
+            ${this.lastActionNotice
+              ? html`<pre class="sb-output">${this.lastActionNotice}</pre>`
+              : ''}
+          </div>
+        `;
+      case 'ref-modal':
+        return html`
+          <div class="sb-stack">
+            <app-button variant="primary" size="sm" @click="${() => { this.refModalOpen = true; }}">
+              ${isEn ? 'Open Reference Modal' : 'Открыть окно ссылки'}
+            </app-button>
+            <viewer-ref-modal
+              .lang="${this.lang}"
+              .entry="${this.refModalOpen ? DEMO_REF_ENTRY : null}"
+              .backlinks="${this.refModalOpen ? DEMO_REF_BACKLINKS : []}"
+              .knownRefs="${new Set(['thm:1.1', 'def:1.1'])}"
+              @ref-close="${() => { this.refModalOpen = false; }}"
+              @ref-jump="${(e: CustomEvent<{ file: string; line: number }>) => {
+                this.lastActionNotice = `ref-jump: ${e.detail.file}:${e.detail.line}`;
+                this.refModalOpen = false;
+              }}"
+            ></viewer-ref-modal>
+            ${this.lastActionNotice
+              ? html`<pre class="sb-output">${this.lastActionNotice}</pre>`
+              : ''}
           </div>
         `;
       case 'tabs-bar':
@@ -249,7 +305,7 @@ export class ViewerStorybookModal extends LitElement {
         `;
       case 'empty-workspace':
         return html`
-          <div class="sb-frame-panel" style="min-height: 460px; display: flex;">
+          <div class="sb-frame-panel sb-frame-tall">
             <viewer-empty-workspace
               .lang="${this.lang}"
               .recentItems="${[

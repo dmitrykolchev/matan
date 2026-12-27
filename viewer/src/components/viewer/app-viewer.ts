@@ -7,23 +7,15 @@ import type { TranslationType } from '../../i18n';
 import { bookTitle, headingSlug, parseContents, plainHeadingText, stableBookKey, tocSectionKey, Toc, TocChapter } from '../../domain/toc';
 import { tocFromYaml } from '../../domain/toc-yaml';
 import {
-  buildAnnotationDocKey,
   countChapterAnnotations,
   createAnnotationId,
-  legacyAnnotationDocKey,
-  loadAnnotations,
-  normalizeAnnotationCategory,
-  saveAnnotations,
   type AnnotationAnchorRequest,
   type AnnotationCategory,
   type TextAnnotation,
 } from '../../domain/annotations';
 import {
   buildStudyNotesMarkdown,
-  createBookmarkId,
   loadBookmarks,
-  reorderBookmarks,
-  saveBookmarks,
   type BookBookmark,
 } from '../../domain/bookmarks';
 import {
@@ -179,17 +171,10 @@ import {
   pickNearestTargetLine,
   type ScratchpadTarget,
 } from '../../domain/scratchpad';
-import {
-  ensureMatanState,
-  getMatanAnnotations,
-  matanDocContext,
-  matanStateAvailable,
-  setMatanAnnotations,
-} from '../../domain/matan-state';
+import { ensureMatanState } from '../../domain/matan-state';
 import {
   EMPTY_AI_SERVER_STATUS,
   getAiReadiness,
-  readStoredTranslateLang,
   type AiQuickActionId,
   type AiRewriteGoal,
   type AiServerStatus,
@@ -391,6 +376,9 @@ import { LatexController } from './controllers/latex-controller';
 import { PrintExportController } from './controllers/print-export-controller';
 import { GitController } from './controllers/git-controller';
 import { LintController } from './controllers/lint-controller';
+import { AnnotationsController } from './controllers/annotations-controller';
+import { BookmarksController } from './controllers/bookmarks-controller';
+import { AiWorkflowController, type RewriteDiffState } from './controllers/ai-workflow-controller';
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
@@ -770,14 +758,7 @@ export class AppViewer extends LitElement {
   @state() private aiSelectedLine: number | null = null;
   @state() private aiPendingAction: AiQuickActionId | '' = '';
   @state() private editorHasSelection = false;
-  @state() private rewriteDiff: {
-    target: CodeEditorRewriteTarget;
-    goal: AiRewriteGoal;
-    nonce: number;
-    initialProposedText?: string;
-    translateTo?: string;
-  } | null = null;
-  private rewriteNonceSeq = 0;
+  @state() private rewriteDiff: RewriteDiffState | null = null;
   @state() private whiteboardOpen = false;
   @state() private completedChapters: string[] = [];
   @state() private knownRefKeys: Set<string> = new Set();
@@ -1003,6 +984,84 @@ export class AppViewer extends LitElement {
       }
     },
     showNotice: (message) => this.showNotice(message),
+  });
+  private annotationsController = new AnnotationsController({
+    getToc: () => this.toc,
+    getBookKey: () => this.bookKey,
+    getRootPath: () => this.rootPath,
+    getActiveDoc: () => this.doc,
+    getDocAnnotations: () => this.docAnnotations,
+    setDocAnnotations: (next) => { this.docAnnotations = next; },
+    getChapterAnnCounts: () => this.chapterAnnCounts,
+    setChapterAnnCounts: (counts) => { this.chapterAnnCounts = counts; },
+    getModal: () => this.annotationModal,
+    setModal: (modal) => { this.annotationModal = modal; },
+    waitUpdate: () => this.updateComplete,
+    focusComposer: (moveToEnd) => { this.annModalRef.value?.focusComposer(moveToEnd); },
+    insertComposerSnippetInView: (prefix, suffix, placeholder) => {
+      const comp = this.annModalRef.value;
+      if (!comp) return false;
+      comp.insertSnippet(prefix, suffix, placeholder);
+      return true;
+    },
+    expandAnnotationInView: (id) => { this.markdownEl()?.expandAnnotation(id); },
+    expandAllAnnotationsInView: () => { this.markdownEl()?.expandAllAnnotations(); },
+    collapseAllAnnotationsInView: () => { this.markdownEl()?.collapseAllAnnotations(); },
+  });
+  private bookmarksController = new BookmarksController({
+    getBookKey: () => this.bookKey,
+    getActiveDoc: () => this.doc,
+    getActiveHeading: () => {
+      const head = this.articleHeadings()?.[this.activeHeadingIndex];
+      if (!head) return null;
+      return { text: head.textContent || '', slug: head.getAttribute('data-slug') };
+    },
+    getScrollTop: () => this.scrollMemory.getScrollTop(),
+    getBookmarks: () => this.bookmarks,
+    setBookmarks: (next) => { this.bookmarks = next; },
+    getLabels: () => {
+      const v = getTranslation(this.currentLang).viewer;
+      return { added: v.bookmarkAdded, removed: v.bookmarkRemoved };
+    },
+    showNotice: (text) => this.showNotice(text),
+  });
+  private aiWorkflowController = new AiWorkflowController({
+    canEditDoc: () => this.canEditDoc,
+    hasOpenDoc: () => Boolean(this.doc),
+    isMissing: () => this.missing,
+    getDocLabel: () => this.doc?.label ?? '',
+    getMode: () => this.mode,
+    setMode: (mode) => this.setMode(mode),
+    getCurrentLang: () => this.currentLang,
+    getEditorValue: () => this.editorValue,
+    applyEditorContent: (next, opts) => {
+      this.editorValue = next;
+      this.setDirty(next !== this.savedContent);
+      if (opts?.syncMeta) this.syncDraftMetadata(next);
+      void this.setPreview(next);
+    },
+    getEditor: () => this.editorEl() ?? null,
+    getSelectedExcerpt: () => this.aiSelectedExcerpt,
+    getSuggestedLine: () => this.scratchpadSuggestedLine,
+    getFirstScratchpadLine: () => this.scratchpadTargets[0]?.blockLine ?? null,
+    persistAddedAnnotation: (created) => {
+      this.annotationsController.persistDoc([...this.docAnnotations, created]);
+    },
+    expandAnnotation: (id) => { this.markdownEl()?.expandAnnotation(id); },
+    openScratchpadAndAppend: async (text) => {
+      if (this.zenMode) this.zenMode = false;
+      if (this.mobileViewport) this.aiOpen = false;
+      this.scratchpadOpen = true;
+      await this.updateComplete;
+      this.refreshScratchpadSuggestedLine();
+      this.scratchpadRef.value?.appendLatexText(text);
+      if (!this.mobileViewport) this.saveLayout();
+    },
+    refreshAiStatus: () => { void this.refreshAiStatus(); },
+    setRewriteDiff: (state) => { this.rewriteDiff = state; },
+    showNotice: (text) => this.showNotice(text),
+    waitUpdate: () => this.updateComplete,
+    nextFrame: () => new Promise((r) => { window.requestAnimationFrame(() => r()); }),
   });
   private gitController = new GitController({
     isWebLibrary: () => this.webLibrary,
@@ -2970,257 +3029,48 @@ export class AppViewer extends LitElement {
     }
   }
 
-  private async handleAiSaveToNotes(detail: AiSaveToNotesDetail) {
-    if (!this.doc || this.missing) return;
-    const tr = getTranslation(this.currentLang);
-    const targetLine =
-      (detail.targetLine && detail.targetLine > 0 ? detail.targetLine : null) ??
-      this.scratchpadSuggestedLine ??
-      this.scratchpadTargets[0]?.blockLine ??
-      1;
-    const now = Date.now();
-    const id = createAnnotationId();
-    const created: TextAnnotation = {
-      id,
-      targetType: 'paragraph',
-      category: 'note',
-      blockLine: targetLine,
-      blockSnippet: detail.snippet || this.doc.label,
-      markdown: detail.markdown,
-      createdAt: now,
-      updatedAt: now,
-    };
-    this.persistDocAnnotations([...this.docAnnotations, created]);
-    await this.updateComplete;
-    this.markdownEl()?.expandAnnotation(id);
-    this.showNotice(tr.ai.savedToNotes);
+  private handleAiSaveToNotes(detail: AiSaveToNotesDetail) {
+    return this.aiWorkflowController.saveToNotes(detail);
   }
 
-  private async handleAiSendToScratchpad(detail: AiTextTransferDetail) {
-    if (!this.doc || this.missing) return;
-    const text = String(detail.markdown || '').trim();
-    if (!text) return;
-    if (this.zenMode) this.zenMode = false;
-    if (this.mobileViewport) {
-      this.aiOpen = false;
-    }
-    this.scratchpadOpen = true;
-    await this.updateComplete;
-    this.refreshScratchpadSuggestedLine();
-    this.scratchpadRef.value?.appendLatexText(text);
-    if (!this.mobileViewport) this.saveLayout();
+  private handleAiSendToScratchpad(detail: AiTextTransferDetail) {
+    return this.aiWorkflowController.sendToScratchpad(detail);
   }
 
-  private async handleAiInsertIntoDoc(detail: AiTextTransferDetail) {
-    if (!this.canEditDoc || !this.doc || this.missing) return;
-    const text = String(detail.markdown || '').trim();
-    if (!text) return;
-    const tr = getTranslation(this.currentLang);
-    if (this.mode === 'view') {
-      this.setMode('split');
-      await this.updateComplete;
-      // Wait an animation frame for Monaco editor to mount in split view
-      await new Promise((r) => window.requestAnimationFrame(r));
-    }
-    const ed = this.editorEl();
-    if (ed) {
-      ed.insertTextAtCursor(`\n\n${text}\n`);
-      ed.focusEditor();
-    } else {
-      const next = `${this.editorValue.trimEnd()}\n\n${text}\n`;
-      this.editorValue = next;
-      this.setDirty(next !== this.savedContent);
-      void this.setPreview(next);
-    }
-    this.showNotice(tr.ai.insertedIntoDoc);
+  private handleAiInsertIntoDoc(detail: AiTextTransferDetail) {
+    return this.aiWorkflowController.insertIntoDoc(detail);
   }
 
-  private async handleAiReplaceSelectionInDoc(detail: AiTextTransferDetail) {
-    if (!this.canEditDoc || !this.doc || this.missing) return;
-    const text = String(detail.markdown || '').trim();
-    if (!text) return;
-    const tr = getTranslation(this.currentLang);
-    if (this.mode === 'view') {
-      this.setMode('split');
-      await this.updateComplete;
-      await new Promise((r) => window.requestAnimationFrame(r));
-    }
-    const ed = this.editorEl();
-    if (ed) {
-      const replaced = ed.replaceSelectionOrInsert(text);
-      ed.focusEditor();
-      this.showNotice(replaced ? tr.ai.replacedSelection : tr.ai.insertedIntoDoc);
-    } else {
-      const next = `${this.editorValue.trimEnd()}\n\n${text}\n`;
-      this.editorValue = next;
-      this.setDirty(next !== this.savedContent);
-      void this.setPreview(next);
-      this.showNotice(tr.ai.insertedIntoDoc);
-    }
+  private handleAiReplaceSelectionInDoc(detail: AiTextTransferDetail) {
+    return this.aiWorkflowController.replaceSelectionInDoc(detail);
   }
 
-  private findExcerptRangeInEditor(excerpt: string): CodeEditorRewriteTarget | null {
-    const needle = excerpt.replace(/\r\n/g, '\n').trim();
-    if (!needle) return null;
-    const normDoc = this.editorValue.replace(/\r\n/g, '\n');
-    const idx = normDoc.indexOf(needle);
-    if (idx < 0) return null;
-    const beforeLines = normDoc.slice(0, idx).split('\n');
-    const spanLines = normDoc.slice(0, idx + needle.length).split('\n');
-    return {
-      text: needle,
-      startLine: beforeLines.length,
-      startColumn: beforeLines[beforeLines.length - 1].length + 1,
-      endLine: spanLines.length,
-      endColumn: spanLines[spanLines.length - 1].length + 1,
-      isParagraphFallback: false,
-    };
-  }
-
-  private async launchRewriteDiff(opts?: {
+  private launchRewriteDiff(opts?: {
     goal?: AiRewriteGoal;
     initialProposedText?: string;
     explicitTarget?: CodeEditorRewriteTarget | null;
   }) {
-    if (!this.canEditDoc || !this.doc || this.missing) return;
-    const tr = getTranslation(this.currentLang);
-    if (this.mode === 'view') {
-      this.setMode('split');
-      await this.updateComplete;
-      await new Promise((r) => window.requestAnimationFrame(r));
-    }
-
-    let target: CodeEditorRewriteTarget | null = null;
-    if (opts && 'explicitTarget' in opts) {
-      target = opts.explicitTarget ?? null;
-    } else {
-      target = this.editorEl()?.getRewriteTarget() ?? null;
-      if (!target && this.aiSelectedExcerpt.trim()) {
-        target = this.findExcerptRangeInEditor(this.aiSelectedExcerpt);
-      }
-    }
-
-    if (!target || !target.text.trim()) {
-      this.showNotice(tr.ai.rewriteNoTarget);
-      return;
-    }
-
-    void this.refreshAiStatus();
-    this.rewriteNonceSeq += 1;
-    this.rewriteDiff = {
-      target,
-      goal: opts?.goal ?? 'polish',
-      nonce: this.rewriteNonceSeq,
-      initialProposedText: opts?.initialProposedText,
-    };
+    return this.aiWorkflowController.launchRewriteDiff(opts);
   }
 
-  // «Перевести…» opens the same diff dialog in translate mode: the goal
-  // buttons are replaced by a target-language picker (last choice remembered)
-  private async launchTranslateDiff(opts?: {
-    explicitTarget?: CodeEditorRewriteTarget | null;
-  }) {
-    if (!this.canEditDoc || !this.doc || this.missing) return;
-    const tr = getTranslation(this.currentLang);
-    if (this.mode === 'view') {
-      this.setMode('split');
-      await this.updateComplete;
-      await new Promise((r) => window.requestAnimationFrame(r));
-    }
-
-    let target: CodeEditorRewriteTarget | null = null;
-    if (opts && 'explicitTarget' in opts) {
-      target = opts.explicitTarget ?? null;
-    } else {
-      target = this.editorEl()?.getRewriteTarget() ?? null;
-      if (!target && this.aiSelectedExcerpt.trim()) {
-        target = this.findExcerptRangeInEditor(this.aiSelectedExcerpt);
-      }
-    }
-    if (!target || !target.text.trim()) {
-      this.showNotice(tr.ai.rewriteNoTarget);
-      return;
-    }
-
-    // first run defaults to the language the UI is not using (the ru<->en pair)
-    const fallback = this.currentLang === 'ru' ? 'en' : 'ru';
-    void this.refreshAiStatus();
-    this.rewriteNonceSeq += 1;
-    this.rewriteDiff = {
-      target,
-      goal: 'polish',
-      nonce: this.rewriteNonceSeq,
-      translateTo: readStoredTranslateLang(fallback),
-    };
+  private launchTranslateDiff(opts?: { explicitTarget?: CodeEditorRewriteTarget | null }) {
+    return this.aiWorkflowController.launchTranslateDiff(opts);
   }
 
-  private async handleCompareAiInDoc(detail: AiTextTransferDetail) {
-    const text = String(detail.markdown || '').trim();
-    if (!text) return;
-    await this.launchRewriteDiff({ initialProposedText: text });
+  private handleCompareAiInDoc(detail: AiTextTransferDetail) {
+    return this.aiWorkflowController.compareInDoc(detail);
   }
 
-  private async handleAiAppendToDoc(detail: AiTextTransferDetail) {
-    if (!this.canEditDoc || !this.doc || this.missing) return;
-    const text = String(detail.markdown || '').trim();
-    if (!text) return;
-    const tr = getTranslation(this.currentLang);
-    if (this.mode === 'view') {
-      this.setMode('split');
-      await this.updateComplete;
-      await new Promise((r) => window.requestAnimationFrame(r));
-    }
-    const base = this.editorValue.trimEnd();
-    const next = base ? `${base}\n\n${text}\n` : `${text}\n`;
-    this.editorValue = next;
-    this.setDirty(next !== this.savedContent);
-    void this.setPreview(next);
-    const ed = this.editorEl();
-    if (ed) ed.focusEditor();
-    this.showNotice(tr.studio.appendedToDoc);
+  private handleAiAppendToDoc(detail: AiTextTransferDetail) {
+    return this.aiWorkflowController.appendToDoc(detail);
   }
 
-  private async handleAiFillEmptyDoc(detail: AiTextTransferDetail) {
-    if (!this.canEditDoc || !this.doc || this.missing) return;
-    const text = String(detail.markdown || '').trim();
-    if (!text) return;
-    const tr = getTranslation(this.currentLang);
-    if (this.mode === 'view') {
-      this.setMode('split');
-      await this.updateComplete;
-      await new Promise((r) => window.requestAnimationFrame(r));
-    }
-    const next = `${text}\n`;
-    this.editorValue = next;
-    this.setDirty(next !== this.savedContent);
-    void this.setPreview(next);
-    const ed = this.editorEl();
-    if (ed) ed.focusEditor();
-    this.showNotice(tr.studio.filledEmptyDoc);
+  private handleAiFillEmptyDoc(detail: AiTextTransferDetail) {
+    return this.aiWorkflowController.fillEmptyDoc(detail);
   }
 
-  private async handleCompareFullDoc(detail: AiTextTransferDetail) {
-    const text = String(detail.markdown || '').trim();
-    if (!text) return;
-    if (!this.editorValue.trim()) {
-      await this.handleAiFillEmptyDoc(detail);
-      return;
-    }
-    const normDoc = this.editorValue.replace(/\r\n/g, '\n');
-    const lines = normDoc.split('\n');
-    const explicitTarget: CodeEditorRewriteTarget = {
-      text: this.editorValue,
-      startLine: 1,
-      startColumn: 1,
-      endLine: lines.length,
-      endColumn: (lines[lines.length - 1]?.length ?? 0) + 1,
-      isParagraphFallback: false,
-    };
-    await this.launchRewriteDiff({
-      goal: 'polish',
-      initialProposedText: text,
-      explicitTarget,
-    });
+  private handleCompareFullDoc(detail: AiTextTransferDetail) {
+    return this.aiWorkflowController.compareFullDoc(detail);
   }
 
   private async handleSaveBookPlan(detail: { plan: BookPlan }) {
@@ -3239,40 +3089,12 @@ export class AppViewer extends LitElement {
     else this.documentOpener.openBookFile(file);
   }
 
-  private async handleAcceptRewriteDiff(detail: RewriteDiffAcceptDetail) {
-    const tr = getTranslation(this.currentLang);
-    const ed = this.editorEl();
-    this.rewriteDiff = null;
-    await this.updateComplete;
-    if (ed && ed.replaceRange(detail.range, detail.text)) {
-      ed.relayout();
-    } else {
-      const lineSep = this.editorValue.includes('\r\n') ? '\r\n' : '\n';
-      const lines = this.editorValue.split(/\r?\n/);
-      const sLine = Math.max(0, detail.range.startLine - 1);
-      const eLine = Math.max(sLine, Math.min(lines.length - 1, detail.range.endLine - 1));
-      const prefix = (lines[sLine] ?? '').slice(0, Math.max(0, detail.range.startColumn - 1));
-      const suffix = (lines[eLine] ?? '').slice(Math.max(0, detail.range.endColumn - 1));
-      const replacement = `${prefix}${detail.text}${suffix}`;
-      lines.splice(sLine, eLine - sLine + 1, ...replacement.split(/\r?\n/));
-      const next = lines.join(lineSep);
-      this.editorValue = next;
-      this.setDirty(next !== this.savedContent);
-      this.syncDraftMetadata(next);
-      void this.setPreview(next);
-      ed?.relayout();
-      ed?.focusEditor();
-    }
-    this.showNotice(tr.ai.rewriteAppliedNotice);
+  private handleAcceptRewriteDiff(detail: RewriteDiffAcceptDetail) {
+    return this.aiWorkflowController.acceptRewriteDiff(detail);
   }
 
   private handleRejectRewriteDiff() {
-    this.rewriteDiff = null;
-    void this.updateComplete.then(() => {
-      const ed = this.editorEl();
-      ed?.relayout();
-      ed?.focusEditor();
-    });
+    this.aiWorkflowController.rejectRewriteDiff();
   }
 
   private toggleWhiteboard() {
@@ -9203,227 +9025,59 @@ export class AppViewer extends LitElement {
   }
 
   private refreshChapterAnnCounts() {
-    if (!this.toc || !this.bookKey) {
-      this.chapterAnnCounts = {};
-      return;
-    }
-    const counts: Record<string, number> = {};
-    for (const part of this.toc.parts) {
-      for (const ch of part.chapters) {
-        if (counts[ch.file] !== undefined) continue;
-        counts[ch.file] = countChapterAnnotations(this.bookKey, this.rootPath, ch.file);
-      }
-    }
-    this.chapterAnnCounts = counts;
+    this.annotationsController.refreshChapterCounts();
   }
 
   private loadDocAnnotations(doc = this.doc) {
-    const libCtx =
-      doc && !doc.external && matanStateAvailable() ? matanDocContext(doc.file) : null;
-    if (libCtx) {
-      // desktop shell: the notes of a library file live in its .matan folder
-      this.docAnnotations = getMatanAnnotations(libCtx.libraryId, libCtx.relPath);
-      return;
-    }
-    const key = buildAnnotationDocKey(this.bookKey, doc);
-    // one-time migration from the absolute-path key the notes used to live under
-    if (key && !doc?.external) {
-      const legacy = legacyAnnotationDocKey(this.rootPath, doc);
-      if (legacy && localStorage.getItem(key) === null && localStorage.getItem(legacy) !== null) {
-        try {
-          localStorage.setItem(key, localStorage.getItem(legacy) ?? '');
-        } catch {
-          // ignore storage errors
-        }
-      }
-    }
-    this.docAnnotations = loadAnnotations(key);
-    if (doc?.file && !doc.external) {
-      this.chapterAnnCounts = { ...this.chapterAnnCounts, [doc.file]: this.docAnnotations.length };
-    }
+    this.annotationsController.loadDoc(doc);
   }
 
   private persistDocAnnotations(next: TextAnnotation[]) {
-    this.docAnnotations = next;
-    const libCtx =
-      this.doc && !this.doc.external && matanStateAvailable() ? matanDocContext(this.doc.file) : null;
-    if (libCtx) {
-      setMatanAnnotations(libCtx.libraryId, libCtx.relPath, next);
-      return;
-    }
-    saveAnnotations(buildAnnotationDocKey(this.bookKey, this.doc), next);
-    if (this.doc?.file && !this.doc.external) {
-      this.chapterAnnCounts = { ...this.chapterAnnCounts, [this.doc.file]: next.length };
-    }
+    this.annotationsController.persistDoc(next);
   }
 
-  private async openAnnotationComposer(anchor: AnnotationAnchorRequest) {
-    this.annotationModal = {
-      editingId: null,
-      anchor,
-      category: anchor.category ?? 'note',
-      markdown: '',
-      tab: 'write',
-    };
-    await this.updateComplete;
-    this.annModalRef.value?.focusComposer();
+  private openAnnotationComposer(anchor: AnnotationAnchorRequest) {
+    return this.annotationsController.openComposer(anchor);
   }
 
-  private async openAnnotationEditor(ann: TextAnnotation) {
-    this.annotationModal = {
-      editingId: ann.id,
-      anchor: {
-        targetType: ann.targetType,
-        category: normalizeAnnotationCategory(ann.category),
-        blockLine: ann.blockLine,
-        blockSnippet: ann.blockSnippet,
-        phrase: ann.phrase,
-        phrasePrefix: ann.phrasePrefix,
-        phraseSuffix: ann.phraseSuffix,
-      },
-      category: normalizeAnnotationCategory(ann.category),
-      markdown: ann.markdown,
-      tab: 'write',
-    };
-    await this.updateComplete;
-    this.annModalRef.value?.focusComposer(true);
+  private openAnnotationEditor(ann: TextAnnotation) {
+    return this.annotationsController.openEditor(ann);
   }
 
-  private async saveAnnotationModal() {
-    const modal = this.annotationModal;
-    if (!modal) return;
-    const body = modal.markdown.trim();
-    if (!body) return;
-
-    const now = Date.now();
-    let targetId = modal.editingId;
-    if (targetId) {
-      const next = this.docAnnotations.map((a) =>
-        a.id === targetId ? { ...a, category: modal.category, markdown: body, updatedAt: now } : a
-      );
-      this.persistDocAnnotations(next);
-    } else {
-      targetId = createAnnotationId();
-      const created: TextAnnotation = {
-        id: targetId,
-        targetType: modal.anchor.targetType,
-        category: modal.category,
-        blockLine: modal.anchor.blockLine,
-        blockSnippet: modal.anchor.blockSnippet,
-        phrase: modal.anchor.phrase,
-        phrasePrefix: modal.anchor.phrasePrefix,
-        phraseSuffix: modal.anchor.phraseSuffix,
-        markdown: body,
-        createdAt: now,
-        updatedAt: now,
-      };
-      this.persistDocAnnotations([...this.docAnnotations, created]);
-    }
-
-    this.annotationModal = null;
-    await this.updateComplete;
-    if (targetId) {
-      this.markdownEl()?.expandAnnotation(targetId);
-    }
+  private saveAnnotationModal() {
+    return this.annotationsController.saveModal();
   }
 
   private deleteAnnotation(id: string) {
-    this.persistDocAnnotations(this.docAnnotations.filter((a) => a.id !== id));
-    if (this.annotationModal?.editingId === id) {
-      this.annotationModal = null;
-    }
+    this.annotationsController.delete(id);
   }
 
   private insertComposerSnippet(prefix: string, suffix = '', placeholder = '') {
-    const modal = this.annotationModal;
-    if (!modal) return;
-    const comp = this.annModalRef.value;
-    if (comp) {
-      comp.insertSnippet(prefix, suffix, placeholder);
-      return;
-    }
-    // no composer mounted (tab switched away mid-insert): append the snippet
-    this.annotationModal = { ...modal, markdown: `${modal.markdown}${prefix}${placeholder}${suffix}` };
+    this.annotationsController.insertComposerSnippet(prefix, suffix, placeholder);
   }
 
   private expandAllNotes() {
-    void this.updateComplete.then(() => this.markdownEl()?.expandAllAnnotations());
+    this.annotationsController.expandAll();
   }
 
   private collapseAllNotes() {
-    this.markdownEl()?.collapseAllAnnotations();
-  }
-
-  private currentBookmarkTarget(): {
-    file: string;
-    chapterLabel: string;
-    headingSlug: string;
-    headingLabel: string;
-    scrollTop: number;
-  } | null {
-    if (!this.doc || this.doc.external) return null;
-    const head = this.articleHeadings()?.[this.activeHeadingIndex];
-    const headingLabel = (head?.textContent || '').trim();
-    const slug = head?.getAttribute('data-slug') || (headingLabel ? headingSlug(headingLabel) : '');
-    return {
-      file: this.doc.file,
-      chapterLabel: this.doc.label,
-      headingSlug: slug,
-      headingLabel: headingLabel || this.doc.label,
-      scrollTop: Math.round(this.scrollMemory.getScrollTop()),
-    };
+    this.annotationsController.collapseAll();
   }
 
   private isCurrentBookmarked(): boolean {
-    const cur = this.currentBookmarkTarget();
-    if (!cur) return false;
-    return this.bookmarks.some(
-      (b) =>
-        b.file === cur.file &&
-        (cur.headingSlug ? b.headingSlug === cur.headingSlug : !b.headingSlug && Math.abs(b.scrollTop - cur.scrollTop) < 120)
-    );
+    return this.bookmarksController.isCurrentBookmarked();
   }
 
   private toggleBookmark() {
-    const cur = this.currentBookmarkTarget();
-    if (!cur || !this.bookKey) return;
-    const t = getTranslation(this.currentLang).viewer;
-    const existing = this.bookmarks.find(
-      (b) =>
-        b.file === cur.file &&
-        (cur.headingSlug ? b.headingSlug === cur.headingSlug : !b.headingSlug && Math.abs(b.scrollTop - cur.scrollTop) < 120)
-    );
-    if (existing) {
-      this.bookmarks = this.bookmarks.filter((b) => b.id !== existing.id);
-      saveBookmarks(this.bookKey, this.bookmarks);
-      this.showNotice(t.bookmarkRemoved);
-      return;
-    }
-    const created: BookBookmark = {
-      id: createBookmarkId(),
-      file: cur.file,
-      chapterLabel: cur.chapterLabel,
-      headingSlug: cur.headingSlug,
-      headingLabel: cur.headingLabel,
-      scrollTop: cur.scrollTop,
-      createdAt: Date.now(),
-    };
-    this.bookmarks = [created, ...this.bookmarks];
-    saveBookmarks(this.bookKey, this.bookmarks);
-    this.showNotice(t.bookmarkAdded);
+    this.bookmarksController.toggle();
   }
 
   private deleteBookmark(id: string) {
-    this.bookmarks = this.bookmarks.filter((b) => b.id !== id);
-    saveBookmarks(this.bookKey, this.bookmarks);
+    this.bookmarksController.delete(id);
   }
 
   private handleBookmarkReorder(detail: BookmarkReorderDetail) {
-    const next = reorderBookmarks(this.bookmarks, detail.fromId, detail.toId, detail.position);
-    if (next !== this.bookmarks) {
-      this.bookmarks = next;
-      saveBookmarks(this.bookKey, next);
-    }
+    this.bookmarksController.reorder(detail);
   }
 
   private async jumpToAnnotation(ann: TextAnnotation) {
