@@ -4515,6 +4515,11 @@ fn git_resolve_path_safe(real_dir: &Path, rel_path: &str) -> Option<(String, Pat
     if rel_path.is_empty() || rel_path.contains('\0') {
         return None;
     }
+    // rooted paths are absolute wherever the Node server runs (win32 treats a
+    // leading slash as absolute), so reject them before any cleaning
+    if rel_path.starts_with('/') || rel_path.starts_with('\\') {
+        return None;
+    }
     let p = Path::new(rel_path);
     if p.is_absolute() {
         return None;
