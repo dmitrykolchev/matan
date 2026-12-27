@@ -9,6 +9,7 @@ import {
   iconArrowRight,
   iconCommand,
   iconCopy,
+  iconDownload,
   iconFileCheck,
   iconFilePlus,
   iconFileText,
@@ -27,6 +28,7 @@ import {
   iconSearch,
   iconSettings,
   iconSparkles,
+  iconUpload,
 } from '../common/icons';
 import '../common/app-button/app-button';
 import '../common/app-toolbar/app-toolbar';
@@ -129,6 +131,12 @@ export class ViewerTopbar extends LitElement {
         break;
       case 'export-latex':
         this.emit('export-latex');
+        break;
+      case 'import-pandoc':
+        this.emit('import-pandoc');
+        break;
+      case 'export-pandoc':
+        this.emit('export-pandoc');
         break;
       case 'start-slides':
         this.emit('start-slides');
@@ -613,6 +621,21 @@ export class ViewerTopbar extends LitElement {
                             label="${this.lang === 'en' ? 'Export book (.mbk)' : 'Экспорт книги (.mbk)'}"
                             ?disabled="${!this.canBrowseBook}"
                           ></app-menu-item>
+                          ${!this.webLibrary
+                            ? html`
+                                <app-menu-item
+                                  value="import-pandoc"
+                                  .icon="${iconUpload(14)}"
+                                  label="${t.pandoc.menuImport}"
+                                ></app-menu-item>
+                                <app-menu-item
+                                  value="export-pandoc"
+                                  .icon="${iconDownload(14)}"
+                                  label="${t.pandoc.menuExport}"
+                                  ?disabled="${!this.hasDoc && !this.canBrowseBook}"
+                                ></app-menu-item>
+                              `
+                            : ''}
                           <app-menu-divider></app-menu-divider>
                           <app-menu-item
                             value="palette"

@@ -1,0 +1,282 @@
+:host {
+  display: contents;
+}
+
+.pd-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  color: var(--text-primary);
+  font-size: 0.875rem;
+}
+
+.pd-desc {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  font-size: 0.8125rem;
+}
+
+.pd-meta-grid {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.45rem 0.9rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-md, 0.5rem);
+  background: var(--bg-subtle, rgba(128, 128, 128, 0.08));
+  border: 1px solid var(--border-subtle);
+  font-size: 0.8125rem;
+}
+
+.pd-meta-key {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.pd-meta-val {
+  color: var(--text-primary);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.pd-progress-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 3.1rem;
+  justify-content: center;
+}
+
+.pd-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.pd-progress-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.pd-progress-bytes {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pd-progress {
+  width: 100%;
+  height: 0.5rem;
+  border: none;
+  border-radius: 999px;
+  overflow: hidden;
+  appearance: none;
+  background: var(--bg-subtle, rgba(128, 128, 128, 0.16));
+}
+
+.pd-progress::-webkit-progress-bar {
+  background: var(--bg-subtle, rgba(128, 128, 128, 0.16));
+  border-radius: 999px;
+}
+
+.pd-progress::-webkit-progress-value {
+  background: var(--accent-primary);
+  border-radius: 999px;
+  transition: width 120ms linear;
+}
+
+.pd-progress::-moz-progress-bar {
+  background: var(--accent-primary);
+  border-radius: 999px;
+}
+
+.pd-field-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.pd-field-grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pd-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.pd-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.pd-field-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 0.3rem;
+}
+
+.pd-segmented {
+  display: inline-flex;
+  width: 100%;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md, 0.45rem);
+  overflow: hidden;
+  background: var(--bg-subtle, rgba(128, 128, 128, 0.06));
+}
+
+.pd-seg-btn {
+  flex: 1 1 0;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.45rem 0.65rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.pd-seg-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.pd-seg-btn.is-active {
+  background: color-mix(in srgb, var(--accent-primary) 18%, transparent);
+  color: var(--accent-text, var(--accent-primary));
+  font-weight: 600;
+}
+
+.pd-seg-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pd-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem 1.25rem;
+  padding-top: 0.15rem;
+}
+
+.pd-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.pd-check input[type='checkbox'] {
+  accent-color: var(--accent-primary);
+  width: 0.95rem;
+  height: 0.95rem;
+  cursor: pointer;
+}
+
+/* Fixed-height feedback container to prevent layout jumps (AGENTS.md §8) */
+.pd-feedback {
+  height: 4.75rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius-md, 0.45rem);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle, rgba(128, 128, 128, 0.06));
+  font-size: 0.8rem;
+  line-height: 1.4;
+  overflow: auto;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong, var(--border-subtle)) transparent;
+}
+
+.pd-feedback::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.pd-feedback::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pd-feedback::-webkit-scrollbar-thumb {
+  background: var(--border-strong, var(--border-subtle));
+  border-radius: 999px;
+}
+
+.pd-feedback.is-error {
+  border-color: color-mix(in srgb, #ef4444 55%, var(--border-subtle));
+  background: color-mix(in srgb, #ef4444 10%, transparent);
+  color: #f87171;
+}
+
+.pd-feedback.is-ok {
+  border-color: color-mix(in srgb, #10b981 55%, var(--border-subtle));
+  background: color-mix(in srgb, #10b981 10%, transparent);
+  color: #34d399;
+}
+
+.pd-feedback-empty {
+  color: var(--text-muted);
+}
+
+.pd-warnings-title {
+  margin-top: 0.35rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.pd-warnings-list {
+  margin: 0.2rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--text-secondary);
+}
+
+.pd-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.pd-btn-min {
+  min-width: 7.5rem;
+}
+
+.pd-browse-btn {
+  flex-shrink: 0;
+  margin-bottom: 1px;
+}
+
+@media (max-width: 640px) {
+  .pd-grid-2,
+  .pd-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .pd-meta-grid {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+}

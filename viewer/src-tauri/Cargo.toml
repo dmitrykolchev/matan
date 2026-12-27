@@ -30,6 +30,11 @@ futures-util = "0.3"
 # Del moves a library file to the operating system Trash / Recycle Bin;
 # Shift+Del keeps the explicit permanent-delete path.
 trash = "5.4.2"
+# Managed Pandoc download verification and safe archive extraction (zip / tar.gz).
+sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+flate2 = "1"
+tar = "0.4"
 
 [lib]
 name = "matan_viewer_lib"

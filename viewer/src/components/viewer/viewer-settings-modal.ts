@@ -3,6 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { getTranslation } from '../../i18n';
 import { store } from '../../state/store';
 import type { ConverterConfigState } from '../../domain/converters';
+import type { PandocStatus } from '../../domain/pandoc';
 import type { SupportedLang, ThemeMode } from '../../types';
 import '../common/app-button/app-button';
 import '../common/app-modal/app-modal';
@@ -30,6 +31,8 @@ export class ViewerSettingsModal extends LitElement {
   // the converter config of the open project file (per-file state); null keeps
   // the panel's global config
   @property({ attribute: false }) converterConfig: ConverterConfigState | null = null;
+  @property({ attribute: false }) pandocStatus: PandocStatus | null = null;
+  @property({ type: Boolean }) pandocBusy = false;
   @state() private resetConfirmOpen = false;
   @state() private themeResetTarget: ThemeMode | null = null;
 
@@ -94,11 +97,17 @@ export class ViewerSettingsModal extends LitElement {
           .booksDir="${this.booksDir}"
           .webLibrary="${this.webLibrary}"
           .converterConfig="${this.converterConfig}"
+          .pandocStatus="${this.pandocStatus}"
+          .pandocBusy="${this.pandocBusy}"
           @save-books-dir="${(e: CustomEvent<{ value: string }>) => this.emit('settings-save-dir', e.detail)}"
           @choose-books-dir="${() => this.emit('settings-choose-dir')}"
           @reset-theme-colors-request="${(e: CustomEvent<{ theme: ThemeMode }>) => this.requestThemeReset(e.detail.theme)}"
           @editor-options-open="${() => this.emit('settings-editor-options')}"
           @open-storybook="${() => this.emit('open-storybook')}"
+          @pandoc-install="${() => this.emit('pandoc-install')}"
+          @pandoc-remove="${() => this.emit('pandoc-remove')}"
+          @pandoc-import="${() => this.emit('pandoc-import')}"
+          @pandoc-export="${() => this.emit('pandoc-export')}"
         >
           ${this.webLibrary
             ? ''

@@ -9,6 +9,7 @@ import { handleAiRoutes } from './routes/ai.js';
 import { handleBookRoutes } from './routes/books.js';
 import { handleGitRoutes } from './routes/git.js';
 import { handleLibraryRoutes, handleWebLibraryRoutes } from './routes/libraries.js';
+import { handlePandocRoutes } from './routes/pandoc.js';
 
 // Local server for the viewer: serves the built renderer (dist) and a small file
 // API restricted to the book root. Electron starts it in the main process; in
@@ -1224,13 +1225,16 @@ export function startServer({
           url.pathname === '/api/anybinary' ||
           url.pathname === '/api/anyraw' ||
           url.pathname === '/api/libraries' ||
-          url.pathname.startsWith('/api/lib/')) &&
+          url.pathname.startsWith('/api/lib/') ||
+          url.pathname === '/api/pandoc' ||
+          url.pathname.startsWith('/api/pandoc/')) &&
         !isLoopback(req)
       ) {
         json(res, 403, { ok: false });
         return;
       }
 
+      if (handlePandocRoutes(routeCtx, req, res, url)) return;
       if (handleGitRoutes(routeCtx, req, res, url)) return;
       if (handleLibraryRoutes(routeCtx, req, res, url)) return;
       if (handleBookRoutes(routeCtx, req, res, url)) return;

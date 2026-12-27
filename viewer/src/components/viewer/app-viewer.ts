@@ -282,6 +282,21 @@ import './viewer-library-dialog/viewer-library-dialog';
 import type { ViewerLibraryDialog } from './viewer-library-dialog/viewer-library-dialog';
 import './viewer-git-modal/viewer-git-modal';
 import { resolveGitErrorText } from './viewer-git-modal/viewer-git-modal';
+import './viewer-pandoc-modal/viewer-pandoc-modal';
+import {
+  PandocController,
+  type PandocModalMode,
+  type PandocPendingAction,
+} from './controllers/pandoc-controller';
+import {
+  EMPTY_PANDOC_STATUS,
+  type PandocExportRequest,
+  type PandocExportResult,
+  type PandocImportRequest,
+  type PandocImportResult,
+  type PandocInstallProgress,
+  type PandocStatus,
+} from '../../domain/pandoc';
 import './viewer-storybook-modal/viewer-storybook-modal';
 import './viewer-latex-builder/viewer-latex-builder';
 import type { LatexInsertDetail } from './viewer-latex-builder/viewer-latex-builder';
@@ -670,6 +685,14 @@ export class AppViewer extends LitElement {
   @state() private gitBusyAction: '' | 'commit' | 'pull' | 'push' | 'refresh' = '';
   @state() private gitNoticeText = '';
   @state() private gitNoticeKind: '' | 'ok' | 'error' = '';
+  @state() private pandocStatus: PandocStatus = { ...EMPTY_PANDOC_STATUS };
+  @state() private pandocModalMode: PandocModalMode = null;
+  @state() private pandocPendingAction: PandocPendingAction = null;
+  @state() private pandocInstallProgress: PandocInstallProgress | null = null;
+  @state() private pandocBusy = false;
+  @state() private pandocError = '';
+  @state() private pandocLastImportResult: PandocImportResult | null = null;
+  @state() private pandocLastExportResult: PandocExportResult | null = null;
   // the «new file» prompt of the library tree: one folder at a time
   @state() private libraryNewFileDialog: { libraryId: string; dir: string; kind: 'file' | 'folder' } | null = null;
   @state() private libraryNewFileError = '';
@@ -1096,6 +1119,22 @@ export class AppViewer extends LitElement {
       this.gitNoticeKind = kind;
     },
     refreshLibrary: (id) => this.libraryController.refreshLibrary(id),
+  });
+  private pandocController = new PandocController({
+    isWebLibrary: () => this.webLibrary,
+    getCurrentLang: () => this.currentLang,
+    getStatus: () => this.pandocStatus,
+    setStatus: (status) => { this.pandocStatus = status; },
+    getModalMode: () => this.pandocModalMode,
+    setModalMode: (mode) => { this.pandocModalMode = mode; },
+    getPendingAction: () => this.pandocPendingAction,
+    setPendingAction: (action) => { this.pandocPendingAction = action; },
+    setInstallProgress: (progress) => { this.pandocInstallProgress = progress; },
+    setBusy: (busy) => { this.pandocBusy = busy; },
+    setError: (error) => { this.pandocError = error; },
+    setLastImportResult: (result) => { this.pandocLastImportResult = result; },
+    setLastExportResult: (result) => { this.pandocLastExportResult = result; },
+    showNotice: (text) => this.showNotice(text),
   });
   private libraryController = new LibraryController({
     isWebLibrary: () => this.webLibrary,
@@ -1626,6 +1665,7 @@ export class AppViewer extends LitElement {
     if (this.scratchpadTrackRaf !== null) cancelAnimationFrame(this.scratchpadTrackRaf);
     this.navCoordinator.cancelPendingSpy();
     this.gitController.dispose();
+    this.pandocController.dispose();
     this.scrollMemory.clearSmoothScrollTail();
     if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
     this.libraryController.dispose();
@@ -7323,9 +7363,14 @@ export class AppViewer extends LitElement {
         @export-html="${() => void this.handleExportHtml()}"
         @export-latex="${() => this.handleExportLatex()}"
         @export-zip="${() => void this.handleExportZip()}"
+        @import-pandoc="${() => void this.pandocController.openImport()}"
+        @export-pandoc="${() => void this.pandocController.openExport()}"
         @start-slides="${() => { if (this.doc) this.slidesOpen = true; }}"
         @open-about="${() => (this.aboutOpen = true)}"
-        @open-settings="${() => (this.settingsOpen = true)}"
+        @open-settings="${() => {
+          this.settingsOpen = true;
+          if (!this.webLibrary) void this.pandocController.refreshStatus();
+        }}"
       ></viewer-topbar>
     `;
   }
@@ -7983,6 +8028,8 @@ export class AppViewer extends LitElement {
         .booksDir="${this.booksDir}"
         .webLibrary="${this.webLibrary}"
         .converterConfig="${this.converterConfig}"
+        .pandocStatus="${this.pandocStatus}"
+        .pandocBusy="${this.pandocBusy}"
         .appVersion="${this.appVersion}"
         .updateCheckedAt="${this.updateCheckedAt}"
         .updateState="${this.updateState}"
@@ -8000,6 +8047,19 @@ export class AppViewer extends LitElement {
         @open-storybook="${() => {
           this.settingsOpen = false;
           this.storybookOpen = true;
+        }}"
+        @pandoc-install="${() => {
+          this.settingsOpen = false;
+          void this.pandocController.openInstallPrompt(null);
+        }}"
+        @pandoc-remove="${() => void this.pandocController.remove()}"
+        @pandoc-import="${() => {
+          this.settingsOpen = false;
+          void this.pandocController.openImport();
+        }}"
+        @pandoc-export="${() => {
+          this.settingsOpen = false;
+          void this.pandocController.openExport();
         }}"
         @converters-change="${(e: CustomEvent<{ config: ConverterConfigState }>) => {
           this.converterConfig = e.detail.config;
@@ -8397,6 +8457,59 @@ export class AppViewer extends LitElement {
         @git-pull="${() => void this.handleGitPull()}"
         @git-push="${() => void this.handleGitPush()}"
       ></viewer-git-modal>
+
+      <viewer-pandoc-modal
+        .open="${this.pandocModalMode !== null}"
+        .lang="${this.currentLang}"
+        .mode="${this.pandocModalMode}"
+        .status="${this.pandocStatus}"
+        .installProgress="${this.pandocInstallProgress}"
+        .busy="${this.pandocBusy}"
+        .error="${this.pandocError}"
+        .importResult="${this.pandocLastImportResult}"
+        .exportResult="${this.pandocLastExportResult}"
+        .defaultTargetDir="${this.rootPath || this.booksDir || ''}"
+        .defaultExportBaseName="${this.doc?.file ? fileBaseName(this.doc.file).replace(/\.[^.]+$/, '') : this.toc?.title || 'document'}"
+        .defaultBookTitle="${this.toc?.title || this.doc?.label || ''}"
+        .hasDocument="${Boolean(this.doc)}"
+        .hasBook="${Boolean(this.rootPath && this.toc)}"
+        @pandoc-close="${() => this.pandocController.closeModal()}"
+        @pandoc-install-confirm="${() => void this.pandocController.confirmInstall()}"
+        @pandoc-install-cancel="${() => void this.pandocController.cancelInstall()}"
+        @pandoc-import-submit="${(e: CustomEvent<PandocImportRequest>) => {
+          void this.pandocController.runImport(e.detail);
+        }}"
+        @pandoc-export-submit="${(e: CustomEvent<PandocExportRequest>) => {
+          const req = e.detail;
+          const payload: PandocExportRequest =
+            req.scope === 'book' && this.rootPath && this.toc
+              ? {
+                  ...req,
+                  bookRoot: this.rootPath,
+                  title: req.title || this.toc.title || fileBaseName(this.rootPath),
+                  chapters: this.toc.parts.flatMap((part) =>
+                    part.chapters.map((ch) => ({ path: ch.file, title: ch.label })),
+                  ),
+                }
+              : {
+                  ...req,
+                  sourcePath: this.doc && !this.doc.external && this.rootPath ? this.doc.file : undefined,
+                  bookRoot: this.rootPath || undefined,
+                  markdown: this.editorValue || this.previewContent,
+                  title: req.title || this.doc?.label,
+                };
+          void this.pandocController.runExport(payload);
+        }}"
+        @pandoc-open-result="${(e: CustomEvent<PandocImportResult>) => {
+          const res = e.detail;
+          this.pandocController.closeModal();
+          if (res.mode === 'book' && res.outputPath) {
+            this.documentOpener.openBook(res.outputPath);
+          } else if (res.outputPath) {
+            void this.documentOpener.openMdFile(res.outputPath);
+          }
+        }}"
+      ></viewer-pandoc-modal>
 
       <viewer-storybook-modal
         .lang="${this.currentLang}"
@@ -9349,7 +9462,10 @@ export class AppViewer extends LitElement {
       quitApp: () => void quitApp(),
       openSettings: () => {
         this.settingsOpen = true;
+        if (!this.webLibrary) void this.pandocController.refreshStatus();
       },
+      openPandocImport: this.webLibrary ? undefined : () => void this.pandocController.openImport(),
+      openPandocExport: this.webLibrary ? undefined : () => void this.pandocController.openExport(),
       openShortcuts: () => {
         this.shortcutsOpen = true;
       },

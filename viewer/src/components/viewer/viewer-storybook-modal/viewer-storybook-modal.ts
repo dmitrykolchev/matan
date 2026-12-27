@@ -35,6 +35,11 @@ import '../viewer-snippets-panel/viewer-snippets-panel';
 import '../viewer-slides-overlay/viewer-slides-overlay';
 import '../viewer-git-modal/viewer-git-modal';
 import { DEMO_GIT_DIFF, DEMO_GIT_STATUS } from '../viewer-git-modal/viewer-git-modal.story';
+import '../viewer-pandoc-modal/viewer-pandoc-modal';
+import {
+  DEMO_PANDOC_PROGRESS,
+  DEMO_PANDOC_STATUS_MISSING,
+} from '../viewer-pandoc-modal/viewer-pandoc-modal.story';
 import '../viewer-book-catalog/viewer-book-catalog';
 import { DEMO_CATALOG_ENTRIES } from '../viewer-book-catalog/viewer-book-catalog.story';
 import '../viewer-ref-modal';
@@ -59,6 +64,7 @@ export const STORYBOOK_ENTRIES: StoryEntry[] = [
   { id: 'markdown-blocks-editor', label: 'Markdown Blocks Editor', tag: '<viewer-markdown-blocks-editor>' },
   { id: 'library-dialog', label: 'Library Dialog', tag: '<viewer-library-dialog>' },
   { id: 'git-modal', label: 'Git Modal', tag: '<viewer-git-modal>' },
+  { id: 'pandoc-modal', label: 'Pandoc Modal', tag: '<viewer-pandoc-modal>' },
   { id: 'rewrite-diff', label: 'Rewrite Diff', tag: '<viewer-rewrite-diff>' },
   { id: 'file-diff-modal', label: 'File Diff Modal', tag: '<viewer-file-diff-modal>' },
   { id: 'shortcuts-modal', label: 'Shortcuts Modal', tag: '<viewer-shortcuts-modal>' },
@@ -711,6 +717,21 @@ export class ViewerStorybookModal extends LitElement {
             selectedFile="chapter_01.md"
             .diff="${DEMO_GIT_DIFF}"
           ></viewer-git-modal>
+        `;
+      case 'pandoc-modal':
+        return html`
+          <viewer-pandoc-modal
+            .open="${true}"
+            .lang="${this.lang}"
+            mode="install"
+            .status="${DEMO_PANDOC_STATUS_MISSING}"
+            .installProgress="${DEMO_PANDOC_PROGRESS}"
+            .hasDocument="${true}"
+            .hasBook="${true}"
+            defaultTargetDir="/home/user/books/imported"
+            defaultExportBaseName="chapter_01"
+            defaultBookTitle="Курс математического анализа"
+          ></viewer-pandoc-modal>
         `;
       case 'library-tree':
       default:

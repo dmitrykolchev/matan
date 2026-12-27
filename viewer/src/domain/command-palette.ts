@@ -46,6 +46,7 @@ import {
   iconSearch,
   iconSettings,
   iconSparkles,
+  iconUpload,
   iconWrapText,
   iconZoomIn,
   iconZoomOut,
@@ -167,6 +168,8 @@ export interface CommandPaletteContext {
   setLanguage(lang: SupportedLang): void;
   setTheme(theme: ThemeMode): void;
   openDoc(chapter: TocChapter): void;
+  openPandocImport?: () => void;
+  openPandocExport?: () => void;
 }
 
 export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPaletteContext): CommandPaletteItem[] {
@@ -829,6 +832,31 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
       icon: iconSettings(15),
       action: () => ctx.openSettings(),
     },
+    ...(!ctx.webLibrary && ctx.openPandocImport
+      ? [
+          {
+            id: 'pandoc-import',
+            category: v.cmdCatFile,
+            label: t.pandoc.menuImport,
+            keywords: 'pandoc import docx epub latex html odt rtf импорт конвертация',
+            icon: iconUpload(15),
+            action: () => ctx.openPandocImport?.(),
+          },
+        ]
+      : []),
+    ...(!ctx.webLibrary && ctx.openPandocExport
+      ? [
+          {
+            id: 'pandoc-export',
+            category: v.cmdCatFile,
+            label: t.pandoc.menuExport,
+            keywords: 'pandoc export docx epub latex html odt rtf экспорт конвертация',
+            icon: iconDownload(15),
+            disabled: !ctx.doc && !ctx.bookOpen,
+            action: () => ctx.openPandocExport?.(),
+          },
+        ]
+      : []),
     ...(ctx.openShortcuts
       ? [
           {

@@ -28,6 +28,7 @@ import {
 } from '../../domain/api';
 import type { LibraryGitConfigStatus } from '../../domain/library-git';
 import type { ConverterConfigState } from '../../domain/converters';
+import type { PandocStatus } from '../../domain/pandoc';
 import {
   iconAlertTriangle,
   iconBookOpen,
@@ -164,6 +165,8 @@ export class ViewerSettingsPanel extends LitElement {
   // the converter config of the open project file (per-file state); null keeps
   // the converters panel's global config
   @property({ attribute: false }) converterConfig: ConverterConfigState | null = null;
+  @property({ attribute: false }) pandocStatus: PandocStatus | null = null;
+  @property({ type: Boolean }) pandocBusy = false;
 
   @state() private gitTokenStatus: LibraryGitConfigStatus = {
     hasToken: false,
@@ -870,6 +873,84 @@ export class ViewerSettingsPanel extends LitElement {
         break;
       case 'converters':
         sectionContent = html`
+          ${!this.webLibrary
+            ? (() => {
+                const pd = this.pandocStatus;
+                const pdState = pd?.state ?? 'missing';
+                const pdLabel =
+                  pdState === 'installed'
+                    ? t.pandoc.settingsStatusInstalled
+                    : pdState === 'installing'
+                      ? t.pandoc.settingsStatusInstalling
+                      : pdState === 'error'
+                        ? t.pandoc.settingsStatusError
+                        : t.pandoc.settingsStatusMissing;
+                const pdBadgeClass = pdState === 'installed' ? 'is-ok' : pdState === 'error' ? 'is-warn' : '';
+                return html`
+                  <app-section-card variant="panel" caption="${t.pandoc.settingsTitle}">
+                    <div slot="actions" class="ai-header-actions">
+                      <span class="ai-status-badge ${pdBadgeClass}">
+                        ${pdState === 'installed'
+                          ? iconCheckCircle(13)
+                          : pdState === 'error'
+                            ? iconAlertTriangle(13)
+                            : iconSettings(13)}
+                        <span>${pdLabel}</span>
+                      </span>
+                    </div>
+                    <p class="section-desc">${t.pandoc.settingsDesc}</p>
+                    <div class="pandoc-meta">
+                      <span class="pandoc-meta-row">
+                        <span class="pandoc-meta-label">${t.pandoc.installVersionLabel}:</span>
+                        <span class="pandoc-meta-value">
+                          ${pd?.installedVersion || pd?.pinnedVersion || '3.15'}
+                        </span>
+                      </span>
+                      <span class="pandoc-meta-row">
+                        <span class="pandoc-meta-label">${t.pandoc.installPathLabel}:</span>
+                        <span class="pandoc-meta-value" title="${pd?.binaryPath || pd?.installDir || ''}">
+                          ${pd?.binaryPath || pd?.installDir || '—'}
+                        </span>
+                      </span>
+                    </div>
+                    <div class="pandoc-actions">
+                      <app-button
+                        size="sm"
+                        variant="primary"
+                        ?disabled="${this.pandocBusy}"
+                        @click="${() =>
+                          this.dispatchEvent(new CustomEvent('pandoc-install', { bubbles: true, composed: true }))}"
+                      >${pdState === 'installed' ? t.pandoc.settingsReinstall : t.pandoc.settingsInstall}</app-button>
+                      <app-button
+                        size="sm"
+                        variant="outline"
+                        ?disabled="${this.pandocBusy}"
+                        @click="${() =>
+                          this.dispatchEvent(new CustomEvent('pandoc-import', { bubbles: true, composed: true }))}"
+                      >${t.pandoc.menuImport}</app-button>
+                      <app-button
+                        size="sm"
+                        variant="outline"
+                        ?disabled="${this.pandocBusy}"
+                        @click="${() =>
+                          this.dispatchEvent(new CustomEvent('pandoc-export', { bubbles: true, composed: true }))}"
+                      >${t.pandoc.menuExport}</app-button>
+                      ${pdState === 'installed'
+                        ? html`
+                            <app-button
+                              size="sm"
+                              variant="ghost"
+                              ?disabled="${this.pandocBusy}"
+                              @click="${() =>
+                                this.dispatchEvent(new CustomEvent('pandoc-remove', { bubbles: true, composed: true }))}"
+                            >${t.pandoc.settingsRemove}</app-button>
+                          `
+                        : ''}
+                    </div>
+                  </app-section-card>
+                `;
+              })()
+            : ''}
           <viewer-converters-panel
             .lang="${this.custom.language}"
             .converterConfig="${this.converterConfig}"

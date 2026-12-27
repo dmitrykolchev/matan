@@ -1,3 +1,4 @@
+mod pandoc;
 use std::collections::HashMap;
 use std::io::{Read, Seek};
 use std::path::{Component, Path, PathBuf};
@@ -5453,7 +5454,15 @@ pub fn run() {
             save_md_as,
             reveal_book_dir,
             open_external,
-            inspect_dropped_path
+            inspect_dropped_path,
+            pandoc::pandoc_status,
+            pandoc::pandoc_install,
+            pandoc::pandoc_cancel_install,
+            pandoc::pandoc_remove,
+            pandoc::pandoc_import,
+            pandoc::pandoc_export,
+            pandoc::pick_pandoc_source_file,
+            pandoc::pick_pandoc_output_file
         ])
         .build(tauri::generate_context!())
         .expect("error while running Matan Viewer");

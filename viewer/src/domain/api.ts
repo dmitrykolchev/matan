@@ -5,3 +5,4 @@ export * from './api/books';
 export * from './api/ai';
 export * from './api/libraries';
 export * from './api/git';
+export * from './api/pandoc';
