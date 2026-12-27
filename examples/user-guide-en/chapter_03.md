@@ -16,7 +16,9 @@ a phone the panel is arranged the same way.
 The «Projects» tab holds disk folders connected as projects — areas for
 creating a book or a large document with version control (Git). At the top
 there is the active-project switcher and an «Add project» button (name and
-directory path). Below is the file tree: search by name and text, files and
+directory path). Projects inside a Git repository are marked with a git glyph
+in the switcher and at the tree root, so they stand out from plain projects.
+Below is the file tree: search by name and text, files and
 folders open on click (images in the viewer, binary files in the binary
 view). Row actions live in a context menu (right-click a row; from the
 keyboard — the Menu key or Shift+F10): «New file» and «New folder»,
