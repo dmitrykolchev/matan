@@ -107,11 +107,6 @@ import {
   writeBookFile,
   writeBrowserHandle,
   writeFile,
-  commitLibraryGit,
-  fetchLibraryGitDiff,
-  fetchLibraryGitStatus,
-  pullLibraryGit,
-  pushLibraryGit,
   writeLibraryFile,
 } from '../../domain/api';
 import {
@@ -140,6 +135,8 @@ import {
   analyzeMarkdownDocument,
   buildBookCatalog,
   buildBookRefIndex,
+  buildRefBacklinks,
+  type BookRefBacklink,
   searchBookFiles,
   type BookCatalogEntry,
   type BookFileContent,
@@ -334,7 +331,7 @@ import {
   exportDocumentToHtml,
   exportMarkdownToLatex,
 } from '../../domain/book-export';
-import { lintBookDocuments, type BookLintIssue } from '../../domain/book-lint';
+import type { BookLintIssue } from '../../domain/book-lint';
 import {
   computeScrollRatio,
   computeScrollTopForRatio,
@@ -392,6 +389,8 @@ import { LibraryController, type RemoveFileRequestState } from './controllers/li
 import { ConverterController, type ActiveBinaryRef } from './controllers/converter-controller';
 import { LatexController } from './controllers/latex-controller';
 import { PrintExportController } from './controllers/print-export-controller';
+import { GitController } from './controllers/git-controller';
+import { LintController } from './controllers/lint-controller';
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
@@ -673,9 +672,6 @@ export class AppViewer extends LitElement {
   @state() private gitBusyAction: '' | 'commit' | 'pull' | 'push' | 'refresh' = '';
   @state() private gitNoticeText = '';
   @state() private gitNoticeKind: '' | 'ok' | 'error' = '';
-  private gitStatusTimer: ReturnType<typeof setTimeout> | null = null;
-  private gitStatusSeq = 0;
-  private gitDiffSeq = 0;
   // the «new file» prompt of the library tree: one folder at a time
   @state() private libraryNewFileDialog: { libraryId: string; dir: string; kind: 'file' | 'folder' } | null = null;
   @state() private libraryNewFileError = '';
@@ -752,6 +748,7 @@ export class AppViewer extends LitElement {
   @state() private catalogLoading = false;
   @state() private bookCatalog: BookCatalogEntry[] = [];
   @state() private refEntry: BookRefEntry | null = null;
+  @state() private refBacklinks: BookRefBacklink[] = [];
   @state() private refMissingKey: string | null = null;
   @state() private hoverRef: {
     entry: BookRefEntry;
@@ -984,6 +981,38 @@ export class AppViewer extends LitElement {
     setActiveConverterError: (error) => { this.activeConverterError = error; },
     setPreviewContent: (markdown) => { this.previewContent = markdown; },
     setActivePdfUrl: (url) => { this.replaceActivePdfUrl(url); },
+  });
+  private lintController = new LintController({
+    isScanning: () => this.lintScanning,
+    setScanning: (scanning) => { this.lintScanning = scanning; },
+    setIssues: (issues) => { this.lintIssues = issues; },
+    setScopeLabel: (label) => { this.lintScopeLabel = label; },
+    getRootPath: () => this.rootPath,
+    getBookTitle: () => this.toc?.title || 'Книга',
+    getActiveDoc: () => this.doc,
+    getActiveDocContent: () => this.editorValue || this.previewContent,
+  });
+  private gitController = new GitController({
+    isWebLibrary: () => this.webLibrary,
+    getCurrentLang: () => this.currentLang,
+    getActiveLibraryId: () => this.activeLibraryId,
+    getStatus: () => this.gitStatus,
+    setStatus: (status) => { this.gitStatus = status; },
+    setLoading: (loading) => { this.gitLoading = loading; },
+    isModalOpen: () => this.gitModalOpen,
+    setModalOpen: (open) => { this.gitModalOpen = open; },
+    getSelectedFile: () => this.gitSelectedFile,
+    setSelectedFile: (file) => { this.gitSelectedFile = file; },
+    getDiff: () => this.gitDiff,
+    setDiff: (diff) => { this.gitDiff = diff; },
+    setDiffLoading: (loading) => { this.gitDiffLoading = loading; },
+    getBusyAction: () => this.gitBusyAction,
+    setBusyAction: (action) => { this.gitBusyAction = action; },
+    setNotice: (text, kind) => {
+      this.gitNoticeText = text;
+      this.gitNoticeKind = kind;
+    },
+    refreshLibrary: (id) => this.libraryController.refreshLibrary(id),
   });
   private libraryController = new LibraryController({
     isWebLibrary: () => this.webLibrary,
@@ -1513,6 +1542,7 @@ export class AppViewer extends LitElement {
     if (this.hoverHideTimer !== null) window.clearTimeout(this.hoverHideTimer);
     if (this.scratchpadTrackRaf !== null) cancelAnimationFrame(this.scratchpadTrackRaf);
     this.navCoordinator.cancelPendingSpy();
+    this.gitController.dispose();
     this.scrollMemory.clearSmoothScrollTail();
     if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
     this.libraryController.dispose();
@@ -2066,32 +2096,7 @@ export class AppViewer extends LitElement {
   }
 
   private async runBookLint() {
-    if (this.lintScanning) return;
-    this.lintScanning = true;
-    try {
-      const macros = getAllKatexMacros();
-      const files: Array<{ path: string; content: string }> = [];
-      if (this.rootPath && !this.doc?.external) {
-        const mdPaths = await listBookMarkdown();
-        for (const p of mdPaths.slice(0, 80)) {
-          const res = await readBookFile(this.rootPath, p);
-          if (res.ok && res.content !== undefined) {
-            files.push({ path: p, content: res.content });
-          }
-        }
-        this.lintScopeLabel = `${this.toc?.title || 'Книга'} (${files.length} ф.)`;
-      } else if (this.doc) {
-        files.push({ path: this.doc.file, content: this.editorValue || this.previewContent });
-        this.lintScopeLabel = this.doc.label;
-      } else {
-        this.lintScopeLabel = '';
-      }
-      this.lintIssues = lintBookDocuments({ files, macros });
-    } catch {
-      this.lintScopeLabel = 'Ошибка проверки';
-    } finally {
-      this.lintScanning = false;
-    }
+    return this.lintController.run();
   }
 
   private async handleJumpIssue(detail: JumpIssueDetail) {
@@ -2221,149 +2226,35 @@ export class AppViewer extends LitElement {
   }
 
   private scheduleGitStatusRefresh(libraryId: string, delayMs = 250) {
-    if (!libraryId || this.webLibrary || libraryId !== this.activeLibraryId) return;
-    if (this.gitStatusTimer) clearTimeout(this.gitStatusTimer);
-    this.gitStatusTimer = setTimeout(() => {
-      this.gitStatusTimer = null;
-      void this.refreshGitStatus(libraryId, false);
-    }, delayMs);
+    this.gitController.scheduleRefresh(libraryId, delayMs);
   }
 
   private async refreshGitStatus(libraryId: string, fetchRemote = false) {
-    if (!libraryId || this.webLibrary) {
-      this.gitStatus = null;
-      return;
-    }
-    const seq = ++this.gitStatusSeq;
-    this.gitLoading = true;
-    try {
-      const next = await fetchLibraryGitStatus(libraryId, { fetchRemote });
-      if (seq !== this.gitStatusSeq || libraryId !== this.activeLibraryId) return;
-      this.gitStatus = next;
-      if (this.gitModalOpen && this.gitSelectedFile) {
-        const stillExists = next.files.some((f) => f.path === this.gitSelectedFile);
-        if (stillExists) {
-          void this.loadGitDiff(libraryId, this.gitSelectedFile);
-        } else {
-          this.gitSelectedFile = '';
-          this.gitDiff = null;
-        }
-      }
-    } finally {
-      if (seq === this.gitStatusSeq) this.gitLoading = false;
-    }
+    return this.gitController.refreshStatus(libraryId, fetchRemote);
   }
 
   private async openGitModal(libraryId?: string) {
-    const id = libraryId || this.activeLibraryId;
-    if (!id || this.webLibrary) return;
-    this.gitNoticeText = '';
-    this.gitNoticeKind = '';
-    this.gitModalOpen = true;
-    await this.refreshGitStatus(id, false);
-    if (!this.gitSelectedFile && this.gitStatus?.files?.length) {
-      const first = this.gitStatus.files[0].path;
-      await this.loadGitDiff(id, first);
-    }
+    return this.gitController.openModal(libraryId);
   }
 
   private async openGitDiffForFile(libraryId: string, relPath: string) {
-    if (!libraryId || !relPath || this.webLibrary) return;
-    this.gitNoticeText = '';
-    this.gitNoticeKind = '';
-    this.gitModalOpen = true;
-    this.gitSelectedFile = relPath;
-    await Promise.all([
-      this.refreshGitStatus(libraryId, false),
-      this.loadGitDiff(libraryId, relPath),
-    ]);
+    return this.gitController.openDiffForFile(libraryId, relPath);
   }
 
   private async loadGitDiff(libraryId: string, relPath: string) {
-    if (!libraryId || !relPath) return;
-    const seq = ++this.gitDiffSeq;
-    const fileChanged = this.gitSelectedFile !== relPath;
-    this.gitSelectedFile = relPath;
-    if (fileChanged) this.gitDiff = null;
-    // Keep the current diff mounted while reloading the same file: the diff
-    // editor is updated in place instead of being disposed and recreated.
-    if (fileChanged || !this.gitDiff) this.gitDiffLoading = true;
-    try {
-      const diff = await fetchLibraryGitDiff(libraryId, relPath);
-      if (seq !== this.gitDiffSeq) return;
-      this.gitDiff = diff;
-    } finally {
-      if (seq === this.gitDiffSeq) this.gitDiffLoading = false;
-    }
+    return this.gitController.loadDiff(libraryId, relPath);
   }
 
   private async handleGitCommit(detail: { message: string; paths: string[] }) {
-    const id = this.activeLibraryId;
-    if (!id || this.gitBusyAction) return;
-    const g = getTranslation(this.currentLang).libraryGit;
-    this.gitBusyAction = 'commit';
-    this.gitNoticeText = '';
-    this.gitNoticeKind = '';
-    try {
-      const res = await commitLibraryGit(id, detail.message, detail.paths);
-      if (res.status) this.gitStatus = res.status;
-      if (res.ok) {
-        this.gitNoticeKind = 'ok';
-        this.gitNoticeText = g.commitSuccess.replace('{hash}', res.commitHash || 'HEAD');
-        this.gitSelectedFile = '';
-        this.gitDiff = null;
-      } else {
-        this.gitNoticeKind = 'error';
-        this.gitNoticeText = resolveGitErrorText(this.currentLang, res.errorCode, res.message);
-      }
-    } finally {
-      this.gitBusyAction = '';
-    }
+    return this.gitController.commit(detail);
   }
 
   private async handleGitPull() {
-    const id = this.activeLibraryId;
-    if (!id || this.gitBusyAction) return;
-    const g = getTranslation(this.currentLang).libraryGit;
-    this.gitBusyAction = 'pull';
-    this.gitNoticeText = '';
-    this.gitNoticeKind = '';
-    try {
-      const res = await pullLibraryGit(id);
-      if (res.status) this.gitStatus = res.status;
-      if (res.ok) {
-        this.gitNoticeKind = 'ok';
-        this.gitNoticeText = res.summary || g.pullSuccess;
-        await this.libraryController.refreshLibrary(id);
-      } else {
-        this.gitNoticeKind = 'error';
-        this.gitNoticeText = resolveGitErrorText(this.currentLang, res.errorCode, res.message);
-      }
-    } finally {
-      this.gitBusyAction = '';
-    }
+    return this.gitController.pull();
   }
 
   private async handleGitPush() {
-    const id = this.activeLibraryId;
-    if (!id || this.gitBusyAction) return;
-    const g = getTranslation(this.currentLang).libraryGit;
-    this.gitBusyAction = 'push';
-    this.gitNoticeText = '';
-    this.gitNoticeKind = '';
-    try {
-      const res = await pushLibraryGit(id);
-      if (res.status) this.gitStatus = res.status;
-      if (res.ok) {
-        this.gitNoticeKind = 'ok';
-        this.gitNoticeText = res.summary || g.pushSuccess;
-      } else {
-        this.gitNoticeKind = 'error';
-        this.gitNoticeText = resolveGitErrorText(this.currentLang, res.errorCode, res.message);
-      }
-    } finally {
-      this.gitBusyAction = '';
-    }
+    return this.gitController.push();
   }
 
   private async handleLibraryDialogClone(detail: {
@@ -6999,9 +6890,11 @@ export class AppViewer extends LitElement {
       entries?.find((e) => e.file === this.doc?.file) ?? entries?.[0] ?? null;
     if (entry) {
       this.refEntry = entry;
+      this.refBacklinks = buildRefBacklinks(this.bookFilesCache ?? [], key, entry);
       this.refMissingKey = null;
     } else {
       this.refEntry = null;
+      this.refBacklinks = [];
       this.refMissingKey = key;
     }
   }
@@ -8432,10 +8325,12 @@ export class AppViewer extends LitElement {
       <viewer-ref-modal
         .lang="${this.currentLang}"
         .entry="${this.refEntry}"
+        .backlinks="${this.refBacklinks}"
         .missingKey="${this.refMissingKey}"
         .knownRefs="${this.knownRefKeys}"
         @ref-close="${() => {
           this.refEntry = null;
+          this.refBacklinks = [];
           this.refMissingKey = null;
         }}"
         @ref-open="${(e: CustomEvent<{ key: string }>) => void this.openRefModal(e.detail.key)}"

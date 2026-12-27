@@ -240,6 +240,8 @@ export const en: TranslationType = {
     readingProgress: 'Completed: {done} of {total}',
     refModalTitle: 'Textbook reference',
     refGoToSource: 'Go to source',
+    refBacklinksTitle: 'Referenced in',
+    refBacklinksEmpty: 'No other references found',
     refNotFound: 'Reference not found in book',
     wordsCount: '{n} words',
     formulasCount: '{n} formulas',

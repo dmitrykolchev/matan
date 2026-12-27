@@ -584,3 +584,83 @@ export function analyzeMarkdownDocument(source: string): DocumentStats {
     issues: diagnostics,
   };
 }
+
+export interface BookRefBacklink {
+  file: string;
+  chapterLabel: string;
+  line: number; // 1-based
+  headingSlug: string;
+  matchText: string;
+  excerpt: string;
+}
+
+/**
+ * Find every prose reference across `files` pointing to `key` (e.g. 'thm:1.2'),
+ * skipping fenced code blocks, inline code spans, and the target statement's
+ * own definition line.
+ */
+export function buildRefBacklinks(
+  files: BookFileContent[],
+  key: string,
+  target?: Pick<BookRefEntry, 'file' | 'line'> | null,
+  maxResults = 50,
+): BookRefBacklink[] {
+  if (!key || !Array.isArray(files) || files.length === 0) return [];
+  const results: BookRefBacklink[] = [];
+
+  for (const file of files) {
+    if (results.length >= maxResults) break;
+    const lines = file.content.replace(/\r\n/g, '\n').split('\n');
+    let inFence = false;
+    let fenceMarker = '';
+    let currentSlug = '';
+
+    for (let idx = 0; idx < lines.length; idx++) {
+      if (results.length >= maxResults) break;
+      const raw = lines[idx];
+      const trimmed = raw.trim();
+      const fenceMatch = /^(`{3,}|~{3,})/.exec(trimmed);
+      if (fenceMatch) {
+        if (!inFence) {
+          inFence = true;
+          fenceMarker = fenceMatch[1];
+        } else if (trimmed.startsWith(fenceMarker)) {
+          inFence = false;
+          fenceMarker = '';
+        }
+        continue;
+      }
+      if (inFence) continue;
+
+      const heading = /^#{1,6}\s+(.+)$/.exec(trimmed);
+      if (heading) {
+        currentSlug = headingSlug(plainHeadingText(heading[1]));
+      }
+
+      const lineNo = idx + 1;
+      if (target && target.file === file.file && target.line === lineNo) continue;
+
+      // Blank out inline code spans so references inside `...` are ignored without shifting indices.
+      const prose = raw.replace(/`[^`]*`/g, (m) => ' '.repeat(m.length));
+      const hits = findInlineRefs(prose).filter((h) => h.key === key);
+      if (hits.length === 0) continue;
+
+      const first = hits[0];
+      const excerptStart = Math.max(0, first.start - 40);
+      const excerptEnd = Math.min(raw.length, first.end + 60);
+      const prefix = excerptStart > 0 ? '…' : '';
+      const suffix = excerptEnd < raw.length ? '…' : '';
+      results.push({
+        file: file.file,
+        chapterLabel: file.label,
+        line: lineNo,
+        headingSlug: currentSlug,
+        matchText: first.text,
+        excerpt: `${prefix}${raw.slice(excerptStart, excerptEnd).trim()}${suffix}`,
+      });
+    }
+  }
+
+  return results;
+}
+

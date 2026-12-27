@@ -243,6 +243,8 @@ export interface TranslationType {
     readingProgress: string;
     refModalTitle: string;
     refGoToSource: string;
+    refBacklinksTitle: string;
+    refBacklinksEmpty: string;
     refNotFound: string;
     wordsCount: string;
     formulasCount: string;

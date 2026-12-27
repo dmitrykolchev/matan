@@ -239,6 +239,8 @@ export const ru: TranslationType = {
     readingProgress: 'Изучено: {done} из {total}',
     refModalTitle: 'Справка по учебнику',
     refGoToSource: 'Перейти к источнику',
+    refBacklinksTitle: 'Упоминания в книге',
+    refBacklinksEmpty: 'Других упоминаний не найдено',
     refNotFound: 'Фрагмент не найден в книге',
     wordsCount: '{n} слов',
     formulasCount: '{n} формул',
