@@ -68,6 +68,26 @@ describe('<viewer-tabs-bar>', () => {
     expect(pinned).toBe('b.md');
   });
 
+  it('shows a human-readable tooltip for library documents, never the lib: token', async () => {
+    const libPath = 'lib:lib-abc%3A::sub/notes.fb2';
+    const el = document.createElement('viewer-tabs-bar') as ViewerTabsBar;
+    el.tabs = [
+      { id: libPath, label: 'notes.fb2', path: libPath, preview: true },
+      { id: 'a.md', label: 'A', path: '/book/a.md' },
+    ];
+    el.libraries = [{ id: 'lib-abc:', name: 'Lib' }];
+
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const tabs = el.shadowRoot!.querySelectorAll<HTMLElement>('.tab-item');
+    const title = tabs[0].getAttribute('title') ?? '';
+    expect(title).toContain('Lib/sub/notes.fb2');
+    expect(title).not.toContain('lib:');
+    expect(title).toContain('временная вкладка');
+    expect(tabs[1].getAttribute('title')).toBe('/book/a.md');
+  });
+
   it('shows dirty dots on multiple modified tabs at the same time', async () => {
     const el = document.createElement('viewer-tabs-bar') as ViewerTabsBar;
     el.tabs = [

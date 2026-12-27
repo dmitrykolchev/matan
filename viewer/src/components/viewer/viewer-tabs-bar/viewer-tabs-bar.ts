@@ -6,6 +6,7 @@ import {
   type TabCloseScope,
 } from '../../../domain/open-tabs';
 import { getTranslation } from '../../../i18n';
+import { libraryDocLocationLabel } from '../../../domain/libraries';
 import type { SupportedLang } from '../../../types';
 import { iconFile, iconFileText, iconGitCompare, iconPin, iconX } from '../../common/icons';
 import { portalManager, type PortalHandle } from '../../common/app-modal-portal/app-modal-portal';
@@ -39,6 +40,9 @@ export class ViewerTabsBar extends LitElement {
   @property({ type: String }) lang: SupportedLang = 'ru';
   @property({ type: Boolean }) hasCompareSelected = false;
   @property({ type: String }) compareSelectedId = '';
+  // libraries for human-readable tab tooltips: library documents show their
+  // name and relative path, never the internal lib: token
+  @property({ attribute: false }) libraries: Array<{ id: string; name: string }> = [];
 
   @state() private draggingTabId: string | null = null;
   @state() private dropTargetId: string | null = null;
@@ -374,7 +378,7 @@ export class ViewerTabsBar extends LitElement {
           const isDragging = this.draggingTabId === tab.id;
           const isDropBefore = this.dropTargetId === tab.id && this.dropPosition === 'before' && !isDragging;
           const isDropAfter = this.dropTargetId === tab.id && this.dropPosition === 'after' && !isDragging;
-          const titleParts = [tab.path];
+          const titleParts = [libraryDocLocationLabel(tab.path, this.libraries)];
           if (isPreview) titleParts.push(v.tabPreviewHint);
           if (isCompareSelected) titleParts.push(fc.selectedForCompareHint);
           const tabTitle = titleParts.join(' — ');

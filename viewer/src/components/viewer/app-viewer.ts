@@ -7635,6 +7635,7 @@ export class AppViewer extends LitElement {
               .tabs="${this.openTabs}"
               .activeId="${this.doc?.file ?? ''}"
               .lang="${this.currentLang}"
+              .libraries="${this.libraries}"
               .hasCompareSelected="${Boolean(this.compareAnchorRef)}"
               .compareSelectedId="${this.compareAnchorRef?.id ?? ''}"
               @tab-select="${(e: CustomEvent<{ id: string }>) => this.handleTabSelect(e.detail.id)}"
