@@ -358,6 +358,7 @@ import {
   buildSearchLibraryRows,
   initialCollapsedDirs,
   isLibraryDocPath,
+  libraryDocLocationLabel,
   loadActiveLibraryId,
   loadLibraryInfoOpen,
   makeLibraryDocPath,
@@ -1796,13 +1797,7 @@ export class AppViewer extends LitElement {
   // Human-readable source for the topbar: library documents show the library
   // name and their relative path, not the internal virtual lib: token.
   private docLocationLabel(): string {
-    const file = this.doc?.file ?? '';
-    const lib = parseLibraryDocPath(file);
-    if (lib) {
-      const libraryName = this.libraries.find((library) => library.id === lib.libraryId)?.name;
-      return lib.relPath ? `${libraryName ?? lib.libraryId}/${lib.relPath}` : libraryName ?? lib.libraryId;
-    }
-    return file;
+    return libraryDocLocationLabel(this.doc?.file ?? '', this.libraries);
   }
 
   private get canEditDoc(): boolean {

@@ -10,6 +10,7 @@ import {
   buildLazyLibraryRows,
   buildSearchLibraryRows,
   isLibraryDocPath,
+  libraryDocLocationLabel,
   makeLibraryDocPath,
   parseLibraryDocPath,
   type LibraryTreeNode,
@@ -105,6 +106,27 @@ describe('libraries', () => {
       libraryId: 'lib-mxxpi2dg-IN1E:',
       relPath: 'chapter_02.md',
     });
+  });
+
+  it('labels library documents with the library name, never the raw token', () => {
+    // legacy colon-terminated id matches the stored id without the colon
+    expect(
+      libraryDocLocationLabel('lib:lib-mxxpi2dg-IN1E:::chapter_02.md', [
+        { id: 'lib-mxxpi2dg-IN1E', name: 'Мой проект' },
+      ]),
+    ).toBe('Мой проект/chapter_02.md');
+    // exact-id match still wins
+    expect(
+      libraryDocLocationLabel(makeLibraryDocPath('lib-x', 'a.md'), [
+        { id: 'lib-x', name: 'X' },
+      ]),
+    ).toBe('X/a.md');
+    // unknown library falls back to the id without the legacy colon artifact
+    expect(libraryDocLocationLabel('lib:lib-mxxpi2dg-IN1E:::chapter_02.md', [])).toBe(
+      'lib-mxxpi2dg-IN1E/chapter_02.md',
+    );
+    // non-library paths pass through unchanged
+    expect(libraryDocLocationLabel('E:/books/a.md', [])).toBe('E:/books/a.md');
   });
 
   it('builds lazy rows from loaded folders only', () => {

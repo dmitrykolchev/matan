@@ -125,6 +125,25 @@ export function parseLibraryDocPath(docPath: string): { libraryId: string; relPa
   return { libraryId, relPath };
 }
 
+/**
+ * Human-readable location label for the topbar: library documents show the
+ * library name and their relative path, never the internal virtual lib: token.
+ * Legacy ids may end with a colon — they are matched and displayed without it
+ * (a trailing colon would collide with the '/' separator). Non-library paths
+ * are returned unchanged.
+ */
+export function libraryDocLocationLabel(
+  docPath: string,
+  libraries: Array<{ id: string; name: string }>,
+): string {
+  const lib = parseLibraryDocPath(docPath);
+  if (!lib) return docPath;
+  const rawId = lib.libraryId.replace(/:+$/, '');
+  const name = libraries.find((l) => l.id === lib.libraryId || l.id === rawId)?.name;
+  const label = name ?? rawId;
+  return lib.relPath ? `${label}/${lib.relPath}` : label;
+}
+
 // rows of the lazy tree: only the folders present in `loadedDirs` have their
 // children in `nodes` (the client fetches a folder when it is expanded); a
 // folder that was not loaded yet keeps its chevron, so it can be opened
