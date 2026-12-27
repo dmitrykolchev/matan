@@ -1635,6 +1635,18 @@ export class AppViewer extends LitElement {
     return Boolean(this.doc?.external);
   }
 
+  // Human-readable source for the topbar: library documents show the library
+  // name and their relative path, not the internal virtual lib: token.
+  private docLocationLabel(): string {
+    const file = this.doc?.file ?? '';
+    const lib = parseLibraryDocPath(file);
+    if (lib) {
+      const libraryName = this.libraries.find((library) => library.id === lib.libraryId)?.name;
+      return lib.relPath ? `${libraryName ?? lib.libraryId}/${lib.relPath}` : libraryName ?? lib.libraryId;
+    }
+    return file;
+  }
+
   private get canEditDoc(): boolean {
     if (!this.doc) return false;
     if (
@@ -7407,7 +7419,7 @@ export class AppViewer extends LitElement {
         .bookTitle="${this.toc?.title ?? ''}"
         .externalDoc="${this.isExternalDoc}"
         .docLabel="${this.doc?.label ?? ''}"
-        .docFile="${this.doc?.file ?? ''}"
+        .docFile="${this.docLocationLabel()}"
         .missing="${this.missing}"
         .dirty="${this.dirty}"
         .justSaved="${this.justSaved}"
@@ -7510,7 +7522,7 @@ export class AppViewer extends LitElement {
           .lintIssues="${this.lintIssues}"
           .lintScanning="${this.lintScanning}"
           .lintScopeLabel="${this.lintScopeLabel}"
-          .docFile="${this.doc?.file ?? ''}"
+          .docFile="${this.docLocationLabel()}"
           .hasActiveBook="${this.hasActiveBook}"
           .mobile="${this.mobileViewport}"
           .libraries="${this.libraries}"

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
 import { AppViewer } from '../../src/components/viewer/app-viewer';
+import { makeLibraryDocPath } from '../../src/domain/libraries';
 import { NavHistoryStack } from '../../src/domain/nav-history';
 import type { NavHistoryEntry } from '../../src/domain/nav-history';
 import type { TabDocBuffer } from '../../src/domain/tab-buffers';
@@ -262,5 +263,37 @@ describe('library locations', () => {
 
     expect(jump).toHaveBeenCalledWith(12, 'intro', undefined);
     expect(openMd).not.toHaveBeenCalled();
+  });
+});
+
+describe('topbar document location label', () => {
+  it('shows the library name and relative path for a library document', () => {
+    const viewer = new AppViewer() as unknown as {
+      doc: { file: string } | null;
+      libraries: Array<{ id: string; name: string }>;
+      docLocationLabel: () => string;
+    };
+    Object.assign(viewer, {
+      doc: { file: makeLibraryDocPath('lib-mxxpi2dg-IN1E:', 'docs/chapter_02.md') },
+      libraries: [{ id: 'lib-mxxpi2dg-IN1E:', name: 'analysis' }],
+      docLocationLabel: AppViewer.prototype['docLocationLabel'],
+    });
+
+    expect(viewer.docLocationLabel()).toBe('analysis/docs/chapter_02.md');
+  });
+
+  it('keeps an absolute external path unchanged', () => {
+    const viewer = new AppViewer() as unknown as {
+      doc: { file: string } | null;
+      libraries: Array<{ id: string; name: string }>;
+      docLocationLabel: () => string;
+    };
+    Object.assign(viewer, {
+      doc: { file: 'C:\\notes\\chapter_02.md' },
+      libraries: [],
+      docLocationLabel: AppViewer.prototype['docLocationLabel'],
+    });
+
+    expect(viewer.docLocationLabel()).toBe('C:\\notes\\chapter_02.md');
   });
 });
