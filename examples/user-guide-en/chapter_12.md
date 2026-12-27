@@ -549,7 +549,12 @@ current active temporary tab until you start working in it. A tab pins on
 your own scrolling of the document (programmatic scrolling and the
 sync-echo do not count), on a click, focus, text selection or any text
 change, and on a double click on the tab itself; new drafts open pinned
-right away.
+right away. Pinning on scroll is configurable in Settings → Reading
+(«Tab pinning»): when disabled, scrolling no longer pins — the tab stays
+temporary until pinned explicitly. The chapter tab mode («Chapter tabs» in
+the same settings): by default chapters open in one tab (the previous clean
+chapter tab is replaced in place), optionally each chapter opens in a new
+tab; tabs with unsaved edits are never replaced in either mode.
 
 When the last tab is closed, the document state is cleared completely
 and the work area shows an empty screen with quick actions — open a file,

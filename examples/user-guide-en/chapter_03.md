@@ -17,8 +17,10 @@ On desktop and on a phone the panel is arranged the same way.
 The «Projects» tab holds disk folders connected as projects — areas for
 creating a book or a large document with version control (Git). At the top
 there is the active-project switcher and an «Add project» button (name and
-directory path). Projects inside a Git repository are marked with a git glyph
-in the switcher and at the tree root, so they stand out from plain projects.
+directory path); the project list is sorted alphabetically and each entry
+shows the project's folder name. Projects inside a Git repository are marked
+with a git glyph in the switcher and at the tree root, so they stand out from
+plain projects.
 Below is the file tree: search by name and text, files and
 folders open on click (images in the viewer, binary files in the binary
 view). Row actions live in a context menu (right-click a row; from the
@@ -130,6 +132,8 @@ mode uses `/api/lib/meta`.
 
 In the desktop app, the Git button opens the «Git and GitHub» dialog with the
 branch, remote repository, changed files, and commit, pull, push, and fetch
-actions. It opens fullscreen with a flat layout; the diff pane shows the added
+actions. For a project without a repository the dialog offers «Create
+repository» — git init in the project folder; the action is idempotent and
+never touches an existing history. It opens fullscreen with a flat layout; the diff pane shows the added
 and removed line counts plus «Previous change» / «Next change» buttons for
 jumping between hunks. The dialog footer contains a «Close» button.
