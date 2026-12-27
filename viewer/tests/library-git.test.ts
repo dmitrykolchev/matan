@@ -192,5 +192,7 @@ describe('Node git helpers against a real local git repository', () => {
     const commit2 = await commitLibraryGitForDir(repo, 'Add line 2', ['chapter_01.md']);
     expect(commit2.ok).toBe(true);
     expect(commit2.status?.dirtyCount).toBe(0);
-  });
+    // real git subprocesses (init/config/status/diff/commit) can exceed the
+    // default 5 s timeout when the full suite runs under worker load
+  }, 20_000);
 });

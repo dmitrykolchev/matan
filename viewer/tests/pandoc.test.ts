@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { zipSync, strToU8 } from 'fflate';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   buildPandocOutputName,
   detectPandocFormatFromPath,
@@ -16,11 +16,18 @@ import {
   buildPandocExportArgs,
   buildPandocImportArgs,
   detectFormatFromExt,
+  detectPandocPlatform,
   extractTarBufferSafe,
   extractZipBufferSafe,
+  getPandocStatus,
   handlePandocRoutes,
+  resolvePandocPaths,
   splitMarkdownIntoBookNode,
 } from '../routes/pandoc.js';
+
+vi.mock('node:child_process', () => ({
+  execFile: vi.fn(),
+}));
 
 function makeTarHeader(name: string, size: number, typeflag = '0'): Buffer {
   const hdr = Buffer.alloc(512, 0);
@@ -223,5 +230,28 @@ describe('Pandoc Node backend helpers', () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(statusCode).toBe(400);
     expect(payload.ok).toBe(false);
+  });
+
+  it('caches the --version probe per binary state', async () => {
+    const { execFile } = await import('node:child_process');
+    vi.mocked(execFile).mockImplementation(((_cmd: unknown, _args: unknown, _opts: unknown, cb?: (e: Error | null, stdout?: string, stderr?: string) => void) => {
+      cb?.(null, 'pandoc 3.15\n', '');
+    }) as never);
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'matan-pd-cache-'));
+    try {
+      const dataDir = path.join(tmp, 'data');
+      const platform = detectPandocPlatform();
+      const { binaryPath } = resolvePandocPaths(dataDir, platform);
+      fs.mkdirSync(path.dirname(binaryPath), { recursive: true });
+      fs.writeFileSync(binaryPath, 'stub-binary');
+      const first = await getPandocStatus({ platform, dataDir });
+      const second = await getPandocStatus({ platform, dataDir });
+      expect(first.state).toBe('installed');
+      expect(first.installedVersion).toBe('3.15');
+      expect(second).toEqual(first);
+      expect(vi.mocked(execFile)).toHaveBeenCalledTimes(1);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

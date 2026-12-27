@@ -158,6 +158,13 @@ function parsePandocVersionOutput(text) {
   return m ? m[1] : '';
 }
 
+// The `--version` probe launches the ~150 MB pandoc binary and is slow; the
+// status is polled every time settings or the import/export dialogs open, so
+// the probe result is cached per binary, keyed by (mtimeMs, size). A reinstall
+// changes the file and misses the cache; removal deletes the binary and
+// returns "missing" before the cache is consulted.
+const probeCache = new Map();
+
 export async function getPandocStatus(opts = {}) {
   const platform = opts.platform ?? detectPandocPlatform();
   const dataDir = opts.dataDir ?? resolvePandocDataDir();
@@ -189,23 +196,38 @@ export async function getPandocStatus(opts = {}) {
     return base;
   }
 
-  const probe = await runExecFile(binaryPath, ['--version'], { timeout: 10_000 });
-  if (!probe.ok) {
-    return {
-      ...base,
-      state: 'error',
-      binaryPath,
-      error: probe.stderr.trim() || probe.error || 'Failed to execute pandoc --version',
-    };
+  let stat = null;
+  try {
+    stat = fs.statSync(binaryPath);
+  } catch {
+    stat = null;
   }
-  const detectedVersion = parsePandocVersionOutput(probe.stdout);
-  return {
-    ...base,
-    state: 'installed',
-    installedVersion: detectedVersion || PANDOC_VERSION,
-    binaryPath,
-    error: '',
-  };
+  const cached = probeCache.get(binaryPath);
+  if (cached && stat && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+    return cached.status;
+  }
+
+  const probe = await runExecFile(binaryPath, ['--version'], { timeout: 10_000 });
+  const status = probe.ok
+    ? {
+        ...base,
+        state: 'installed',
+        installedVersion: parsePandocVersionOutput(probe.stdout) || PANDOC_VERSION,
+        binaryPath,
+        error: '',
+      }
+    : {
+        ...base,
+        state: 'error',
+        binaryPath,
+        error: probe.stderr.trim() || probe.error || 'Failed to execute pandoc --version',
+      };
+  probeCache.set(binaryPath, {
+    mtimeMs: stat ? stat.mtimeMs : 0,
+    size: stat ? stat.size : 0,
+    status,
+  });
+  return status;
 }
 
 function sanitizeArchiveEntryPath(rawPath) {

@@ -240,6 +240,20 @@ fn parse_pandoc_version(stdout: &str) -> String {
     String::new()
 }
 
+// The `--version` probe launches the ~150 MB pandoc binary and is slow; the
+// status is polled every time settings or the import/export dialogs open, so
+// the probe result is cached per binary, keyed by (mtime, size). A reinstall
+// changes the file and misses the cache; removal deletes the binary and
+// returns "missing" before the cache is consulted.
+#[derive(Clone)]
+struct ProbeCacheEntry {
+    mtime_nanos: u64,
+    file_len: u64,
+    status: PandocStatus,
+}
+
+static PROBE_CACHE: Mutex<Option<ProbeCacheEntry>> = Mutex::new(None);
+
 fn status_inner(app: &AppHandle) -> PandocStatus {
     let _ = RELEASE_BASE;
     let last_err = LAST_ERROR.lock().ok().and_then(|g| g.clone()).unwrap_or_default();
@@ -289,9 +303,26 @@ fn status_inner(app: &AppHandle) -> PandocStatus {
         return base;
     }
 
+    let meta = fs::metadata(&binary_path);
+    let mtime_nanos = meta
+        .as_ref()
+        .ok()
+        .and_then(|m| m.modified().ok())
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0);
+    let file_len = meta.as_ref().map(|m| m.len()).unwrap_or(0);
+    if let Ok(guard) = PROBE_CACHE.lock() {
+        if let Some(cached) = guard.as_ref() {
+            if cached.mtime_nanos == mtime_nanos && cached.file_len == file_len {
+                return cached.status.clone();
+            }
+        }
+    }
+
     let mut cmd = Command::new(&binary_path);
     cmd.arg("--version");
-    match cmd.output() {
+    let probed = match cmd.output() {
         Ok(out) if out.status.success() => {
             let stdout = String::from_utf8_lossy(&out.stdout);
             let ver = parse_pandoc_version(&stdout);
@@ -317,7 +348,15 @@ fn status_inner(app: &AppHandle) -> PandocStatus {
             base.error = err.to_string();
             base
         }
+    };
+    if let Ok(mut guard) = PROBE_CACHE.lock() {
+        *guard = Some(ProbeCacheEntry {
+            mtime_nanos,
+            file_len,
+            status: probed.clone(),
+        });
     }
+    probed
 }
 
 fn safe_relative_path(raw: &str) -> Option<PathBuf> {
@@ -434,7 +473,7 @@ fn emit_progress(app: &AppHandle, progress: PandocInstallProgress) {
 }
 
 #[tauri::command]
-pub fn pandoc_status(app: AppHandle) -> PandocStatus {
+pub async fn pandoc_status(app: AppHandle) -> PandocStatus {
     status_inner(&app)
 }
 
