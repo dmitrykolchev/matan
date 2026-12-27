@@ -646,7 +646,7 @@ verified before unpacking, the archive is protected against path traversal and
 symlinks, the binary gets execute permissions and is checked with a
 `--version` run. The copy is pinned inside the app data and reused; the
 Settings carry a Pandoc status block (version, path, «Install/Reinstall»,
-«Remove»).
+«Remove» — removal asks for confirmation).
 
 Book import splits the Markdown into chapters by the chosen heading level,
 generates unique anchors and `toc.yaml`, moves images to `images/` (the first
