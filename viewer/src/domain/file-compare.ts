@@ -1,5 +1,5 @@
 import { monacoLanguageForFile } from './file-types';
-import { isLibraryDocPath, parseLibraryDocPath } from './libraries';
+import { isLibraryDocPath, makeLibraryDocPath, parseLibraryDocPath } from './libraries';
 import type { OpenDocTab } from './open-tabs';
 import type { TabDocBuffer } from './tab-buffers';
 import { computeLineDiff, summarizeDiffStats } from './text-diff';
@@ -240,7 +240,9 @@ export function buildLibraryCompareRef(
   label: string,
   tabBuffers?: ReadonlyMap<string, TabDocBuffer>,
 ): CompareFileRef {
-  const token = `lib:${libraryId}::${relPath}`;
+  // must match the tree/tab docKey format: makeLibraryDocPath percent-encodes
+  // the id, so a raw token would never match `compareSelectedPath === docKey`
+  const token = makeLibraryDocPath(libraryId, relPath);
   const buf = tabBuffers?.get(token);
   return {
     id: token,

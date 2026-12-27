@@ -10,6 +10,7 @@ import {
   swapComparePair,
 } from '../src/domain/file-compare';
 import type { OpenDocTab } from '../src/domain/open-tabs';
+import { makeLibraryDocPath, parseLibraryDocPath } from '../src/domain/libraries';
 import type { TabDocBuffer } from '../src/domain/tab-buffers';
 import type { Toc } from '../src/domain/toc';
 
@@ -139,5 +140,19 @@ describe('file-compare domain helpers', () => {
     const diskRef = buildDiskCompareRef('/tmp/foo.py', 'foo.py');
     expect(diskRef.kind).toBe('external');
     expect(diskRef.language).toBe('python');
+  });
+
+  it('keeps library compare tokens in the encoded docKey format', () => {
+    // regression: the tree marks a file selected for compare by comparing the
+    // anchor token with makeLibraryDocPath(id, rel); a raw token never matched
+    // once ids started being percent-encoded
+    const id = 'my:lib';
+    const rel = 'docs/a.ts';
+    const ref = buildLibraryCompareRef(id, rel, 'a.ts');
+    expect(ref.path).toBe(makeLibraryDocPath(id, rel));
+    expect(ref.id).toBe(makeLibraryDocPath(id, rel));
+    expect(parseLibraryDocPath(ref.path)).toEqual({ libraryId: id, relPath: rel });
+    // backslash separators and leading slashes normalize like the tree keys
+    expect(buildLibraryCompareRef(id, '\\docs\\a.ts', 'a.ts').path).toBe(ref.path);
   });
 });
