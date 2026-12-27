@@ -324,7 +324,7 @@ export class ViewerOpenBookDialog extends LitElement {
   // root (single root folder normalized away) go to saveBook
   private async scanZip() {
     const path = this.source.trim();
-    if (!this.isZip(path)) return;
+    if (!this.isBookArchive(path)) return;
     this.busy = true;
     try {
       const res = await readAnyBinary(path);
