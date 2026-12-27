@@ -717,6 +717,9 @@ export class AppViewer extends LitElement {
   // the reading area was entered from the shelf with nothing open: the pane
   // shows the «open a book or file» hint instead of an empty reader
   @state() private readingAreaHint = false;
+  // a book was opened explicitly for reading this session (shelf tile, folder
+  // picker or a shared link); the auto-restored startup book does not set it
+  @state() private bookOpenForReading = false;
   // Save As modal for browser environments when creating or renaming external files
   @state() private saveModalOpen = false;
   @state() private saveModalFileName = '';
@@ -1795,6 +1798,15 @@ export class AppViewer extends LitElement {
 
   private get hasActiveBook(): boolean {
     return Boolean(this.toc && this.rootPath);
+  }
+
+  // the book section of the reading area: shown only while a book is open for
+  // reading — opened explicitly from the shelf (bookOpenForReading) or with a
+  // book document on screen; a book restored at startup without an explicit
+  // open stays out of the section until the reader opens one
+  private get bookSectionOpen(): boolean {
+    if (!this.hasActiveBook) return false;
+    return this.bookOpenForReading || Boolean(this.doc && !this.doc.external);
   }
 
   private toggleFilesCollapsed() {
@@ -4922,6 +4934,7 @@ export class AppViewer extends LitElement {
   ) {
     this.sidebarTab = 'book';
     this.readingAreaHint = false;
+    this.bookOpenForReading = true;
     this.toc = null;
     this.doc = null;
     this.rewriteDiff = null;
@@ -7374,6 +7387,7 @@ export class AppViewer extends LitElement {
           .lintScopeLabel="${this.lintScopeLabel}"
           .docFile="${this.docLocationLabel()}"
           .hasActiveBook="${this.hasActiveBook}"
+          .bookSectionOpen="${this.bookSectionOpen}"
           .mobile="${this.mobileViewport}"
           .libraries="${this.libraries}"
           .activeLibraryId="${this.activeLibraryId}"

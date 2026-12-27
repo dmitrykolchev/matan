@@ -13,6 +13,7 @@ interface TestSidebar extends HTMLElement {
   rootPath: string;
   rootFound: boolean;
   activeTab: string;
+  bookSectionOpen: boolean;
   updateComplete: Promise<unknown>;
 }
 
@@ -33,6 +34,7 @@ function mount(props: Partial<TestSidebar>): TestSidebar {
   el.rootPath = '';
   el.rootFound = true;
   el.activeTab = 'book';
+  el.bookSectionOpen = false;
   for (const [key, value] of Object.entries(props)) {
     (el as unknown as Record<string, unknown>)[key] = value;
   }
@@ -50,8 +52,17 @@ describe('<viewer-sidebar> book section visibility', () => {
     expect(el.shadowRoot?.querySelector('#sidebar-tab-libraries')?.classList.contains('is-active')).toBe(true);
   });
 
-  it('shows the book tab and panel while a book is open', async () => {
-    const el = mount({ toc: bookToc });
+  it('hides the section for a startup-restored book until it is opened', async () => {
+    // the shell auto-restores the last book at startup (toc + rootPath); the
+    // section stays hidden until the reader opens a book explicitly
+    const el = mount({ toc: bookToc, rootPath: 'E:/books/test' });
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('#sidebar-tab-book')).toBeNull();
+    expect(el.shadowRoot?.querySelector('#sidebar-panel-book')).toBeNull();
+  });
+
+  it('shows the book tab and panel while a book is open for reading', async () => {
+    const el = mount({ toc: bookToc, bookSectionOpen: true });
     await el.updateComplete;
     const tab = el.shadowRoot?.querySelector('#sidebar-tab-book');
     expect(tab).not.toBeNull();
@@ -61,14 +72,14 @@ describe('<viewer-sidebar> book section visibility', () => {
 
   it('shows the book tab while the book folder is only being pointed at', async () => {
     // rootPath set, the TOC not loaded yet: the section exists (loading state)
-    const el = mount({ rootPath: 'E:/books/test' });
+    const el = mount({ rootPath: 'E:/books/test', bookSectionOpen: true });
     await el.updateComplete;
     expect(el.shadowRoot?.querySelector('#sidebar-tab-book')).not.toBeNull();
     expect(el.shadowRoot?.querySelector('.sidebar-loading')).not.toBeNull();
   });
 
   it('keeps an explicitly chosen tab when a book is open', async () => {
-    const el = mount({ toc: bookToc, activeTab: 'files' });
+    const el = mount({ toc: bookToc, bookSectionOpen: true, activeTab: 'files' });
     await el.updateComplete;
     expect(el.shadowRoot?.querySelector('#sidebar-tab-files')?.classList.contains('is-active')).toBe(true);
     expect(el.shadowRoot?.querySelector('#sidebar-tab-book')?.classList.contains('is-active')).toBe(false);

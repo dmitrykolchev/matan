@@ -74,6 +74,10 @@ export class ViewerSidebar extends LitElement {
   @property() lintScopeLabel = '';
   @property() docFile = '';
   @property({ type: Boolean }) hasActiveBook = false;
+  // the shell decides when the book section exists: a book opened explicitly
+  // for reading (or a book document on screen); a startup-restored book does
+  // not open the section until the reader opens one
+  @property({ type: Boolean }) bookSectionOpen = false;
   @property({ type: Boolean }) mobile = false;
   @property({ attribute: false }) libraries: FileLibrary[] = [];
   @property() activeLibraryId = '';
@@ -278,10 +282,9 @@ export class ViewerSidebar extends LitElement {
 
   render() {
     const t = getTranslation(this.lang);
-    // the «Book» section exists only while a book is open for reading (its
-    // table of contents is loaded or its folder is pointed at); with no book
-    // open the reader opens one from the shelf or continues the last book
-    const hasBookSection = Boolean(this.toc || this.rootPath);
+    // the «Book» section exists only while a book is open for reading; with no
+    // book open the reader opens one from the shelf or continues the last book
+    const hasBookSection = this.bookSectionOpen;
     const activeTab: 'book' | 'libraries' | 'files' | 'problems' =
       this.activeTab === 'files'
         ? 'files'
