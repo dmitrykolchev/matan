@@ -167,6 +167,17 @@ export class ViewerTopbar extends LitElement {
           ? this.screen === 'book'
             ? html`
                 <div class="mobile-nav-cluster">
+                  <!-- the shelf return leads the mobile cluster, like the desktop
+                       shelf button: it is the only way back to the start screen -->
+                  <button
+                    type="button"
+                    class="mobile-icon-btn"
+                    aria-label="${t.viewer.bookshelf}"
+                    title="${t.viewer.bookshelf}"
+                    @click="${() => this.emit('close-book')}"
+                  >
+                    ${iconLibrary(18)}
+                  </button>
                   <button
                     type="button"
                     class="mobile-icon-btn ${this.showSidebar ? 'is-active' : ''}"

@@ -22,6 +22,7 @@ import {
   iconFolder,
   iconFolderOpen,
   iconGraduationCap,
+  iconLibrary,
   iconLayers,
   iconMaximize,
   iconMinimize,
@@ -451,6 +452,18 @@ export class ViewerMobileSheet extends LitElement {
                 ${iconFolder(16)}
                 <span>${t.library.open}</span>
               </button>
+              ${this.screen === 'book'
+                ? html`
+                    <button
+                      type="button"
+                      class="mobile-sheet-btn"
+                      @click="${() => this.emit('close-book')}"
+                    >
+                      ${iconLibrary(16)}
+                      <span>${this.cleanLabel(t.viewer.closeBook)}</span>
+                    </button>
+                  `
+                : ''}
               ${!this.webLibrary && this.screen === 'start'
                 ? html`
                     <button
