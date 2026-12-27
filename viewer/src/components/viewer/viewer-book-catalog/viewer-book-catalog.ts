@@ -299,18 +299,39 @@ export class ViewerBookCatalog extends LitElement {
 
       <div class="catalog-status-bar">
         <span class="catalog-count">${this.loading ? cat.loading : countText}</span>
-        ${this.hasActiveFilters
-          ? html`
-              <button
-                type="button"
-                class="catalog-reset-btn"
-                @click="${() => this.resetFilters()}"
-              >
-                ${iconRefreshCw(12)}
-                <span>${cat.resetFilters}</span>
-              </button>
-            `
-          : nothing}
+        <div class="catalog-status-actions">
+          ${this.entries.length > 0
+            ? html`
+                <button
+                  type="button"
+                  class="catalog-reset-btn"
+                  title="${cat.graphTitle}"
+                  @click="${() =>
+                    this.dispatchEvent(
+                      new CustomEvent('catalog-graph', {
+                        detail: { filterFile: this.chapterFilter || '' },
+                        bubbles: true,
+                        composed: true,
+                      }),
+                    )}"
+                >
+                  <span>${cat.graphButton}</span>
+                </button>
+              `
+            : nothing}
+          ${this.hasActiveFilters
+            ? html`
+                <button
+                  type="button"
+                  class="catalog-reset-btn"
+                  @click="${() => this.resetFilters()}"
+                >
+                  ${iconRefreshCw(12)}
+                  <span>${cat.resetFilters}</span>
+                </button>
+              `
+            : nothing}
+        </div>
       </div>
 
       <div class="catalog-list">

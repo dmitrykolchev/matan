@@ -247,6 +247,12 @@
   flex-shrink: 0;
 }
 
+.catalog-status-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .catalog-count {
   font-variant-numeric: tabular-nums;
 }

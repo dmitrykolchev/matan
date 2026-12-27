@@ -131,6 +131,42 @@ export async function searchLibraryFiles(id: string, query: string): Promise<Lib
   return (await res.json().catch(() => empty)) as LibrarySearchResult;
 }
 
+export interface LibraryContentSearchMatch {
+  path: string;
+  name: string;
+  kind: 'file';
+  size: number;
+  mtimeMs: number;
+  ext: string;
+  line: number;
+  snippet: string;
+}
+
+export interface LibraryContentSearchResult {
+  ok: boolean;
+  matches: LibraryContentSearchMatch[];
+  total: number;
+  truncated: boolean;
+}
+
+export async function searchLibraryContent(
+  id: string,
+  query: string,
+): Promise<LibraryContentSearchResult> {
+  const empty: LibraryContentSearchResult = { ok: false, matches: [], total: 0, truncated: false };
+  if (!id) return empty;
+  if (isTauri() || isWebLibraryMode()) return empty;
+  const res = await fetch(
+    '/api/lib/search?id=' +
+      encodeURIComponent(id) +
+      '&q=' +
+      encodeURIComponent(query) +
+      '&mode=content',
+  );
+  if (!res.ok) return empty;
+  return (await res.json().catch(() => empty)) as LibraryContentSearchResult;
+}
+
 export async function readLibraryFile(id: string, relPath: string): Promise<FileResult> {
   if (isTauri()) {
     try {

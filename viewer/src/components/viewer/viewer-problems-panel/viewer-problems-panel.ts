@@ -118,20 +118,43 @@ export class ViewerProblemsPanel extends LitElement {
             `
           : filtered.map(
               (issue) => html`
-                <button
-                  type="button"
-                  role="listitem"
-                  class="issue-item"
-                  title="${issue.file}:${issue.line} — ${issue.message}"
-                  @click="${() => this.emitJump(issue)}"
-                >
-                  <div class="issue-top">
-                    <span class="sev-dot sev-${issue.severity}" aria-hidden="true"></span>
-                    <span class="issue-kind">${KIND_LABELS[issue.kind]}</span>
-                    <span class="issue-loc">${this.baseName(issue.file)}:${issue.line}</span>
-                  </div>
-                  <div class="issue-msg">${issue.message}</div>
-                </button>
+                <div class="issue-row">
+                  <button
+                    type="button"
+                    role="listitem"
+                    class="issue-item"
+                    title="${issue.file}:${issue.line} — ${issue.message}"
+                    @click="${() => this.emitJump(issue)}"
+                  >
+                    <div class="issue-top">
+                      <span class="sev-dot sev-${issue.severity}" aria-hidden="true"></span>
+                      <span class="issue-kind">${KIND_LABELS[issue.kind]}</span>
+                      <span class="issue-loc">${this.baseName(issue.file)}:${issue.line}</span>
+                    </div>
+                    <div class="issue-msg">${issue.message}</div>
+                  </button>
+                  ${issue.kind === 'numbering'
+                    ? html`
+                        <button
+                          type="button"
+                          class="quickfix-btn"
+                          title="Перенумеровать утверждения и обновить ссылки в главе"
+                          @click="${(e: MouseEvent) => {
+                            e.stopPropagation();
+                            this.dispatchEvent(
+                              new CustomEvent<{ file: string }>('fix-numbering', {
+                                detail: { file: issue.file },
+                                bubbles: true,
+                                composed: true,
+                              }),
+                            );
+                          }}"
+                        >
+                          Исправить нумерацию
+                        </button>
+                      `
+                    : ''}
+                </div>
               `,
             )}
       </div>

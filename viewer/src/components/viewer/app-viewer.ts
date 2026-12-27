@@ -417,6 +417,7 @@ import {
 import './viewer-whiteboard/viewer-whiteboard';
 import './viewer-diagram-modal/viewer-diagram-modal';
 import type { MermaidExpandDetail } from '../common/app-mermaid/app-mermaid';
+import { buildTheoremDependencyGraph } from '../../domain/theorem-graph';
 import './viewer-sidebar';
 import './viewer-mobile-sheet';
 import './viewer-rail';
@@ -991,6 +992,17 @@ export class AppViewer extends LitElement {
     getBookTitle: () => this.toc?.title || 'Книга',
     getActiveDoc: () => this.doc,
     getActiveDocContent: () => this.editorValue || this.previewContent,
+    replaceActiveDocContent: (next) => {
+      this.editorValue = next;
+      this.setDirty(next !== this.savedContent);
+      this.syncDraftMetadata(next);
+      void this.setPreview(next);
+      const monaco = this.editorEl()?.getEditor();
+      if (monaco && typeof (monaco as { setValue?: (v: string) => void }).setValue === 'function') {
+        (monaco as { setValue: (v: string) => void }).setValue(next);
+      }
+    },
+    showNotice: (message) => this.showNotice(message),
   });
   private gitController = new GitController({
     isWebLibrary: () => this.webLibrary,
@@ -2097,6 +2109,23 @@ export class AppViewer extends LitElement {
 
   private async runBookLint() {
     return this.lintController.run();
+  }
+
+  private async openTheoremGraph(filterFile = '') {
+    await this.ensureBookCorpus();
+    const graph = buildTheoremDependencyGraph(this.bookFilesCache ?? [], {
+      filterFile: filterFile || undefined,
+    });
+    const cat = getTranslation(this.currentLang).catalog;
+    if (graph.nodes.length === 0) {
+      this.showNotice(cat.graphEmpty);
+      return;
+    }
+    this.expandedDiagram = {
+      spec: graph.mermaidSpec,
+      preParsed: null,
+      title: filterFile ? `${cat.graphTitle} — ${fileBaseName(filterFile)}` : cat.graphTitle,
+    };
   }
 
   private async handleJumpIssue(detail: JumpIssueDetail) {
@@ -7456,6 +7485,8 @@ export class AppViewer extends LitElement {
             this.libraryController.selectEntry(e.detail)}"
           @set-sidebar-tab="${(e: CustomEvent<{ tab: 'book' | 'libraries' | 'files' | 'problems' }>) => this.setSidebarTab(e.detail.tab)}"
           @lint-refresh="${() => void this.runBookLint()}"
+          @fix-numbering="${(e: CustomEvent<{ file: string }>) =>
+            void this.lintController.fixNumbering(e.detail.file)}"
           @jump-issue="${(e: CustomEvent<JumpIssueDetail>) => void this.handleJumpIssue(e.detail)}"
           @new-file="${() => this.documentOpener.createNewFile()}"
           @open-file="${() => void this.pickMdFile()}"
@@ -7705,6 +7736,8 @@ export class AppViewer extends LitElement {
                   @catalog-jump="${(e: CustomEvent<CatalogJumpDetail>) => this.handleCatalogJump(e.detail)}"
                   @catalog-open-ref="${(e: CustomEvent<CatalogOpenRefDetail>) =>
                     void this.openRefModal(e.detail.key)}"
+                  @catalog-graph="${(e: CustomEvent<{ filterFile: string }>) =>
+                    void this.openTheoremGraph(e.detail.filterFile)}"
                 ></viewer-book-catalog>
               </aside>
             `

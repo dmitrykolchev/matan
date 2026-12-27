@@ -750,6 +750,9 @@ export interface TranslationType {
     kindLabel: string;
     difficultyLabel: string;
     resetFilters: string;
+    graphButton: string;
+    graphTitle: string;
+    graphEmpty: string;
     loading: string;
     emptyBook: string;
     emptyMatches: string;

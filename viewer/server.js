@@ -323,6 +323,112 @@ function searchLibrary(libRoot, query) {
   return { ok: true, matches, total, truncated };
 }
 
+const MAX_CONTENT_SEARCH_FILE_BYTES = 512 * 1024;
+const CONTENT_SEARCH_SNIPPET_RADIUS = 60;
+
+// full-text search across text files in a library directory with realpath confinement
+export function searchLibraryContent(libRoot, query) {
+  const fail = { ok: false, matches: [], total: 0, truncated: false };
+  let realRoot;
+  try {
+    realRoot = fs.realpathSync(libRoot);
+    if (!fs.statSync(realRoot).isDirectory()) return fail;
+  } catch {
+    return fail;
+  }
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return { ok: true, matches: [], total: 0, truncated: false };
+
+  const rootPrefix = realRoot.endsWith(path.sep) ? realRoot : realRoot + path.sep;
+  const matches = [];
+  let total = 0;
+  let truncated = false;
+  let visited = 0;
+  const stack = [{ abs: realRoot, rel: '' }];
+
+  while (stack.length > 0) {
+    const { abs, rel } = stack.pop();
+    let dirents;
+    try {
+      dirents = fs.readdirSync(abs, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    visited += dirents.length;
+    if (visited > MAX_SEARCH_VISITED) {
+      truncated = true;
+      break;
+    }
+    for (const entry of dirents) {
+      if (entry.isSymbolicLink()) continue;
+      if (entry.isDirectory()) {
+        if (SKIP_LIBRARY_DIRS.has(entry.name)) continue;
+        stack.push({ abs: path.join(abs, entry.name), rel: rel ? `${rel}/${entry.name}` : entry.name });
+      } else if (entry.isFile()) {
+        const candidate = path.join(abs, entry.name);
+        let realFile;
+        let st;
+        try {
+          realFile = fs.realpathSync(candidate);
+          if (realFile !== realRoot && !realFile.startsWith(rootPrefix)) continue;
+          st = fs.statSync(realFile);
+        } catch {
+          continue;
+        }
+        if (!st.isFile() || st.size > MAX_CONTENT_SEARCH_FILE_BYTES) continue;
+        let buf;
+        try {
+          buf = fs.readFileSync(realFile);
+        } catch {
+          continue;
+        }
+        if (isBufferLikelyBinary(buf)) continue;
+        const text = buf.toString('utf8');
+        const lower = text.toLowerCase();
+        if (!lower.includes(q)) continue;
+
+        const nodeRel = rel ? `${rel}/${entry.name}` : entry.name;
+        const ext = path.extname(entry.name).toLowerCase();
+        const lines = text.split(/\r?\n/);
+        for (let i = 0; i < lines.length; i++) {
+          const lineText = lines[i];
+          const hitIdx = lineText.toLowerCase().indexOf(q);
+          if (hitIdx < 0) continue;
+          total++;
+          if (matches.length >= MAX_SEARCH_MATCHES) {
+            truncated = true;
+            break;
+          }
+          const start = Math.max(0, hitIdx - CONTENT_SEARCH_SNIPPET_RADIUS);
+          const end = Math.min(lineText.length, hitIdx + q.length + CONTENT_SEARCH_SNIPPET_RADIUS);
+          const prefix = start > 0 ? '…' : '';
+          const suffix = end < lineText.length ? '…' : '';
+          const snippet = `${prefix}${lineText.slice(start, end).trim()}${suffix}`;
+          matches.push({
+            path: nodeRel,
+            name: entry.name,
+            kind: 'file',
+            size: st.size,
+            mtimeMs: st.mtimeMs,
+            ext,
+            line: i + 1,
+            snippet,
+          });
+        }
+        if (matches.length >= MAX_SEARCH_MATCHES) {
+          truncated = true;
+          break;
+        }
+      }
+    }
+    if (matches.length >= MAX_SEARCH_MATCHES) {
+      truncated = true;
+      break;
+    }
+  }
+  return { ok: true, matches, total, truncated };
+}
+
 function readFileSliceBase64(filePath, offset, length) {
   const st = fs.statSync(filePath);
   const safeOffset = Math.max(0, Math.min(Number.isFinite(offset) ? Math.floor(offset) : 0, st.size));
@@ -1034,6 +1140,7 @@ export function startServer({
       scanLibraryDir,
       countLibraryFiles,
       searchLibrary,
+      searchLibraryContent,
       resolveLibraryFileSafe,
       isEditableTextFile,
       isBufferLikelyBinary,

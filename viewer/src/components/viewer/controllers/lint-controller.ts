@@ -1,5 +1,9 @@
-import { listBookMarkdown, readBookFile } from '../../../domain/api';
-import { lintBookDocuments, type BookLintIssue } from '../../../domain/book-lint';
+import { listBookMarkdown, readBookFile, writeBookFile } from '../../../domain/api';
+import {
+  applyChapterRenumbering,
+  lintBookDocuments,
+  type BookLintIssue,
+} from '../../../domain/book-lint';
 import { getAllKatexMacros } from '../../../domain/user-snippets';
 
 export interface LintControllerHost {
@@ -11,6 +15,8 @@ export interface LintControllerHost {
   getBookTitle(): string;
   getActiveDoc(): { file: string; label: string; external?: boolean } | null;
   getActiveDocContent(): string;
+  replaceActiveDocContent?(nextContent: string): void;
+  showNotice?(message: string): void;
 }
 
 const MAX_LINT_BOOK_FILES = 80;
@@ -51,5 +57,31 @@ export class LintController {
     } finally {
       this.host.setScanning(false);
     }
+  }
+
+  async fixNumbering(file: string): Promise<boolean> {
+    if (!file) return false;
+    const activeDoc = this.host.getActiveDoc();
+    if (activeDoc && activeDoc.file === file && this.host.replaceActiveDocContent) {
+      const current = this.host.getActiveDocContent();
+      const out = applyChapterRenumbering(current);
+      if (!out.changed) return false;
+      this.host.replaceActiveDocContent(out.content);
+      this.host.showNotice?.(`Исправлено номеров: ${out.replacements.length}`);
+      await this.run();
+      return true;
+    }
+
+    const rootPath = this.host.getRootPath();
+    if (!rootPath) return false;
+    const readRes = await readBookFile(rootPath, file);
+    if (!readRes.ok || readRes.content === undefined) return false;
+    const out = applyChapterRenumbering(readRes.content);
+    if (!out.changed) return false;
+    const writeRes = await writeBookFile(rootPath, file, out.content);
+    if (!writeRes.ok) return false;
+    this.host.showNotice?.(`Исправлено номеров: ${out.replacements.length}`);
+    await this.run();
+    return true;
   }
 }

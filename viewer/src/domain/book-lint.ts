@@ -330,3 +330,103 @@ export function lintBookDocuments(options: BookLintOptions): BookLintIssue[] {
 
   return issues;
 }
+
+export interface ChapterRenumberingResult {
+  content: string;
+  changed: boolean;
+  replacements: Array<{ from: string; to: string }>;
+}
+
+/**
+ * Sequentially renumbers statement declarations (`**Теорема 1.3**`,
+ * `**Определение 1.5**`, ...) per `(kind, major)` group inside a single
+ * chapter, and updates matching prose cross-references in the same file while
+ * leaving fenced code blocks and inline code spans untouched.
+ */
+export function applyChapterRenumbering(content: string): ChapterRenumberingResult {
+  const eol = content.includes('\r\n') ? '\r\n' : '\n';
+  const lines = content.replace(/\r\n/g, '\n').split('\n');
+  const counters = new Map<string, number>();
+  // Map of `${kindNorm}:${major}.${oldMinor}` -> newMinor (first occurrence wins for duplicates)
+  const remap = new Map<string, string>();
+  const replacements: Array<{ from: string; to: string }> = [];
+
+  // Pass 1: rewrite declaration labels and record old->new numbers
+  let inFence = false;
+  let fenceMarker = '';
+  const pass1 = lines.map((raw) => {
+    const trimmed = raw.trim();
+    const fenceMatch = /^(`{3,}|~{3,})/.exec(trimmed);
+    if (fenceMatch) {
+      if (!inFence) {
+        inFence = true;
+        fenceMarker = fenceMatch[1];
+      } else if (trimmed.startsWith(fenceMarker)) {
+        inFence = false;
+        fenceMarker = '';
+      }
+      return raw;
+    }
+    if (inFence) return raw;
+
+    STATEMENT_LABEL_RE.lastIndex = 0;
+    return raw.replace(STATEMENT_LABEL_RE, (full, word: string, major: string, minor: string) => {
+      const kindNorm = normalizeRefKind(word);
+      const groupKey = `${kindNorm}:${major}`;
+      const nextNum = (counters.get(groupKey) ?? 0) + 1;
+      counters.set(groupKey, nextNum);
+      const nextStr = String(nextNum);
+      if (minor !== nextStr) {
+        const oldKey = `${groupKey}.${minor}`;
+        if (!remap.has(oldKey)) remap.set(oldKey, nextStr);
+        replacements.push({ from: `${word} ${major}.${minor}`, to: `${word} ${major}.${nextStr}` });
+      }
+      return `**${word} ${major}.${nextStr}`;
+    });
+  });
+
+  if (replacements.length === 0) {
+    return { content, changed: false, replacements: [] };
+  }
+
+  // Pass 2: update matching prose cross-references outside code fences/inline code
+  inFence = false;
+  fenceMarker = '';
+  const pass2 = pass1.map((raw) => {
+    const trimmed = raw.trim();
+    const fenceMatch = /^(`{3,}|~{3,})/.exec(trimmed);
+    if (fenceMatch) {
+      if (!inFence) {
+        inFence = true;
+        fenceMarker = fenceMatch[1];
+      } else if (trimmed.startsWith(fenceMarker)) {
+        inFence = false;
+        fenceMarker = '';
+      }
+      return raw;
+    }
+    if (inFence) return raw;
+
+    // Split around inline code spans so we never alter code
+    const parts = raw.split(/(`[^`]*`)/g);
+    return parts
+      .map((part, idx) => {
+        if (idx % 2 === 1) return part; // inline code span
+        STATEMENT_REF_RE.lastIndex = 0;
+        return part.replace(STATEMENT_REF_RE, (match, word: string, major: string, minor: string) => {
+          const oldKey = `${normalizeRefKind(word)}:${major}.${minor}`;
+          const mapped = remap.get(oldKey);
+          if (!mapped || mapped === minor) return match;
+          return `${word} ${major}.${mapped}`;
+        });
+      })
+      .join('');
+  });
+
+  return {
+    content: pass2.join(eol),
+    changed: true,
+    replacements,
+  };
+}
+

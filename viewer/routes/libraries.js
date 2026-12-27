@@ -112,6 +112,7 @@ export function handleLibraryRoutes(ctx, req, res, url) {
     scanLibraryDir,
     countLibraryFiles,
     searchLibrary,
+    searchLibraryContent,
     resolveLibraryFileSafe,
     isEditableTextFile,
     isBufferLikelyBinary,
@@ -249,9 +250,14 @@ export function handleLibraryRoutes(ctx, req, res, url) {
   if (url.pathname === '/api/lib/search' && req.method === 'GET') {
     const id = url.searchParams.get('id') || '';
     const q = url.searchParams.get('q') || '';
+    const mode = url.searchParams.get('mode') || '';
     const lib = readLibrariesList(readSettings).find((item) => item.id === id);
     if (!lib) {
       json(res, 404, { ok: false, matches: [], total: 0, truncated: false });
+      return true;
+    }
+    if (mode === 'content' && typeof searchLibraryContent === 'function') {
+      json(res, 200, searchLibraryContent(lib.path, q));
       return true;
     }
     json(res, 200, searchLibrary(lib.path, q));
