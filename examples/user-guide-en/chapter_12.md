@@ -67,6 +67,8 @@ read, edited, saved. Close a document — `Ctrl+W`; with unsaved changes the
 app asks: «Save and continue», «Continue without saving» or «Cancel» — the
 last option keeps you in the document. Switching to another library file or
 chapter is free: the unsaved edits stay in the tab's buffer (section 12.13).
+The header shows a library file by its library name and relative path, not by
+the internal `lib:` token.
 
 The «New file» button (it also lives in the mobile menu and in the command
 palette; `Ctrl+N` in the desktop app, `Alt+N` in the browser) creates a
