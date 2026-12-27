@@ -2162,7 +2162,7 @@ dependencies = [
 
 [[package]]
 name = "matan-viewer"
-version = "1.62.2"
+version = "1.62.3"
 dependencies = [
  "base64 0.22.1",
  "futures-util",
