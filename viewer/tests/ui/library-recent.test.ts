@@ -204,6 +204,30 @@ describe('library locations', () => {
     expect(openBook).not.toHaveBeenCalled();
   });
 
+  it('opens a colon-terminated library id from a tab after a book chapter', () => {
+    const libraryId = 'lib-mxxpi2dg-IN1E:';
+    const file = `lib:${encodeURIComponent(libraryId)}::chapter_02.md`;
+    const viewer = new AppViewer() as unknown as {
+      doc: { file: string; external?: boolean } | null;
+      openTabs: Array<{ id: string; path: string; kind?: string }>;
+      markdownEl: () => null;
+      openLibraryFile: (libraryId: string, relPath: string, name: string, size: number) => void;
+      handleTabSelect: (id: string) => void;
+    };
+    const openLibrary = vi.fn();
+    Object.assign(viewer, {
+      doc: { file: 'chapter_01.md', external: false },
+      openTabs: [{ id: file, path: file, label: 'chapter_02.md', kind: 'file' }],
+      markdownEl: () => null,
+      openLibraryFile: openLibrary,
+      handleTabSelect: AppViewer.prototype['handleTabSelect'],
+    });
+
+    viewer.handleTabSelect(file);
+
+    expect(openLibrary).toHaveBeenCalledWith(libraryId, 'chapter_02.md', 'chapter_02.md', 0);
+  });
+
   it('does not treat an absolute Tauri path as a book file', () => {
     const file = 'C:\\project\\any-name.md';
     const { viewer, openMd, openBook } = makeLocationViewer(file, 'chapter');

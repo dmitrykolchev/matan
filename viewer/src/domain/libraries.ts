@@ -80,7 +80,9 @@ const LIB_DOC_SEP = '::';
 
 export function makeLibraryDocPath(libraryId: string, relPath: string): string {
   const norm = String(relPath || '').replace(/\\/g, '/').replace(/^\/+/, '');
-  return `${LIB_DOC_PREFIX}${libraryId}${LIB_DOC_SEP}${norm}`;
+  // Library ids are stored as opaque strings and may contain ':' (including a
+  // trailing colon). Percent-encoding the id keeps the '::' separator unique.
+  return `${LIB_DOC_PREFIX}${encodeURIComponent(String(libraryId || ''))}${LIB_DOC_SEP}${norm}`;
 }
 
 export function isLibraryDocPath(docPath: string): boolean {
@@ -90,10 +92,33 @@ export function isLibraryDocPath(docPath: string): boolean {
 export function parseLibraryDocPath(docPath: string): { libraryId: string; relPath: string } | null {
   if (!isLibraryDocPath(docPath)) return null;
   const body = docPath.slice(LIB_DOC_PREFIX.length);
-  const sepIdx = body.indexOf(LIB_DOC_SEP);
+  let sepIdx = body.indexOf(LIB_DOC_SEP);
   if (sepIdx <= 0) return null;
-  const libraryId = body.slice(0, sepIdx);
-  const relPath = body.slice(sepIdx + LIB_DOC_SEP.length);
+  const rawId = body.slice(0, sepIdx);
+  let relPath = body.slice(sepIdx + LIB_DOC_SEP.length);
+  let libraryId = rawId;
+
+  if (rawId.includes('%')) {
+    // New unambiguous format: the id was percent-encoded by makeLibraryDocPath.
+    try {
+      libraryId = decodeURIComponent(rawId);
+    } catch {
+      return null;
+    }
+  } else {
+    // Legacy paths stored the raw id. A raw id ending in ':' merges with the
+    // separator into a longer colon run; the real separator is its last two
+    // colons, so the trailing colon belongs to the library id.
+    let runEnd = sepIdx;
+    while (body[runEnd] === ':') runEnd++;
+    const runLen = runEnd - sepIdx;
+    if (runLen > LIB_DOC_SEP.length) {
+      sepIdx = runEnd - LIB_DOC_SEP.length;
+      relPath = body.slice(sepIdx + LIB_DOC_SEP.length);
+      libraryId = body.slice(0, sepIdx);
+    }
+  }
+
   if (!libraryId || !relPath) return null;
   return { libraryId, relPath };
 }

@@ -94,6 +94,19 @@ describe('libraries', () => {
     expect(parseLibraryDocPath('/abs/file.md')).toBeNull();
   });
 
+  it('round-trips library ids that contain the path delimiter', () => {
+    const libraryId = 'lib-mxxpi2dg-IN1E:';
+    const docPath = makeLibraryDocPath(libraryId, 'chapter_02.md');
+    expect(parseLibraryDocPath(docPath)).toEqual({ libraryId, relPath: 'chapter_02.md' });
+  });
+
+  it('parses legacy ambiguous library paths with a colon-terminated id', () => {
+    expect(parseLibraryDocPath('lib:lib-mxxpi2dg-IN1E:::chapter_02.md')).toEqual({
+      libraryId: 'lib-mxxpi2dg-IN1E:',
+      relPath: 'chapter_02.md',
+    });
+  });
+
   it('builds lazy rows from loaded folders only', () => {
     const nodes: LibraryTreeNode[] = [
       { path: 'docs', name: 'docs', kind: 'dir', size: 0, mtimeMs: 0, ext: '' },
