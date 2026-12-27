@@ -44,6 +44,14 @@
   margin-left: auto;
 }
 
+/* mobile (the app's 900px breakpoint): the presentation and copy-markdown
+   actions stay out of the compact reader row */
+@media (max-width: 900px) {
+  .tb-mobile-hide {
+    display: none !important;
+  }
+}
+
 /* print hides the preview toolbar like the shell hides its own chrome */
 @media print {
   :host {

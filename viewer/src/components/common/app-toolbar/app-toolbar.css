@@ -47,6 +47,20 @@
   background: transparent;
 }
 
+/* mobile (the app's 900px breakpoint): a toolbar stays one row — buttons are
+   never pushed onto a new line; an overflowing row scrolls horizontally */
+@media (max-width: 900px) {
+  .toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .toolbar > * {
+    flex-shrink: 0;
+  }
+}
+
 :host([hidden]) {
   display: none;
 }

@@ -255,6 +255,7 @@ export class ViewerPreviewToolbar extends LitElement {
         <app-toolbar-separator></app-toolbar-separator>
 
         <app-toolbar-button
+          class="tb-mobile-hide"
           aria-label="${t.viewer.copyMarkdown}"
           title="${t.viewer.copyMarkdown}"
           @click="${() => this.emit('copy-markdown')}"
@@ -431,6 +432,7 @@ export class ViewerPreviewToolbar extends LitElement {
           : nothing}
 
         <app-toolbar-button
+          class="tb-mobile-hide"
           aria-label="${this.lang === 'en' ? 'Presentation (Slides)' : 'Презентация (слайды)'}"
           title="${this.lang === 'en' ? 'Presentation (Slides)' : 'Презентация (слайды)'}"
           @click="${() => this.emit('start-slides')}"
@@ -439,6 +441,7 @@ export class ViewerPreviewToolbar extends LitElement {
         </app-toolbar-button>
 
         <app-toolbar-button
+          class="tb-mobile-hide"
           aria-label="${t.viewer.copyMarkdown}"
           title="${t.viewer.copyMarkdown}"
           @click="${() => this.emit('copy-markdown')}"
