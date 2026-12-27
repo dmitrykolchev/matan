@@ -6,12 +6,13 @@ order they appear in the book's table of contents (`toc.yaml` or
 highlighted, and a finished chapter carries a checkmark — so you can see what
 you have already read.
 
-The left panel carries three tabs: «Book» (the contents of the open book),
+The left panel carries tabs: «Book» (the contents of the open book),
 «Projects» (files from disk) and «Files» (the list of opened documents).
-The tab switches itself: open a textbook — «Book» is shown, work with a
-separate file — «Files»; access to the last opened book is kept, and without
-a book the «Book» tab offers to open one («Open a book…»). On desktop and on
-a phone the panel is arranged the same way.
+The «Book» tab appears only while a book is open for reading: it is opened
+explicitly from the shelf (a book tile or «Continue reading»); with no book
+the tab stays hidden and the panel switches to «Projects». The tab also
+switches itself when you work with a separate file — «Files» is shown.
+On desktop and on a phone the panel is arranged the same way.
 
 The «Projects» tab holds disk folders connected as projects — areas for
 creating a book or a large document with version control (Git). At the top
