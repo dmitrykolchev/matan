@@ -167,6 +167,14 @@ export class ViewerSettingsPanel extends LitElement {
   @property({ attribute: false }) converterConfig: ConverterConfigState | null = null;
   @property({ attribute: false }) pandocStatus: PandocStatus | null = null;
   @property({ type: Boolean }) pandocBusy = false;
+  // the Pandoc removal only runs after an explicit yes/no confirmation
+  @state() private pandocRemoveArmed = false;
+
+  protected willUpdate(changed: Map<string, unknown>): void {
+    super.willUpdate(changed);
+    // the confirmation never survives an in-flight operation
+    if (changed.has('pandocBusy') && this.pandocBusy) this.pandocRemoveArmed = false;
+  }
 
   @state() private gitTokenStatus: LibraryGitConfigStatus = {
     hasToken: false,
@@ -936,15 +944,51 @@ export class ViewerSettingsPanel extends LitElement {
                           this.dispatchEvent(new CustomEvent('pandoc-export', { bubbles: true, composed: true }))}"
                       >${t.pandoc.menuExport}</app-button>
                       ${pdState === 'installed'
-                        ? html`
-                            <app-button
-                              size="sm"
-                              variant="ghost"
-                              ?disabled="${this.pandocBusy}"
-                              @click="${() =>
-                                this.dispatchEvent(new CustomEvent('pandoc-remove', { bubbles: true, composed: true }))}"
-                            >${t.pandoc.settingsRemove}</app-button>
-                          `
+                        ? this.pandocRemoveArmed
+                          ? html`
+                              <div class="pandoc-confirm" role="alertdialog" aria-label="${t.pandoc.settingsRemoveConfirm}">
+                                <span
+                                  class="pandoc-confirm-text"
+                                  title="${t.pandoc.settingsRemoveConfirm}"
+                                  >${t.pandoc.settingsRemoveConfirm.replace(
+                                    '{version}',
+                                    pd?.installedVersion || pd?.pinnedVersion || '',
+                                  )}</span
+                                >
+                                <app-button
+                                  size="sm"
+                                  variant="danger"
+                                  ?disabled="${this.pandocBusy}"
+                                  @click="${() => {
+                                    this.pandocRemoveArmed = false;
+                                    this.dispatchEvent(
+                                      new CustomEvent('pandoc-remove', { bubbles: true, composed: true }),
+                                    );
+                                  }}"
+                                  >${t.pandoc.settingsRemove}</app-button
+                                >
+                                <app-button
+                                  size="sm"
+                                  variant="secondary"
+                                  ?disabled="${this.pandocBusy}"
+                                  @click="${() => {
+                                    this.pandocRemoveArmed = false;
+                                  }}"
+                                  >${t.viewer.cancel}</app-button
+                                >
+                              </div>
+                            `
+                          : html`
+                              <app-button
+                                size="sm"
+                                variant="ghost"
+                                ?disabled="${this.pandocBusy}"
+                                @click="${() => {
+                                  this.pandocRemoveArmed = true;
+                                }}"
+                                >${t.pandoc.settingsRemove}</app-button
+                              >
+                            `
                         : ''}
                     </div>
                   </app-section-card>

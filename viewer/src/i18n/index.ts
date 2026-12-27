@@ -1922,6 +1922,7 @@ export interface TranslationType {
     settingsInstall: string;
     settingsReinstall: string;
     settingsRemove: string;
+    settingsRemoveConfirm: string;
     settingsRemoved: string;
   };
 }

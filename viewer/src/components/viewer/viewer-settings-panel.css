@@ -1171,3 +1171,21 @@ app-modal.ai-reset-confirm-modal {
   flex-wrap: wrap;
 }
 
+.pandoc-confirm {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  min-height: 2rem;
+}
+
+.pandoc-confirm-text {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  min-width: 0;
+}
+

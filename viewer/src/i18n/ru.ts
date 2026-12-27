@@ -1960,6 +1960,7 @@ export const ru: TranslationType = {
     settingsInstall: 'Установить',
     settingsReinstall: 'Переустановить',
     settingsRemove: 'Удалить',
+    settingsRemoveConfirm: 'Удалить копию Pandoc {version} из каталога данных приложения?',
     settingsRemoved: 'Локальная копия Pandoc удалена',
   },
 };

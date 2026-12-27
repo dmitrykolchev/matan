@@ -1961,6 +1961,7 @@ export const en: TranslationType = {
     settingsInstall: 'Install',
     settingsReinstall: 'Reinstall',
     settingsRemove: 'Remove',
+    settingsRemoveConfirm: 'Remove the Pandoc {version} copy from the app data directory?',
     settingsRemoved: 'Local Pandoc copy removed',
   },
 };
