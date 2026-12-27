@@ -540,7 +540,8 @@ export class ViewerGitModal extends LitElement {
       <app-modal
         .open="${this.open}"
         .caption="${caption}"
-        size="xl"
+        size="full"
+        style="--modal-body-padding: 0rem; --modal-body-gap: 0rem;"
         @close="${() => this.emit('git-close')}"
       >
         <div class="git-shell">

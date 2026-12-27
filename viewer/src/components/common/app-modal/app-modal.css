@@ -176,3 +176,16 @@ app-button.close-btn {
     gap: 0.5rem;
   }
 }
+
+/* fullscreen: the card fills the viewport edge to edge — no frame radius, no
+   shadow; the two-class selector outranks the mobile overrides above */
+.modal-card.size-full {
+  position: fixed;
+  inset: 0;
+  max-width: none;
+  width: auto;
+  height: auto;
+  max-height: none;
+  border-radius: 0;
+  box-shadow: none;
+}

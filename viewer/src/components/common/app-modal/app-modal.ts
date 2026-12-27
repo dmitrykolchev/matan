@@ -8,7 +8,7 @@ import { iconX } from '../icons';
 import '../app-button/app-button';
 import styles from './app-modal.css';
 
-export type ModalSize = 'sm' | 'md' | 'lg' | 'xl';
+export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
 
 @customElement('app-modal')
 export class AppModal extends LitElement {
