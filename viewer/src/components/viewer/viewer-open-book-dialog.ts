@@ -426,7 +426,7 @@ export class ViewerOpenBookDialog extends LitElement {
   private async importWebZipFile(file: File | null | undefined) {
     if (!file || this.localZipBusy || this.openingBookId) return;
     const wl = this.tr.webLibrary;
-    if (!/\.zip$/i.test(file.name)) {
+    if (!isBookArchiveName(file.name)) {
       this.status = wl.localZipOnly;
       this.kind = 'error';
       return;

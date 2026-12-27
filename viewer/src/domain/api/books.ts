@@ -2,7 +2,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { emptyMeta, parseBookMeta } from '../book-meta';
 import type { BookMeta } from '../book-meta';
-import { bookFromZip, zipBookName } from '../book-zip';
+import { bookFromZip, isBookArchiveName, zipBookName } from '../book-zip';
 import { bookTitle } from '../toc';
 import {
   getStoredWebLibraryCurrentRoot,
@@ -574,7 +574,7 @@ export function onDropPaths(handler: (paths: string[]) => void): void {
 export async function inspectDroppedPath(path: string): Promise<DropTarget> {
   if (isTauri()) return invoke('inspect_dropped_path', { path });
   if (/\.(md|markdown|txt)$/i.test(path)) return { kind: 'md', path };
-  if (/\.zip$/i.test(path)) return { kind: 'zip', path };
+  if (isBookArchiveName(path)) return { kind: 'zip', path };
   return { kind: 'unknown', path };
 }
 
