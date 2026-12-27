@@ -1032,7 +1032,9 @@
 
 .toc-chapter {
   font-size: 0.85rem;
-  padding: 0.42rem 0.65rem 0.42rem 0.3rem;
+  /* compact rows: the vertical padding matches the Part labels, the hierarchy
+     stays in the font size and weight */
+  padding: 0.3rem 0.5rem 0.3rem 0.25rem;
   font-weight: 600;
   line-height: 1.45;
 }
