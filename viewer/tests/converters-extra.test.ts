@@ -31,6 +31,7 @@ describe('converters-extra', () => {
     expect(classifyFileKind('data.xml')).toBe('convertible-text');
     expect(classifyFileKind('Cargo.toml')).toBe('convertible-text');
     expect(classifyFileKind('settings.ini')).toBe('convertible-text');
+    expect(classifyFileKind('book.fb2')).toBe('convertible-text');
     expect(classifyFileKind('paper.pdf')).toBe('convertible-binary');
     expect(classifyFileKind('app.sqlite')).toBe('convertible-binary');
     expect(classifyFileKind('bundle.tar.gz')).toBe('convertible-binary');
