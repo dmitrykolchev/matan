@@ -80,6 +80,8 @@ export interface CommandPaletteContext {
   webLibrary: boolean;
   canEdit?: boolean;
   isExternalDoc: boolean;
+  /** a book is open for reading: the book commands (search, catalog) exist */
+  bookOpen: boolean;
   rootPath: string;
   toc: Toc | null;
   activeChapterId: string | null;
@@ -317,7 +319,7 @@ export function buildCommandPaletteItems(t: TranslationType, ctx: CommandPalette
       }
     );
 
-    const canBrowseBook = Boolean(ctx.toc && !ctx.isExternalDoc);
+    const canBrowseBook = Boolean(ctx.bookOpen && !ctx.isExternalDoc);
     items.push(
       ...(canBrowseBook
         ? [

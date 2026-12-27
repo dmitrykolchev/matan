@@ -67,6 +67,8 @@ export class ViewerTopbar extends LitElement {
   @property() booksDir = '';
   @property() rootPath = '';
   @property() bookTitle = '';
+  // a book is open for reading: the brand subtitle shows its title only then
+  @property({ type: Boolean }) bookOpen = false;
   @property({ type: Boolean }) externalDoc = false;
   @property({ type: Boolean }) isDraft = false;
   @property() docLabel = '';
@@ -145,7 +147,9 @@ export class ViewerTopbar extends LitElement {
       this.screen === 'book'
         ? this.externalDoc
           ? t.viewer.openFiles
-          : this.bookTitle
+          : this.bookOpen
+            ? this.bookTitle
+            : ''
         : this.webLibrary
           ? t.webLibrary.modeBadge
           : t.library.title;

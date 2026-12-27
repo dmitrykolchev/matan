@@ -285,13 +285,17 @@ export class ViewerSidebar extends LitElement {
     // the «Book» section exists only while a book is open for reading; with no
     // book open the reader opens one from the shelf or continues the last book
     const hasBookSection = this.bookSectionOpen;
+    // the book section and the book lint exist only while a book is open for
+    // reading; without one the reader falls back to the projects tab
     const activeTab: 'book' | 'libraries' | 'files' | 'problems' =
       this.activeTab === 'files'
         ? 'files'
         : this.activeTab === 'libraries'
           ? 'libraries'
           : this.activeTab === 'problems'
-            ? 'problems'
+            ? hasBookSection
+              ? 'problems'
+              : 'libraries'
             : hasBookSection
               ? 'book'
               : 'libraries';
@@ -347,22 +351,26 @@ export class ViewerSidebar extends LitElement {
                 ? html`<span class="sidebar-tab-badge">${this.openFiles.length}</span>`
                 : ''}
             </button>
-            <button
-              type="button"
-              role="tab"
-              id="sidebar-tab-problems"
-              class="sidebar-tab ${activeTab === 'problems' ? 'is-active' : ''}"
-              aria-selected="${activeTab === 'problems' ? 'true' : 'false'}"
-              aria-controls="sidebar-panel-problems"
-              title="${this.lang === 'en' ? 'Problems / Book Lint' : 'Проблемы / Линтинг книги'}"
-              @click="${() => this.emit('set-sidebar-tab', { tab: 'problems' })}"
-            >
-              ${iconAlertTriangle(14)}
-              <span>${this.lang === 'en' ? 'Lint' : 'Линт'}</span>
-              ${this.lintIssues.length > 0
-                ? html`<span class="sidebar-tab-badge">${this.lintIssues.length}</span>`
-                : ''}
-            </button>
+            ${hasBookSection
+              ? html`
+                  <button
+                    type="button"
+                    role="tab"
+                    id="sidebar-tab-problems"
+                    class="sidebar-tab ${activeTab === 'problems' ? 'is-active' : ''}"
+                    aria-selected="${activeTab === 'problems' ? 'true' : 'false'}"
+                    aria-controls="sidebar-panel-problems"
+                    title="${this.lang === 'en' ? 'Problems / Book Lint' : 'Проблемы / Линтинг книги'}"
+                    @click="${() => this.emit('set-sidebar-tab', { tab: 'problems' })}"
+                  >
+                    ${iconAlertTriangle(14)}
+                    <span>${this.lang === 'en' ? 'Lint' : 'Линт'}</span>
+                    ${this.lintIssues.length > 0
+                      ? html`<span class="sidebar-tab-badge">${this.lintIssues.length}</span>`
+                      : ''}
+                  </button>
+                `
+              : nothing}
           </div>
           ${this.mobile
             ? html`

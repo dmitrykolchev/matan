@@ -29,6 +29,7 @@ function makeCtx(overrides: Partial<CommandPaletteContext> = {}): CommandPalette
     dirty: false,
     webLibrary: false,
     isExternalDoc: false,
+    bookOpen: true,
     rootPath: 'books/test',
     toc: TOC,
     activeChapterId: 'ch-1',

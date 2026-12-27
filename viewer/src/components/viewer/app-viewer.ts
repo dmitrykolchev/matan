@@ -7206,7 +7206,9 @@ export class AppViewer extends LitElement {
   }
 
   private get canBrowseBook(): boolean {
-    return Boolean(this.toc && !this.isExternalDoc);
+    // the book search and catalog belong to the book being read: a restored
+    // startup book is not browsable until the reader opens one
+    return this.bookSectionOpen && !this.isExternalDoc;
   }
 
   // study mode and the scratchpad belong to books: a library file carries
@@ -7280,6 +7282,7 @@ export class AppViewer extends LitElement {
         .booksDir="${this.booksDir}"
         .rootPath="${this.rootPath}"
         .bookTitle="${this.toc?.title ?? ''}"
+        .bookOpen="${this.bookSectionOpen}"
         .externalDoc="${this.isExternalDoc}"
         .docLabel="${this.doc?.label ?? ''}"
         .docFile="${this.docLocationLabel()}"
@@ -9265,6 +9268,7 @@ export class AppViewer extends LitElement {
       webLibrary: this.webLibrary,
       canEdit: this.canEditDoc,
       isExternalDoc: this.isExternalDoc,
+      bookOpen: this.bookSectionOpen,
       rootPath: this.rootPath,
       toc: this.toc,
       activeChapterId: this.activeChapterId,

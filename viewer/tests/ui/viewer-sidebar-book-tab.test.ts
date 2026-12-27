@@ -59,6 +59,16 @@ describe('<viewer-sidebar> book section visibility', () => {
     expect(el.shadowRoot?.querySelector('#sidebar-tab-book')).toBeNull();
     expect(el.shadowRoot?.querySelector('#sidebar-panel-book')).toBeNull();
     expect(el.shadowRoot?.querySelector('#sidebar-tab-libraries')?.classList.contains('is-active')).toBe(true);
+    // the book lint belongs to the open book too: no book, no lint tab
+    expect(el.shadowRoot?.querySelector('#sidebar-tab-problems')).toBeNull();
+    expect(el.shadowRoot?.querySelector('#sidebar-panel-problems')).toBeNull();
+  });
+
+  it('hides the lint tab and falls back when problems is requested without a book', async () => {
+    const el = mount({ activeTab: 'problems', toc: bookToc, rootPath: 'E:/books/test' });
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('#sidebar-tab-problems')).toBeNull();
+    expect(el.shadowRoot?.querySelector('#sidebar-tab-libraries')?.classList.contains('is-active')).toBe(true);
   });
 
   it('hides the section for a startup-restored book until it is opened', async () => {
@@ -77,6 +87,8 @@ describe('<viewer-sidebar> book section visibility', () => {
     expect(tab).not.toBeNull();
     expect(tab?.classList.contains('is-active')).toBe(true);
     expect(el.shadowRoot?.querySelector('#sidebar-panel-book')).not.toBeNull();
+    // with the book open the lint tab comes back
+    expect(el.shadowRoot?.querySelector('#sidebar-tab-problems')).not.toBeNull();
   });
 
   it('shows the book tab while the book folder is only being pointed at', async () => {
