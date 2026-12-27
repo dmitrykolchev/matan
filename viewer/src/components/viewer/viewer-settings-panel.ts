@@ -771,6 +771,36 @@ export class ViewerSettingsPanel extends LitElement {
             `
           )}
         </div>
+        <p class="section-subheading">${t.settings.scrollPinTitle}</p>
+        <div class="options-grid">
+          ${(
+            [
+              {
+                value: true,
+                label: t.settings.scrollPinOn,
+                desc: t.settings.scrollPinOnDesc,
+              },
+              {
+                value: false,
+                label: t.settings.scrollPinOff,
+                desc: t.settings.scrollPinOffDesc,
+              },
+            ] as const
+          ).map(
+            (opt) => html`
+              <div
+                class="option-card ${Boolean(c.pinTabOnScroll) === opt.value ? 'is-active' : ''}"
+                @click="${() => store.setPinTabOnScroll(opt.value)}"
+              >
+                <div class="option-card-header">
+                  <span>${opt.label}</span>
+                  ${Boolean(c.pinTabOnScroll) === opt.value ? '✓' : ''}
+                </div>
+                <p class="option-card-desc">${opt.desc}</p>
+              </div>
+            `
+          )}
+        </div>
       </app-section-card>
       <app-section-card variant="panel" caption="${t.markdownBlocks.title}">
         <viewer-markdown-blocks-editor

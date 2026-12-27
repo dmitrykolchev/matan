@@ -90,6 +90,9 @@ export interface UserCustomization {
   languagePinned?: boolean;
   readerWidth?: ReaderWidth;
   readerFont?: ReaderFont;
+  /** True: scrolling the book pins the current (preview) tab — the default.
+   *  False: scrolling leaves the tab temporary until it is pinned manually. */
+  pinTabOnScroll?: boolean;
   /** True: each book chapter opens in a new tab; false/omitted: chapters
    *  reuse one tab (default). */
   openChapterInNewTab?: boolean;

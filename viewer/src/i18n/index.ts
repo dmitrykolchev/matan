@@ -517,6 +517,11 @@ export interface TranslationType {
     chapterTabSingleDesc: string;
     chapterTabNew: string;
     chapterTabNewDesc: string;
+    scrollPinTitle: string;
+    scrollPinOn: string;
+    scrollPinOnDesc: string;
+    scrollPinOff: string;
+    scrollPinOffDesc: string;
     editor: string;
     editorDesc: string;
     editorOptionsBtn: string;

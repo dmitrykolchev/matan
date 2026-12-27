@@ -87,6 +87,7 @@ const defaultCustomization: UserCustomization = {
   readerWidth: 'standard',
   readerFont: 'sans',
   openChapterInNewTab: false,
+  pinTabOnScroll: true,
   markdownBlocks: defaultMarkdownBlocksConfig(),
   ai: { ...DEFAULT_AI_CONFIG },
 };
@@ -841,6 +842,12 @@ class ViewerStore {
 
   public setOpenChapterInNewTab(value: boolean): void {
     this.customization.openChapterInNewTab = value;
+    this.saveCustomization();
+    this.notify();
+  }
+
+  public setPinTabOnScroll(value: boolean): void {
+    this.customization.pinTabOnScroll = value;
     this.saveCustomization();
     this.notify();
   }

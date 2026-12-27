@@ -3318,7 +3318,12 @@ export class AppViewer extends LitElement {
     }
     if (!this.isRestoringHistory) {
       this.scrollMemory.markScrolled();
-      if (!this.scrollMemory.isProgrammatic && !this.scrollMemory.isSuppressed && this.syncLock === null) {
+      if (
+        !this.scrollMemory.isProgrammatic &&
+        !this.scrollMemory.isSuppressed &&
+        this.syncLock === null &&
+        Boolean(store.customization.pinTabOnScroll)
+      ) {
         this.pinActiveTab();
       }
     }
@@ -3359,7 +3364,8 @@ export class AppViewer extends LitElement {
       !this.isRestoringHistory &&
       !this.scrollMemory.isProgrammatic &&
       !this.scrollMemory.isSuppressed &&
-      this.syncLock === null
+      this.syncLock === null &&
+      Boolean(store.customization.pinTabOnScroll)
     ) {
       this.pinActiveTab();
     }
@@ -7585,8 +7591,12 @@ export class AppViewer extends LitElement {
             <div
               class="workspace-panes"
               @pointerdown="${() => this.pinActiveTab()}"
-              @wheel="${() => this.pinActiveTab()}"
-              @touchmove="${() => this.pinActiveTab()}"
+              @wheel="${() => {
+                if (Boolean(store.customization.pinTabOnScroll)) this.pinActiveTab();
+              }}"
+              @touchmove="${() => {
+                if (Boolean(store.customization.pinTabOnScroll)) this.pinActiveTab();
+              }}"
               @focusin="${() => {
                 if (!this.scrollMemory.isProgrammatic && !this.scrollMemory.isSuppressed) {
                   this.pinActiveTab();
