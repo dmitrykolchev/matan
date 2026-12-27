@@ -532,9 +532,12 @@ hides the document tabs; deleting a file also closes its tab.
 Closing a modified tab — even a background one — moves the focus to it and
 opens the confirmation dialog («Save and continue», «Continue without
 saving», «Cancel»): before answering you see exactly the text you are
-about to save or discard. Closing the book or the window checks every
-modified tab: the focus moves to the first modified one and the dialog
-opens. The command palette (`Ctrl+K`) carries the «Save all modified
+about to save or discard. Book tabs close together with the book — when
+the book is closed and when another book is opened; modified book tabs are
+confirmed while the book is still open, so their edits save into the right
+folder. Other tabs are untouched; closing a book or the window still checks
+their modified versions: the focus moves to the first modified one and the
+dialog opens. The command palette (`Ctrl+K`) carries the «Save all modified
 files» command: all modified tabs are saved in one action (a count notice
 is shown); a nameless new draft is moved to focus so you can pick a save
 path.
