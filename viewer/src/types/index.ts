@@ -90,6 +90,9 @@ export interface UserCustomization {
   languagePinned?: boolean;
   readerWidth?: ReaderWidth;
   readerFont?: ReaderFont;
+  /** True: each book chapter opens in a new tab; false/omitted: chapters
+   *  reuse one tab (default). */
+  openChapterInNewTab?: boolean;
   markdownBlocks?: MarkdownBlocksConfig;
   ai?: AiProviderConfig;
 }

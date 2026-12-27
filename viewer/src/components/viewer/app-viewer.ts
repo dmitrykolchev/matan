@@ -1893,6 +1893,7 @@ export class AppViewer extends LitElement {
         draft: Boolean(doc.draft),
       },
       prevActiveId,
+      { openChapterInNewTab: Boolean(store.customization.openChapterInNewTab) },
     );
     this.lastActiveDocFile = doc.file;
   }

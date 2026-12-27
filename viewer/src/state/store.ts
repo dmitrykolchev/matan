@@ -86,6 +86,7 @@ const defaultCustomization: UserCustomization = {
   language: 'en',
   readerWidth: 'standard',
   readerFont: 'sans',
+  openChapterInNewTab: false,
   markdownBlocks: defaultMarkdownBlocksConfig(),
   ai: { ...DEFAULT_AI_CONFIG },
 };
@@ -834,6 +835,12 @@ class ViewerStore {
   public setReaderFont(font: ReaderFont): void {
     this.customization.readerFont = font;
     this.applyThemeAndCustomization();
+    this.saveCustomization();
+    this.notify();
+  }
+
+  public setOpenChapterInNewTab(value: boolean): void {
+    this.customization.openChapterInNewTab = value;
     this.saveCustomization();
     this.notify();
   }

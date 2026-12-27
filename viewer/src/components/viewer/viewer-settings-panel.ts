@@ -741,6 +741,36 @@ export class ViewerSettingsPanel extends LitElement {
             `
           )}
         </div>
+        <p class="section-subheading">${t.settings.chapterTabTitle}</p>
+        <div class="options-grid">
+          ${(
+            [
+              {
+                value: false,
+                label: t.settings.chapterTabSingle,
+                desc: t.settings.chapterTabSingleDesc,
+              },
+              {
+                value: true,
+                label: t.settings.chapterTabNew,
+                desc: t.settings.chapterTabNewDesc,
+              },
+            ] as const
+          ).map(
+            (opt) => html`
+              <div
+                class="option-card ${Boolean(c.openChapterInNewTab) === opt.value ? 'is-active' : ''}"
+                @click="${() => store.setOpenChapterInNewTab(opt.value)}"
+              >
+                <div class="option-card-header">
+                  <span>${opt.label}</span>
+                  ${Boolean(c.openChapterInNewTab) === opt.value ? '✓' : ''}
+                </div>
+                <p class="option-card-desc">${opt.desc}</p>
+              </div>
+            `
+          )}
+        </div>
       </app-section-card>
       <app-section-card variant="panel" caption="${t.markdownBlocks.title}">
         <viewer-markdown-blocks-editor

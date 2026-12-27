@@ -163,3 +163,43 @@ describe('open-tabs preview tab behavior', () => {
     expect(collectTabsToClose(tabs, 'x', 'left')).toEqual([]);
   });
 });
+
+describe('chapter tab mode (single tab vs new tab per chapter)', () => {
+  const chapter = (id: string, over: Partial<OpenDocTab> = {}): OpenDocTab => ({
+    id,
+    label: id,
+    path: id,
+    kind: 'chapter',
+    preview: false,
+    ...over,
+  });
+  const nextChapter = { id: 'b.md', label: 'b.md', path: 'b.md', kind: 'chapter', dirty: false };
+
+  it('appends a tab for every chapter in new-tab mode, even over a pinned one', () => {
+    const tabs = [chapter('a.md')];
+    const next = upsertActiveDocTab(tabs, nextChapter, 'a.md', { openChapterInNewTab: true });
+    expect(next.map((t) => t.id)).toEqual(['a.md', 'b.md']);
+  });
+
+  it('reuses the single chapter tab by default, including a pinned one', () => {
+    const tabs = [chapter('a.md')];
+    const next = upsertActiveDocTab(tabs, nextChapter, 'a.md');
+    expect(next.map((t) => t.id)).toEqual(['b.md']);
+    expect(next[0]).toMatchObject({ id: 'b.md', kind: 'chapter' });
+  });
+
+  it('never replaces a chapter tab with unsaved edits in either mode', () => {
+    const dirtyTab = chapter('a.md', { dirty: true });
+    for (const options of [undefined, { openChapterInNewTab: true }]) {
+      const next = upsertActiveDocTab([dirtyTab], nextChapter, 'a.md', options);
+      expect(next.map((t) => t.id)).toEqual(['a.md', 'b.md']);
+      expect(next[0].dirty).toBe(true);
+    }
+  });
+
+  it('does not duplicate an already open chapter in new-tab mode', () => {
+    const tabs = [chapter('a.md'), chapter('b.md')];
+    const next = upsertActiveDocTab(tabs, nextChapter, 'a.md', { openChapterInNewTab: true });
+    expect(next).toBe(tabs);
+  });
+});

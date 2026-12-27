@@ -17,6 +17,12 @@ export interface ActiveDocTabInput {
   draft?: boolean;
 }
 
+export interface UpsertDocTabOptions {
+  /** True: every chapter opens in a new tab. False/omitted: chapters reuse
+   *  one tab (the previous clean chapter tab is replaced in place). */
+  openChapterInNewTab?: boolean;
+}
+
 /**
  * Sync the currently opened document with the open tabs strip.
  * - Existing tab: updates label/dirty; clears preview when dirty or draft.
@@ -28,6 +34,7 @@ export function upsertActiveDocTab(
   tabs: OpenDocTab[],
   next: ActiveDocTabInput,
   prevActiveId: string,
+  options?: UpsertDocTabOptions,
 ): OpenDocTab[] {
   const existingIdx = tabs.findIndex((t) => t.id === next.id);
   if (existingIdx >= 0) {
@@ -55,6 +62,23 @@ export function upsertActiveDocTab(
     dirty: next.dirty,
     preview: !next.dirty && !next.draft,
   };
+
+  // chapter tab mode: «new tab per chapter» always appends; «single tab»
+  // (default) reuses the previous chapter tab unless it has unsaved edits
+  if (next.kind === 'chapter' && !next.draft) {
+    if (options?.openChapterInNewTab) {
+      return [...tabs, nextTab];
+    }
+    if (prevActiveId && prevActiveId !== next.id) {
+      const prevIdx = tabs.findIndex((t) => t.id === prevActiveId);
+      if (prevIdx >= 0) {
+        const prevTab = tabs[prevIdx];
+        if (prevTab.kind === 'chapter' && !prevTab.dirty) {
+          return tabs.map((t, i) => (i === prevIdx ? nextTab : t));
+        }
+      }
+    }
+  }
 
   if (!next.draft && prevActiveId && prevActiveId !== next.id) {
     const prevIdx = tabs.findIndex((t) => t.id === prevActiveId);

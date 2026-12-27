@@ -512,6 +512,11 @@ export interface TranslationType {
     fontSerifDesc: string;
     fontMono: string;
     fontMonoDesc: string;
+    chapterTabTitle: string;
+    chapterTabSingle: string;
+    chapterTabSingleDesc: string;
+    chapterTabNew: string;
+    chapterTabNewDesc: string;
     editor: string;
     editorDesc: string;
     editorOptionsBtn: string;
