@@ -476,6 +476,20 @@ function computeBookKey(
   return stableBookKey(title, files);
 }
 
+// Opening is determined by the document path, not by the tab's display kind:
+// book paths are relative to the current book, while library, absolute and
+// browser-local paths have their own external representation.
+function isExternalDocumentPath(file: string): boolean {
+  return (
+    isLibraryDocPath(file) ||
+    isDraftPath(file) ||
+    /^(local-file|drop):/i.test(file) ||
+    file.startsWith('/') ||
+    /^[A-Za-z]:[\\/]/.test(file) ||
+    /^\\\\/.test(file)
+  );
+}
+
 /**
  * Viewer shell: sidebar with the parsed book TOC (part labels and chapter
  * links — headings below chapter level belong to the document outline rail),
@@ -1718,19 +1732,25 @@ export class AppViewer extends LitElement {
     }
   }
 
+  private isExternalLocation(file: string): boolean {
+    return (
+      isExternalDocumentPath(file) ||
+      this.openFiles.some((entry) => entry.path === file) ||
+      this.browserLocalFiles.has(file)
+    );
+  }
+
   private handleTabSelect(id: string) {
     if (this.doc?.file === id) return;
     this.markdownEl()?.closeInlineEditor();
     const tab = this.openTabs.find((t) => t.id === id);
     if (!tab) return;
-    if (isLibraryDocPath(tab.path)) {
-      const parsed = parseLibraryDocPath(tab.path);
-      if (parsed) {
-        void this.openLibraryFile(parsed.libraryId, parsed.relPath, tab.label, 0);
-      }
+    const parsed = parseLibraryDocPath(tab.path);
+    if (parsed) {
+      void this.openLibraryFile(parsed.libraryId, parsed.relPath, tab.label, 0);
       return;
     }
-    if (tab.kind === 'file') {
+    if (this.isExternalLocation(tab.path)) {
       void this.documentOpener.openMdFile(tab.path);
       return;
     }
@@ -1741,10 +1761,8 @@ export class AppViewer extends LitElement {
     const ch = this.findChapterByFile(tab.path);
     if (ch) {
       this.handleSidebarOpenChapter(ch);
-    } else if (tab.kind === 'chapter') {
-      this.documentOpener.openBookFile(tab.path);
     } else {
-      void this.documentOpener.openMdFile(tab.path);
+      this.documentOpener.openBookFile(tab.path);
     }
   }
 
@@ -1752,15 +1770,13 @@ export class AppViewer extends LitElement {
     if (this.doc?.file === id) return;
     const tab = this.openTabs.find((t) => t.id === id);
     if (!tab) return;
-    if (isLibraryDocPath(tab.path)) {
+    if (this.isExternalLocation(tab.path)) {
       const parsed = parseLibraryDocPath(tab.path);
       if (parsed) {
         await this.openLibraryFile(parsed.libraryId, parsed.relPath, tab.label, 0);
+      } else {
+        await this.documentOpener.doOpenMd(tab.path);
       }
-      return;
-    }
-    if (tab.kind === 'file') {
-      await this.documentOpener.doOpenMd(tab.path);
       return;
     }
     if (tab.path === this.contentsFile) {
@@ -2007,23 +2023,25 @@ export class AppViewer extends LitElement {
   }
 
   private handleEmptyWorkspaceOpenRecent(item: EmptyWorkspaceRecentItem) {
-    if (item.kind === 'library' || isLibraryDocPath(item.path)) {
-      const parsed = parseLibraryDocPath(item.path);
-      if (parsed) {
-        void this.openLibraryFile(parsed.libraryId, parsed.relPath, item.label, 0);
-      }
+    const parsed = parseLibraryDocPath(item.path);
+    if (parsed) {
+      void this.openLibraryFile(parsed.libraryId, parsed.relPath, item.label, 0);
       return;
     }
-    if (item.kind === 'chapter') {
-      const ch = this.findChapterByFile(item.path);
-      if (ch) {
-        this.handleSidebarOpenChapter(ch);
-      } else {
-        this.documentOpener.openBookFile(item.path);
-      }
+    if (this.isExternalLocation(item.path)) {
+      void this.documentOpener.openMdFile(item.path);
       return;
     }
-    void this.documentOpener.openMdFile(item.path);
+    if (item.path === this.contentsFile) {
+      this.documentOpener.openContents();
+      return;
+    }
+    const ch = this.findChapterByFile(item.path);
+    if (ch) {
+      this.handleSidebarOpenChapter(ch);
+    } else {
+      this.documentOpener.openBookFile(item.path);
+    }
   }
 
   private findChapterByFile(file: string): TocChapter | null {
@@ -7030,21 +7048,15 @@ export class AppViewer extends LitElement {
     this.refMissingKey = null;
     this.clearHoverPreview();
 
-    if (this.doc && !this.doc.external && this.doc.file === file) {
+    if (this.doc?.file === file) {
       void this.doJumpInCurrentFile(line, anchor, navMeta);
       return;
     }
 
-    const targetTab = this.openTabs.find((tab) => tab.id === file || tab.path === file);
-    const library = parseLibraryDocPath(file);
-    if (targetTab?.kind === 'file' || library) {
-      if (this.doc?.file === file) {
-        void this.doJumpInCurrentFile(line, anchor, navMeta);
-      } else {
-        // The tab knows whether this is an external file or a project document.
-        // Neither kind should be read as a book-relative path.
-        this.documentOpener.openMdFile(file);
-      }
+    // The bookmark's kind is only presentation metadata. The path determines
+    // whether the document belongs to the book or to an external source.
+    if (this.isExternalLocation(file)) {
+      this.documentOpener.openMdFile(file);
       return;
     }
     if (file === this.contentsFile) {

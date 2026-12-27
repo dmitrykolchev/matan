@@ -148,11 +148,17 @@ describe('history restoration of open documents', () => {
 
 type LocationViewer = {
   doc: { file: string; external?: boolean } | null;
+  openFiles: Array<{ path: string }>;
+  browserLocalFiles: Map<string, unknown>;
   openTabs: Array<{ id: string; path: string; kind?: string; preview?: boolean }>;
+  toc: { parts: Array<{ chapters: Array<{ file: string }> }> } | null;
   documentOpener: {
     openBookFile: (...args: unknown[]) => void;
+    openDoc: (...args: unknown[]) => void;
+    openContents: (...args: unknown[]) => void;
     openMdFile: (path: string) => void;
   };
+  doJumpInCurrentFile: (...args: unknown[]) => void;
   jumpToLocation(
     file: string,
     line?: number,
@@ -161,17 +167,33 @@ type LocationViewer = {
   ): void;
 };
 
+function makeLocationViewer(file: string, tabKind: string) {
+  const viewer = new AppViewer() as unknown as LocationViewer;
+  const openMd = vi.fn();
+  const openBook = vi.fn();
+  const openDoc = vi.fn();
+  const jump = vi.fn();
+  Object.assign(viewer, {
+    doc: { file: 'chapter_01.md', external: false },
+    openFiles: [],
+    browserLocalFiles: new Map(),
+    openTabs: [{ id: file, path: file, kind: tabKind, preview: false }],
+    toc: null,
+    documentOpener: {
+      openBookFile: openBook,
+      openDoc,
+      openContents: vi.fn(),
+      openMdFile: openMd,
+    },
+    doJumpInCurrentFile: jump,
+  });
+  return { viewer, openMd, openBook, openDoc, jump };
+}
+
 describe('library locations', () => {
-  it('opens a pinned project tab through the external-file route', () => {
-    const viewer = new AppViewer() as unknown as LocationViewer;
-    const openMd = vi.fn();
-    const openBook = vi.fn();
+  it('opens a project path by its path, regardless of the tab kind', () => {
     const file = 'lib:lib-1::chapter_01.md';
-    Object.assign(viewer, {
-      doc: { id: 'chapter', label: 'Chapter 1', file: 'chapter_01.md' },
-      openTabs: [{ id: file, path: file, kind: 'file', preview: false }],
-      documentOpener: { openBookFile: openBook, openMdFile: openMd },
-    });
+    const { viewer, openMd, openBook } = makeLocationViewer(file, 'chapter');
 
     viewer.jumpToLocation(file, undefined, 'intro', {
       source: 'bookmark',
@@ -182,20 +204,39 @@ describe('library locations', () => {
     expect(openBook).not.toHaveBeenCalled();
   });
 
-  it('does not treat an absolute Tauri project path as a book file', () => {
-    const viewer = new AppViewer() as unknown as LocationViewer;
-    const openMd = vi.fn();
-    const openBook = vi.fn();
+  it('does not treat an absolute Tauri path as a book file', () => {
     const file = 'C:\\project\\any-name.md';
-    Object.assign(viewer, {
-      doc: { id: 'chapter', label: 'Chapter 1', file: 'chapter_01.md' },
-      openTabs: [{ id: file, path: file, kind: 'file', preview: false }],
-      documentOpener: { openBookFile: openBook, openMdFile: openMd },
-    });
+    const { viewer, openMd, openBook } = makeLocationViewer(file, 'chapter');
 
     viewer.jumpToLocation(file);
 
     expect(openMd).toHaveBeenCalledWith(file);
     expect(openBook).not.toHaveBeenCalled();
+  });
+
+  it('opens a book chapter by its relative path, regardless of the tab kind', () => {
+    const file = 'chapter_01.md';
+    const { viewer, openMd, openBook, openDoc } = makeLocationViewer(file, 'file');
+    const chapter = { id: 'chapter', label: 'Chapter 1', file };
+    viewer.toc = { parts: [{ chapters: [chapter] }] };
+    viewer.doc = { file: 'other.md', external: true };
+
+    viewer.jumpToLocation(file);
+
+    expect(openDoc).toHaveBeenCalledOnce();
+    expect(openDoc.mock.calls[0][0]).toBe(chapter);
+    expect(openMd).not.toHaveBeenCalled();
+    expect(openBook).not.toHaveBeenCalled();
+  });
+
+  it('jumps within the current external document instead of reopening it', () => {
+    const file = 'C:\\project\\any-name.md';
+    const { viewer, openMd, jump } = makeLocationViewer(file, 'file');
+    viewer.doc = { file, external: true };
+
+    viewer.jumpToLocation(file, 12, 'intro');
+
+    expect(jump).toHaveBeenCalledWith(12, 'intro', undefined);
+    expect(openMd).not.toHaveBeenCalled();
   });
 });
