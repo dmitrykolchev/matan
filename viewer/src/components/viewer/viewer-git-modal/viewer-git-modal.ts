@@ -480,7 +480,8 @@ export class ViewerGitModal extends LitElement {
   }
 
   render() {
-    const g = getTranslation(this.lang).libraryGit;
+    const t = getTranslation(this.lang);
+    const g = t.libraryGit;
     const caption = this.libraryName ? `${g.modalTitle} — ${this.libraryName}` : g.modalTitle;
     const statusClass =
       this.noticeKind === 'error'
@@ -504,6 +505,14 @@ export class ViewerGitModal extends LitElement {
             </span>
           </div>
         </div>
+        <app-button
+          slot="footer"
+          variant="ghost"
+          size="sm"
+          @click="${() => this.emit('git-close')}"
+        >
+          ${t.common.close}
+        </app-button>
       </app-modal>
     `;
   }

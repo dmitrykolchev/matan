@@ -149,6 +149,23 @@ describe('<viewer-git-modal>', () => {
     expect(modal!.querySelector('app-monaco-diff')).toBeTruthy();
   });
 
+  it('provides a localized Close button in the footer', async () => {
+    const el = document.createElement('viewer-git-modal') as ViewerGitModal;
+    el.open = true;
+    el.lang = 'ru';
+    el.status = DEMO_GIT_STATUS;
+    let closed = false;
+    el.addEventListener('git-close', () => (closed = true));
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const modal = await getPortalModal();
+    const closeBtn = modal!.querySelector<HTMLElement>('app-button[slot="footer"]')!;
+    expect(closeBtn.textContent).toContain('Закрыть');
+    closeBtn.click();
+    expect(closed).toBe(true);
+  });
+
   it('exports a valid Storybook story module', () => {
     const tpl = renderStory('ru', 'dark');
     expect(tpl).toBeTruthy();
