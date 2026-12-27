@@ -1108,6 +1108,17 @@ export interface TranslationType {
     serverKeySet: string;
     serverKeyMissing: string;
     serverKeyLocal: string;
+    apiKeyLabel: string;
+    apiKeyPlaceholder: string;
+    apiKeyReplacePlaceholder: string;
+    apiKeyHelper: string;
+    apiKeySaveBtn: string;
+    apiKeyClearBtn: string;
+    apiKeySaved: string;
+    apiKeyCleared: string;
+    apiKeySettingsSet: string;
+    apiKeyMissingDesktop: string;
+    apiKeyError: string;
     envDefaultsHint: string;
     testBtn: string;
     testingBtn: string;

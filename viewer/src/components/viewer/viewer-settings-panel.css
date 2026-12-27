@@ -998,6 +998,38 @@ app-modal.ai-reset-confirm-modal {
   color: var(--text-secondary, #94a3b8);
 }
 
+.ai-desktop-key {
+  margin-top: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid var(--border-subtle, #334155);
+  background: var(--bg-subtle, #1a2438);
+}
+
+.ai-key-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.ai-key-actions app-button {
+  min-width: 9rem;
+}
+
+.ai-key-notice {
+  min-height: 1.2rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  line-height: 1.2rem;
+  color: var(--text-secondary, #94a3b8);
+}
+
 .ai-test-row {
   margin-top: 0.85rem;
   display: flex;

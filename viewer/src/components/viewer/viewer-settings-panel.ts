@@ -17,9 +17,11 @@ import {
   type AiServerStatus,
 } from '../../domain/ai';
 import {
+  clearAiApiKey,
   clearGitToken,
   fetchAiStatus,
   fetchGitTokenStatus,
+  saveAiApiKey,
   saveGitToken,
   testAiConnection,
   type AiTestResult,
@@ -149,6 +151,9 @@ export class ViewerSettingsPanel extends LitElement {
   @state() private aiTestResult: AiTestResult | null = null;
   @state() private aiProfileName = '';
   @state() private aiModelFilter = '';
+  @state() private aiApiKeyInput = '';
+  @state() private aiApiKeyNotice = '';
+  @state() private aiApiKeyBusy = false;
   @state() private aiResetConfirmOpen = false;
 
   // the books library: only the books folder setting lives here, the folder picker
@@ -340,6 +345,47 @@ export class ViewerSettingsPanel extends LitElement {
       this.aiTestResult = result;
     } finally {
       this.aiTesting = false;
+    }
+  }
+
+  private async handleSaveAiApiKey() {
+    const key = this.aiApiKeyInput.trim();
+    if (!key || this.aiApiKeyBusy) return;
+    const t = getTranslation(this.custom.language).ai;
+    this.aiApiKeyBusy = true;
+    this.aiApiKeyNotice = '';
+    try {
+      const res = await saveAiApiKey(key);
+      if (!res.ok) {
+        this.aiApiKeyNotice = res.message || t.apiKeyError;
+        return;
+      }
+      this.aiApiKeyInput = '';
+      this.aiTestResult = null;
+      this.aiStatus = await fetchAiStatus();
+      this.aiApiKeyNotice = t.apiKeySaved;
+    } finally {
+      this.aiApiKeyBusy = false;
+    }
+  }
+
+  private async handleClearAiApiKey() {
+    if (this.aiApiKeyBusy || this.aiStatus.keySource !== 'settings') return;
+    const t = getTranslation(this.custom.language).ai;
+    this.aiApiKeyBusy = true;
+    this.aiApiKeyNotice = '';
+    try {
+      const res = await clearAiApiKey();
+      if (!res.ok) {
+        this.aiApiKeyNotice = res.message || t.apiKeyError;
+        return;
+      }
+      this.aiApiKeyInput = '';
+      this.aiTestResult = null;
+      this.aiStatus = await fetchAiStatus();
+      this.aiApiKeyNotice = t.apiKeyCleared;
+    } finally {
+      this.aiApiKeyBusy = false;
     }
   }
 
@@ -1008,9 +1054,13 @@ export class ViewerSettingsPanel extends LitElement {
 
     const keyMessage = eff.isLocal
       ? t.ai.serverKeyLocal
-      : this.aiStatus.hasServerKey
-        ? t.ai.serverKeySet
-        : t.ai.serverKeyMissing;
+      : this.aiStatus.keySource === 'settings'
+        ? t.ai.apiKeySettingsSet
+        : this.aiStatus.hasServerKey
+          ? t.ai.serverKeySet
+          : this.aiStatus.canEditKey
+            ? t.ai.apiKeyMissingDesktop
+            : t.ai.serverKeyMissing;
     const keyIsWarning = !eff.isLocal && this.aiStatus.checked && !this.aiStatus.hasServerKey;
 
     const testFeedback = formatAiTestFeedback(this.aiTestResult, eff.model, t);
@@ -1341,6 +1391,45 @@ export class ViewerSettingsPanel extends LitElement {
               store.setAiConfig({ systemPromptExtra: (e.target as HTMLTextAreaElement).value })}"
           ></textarea>
         </div>
+
+        ${this.aiStatus.canEditKey
+          ? html`
+              <div class="ai-desktop-key">
+                <app-input
+                  label="${t.ai.apiKeyLabel}"
+                  type="password"
+                  .value="${this.aiApiKeyInput}"
+                  placeholder="${this.aiStatus.keySource === 'settings'
+                    ? t.ai.apiKeyReplacePlaceholder
+                    : t.ai.apiKeyPlaceholder}"
+                  helper="${t.ai.apiKeyHelper}"
+                  @input="${(e: CustomEvent<InputChangeDetail>) => {
+                    this.aiApiKeyInput = e.detail.value;
+                    this.aiApiKeyNotice = '';
+                  }}"
+                ></app-input>
+                <div class="ai-key-actions">
+                  <app-button
+                    size="sm"
+                    variant="secondary"
+                    ?disabled="${this.aiApiKeyBusy || !this.aiApiKeyInput.trim()}"
+                    @click="${() => this.handleSaveAiApiKey()}"
+                  >
+                    ${t.ai.apiKeySaveBtn}
+                  </app-button>
+                  <app-button
+                    size="sm"
+                    variant="outline"
+                    ?disabled="${this.aiApiKeyBusy || this.aiStatus.keySource !== 'settings'}"
+                    @click="${() => this.handleClearAiApiKey()}"
+                  >
+                    ${t.ai.apiKeyClearBtn}
+                  </app-button>
+                </div>
+                <div class="ai-key-notice" role="status" title="${this.aiApiKeyNotice}">${this.aiApiKeyNotice}</div>
+              </div>
+            `
+          : ''}
 
         <div class="ai-key-box ${keyIsWarning ? 'is-warn' : ''}">
           <span class="ai-key-icon">${keyIsWarning ? iconAlertTriangle(16) : iconKey(16)}</span>

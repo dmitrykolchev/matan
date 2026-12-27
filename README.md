@@ -648,10 +648,11 @@ reviewer», «Concise summary» and «Step-by-step tutor» templates. Until a
 provider or the key is set, the drawer shows a friendly status panel with a
 step-by-step hint and a jump into the settings.
 
-The key never meets the interface: the web proxy reads `MATAN_AI_API_KEY` (or
-`OPENAI_API_KEY`) from the server environment (`.env`, see `.env.example`),
-the desktop app reads the same variables through a shell command; local
-Ollama / LM Studio work without a key. `MATAN_AI_BASE_URL` and
+In the desktop app, the remote provider key can be entered in the **API key**
+field and is saved in the app's `settings.json`; if no saved key exists, the
+shell falls back to `MATAN_AI_API_KEY` or `OPENAI_API_KEY`. The web proxy reads
+the key from the server environment (`.env`, see `.env.example`). Local Ollama /
+LM Studio work without a key. `MATAN_AI_BASE_URL` and
 `MATAN_AI_MODEL` prefill the settings defaults. Both modes validate the
 provider address the same way — external `http://` URLs, credentials in the
 URL and cloud-metadata hosts are rejected (the web proxy additionally
@@ -784,9 +785,8 @@ full BusinessUI theme system:
   Google Gemini, Groq, Ollama, LM Studio, a custom `/v1`), saved profiles,
   suggested models, the temperature, context (up to 128K characters) and
   answer-length («Auto» or up to 32K tokens) sliders, the reasoning depth
-  and custom instructions, the server-key status, “Test connection” (model
-  list with a filter) and “Reset AI” (the key lives only in the server
-  environment);
+  and custom instructions, the desktop “API key” field and key status, “Test
+  connection” (model list with a filter) and “Reset AI”;
 - the “Starter library books” row — “Check book updates” for the installed
   books of the repository;
 - the Monaco editor inherits the light/dark base palette of the active theme.

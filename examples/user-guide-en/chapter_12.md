@@ -173,7 +173,7 @@ presets (OpenAI API, OpenRouter, DeepSeek, Google Gemini, Groq, Ollama, LM
 Studio, a custom `/v1`), saved profiles and suggested models, the
 response-style, context (up to 128K characters) and answer-length («Auto»
 or up to 32K tokens) sliders, the reasoning depth, custom instructions,
-the server-key status, and the «Test connection» (model list with a filter)
+the desktop «API key» field and key status, and the «Test connection» (model list with a filter)
 and «Reset AI» buttons. The «Starter library books» row — the «Check book
 updates» button: comparing the installed repository books with the new
 versions (chapter 1).

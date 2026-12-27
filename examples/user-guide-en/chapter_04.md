@@ -195,10 +195,11 @@ token estimate; the answer length is «Auto» (no hard cap) or a slider up
 to 32,768 tokens. For thinking models there is the reasoning depth (Auto,
 Low, Medium, High) and a reasoning-display switch; «Custom AI
 instructions» is a free field with the «Strict reviewer», «Concise
-summary» and «Step-by-step tutor» templates. The API key of a remote
-provider is never entered in the interface: the web mode reads it from the
-server environment (`MATAN_AI_API_KEY` in `.env`), the desktop app from
-its own environment variables; the local Ollama and LM Studio work
+summary» and «Step-by-step tutor» templates. In the desktop app, the remote
+provider API key can be entered in the «API key» field and is saved in the
+app settings. If no saved key exists, `MATAN_AI_API_KEY` or `OPENAI_API_KEY`
+from the app environment is used. The web mode reads the key from the server
+environment (`MATAN_AI_API_KEY` in `.env`); local Ollama and LM Studio work
 without a key. The requests run through the local Matan Viewer server
 (`/api/ai/*`) in the web mode and through the built-in HTTP client in the
 desktop app; localhost addresses work in both modes. Until a provider is

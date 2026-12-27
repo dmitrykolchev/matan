@@ -890,6 +890,7 @@ export async function saveFileDialog(
 // user configured; http:// is allowed for loopback hosts only, like the proxy
 interface AiEnvConfig {
   apiKey: string;
+  keySource: 'settings' | 'env' | 'none';
   defaultBaseUrl: string;
   defaultModel: string;
 }
@@ -968,6 +969,8 @@ export interface AiStatusResult {
   checked: boolean;
   proxyAvailable: boolean;
   hasServerKey: boolean;
+  keySource?: 'settings' | 'env' | 'none';
+  canEditKey?: boolean;
   defaultBaseUrl: string;
   defaultModel: string;
 }
@@ -1003,6 +1006,8 @@ export async function fetchAiStatus(): Promise<AiStatusResult> {
         checked: true,
         proxyAvailable: true,
         hasServerKey: Boolean(env.apiKey),
+        keySource: env.keySource,
+        canEditKey: true,
         defaultBaseUrl: env.defaultBaseUrl || '',
         defaultModel: env.defaultModel || '',
       };
@@ -1011,6 +1016,7 @@ export async function fetchAiStatus(): Promise<AiStatusResult> {
         checked: true,
         proxyAvailable: false,
         hasServerKey: false,
+        canEditKey: true,
         defaultBaseUrl: '',
         defaultModel: '',
       };
@@ -1052,6 +1058,26 @@ export async function fetchAiStatus(): Promise<AiStatusResult> {
       defaultBaseUrl: '',
       defaultModel: '',
     };
+  }
+}
+
+export async function saveAiApiKey(apiKey: string): Promise<{ ok: boolean; message?: string }> {
+  if (!isTauri()) return { ok: false, message: 'API key is editable only in desktop settings' };
+  try {
+    await invoke('set_ai_api_key', { apiKey });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, message: String(e) };
+  }
+}
+
+export async function clearAiApiKey(): Promise<{ ok: boolean; message?: string }> {
+  if (!isTauri()) return { ok: false, message: 'API key is editable only in desktop settings' };
+  try {
+    await invoke('clear_ai_api_key');
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, message: String(e) };
   }
 }
 
@@ -1152,7 +1178,7 @@ export async function sendAiChat(params: {
     try {
       const env = await invoke<AiEnvConfig>('get_ai_env_config');
       if (!check.isLocal && !env.apiKey) {
-        return { ok: false, code: 'missing_key', message: 'MATAN_AI_API_KEY is not set' };
+        return { ok: false, code: 'missing_key', message: 'API key is not configured' };
       }
       const messages = (Array.isArray(params.messages) ? params.messages : [])
         .slice(-40)

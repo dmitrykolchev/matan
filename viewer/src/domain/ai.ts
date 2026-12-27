@@ -241,6 +241,8 @@ export interface AiServerStatus {
   checked: boolean;
   proxyAvailable: boolean;
   hasServerKey: boolean;
+  keySource?: 'settings' | 'env' | 'none';
+  canEditKey?: boolean;
   defaultBaseUrl: string;
   defaultModel: string;
 }

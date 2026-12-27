@@ -2724,19 +2724,20 @@ async fn read_library_image(
     .map_err(|e| e.to_string())?
 }
 
-// the AI assistant settings on the desktop: the same environment variables the
-// web server reads (MATAN_AI_API_KEY / OPENAI_API_KEY, MATAN_AI_BASE_URL,
-// MATAN_AI_MODEL). The key goes to the renderer only when set and is used
-// solely as the Bearer token of the provider the user configured
+// the AI assistant settings on the desktop: a key saved in settings.json takes
+// precedence over the environment fallback (MATAN_AI_API_KEY / OPENAI_API_KEY).
+// The key goes to the renderer only when set and is used solely as the Bearer
+// token of the provider the user configured.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct AiEnvConfig {
     api_key: String,
+    key_source: &'static str,
     default_base_url: String,
     default_model: String,
 }
 
-fn ai_api_key() -> String {
+fn env_ai_api_key() -> String {
     let env = |name: &str| std::env::var(name).unwrap_or_default();
     let primary = env("MATAN_AI_API_KEY");
     let api_key = if primary.trim().is_empty() {
@@ -2747,14 +2748,79 @@ fn ai_api_key() -> String {
     api_key.trim().to_string()
 }
 
+fn saved_ai_api_key(app: &AppHandle) -> String {
+    settings_value(app)
+        .get("aiApiKey")
+        .and_then(|v| v.as_str())
+        .map(|s| s.trim().to_string())
+        .unwrap_or_default()
+}
+
+fn ai_api_key(app: &AppHandle) -> String {
+    let saved = saved_ai_api_key(app);
+    if !saved.is_empty() {
+        saved
+    } else {
+        env_ai_api_key()
+    }
+}
+
+fn ai_key_source(app: &AppHandle) -> &'static str {
+    if !saved_ai_api_key(app).is_empty() {
+        "settings"
+    } else if !env_ai_api_key().is_empty() {
+        "env"
+    } else {
+        "none"
+    }
+}
+
 #[tauri::command]
-fn get_ai_env_config() -> AiEnvConfig {
+fn get_ai_env_config(app: AppHandle) -> AiEnvConfig {
     let env = |name: &str| std::env::var(name).unwrap_or_default();
     AiEnvConfig {
-        api_key: ai_api_key(),
+        api_key: ai_api_key(&app),
+        key_source: ai_key_source(&app),
         default_base_url: env("MATAN_AI_BASE_URL").trim().to_string(),
         default_model: env("MATAN_AI_MODEL").trim().to_string(),
     }
+}
+
+#[tauri::command]
+fn set_ai_api_key(app: AppHandle, api_key: String) -> Result<(), String> {
+    let clean = api_key.trim().to_string();
+    if clean.is_empty() {
+        return Err("API key is empty".to_string());
+    }
+    if clean.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err("Invalid characters in API key".to_string());
+    }
+    if clean.chars().count() > 4096 {
+        return Err("API key is too long".to_string());
+    }
+    let Ok(_guard) = SETTINGS_LOCK.lock() else {
+        return Err("Settings lock error".to_string());
+    };
+    let mut value = settings_value(&app);
+    if !value.is_object() {
+        return Err("Invalid settings file".to_string());
+    }
+    value["aiApiKey"] = json!(clean);
+    write_settings(&app, &value);
+    Ok(())
+}
+
+#[tauri::command]
+fn clear_ai_api_key(app: AppHandle) -> Result<(), String> {
+    let Ok(_guard) = SETTINGS_LOCK.lock() else {
+        return Err("Settings lock error".to_string());
+    };
+    let mut value = settings_value(&app);
+    if let Some(obj) = value.as_object_mut() {
+        obj.remove("aiApiKey");
+        write_settings(&app, &value);
+    }
+    Ok(())
 }
 
 // the AI assistant streams answers: the provider's SSE response is forwarded
@@ -2902,7 +2968,7 @@ async fn ai_chat_stream(app: AppHandle, request: serde_json::Value) -> Result<()
     if model.is_empty() {
         return Err("missing_model".to_string());
     }
-    let api_key = ai_api_key();
+    let api_key = ai_api_key(&app);
     if !is_local && api_key.is_empty() {
         return Err("missing_key".to_string());
     }
@@ -5281,6 +5347,8 @@ pub fn run() {
             save_editor_options,
             reveal_editor_options,
             get_ai_env_config,
+            set_ai_api_key,
+            clear_ai_api_key,
             ai_chat_stream,
             ai_chat_stop,
             open_releases,
