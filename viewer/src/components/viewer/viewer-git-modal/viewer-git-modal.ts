@@ -175,7 +175,8 @@ export class ViewerGitModal extends LitElement {
   }
 
   private renderDiffPane() {
-    const g = getTranslation(this.lang).libraryGit;
+    const t = getTranslation(this.lang);
+    const g = t.libraryGit;
     const diff = this.diff;
     const langId = this.selectedFile ? detectDiffLanguage(this.selectedFile) : 'plaintext';
 
@@ -188,16 +189,28 @@ export class ViewerGitModal extends LitElement {
           <div class="git-diff-tags">
             ${this.selectedFile
               ? html`
-                  <app-button
-                    class="git-diff-mode-btn"
-                    variant="ghost"
-                    size="sm"
-                    @click="${() => {
-                      this.sideBySide = !this.sideBySide;
-                    }}"
-                  >
-                    ${this.sideBySide ? g.sideBySide : g.inline}
-                  </app-button>
+                  <div class="git-diff-modes" role="tablist" aria-label="${g.modalTitle}">
+                    <button
+                      type="button"
+                      role="tab"
+                      class="git-diff-mode-btn ${!this.sideBySide ? 'is-active' : ''}"
+                      data-mode="diff"
+                      aria-selected="${!this.sideBySide}"
+                      @click="${() => (this.sideBySide = false)}"
+                    >
+                      ${t.ai.rewriteViewDiff}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      class="git-diff-mode-btn ${this.sideBySide ? 'is-active' : ''}"
+                      data-mode="split"
+                      aria-selected="${this.sideBySide}"
+                      @click="${() => (this.sideBySide = true)}"
+                    >
+                      ${t.ai.rewriteViewSplit}
+                    </button>
+                  </div>
                 `
               : nothing}
           </div>

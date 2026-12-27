@@ -304,7 +304,7 @@
 }
 
 .git-btn-commit {
-  min-width: 7.25rem;
+  --btn-min-width: 7.25rem;
 }
 
 /* Right column: Diff pane */
@@ -347,8 +347,36 @@
   flex-shrink: 0;
 }
 
+.git-diff-modes {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-surface);
+}
+
 .git-diff-mode-btn {
-  min-width: 7.5rem;
+  padding: 0.22rem 0.55rem;
+  border: none;
+  border-radius: calc(var(--radius-sm, 6px) - 2px);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.git-diff-mode-btn:hover {
+  color: var(--text-primary);
+}
+
+.git-diff-mode-btn.is-active {
+  background: var(--accent-soft);
+  color: var(--text-primary);
 }
 
 .git-diff-body {

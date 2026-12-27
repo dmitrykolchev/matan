@@ -414,7 +414,8 @@ export class ViewerFileDiffModal extends LitElement {
   }
 
   render() {
-    const fc = getTranslation(this.lang).fileCompare;
+    const t = getTranslation(this.lang);
+    const fc = t.fileCompare;
     const options = this.allOptions();
     const stats = this.currentStats();
     const canShowDiff = Boolean(
@@ -454,28 +455,30 @@ export class ViewerFileDiffModal extends LitElement {
                   : html`<span class="fdm-stat-muted">—</span>`}
               </span>
 
-              <div class="fdm-segmented" role="group">
+              <div class="fdm-segmented" role="tablist" aria-label="${fc.title}">
                 <button
                   type="button"
-                  class="fdm-seg-btn ${this.sideBySide ? 'is-active' : ''}"
-                  data-mode="side-by-side"
-                  aria-pressed="${this.sideBySide ? 'true' : 'false'}"
-                  @click="${() => {
-                    this.sideBySide = true;
-                  }}"
-                >
-                  ${fc.sideBySide}
-                </button>
-                <button
-                  type="button"
+                  role="tab"
                   class="fdm-seg-btn ${!this.sideBySide ? 'is-active' : ''}"
-                  data-mode="inline"
-                  aria-pressed="${!this.sideBySide ? 'true' : 'false'}"
+                  data-mode="diff"
+                  aria-selected="${!this.sideBySide}"
                   @click="${() => {
                     this.sideBySide = false;
                   }}"
                 >
-                  ${fc.inline}
+                  ${t.ai.rewriteViewDiff}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="fdm-seg-btn ${this.sideBySide ? 'is-active' : ''}"
+                  data-mode="split"
+                  aria-selected="${this.sideBySide}"
+                  @click="${() => {
+                    this.sideBySide = true;
+                  }}"
+                >
+                  ${t.ai.rewriteViewSplit}
                 </button>
               </div>
             </div>

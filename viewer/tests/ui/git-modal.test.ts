@@ -126,6 +126,29 @@ describe('<viewer-git-modal>', () => {
     expect(notice!.textContent).toContain('Loading diff');
   });
 
+  it('uses unified Diff and Before / After modes without unmounting the editor', async () => {
+    const el = document.createElement('viewer-git-modal') as ViewerGitModal;
+    el.open = true;
+    el.lang = 'en';
+    el.status = DEMO_GIT_STATUS;
+    el.selectedFile = 'chapter_01.md';
+    el.diff = DEMO_GIT_DIFF;
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const modal = await getPortalModal();
+    const diffBtn = modal!.querySelector<HTMLButtonElement>('[data-mode="diff"]')!;
+    const splitBtn = modal!.querySelector<HTMLButtonElement>('[data-mode="split"]')!;
+    expect(diffBtn.textContent).toContain('Diff');
+    expect(splitBtn.textContent).toContain('Before / After');
+
+    diffBtn.click();
+    await el.updateComplete;
+    expect(diffBtn.classList.contains('is-active')).toBe(true);
+    expect(splitBtn.classList.contains('is-active')).toBe(false);
+    expect(modal!.querySelector('app-monaco-diff')).toBeTruthy();
+  });
+
   it('exports a valid Storybook story module', () => {
     const tpl = renderStory('ru', 'dark');
     expect(tpl).toBeTruthy();

@@ -85,6 +85,7 @@ export class AppMonacoDiff extends LitElement {
         wordWrap: this.wordWrap,
         diffWordWrap: this.wordWrap,
       });
+      this.forceSymmetricWordWrap();
     }
     if (changed.has('theme')) {
       void this.refreshTheme();
@@ -168,6 +169,10 @@ export class AppMonacoDiff extends LitElement {
       readOnly: true,
       originalEditable: false,
       renderSideBySide: this.sideBySide,
+      // Do not silently switch a requested side-by-side view to inline on a
+      // narrow pane. Monaco's automatic fallback creates large diagonal-fill
+      // alignment zones; the explicit Diff mode remains available below.
+      useInlineViewWhenSpaceIsLimited: false,
       ignoreTrimWhitespace: this.ignoreTrimWhitespace,
       automaticLayout: true,
       fontSize: this.fontSize,

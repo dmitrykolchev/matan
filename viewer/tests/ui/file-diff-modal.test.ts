@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import '../../src/components/viewer/viewer-file-diff-modal/viewer-file-diff-modal';
 import type { ViewerFileDiffModal } from '../../src/components/viewer/viewer-file-diff-modal/viewer-file-diff-modal';
 import type { CompareFileRef } from '../../src/domain/file-compare';
+import type { AppMonacoDiff } from '../../src/components/common/app-monaco-diff/app-monaco-diff';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -63,7 +64,7 @@ describe('viewer-file-diff-modal', () => {
     expect((root.querySelector('#fdm-select-right') as HTMLSelectElement).value).toBe('a.md');
   });
 
-  it('toggles inline mode and whitespace comparison', async () => {
+  it('toggles diff mode and whitespace comparison', async () => {
     const wsA: CompareFileRef = { ...LEFT, id: 'w1.txt', label: 'w1.txt', content: '  hello  \n' };
     const wsB: CompareFileRef = { ...LEFT, id: 'w2.txt', label: 'w2.txt', content: 'hello\n' };
     const el = document.createElement('viewer-file-diff-modal') as ViewerFileDiffModal;
@@ -75,10 +76,11 @@ describe('viewer-file-diff-modal', () => {
     document.body.appendChild(el);
     const root = await flush(el);
 
-    const inlineBtn = root.querySelector<HTMLButtonElement>('[data-mode="inline"]')!;
-    inlineBtn.click();
+    const diffBtn = root.querySelector<HTMLButtonElement>('[data-mode="diff"]')!;
+    diffBtn.click();
     await flush(el);
-    expect(inlineBtn.classList.contains('is-active')).toBe(true);
+    expect(diffBtn.classList.contains('is-active')).toBe(true);
+    expect((root.querySelector('app-monaco-diff') as AppMonacoDiff | null)?.sideBySide).toBe(false);
 
     const wsBtn = root.querySelector<HTMLButtonElement>('[data-toggle="whitespace"]')!;
     wsBtn.click();
