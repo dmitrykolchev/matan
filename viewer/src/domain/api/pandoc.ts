@@ -285,11 +285,26 @@ export async function runPandocExport(request: PandocExportRequest): Promise<Pan
   }
 }
 
-export async function pickPandocSourceFile(format?: PandocFormatId | 'auto'): Promise<string | null> {
+export async function pickPandocSourceFile(
+  format?: PandocFormatId | 'auto',
+  initialDir?: string,
+): Promise<string | null> {
   if (!isTauri()) return null;
   try {
     return await invoke<string | null>('pick_pandoc_source_file', {
       format: format && format !== 'auto' ? format : null,
+      initialDir: initialDir || null,
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function pickPandocTargetDir(initialDir?: string): Promise<string | null> {
+  if (!isTauri()) return null;
+  try {
+    return await invoke<string | null>('pick_pandoc_target_dir', {
+      initialDir: initialDir || null,
     });
   } catch {
     return null;
@@ -299,10 +314,15 @@ export async function pickPandocSourceFile(format?: PandocFormatId | 'auto'): Pr
 export async function pickPandocOutputFile(
   defaultName: string,
   format: PandocFormatId,
+  initialDir?: string,
 ): Promise<string | null> {
   if (!isTauri()) return null;
   try {
-    return await invoke<string | null>('pick_pandoc_output_file', { defaultName, format });
+    return await invoke<string | null>('pick_pandoc_output_file', {
+      defaultName,
+      format,
+      initialDir: initialDir || null,
+    });
   } catch {
     return null;
   }

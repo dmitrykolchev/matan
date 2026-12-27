@@ -53,9 +53,14 @@ export function renderStory(
       .installProgress="${mode === 'install' ? DEMO_PANDOC_PROGRESS : null}"
       .hasDocument="${true}"
       .hasBook="${true}"
-      defaultTargetDir="/home/user/books/imported"
+      defaultTargetDir="/home/user/books/analysis"
+      defaultExportDir="/home/user/books/analysis"
       defaultExportBaseName="chapter_01"
+      defaultDocTitle="Глава 1. Пределы"
+      defaultDocPath="/home/user/books/analysis/chapter_01.md"
       defaultBookTitle="Курс математического анализа"
+      defaultBookPath="/home/user/books/analysis"
+      .defaultBookChapterCount="${12}"
     ></viewer-pandoc-modal>
   `;
 }

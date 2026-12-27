@@ -291,14 +291,102 @@ export function detectPandocFormatFromPath(filePath: string): PandocFormatId | n
   return null;
 }
 
-export function buildPandocOutputName(baseName: string, format: PandocFormatId): string {
+const KNOWN_DOC_EXTENSIONS = /\.(md|markdown|mdx|txt|docx|epub|tex|ltx|latex|html|htm|odt|rtf|fb2)$/i;
+
+export function detectPathSeparator(samplePath?: string, platform?: string): '\\' | '/' {
+  if (platform && /^win/i.test(platform.trim())) return '\\';
+  const sample = String(samplePath || '').trim();
+  if (sample) {
+    if (/^[A-Za-z]:([\\/]|$)/.test(sample) || sample.startsWith('\\\\')) return '\\';
+    if (sample.includes('\\') && !sample.includes('/')) return '\\';
+    if (sample.startsWith('/')) return '/';
+  }
+  const nav = (globalThis as { navigator?: { platform?: string; userAgent?: string; userAgentData?: { platform?: string } } }).navigator;
+  const navPlat = nav?.userAgentData?.platform || nav?.platform || nav?.userAgent || '';
+  if (/\bwin/i.test(navPlat)) return '\\';
+  return '/';
+}
+
+export function normalizePlatformPath(rawPath: string, sep?: '\\' | '/', platform?: string): string {
+  const s = String(rawPath || '').trim();
+  if (!s) return '';
+  const targetSep = sep ?? detectPathSeparator(s, platform);
+  let out = s.replace(/[\\/]+/g, targetSep);
+  if (targetSep === '\\') {
+    if (out.length > 3 && out.endsWith('\\')) out = out.replace(/\\+$/, '');
+  } else if (out.length > 1 && out.endsWith('/')) {
+    out = out.replace(/\/+$/, '');
+  }
+  return out;
+}
+
+export function joinPlatformPath(dir: string, name: string, platform?: string): string {
+  const cleanName = String(name || '').trim().replace(/^[\\/]+/, '');
+  const rawDir = String(dir || '').trim();
+  if (!rawDir) return cleanName;
+  const sep = detectPathSeparator(rawDir, platform);
+  const normDir = normalizePlatformPath(rawDir, sep, platform);
+  if (!cleanName) return normDir;
+  const normName = cleanName.replace(/[\\/]+/g, sep);
+  if (normDir.endsWith(sep)) return `${normDir}${normName}`;
+  return `${normDir}${sep}${normName}`;
+}
+
+export function getPathBaseName(rawPath: string): string {
+  const s = String(rawPath || '').trim().replace(/[\\/]+$/, '');
+  if (!s) return '';
+  const parts = s.split(/[\\/]/);
+  return parts[parts.length - 1] || '';
+}
+
+export function getPathDirName(rawPath: string, platform?: string): string {
+  const s = String(rawPath || '').trim().replace(/[\\/]+$/, '');
+  if (!s) return '';
+  const sep = detectPathSeparator(s, platform);
+  const lastIdx = Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\'));
+  if (lastIdx < 0) return '';
+  if (lastIdx === 0) return sep;
+  if (lastIdx === 2 && /^[A-Za-z]:/.test(s)) return s.slice(0, 3);
+  return normalizePlatformPath(s.slice(0, lastIdx), sep, platform);
+}
+
+export function stripKnownDocumentExtension(name: string): string {
+  return String(name || '').trim().replace(KNOWN_DOC_EXTENSIONS, '');
+}
+
+export function buildPandocOutputName(
+  baseName: string,
+  format: PandocFormatId,
+  options?: { stripExtension?: boolean },
+): string {
   const spec = getPandocFormat(format);
-  const stem =
-    String(baseName || 'document')
-      .replace(/[\\/:*?"<>|]+/g, '_')
-      .replace(/\.[^.]+$/, '')
-      .trim() || 'document';
+  const cleaned = String(baseName || 'document')
+    .replace(/[\\/:*?"<>|]+/g, '_')
+    .trim();
+  const stemRaw =
+    options?.stripExtension === false
+      ? cleaned
+      : options?.stripExtension === true
+        ? cleaned.replace(/\.[^.]+$/, '')
+        : stripKnownDocumentExtension(cleaned);
+  const stem = stemRaw.replace(/[. ]+$/, '').trim() || 'document';
   return `${stem}${spec.extension}`;
+}
+
+export function formatPandocPathPlaceholder(
+  kind: 'source' | 'dir' | 'output',
+  format: PandocFormatId = 'docx',
+  platform?: string,
+): string {
+  const isWin = detectPathSeparator(undefined, platform) === '\\';
+  const ext = getPandocFormat(format).extension;
+  if (kind === 'dir') {
+    return isWin ? 'C:\\Users\\user\\Books\\project' : '/home/user/books/project';
+  }
+  if (kind === 'output') {
+    return isWin ? `C:\\Users\\user\\Documents\\output${ext}` : `/home/user/documents/output${ext}`;
+  }
+  return isWin ? 'C:\\Users\\user\\Documents\\document.docx' : '/home/user/documents/document.docx';
 }
 
 export function formatBytesCompact(bytes: number): string {

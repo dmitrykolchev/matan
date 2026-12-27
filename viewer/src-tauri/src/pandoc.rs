@@ -1305,8 +1305,18 @@ pub fn pandoc_export(app: AppHandle, request: PandocExportRequest) -> PandocExpo
 }
 
 #[tauri::command]
-pub fn pick_pandoc_source_file(app: AppHandle, format: Option<String>) -> Option<String> {
+pub fn pick_pandoc_source_file(
+    app: AppHandle,
+    format: Option<String>,
+    initial_dir: Option<String>,
+) -> Option<String> {
     let mut dialog = app.dialog().file();
+    if let Some(dir) = initial_dir.as_deref().filter(|s| !s.trim().is_empty()) {
+        let path = PathBuf::from(dir);
+        if path.exists() {
+            dialog = dialog.set_directory(path);
+        }
+    }
     if let Some(fmt) = format.as_deref() {
         let exts: &[&str] = match fmt {
             "docx" => &["docx"],
@@ -1331,7 +1341,27 @@ pub fn pick_pandoc_source_file(app: AppHandle, format: Option<String>) -> Option
 }
 
 #[tauri::command]
-pub fn pick_pandoc_output_file(app: AppHandle, default_name: String, format: String) -> Option<String> {
+pub fn pick_pandoc_target_dir(app: AppHandle, initial_dir: Option<String>) -> Option<String> {
+    let mut dialog = app.dialog().file();
+    if let Some(dir) = initial_dir.as_deref().filter(|s| !s.trim().is_empty()) {
+        let path = PathBuf::from(dir);
+        if path.exists() {
+            dialog = dialog.set_directory(path);
+        }
+    }
+    dialog
+        .blocking_pick_folder()
+        .and_then(|fp| fp.into_path().ok())
+        .map(|p| p.display().to_string())
+}
+
+#[tauri::command]
+pub fn pick_pandoc_output_file(
+    app: AppHandle,
+    default_name: String,
+    format: String,
+    initial_dir: Option<String>,
+) -> Option<String> {
     let exts: &[&str] = match format.as_str() {
         "docx" => &["docx"],
         "epub" => &["epub"],
@@ -1341,10 +1371,18 @@ pub fn pick_pandoc_output_file(app: AppHandle, default_name: String, format: Str
         "rtf" => &["rtf"],
         _ => &["out"],
     };
-    app.dialog()
+    let mut dialog = app
+        .dialog()
         .file()
         .set_file_name(&default_name)
-        .add_filter(&format, exts)
+        .add_filter(&format, exts);
+    if let Some(dir) = initial_dir.as_deref().filter(|s| !s.trim().is_empty()) {
+        let path = PathBuf::from(dir);
+        if path.exists() {
+            dialog = dialog.set_directory(path);
+        }
+    }
+    dialog
         .blocking_save_file()
         .and_then(|fp| fp.into_path().ok())
         .map(|p| p.display().to_string())

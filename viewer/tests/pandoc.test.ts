@@ -6,11 +6,18 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   buildPandocOutputName,
   detectPandocFormatFromPath,
+  detectPathSeparator,
   formatBytesCompact,
+  formatPandocPathPlaceholder,
+  getPathBaseName,
+  getPathDirName,
   isAllowedPandocDownloadUrl,
+  joinPlatformPath,
+  normalizePlatformPath,
   PANDOC_RELEASE_ASSETS,
   PANDOC_VERSION,
   splitMarkdownIntoBook,
+  stripKnownDocumentExtension,
 } from '../src/domain/pandoc';
 import {
   buildPandocExportArgs,
@@ -87,8 +94,49 @@ describe('Pandoc domain helpers', () => {
 
     expect(buildPandocOutputName('chapter_01.md', 'docx')).toBe('chapter_01.docx');
     expect(buildPandocOutputName('my:weird/name.md', 'epub')).toBe('my_weird_name.epub');
+    expect(buildPandocOutputName('Курс 1. Введение', 'docx', { stripExtension: false })).toBe('Курс 1. Введение.docx');
+    expect(buildPandocOutputName('Анализ 1.0', 'epub')).toBe('Анализ 1.0.epub');
+    expect(buildPandocOutputName('draft.v2.md', 'odt')).toBe('draft.v2.odt');
+    expect(buildPandocOutputName('notes.tex', 'html')).toBe('notes.html');
+    expect(buildPandocOutputName('notes.v2', 'html', { stripExtension: true })).toBe('notes.html');
+    expect(stripKnownDocumentExtension('report.v2.markdown')).toBe('report.v2');
+    expect(stripKnownDocumentExtension('Анализ 1.0')).toBe('Анализ 1.0');
     expect(formatBytesCompact(1536)).toBe('1.5 KB');
     expect(formatBytesCompact(2 * 1024 * 1024)).toBe('2.0 MB');
+  });
+
+  it('normalizes and joins paths according to platform separators', () => {
+    expect(detectPathSeparator(undefined, 'windows-x86_64')).toBe('\\');
+    expect(detectPathSeparator('C:\\Books\\analysis', 'linux-amd64')).toBe('\\');
+    expect(detectPathSeparator('/home/user/books', 'linux-amd64')).toBe('/');
+
+    expect(normalizePlatformPath('C:/Books\\analysis/ch01.md', undefined, 'windows-x86_64')).toBe(
+      'C:\\Books\\analysis\\ch01.md',
+    );
+    expect(normalizePlatformPath('C:\\Books\\analysis\\', undefined, 'windows-x86_64')).toBe(
+      'C:\\Books\\analysis',
+    );
+    expect(normalizePlatformPath('/home/user/books/', undefined, 'linux-amd64')).toBe('/home/user/books');
+
+    expect(joinPlatformPath('C:\\Books\\analysis', 'chapter_01.docx', 'windows-x86_64')).toBe(
+      'C:\\Books\\analysis\\chapter_01.docx',
+    );
+    expect(joinPlatformPath('C:\\', 'book.epub', 'windows-x86_64')).toBe('C:\\book.epub');
+    expect(joinPlatformPath('/home/user/books', 'chapter_01.docx', 'linux-amd64')).toBe(
+      '/home/user/books/chapter_01.docx',
+    );
+
+    expect(getPathBaseName('C:\\Books\\analysis\\chapter_01.md')).toBe('chapter_01.md');
+    expect(getPathBaseName('/home/user/books/chapter_01.md')).toBe('chapter_01.md');
+    expect(getPathDirName('C:\\Books\\analysis\\chapter_01.md', 'windows-x86_64')).toBe('C:\\Books\\analysis');
+    expect(getPathDirName('C:\\chapter_01.md', 'windows-x86_64')).toBe('C:\\');
+    expect(getPathDirName('/home/user/books/chapter_01.md', 'linux-amd64')).toBe('/home/user/books');
+
+    expect(formatPandocPathPlaceholder('dir', 'docx', 'windows-x86_64')).toContain('\\');
+    expect(formatPandocPathPlaceholder('dir', 'docx', 'windows-x86_64')).not.toContain('/');
+    expect(formatPandocPathPlaceholder('output', 'epub', 'windows-x86_64')).toMatch(/\.epub$/);
+    expect(formatPandocPathPlaceholder('dir', 'docx', 'linux-amd64')).toContain('/');
+    expect(formatPandocPathPlaceholder('dir', 'docx', 'linux-amd64')).not.toContain('\\');
   });
 
   it('splits Markdown into Matan book artifacts safely respecting code fences and images', () => {

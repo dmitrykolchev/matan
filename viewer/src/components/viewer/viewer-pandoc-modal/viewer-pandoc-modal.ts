@@ -1,12 +1,23 @@
 import { LitElement, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { isTauri, pickPandocOutputFile, pickPandocSourceFile } from '../../../domain/api';
+import {
+  isTauri,
+  pickPandocOutputFile,
+  pickPandocSourceFile,
+  pickPandocTargetDir,
+} from '../../../domain/api';
 import {
   buildPandocOutputName,
   detectPandocFormatFromPath,
   formatBytesCompact,
+  formatPandocPathPlaceholder,
   getPandocFormat,
+  getPathBaseName,
+  getPathDirName,
+  joinPlatformPath,
+  normalizePlatformPath,
   PANDOC_FORMATS,
+  stripKnownDocumentExtension,
   type PandocExportRequest,
   type PandocExportResult,
   type PandocExportScope,
@@ -26,9 +37,15 @@ import type { InputChangeDetail } from '../../common/app-input/app-input';
 import '../../common/app-modal/app-modal';
 import '../../common/app-select/app-select';
 import type { SelectChangeDetail, SelectOption } from '../../common/app-select/app-select';
+import { iconFolder } from '../../common/icons';
 import styles from './viewer-pandoc-modal.css';
 
 export type PandocModalModeView = null | 'install' | 'import' | 'export';
+
+export interface PandocQuickDir {
+  label: string;
+  path: string;
+}
 
 @customElement('viewer-pandoc-modal')
 export class ViewerPandocModal extends LitElement {
@@ -45,8 +62,14 @@ export class ViewerPandocModal extends LitElement {
   @property({ attribute: false }) exportResult: PandocExportResult | null = null;
 
   @property({ type: String }) defaultTargetDir = '';
+  @property({ attribute: false }) quickDirs: PandocQuickDir[] = [];
   @property({ type: String }) defaultExportBaseName = 'document';
+  @property({ type: String }) defaultExportDir = '';
+  @property({ type: String }) defaultDocTitle = '';
+  @property({ type: String }) defaultDocPath = '';
   @property({ type: String }) defaultBookTitle = '';
+  @property({ type: String }) defaultBookPath = '';
+  @property({ type: Number }) defaultBookChapterCount = 0;
   @property({ type: Boolean }) hasDocument = false;
   @property({ type: Boolean }) hasBook = false;
 
@@ -72,31 +95,61 @@ export class ViewerPandocModal extends LitElement {
   @state() private exportStandalone = true;
   @state() private exportMathMode: PandocMathMode = 'native';
 
+  private lastAutoOutputName = '';
+  private lastAutoBookTitle = '';
+
   protected willUpdate(changed: PropertyValues) {
-    if (changed.has('open') && this.open && !changed.get('open')) {
-      this.syncDefaults();
-    } else if (changed.has('mode') && this.open) {
-      this.syncDefaults();
+    const justOpened = changed.has('open') && this.open && !changed.get('open');
+    const modeChanged = changed.has('mode') && this.open;
+    if (justOpened || modeChanged) {
+      this.syncDefaults(justOpened || modeChanged);
     }
   }
 
-  private syncDefaults() {
+  private get platformHint(): string | undefined {
+    return this.status?.platform || undefined;
+  }
+
+  private formatPath(raw: string): string {
+    return normalizePlatformPath(raw, undefined, this.platformHint);
+  }
+
+  private buildScopeOutputName(scope: PandocExportScope, format: PandocFormatId): string {
+    if (scope === 'book') {
+      const bookBase = this.defaultBookTitle || getPathBaseName(this.defaultBookPath) || 'book';
+      return buildPandocOutputName(bookBase, format, { stripExtension: false });
+    }
+    const docBase = this.defaultExportBaseName || getPathBaseName(this.defaultDocPath) || 'document';
+    return buildPandocOutputName(docBase, format);
+  }
+
+  private buildDefaultExportPath(scope: PandocExportScope, format: PandocFormatId): string {
+    const fileName = this.buildScopeOutputName(scope, format);
+    const dir =
+      scope === 'book'
+        ? this.defaultBookPath || this.defaultTargetDir || this.defaultExportDir
+        : this.defaultExportDir || this.defaultTargetDir || this.defaultBookPath;
+    if (!dir) return fileName;
+    return joinPlatformPath(dir, fileName, this.platformHint);
+  }
+
+  private syncDefaults(resetExportPath = false) {
     if (this.mode === 'import') {
-      if (!this.importTargetDir && this.defaultTargetDir) {
-        this.importTargetDir = this.defaultTargetDir;
+      if (this.defaultTargetDir && (!this.importTargetDir || resetExportPath)) {
+        this.importTargetDir = this.formatPath(this.defaultTargetDir);
       }
       if (!this.importLanguage) {
         this.importLanguage = this.lang === 'en' ? 'en' : 'ru';
       }
     } else if (this.mode === 'export') {
-      if (this.hasDocument) {
-        this.exportScope = 'document';
-      } else if (this.hasBook) {
-        this.exportScope = 'book';
-      }
-      if (!this.exportOutputPath) {
-        const name = buildPandocOutputName(this.defaultExportBaseName || 'document', this.exportFormat);
-        this.exportOutputPath = this.defaultTargetDir ? `${this.defaultTargetDir}/${name}` : name;
+      const nextScope: PandocExportScope = this.hasDocument
+        ? 'document'
+        : this.hasBook
+          ? 'book'
+          : 'document';
+      this.exportScope = nextScope;
+      if (resetExportPath || !this.exportOutputPath) {
+        this.exportOutputPath = this.buildDefaultExportPath(nextScope, this.exportFormat);
       }
     }
   }
@@ -105,39 +158,91 @@ export class ViewerPandocModal extends LitElement {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
   }
 
+  private isSameDir(a: string, b: string): boolean {
+    const na = normalizePlatformPath(a, undefined, this.platformHint).replace(/[\\/]+$/, '');
+    const nb = normalizePlatformPath(b, undefined, this.platformHint).replace(/[\\/]+$/, '');
+    if (!na || !nb) return false;
+    if (/^[A-Za-z]:/.test(na) || na.includes('\\')) {
+      return na.toLowerCase() === nb.toLowerCase();
+    }
+    return na === nb;
+  }
+
+  private switchExportScope(scope: PandocExportScope) {
+    if (this.exportScope === scope) return;
+    this.exportScope = scope;
+    const currentDir =
+      getPathDirName(this.exportOutputPath, this.platformHint) ||
+      (scope === 'book' ? this.defaultBookPath : this.defaultExportDir) ||
+      this.defaultTargetDir;
+    const fileName = this.buildScopeOutputName(scope, this.exportFormat);
+    this.exportOutputPath = currentDir
+      ? joinPlatformPath(currentDir, fileName, this.platformHint)
+      : fileName;
+  }
+
   private updateExportExtension(nextFormat: PandocFormatId) {
     this.exportFormat = nextFormat;
     const spec = getPandocFormat(nextFormat);
     if (!this.exportOutputPath) {
-      const name = buildPandocOutputName(this.defaultExportBaseName || 'document', nextFormat);
-      this.exportOutputPath = this.defaultTargetDir ? `${this.defaultTargetDir}/${name}` : name;
+      this.exportOutputPath = this.buildDefaultExportPath(this.exportScope, nextFormat);
       return;
     }
-    const stripped = this.exportOutputPath.replace(/\.[^./\\]+$/, '');
-    this.exportOutputPath = `${stripped}${spec.extension}`;
+    const dir = getPathDirName(this.exportOutputPath, this.platformHint);
+    const currentName = getPathBaseName(this.exportOutputPath);
+    const stem = stripKnownDocumentExtension(currentName) || 'document';
+    const nextFile = `${stem}${spec.extension}`;
+    this.exportOutputPath = dir
+      ? joinPlatformPath(dir, nextFile, this.platformHint)
+      : nextFile;
   }
 
   private async handleBrowseImportSource() {
-    const picked = await pickPandocSourceFile(this.importFormat);
+    const startDir =
+      getPathDirName(this.importSourcePath, this.platformHint) ||
+      this.importTargetDir ||
+      this.defaultTargetDir ||
+      undefined;
+    const picked = await pickPandocSourceFile(this.importFormat, startDir);
     if (!picked) return;
-    this.importSourcePath = picked;
-    const detected = detectPandocFormatFromPath(picked);
+    const normPicked = this.formatPath(picked);
+    this.importSourcePath = normPicked;
+    const detected = detectPandocFormatFromPath(normPicked);
     if (detected && this.importFormat === 'auto') {
       this.importFormat = detected;
     }
-    if (!this.importOutputName) {
-      const base = picked.split(/[\\/]/).pop() || 'document';
-      this.importOutputName = `${base.replace(/\.[^.]+$/, '')}.md`;
+    const stem = stripKnownDocumentExtension(getPathBaseName(normPicked)) || 'document';
+    const nextAutoFile = `${stem}.md`;
+    if (!this.importOutputName || this.importOutputName === this.lastAutoOutputName) {
+      this.importOutputName = nextAutoFile;
+      this.lastAutoOutputName = nextAutoFile;
+    }
+    if (!this.importTitle || this.importTitle === this.lastAutoBookTitle) {
+      this.importTitle = stem;
+      this.lastAutoBookTitle = stem;
+    }
+  }
+
+  private async handleBrowseImportTargetDir() {
+    const startDir = this.importTargetDir || this.defaultTargetDir || undefined;
+    const picked = await pickPandocTargetDir(startDir);
+    if (picked) {
+      this.importTargetDir = this.formatPath(picked);
     }
   }
 
   private async handleBrowseExportOutput() {
+    const currentDir =
+      getPathDirName(this.exportOutputPath, this.platformHint) ||
+      (this.exportScope === 'book' ? this.defaultBookPath : this.defaultExportDir) ||
+      this.defaultTargetDir ||
+      undefined;
     const currentFile =
-      this.exportOutputPath.split(/[\\/]/).pop() ||
-      buildPandocOutputName(this.defaultExportBaseName || 'document', this.exportFormat);
-    const picked = await pickPandocOutputFile(currentFile, this.exportFormat);
+      getPathBaseName(this.exportOutputPath) ||
+      this.buildScopeOutputName(this.exportScope, this.exportFormat);
+    const picked = await pickPandocOutputFile(currentFile, this.exportFormat, currentDir);
     if (picked) {
-      this.exportOutputPath = picked;
+      this.exportOutputPath = this.formatPath(picked);
     }
   }
 
@@ -152,7 +257,10 @@ export class ViewerPandocModal extends LitElement {
       splitLevel: this.importMode === 'book' ? this.importSplitLevel : undefined,
       title: this.importMode === 'book' ? this.importTitle.trim() || undefined : undefined,
       authors: this.importMode === 'book' ? this.importAuthors.trim() || undefined : undefined,
-      language: this.importMode === 'book' ? this.importLanguage.trim() || undefined : undefined,
+      language:
+        this.importMode === 'book'
+          ? (this.importLanguage.trim().slice(0, 2).toLowerCase() || undefined)
+          : undefined,
       mediaSubdir: this.importMediaSubdir.trim() || 'images',
     };
     this.emit('pandoc-import-submit', request);
@@ -164,7 +272,10 @@ export class ViewerPandocModal extends LitElement {
       scope: this.exportScope,
       format: this.exportFormat,
       outputPath: this.exportOutputPath.trim(),
-      title: this.defaultBookTitle || undefined,
+      title:
+        this.exportScope === 'book'
+          ? this.defaultBookTitle || undefined
+          : this.defaultDocTitle || undefined,
       language: this.lang === 'en' ? 'en' : 'ru',
       toc: this.exportToc,
       tocDepth: this.exportToc ? this.exportTocDepth : undefined,
@@ -197,6 +308,23 @@ export class ViewerPandocModal extends LitElement {
     }
   }
 
+  private getNormalizedQuickDirs(): PandocQuickDir[] {
+    const out: PandocQuickDir[] = [];
+    for (const qd of this.quickDirs) {
+      const path = this.formatPath(qd.path);
+      if (!path) continue;
+      if (out.some((item) => this.isSameDir(item.path, path))) continue;
+      out.push({ label: qd.label, path });
+    }
+    if (out.length === 0 && this.defaultTargetDir) {
+      out.push({
+        label: getTranslation(this.lang).pandoc.quickProjectRoot,
+        path: this.formatPath(this.defaultTargetDir),
+      });
+    }
+    return out;
+  }
+
   private renderInstallBody() {
     const p = getTranslation(this.lang).pandoc;
     const st = this.status;
@@ -207,6 +335,7 @@ export class ViewerPandocModal extends LitElement {
     const stageText = prog ? this.stageLabel(prog.stage) : '';
     const feedbackError = this.error || (st?.state === 'error' ? st.error : '');
     const feedbackOk = prog?.stage === 'done';
+    const installDirDisplay = st?.installDir ? this.formatPath(st.installDir) : '—';
 
     return html`
       <div class="pd-body">
@@ -228,7 +357,7 @@ export class ViewerPandocModal extends LitElement {
           <span class="pd-meta-val">${st?.approxBytes ? `~${formatBytesCompact(st.approxBytes)}` : '—'}</span>
 
           <span class="pd-meta-key">${p.installPathLabel}</span>
-          <span class="pd-meta-val" title="${st?.installDir || ''}">${st?.installDir || '—'}</span>
+          <span class="pd-meta-val" title="${installDirDisplay}">${installDirDisplay}</span>
         </div>
 
         <div class="pd-progress-box">
@@ -305,41 +434,55 @@ export class ViewerPandocModal extends LitElement {
     ];
     const res = this.importResult;
     const warnings = res?.warnings ?? [];
+    const quickDirs = this.getNormalizedQuickDirs();
+    const previewDir = this.importTargetDir.trim();
+    const previewFile = this.importOutputName.trim() || 'document.md';
+    const previewTarget =
+      this.importMode === 'single'
+        ? previewDir
+          ? joinPlatformPath(previewDir, previewFile, this.platformHint)
+          : previewFile
+        : previewDir
+          ? joinPlatformPath(previewDir, 'book.yaml, toc.yaml, chapter_NN.md', this.platformHint)
+          : 'book.yaml, toc.yaml, chapter_NN.md';
+    const sourcePlaceholder = formatPandocPathPlaceholder('source', 'docx', this.platformHint);
+    const dirPlaceholder = formatPandocPathPlaceholder('dir', 'docx', this.platformHint);
 
     return html`
       <div class="pd-body">
-        <div class="pd-field-row">
-          <div class="pd-field-grow">
-            <app-input
-              label="${p.importSourceLabel}"
-              .value="${this.importSourcePath}"
-              placeholder="${p.importSourcePlaceholder}"
-              ?disabled="${this.busy}"
-              @input="${(e: CustomEvent<InputChangeDetail>) => {
-                this.importSourcePath = e.detail.value;
-              }}"
-              @change="${(e: CustomEvent<InputChangeDetail>) => {
-                this.importSourcePath = e.detail.value;
-              }}"
-            ></app-input>
+        <div class="pd-section">
+          <div class="pd-section-title">${p.sectionSource}</div>
+          <div class="pd-field-row">
+            <div class="pd-field-grow">
+              <app-input
+                label="${p.importSourceLabel}"
+                .value="${this.importSourcePath}"
+                placeholder="${sourcePlaceholder}"
+                ?disabled="${this.busy}"
+                @input="${(e: CustomEvent<InputChangeDetail>) => {
+                  this.importSourcePath = e.detail.value;
+                }}"
+                @change="${(e: CustomEvent<InputChangeDetail>) => {
+                  this.importSourcePath = e.detail.value;
+                }}"
+              ></app-input>
+            </div>
+            ${isTauri()
+              ? html`
+                  <app-button
+                    class="pd-browse-btn"
+                    size="md"
+                    variant="outline"
+                    ?disabled="${this.busy}"
+                    @click="${() => void this.handleBrowseImportSource()}"
+                  >
+                    ${p.browseFile}
+                  </app-button>
+                `
+              : nothing}
           </div>
-          ${isTauri()
-            ? html`
-                <app-button
-                  class="pd-browse-btn"
-                  size="sm"
-                  variant="outline"
-                  ?disabled="${this.busy}"
-                  @click="${() => void this.handleBrowseImportSource()}"
-                >
-                  ${p.browseFile}
-                </app-button>
-              `
-            : nothing}
-        </div>
 
-        <div class="pd-grid-2">
-          <div>
+          <div class="pd-grid-2">
             <app-select
               label="${p.formatLabel}"
               .value="${this.importFormat}"
@@ -349,84 +492,151 @@ export class ViewerPandocModal extends LitElement {
                 this.importFormat = e.detail.value as PandocFormatId | 'auto';
               }}"
             ></app-select>
-          </div>
 
-          <div>
-            <span class="pd-field-label">${p.modeLabel}</span>
-            <div class="pd-segmented" role="group" aria-label="${p.modeLabel}">
-              <button
-                type="button"
-                class="pd-seg-btn ${this.importMode === 'single' ? 'is-active' : ''}"
-                ?disabled="${this.busy}"
-                @click="${() => {
-                  this.importMode = 'single';
-                }}"
-              >
-                ${p.modeSingle}
-              </button>
-              <button
-                type="button"
-                class="pd-seg-btn ${this.importMode === 'book' ? 'is-active' : ''}"
-                ?disabled="${this.busy}"
-                @click="${() => {
-                  this.importMode = 'book';
-                }}"
-              >
-                ${p.modeBook}
-              </button>
+            <div class="pd-field-group">
+              <span class="pd-field-label">${p.modeLabel}</span>
+              <div class="pd-segmented" role="group" aria-label="${p.modeLabel}">
+                <button
+                  type="button"
+                  class="pd-seg-btn ${this.importMode === 'single' ? 'is-active' : ''}"
+                  ?disabled="${this.busy}"
+                  @click="${() => {
+                    this.importMode = 'single';
+                  }}"
+                >
+                  ${p.modeSingle}
+                </button>
+                <button
+                  type="button"
+                  class="pd-seg-btn ${this.importMode === 'book' ? 'is-active' : ''}"
+                  ?disabled="${this.busy}"
+                  @click="${() => {
+                    this.importMode = 'book';
+                  }}"
+                >
+                  ${p.modeBook}
+                </button>
+              </div>
             </div>
           </div>
+
+          <p class="pd-hint">
+            ${this.importMode === 'book' ? p.modeBookHint : p.modeSingleHint}
+          </p>
         </div>
 
-        <div class="pd-grid-2">
-          <app-input
-            label="${p.targetDirLabel}"
-            .value="${this.importTargetDir}"
-            placeholder="${p.targetDirPlaceholder}"
-            ?disabled="${this.busy}"
-            @input="${(e: CustomEvent<InputChangeDetail>) => {
-              this.importTargetDir = e.detail.value;
-            }}"
-            @change="${(e: CustomEvent<InputChangeDetail>) => {
-              this.importTargetDir = e.detail.value;
-            }}"
-          ></app-input>
+        <div class="pd-section">
+          <div class="pd-section-title">${p.sectionDestination}</div>
+          <div class="pd-field-row">
+            <div class="pd-field-grow">
+              <app-input
+                label="${p.targetDirLabel}"
+                .value="${this.importTargetDir}"
+                placeholder="${dirPlaceholder}"
+                ?disabled="${this.busy}"
+                @input="${(e: CustomEvent<InputChangeDetail>) => {
+                  this.importTargetDir = e.detail.value;
+                }}"
+                @change="${(e: CustomEvent<InputChangeDetail>) => {
+                  this.importTargetDir = e.detail.value;
+                }}"
+              ></app-input>
+            </div>
+            ${isTauri()
+              ? html`
+                  <app-button
+                    class="pd-browse-btn"
+                    size="md"
+                    variant="outline"
+                    ?disabled="${this.busy}"
+                    @click="${() => void this.handleBrowseImportTargetDir()}"
+                  >
+                    ${p.browseFolder}
+                  </app-button>
+                `
+              : nothing}
+          </div>
 
-          ${this.importMode === 'single'
+          ${quickDirs.length > 0
             ? html`
-                <app-input
-                  label="${p.outputNameLabel}"
-                  .value="${this.importOutputName}"
-                  placeholder="${p.outputNamePlaceholder}"
-                  ?disabled="${this.busy}"
-                  @input="${(e: CustomEvent<InputChangeDetail>) => {
-                    this.importOutputName = e.detail.value;
-                  }}"
-                  @change="${(e: CustomEvent<InputChangeDetail>) => {
-                    this.importOutputName = e.detail.value;
-                  }}"
-                ></app-input>
+                <div class="pd-quick-dirs">
+                  ${quickDirs.map(
+                    (qd) => html`
+                      <button
+                        type="button"
+                        class="pd-quick-chip ${this.isSameDir(this.importTargetDir, qd.path) ? 'is-active' : ''}"
+                        title="${qd.path}"
+                        ?disabled="${this.busy}"
+                        @click="${() => {
+                          this.importTargetDir = qd.path;
+                        }}"
+                      >
+                        ${iconFolder(13)}
+                        <span>${qd.label}</span>
+                      </button>
+                    `,
+                  )}
+                </div>
               `
-            : html`
-                <app-select
-                  label="${p.splitLevelLabel}"
-                  .value="${String(this.importSplitLevel)}"
-                  .options="${splitOptions}"
-                  ?disabled="${this.busy}"
-                  @change="${(e: CustomEvent<SelectChangeDetail>) => {
-                    const n = Number(e.detail.value);
-                    this.importSplitLevel = n === 0 || n === 2 ? n : 1;
-                  }}"
-                ></app-select>
-              `}
+            : nothing}
+
+          <div class="pd-grid-dest">
+            ${this.importMode === 'single'
+              ? html`
+                  <app-input
+                    label="${p.outputNameLabel}"
+                    .value="${this.importOutputName}"
+                    placeholder="${p.outputNamePlaceholder}"
+                    ?disabled="${this.busy}"
+                    @input="${(e: CustomEvent<InputChangeDetail>) => {
+                      this.importOutputName = e.detail.value;
+                    }}"
+                    @change="${(e: CustomEvent<InputChangeDetail>) => {
+                      this.importOutputName = e.detail.value;
+                    }}"
+                  ></app-input>
+                `
+              : html`
+                  <app-select
+                    label="${p.splitLevelLabel}"
+                    .value="${String(this.importSplitLevel)}"
+                    .options="${splitOptions}"
+                    ?disabled="${this.busy}"
+                    @change="${(e: CustomEvent<SelectChangeDetail>) => {
+                      const n = Number(e.detail.value);
+                      this.importSplitLevel = n === 0 || n === 2 ? n : 1;
+                    }}"
+                  ></app-select>
+                `}
+
+            <app-input
+              label="${p.mediaSubdirLabel}"
+              .value="${this.importMediaSubdir}"
+              placeholder="images"
+              ?disabled="${this.busy}"
+              @input="${(e: CustomEvent<InputChangeDetail>) => {
+                this.importMediaSubdir = e.detail.value;
+              }}"
+              @change="${(e: CustomEvent<InputChangeDetail>) => {
+                this.importMediaSubdir = e.detail.value;
+              }}"
+            ></app-input>
+          </div>
+
+          <div class="pd-preview-line">
+            <span class="pd-preview-key">${p.previewOutputLabel}:</span>
+            <span class="pd-preview-val" title="${previewTarget}">${previewTarget}</span>
+          </div>
         </div>
 
         ${this.importMode === 'book'
           ? html`
-              <div class="pd-grid-3">
+              <div class="pd-section">
+                <div class="pd-section-title">${p.sectionMetadata}</div>
                 <app-input
                   label="${p.bookTitleLabel}"
                   .value="${this.importTitle}"
+                  placeholder="${p.bookTitlePlaceholder}"
                   ?disabled="${this.busy}"
                   @input="${(e: CustomEvent<InputChangeDetail>) => {
                     this.importTitle = e.detail.value;
@@ -435,44 +645,36 @@ export class ViewerPandocModal extends LitElement {
                     this.importTitle = e.detail.value;
                   }}"
                 ></app-input>
-                <app-input
-                  label="${p.bookAuthorsLabel}"
-                  .value="${this.importAuthors}"
-                  ?disabled="${this.busy}"
-                  @input="${(e: CustomEvent<InputChangeDetail>) => {
-                    this.importAuthors = e.detail.value;
-                  }}"
-                  @change="${(e: CustomEvent<InputChangeDetail>) => {
-                    this.importAuthors = e.detail.value;
-                  }}"
-                ></app-input>
-                <app-input
-                  label="${p.bookLangLabel}"
-                  .value="${this.importLanguage}"
-                  ?disabled="${this.busy}"
-                  @input="${(e: CustomEvent<InputChangeDetail>) => {
-                    this.importLanguage = e.detail.value;
-                  }}"
-                  @change="${(e: CustomEvent<InputChangeDetail>) => {
-                    this.importLanguage = e.detail.value;
-                  }}"
-                ></app-input>
+
+                <div class="pd-grid-authors-lang">
+                  <app-input
+                    label="${p.bookAuthorsLabel}"
+                    .value="${this.importAuthors}"
+                    placeholder="${p.bookAuthorsPlaceholder}"
+                    ?disabled="${this.busy}"
+                    @input="${(e: CustomEvent<InputChangeDetail>) => {
+                      this.importAuthors = e.detail.value;
+                    }}"
+                    @change="${(e: CustomEvent<InputChangeDetail>) => {
+                      this.importAuthors = e.detail.value;
+                    }}"
+                  ></app-input>
+                  <app-input
+                    label="${p.bookLangLabel}"
+                    .value="${this.importLanguage}"
+                    placeholder="${p.bookLangPlaceholder}"
+                    ?disabled="${this.busy}"
+                    @input="${(e: CustomEvent<InputChangeDetail>) => {
+                      this.importLanguage = e.detail.value.slice(0, 2);
+                    }}"
+                    @change="${(e: CustomEvent<InputChangeDetail>) => {
+                      this.importLanguage = e.detail.value.slice(0, 2);
+                    }}"
+                  ></app-input>
+                </div>
               </div>
             `
           : nothing}
-
-        <app-input
-          label="${p.mediaSubdirLabel}"
-          .value="${this.importMediaSubdir}"
-          placeholder="images"
-          ?disabled="${this.busy}"
-          @input="${(e: CustomEvent<InputChangeDetail>) => {
-            this.importMediaSubdir = e.detail.value;
-          }}"
-          @change="${(e: CustomEvent<InputChangeDetail>) => {
-            this.importMediaSubdir = e.detail.value;
-          }}"
-        ></app-input>
 
         <div class="pd-feedback ${this.error ? 'is-error' : res?.ok ? 'is-ok' : ''}" role="status">
           ${this.error
@@ -482,12 +684,7 @@ export class ViewerPandocModal extends LitElement {
                   <div>
                     ${res.mode === 'book'
                       ? p.importSuccessBook
-                          .replace('{chapters}', String(res.chapterCount))
-                          .replace('{images}', String(res.imageCount))
-                          .replace('{path}', res.outputPath)
-                      : p.importSuccessSingle
-                          .replace('{images}', String(res.imageCount))
-                          .replace('{path}', res.outputPath)}
+                      : p.importSuccessSingle}: ${this.formatPath(res.outputPath)}
                   </div>
                   ${warnings.length > 0
                     ? html`
@@ -550,144 +747,175 @@ export class ViewerPandocModal extends LitElement {
     const res = this.exportResult;
     const warnings = res?.warnings ?? [];
 
+    const isBook = this.exportScope === 'book';
+    const targetName = isBook
+      ? this.defaultBookTitle || getPathBaseName(this.defaultBookPath) || '—'
+      : this.defaultDocTitle || getPathBaseName(this.defaultDocPath) || this.defaultExportBaseName || '—';
+    const targetPath = this.formatPath(
+      isBook
+        ? this.defaultBookPath
+        : this.defaultDocPath || this.defaultExportDir,
+    );
+    const outputPlaceholder = formatPandocPathPlaceholder('output', this.exportFormat, this.platformHint);
+
     return html`
       <div class="pd-body">
-        <div class="pd-grid-2">
-          <div>
-            <span class="pd-field-label">${p.scopeLabel}</span>
-            <div class="pd-segmented" role="group" aria-label="${p.scopeLabel}">
-              <button
-                type="button"
-                class="pd-seg-btn ${this.exportScope === 'document' ? 'is-active' : ''}"
-                ?disabled="${this.busy || !this.hasDocument}"
-                @click="${() => {
-                  this.exportScope = 'document';
-                }}"
-              >
-                ${p.scopeDocument}
-              </button>
-              <button
-                type="button"
-                class="pd-seg-btn ${this.exportScope === 'book' ? 'is-active' : ''}"
-                ?disabled="${this.busy || !this.hasBook}"
-                @click="${() => {
-                  this.exportScope = 'book';
-                }}"
-              >
-                ${p.scopeBook}
-              </button>
-            </div>
+        <div class="pd-target-card">
+          <div class="pd-target-head">
+            <span class="pd-target-label">${p.exportTargetLabel}</span>
+            <span class="pd-target-badge">${isBook ? p.scopeBook : p.scopeDocument}</span>
+            ${isBook && this.defaultBookChapterCount > 0
+              ? html`
+                  <span class="pd-target-count">
+                    ${p.exportChaptersCount.replace('{n}', String(this.defaultBookChapterCount))}
+                  </span>
+                `
+              : nothing}
           </div>
-
-          <app-select
-            label="${p.formatLabel}"
-            .value="${this.exportFormat}"
-            .options="${formatOptions}"
-            ?disabled="${this.busy}"
-            @change="${(e: CustomEvent<SelectChangeDetail>) => {
-              this.updateExportExtension(e.detail.value as PandocFormatId);
-            }}"
-          ></app-select>
-        </div>
-
-        <div class="pd-field-row">
-          <div class="pd-field-grow">
-            <app-input
-              label="${p.outputPathLabel}"
-              .value="${this.exportOutputPath}"
-              placeholder="${p.outputPathPlaceholder}"
-              ?disabled="${this.busy}"
-              @input="${(e: CustomEvent<InputChangeDetail>) => {
-                this.exportOutputPath = e.detail.value;
-              }}"
-              @change="${(e: CustomEvent<InputChangeDetail>) => {
-                this.exportOutputPath = e.detail.value;
-              }}"
-            ></app-input>
-          </div>
-          ${isTauri()
-            ? html`
-                <app-button
-                  class="pd-browse-btn"
-                  size="sm"
-                  variant="outline"
-                  ?disabled="${this.busy}"
-                  @click="${() => void this.handleBrowseExportOutput()}"
-                >
-                  ${p.browseFile}
-                </app-button>
-              `
+          <div class="pd-target-name" title="${targetName}">${targetName}</div>
+          ${targetPath
+            ? html`<div class="pd-target-path" title="${targetPath}">${targetPath}</div>`
             : nothing}
         </div>
 
-        <div class="pd-checks">
-          <label class="pd-check">
-            <input
-              type="checkbox"
-              .checked="${this.exportToc}"
+        <div class="pd-section">
+          <div class="pd-section-title">${p.sectionDestination}</div>
+          <div class="pd-grid-2">
+            <div class="pd-field-group">
+              <span class="pd-field-label">${p.scopeLabel}</span>
+              <div class="pd-segmented" role="group" aria-label="${p.scopeLabel}">
+                <button
+                  type="button"
+                  class="pd-seg-btn ${this.exportScope === 'document' ? 'is-active' : ''}"
+                  ?disabled="${this.busy || !this.hasDocument}"
+                  @click="${() => this.switchExportScope('document')}"
+                >
+                  ${p.scopeDocument}
+                </button>
+                <button
+                  type="button"
+                  class="pd-seg-btn ${this.exportScope === 'book' ? 'is-active' : ''}"
+                  ?disabled="${this.busy || !this.hasBook}"
+                  @click="${() => this.switchExportScope('book')}"
+                >
+                  ${p.scopeBook}
+                </button>
+              </div>
+            </div>
+
+            <app-select
+              label="${p.formatLabel}"
+              .value="${this.exportFormat}"
+              .options="${formatOptions}"
               ?disabled="${this.busy}"
-              @change="${(e: Event) => {
-                this.exportToc = (e.target as HTMLInputElement).checked;
+              @change="${(e: CustomEvent<SelectChangeDetail>) => {
+                this.updateExportExtension(e.detail.value as PandocFormatId);
               }}"
-            />
-            <span>${p.tocLabel}</span>
-          </label>
-          <label class="pd-check">
-            <input
-              type="checkbox"
-              .checked="${this.exportNumberSections}"
-              ?disabled="${this.busy}"
-              @change="${(e: Event) => {
-                this.exportNumberSections = (e.target as HTMLInputElement).checked;
-              }}"
-            />
-            <span>${p.numberSectionsLabel}</span>
-          </label>
-          <label class="pd-check">
-            <input
-              type="checkbox"
-              .checked="${this.exportStandalone}"
-              ?disabled="${this.busy}"
-              @change="${(e: Event) => {
-                this.exportStandalone = (e.target as HTMLInputElement).checked;
-              }}"
-            />
-            <span>${p.standaloneLabel}</span>
-          </label>
+            ></app-select>
+          </div>
+
+          <div class="pd-field-row">
+            <div class="pd-field-grow">
+              <app-input
+                label="${p.outputPathLabel}"
+                .value="${this.exportOutputPath}"
+                placeholder="${outputPlaceholder}"
+                ?disabled="${this.busy}"
+                @input="${(e: CustomEvent<InputChangeDetail>) => {
+                  this.exportOutputPath = e.detail.value;
+                }}"
+                @change="${(e: CustomEvent<InputChangeDetail>) => {
+                  this.exportOutputPath = e.detail.value;
+                }}"
+              ></app-input>
+            </div>
+            ${isTauri()
+              ? html`
+                  <app-button
+                    class="pd-browse-btn"
+                    size="md"
+                    variant="outline"
+                    ?disabled="${this.busy}"
+                    @click="${() => void this.handleBrowseExportOutput()}"
+                  >
+                    ${p.browseFile}
+                  </app-button>
+                `
+              : nothing}
+          </div>
         </div>
 
-        ${this.exportToc || spec.supportsMathMode
-          ? html`
-              <div class="pd-grid-2">
-                ${this.exportToc
-                  ? html`
-                      <app-select
-                        label="${p.tocDepthLabel}"
-                        .value="${String(this.exportTocDepth)}"
-                        .options="${tocDepthOptions}"
-                        ?disabled="${this.busy}"
-                        @change="${(e: CustomEvent<SelectChangeDetail>) => {
-                          this.exportTocDepth = Number(e.detail.value) || 2;
-                        }}"
-                      ></app-select>
-                    `
-                  : html`<div></div>`}
-                ${spec.supportsMathMode
-                  ? html`
-                      <app-select
-                        label="${p.mathModeLabel}"
-                        .value="${this.exportMathMode}"
-                        .options="${mathOptions}"
-                        ?disabled="${this.busy}"
-                        @change="${(e: CustomEvent<SelectChangeDetail>) => {
-                          this.exportMathMode = e.detail.value as PandocMathMode;
-                        }}"
-                      ></app-select>
-                    `
-                  : nothing}
-              </div>
-            `
-          : nothing}
+        <div class="pd-section">
+          <div class="pd-section-title">${p.sectionOptions}</div>
+          <div class="pd-checks">
+            <label class="pd-check">
+              <input
+                type="checkbox"
+                .checked="${this.exportToc}"
+                ?disabled="${this.busy}"
+                @change="${(e: Event) => {
+                  this.exportToc = (e.target as HTMLInputElement).checked;
+                }}"
+              />
+              <span>${p.tocLabel}</span>
+            </label>
+            <label class="pd-check">
+              <input
+                type="checkbox"
+                .checked="${this.exportNumberSections}"
+                ?disabled="${this.busy}"
+                @change="${(e: Event) => {
+                  this.exportNumberSections = (e.target as HTMLInputElement).checked;
+                }}"
+              />
+              <span>${p.numberSectionsLabel}</span>
+            </label>
+            <label class="pd-check">
+              <input
+                type="checkbox"
+                .checked="${this.exportStandalone}"
+                ?disabled="${this.busy}"
+                @change="${(e: Event) => {
+                  this.exportStandalone = (e.target as HTMLInputElement).checked;
+                }}"
+              />
+              <span>${p.standaloneLabel}</span>
+            </label>
+          </div>
+
+          ${this.exportToc || spec.supportsMathMode
+            ? html`
+                <div class="pd-grid-2">
+                  ${this.exportToc
+                    ? html`
+                        <app-select
+                          label="${p.tocDepthLabel}"
+                          .value="${String(this.exportTocDepth)}"
+                          .options="${tocDepthOptions}"
+                          ?disabled="${this.busy}"
+                          @change="${(e: CustomEvent<SelectChangeDetail>) => {
+                            this.exportTocDepth = Number(e.detail.value) || 2;
+                          }}"
+                        ></app-select>
+                      `
+                    : html`<div></div>`}
+                  ${spec.supportsMathMode
+                    ? html`
+                        <app-select
+                          label="${p.mathModeLabel}"
+                          .value="${this.exportMathMode}"
+                          .options="${mathOptions}"
+                          ?disabled="${this.busy}"
+                          @change="${(e: CustomEvent<SelectChangeDetail>) => {
+                            this.exportMathMode = e.detail.value as PandocMathMode;
+                          }}"
+                        ></app-select>
+                      `
+                    : nothing}
+                </div>
+              `
+            : nothing}
+        </div>
 
         <div class="pd-feedback ${this.error ? 'is-error' : res?.ok ? 'is-ok' : ''}" role="status">
           ${this.error
@@ -695,9 +923,7 @@ export class ViewerPandocModal extends LitElement {
             : res?.ok
               ? html`
                   <div>
-                    ${p.exportSuccess
-                      .replace('{size}', formatBytesCompact(res.bytes))
-                      .replace('{path}', res.outputPath)}
+                    ${p.exportSuccess}: ${this.formatPath(res.outputPath)} (${formatBytesCompact(res.bytes)})
                   </div>
                   ${warnings.length > 0
                     ? html`
@@ -743,12 +969,15 @@ export class ViewerPandocModal extends LitElement {
         : this.mode === 'export'
           ? p.exportTitle
           : p.installTitle;
+    const modalSize = this.mode === 'install' ? 'md' : 'lg';
+    const modalClass = this.mode === 'install' ? 'pd-modal-install' : 'pd-modal';
 
     return html`
       <app-modal
+        class="${modalClass}"
         .open="${Boolean(this.open && this.mode)}"
         .caption="${caption}"
-        size="md"
+        size="${modalSize}"
         @close="${() => this.emit('pandoc-close')}"
       >
         ${this.mode === 'import'

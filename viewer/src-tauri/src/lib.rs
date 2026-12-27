@@ -5462,6 +5462,7 @@ pub fn run() {
             pandoc::pandoc_import,
             pandoc::pandoc_export,
             pandoc::pick_pandoc_source_file,
+            pandoc::pick_pandoc_target_dir,
             pandoc::pick_pandoc_output_file
         ])
         .build(tauri::generate_context!())

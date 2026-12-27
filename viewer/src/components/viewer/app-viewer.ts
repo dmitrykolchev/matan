@@ -283,6 +283,7 @@ import type { ViewerLibraryDialog } from './viewer-library-dialog/viewer-library
 import './viewer-git-modal/viewer-git-modal';
 import { resolveGitErrorText } from './viewer-git-modal/viewer-git-modal';
 import './viewer-pandoc-modal/viewer-pandoc-modal';
+import type { PandocQuickDir } from './viewer-pandoc-modal/viewer-pandoc-modal';
 import {
   PandocController,
   type PandocModalMode,
@@ -290,6 +291,10 @@ import {
 } from './controllers/pandoc-controller';
 import {
   EMPTY_PANDOC_STATUS,
+  getPathBaseName,
+  getPathDirName,
+  joinPlatformPath,
+  normalizePlatformPath,
   type PandocExportRequest,
   type PandocExportResult,
   type PandocImportRequest,
@@ -8458,58 +8463,69 @@ export class AppViewer extends LitElement {
         @git-push="${() => void this.handleGitPush()}"
       ></viewer-git-modal>
 
-      <viewer-pandoc-modal
-        .open="${this.pandocModalMode !== null}"
-        .lang="${this.currentLang}"
-        .mode="${this.pandocModalMode}"
-        .status="${this.pandocStatus}"
-        .installProgress="${this.pandocInstallProgress}"
-        .busy="${this.pandocBusy}"
-        .error="${this.pandocError}"
-        .importResult="${this.pandocLastImportResult}"
-        .exportResult="${this.pandocLastExportResult}"
-        .defaultTargetDir="${this.rootPath || this.booksDir || ''}"
-        .defaultExportBaseName="${this.doc?.file ? fileBaseName(this.doc.file).replace(/\.[^.]+$/, '') : this.toc?.title || 'document'}"
-        .defaultBookTitle="${this.toc?.title || this.doc?.label || ''}"
-        .hasDocument="${Boolean(this.doc)}"
-        .hasBook="${Boolean(this.rootPath && this.toc)}"
-        @pandoc-close="${() => this.pandocController.closeModal()}"
-        @pandoc-install-confirm="${() => void this.pandocController.confirmInstall()}"
-        @pandoc-install-cancel="${() => void this.pandocController.cancelInstall()}"
-        @pandoc-import-submit="${(e: CustomEvent<PandocImportRequest>) => {
-          void this.pandocController.runImport(e.detail);
-        }}"
-        @pandoc-export-submit="${(e: CustomEvent<PandocExportRequest>) => {
-          const req = e.detail;
-          const payload: PandocExportRequest =
-            req.scope === 'book' && this.rootPath && this.toc
-              ? {
-                  ...req,
-                  bookRoot: this.rootPath,
-                  title: req.title || this.toc.title || fileBaseName(this.rootPath),
-                  chapters: this.toc.parts.flatMap((part) =>
-                    part.chapters.map((ch) => ({ path: ch.file, title: ch.label })),
-                  ),
-                }
-              : {
-                  ...req,
-                  sourcePath: this.doc && !this.doc.external && this.rootPath ? this.doc.file : undefined,
-                  bookRoot: this.rootPath || undefined,
-                  markdown: this.editorValue || this.previewContent,
-                  title: req.title || this.doc?.label,
-                };
-          void this.pandocController.runExport(payload);
-        }}"
-        @pandoc-open-result="${(e: CustomEvent<PandocImportResult>) => {
-          const res = e.detail;
-          this.pandocController.closeModal();
-          if (res.mode === 'book' && res.outputPath) {
-            this.documentOpener.openBook(res.outputPath);
-          } else if (res.outputPath) {
-            void this.documentOpener.openMdFile(res.outputPath);
-          }
-        }}"
-      ></viewer-pandoc-modal>
+      ${(() => {
+        const ctx = this.getPandocModalContext(t);
+        return html`
+          <viewer-pandoc-modal
+            .open="${this.pandocModalMode !== null}"
+            .lang="${this.currentLang}"
+            .mode="${this.pandocModalMode}"
+            .status="${this.pandocStatus}"
+            .installProgress="${this.pandocInstallProgress}"
+            .busy="${this.pandocBusy}"
+            .error="${this.pandocError}"
+            .importResult="${this.pandocLastImportResult}"
+            .exportResult="${this.pandocLastExportResult}"
+            .defaultTargetDir="${ctx.targetDir}"
+            .quickDirs="${ctx.quickDirs}"
+            .defaultExportDir="${ctx.exportDir}"
+            .defaultExportBaseName="${ctx.exportBaseName}"
+            .defaultDocTitle="${ctx.docTitle}"
+            .defaultDocPath="${ctx.docPath}"
+            .defaultBookTitle="${ctx.bookTitle}"
+            .defaultBookPath="${ctx.bookPath}"
+            .defaultBookChapterCount="${ctx.chapterCount}"
+            .hasDocument="${Boolean(this.doc)}"
+            .hasBook="${Boolean(this.rootPath && this.toc)}"
+            @pandoc-close="${() => this.pandocController.closeModal()}"
+            @pandoc-install-confirm="${() => void this.pandocController.confirmInstall()}"
+            @pandoc-install-cancel="${() => void this.pandocController.cancelInstall()}"
+            @pandoc-import-submit="${(e: CustomEvent<PandocImportRequest>) => {
+              void this.pandocController.runImport(e.detail);
+            }}"
+            @pandoc-export-submit="${(e: CustomEvent<PandocExportRequest>) => {
+              const req = e.detail;
+              const payload: PandocExportRequest =
+                req.scope === 'book' && this.rootPath && this.toc
+                  ? {
+                      ...req,
+                      bookRoot: this.rootPath,
+                      title: req.title || this.toc.title || getPathBaseName(this.rootPath),
+                      chapters: this.toc.parts.flatMap((part) =>
+                        part.chapters.map((ch) => ({ path: ch.file, title: ch.label })),
+                      ),
+                    }
+                  : {
+                      ...req,
+                      sourcePath: this.doc && !this.doc.external && this.rootPath ? this.doc.file : undefined,
+                      bookRoot: ctx.exportDir || this.rootPath || undefined,
+                      markdown: this.editorValue || this.previewContent,
+                      title: req.title || this.doc?.label,
+                    };
+              void this.pandocController.runExport(payload);
+            }}"
+            @pandoc-open-result="${(e: CustomEvent<PandocImportResult>) => {
+              const res = e.detail;
+              this.pandocController.closeModal();
+              if (res.mode === 'book' && res.outputPath) {
+                this.documentOpener.openBook(res.outputPath);
+              } else if (res.outputPath) {
+                void this.documentOpener.openMdFile(res.outputPath);
+              }
+            }}"
+          ></viewer-pandoc-modal>
+        `;
+      })()}
 
       <viewer-storybook-modal
         .lang="${this.currentLang}"
@@ -9473,6 +9489,71 @@ export class AppViewer extends LitElement {
       setTheme: (theme) => store.setTheme(theme),
       openDoc: (chapter) => this.documentOpener.openDoc(chapter),
     });
+  }
+
+  private getPandocModalContext(t: TranslationType) {
+    const plat = this.pandocStatus.platform || undefined;
+    const activeLib = this.libraries.find((l) => l.id === this.activeLibraryId) ?? null;
+    const rawProjectDir = this.rootPath || activeLib?.path || this.booksDir || '';
+    const targetDir = rawProjectDir ? normalizePlatformPath(rawProjectDir, undefined, plat) : '';
+
+    const bookPath = this.rootPath ? normalizePlatformPath(this.rootPath, undefined, plat) : '';
+    const bookTitle = this.toc?.title || (this.rootPath ? getPathBaseName(this.rootPath) : '');
+    const chapterCount = this.toc
+      ? this.toc.parts.reduce((acc, part) => acc + part.chapters.length, 0)
+      : 0;
+
+    let docPath = '';
+    let exportDir = targetDir;
+    let exportBaseName = bookTitle || 'document';
+    const docTitle = this.doc?.label || '';
+
+    if (this.doc?.file) {
+      if (isLibraryDocPath(this.doc.file)) {
+        const parsed = parseLibraryDocPath(this.doc.file);
+        const lib = parsed ? this.libraries.find((l) => l.id === parsed.libraryId) : null;
+        if (parsed && lib?.path) {
+          docPath = joinPlatformPath(lib.path, parsed.relPath, plat);
+          exportDir = getPathDirName(docPath, plat) || normalizePlatformPath(lib.path, undefined, plat);
+          exportBaseName = getPathBaseName(parsed.relPath) || docTitle;
+        } else if (parsed) {
+          docPath = normalizePlatformPath(parsed.relPath, undefined, plat);
+          exportBaseName = getPathBaseName(parsed.relPath) || docTitle;
+        }
+      } else if (/^(draft|local-file|drop):/i.test(this.doc.file)) {
+        docPath = '';
+        exportBaseName = this.doc.file.replace(/^(draft|local-file|drop):/i, '') || docTitle || 'document';
+      } else if (!this.doc.external && this.rootPath) {
+        docPath = joinPlatformPath(this.rootPath, this.doc.file, plat);
+        exportDir = getPathDirName(docPath, plat) || bookPath;
+        exportBaseName = getPathBaseName(this.doc.file) || docTitle;
+      } else {
+        docPath = normalizePlatformPath(this.doc.file, undefined, plat);
+        exportDir = getPathDirName(docPath, plat) || targetDir;
+        exportBaseName = getPathBaseName(docPath) || docTitle;
+      }
+    }
+
+    const quickDirs: PandocQuickDir[] = [];
+    const pushDir = (label: string, path: string) => {
+      if (!path) return;
+      quickDirs.push({ label, path: normalizePlatformPath(path, undefined, plat) });
+    };
+    if (this.rootPath) pushDir(t.pandoc.quickProjectRoot, this.rootPath);
+    if (activeLib?.path) pushDir(activeLib.name || t.pandoc.quickProjectRoot, activeLib.path);
+    if (this.booksDir) pushDir(t.pandoc.quickBooksDir, this.booksDir);
+
+    return {
+      targetDir,
+      quickDirs,
+      exportDir,
+      exportBaseName,
+      docTitle,
+      docPath,
+      bookTitle,
+      bookPath,
+      chapterCount,
+    };
   }
 
   private getActiveCompareRef(): CompareFileRef | null {
