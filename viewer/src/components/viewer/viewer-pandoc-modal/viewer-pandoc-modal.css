@@ -244,8 +244,15 @@
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--text-secondary, #94a3b8);
-  /* no explicit line-height: app-select labels inherit theirs, so both label
-     kinds compute identically and the controls below them stay aligned */
+  /* explicit and identical to the app-select label line-height below, so the
+     controls under both label kinds line up regardless of inherited metrics */
+  line-height: 1.35;
+}
+
+/* app-select renders its own <label> above the trigger; pinning the host
+   line-height makes that label compute the same height as .pd-field-label */
+.pd-grid-2 app-select {
+  line-height: 1.35;
 }
 
 .pd-segmented {
