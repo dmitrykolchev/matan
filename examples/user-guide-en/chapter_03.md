@@ -130,4 +130,6 @@ mode uses `/api/lib/meta`.
 
 In the desktop app, the Git button opens the «Git and GitHub» dialog with the
 branch, remote repository, changed files, and commit, pull, push, and fetch
-actions. The dialog footer contains a «Close» button.
+actions. It opens fullscreen with a flat layout; the diff pane shows the added
+and removed line counts plus «Previous change» / «Next change» buttons for
+jumping between hunks. The dialog footer contains a «Close» button.
