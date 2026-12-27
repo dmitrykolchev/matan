@@ -516,9 +516,13 @@ book chapters and separate files. Each tab keeps its own buffer of unsaved
 edits: a modified tab shows the dot on its own label, and switching
 between files, chapters and tabs is free — returning to a tab shows its
 unsaved edits from memory in the editor and the preview, not what is on
-disk. Tabs close with the × button, the middle mouse button or `Ctrl+W` —
-after closing, the focus moves to the neighbouring tab. Printing hides the
-document tabs; deleting a file also closes its tab.
+disk. When returning to a tab or following a bookmark, the app identifies the
+document by its path, not by the tab label (“Book”, “Project” or “File”).
+Same-named files from a book and a project remain distinct documents. Project
+virtual paths are read through the project API, and unsaved edits are restored
+from the tab buffer. Tabs close with the × button, the middle mouse button or
+`Ctrl+W` — after closing, the focus moves to the neighbouring tab. Printing
+hides the document tabs; deleting a file also closes its tab.
 
 Closing a modified tab — even a background one — moves the focus to it and
 opens the confirmation dialog («Save and continue», «Continue without
