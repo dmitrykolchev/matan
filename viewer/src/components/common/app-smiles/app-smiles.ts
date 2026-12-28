@@ -272,22 +272,22 @@ export class AppSmiles extends LitElement {
 
     const spaceBelow = vh - btnRect.bottom - gap - margin;
     const spaceAbove = btnRect.top - gap - margin;
-    const desiredH = Math.min(440, Math.max(220, popover.scrollHeight || 440));
-    const openAbove = spaceBelow < Math.min(desiredH, 320) && spaceAbove > spaceBelow;
+    const contentH = popover.scrollHeight || 0;
+    const openAbove = spaceBelow < Math.min(contentH, 320) && spaceAbove > spaceBelow;
 
     popover.style.width = `${Math.round(width)}px`;
     popover.style.right = `${Math.round(right)}px`;
     popover.style.left = 'auto';
 
+    // no height cap: the popover always shows its full content without a
+    // scrollbar; the placement side only flips when the button sits low
     if (openAbove) {
       popover.style.top = 'auto';
       popover.style.bottom = `${Math.round(vh - btnRect.top + gap)}px`;
-      popover.style.maxHeight = `${Math.max(120, Math.min(440, Math.floor(spaceAbove)))}px`;
       popover.dataset.placement = 'top';
     } else {
       popover.style.bottom = 'auto';
       popover.style.top = `${Math.round(btnRect.bottom + gap)}px`;
-      popover.style.maxHeight = `${Math.max(120, Math.min(440, Math.floor(spaceBelow)))}px`;
       popover.dataset.placement = 'bottom';
     }
   }
