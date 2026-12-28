@@ -16,9 +16,10 @@ import {
   type OpenChemLibModule,
   type SmilesDrawOptions,
   type SmilesEntry,
+  type SmilesThemePalette,
 } from '../../../domain/smiles';
 import { getTranslation } from '../../../i18n';
-import { store, THEME_DEFAULT_BASE_COLORS } from '../../../state/store';
+import { store } from '../../../state/store';
 import type { SupportedLang } from '../../../types';
 import {
   iconCheck,
@@ -57,9 +58,6 @@ type LoaderStatus = 'idle' | 'loading' | 'ready' | 'error';
 const DEFAULT_MOL_WIDTH = 320;
 const DEFAULT_MOL_HEIGHT = 240;
 let nextSmilesInstanceSeq = 1;
-
-// Printing always uses the light palette: paper is white, and the dark
-// theme's near-white carbon skeleton and labels would vanish on it.
 
 function areDrawOptionsEqual(a: SmilesDrawOptions, b: SmilesDrawOptions): boolean {
   for (const key of Object.keys(a) as Array<keyof SmilesDrawOptions>) {
@@ -110,7 +108,6 @@ export class AppSmiles extends LitElement {
   private observedStage: HTMLElement | null = null;
   private stageObserver: ResizeObserver | null = null;
   private oclMod: OpenChemLibModule | null = null;
-  private printing = false;
   private molCache = new Map<string, { mol: OclMolecule; formula: string } | { error: string }>();
   private renderToken = 0;
   private dragState: {
@@ -172,21 +169,7 @@ export class AppSmiles extends LitElement {
     document.addEventListener('keydown', this.handleKeyDown);
     document.addEventListener('scroll', this.handleViewportChange, true);
     window.addEventListener('resize', this.handleViewportChange);
-    window.addEventListener('beforeprint', this.handleBeforePrint);
-    window.addEventListener('afterprint', this.handleAfterPrint);
   }
-
-  private handleBeforePrint = () => {
-    if (this.printing) return;
-    this.printing = true;
-    if (this.oclMod) this.redrawMolecules(this.oclMod, this.entries, false);
-  };
-
-  private handleAfterPrint = () => {
-    if (!this.printing) return;
-    this.printing = false;
-    if (this.oclMod) this.redrawMolecules(this.oclMod, this.entries, false);
-  };
 
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -197,8 +180,6 @@ export class AppSmiles extends LitElement {
     document.removeEventListener('keydown', this.handleKeyDown);
     document.removeEventListener('scroll', this.handleViewportChange, true);
     window.removeEventListener('resize', this.handleViewportChange);
-    window.removeEventListener('beforeprint', this.handleBeforePrint);
-    window.removeEventListener('afterprint', this.handleAfterPrint);
     if (this.copyTimer !== null) {
       window.clearTimeout(this.copyTimer);
       this.copyTimer = null;
@@ -421,53 +402,64 @@ export class AppSmiles extends LitElement {
     return result;
   }
 
+  private themePalette(): SmilesThemePalette {
+    return buildSmilesThemePalette(store.getEffectiveBaseColors(), store.isDarkFamily(), true);
+  }
+
+  private renderOneMolecule(
+    mod: OpenChemLibModule,
+    entry: SmilesEntry,
+    idx: number,
+    palette: SmilesThemePalette,
+    targetW: number,
+    targetH: number,
+  ): RenderedMolecule {
+    const svgOptions = toOpenChemLibSvgOptions(this.drawOptions);
+    const parsed = this.parseWithMod(mod, entry);
+    if ('error' in parsed) {
+      return { entry, svg: '', width: targetW, height: targetH, formula: '', error: parsed.error };
+    }
+    try {
+      const rawSvg = parsed.mol.toSVG(targetW, targetH, `sm-${this.instanceId}-${idx}`, svgOptions);
+      const themed = applySmilesThemeToSvg(rawSvg, palette);
+      return {
+        entry,
+        svg: themed.svg,
+        width: Math.max(80, themed.width),
+        height: Math.max(60, themed.height),
+        formula: parsed.formula,
+        error: '',
+      };
+    } catch (err) {
+      return {
+        entry,
+        svg: '',
+        width: targetW,
+        height: targetH,
+        formula: '',
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
+  }
+
+  private moleculeTargetSize(entries: readonly SmilesEntry[]): { w: number; h: number } {
+    const single = entries.length === 1;
+    return {
+      w: single ? (this.expanded ? 520 : 380) : 260,
+      h: single ? (this.expanded ? 380 : 280) : 200,
+    };
+  }
+
   private redrawMolecules(
     mod: OpenChemLibModule,
     entries: readonly SmilesEntry[],
     resetZoom: boolean,
   ) {
-    const palette = this.printing
-      ? buildSmilesThemePalette(THEME_DEFAULT_BASE_COLORS.light, false, true)
-      : buildSmilesThemePalette(store.getEffectiveBaseColors(), store.isDarkFamily(), true);
-    const svgOptions = toOpenChemLibSvgOptions(this.drawOptions);
-    const single = entries.length === 1;
-    const targetW = single ? (this.expanded ? 520 : 380) : 260;
-    const targetH = single ? (this.expanded ? 380 : 280) : 200;
-
-    const rendered: RenderedMolecule[] = entries.map((entry, idx) => {
-      const parsed = this.parseWithMod(mod, entry);
-      if ('error' in parsed) {
-        return {
-          entry,
-          svg: '',
-          width: targetW,
-          height: targetH,
-          formula: '',
-          error: parsed.error,
-        };
-      }
-      try {
-        const rawSvg = parsed.mol.toSVG(targetW, targetH, `sm-${this.instanceId}-${idx}`, svgOptions);
-        const themed = applySmilesThemeToSvg(rawSvg, palette);
-        return {
-          entry,
-          svg: themed.svg,
-          width: Math.max(80, themed.width),
-          height: Math.max(60, themed.height),
-          formula: parsed.formula,
-          error: '',
-        };
-      } catch (err) {
-        return {
-          entry,
-          svg: '',
-          width: targetW,
-          height: targetH,
-          formula: '',
-          error: err instanceof Error ? err.message : String(err),
-        };
-      }
-    });
+    const palette = this.themePalette();
+    const { w, h } = this.moleculeTargetSize(entries);
+    const rendered: RenderedMolecule[] = entries.map((entry, idx) =>
+      this.renderOneMolecule(mod, entry, idx, palette, w, h),
+    );
 
     this.molecules = rendered;
     if (resetZoom && !this.userAdjustedZoom && rendered.some((m) => Boolean(m.svg))) {

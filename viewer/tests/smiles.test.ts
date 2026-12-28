@@ -54,7 +54,7 @@ describe('SMILES domain helpers', () => {
   });
 
   it('composes standalone SVG exports for single and multiple molecules', () => {
-    const molA = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150"><line x1="1" y1="2" x2="10" y2="20"/></svg>';
+    const molA = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150"><line x1="1" y1="2" x2="10" y2="20" stroke="currentColor"/></svg>';
     const molB = '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="140" viewBox="0 0 180 140"><circle cx="90" cy="70" r="10"/></svg>';
 
     const single = composeSmilesExportSvg(
@@ -64,6 +64,9 @@ describe('SMILES domain helpers', () => {
     expect(single).toContain('<?xml version="1.0" encoding="UTF-8"?>');
     expect(single).toContain('fill="#0f172a"');
     expect(single).toContain('Water · H2O');
+    // standalone exports resolve currentColor to the foreground (no stylesheet)
+    expect(single).toContain('stroke="#f8fafc"');
+    expect(single).not.toContain('currentColor');
 
     const multi = composeSmilesExportSvg(
       [
@@ -75,6 +78,8 @@ describe('SMILES domain helpers', () => {
     expect(multi).toContain('A &lt;test&gt;');
     expect(multi).toContain('<circle cx="90" cy="70" r="10"/>');
     expect(multi).toContain('fill="#ffffff"');
+    expect(multi).toContain('stroke="#111827"');
+    expect(multi).not.toContain('currentColor');
   });
 
   it('recolors OpenChemLib SVG heteroatoms and bonds and strips invisible event targets', () => {
@@ -101,8 +106,11 @@ describe('SMILES domain helpers', () => {
     expect(result.height).toBe(140);
     expect(result.svg).toContain(`fill="${dark.O}"`);
     expect(result.svg).toContain(`fill="${dark.N}"`);
-    expect(result.svg).toContain(`stroke="${dark.C}"`);
-    expect(result.svg).toContain(`fill="${dark.C}"`);
+    // carbon bonds/labels inherit the text color: print stylesheets override
+    // it to a dark value, so dark-theme prints keep visible skeletons
+    expect(result.svg).toContain('stroke="currentColor"');
+    expect(result.svg).toContain('fill="currentColor"');
+    expect(result.svg).not.toContain(`stroke="${dark.C}"`);
     expect(result.svg).not.toContain('class="event"');
     expect(result.svg).not.toContain('rgb(255,13,13)');
   });

@@ -140,7 +140,7 @@ describe('<app-smiles> (OpenChemLib)', () => {
     }
   });
 
-  it('switches to the light palette for printing and restores the theme palette after', async () => {
+  it('renders carbon bonds as currentColor so the print stylesheet recolors them', async () => {
     const origTheme = store.customization.theme;
     try {
       store.setTheme('dark');
@@ -151,25 +151,13 @@ describe('<app-smiles> (OpenChemLib)', () => {
       await flush();
       await el.updateComplete;
 
-      const wrapHtml = () => el.shadowRoot!.querySelector('.smiles-mol-svg-wrap')?.innerHTML ?? '';
-      const bondStroke = (html: string) => html.match(/stroke="([^"]+)"/i)?.[1] ?? '';
-
-      // dark theme: the carbon bond uses the dark textPrimary
-      expect(bondStroke(wrapHtml())).toBe('#f8fafc');
-
-      window.dispatchEvent(new Event('beforeprint'));
-      await el.updateComplete;
-      await flush();
-      await el.updateComplete;
-      // print palette: the light theme's dark carbon skeleton on white paper
-      expect(bondStroke(wrapHtml())).toBe('#0f172a');
-
-      window.dispatchEvent(new Event('afterprint'));
-      await el.updateComplete;
-      await flush();
-      await el.updateComplete;
-      expect(bondStroke(wrapHtml())).toBe('#f8fafc');
-      expect(parseCalls).toHaveLength(1); // redraws reuse the molecule cache
+      const html = el.shadowRoot!.querySelector('.smiles-mol-svg-wrap')?.innerHTML ?? '';
+      // carbon bonds inherit the text color: the print stylesheet sets
+      // --text-primary to a dark value, so bonds stay visible on white paper
+      expect(html).toContain('stroke="currentColor"');
+      // heteroatoms keep their fixed contrast palette colors
+      expect(html).toContain('fill="#f87171"');
+      expect(parseCalls).toHaveLength(1);
     } finally {
       store.setTheme(origTheme);
     }

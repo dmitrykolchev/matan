@@ -411,6 +411,11 @@ const OCL_RGB_TO_KEY: Record<string, keyof SmilesThemePalette> = {
 /**
  * Recolors an OpenChemLib SVG string to match the active theme palette and strips
  * invisible `.event` hit-target primitives and embedded `<style>` tags.
+ *
+ * Carbon bonds/labels become `currentColor` instead of a baked hex: the color
+ * inherits from the card text, which the theme drives on screen and the print
+ * stylesheet overrides (`--text-primary: #0f172a`) on paper — so a dark-theme
+ * print no longer produces invisible near-white skeletons.
  */
 export function applySmilesThemeToSvg(
   svgMarkup: string,
@@ -428,10 +433,11 @@ export function applySmilesThemeToSvg(
     // Replace OCL rgb(...) bond, wedge, heteroatom, and annotation colors with theme palette hues
     .replace(/rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/gi, (full, r, g, b) => {
       const key = OCL_RGB_TO_KEY[`${r},${g},${b}`];
-      return key ? palette[key] : full;
+      if (!key) return full;
+      return key === 'C' ? 'currentColor' : palette[key];
     })
     // Normalize any bare black stroke/fill
-    .replace(/\b(stroke|fill)="#(?:000|000000)"/gi, `$1="${palette.C}"`);
+    .replace(/\b(stroke|fill)="#(?:000|000000)"/gi, `$1="currentColor"`);
 
   const vbMatch = svg.match(/viewBox="([^"]+)"/i);
   const wMatch = svg.match(/\bwidth="([0-9.]+)(?:px)?"/i);
@@ -502,6 +508,10 @@ export function composeSmilesExportSvg(
   const pad = 20;
   const captionH = 26;
 
+  // standalone files have no app stylesheet: resolve currentColor to the
+  // export foreground so bonds stay visible on the baked background
+  const innerOf = (svgMarkup: string) => extractSvgInner(svgMarkup).inner.replaceAll('currentColor', opts.fgColor);
+
   if (items.length === 1) {
     const item = items[0];
     const extracted = extractSvgInner(item.svg);
@@ -513,7 +523,7 @@ export function composeSmilesExportSvg(
       '<?xml version="1.0" encoding="UTF-8"?>',
       `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}">`,
       `<rect width="${totalW}" height="${totalH}" fill="${escapeXml(opts.bgColor)}"/>`,
-      `<svg x="${pad}" y="${pad}" width="${extracted.width}" height="${extracted.height}" viewBox="${escapeXml(extracted.viewBox)}">${extracted.inner}</svg>`,
+      `<svg x="${pad}" y="${pad}" width="${extracted.width}" height="${extracted.height}" viewBox="${escapeXml(extracted.viewBox)}">${innerOf(item.svg)}</svg>`,
       hasCaption
         ? `<text x="${totalW / 2}" y="${totalH - 12}" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="${escapeXml(opts.fgColor)}">${escapeXml(captionText)}</text>`
         : '',
@@ -539,7 +549,7 @@ export function composeSmilesExportSvg(
     const label = [item.title, item.formula].filter(Boolean).join(' · ');
     return [
       `<g>`,
-      `<svg x="${Math.round(sx)}" y="${Math.round(sy)}" width="${extracted.width}" height="${extracted.height}" viewBox="${escapeXml(extracted.viewBox)}">${extracted.inner}</svg>`,
+      `<svg x="${Math.round(sx)}" y="${Math.round(sy)}" width="${extracted.width}" height="${extracted.height}" viewBox="${escapeXml(extracted.viewBox)}">${innerOf(item.svg)}</svg>`,
       label
         ? `<text x="${Math.round(ox + cellW / 2)}" y="${Math.round(oy + cellH - 12)}" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="${escapeXml(opts.mutedColor)}">${escapeXml(label)}</text>`
         : '',
