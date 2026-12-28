@@ -604,7 +604,8 @@ converters turn files into a readable Markdown view in the work area:
   readable Markdown preview through Pandoc (text, tables, images);
   a local Pandoc copy is required (set it up via «Import with
   Pandoc…», section 12.17); without Pandoc the hex dump remains
-  available;
+  available; while the binary runs the panel shows a «Converting
+  with Pandoc…» state;
 * databases: SQLite3 (`.db`, `.sqlite`, `.sqlite3`) — the schema and the
   first rows;
 * archives: ZIP — the contents; TAR, TAR.GZ, TGZ, GZ — the file list;
