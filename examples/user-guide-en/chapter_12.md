@@ -298,7 +298,9 @@ Callouts are recognized by their first words:
   interactive diagrams — details in section 12.8;
 * chemical structures: code blocks with the language `smiles` (or
   `smi`), `molfile`, `mol` and `sdf` draw 2D molecular structures —
-  details in section 12.18.
+  details in section 12.18;
+* svg images: code blocks with the language `svg` draw their content
+  as a centered image; non-svg content stays code.
 
 A book can be sent as an archive (the structure is that of the folder,
 chapter 2) or placed in a GitHub repository: the app finds it both in the
