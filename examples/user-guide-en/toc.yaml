@@ -99,6 +99,8 @@
           href: chapter_12.md#1216-comparing-files
         - name: "12.17. Pandoc: document import and export"
           href: chapter_12.md#1217-pandoc-document-import-and-export
+        - name: "12.18. Chemical formulas"
+          href: chapter_12.md#1218-chemical-formulas
     - name: "Chapter 13. Creating a book"
       href: chapter_13.md
       items:

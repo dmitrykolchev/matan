@@ -142,10 +142,10 @@ The library folder defaults to
 and is created automatically; you can change it in the same place.
 Downloaded books are written there, and the start screen is built from it.
 
-The settings window carries a pinned left sidebar with seven sections —
-«General», «Theme», «Reading», «Editor», «Library», «Converters», «AI»
-(the «Library» section is hidden in the web build): only the active
-section shows and the last choice is remembered; keyboard navigation works
+The settings window carries a pinned left sidebar with eight sections —
+«General», «Theme», «Reading», «Chemistry», «Editor», «Library»,
+«Converters», «AI» (the «Library» section is hidden in the web build):
+only the active section shows and the last choice is remembered; keyboard navigation works
 with the arrow keys, and jumping to the AI settings opens the «AI» section.
 The window has a fixed height so it does not jump between sections; on
 narrow screens (up to 640px) the navigation turns into a horizontally
@@ -162,6 +162,11 @@ reinstalls; in the web build the options live in browser storage, with
 browser. The file comes pre-filled with the defaults and an explanation of
 every option. The same section holds the «User Snippets & LaTeX Macros»
 card — section 12.10.
+
+The «Chemistry» section holds the default chemical-structure drawing
+parameters (section 12.18) with a live preview: the OpenChemLib flags,
+the label size and the molecular formula display; changes apply to the
+formulas in the open document right away.
 
 ![The app settings](images/gs-settings.png)
 
@@ -290,7 +295,10 @@ Callouts are recognized by their first words:
 * function graphics: code blocks with the language `plot` (or `graph`)
   build interactive 2D plots — details in section 12.7;
 * mermaid diagrams: code blocks with the language `mermaid` build
-  interactive diagrams — details in section 12.8.
+  interactive diagrams — details in section 12.8;
+* chemical structures: code blocks with the language `smiles` (or
+  `smi`), `molfile`, `mol` and `sdf` draw 2D molecular structures —
+  details in section 12.18.
 
 A book can be sent as an archive (the structure is that of the folder,
 chapter 2) or placed in a GitHub repository: the app finds it both in the
@@ -675,3 +683,33 @@ folder can be picked with «Browse folder…» (the native dialog on desktop), t
 row previews the final path. The web library (read-only mode) does not support
 the feature: `/api/pandoc/*` routes are refused with 403; the desktop app and
 the local server support it.
+
+## 12.18. Chemical formulas
+
+Code blocks with the language `smiles` (or `smi`) draw 2D molecular
+structures; `molfile`, `mol` and `sdf` draw MDL Molfiles (V2000/V3000) and
+SDF files with several records separated by `$$$$`. The drawing library
+(OpenChemLib JS) loads lazily on the first block, in a separate chunk; a
+load failure shows a retry button.
+
+SMILES block syntax: one or more molecules, one per line; the title goes
+either after a space following the SMILES (`CCO Ethanol`) or as a
+`# Title` comment line right above the molecule line. Molfile blocks take
+the title from the first line of the record. Invalid lines report an error
+with their line number while the valid neighbours still render.
+
+The structure card: bond, wedge and heteroatom colors come from the active
+theme (contrast CPK palettes for light and dark themes; a theme switch
+redraws the structures instantly). Available are zoom (`+/−` buttons, wheel
+with `Ctrl`), panning, fit and reset, viewing and copying the source code,
+exporting a standalone `.svg` with the theme background, and expanding into
+a fullscreen window. The «Drawing options» button opens a popover with the
+24 OpenChemLib parameters (implicit hydrogens, molecular formula, CIP and
+chiral labels, atom and bond numbers, heteroatom colors, …) with instant
+redraws from the cache; the defaults are configured in the settings
+«Chemistry» section (section 12.4).
+
+The chemistry formula builder (the flask button on the editor toolbar):
+SMILES/Molfile modes, replace or append into the document, a live preview,
+search and a catalog of verified templates with thumbnails in the current
+theme colors.
