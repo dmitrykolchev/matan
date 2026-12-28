@@ -24,7 +24,8 @@
   display: flex;
 }
 
-.diagram-modal-frame app-mermaid {
+.diagram-modal-frame app-mermaid,
+.diagram-modal-frame app-smiles {
   width: 100%;
   height: 100%;
 }

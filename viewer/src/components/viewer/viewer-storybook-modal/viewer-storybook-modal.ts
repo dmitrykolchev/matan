@@ -10,6 +10,13 @@ import type { Toc } from '../../../domain/toc';
 import '../../common/app-modal/app-modal';
 import '../../common/app-button/app-button';
 import '../../common/inline-block-editor/inline-block-editor';
+import '../../common/app-smiles/app-smiles';
+import {
+  DEMO_MOLFILE_LACTIC_ACID,
+  DEMO_SMILES_MULTI,
+  DEMO_SMILES_SINGLE,
+  DEMO_SMILES_WITH_ERROR,
+} from '../../common/app-smiles/app-smiles.story';
 import '../viewer-library-tree/viewer-library-tree';
 import '../viewer-library-info/viewer-library-info';
 import '../viewer-image-preview/viewer-image-preview';
@@ -78,6 +85,7 @@ export const STORYBOOK_ENTRIES: StoryEntry[] = [
   { id: 'snippets-panel', label: 'Snippets & Macros', tag: '<viewer-snippets-panel>' },
   { id: 'slides-overlay', label: 'Slides Overlay', tag: '<viewer-slides-overlay>' },
   { id: 'inline-block-editor', label: 'Inline Block Editor', tag: '<inline-block-editor>' },
+  { id: 'smiles', label: 'SMILES Chemistry', tag: '<app-smiles>' },
   { id: 'storybook-modal', label: 'Storybook Modal', tag: '<viewer-storybook-modal>' },
 ];
 
@@ -651,6 +659,15 @@ export class ViewerStorybookModal extends LitElement {
               .initialValue="${'```ts\nexport function square(x: number): number {\n  return x * x;\n}\n```'}"
               .autofocus="${false}"
             ></inline-block-editor>
+          </div>
+        `;
+      case 'smiles':
+        return html`
+          <div class="sb-stack">
+            <app-smiles .spec="${DEMO_SMILES_SINGLE}"></app-smiles>
+            <app-smiles .spec="${DEMO_SMILES_MULTI}"></app-smiles>
+            <app-smiles format="molfile" .spec="${DEMO_MOLFILE_LACTIC_ACID}"></app-smiles>
+            <app-smiles .spec="${DEMO_SMILES_WITH_ERROR}"></app-smiles>
           </div>
         `;
       case 'storybook-modal':

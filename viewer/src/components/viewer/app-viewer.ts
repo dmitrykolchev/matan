@@ -453,6 +453,7 @@ import {
 import './viewer-whiteboard/viewer-whiteboard';
 import './viewer-diagram-modal/viewer-diagram-modal';
 import type { MermaidExpandDetail } from '../common/app-mermaid/app-mermaid';
+import type { SmilesExpandDetail } from '../common/app-smiles/app-smiles';
 import { buildTheoremDependencyGraph } from '../../domain/theorem-graph';
 import './viewer-sidebar';
 import './viewer-mobile-sheet';
@@ -802,7 +803,10 @@ export class AppViewer extends LitElement {
   // under it, so moving the book folder does not orphan annotations and progress
   private bookKey = '';
   @state() private lightbox: { src: string; alt: string; cover?: boolean } | null = null;
-  @state() private expandedDiagram: MermaidExpandDetail | null = null;
+  @state() private expandedDiagram:
+    | ({ kind: 'mermaid' } & MermaidExpandDetail)
+    | ({ kind: 'smiles'; preParsed: null } & SmilesExpandDetail)
+    | null = null;
   @state() private studyMode = false;
   @state() private searchOpen = false;
   @state() private searchQuery = '';
@@ -2326,6 +2330,7 @@ export class AppViewer extends LitElement {
       return;
     }
     this.expandedDiagram = {
+      kind: 'mermaid',
       spec: graph.mermaidSpec,
       preParsed: null,
       title: filterFile ? `${cat.graphTitle} — ${fileBaseName(filterFile)}` : cat.graphTitle,
@@ -8594,7 +8599,11 @@ export class AppViewer extends LitElement {
           })}"
         @mermaid-expand="${(e: CustomEvent<MermaidExpandDetail>) => {
           e.preventDefault();
-          this.expandedDiagram = e.detail;
+          this.expandedDiagram = { kind: 'mermaid', ...e.detail };
+        }}"
+        @smiles-expand="${(e: CustomEvent<SmilesExpandDetail>) => {
+          e.preventDefault();
+          this.expandedDiagram = { kind: 'smiles', preParsed: null, ...e.detail };
         }}"
       ></viewer-ref-modal>
 
@@ -8810,7 +8819,10 @@ export class AppViewer extends LitElement {
       <viewer-diagram-modal
         .open="${Boolean(this.expandedDiagram)}"
         .lang="${this.currentLang}"
+        .kind="${this.expandedDiagram?.kind ?? 'mermaid'}"
         .spec="${this.expandedDiagram?.spec ?? ''}"
+        .smilesFormat="${this.expandedDiagram?.kind === 'smiles' ? (this.expandedDiagram.format ?? 'smiles') : 'smiles'}"
+        .smilesOptions="${this.expandedDiagram?.kind === 'smiles' ? (this.expandedDiagram.drawOptions ?? null) : null}"
         .preParsed="${this.expandedDiagram?.preParsed ?? null}"
         .diagramTitle="${this.expandedDiagram?.title ?? ''}"
         @close="${() => (this.expandedDiagram = null)}"
@@ -9134,7 +9146,11 @@ export class AppViewer extends LitElement {
                 @image-click="${(e: CustomEvent<{ src: string; alt: string }>) => (this.lightbox = e.detail)}"
                 @mermaid-expand="${(e: CustomEvent<MermaidExpandDetail>) => {
                   e.preventDefault();
-                  this.expandedDiagram = e.detail;
+                  this.expandedDiagram = { kind: 'mermaid', ...e.detail };
+                }}"
+                @smiles-expand="${(e: CustomEvent<SmilesExpandDetail>) => {
+                  e.preventDefault();
+                  this.expandedDiagram = { kind: 'smiles', preParsed: null, ...e.detail };
                 }}"
                 @annotation-request="${(e: CustomEvent<AnnotationAnchorRequest>) =>
                   void this.openAnnotationComposer(e.detail)}"

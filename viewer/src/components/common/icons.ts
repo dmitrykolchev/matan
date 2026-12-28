@@ -1664,3 +1664,14 @@ export function iconSendToBack(size: number | IconSize = 15): TemplateResult {
     </svg>
   `;
 }
+
+export function iconFlask(size: number | IconSize = 15): TemplateResult {
+  const px = iconPx(size);
+  return html`
+    <svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 2v7.31L4.63 18.2a2 2 0 0 0 1.72 3h11.3a2 2 0 0 0 1.72-3L14 9.31V2"/>
+      <line x1="8.5" y1="2" x2="15.5" y2="2"/>
+      <line x1="7" y1="15" x2="17" y2="15"/>
+    </svg>
+  `;
+}

@@ -57,6 +57,7 @@ import '../app-button/app-button';
 import '../app-checkbox/app-checkbox';
 import '../app-plot/app-plot';
 import '../app-mermaid/app-mermaid';
+import '../app-smiles/app-smiles';
 import '../inline-block-editor/inline-block-editor';
 import type {
   InlineBlockApplyDetail,
@@ -1837,6 +1838,7 @@ export class AppMarkdown extends LitElement {
         node.classList.contains('math-wrap') ||
         node.classList.contains('katex-display') ||
         node.classList.contains('mermaid-block-wrap') ||
+        node.classList.contains('smiles-block-wrap') ||
         node.classList.contains('plot-block-wrap') ||
         node.classList.contains('table-wrap') ||
         node.classList.contains('image-figure') ||
@@ -2400,6 +2402,20 @@ export class AppMarkdown extends LitElement {
             </div>
           `;
         }
+        if (lang === 'smiles' || lang === 'smi') {
+          return html`
+            <div class="smiles-block-wrap" data-line="${lineAttr}">
+              <app-smiles .spec="${block.text || ''}"></app-smiles>
+            </div>
+          `;
+        }
+        if (lang === 'molfile' || lang === 'mol' || lang === 'sdf') {
+          return html`
+            <div class="smiles-block-wrap" data-line="${lineAttr}">
+              <app-smiles .spec="${block.text || ''}" format="molfile"></app-smiles>
+            </div>
+          `;
+        }
         const copyKey = key;
         const isCopied = this.copiedBlockKey === copyKey;
         return html`
@@ -2471,7 +2487,7 @@ export class AppMarkdown extends LitElement {
     const isCode = block.type === 'code' || block.type === 'mermaid';
     const isPlot =
       block.type === 'mermaid' ||
-      (block.type === 'code' && /^(plot|graph|mermaid|mmd)$/i.test((block.lang || '').trim()));
+      (block.type === 'code' && /^(plot|graph|mermaid|mmd|smiles|smi|molfile|mol|sdf)$/i.test((block.lang || '').trim()));
     const isHeading = block.type.length === 2 && block.type.startsWith('h');
     const isList = block.type === 'ul' || block.type === 'ol' || block.type === 'checklist';
     const inner = this.renderInnerBlock(block, key, isMath);

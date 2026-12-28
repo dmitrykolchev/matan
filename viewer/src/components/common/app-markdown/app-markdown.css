@@ -418,7 +418,8 @@ slot {
    NOT skipped either: Chromium does not paint the ::marker of a list item with
    content-visibility, so bullets and numbers would vanish. */
 .plot-block-wrap,
-.mermaid-block-wrap {
+.mermaid-block-wrap,
+.smiles-block-wrap {
   width: 100%;
   min-width: 0;
 }
@@ -433,7 +434,8 @@ slot {
   contain-intrinsic-size: auto 960px;
 }
 
-.prose-chunk.has-open-ann {
+.prose-chunk.has-open-ann,
+.prose-chunk:has(app-smiles[options-open]) {
   content-visibility: visible;
 }
 
@@ -846,6 +848,7 @@ slot {
 .prose-block.is-plot-block.has-anns {
   --plot-header-pad-right: 4rem;
   --mermaid-header-pad-right: 4rem;
+  --smiles-header-pad-right: 4rem;
 }
 
 .prose-block.is-plot-block.is-inline-editable.is-annotatable,
@@ -853,11 +856,13 @@ slot {
 .prose-block.is-plot-block.is-annotatable.has-anns {
   --plot-header-pad-right: 5.6rem;
   --mermaid-header-pad-right: 5.6rem;
+  --smiles-header-pad-right: 5.6rem;
 }
 
 .prose-block.is-plot-block.is-inline-editable.is-annotatable.has-anns {
   --plot-header-pad-right: 7.2rem;
   --mermaid-header-pad-right: 7.2rem;
+  --smiles-header-pad-right: 7.2rem;
 }
 
 .ann-block-actions {

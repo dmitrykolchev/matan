@@ -1,9 +1,11 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { MermaidParseResult } from '../../../domain/mermaid';
+import type { ChemistryFormat, SmilesDrawOptions } from '../../../domain/smiles';
 import { getTranslation } from '../../../i18n';
 import type { SupportedLang } from '../../../types';
 import '../../common/app-mermaid/app-mermaid';
+import '../../common/app-smiles/app-smiles';
 import styles from './viewer-diagram-modal.css';
 
 @customElement('viewer-diagram-modal')
@@ -12,7 +14,10 @@ export class ViewerDiagramModal extends LitElement {
 
   @property() lang: SupportedLang = 'en';
   @property({ type: Boolean }) open = false;
+  @property({ type: String }) kind: 'mermaid' | 'smiles' = 'mermaid';
   @property({ type: String }) spec = '';
+  @property({ type: String }) smilesFormat: ChemistryFormat = 'smiles';
+  @property({ attribute: false }) smilesOptions: Partial<SmilesDrawOptions> | null = null;
   @property({ attribute: false }) preParsed: MermaidParseResult | null = null;
   @property({ type: String }) diagramTitle = '';
 
@@ -22,7 +27,7 @@ export class ViewerDiagramModal extends LitElement {
 
   render() {
     if (!this.open) return nothing;
-    const t = getTranslation(this.lang).mermaid;
+    const t = this.kind === 'smiles' ? getTranslation(this.lang).smiles : getTranslation(this.lang).mermaid;
 
     return html`
       <div
@@ -35,12 +40,24 @@ export class ViewerDiagramModal extends LitElement {
         }}"
       >
         <div class="diagram-modal-frame">
-          <app-mermaid
-            .spec="${this.spec}"
-            .preParsed="${this.preParsed}"
-            expanded
-            @mermaid-close="${() => this.emitClose()}"
-          ></app-mermaid>
+          ${this.kind === 'smiles'
+            ? html`
+                <app-smiles
+                  .spec="${this.spec}"
+                  .format="${this.smilesFormat}"
+                  .initialOptions="${this.smilesOptions}"
+                  expanded
+                  @smiles-close="${() => this.emitClose()}"
+                ></app-smiles>
+              `
+            : html`
+                <app-mermaid
+                  .spec="${this.spec}"
+                  .preParsed="${this.preParsed}"
+                  expanded
+                  @mermaid-close="${() => this.emitClose()}"
+                ></app-mermaid>
+              `}
         </div>
       </div>
     `;
