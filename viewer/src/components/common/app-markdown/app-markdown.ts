@@ -145,6 +145,38 @@ const VIRTUAL_DEFAULT_WINDOW = 6;
 const CHUNK_CACHE_MAX = 120;
 const CHUNK_GAP_PX = 13.6; // ~0.85rem
 
+/**
+ * Fenced `svg` blocks render as a plain image: the markup becomes a base64
+ * data URL inside an <img> (an img context never runs scripts or event
+ * handlers, unlike inline SVG). Returns '' when the content is not SVG so
+ * the block falls back to the regular code view. When the <svg> tag has a
+ * viewBox but no intrinsic size, width/height are injected so the image gets
+ * a reasonable box instead of the 300x150 default.
+ */
+function svgBlockImageSrc(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed || !/<svg[\s>]/i.test(trimmed)) return '';
+  let svg = trimmed;
+  const tagMatch = svg.match(/<svg\b([^>]*)>/i);
+  if (tagMatch) {
+    const attrs = tagMatch[1];
+    const vb = attrs.match(/viewBox\s*=\s*"([^"]+)"/i);
+    if (vb && !/\bwidth\s*=/i.test(attrs) && !/\bheight\s*=/i.test(attrs)) {
+      const parts = vb[1].trim().split(/[\s,]+/).map(Number);
+      if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+        svg = svg.replace(tagMatch[0], `<svg${attrs} width="${parts[2]}" height="${parts[3]}">`);
+      }
+    }
+  }
+  const bytes = new TextEncoder().encode(svg);
+  let binary = '';
+  const CHUNK = 0x8000;
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+  }
+  return `data:image/svg+xml;base64,${btoa(binary)}`;
+}
+
 function estimateBlockHeight(block: MarkdownBlock): number {
   switch (block.type) {
     case 'h1': return 52;
@@ -1839,6 +1871,7 @@ export class AppMarkdown extends LitElement {
         node.classList.contains('katex-display') ||
         node.classList.contains('mermaid-block-wrap') ||
         node.classList.contains('smiles-block-wrap') ||
+        node.classList.contains('svg-block-wrap') ||
         node.classList.contains('plot-block-wrap') ||
         node.classList.contains('table-wrap') ||
         node.classList.contains('image-figure') ||
@@ -2415,6 +2448,16 @@ export class AppMarkdown extends LitElement {
               <app-smiles bare .spec="${block.text || ''}" format="molfile"></app-smiles>
             </div>
           `;
+        }
+        if (lang === 'svg') {
+          const svgSrc = svgBlockImageSrc(block.text || '');
+          if (svgSrc) {
+            return html`
+              <div class="svg-block-wrap" data-line="${lineAttr}">
+                <img class="svg-block-img" src="${svgSrc}" alt="SVG" loading="lazy" decoding="async" />
+              </div>
+            `;
+          }
         }
         const copyKey = key;
         const isCopied = this.copiedBlockKey === copyKey;

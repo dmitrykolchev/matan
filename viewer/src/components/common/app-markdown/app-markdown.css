@@ -419,9 +419,18 @@ slot {
    content-visibility, so bullets and numbers would vanish. */
 .plot-block-wrap,
 .mermaid-block-wrap,
-.smiles-block-wrap {
+.smiles-block-wrap,
+.svg-block-wrap {
   width: 100%;
   min-width: 0;
+}
+
+/* fenced ```svg blocks render as a plain image (data URL inside <img>) */
+.svg-block-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-md, 8px);
 }
 
 .prose-chunk {
