@@ -425,7 +425,13 @@ slot {
   min-width: 0;
 }
 
-/* fenced ```svg blocks render as a plain image (data URL inside <img>) */
+/* fenced ```svg blocks render as a plain image (data URL inside <img>),
+   centered in the document column like images are */
+.svg-block-wrap {
+  display: flex;
+  justify-content: center;
+}
+
 .svg-block-img {
   display: block;
   max-width: 100%;
