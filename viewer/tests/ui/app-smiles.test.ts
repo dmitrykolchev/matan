@@ -140,6 +140,41 @@ describe('<app-smiles> (OpenChemLib)', () => {
     }
   });
 
+  it('switches to the light palette for printing and restores the theme palette after', async () => {
+    const origTheme = store.customization.theme;
+    try {
+      store.setTheme('dark');
+      const el = document.createElement('app-smiles') as AppSmiles;
+      el.spec = 'CCO';
+      document.body.appendChild(el);
+      await el.updateComplete;
+      await flush();
+      await el.updateComplete;
+
+      const wrapHtml = () => el.shadowRoot!.querySelector('.smiles-mol-svg-wrap')?.innerHTML ?? '';
+      const bondStroke = (html: string) => html.match(/stroke="([^"]+)"/i)?.[1] ?? '';
+
+      // dark theme: the carbon bond uses the dark textPrimary
+      expect(bondStroke(wrapHtml())).toBe('#f8fafc');
+
+      window.dispatchEvent(new Event('beforeprint'));
+      await el.updateComplete;
+      await flush();
+      await el.updateComplete;
+      // print palette: the light theme's dark carbon skeleton on white paper
+      expect(bondStroke(wrapHtml())).toBe('#0f172a');
+
+      window.dispatchEvent(new Event('afterprint'));
+      await el.updateComplete;
+      await flush();
+      await el.updateComplete;
+      expect(bondStroke(wrapHtml())).toBe('#f8fafc');
+      expect(parseCalls).toHaveLength(1); // redraws reuse the molecule cache
+    } finally {
+      store.setTheme(origTheme);
+    }
+  });
+
   it('toggles source view and dispatches smiles-expand event', async () => {
     const el = document.createElement('app-smiles') as AppSmiles;
     el.spec = '# Water\nO';
