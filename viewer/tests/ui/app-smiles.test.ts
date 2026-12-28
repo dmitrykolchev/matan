@@ -61,6 +61,13 @@ import '../../src/components/common/app-smiles/app-smiles';
 import type { AppSmiles } from '../../src/components/common/app-smiles/app-smiles';
 import '../../src/components/common/app-markdown/app-markdown';
 import type { AppMarkdown } from '../../src/components/common/app-markdown/app-markdown';
+import '../../src/components/viewer/viewer-chemistry-settings/viewer-chemistry-settings';
+import type { ViewerChemistrySettings } from '../../src/components/viewer/viewer-chemistry-settings/viewer-chemistry-settings';
+import '../../src/components/viewer/viewer-chemistry-builder/viewer-chemistry-builder';
+import type {
+  ChemistryInsertDetail,
+  ViewerChemistryBuilder,
+} from '../../src/components/viewer/viewer-chemistry-builder/viewer-chemistry-builder';
 import { resetOpenChemLibLoader } from '../../src/domain/smiles';
 import { store } from '../../src/state/store';
 import { STORYBOOK_ENTRIES } from '../../src/components/viewer/viewer-storybook-modal/viewer-storybook-modal';
@@ -76,6 +83,7 @@ beforeEach(() => {
   svgOptionCalls.length = 0;
   shouldFailLoad = false;
   resetOpenChemLibLoader();
+  store.resetChemistryDrawOptions();
 });
 
 afterEach(() => {
@@ -333,15 +341,98 @@ describe('<app-smiles> (OpenChemLib)', () => {
     }
   });
 
-  it('is routed by <app-markdown> for smiles and smi fenced code blocks and registered in Storybook', async () => {
+  it('is routed by <app-markdown> in bare display-math mode and registered in Storybook', async () => {
     expect(STORYBOOK_ENTRIES.some((e) => e.id === 'smiles')).toBe(true);
+    expect(STORYBOOK_ENTRIES.some((e) => e.id === 'chemistry-builder')).toBe(true);
+    expect(STORYBOOK_ENTRIES.some((e) => e.id === 'chemistry-settings')).toBe(true);
 
     const md = document.createElement('app-markdown') as AppMarkdown;
+    md.editable = true;
+    md.annotatable = true;
     md.content = '```smiles\nCCO\n```\n\n```smi\nO\n```';
     document.body.appendChild(md);
     await md.updateComplete;
+    await flush();
 
     const nodes = md.shadowRoot!.querySelectorAll('app-smiles');
     expect(nodes).toHaveLength(2);
+    expect((nodes[0] as AppSmiles).bare).toBe(true);
+    expect(nodes[0].shadowRoot!.querySelector('.smiles-bare')).toBeTruthy();
+    expect(nodes[0].shadowRoot!.querySelector('.smiles-card')).toBeNull();
+
+    const block = nodes[0].closest('.prose-block');
+    expect(block?.classList.contains('is-smiles-block')).toBe(true);
+    expect(block?.classList.contains('is-plot-block')).toBe(false);
+  });
+
+  it('syncs global default options from <viewer-chemistry-settings> to live <app-smiles> instances', async () => {
+    const viewer = document.createElement('app-smiles') as AppSmiles;
+    viewer.bare = true;
+    viewer.spec = 'CCO Ethanol';
+    document.body.appendChild(viewer);
+
+    const settings = document.createElement('viewer-chemistry-settings') as ViewerChemistrySettings;
+    document.body.appendChild(settings);
+
+    await viewer.updateComplete;
+    await settings.updateComplete;
+    await flush();
+    await viewer.updateComplete;
+
+    const parseCountBefore = parseCalls.length;
+    expect(parseCountBefore).toBe(2); // viewer + settings preview
+    const bondNumCb = settings.shadowRoot!.querySelector('input[data-chem-opt="showBondNumber"]') as HTMLInputElement;
+    expect(bondNumCb).toBeTruthy();
+    bondNumCb.checked = true;
+    bondNumCb.dispatchEvent(new Event('change'));
+
+    await viewer.updateComplete;
+    await flush();
+    await viewer.updateComplete;
+
+    expect(store.getChemistryDrawOptions().showBondNumber).toBe(true);
+    expect(svgOptionCalls[svgOptionCalls.length - 1].showBondNumber).toBe(true);
+    expect(parseCalls).toHaveLength(parseCountBefore);
+  });
+
+  it('filters templates and emits fenced markdown from <viewer-chemistry-builder>', async () => {
+    const builder = document.createElement('viewer-chemistry-builder') as ViewerChemistryBuilder;
+    builder.lang = 'ru';
+    builder.open = true;
+    document.body.appendChild(builder);
+    await builder.updateComplete;
+    await flush();
+    await builder.updateComplete;
+
+    // app-modal portals itself into app-modal-portal's nested .portal-shadow-host shadowRoot
+    const portal = document.querySelector('app-modal-portal') as (HTMLElement & { updateComplete?: Promise<boolean> }) | null;
+    if (portal?.updateComplete) await portal.updateComplete;
+    const hosts = Array.from(portal?.shadowRoot?.querySelectorAll('.portal-shadow-host') ?? []);
+    const modal = hosts[hosts.length - 1]?.shadowRoot?.querySelector('app-modal') ?? null;
+    const root: ParentNode = modal ?? builder.shadowRoot!;
+    const search = root.querySelector('.cb-search') as HTMLInputElement;
+    expect(search).toBeTruthy();
+    search.value = 'Кофеин';
+    search.dispatchEvent(new Event('input'));
+    await builder.updateComplete;
+
+    const cards = root.querySelectorAll('.cb-tpl-card');
+    expect(cards.length).toBeGreaterThanOrEqual(1);
+    (cards[0] as HTMLButtonElement).click();
+    await builder.updateComplete;
+
+    let inserted: ChemistryInsertDetail | null = null;
+    builder.addEventListener('chemistry-insert', (e: Event) => {
+      inserted = (e as CustomEvent<ChemistryInsertDetail>).detail;
+    });
+
+    const insertBtn = root.querySelector('app-button[variant="primary"]') as HTMLElement;
+    expect(insertBtn).toBeTruthy();
+    insertBtn.click();
+
+    expect(inserted).toBeTruthy();
+    expect(inserted!.format).toBe('smiles');
+    expect(inserted!.fencedMarkdown).toContain('```smiles');
+    expect(inserted!.fencedMarkdown).toContain('CN1C=NC2=C1');
   });
 });

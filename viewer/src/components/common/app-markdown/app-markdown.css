@@ -865,6 +865,33 @@ slot {
   --smiles-header-pad-right: 7.2rem;
 }
 
+/* Bare chemical formulas have their own top-right hover buttons (settings, copy, expand);
+   reserve space on the right for .ann-block-actions so the two groups never overlap. */
+.prose-block.is-smiles-block.is-inline-editable {
+  --smiles-bare-actions-right: 2.15rem;
+}
+
+.prose-block.is-smiles-block.is-annotatable {
+  --smiles-bare-actions-right: 3.1rem;
+}
+
+.prose-block.is-smiles-block.has-anns {
+  --smiles-bare-actions-right: 3.35rem;
+}
+
+.prose-block.is-smiles-block.is-inline-editable.is-annotatable {
+  --smiles-bare-actions-right: 5rem;
+}
+
+.prose-block.is-smiles-block.is-inline-editable.has-anns,
+.prose-block.is-smiles-block.is-annotatable.has-anns {
+  --smiles-bare-actions-right: 5.2rem;
+}
+
+.prose-block.is-smiles-block.is-inline-editable.is-annotatable.has-anns {
+  --smiles-bare-actions-right: 7.1rem;
+}
+
 .ann-block-actions {
   position: absolute;
   top: 0.15rem;
@@ -883,6 +910,18 @@ slot {
 .prose-block.is-plot-block > .ann-block-actions {
   top: 0.62rem;
   right: 0.5rem;
+}
+
+.prose-block.is-smiles-block > .ann-block-actions {
+  top: 0.15rem;
+  right: 0.15rem;
+  z-index: 3;
+}
+
+.prose-block.is-smiles-block:hover,
+.prose-block.is-smiles-block:focus-within {
+  --smiles-bare-actions-opacity: 1;
+  --smiles-bare-actions-pointer-events: auto;
 }
 
 .ann-block-actions .math-copy-btn {

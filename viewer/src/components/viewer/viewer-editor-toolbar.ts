@@ -5,6 +5,7 @@ import type { SupportedLang } from '../../types';
 import type { MenuItemSelectDetail } from '../common/app-menu-item/app-menu-item';
 import {
   iconCode,
+  iconFlask,
   iconGraduationCap,
   iconLineChart,
   iconMoreHorizontal,
@@ -108,6 +109,13 @@ export class ViewerEditorToolbar extends LitElement {
           title="${tips.formulaBlock}"
           @click="${() => this.emit('editor-formula-builder')}"
         >${b.formulaBlock}</app-toolbar-button>
+        <app-toolbar-button
+          aria-label="${tips.chemistryBuilder}"
+          title="${tips.chemistryBuilder}"
+          @click="${() => this.emit('editor-chemistry-builder')}"
+        >
+          <span slot="start">${iconFlask(13)}</span>
+        </app-toolbar-button>
         <app-toolbar-separator></app-toolbar-separator>
         <app-toolbar-button
           aria-label="${tips.matan}"

@@ -25,6 +25,9 @@ import '../viewer-mode-switch/viewer-mode-switch';
 import type { WorkspaceMode } from '../viewer-mode-switch/viewer-mode-switch';
 import '../viewer-latex-builder/viewer-latex-builder';
 import type { LatexInsertDetail } from '../viewer-latex-builder/viewer-latex-builder';
+import '../viewer-chemistry-builder/viewer-chemistry-builder';
+import type { ChemistryInsertDetail } from '../viewer-chemistry-builder/viewer-chemistry-builder';
+import '../viewer-chemistry-settings/viewer-chemistry-settings';
 import '../viewer-ai-drawer/viewer-ai-drawer';
 import '../viewer-ai-writing-studio/viewer-ai-writing-studio';
 import '../viewer-library-dialog/viewer-library-dialog';
@@ -66,6 +69,8 @@ export const STORYBOOK_ENTRIES: StoryEntry[] = [
   { id: 'converters-panel', label: 'Converters Panel', tag: '<viewer-converters-panel>' },
   { id: 'mode-switch', label: 'Mode Switch', tag: '<viewer-mode-switch>' },
   { id: 'latex-builder', label: 'LaTeX Builder', tag: '<viewer-latex-builder>' },
+  { id: 'chemistry-builder', label: 'Chemistry Builder', tag: '<viewer-chemistry-builder>' },
+  { id: 'chemistry-settings', label: 'Chemistry Settings', tag: '<viewer-chemistry-settings>' },
   { id: 'ai-drawer', label: 'AI Drawer', tag: '<viewer-ai-drawer>' },
   { id: 'ai-writing-studio', label: 'AI Writing Studio', tag: '<viewer-ai-writing-studio>' },
   { id: 'markdown-blocks-editor', label: 'Markdown Blocks Editor', tag: '<viewer-markdown-blocks-editor>' },
@@ -191,6 +196,8 @@ export class ViewerStorybookModal extends LitElement {
   @state() private demoMode: WorkspaceMode = 'view';
   @state() private latexOpen = false;
   @state() private lastLatex = '';
+  @state() private chemistryOpen = false;
+  @state() private lastChemistry = '';
   @state() private libDialogOpen = false;
   @state() private libDialogResult = '';
   @state() private rewriteOpen = false;
@@ -398,6 +405,35 @@ export class ViewerStorybookModal extends LitElement {
             ></viewer-latex-builder>
           </div>
         `;
+      case 'chemistry-builder':
+        return html`
+          <div class="sb-stack">
+            <app-button
+              variant="primary"
+              size="sm"
+              @click="${() => {
+                this.chemistryOpen = true;
+              }}"
+            >
+              ${isEn ? 'Open Chemical Formula Builder' : 'Открыть конструктор химических формул'}
+            </app-button>
+            ${this.lastChemistry ? html`<pre class="sb-output">${this.lastChemistry}</pre>` : ''}
+            <viewer-chemistry-builder
+              .lang="${this.lang}"
+              .open="${this.chemistryOpen}"
+              .initialSpec="${'# Кофеин\nCN1C=NC2=C1C(=O)N(C(=O)N2C)C'}"
+              @chemistry-insert="${(e: CustomEvent<ChemistryInsertDetail>) => {
+                this.lastChemistry = e.detail.fencedMarkdown;
+                this.chemistryOpen = false;
+              }}"
+              @chemistry-close="${() => {
+                this.chemistryOpen = false;
+              }}"
+            ></viewer-chemistry-builder>
+          </div>
+        `;
+      case 'chemistry-settings':
+        return html`<viewer-chemistry-settings .lang="${this.lang}"></viewer-chemistry-settings>`;
       case 'ai-drawer':
         return html`
           <div class="sb-frame-panel">

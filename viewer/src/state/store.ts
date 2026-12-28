@@ -19,6 +19,11 @@ import {
   normalizeMarkdownBlocksConfig,
   type MarkdownBlocksConfig,
 } from '../domain/markdown-blocks';
+import {
+  DEFAULT_SMILES_DRAW_OPTIONS,
+  normalizeChemistryDrawOptions,
+  type SmilesDrawOptions,
+} from '../domain/smiles';
 import { applyMonacoLocale } from './monaco-locale';
 
 // Theme constants and the theme-application pipeline are copied verbatim from
@@ -100,6 +105,7 @@ function freshDefaultCustomization(): UserCustomization {
     },
     markdownBlocks: defaultMarkdownBlocksConfig(),
     ai: { ...DEFAULT_AI_CONFIG },
+    chemistryDrawOptions: { ...DEFAULT_SMILES_DRAW_OPTIONS },
   };
 }
 
@@ -380,6 +386,7 @@ class ViewerStore {
             ...DEFAULT_AI_CONFIG,
             ...(parsed.ai ?? {}),
           },
+          chemistryDrawOptions: normalizeChemistryDrawOptions(parsed.chemistryDrawOptions),
         };
       }
     } catch {
@@ -1000,6 +1007,25 @@ class ViewerStore {
 
   public resetAiConfig(): void {
     this.customization.ai = { ...DEFAULT_AI_CONFIG };
+    this.saveCustomization();
+    this.notify();
+  }
+
+  public getChemistryDrawOptions(): SmilesDrawOptions {
+    return normalizeChemistryDrawOptions(this.customization.chemistryDrawOptions);
+  }
+
+  public setChemistryDrawOptions(opts: Partial<SmilesDrawOptions>): void {
+    this.customization.chemistryDrawOptions = normalizeChemistryDrawOptions({
+      ...this.getChemistryDrawOptions(),
+      ...opts,
+    });
+    this.saveCustomization();
+    this.notify();
+  }
+
+  public resetChemistryDrawOptions(): void {
+    this.customization.chemistryDrawOptions = { ...DEFAULT_SMILES_DRAW_OPTIONS };
     this.saveCustomization();
     this.notify();
   }

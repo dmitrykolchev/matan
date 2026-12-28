@@ -95,6 +95,28 @@ export const DEFAULT_SMILES_DRAW_OPTIONS: SmilesDrawOptions = {
   textScale: 1.05,
 };
 
+export function normalizeChemistryDrawOptions(
+  raw?: Partial<SmilesDrawOptions> | null,
+): SmilesDrawOptions {
+  const merged: SmilesDrawOptions = { ...DEFAULT_SMILES_DRAW_OPTIONS };
+  if (!raw || typeof raw !== 'object') return merged;
+
+  for (const key of Object.keys(DEFAULT_SMILES_DRAW_OPTIONS) as Array<keyof SmilesDrawOptions>) {
+    if (key === 'textScale') {
+      const num = Number(raw.textScale);
+      merged.textScale = Number.isFinite(num)
+        ? Math.min(1.5, Math.max(0.75, Math.round(num * 100) / 100))
+        : DEFAULT_SMILES_DRAW_OPTIONS.textScale;
+    } else if (typeof raw[key] === 'boolean') {
+      merged[key] = raw[key];
+    }
+  }
+  if (merged.inflateToHighResAVBL && merged.inflateToMaxAVBL) {
+    merged.inflateToMaxAVBL = false;
+  }
+  return merged;
+}
+
 export interface SmilesThemePalette {
   FOREGROUND: string;
   BACKGROUND: string;

@@ -2405,14 +2405,14 @@ export class AppMarkdown extends LitElement {
         if (lang === 'smiles' || lang === 'smi') {
           return html`
             <div class="smiles-block-wrap" data-line="${lineAttr}">
-              <app-smiles .spec="${block.text || ''}"></app-smiles>
+              <app-smiles bare .spec="${block.text || ''}"></app-smiles>
             </div>
           `;
         }
         if (lang === 'molfile' || lang === 'mol' || lang === 'sdf') {
           return html`
             <div class="smiles-block-wrap" data-line="${lineAttr}">
-              <app-smiles .spec="${block.text || ''}" format="molfile"></app-smiles>
+              <app-smiles bare .spec="${block.text || ''}" format="molfile"></app-smiles>
             </div>
           `;
         }
@@ -2485,9 +2485,11 @@ export class AppMarkdown extends LitElement {
 
     const isMath = block.type === 'math';
     const isCode = block.type === 'code' || block.type === 'mermaid';
+    const isSmiles =
+      block.type === 'code' && /^(smiles|smi|molfile|mol|sdf)$/i.test((block.lang || '').trim());
     const isPlot =
       block.type === 'mermaid' ||
-      (block.type === 'code' && /^(plot|graph|mermaid|mmd|smiles|smi|molfile|mol|sdf)$/i.test((block.lang || '').trim()));
+      (block.type === 'code' && /^(plot|graph|mermaid|mmd)$/i.test((block.lang || '').trim()));
     const isHeading = block.type.length === 2 && block.type.startsWith('h');
     const isList = block.type === 'ul' || block.type === 'ol' || block.type === 'checklist';
     const inner = this.renderInnerBlock(block, key, isMath);
@@ -2503,7 +2505,7 @@ export class AppMarkdown extends LitElement {
 
     return html`
       <div
-        class="prose-block ${this.annotatable ? 'is-annotatable' : ''} ${editKind ? 'is-inline-editable' : ''} ${isMath ? 'is-math-block' : ''} ${isCode ? 'is-code-block' : ''} ${isPlot ? 'is-plot-block' : ''} ${isHeading ? 'is-heading-block' : ''} ${isList ? 'is-list-block' : ''} ${blockAnns.length > 0 ? 'has-anns' : ''} ${hasParagraphAnn ? 'has-paragraph-ann' : ''} ${anyOpen ? 'has-open-ann' : ''}"
+        class="prose-block ${this.annotatable ? 'is-annotatable' : ''} ${editKind ? 'is-inline-editable' : ''} ${isMath ? 'is-math-block' : ''} ${isCode ? 'is-code-block' : ''} ${isPlot ? 'is-plot-block' : ''} ${isSmiles ? 'is-smiles-block' : ''} ${isHeading ? 'is-heading-block' : ''} ${isList ? 'is-list-block' : ''} ${blockAnns.length > 0 ? 'has-anns' : ''} ${hasParagraphAnn ? 'has-paragraph-ann' : ''} ${anyOpen ? 'has-open-ann' : ''}"
         data-ann-block="${line}"
         @dblclick="${editKind
           ? (e: MouseEvent) => this.handleBlockDblClick(e, editKind, line, endLine)

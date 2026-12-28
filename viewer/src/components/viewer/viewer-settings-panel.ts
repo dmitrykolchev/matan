@@ -35,6 +35,7 @@ import {
   iconCheckCircle,
   iconContrast,
   iconFileCode,
+  iconFlask,
   iconFolderOpen,
   iconKey,
   iconPlus,
@@ -51,13 +52,14 @@ import '../common/app-input/app-input';
 import './viewer-markdown-blocks-editor/viewer-markdown-blocks-editor';
 import './viewer-converters-panel/viewer-converters-panel';
 import './viewer-snippets-panel/viewer-snippets-panel';
+import './viewer-chemistry-settings/viewer-chemistry-settings';
 import baseStyles from '../../styles/reset.css';
 import styles from './viewer-settings-panel.css';
 
-export type SettingsSectionId = 'general' | 'theme' | 'reading' | 'editor' | 'library' | 'converters' | 'ai';
+export type SettingsSectionId = 'general' | 'theme' | 'reading' | 'chemistry' | 'editor' | 'library' | 'converters' | 'ai';
 
 const SETTINGS_SECTION_STORAGE_KEY = 'matanviewer_settings_section_v1';
-const VALID_SECTIONS = new Set<SettingsSectionId>(['general', 'theme', 'reading', 'editor', 'library', 'converters', 'ai']);
+const VALID_SECTIONS = new Set<SettingsSectionId>(['general', 'theme', 'reading', 'chemistry', 'editor', 'library', 'converters', 'ai']);
 
 function loadSavedSettingsSection(): SettingsSectionId {
   try {
@@ -264,6 +266,7 @@ export class ViewerSettingsPanel extends LitElement {
       { id: 'general', label: t.settings.tabGeneral, icon: iconSettings(16) },
       { id: 'theme', label: t.settings.tabTheme, icon: iconContrast(16) },
       { id: 'reading', label: t.settings.tabReading, icon: iconBookOpen(16) },
+      { id: 'chemistry', label: t.settings.tabChemistry, icon: iconFlask(16) },
       { id: 'editor', label: t.settings.tabEditor, icon: iconFileCode(16) },
       { id: 'library', label: t.settings.tabLibrary, icon: iconFolderOpen(16) },
       { id: 'converters', label: t.settings.tabConverters, icon: iconTable(16) },
@@ -1071,6 +1074,9 @@ export class ViewerSettingsPanel extends LitElement {
             </div>
           </app-section-card>
         `;
+        break;
+      case 'chemistry':
+        sectionContent = html`<viewer-chemistry-settings .lang="${this.custom.language}"></viewer-chemistry-settings>`;
         break;
       case 'ai':
         sectionContent = this.renderAiSection(t);

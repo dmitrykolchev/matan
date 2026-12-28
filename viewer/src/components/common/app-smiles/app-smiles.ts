@@ -7,7 +7,6 @@ import {
   buildSmilesExportFilename,
   buildSmilesThemePalette,
   composeSmilesExportSvg,
-  DEFAULT_SMILES_DRAW_OPTIONS,
   loadOpenChemLib,
   parseChemistryBlock,
   resetOpenChemLibLoader,
@@ -78,6 +77,7 @@ export class AppSmiles extends LitElement {
   @property({ type: String }) format: ChemistryFormat = 'smiles';
   @property({ attribute: false }) initialOptions: Partial<SmilesDrawOptions> | null = null;
   @property({ type: Boolean, reflect: true }) expanded = false;
+  @property({ type: Boolean, reflect: true }) bare = false;
 
   @state() private currentLang: SupportedLang = store.customization.language;
   @state() private themeKey = '';
@@ -91,12 +91,13 @@ export class AppSmiles extends LitElement {
   @state() private dragging = false;
   @state() private showSource = false;
   @state() private showOptions = false;
-  @state() private drawOptions: SmilesDrawOptions = { ...DEFAULT_SMILES_DRAW_OPTIONS };
+  @state() private drawOptions: SmilesDrawOptions = store.getChemistryDrawOptions();
   @state() private copied = false;
   @state() private stageWidth = 0;
   @state() private stageHeight = 0;
 
   private readonly instanceId = nextSmilesInstanceSeq++;
+  private hasLocalOptions = false;
   private unsubscribeStore?: () => void;
   private copyTimer: number | null = null;
   private userAdjustedZoom = false;
@@ -147,11 +148,20 @@ export class AppSmiles extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.themeKey = this.computeThemeKey();
+    if (!this.hasLocalOptions && !this.initialOptions) {
+      this.drawOptions = store.getChemistryDrawOptions();
+    }
     this.unsubscribeStore = store.subscribe(() => {
       this.currentLang = store.customization.language;
       const nextThemeKey = this.computeThemeKey();
       if (nextThemeKey !== this.themeKey) {
         this.themeKey = nextThemeKey;
+      }
+      if (!this.hasLocalOptions && !this.initialOptions) {
+        const nextDefaults = store.getChemistryDrawOptions();
+        if (!areDrawOptionsEqual(this.drawOptions, nextDefaults)) {
+          this.drawOptions = nextDefaults;
+        }
       }
     });
     document.addEventListener('pointerdown', this.handleOutsidePointerDown);
@@ -214,7 +224,8 @@ export class AppSmiles extends LitElement {
 
   protected willUpdate(changed: Map<string, unknown>) {
     if (changed.has('initialOptions') && this.initialOptions) {
-      this.drawOptions = { ...DEFAULT_SMILES_DRAW_OPTIONS, ...this.initialOptions };
+      this.hasLocalOptions = true;
+      this.drawOptions = { ...store.getChemistryDrawOptions(), ...this.initialOptions };
     }
 
     const specChanged = changed.has('spec') || changed.has('format');
@@ -313,6 +324,7 @@ export class AppSmiles extends LitElement {
   }
 
   private updateOption<K extends keyof SmilesDrawOptions>(key: K, value: SmilesDrawOptions[K]) {
+    this.hasLocalOptions = true;
     const next: SmilesDrawOptions = { ...this.drawOptions, [key]: value };
     // inflateToMaxAVBL and inflateToHighResAVBL are mutually exclusive in OpenChemLib
     if (key === 'inflateToMaxAVBL' && value === true) {
@@ -324,7 +336,8 @@ export class AppSmiles extends LitElement {
   }
 
   private resetDrawOptions() {
-    this.drawOptions = { ...DEFAULT_SMILES_DRAW_OPTIONS };
+    this.hasLocalOptions = false;
+    this.drawOptions = store.getChemistryDrawOptions();
   }
 
   private async ensureAndRender() {
@@ -622,7 +635,7 @@ export class AppSmiles extends LitElement {
 
   private renderOptionsPopover(t: ReturnType<typeof getTranslation>['smiles']) {
     const opts = this.drawOptions;
-    const isCustom = !areDrawOptionsEqual(opts, DEFAULT_SMILES_DRAW_OPTIONS);
+    const isCustom = !areDrawOptionsEqual(opts, store.getChemistryDrawOptions());
     return html`
       <div
         ${ref(this.optionsPopoverRef)}
@@ -720,6 +733,49 @@ export class AppSmiles extends LitElement {
     `;
   }
 
+  private renderMoleculesGrid(single: boolean, t: ReturnType<typeof getTranslation>['smiles']) {
+    return html`
+      <div class="smiles-grid ${single ? 'is-single' : ''}">
+        ${this.molecules.map((mol) =>
+          mol.error
+            ? html`
+                <div class="smiles-mol-error" role="alert">
+                  <strong>${mol.entry.title || `${t.lineLabel} ${mol.entry.line}`}</strong>
+                  ${this.format === 'smiles'
+                    ? html`<span class="smiles-mol-error-code">${mol.entry.smiles}</span>`
+                    : nothing}
+                  <span>${mol.error}</span>
+                </div>
+              `
+            : html`
+                <figure class="smiles-mol-tile" style="margin: 0;">
+                  <div
+                    class="smiles-mol-svg-wrap"
+                    style="--sm-svg-w: ${mol.width}px; --sm-svg-h: ${mol.height}px;"
+                    role="img"
+                    aria-label="${mol.entry.title || mol.entry.smiles}"
+                  >
+                    ${unsafeHTML(mol.svg)}
+                  </div>
+                  ${mol.entry.title || (this.drawOptions.showFormula && mol.formula)
+                    ? html`
+                        <figcaption class="smiles-mol-caption">
+                          ${mol.entry.title
+                            ? html`<span class="smiles-mol-title" title="${mol.entry.title}">${mol.entry.title}</span>`
+                            : nothing}
+                          ${this.drawOptions.showFormula && mol.formula
+                            ? html`<span class="smiles-mol-formula">${mol.formula}</span>`
+                            : nothing}
+                        </figcaption>
+                      `
+                    : nothing}
+                </figure>
+              `,
+        )}
+      </div>
+    `;
+  }
+
   render() {
     const t = getTranslation(this.currentLang).smiles;
     const hasSvg = this.molecules.some((m) => Boolean(m.svg));
@@ -735,7 +791,89 @@ export class AppSmiles extends LitElement {
         : '';
     const zoomPct = Math.round(this.zoom * 100);
     const parseErrors = this.molecules.filter((m) => Boolean(m.error));
-    const hasCustomOpts = !areDrawOptionsEqual(this.drawOptions, DEFAULT_SMILES_DRAW_OPTIONS);
+    const defaultsRef = store.getChemistryDrawOptions();
+    const hasCustomOpts = this.hasLocalOptions && !areDrawOptionsEqual(this.drawOptions, defaultsRef);
+
+    if (this.bare && !this.expanded) {
+      return html`
+        <div
+          class="smiles-bare"
+          @dblclick="${() => {
+            if (hasSvg) this.requestExpand();
+          }}"
+        >
+          <div class="smiles-bare-actions" @dblclick="${(e: Event) => e.stopPropagation()}">
+            <button
+              ${ref(this.optionsBtnRef)}
+              type="button"
+              class="smiles-bare-btn smiles-options-btn ${this.showOptions ? 'is-active' : ''}"
+              title="${t.optionsTitle}"
+              aria-label="${t.optionsTitle}"
+              aria-expanded="${this.showOptions ? 'true' : 'false'}"
+              @click="${() => (this.showOptions = !this.showOptions)}"
+            >
+              ${iconSettings(13)}
+            </button>
+            <button
+              type="button"
+              class="smiles-bare-btn"
+              title="${this.copied ? t.copiedSource : t.copySource}"
+              aria-label="${this.copied ? t.copiedSource : t.copySource}"
+              @click="${() => this.copySource()}"
+            >
+              ${this.copied ? iconCheck(13) : iconCopy(13)}
+            </button>
+            ${hasSvg
+              ? html`
+                  <button
+                    type="button"
+                    class="smiles-bare-btn smiles-expand-btn"
+                    title="${t.expand}"
+                    aria-label="${t.expand}"
+                    @click="${() => this.requestExpand()}"
+                  >
+                    ${iconMaximize(13)}
+                  </button>
+                `
+              : nothing}
+          </div>
+
+          ${this.showOptions ? this.renderOptionsPopover(t) : nothing}
+
+          ${this.entries.length === 0
+            ? html`<div class="smiles-bare-state">${this.format === 'molfile' ? t.emptyMolfileSpec : t.emptySpec}</div>`
+            : this.loaderStatus === 'loading' || this.loaderStatus === 'idle'
+              ? html`
+                  <div class="smiles-bare-state" role="status" aria-live="polite">
+                    <div class="smiles-spinner" aria-hidden="true"></div>
+                    <span>${t.loading}</span>
+                  </div>
+                `
+              : this.loaderStatus === 'error'
+                ? html`
+                    <div class="smiles-bare-state" role="alert">
+                      <span>${t.loadError}</span>
+                      <button type="button" class="smiles-retry-btn" @click="${() => this.retryLoad()}">
+                        ${t.retry}
+                      </button>
+                    </div>
+                  `
+                : html`
+                    <div class="smiles-bare-body">
+                      ${this.renderMoleculesGrid(single, t)}
+                    </div>
+                  `}
+
+          ${parseErrors.length > 0 && hasSvg
+            ? html`
+                <div class="smiles-bare-errors" role="alert">
+                  ${parseErrors.map((m) => html`<div>${t.lineLabel} ${m.entry.line}: ${m.error}</div>`)}
+                </div>
+              `
+            : nothing}
+        </div>
+      `;
+    }
 
     return html`
       <div
@@ -894,44 +1032,7 @@ export class AppSmiles extends LitElement {
                         class="smiles-viewport"
                         style="transform: translate(${this.panX}px, ${this.panY}px) scale(${this.zoom});"
                       >
-                        <div class="smiles-grid ${single ? 'is-single' : ''}">
-                          ${this.molecules.map((mol) =>
-                            mol.error
-                              ? html`
-                                  <div class="smiles-mol-error" role="alert">
-                                    <strong>${mol.entry.title || `${t.lineLabel} ${mol.entry.line}`}</strong>
-                                    ${this.format === 'smiles'
-                                      ? html`<span class="smiles-mol-error-code">${mol.entry.smiles}</span>`
-                                      : nothing}
-                                    <span>${mol.error}</span>
-                                  </div>
-                                `
-                              : html`
-                                  <figure class="smiles-mol-tile" style="margin: 0;">
-                                    <div
-                                      class="smiles-mol-svg-wrap"
-                                      style="--sm-svg-w: ${mol.width}px; --sm-svg-h: ${mol.height}px;"
-                                      role="img"
-                                      aria-label="${mol.entry.title || mol.entry.smiles}"
-                                    >
-                                      ${unsafeHTML(mol.svg)}
-                                    </div>
-                                    ${mol.entry.title || (this.drawOptions.showFormula && mol.formula)
-                                      ? html`
-                                          <figcaption class="smiles-mol-caption">
-                                            ${mol.entry.title
-                                              ? html`<span class="smiles-mol-title" title="${mol.entry.title}">${mol.entry.title}</span>`
-                                              : nothing}
-                                            ${this.drawOptions.showFormula && mol.formula
-                                              ? html`<span class="smiles-mol-formula">${mol.formula}</span>`
-                                              : nothing}
-                                          </figcaption>
-                                        `
-                                      : nothing}
-                                  </figure>
-                                `,
-                          )}
-                        </div>
+                        ${this.renderMoleculesGrid(single, t)}
                       </div>
                     </div>
                   `}

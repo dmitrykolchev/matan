@@ -1,6 +1,7 @@
 // Subset of BusinessUI shared types used by the viewer app.
 
 import type { MarkdownBlocksConfig } from '../domain/markdown-blocks';
+import type { SmilesDrawOptions } from '../domain/smiles';
 export type SupportedLang = 'ru' | 'en';
 
 // All visual themes of BusinessUI (source of truth: src/index.css token presets)
@@ -98,5 +99,6 @@ export interface UserCustomization {
   openChapterInNewTab?: boolean;
   markdownBlocks?: MarkdownBlocksConfig;
   ai?: AiProviderConfig;
+  chemistryDrawOptions?: SmilesDrawOptions;
 }
 

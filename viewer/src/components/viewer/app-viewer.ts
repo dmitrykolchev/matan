@@ -307,6 +307,8 @@ import {
 import './viewer-storybook-modal/viewer-storybook-modal';
 import './viewer-latex-builder/viewer-latex-builder';
 import type { LatexInsertDetail } from './viewer-latex-builder/viewer-latex-builder';
+import './viewer-chemistry-builder/viewer-chemistry-builder';
+import type { ChemistryInsertDetail } from './viewer-chemistry-builder/viewer-chemistry-builder';
 import { stripMathDelimiters } from './viewer-latex-builder/latex-catalog';
 import './viewer-csv-editor/viewer-csv-editor';
 import type { CsvSaveDetail } from './viewer-csv-editor/viewer-csv-editor';
@@ -750,6 +752,7 @@ export class AppViewer extends LitElement {
   @state() private librarySelectedMetaLoading = false;
   @state() private storybookOpen = false;
   @state() private latexBuilderOpen = false;
+  @state() private chemistryBuilderOpen = false;
   @state() private latexBuilderInitial = '';
   @state() private latexBuilderDisplayMode = true;
   @state() private converterConfig: ConverterConfigState = loadConverterConfig();
@@ -6431,6 +6434,15 @@ export class AppViewer extends LitElement {
     this.latexController.applyResult(detail);
   }
 
+  private openChemistryBuilder() {
+    this.chemistryBuilderOpen = true;
+  }
+
+  private applyChemistryBuilderResult(detail: ChemistryInsertDetail) {
+    this.chemistryBuilderOpen = false;
+    this.applyToolbarSnippet(detail.fencedMarkdown, '', '');
+  }
+
   // find in the markdown text: Monaco's built-in find widget, opened through the
   // component API (Ctrl+F in the focused editor does the same)
   private openEditorFind() {
@@ -8763,6 +8775,15 @@ export class AppViewer extends LitElement {
           this.latexBuilderOpen = false;
         }}"
       ></viewer-latex-builder>
+
+      <viewer-chemistry-builder
+        .lang="${this.currentLang}"
+        .open="${this.chemistryBuilderOpen}"
+        @chemistry-insert="${(e: CustomEvent<ChemistryInsertDetail>) => this.applyChemistryBuilderResult(e.detail)}"
+        @chemistry-close="${() => {
+          this.chemistryBuilderOpen = false;
+        }}"
+      ></viewer-chemistry-builder>
     `;
   }
 
@@ -9416,6 +9437,7 @@ export class AppViewer extends LitElement {
         @editor-snippet="${(e: CustomEvent<EditorSnippetDetail>) =>
           this.applyToolbarSnippet(e.detail.prefix, e.detail.suffix, e.detail.placeholder)}"
         @editor-formula-builder="${() => this.openLatexBuilder()}"
+        @editor-chemistry-builder="${() => this.openChemistryBuilder()}"
         @editor-textbook="${(e: CustomEvent<{ value: string }>) => this.insertTextbookSnippet(e.detail.value)}"
         @editor-more="${(e: CustomEvent<{ value: string }>) => this.insertMoreToolbarItem(e.detail.value)}"
         @editor-ai="${(e: CustomEvent<{ value: string }>) => this.handleEditorAiAction(e.detail.value)}"

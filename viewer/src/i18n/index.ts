@@ -432,6 +432,7 @@ export interface TranslationType {
         codeBlock: string;
         formula: string;
         formulaBlock: string;
+        chemistryBuilder: string;
         quote: string;
         list: string;
         checklist: string;
@@ -532,6 +533,11 @@ export interface TranslationType {
     tabGeneral: string;
     tabTheme: string;
     tabReading: string;
+    tabChemistry: string;
+    chemistryPreviewTitle: string;
+    chemistryDefaultsTitle: string;
+    chemistryDesc: string;
+    chemistryLiveHint: string;
     tabEditor: string;
     tabLibrary: string;
     tabAi: string;
@@ -994,6 +1000,23 @@ export interface TranslationType {
     optNoCarbonLabelWithCustomLabel: string;
     optNoAtomCustomLabels: string;
     optTextScale: string;
+  };
+  chemistryBuilder: {
+    title: string;
+    formatLabel: string;
+    templateModeLabel: string;
+    modeReplace: string;
+    modeAppend: string;
+    clearBtn: string;
+    previewEmpty: string;
+    smilesPlaceholder: string;
+    molfilePlaceholder: string;
+    searchPlaceholder: string;
+    noMatches: string;
+    copyBtn: string;
+    copiedBtn: string;
+    cancelBtn: string;
+    insertBtn: string;
   };
   scratchpad: {
     title: string;
