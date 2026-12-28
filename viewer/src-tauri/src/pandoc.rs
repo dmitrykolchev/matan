@@ -22,6 +22,18 @@ use tauri_plugin_dialog::DialogExt;
 
 pub const PANDOC_VERSION: &str = "3.15";
 const PANDOC_MAX_ARCHIVE_BYTES: u64 = 160 * 1024 * 1024;
+
+/// Pandoc is a console tool: launching it from the GUI shell must not flash a
+/// console window (CREATE_NO_WINDOW on Windows, no-op elsewhere). Without this
+/// every probe/conversion briefly shows a console window.
+#[cfg(windows)]
+fn no_window(cmd: &mut Command) {
+    use std::os::windows::process::CommandExt;
+    cmd.creation_flags(0x08000000);
+}
+
+#[cfg(not(windows))]
+fn no_window(_cmd: &mut Command) {}
 const MAX_REDIRECTS: usize = 6;
 const RELEASE_BASE: &str = "https://github.com/jgm/pandoc/releases/download/3.15";
 
@@ -322,6 +334,7 @@ fn status_inner(app: &AppHandle) -> PandocStatus {
     }
 
     let mut cmd = Command::new(&binary_path);
+    no_window(&mut cmd);
     cmd.arg("--version");
     let probed = match cmd.output() {
         Ok(out) if out.status.success() => {
@@ -671,10 +684,9 @@ pub async fn pandoc_install(app: AppHandle) -> Result<PandocStatus, String> {
             },
         );
 
-        let check = Command::new(&staged_bin)
-            .arg("--version")
-            .output()
-            .map_err(|e| e.to_string())?;
+        let mut check_cmd = Command::new(&staged_bin);
+        no_window(&mut check_cmd);
+        let check = check_cmd.arg("--version").output().map_err(|e| e.to_string())?;
         if !check.status.success() {
             let _ = fs::remove_dir_all(&staging_dir);
             return Err(String::from_utf8_lossy(&check.stderr).trim().to_string());
@@ -945,7 +957,9 @@ pub fn pandoc_import(app: AppHandle, request: PandocImportRequest) -> PandocImpo
     }
 
     let res = (|| -> Result<PandocImportResult, String> {
-        let output = Command::new(&status.binary_path)
+        let mut cmd = Command::new(&status.binary_path);
+        no_window(&mut cmd);
+        let output = cmd
             .current_dir(&tmp_dir)
             .args([
                 "-f",
@@ -1335,7 +1349,9 @@ pub fn pandoc_preview(app: AppHandle, request: PandocPreviewRequest) -> PandocPr
         let source_path = tmp_dir.join(safe_name);
         fs::write(&source_path, &bytes).map_err(|e| e.to_string())?;
 
-        let output = Command::new(&status.binary_path)
+        let mut cmd = Command::new(&status.binary_path);
+        no_window(&mut cmd);
+        let output = cmd
             .current_dir(&tmp_dir)
             .args([
                 "-f",
@@ -1457,6 +1473,7 @@ pub fn pandoc_export(app: AppHandle, request: PandocExportRequest) -> PandocExpo
         }
 
         let mut cmd = Command::new(&status.binary_path);
+        no_window(&mut cmd);
         cmd.current_dir(&resource_path).args([
             "-f",
             "markdown+tex_math_dollars+pipe_tables+fenced_code_blocks+backtick_code_blocks",

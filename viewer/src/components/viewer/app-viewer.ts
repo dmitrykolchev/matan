@@ -1699,6 +1699,12 @@ export class AppViewer extends LitElement {
     void this.loadEditorOptions();
     this.syncDocScrollClasses();
     void this.init();
+    // prewarm the Pandoc status probe in the background: the first settings
+    // open would otherwise launch the ~150 MB binary (a slow cold start) just
+    // to learn the status; the probe result is cached per binary state, so by
+    // the time settings open the status is already known. In web-library mode
+    // the fetch short-circuits to the disabled status without any subprocess.
+    void this.pandocController.refreshStatus();
   }
 
   disconnectedCallback() {
