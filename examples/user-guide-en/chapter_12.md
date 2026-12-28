@@ -7,8 +7,9 @@ The mode switcher — view, split (reader and editor side by side), and
 editor — lives at the trailing edge of the viewer and editor toolbars,
 next to the save button. In split mode the chapter text is typed on the
 left and read on the right; the divider is dragged. Editor and reader
-scrolling is synchronized: by line for Markdown, by relative position for
-converted files; the toggle is the link-icon button on the preview panel
+scrolling is synchronized: by source line for Markdown and converted files
+(converters remember which source line each block came from; without such a
+map — by relative position); the toggle is the link-icon button on the preview panel
 and the «Sync scroll» item in the editor settings menu, on by default and
 kept between sessions. The panes can be swapped (for Markdown and for
 converted files alike): the arrows button next to the sync-scroll toggle
@@ -68,7 +69,11 @@ app asks: «Save and continue», «Continue without saving» or «Cancel» — t
 last option keeps you in the document. Switching to another library file or
 chapter is free: the unsaved edits stay in the tab's buffer (section 12.13).
 The header shows a library file by its library name and relative path, not by
-the internal `lib:` token.
+the internal `lib:` token. The file's statusbar shows the encoding it is read
+with; the button with the encoding name switches it (UTF-8, Windows-1251,
+Windows-1252, ISO-8859-2, KOI8-R, IBM-866, UTF-16 LE/BE): the file is
+re-read in the chosen encoding, unsaved edits are kept, and the choice is
+remembered for that file.
 
 The «New file» button (it also lives in the mobile menu and in the command
 palette; `Ctrl+N` in the desktop app, `Alt+N` in the browser) creates a
