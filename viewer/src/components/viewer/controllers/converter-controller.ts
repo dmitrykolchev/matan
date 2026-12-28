@@ -270,6 +270,11 @@ export class ConverterController {
         this.host.setPreviewContent('');
         return;
       }
+      // visible «converting…» state while the binary runs: the pane would
+      // otherwise sit blank for the whole conversion
+      this.host.setActiveConverterLabel(t.builtinPandocDocTitle);
+      this.host.setActiveConverterSummary(`Pandoc · ${formatFileSize(slice.totalSize)}`);
+      this.host.setPreviewContent(`> ${t.pandocConverting}`);
       const res = await pandocPreview(refObj.fileName, slice.bytes);
       if (!res.ok) {
         this.host.setActiveConverterError(res.error || t.pandocPreviewError);
@@ -279,8 +284,6 @@ export class ConverterController {
       const warnings = [...res.warnings];
       if (res.skippedImages > 0) warnings.push(t.pandocImagesSkipped);
       if (slice.totalSize > slice.bytes.length) warnings.push(t.pandocPreviewTruncated);
-      this.host.setActiveConverterLabel(t.builtinPandocDocTitle);
-      this.host.setActiveConverterSummary(`Pandoc · ${formatFileSize(slice.totalSize)}`);
       this.host.setActiveConverterWarnings(warnings);
       this.host.setPreviewContent(res.markdown);
       return;

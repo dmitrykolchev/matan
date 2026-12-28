@@ -1674,6 +1674,7 @@ export const en: TranslationType = {
     pandocPreviewError: 'The file could not be converted through Pandoc.',
     pandocImagesSkipped: 'Some embedded images were skipped: unsupported type or size limit.',
     pandocPreviewTruncated: 'The file is larger than 20 MB — only the first bytes are shown; the preview may be inaccurate.',
+    pandocConverting: 'Converting with Pandoc…',
     builtinJsonYamlTitle: 'Structured JSON & YAML',
     builtinJsonYamlDesc: 'Shows root summaries, tables for object arrays, and formatted source blocks.',
     builtinHexTitle: 'Binary hex dump',

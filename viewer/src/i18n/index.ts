@@ -1637,6 +1637,7 @@ export interface TranslationType {
     pandocPreviewError: string;
     pandocImagesSkipped: string;
     pandocPreviewTruncated: string;
+    pandocConverting: string;
     builtinHexTitle: string;
     builtinHexDesc: string;
     pluginsSectionTitle: string;

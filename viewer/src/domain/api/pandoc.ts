@@ -317,10 +317,13 @@ export async function pandocPreview(fileName: string, bytes: Uint8Array): Promis
     error: 'disabled in web library mode',
   };
   if (isWebLibraryMode()) return fail;
+  // base64 on both runtimes: a byte-array IPC JSON costs seconds on large
+  // documents, a base64 string encodes at native speed
+  const bytesBase64 = bytesToBase64Preview(bytes);
   if (isTauri()) {
     try {
       return await invoke<PandocPreviewResult>('pandoc_preview', {
-        request: { fileName, bytes: Array.from(bytes) },
+        request: { fileName, bytesBase64 },
       });
     } catch (err) {
       return { ...fail, error: err instanceof Error ? err.message : String(err) };
@@ -330,7 +333,7 @@ export async function pandocPreview(fileName: string, bytes: Uint8Array): Promis
     const res = await fetch('/api/pandoc/preview', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fileName, bytesBase64: bytesToBase64Preview(bytes) }),
+      body: JSON.stringify({ fileName, bytesBase64 }),
     });
     const data = (await res.json().catch(() => null)) as PandocPreviewResult | null;
     if (data && typeof data.ok === 'boolean') return data;

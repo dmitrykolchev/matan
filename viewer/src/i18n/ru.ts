@@ -1675,6 +1675,7 @@ export const ru: TranslationType = {
     pandocPreviewError: 'Не удалось преобразовать файл через Pandoc.',
     pandocImagesSkipped: 'Часть встроенных картинок пропущена: неподдерживаемый тип или лимит размера.',
     pandocPreviewTruncated: 'Файл больше 20 МБ — показаны только первые байты, превью может быть неточным.',
+    pandocConverting: 'Конвертация через Pandoc…',
     builtinHexTitle: 'Hex-дамп бинарных файлов',
     builtinHexDesc: 'Постраничный просмотр смещений, шестнадцатеричных байтов и ASCII-представления.',
     pluginsSectionTitle: 'Локальные JS-плагины',

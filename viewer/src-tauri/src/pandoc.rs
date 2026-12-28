@@ -1181,7 +1181,9 @@ const PANDOC_PREVIEW_MEDIA_TOTAL_CHARS: usize = 8 * 1024 * 1024;
 #[serde(rename_all = "camelCase")]
 pub struct PandocPreviewRequest {
     pub file_name: String,
-    pub bytes: Vec<u8>,
+    // base64, not a byte array: the IPC JSON of a multi-million-number array
+    // costs seconds on large documents, a base64 string is native-speed
+    pub bytes_base64: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1297,10 +1299,14 @@ pub fn pandoc_preview(app: AppHandle, request: PandocPreviewRequest) -> PandocPr
         Some(f) if f == "docx" || f == "odt" => f,
         _ => return fail(format!("Unsupported preview format: {file_name}")),
     };
-    if request.bytes.is_empty() {
+    let bytes = match base64::engine::general_purpose::STANDARD.decode(request.bytes_base64.as_bytes()) {
+        Ok(decoded) => decoded,
+        Err(_) => return fail("Invalid base64 payload".into()),
+    };
+    if bytes.is_empty() {
         return fail("Empty file".into());
     }
-    if request.bytes.len() > PANDOC_PREVIEW_MAX_BYTES {
+    if bytes.len() > PANDOC_PREVIEW_MAX_BYTES {
         return fail("File exceeds the preview size limit".into());
     }
 
@@ -1327,7 +1333,7 @@ pub fn pandoc_preview(app: AppHandle, request: PandocPreviewRequest) -> PandocPr
             .collect();
         let safe_name = if safe_name.is_empty() { format!("preview.{fmt_id}") } else { safe_name };
         let source_path = tmp_dir.join(safe_name);
-        fs::write(&source_path, &request.bytes).map_err(|e| e.to_string())?;
+        fs::write(&source_path, &bytes).map_err(|e| e.to_string())?;
 
         let output = Command::new(&status.binary_path)
             .current_dir(&tmp_dir)
