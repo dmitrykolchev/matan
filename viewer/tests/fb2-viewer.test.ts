@@ -86,6 +86,16 @@ describe('FB2 viewer converter', () => {
     expect(disabled).toBeNull();
   });
 
+  it('unwraps line-broken base64 so embedded images stay a single data URL', () => {
+    // FB2 generators wrap long binary payloads over several lines: the spaces
+    // and newlines are formatting only and must not leak into the data URL
+    const wrapped = 'iVBORw0KGgo=\nAAAA BBBB\n\tCCCC';
+    const out = run(FB2.replace('iVBORw0KGgo=', wrapped));
+    const line = out.markdown.split('\n').find((l) => l.includes('data:')) ?? '';
+    expect(line).toContain('data:image/png;base64,iVBORw0KGgo=AAAABBBBCCCC');
+    expect(/base64,[^)]*\s/.test(line)).toBe(false);
+  });
+
   it('skips oversized images with a warning instead of embedding them', () => {
     const big = 'A'.repeat(400_001);
     const text = FB2.replace('iVBORw0KGgo=', big);

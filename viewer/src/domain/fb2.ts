@@ -173,7 +173,10 @@ export function convertFb2ToMarkdown(input: ConverterInput): ConverterOutput {
   const binaries = new Map<string, { type: string; text: string }>();
   for (const b of descendants(fb, 'binary')) {
     const id = b.attrs.id;
-    if (id) binaries.set(id, { type: (b.attrs['content-type'] ?? '').toLowerCase(), text: collapse(textOf(b)) });
+    // base64 never carries meaningful whitespace: FB2 generators wrap long
+    // payloads over several lines, and every space/newline is stripped so the
+    // data URL stays a single unbroken token the markdown parser accepts
+    if (id) binaries.set(id, { type: (b.attrs['content-type'] ?? '').toLowerCase(), text: textOf(b).replace(/\s+/g, '') });
   }
 
   const lines: string[] = [];
