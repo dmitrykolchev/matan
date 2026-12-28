@@ -197,10 +197,9 @@ export class AppSmiles extends LitElement {
     this.disconnectStageObserver();
     if (!stageEl || typeof ResizeObserver === 'undefined') return;
     this.observedStage = stageEl;
-    const rect = stageEl.getBoundingClientRect();
-    if (rect.width > 0 || rect.height > 0) {
-      this.updateStageMetrics(rect.width, rect.height);
-    }
+    // the initial metrics arrive through the ResizeObserver callback, which runs
+    // outside the Lit update cycle; a synchronous updateStageMetrics here would
+    // set reactive state after the update completed (change-in-update warning)
     this.stageObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
         this.updateStageMetrics(entry.contentRect.width, entry.contentRect.height);

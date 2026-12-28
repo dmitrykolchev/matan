@@ -1561,6 +1561,12 @@ export class AppViewer extends LitElement {
     if (changed.has('mode') && this.mode === 'view') {
       this.editorHasSelection = false;
     }
+    // syncActiveDocTab assigns the reactive openTabs array; run it in willUpdate
+    // so the change joins the current update instead of scheduling a second one
+    // after it completed (Lit change-in-update warning)
+    if (changed.has('doc') || changed.has('dirty')) {
+      this.syncActiveDocTab();
+    }
   }
 
   protected updated(changed: Map<string, unknown>) {
@@ -1572,9 +1578,7 @@ export class AppViewer extends LitElement {
     if (changed.has('screen') && this.screen === 'start' && window.scrollY > 0) {
       window.scrollTo(0, 0);
     }
-    if ((changed.has('doc') || changed.has('dirty')) && this.doc) {
-      this.syncActiveDocTab();
-    }
+
 
     // the pane is re-created when the display mode changes (view ⇄ split ⇄ edit), and
     // app-markdown replaces its heading elements when the content changes; the
@@ -1594,7 +1598,10 @@ export class AppViewer extends LitElement {
     }
     if (paneChanged || changed.has('previewContent') || changed.has('mobileViewport') || changed.has('zenMode')) {
       void this.watchHeadings();
-      this.updateReadingProgress();
+      // updateReadingProgress may flip the reactive showBackToTop state; a
+      // microtask keeps the assignment out of the completed-update window
+      // (Lit change-in-update warning)
+      queueMicrotask(() => this.updateReadingProgress());
     }
     if (changed.has('activeHeadingIndex') || paneChanged) {
       const activeOutline = root?.querySelector('.outline-item.is-active') as HTMLElement | null;
