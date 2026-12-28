@@ -57,4 +57,47 @@ describe('scroll-sync helpers', () => {
     expect(sourceLineForMarkdownLine(map, 4)).toBe(9);
     expect(sourceLineForMarkdownLine(map, 99)).toBe(9); // beyond the map
   });
+
+  it('handles large monotonic line maps with unmapped gaps and duplicate source lines', () => {
+    const size = 20_000;
+    const map = new Array<number>(size);
+    let src = 0;
+    for (let i = 0; i < size; i++) {
+      if (i % 7 === 0) {
+        map[i] = 0; // unmapped blank/generated markdown line
+      } else {
+        if (i % 3 !== 0) src += 1;
+        map[i] = src;
+      }
+    }
+    const midIdx = 12_345;
+    const midSrc = map[midIdx];
+    expect(midSrc).toBeGreaterThan(0);
+
+    // Find expected last index with src <= midSrc via reference linear scan
+    let expectedMd = 1;
+    for (let i = 0; i < map.length; i++) {
+      if (map[i] > 0 && map[i] <= midSrc) expectedMd = i + 1;
+    }
+    expect(markdownLineForSourceLine(map, midSrc)).toBe(expectedMd);
+    expect(markdownLineForSourceLine(map, 0)).toBe(1);
+    expect(markdownLineForSourceLine(map, src + 50)).toBe(expectedMd === size ? size : map.length - (map[size - 1] === 0 ? 1 : 0));
+
+    // Unmapped gap resolves backward to last mapped source line
+    const gapIdx = 14; // 14 % 7 === 0
+    expect(map[gapIdx]).toBe(0);
+    expect(sourceLineForMarkdownLine(map, gapIdx + 1)).toBe(map[gapIdx - 1]);
+  });
+
+  it('falls back accurately on non-monotonic line maps', () => {
+    // e.g. footnote block moved to end of converted document
+    const map = [0, 10, 12, 5, 20, 0, 25];
+    expect(markdownLineForSourceLine(map, 12)).toBe(4); // index 3 has src 5 <= 12
+    expect(markdownLineForSourceLine(map, 10)).toBe(4); // index 3 has src 5 <= 10
+    expect(markdownLineForSourceLine(map, 20)).toBe(5);
+    expect(markdownLineForSourceLine(map, 25)).toBe(7);
+    expect(sourceLineForMarkdownLine(map, 4)).toBe(5);
+    expect(sourceLineForMarkdownLine(map, 6)).toBe(20);
+    expect(sourceLineForMarkdownLine(map, 7)).toBe(25);
+  });
 });

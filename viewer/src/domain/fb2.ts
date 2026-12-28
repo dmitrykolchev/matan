@@ -72,7 +72,11 @@ function parseXml(text: string): XmlNode {
   // count newlines over every consumed range so each element records the
   // source line it starts at (the scroll-sync map reads those lines)
   const bump = (from: number, to: number) => {
-    for (let j = from; j < to; j++) if (text[j] === '\n') curLine++;
+    let j = text.indexOf('\n', from);
+    while (j >= 0 && j < to) {
+      curLine++;
+      j = text.indexOf('\n', j + 1);
+    }
   };
   const top = () => stack[stack.length - 1];
   const pushText = (s: string) => {

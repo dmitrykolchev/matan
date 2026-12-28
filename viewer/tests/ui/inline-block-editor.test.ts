@@ -358,8 +358,10 @@ describe('<app-markdown> inline block editing', () => {
 
     md.content = '```js\nconst x = 3;\n```';
     await md.updateComplete;
+    const activeEditor = md.shadowRoot!.querySelector<InlineBlockEditor>('inline-block-editor')!;
+    expect(activeEditor).toBeTruthy();
+    await activeEditor.updateComplete;
 
-    expect(md.shadowRoot!.querySelector('inline-block-editor')).toBeTruthy();
-    expect(editor.shadowRoot!.querySelector('.ibe-status.is-error')).toBeTruthy();
+    expect(activeEditor.shadowRoot!.querySelector('.ibe-status.is-error')).toBeTruthy();
   });
 });

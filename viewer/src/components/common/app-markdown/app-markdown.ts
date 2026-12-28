@@ -1,5 +1,6 @@
 import { LitElement, html, nothing, TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { repeat } from 'lit/directives/repeat.js';
 import { store } from '../../../state/store';
 import { getTranslation } from '../../../i18n';
 import { headingSlug } from '../../../domain/toc';
@@ -135,8 +136,71 @@ type RenderUnit =
       endLine: number;
     };
 
-const CHUNK_SIZE = 18;
+const CHUNK_SIZE = 24;
 const INITIAL_CHUNKS = 2;
+const VIRTUAL_CHUNK_THRESHOLD = 12;
+const VIRTUAL_OVERSCAN_PX = 1400;
+const VIRTUAL_DEFAULT_WINDOW = 6;
+const CHUNK_CACHE_MAX = 120;
+const CHUNK_GAP_PX = 13.6; // ~0.85rem
+
+function estimateBlockHeight(block: MarkdownBlock): number {
+  switch (block.type) {
+    case 'h1': return 52;
+    case 'h2': return 46;
+    case 'h3':
+    case 'h4':
+    case 'h5':
+    case 'h6': return 36;
+    case 'hr': return 18;
+    case 'math': return 72;
+    case 'image': return 320;
+    case 'code':
+    case 'mermaid': {
+      const lines = (block.text || '').split('\n').length;
+      return Math.min(440, 68 + lines * 20);
+    }
+    case 'table': {
+      const rows = (block.rows?.length ?? 0) + 1;
+      return Math.min(520, 48 + rows * 34);
+    }
+    case 'ul':
+    case 'ol':
+    case 'checklist': {
+      const items = block.items ?? [];
+      let h = 10;
+      for (const it of items) {
+        h += 24 + Math.max(0, Math.ceil((it.text?.length ?? 0) / 76) - 1) * 22;
+      }
+      return Math.max(40, h);
+    }
+    case 'quote': {
+      const len = (block.text || '').length;
+      return Math.max(52, 34 + Math.ceil(len / 72) * 22);
+    }
+    case 'footnote': {
+      const len = (block.text || '').length;
+      return Math.max(44, 24 + Math.ceil(len / 72) * 22);
+    }
+    case 'p': {
+      const len = (block.text || '').length;
+      if (len === 0) return 14;
+      return Math.max(26, Math.ceil(len / 78) * 24);
+    }
+    default:
+      return 42;
+  }
+}
+
+function estimateUnitHeight(unit: RenderUnit): number {
+  if (unit.kind === 'block') return estimateBlockHeight(unit.block);
+  if (unit.kind === 'spoiler') return 48;
+  let sum = 24;
+  for (let k = unit.start; k <= unit.end; k++) {
+    sum += estimateBlockHeight(unit.blocks[k]) + 8;
+  }
+  return sum;
+}
 
 function classifyParagraph(text: string, compiled: CompiledMarkdownBlocks): ParagraphMeta {
   const trimmed = (text || '').trim();
@@ -355,6 +419,8 @@ export class AppMarkdown extends LitElement {
   @state() private expandedAnnIds: string[] = [];
   @state() private selectionBar: SelectionBarState | null = null;
   @state() private renderedChunks = 0;
+  @state() private windowStart = 0;
+  @state() private windowEnd = 0;
   @state() private editingBlock: EditableBlockTarget | null = null;
   @state() private editingError = '';
   @state() private pendingSwitchBlock: EditableBlockTarget | null = null;
@@ -372,8 +438,17 @@ export class AppMarkdown extends LitElement {
   private linkDefs: MarkdownLinkDefinitions | undefined;
   private renderUnits: RenderUnit[] = [];
   private totalChunks = 0;
-  private chunkCache = new Map<number, { sig: string; tpl: TemplateResult }>();
+  private isVirtualized = false;
+  private virtualFull = false;
+  private chunkHeights: number[] = [];
+  private chunkOffsets: number[] = [];
+  private chunkMeasured: boolean[] = [];
+  private chunkLineStarts: number[] = [];
+  private chunkCache = new Map<number, { sig: string; tpl: TemplateResult; hasOpenAnn: boolean }>();
   private chunkFrameTimer: number | null = null;
+  private virtualScrollTarget: EventTarget | null = null;
+  private virtualScrollRaf: number | null = null;
+  private isAligning = false;
   private pendingRenderComplete = false;
   private lastRenderStartMs = 0;
   private lastSourceText = '';
@@ -404,6 +479,7 @@ export class AppMarkdown extends LitElement {
     document.removeEventListener('selectionchange', this.handleDocSelectionChange);
     window.removeEventListener('beforeprint', this.handleBeforePrint);
     this.cancelChunkTimer();
+    this.unbindVirtualScroll();
     this.hoveredRefEl = null;
     if (this.jumpTimer !== null) {
       window.clearTimeout(this.jumpTimer);
@@ -416,9 +492,13 @@ export class AppMarkdown extends LitElement {
   }
 
   private handleBeforePrint = () => {
-    if (this.hasPendingRender()) {
+    if (this.hasPendingRender() || this.isVirtualized) {
       this.cancelChunkTimer();
+      this.virtualFull = true;
+      this.isVirtualized = false;
       this.renderedChunks = this.totalChunks;
+      this.windowStart = 0;
+      this.windowEnd = this.totalChunks;
       if (this.isUpdatePending) {
         this.performUpdate();
       }
@@ -433,14 +513,260 @@ export class AppMarkdown extends LitElement {
   }
 
   private scheduleNextChunk(prevFrameMs: number) {
+    if (this.isVirtualized) return;
     this.cancelChunkTimer();
     this.pendingRenderComplete = true;
     this.chunkFrameTimer = window.requestAnimationFrame(() => {
       this.chunkFrameTimer = null;
-      if (this.renderedChunks >= this.totalChunks) return;
+      if (this.isVirtualized || this.renderedChunks >= this.totalChunks) return;
       const step = prevFrameMs < 8 ? 3 : prevFrameMs < 15 ? 2 : 1;
       this.renderedChunks = Math.min(this.totalChunks, this.renderedChunks + step);
     });
+  }
+
+  private initChunkGeometry(scale: number) {
+    const count = this.totalChunks;
+    this.chunkHeights = new Array<number>(count);
+    this.chunkMeasured = new Array<boolean>(count).fill(false);
+    this.chunkLineStarts = new Array<number>(count);
+    const safeScale = Number.isFinite(scale) ? Math.min(3, Math.max(0.5, scale)) : 1;
+    for (let c = 0; c < count; c++) {
+      const start = c * CHUNK_SIZE;
+      const end = Math.min(this.renderUnits.length, start + CHUNK_SIZE);
+      let h = Math.max(0, end - start - 1) * CHUNK_GAP_PX;
+      let firstLine = 0;
+      for (let u = start; u < end; u++) {
+        const unit = this.renderUnits[u];
+        h += estimateUnitHeight(unit);
+        if (firstLine === 0 && unit.startLine > 0) firstLine = unit.startLine;
+      }
+      this.chunkHeights[c] = Math.max(24, Math.round(h * safeScale));
+      this.chunkLineStarts[c] = firstLine;
+    }
+    this.rebuildChunkOffsets();
+  }
+
+  private rebuildChunkOffsets() {
+    const count = this.chunkHeights.length;
+    const offsets = new Array<number>(count + 1);
+    offsets[0] = 0;
+    for (let c = 0; c < count; c++) {
+      const gap = c > 0 ? CHUNK_GAP_PX : 0;
+      offsets[c + 1] = offsets[c] + gap + this.chunkHeights[c];
+    }
+    this.chunkOffsets = offsets;
+  }
+
+  private findChunkAtY(y: number): number {
+    const offsets = this.chunkOffsets;
+    const count = this.totalChunks;
+    if (count <= 0) return 0;
+    if (y <= 0) return 0;
+    let lo = 0;
+    let hi = count - 1;
+    let ans = count - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >>> 1;
+      if (offsets[mid + 1] >= y) {
+        ans = mid;
+        hi = mid - 1;
+      } else {
+        lo = mid + 1;
+      }
+    }
+    return ans;
+  }
+
+  private findChunkForLine(lineNumber: number): number {
+    const starts = this.chunkLineStarts;
+    if (starts.length === 0) return 0;
+    let lo = 0;
+    let hi = starts.length - 1;
+    let ans = 0;
+    while (lo <= hi) {
+      const mid = (lo + hi) >>> 1;
+      const line = starts[mid];
+      if (line === 0) {
+        // Scan forward slightly to find next mapped chunk start
+        let probe = mid + 1;
+        while (probe <= hi && starts[probe] === 0) probe++;
+        if (probe > hi) {
+          hi = mid - 1;
+        } else if (starts[probe] <= lineNumber) {
+          ans = probe;
+          lo = probe + 1;
+        } else {
+          hi = mid - 1;
+        }
+      } else if (line <= lineNumber) {
+        ans = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return ans;
+  }
+
+  private isDocScrollerEl(scroller: HTMLElement | null): boolean {
+    return (
+      !scroller ||
+      scroller === document.scrollingElement ||
+      scroller === document.documentElement ||
+      scroller === document.body
+    );
+  }
+
+  private bindVirtualScroll() {
+    if (!this.isVirtualized) {
+      this.unbindVirtualScroll();
+      return;
+    }
+    const scroller = this.findScrollContainer();
+    const target: EventTarget = this.isDocScrollerEl(scroller) ? window : scroller!;
+    if (this.virtualScrollTarget === target) return;
+    this.unbindVirtualScroll();
+    this.virtualScrollTarget = target;
+    target.addEventListener('scroll', this.handleVirtualScroll, { passive: true });
+    window.addEventListener('resize', this.handleVirtualScroll, { passive: true });
+  }
+
+  private unbindVirtualScroll() {
+    if (this.virtualScrollTarget) {
+      this.virtualScrollTarget.removeEventListener('scroll', this.handleVirtualScroll);
+      window.removeEventListener('resize', this.handleVirtualScroll);
+      this.virtualScrollTarget = null;
+    }
+    if (this.virtualScrollRaf !== null) {
+      window.cancelAnimationFrame(this.virtualScrollRaf);
+      this.virtualScrollRaf = null;
+    }
+  }
+
+  private handleVirtualScroll = () => {
+    if (!this.isVirtualized || this.virtualScrollRaf !== null) return;
+    this.virtualScrollRaf = window.requestAnimationFrame(() => {
+      this.virtualScrollRaf = null;
+      this.syncVirtualWindow(false);
+    });
+  };
+
+  private getViewportRelativeToProse(): {
+    viewTop: number;
+    viewBottom: number;
+    scroller: HTMLElement | null;
+    isDoc: boolean;
+  } {
+    const scroller = this.findScrollContainer();
+    const isDoc = this.isDocScrollerEl(scroller);
+    const proseTop = this.getBoundingClientRect().top;
+    const cTop = isDoc ? 0 : scroller!.getBoundingClientRect().top;
+    const cHeight = isDoc ? window.innerHeight : scroller!.clientHeight || window.innerHeight;
+    const viewTop = cTop - proseTop;
+    return {
+      viewTop,
+      viewBottom: viewTop + Math.max(200, cHeight),
+      scroller,
+      isDoc,
+    };
+  }
+
+  private syncVirtualWindow(force: boolean) {
+    if (!this.isVirtualized || this.totalChunks === 0) return;
+    const { viewTop, viewBottom } = this.getViewportRelativeToProse();
+    const wantStart = Math.max(0, this.findChunkAtY(viewTop - VIRTUAL_OVERSCAN_PX));
+    const wantEnd = Math.min(this.totalChunks, this.findChunkAtY(viewBottom + VIRTUAL_OVERSCAN_PX) + 1);
+    const minEnd = Math.min(this.totalChunks, wantStart + 1);
+    const nextEnd = Math.max(minEnd, wantEnd);
+
+    if (!force && this.windowEnd > this.windowStart) {
+      const curTop = this.chunkOffsets[this.windowStart] ?? 0;
+      const curBottom = this.chunkOffsets[this.windowEnd] ?? 0;
+      const margin = VIRTUAL_OVERSCAN_PX * 0.35;
+      const coversViewport =
+        (this.windowStart === 0 || curTop <= viewTop - margin) &&
+        (this.windowEnd === this.totalChunks || curBottom >= viewBottom + margin);
+      const bounded = this.windowEnd - this.windowStart <= 18;
+      if (coversViewport && bounded) return;
+    }
+
+    if (wantStart !== this.windowStart || nextEnd !== this.windowEnd) {
+      this.windowStart = wantStart;
+      this.windowEnd = nextEnd;
+    }
+  }
+
+  private updateSpacerHeights() {
+    const sr = this.shadowRoot;
+    if (!sr) return;
+    const topEl = sr.querySelector('.prose-spacer-top') as HTMLElement | null;
+    const botEl = sr.querySelector('.prose-spacer-bottom') as HTMLElement | null;
+    if (!this.isVirtualized) {
+      if (topEl) {
+        topEl.hidden = true;
+        topEl.style.height = '0px';
+      }
+      if (botEl) {
+        botEl.hidden = true;
+        botEl.style.height = '0px';
+      }
+      return;
+    }
+    const topH = Math.max(0, Math.round(this.chunkOffsets[this.windowStart] ?? 0));
+    const totalH = this.chunkOffsets[this.totalChunks] ?? 0;
+    const renderedEndY = this.chunkOffsets[Math.min(this.totalChunks, this.windowEnd)] ?? totalH;
+    const botH = Math.max(0, Math.round(totalH - renderedEndY));
+    if (topEl) {
+      topEl.hidden = topH <= 0;
+      topEl.style.height = `${topH}px`;
+    }
+    if (botEl) {
+      botEl.hidden = botH <= 0;
+      botEl.style.height = `${botH}px`;
+    }
+  }
+
+  private measureMountedChunks() {
+    if (!this.isVirtualized) return;
+    const sr = this.shadowRoot;
+    if (!sr) return;
+    const { viewTop, scroller, isDoc } = this.getViewportRelativeToProse();
+    const els = sr.querySelectorAll('.prose-chunk[data-chunk]') as NodeListOf<HTMLElement>;
+    let changed = false;
+    let anchorDelta = 0;
+
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i];
+      const c = Number(el.dataset.chunk);
+      if (!Number.isFinite(c) || c < 0 || c >= this.totalChunks) continue;
+      const measured = el.offsetHeight;
+      if (measured <= 0) continue;
+      const prev = this.chunkHeights[c];
+      const delta = measured - prev;
+      if (Math.abs(delta) > 2) {
+        const chunkTop = this.chunkOffsets[c] ?? 0;
+        if (chunkTop + prev < viewTop) {
+          anchorDelta += delta;
+        }
+        this.chunkHeights[c] = measured;
+        this.chunkMeasured[c] = true;
+        changed = true;
+      } else if (!this.chunkMeasured[c]) {
+        this.chunkMeasured[c] = true;
+      }
+    }
+
+    if (changed) {
+      this.rebuildChunkOffsets();
+      if (!this.isAligning && viewTop > 2 && Math.abs(anchorDelta) > 1) {
+        if (isDoc) {
+          window.scrollBy(0, anchorDelta);
+        } else if (scroller) {
+          scroller.scrollTop += anchorDelta;
+        }
+      }
+    }
+    this.updateSpacerHeights();
   }
 
   protected willUpdate(changed: Map<PropertyKey, unknown>) {
@@ -494,11 +820,22 @@ export class AppMarkdown extends LitElement {
       this.linkDefs = getParsedLinkDefinitions(this.parsedBlocks);
       this.buildRenderUnits(this.parsedBlocks);
       this.chunkCache.clear();
+      this.virtualFull = false;
+      this.isVirtualized = this.totalChunks > VIRTUAL_CHUNK_THRESHOLD;
+      this.initChunkGeometry(this.scale);
 
-      if (this.totalChunks <= INITIAL_CHUNKS) {
+      if (this.isVirtualized) {
+        this.cancelChunkTimer();
+        this.pendingRenderComplete = true;
+        this.windowStart = 0;
+        this.windowEnd = Math.min(this.totalChunks, VIRTUAL_DEFAULT_WINDOW);
+        this.renderedChunks = this.windowEnd;
+      } else if (this.totalChunks <= INITIAL_CHUNKS) {
         this.cancelChunkTimer();
         this.pendingRenderComplete = false;
         this.renderedChunks = this.totalChunks;
+        this.windowStart = 0;
+        this.windowEnd = this.totalChunks;
       } else {
         const isIncrementalEdit =
           prevSource.length > 500 &&
@@ -512,7 +849,11 @@ export class AppMarkdown extends LitElement {
           this.pendingRenderComplete = true;
           this.renderedChunks = INITIAL_CHUNKS;
         }
+        this.windowStart = 0;
+        this.windowEnd = this.renderedChunks;
       }
+    } else if (changed.has('scale') && this.totalChunks > 0) {
+      this.initChunkGeometry(this.scale);
     }
 
     if (structureInvalidated || changed.has('annotations')) {
@@ -541,7 +882,9 @@ export class AppMarkdown extends LitElement {
       changed.has('editable') ||
       changed.has('knownRefs') ||
       changed.has('currentLang') ||
-      changed.has('renderedChunks');
+      changed.has('renderedChunks') ||
+      changed.has('windowStart') ||
+      changed.has('windowEnd');
 
     this.phraseDomDirty = domKeysChanged && (this.hasPhraseAnnotations || this.hasAppliedPhraseDom);
   }
@@ -566,6 +909,16 @@ export class AppMarkdown extends LitElement {
       }
       this.phraseDomDirty = false;
     }
+    if (this.isVirtualized) {
+      this.measureMountedChunks();
+      this.bindVirtualScroll();
+      if (this.pendingRenderComplete) {
+        this.pendingRenderComplete = false;
+        this.dispatchEvent(new CustomEvent('render-complete', { bubbles: true, composed: true }));
+      }
+      return;
+    }
+    this.unbindVirtualScroll();
     const frameMs = performance.now() - this.lastRenderStartMs;
     if (this.renderedChunks < this.totalChunks) {
       this.scheduleNextChunk(frameMs);
@@ -577,20 +930,36 @@ export class AppMarkdown extends LitElement {
 
   /** Whether progressive chunk rendering still has off-screen units queued. */
   public hasPendingRender(): boolean {
-    return this.renderedChunks < this.totalChunks;
+    return !this.isVirtualized && this.renderedChunks < this.totalChunks;
   }
 
   /** Flush all remaining progressive chunks immediately and await DOM update. */
   public async ensureAllRendered(): Promise<void> {
-    if (this.renderedChunks < this.totalChunks) {
+    if (this.isVirtualized || this.renderedChunks < this.totalChunks) {
       this.cancelChunkTimer();
+      this.virtualFull = true;
+      this.isVirtualized = false;
       this.renderedChunks = this.totalChunks;
+      this.windowStart = 0;
+      this.windowEnd = this.totalChunks;
     }
     await this.updateComplete;
   }
 
-  /** Render at least up to the block covering `lineNumber` before scrolling/highlighting. */
+  /** Render at least up to the block covering `lineNumber` (or jump the virtual window there). */
   public async ensureRenderedForLine(lineNumber: number): Promise<void> {
+    if (this.totalChunks === 0) return;
+    if (this.isVirtualized) {
+      const targetChunk = this.findChunkForLine(lineNumber);
+      const start = Math.max(0, targetChunk - 2);
+      const end = Math.min(this.totalChunks, targetChunk + 4);
+      if (targetChunk < this.windowStart || targetChunk >= this.windowEnd) {
+        this.windowStart = start;
+        this.windowEnd = end;
+        await this.updateComplete;
+      }
+      return;
+    }
     if (this.renderedChunks >= this.totalChunks) return;
     let targetUnitIdx = this.renderUnits.length - 1;
     for (let i = 0; i < this.renderUnits.length; i++) {
@@ -603,6 +972,7 @@ export class AppMarkdown extends LitElement {
     if (neededChunks > this.renderedChunks) {
       this.cancelChunkTimer();
       this.renderedChunks = neededChunks;
+      this.windowEnd = neededChunks;
       await this.updateComplete;
     }
   }
@@ -666,9 +1036,11 @@ export class AppMarkdown extends LitElement {
       target.scrollIntoView({ block, behavior: 'auto' });
       return Promise.resolve();
     }
+    this.isAligning = true;
 
     const step = (remaining: number, stableCount: number): Promise<void> => {
       if (seq !== this.scrollSeq || !this.isConnected || !target.isConnected) {
+        if (seq === this.scrollSeq) this.isAligning = false;
         return Promise.resolve();
       }
       const isDoc =
@@ -707,6 +1079,7 @@ export class AppMarkdown extends LitElement {
 
       const nextStable = moved ? 0 : stableCount + 1;
       if (remaining <= 1 || nextStable >= 3) {
+        if (seq === this.scrollSeq) this.isAligning = false;
         return Promise.resolve();
       }
       return new Promise<void>((resolve) => {
@@ -719,6 +1092,70 @@ export class AppMarkdown extends LitElement {
     return step(maxFrames, 0);
   }
 
+  /** Fast O(log C) split-mode sync lookup: inspects only the mounted chunk crossing `clientY`. */
+  public findSyncLineAtOffset(clientY: number): number {
+    const sr = this.shadowRoot;
+    if (!sr) return 0;
+    const chunks = sr.querySelectorAll('.prose-chunk[data-chunk]') as NodeListOf<HTMLElement>;
+    let targetChunk: HTMLElement | null = null;
+    for (let i = 0; i < chunks.length; i++) {
+      const ch = chunks[i];
+      const r = ch.getBoundingClientRect();
+      if (r.top > clientY) break;
+      targetChunk = ch;
+    }
+    const scope: ParentNode = targetChunk ?? sr;
+    const els = scope.querySelectorAll('[data-line]') as NodeListOf<HTMLElement>;
+    let line = 0;
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i];
+      const l = Number.parseInt(el.dataset.line ?? '', 10);
+      if (!Number.isFinite(l) || l <= 0) continue;
+      if (el.getBoundingClientRect().top > clientY) break;
+      line = l;
+    }
+    return line;
+  }
+
+  /** Fast O(log C) split-mode editor→preview scroll: queries only the single target chunk. */
+  public scrollToLineForSync(lineNumber: number, pane: HTMLElement): boolean {
+    const sr = this.shadowRoot;
+    if (!sr || this.totalChunks === 0) return false;
+    const targetChunkIdx = this.findChunkForLine(lineNumber);
+    const chunkEl = sr.querySelector(`.prose-chunk[data-chunk="${targetChunkIdx}"]`) as HTMLElement | null;
+    const pr = pane.getBoundingClientRect();
+
+    if (chunkEl) {
+      const els = chunkEl.querySelectorAll('[data-line]') as NodeListOf<HTMLElement>;
+      let best: HTMLElement | null = null;
+      for (let i = 0; i < els.length; i++) {
+        const el = els[i];
+        const l = Number.parseInt(el.dataset.line ?? '', 10);
+        if (!Number.isFinite(l) || l <= 0) continue;
+        if (l > lineNumber) break;
+        best = el;
+      }
+      if (best) {
+        const br = best.getBoundingClientRect();
+        const topInPane = br.top - pr.top + pane.scrollTop;
+        pane.scrollTop = Math.max(0, topInPane + br.height / 2 - pane.clientHeight / 2);
+        return true;
+      }
+    }
+
+    if (this.isVirtualized) {
+      const hostTop = this.getBoundingClientRect().top - pr.top + pane.scrollTop;
+      const chunkTop = this.chunkOffsets[targetChunkIdx] ?? 0;
+      const start = Math.max(0, targetChunkIdx - 2);
+      const end = Math.min(this.totalChunks, targetChunkIdx + 4);
+      this.windowStart = start;
+      this.windowEnd = end;
+      pane.scrollTop = Math.max(0, hostTop + chunkTop - pane.clientHeight * 0.25);
+      return true;
+    }
+    return false;
+  }
+
   /** Expand an annotation, reveal any enclosing Study Mode spoiler, and scroll to it. */
   public async revealAndScrollToAnnotation(id: string): Promise<boolean> {
     this.expandAnnotation(id);
@@ -726,7 +1163,11 @@ export class AppMarkdown extends LitElement {
     const targetLine = this.resolvedAnnLineById.get(id) ?? ann?.blockLine;
     if (!targetLine || targetLine <= 0) return false;
 
-    await this.ensureAllRendered();
+    if (this.isVirtualized) {
+      await this.ensureRenderedForLine(targetLine);
+    } else {
+      await this.ensureAllRendered();
+    }
 
     if (this.studyMode && this.spoilerRanges.length > 0) {
       const toReveal = this.spoilerRanges
@@ -764,7 +1205,11 @@ export class AppMarkdown extends LitElement {
 
   /** Scroll the nearest rendered block at or before `lineNumber` into view and briefly highlight it. */
   public async scrollToLine(lineNumber: number): Promise<boolean> {
-    await this.ensureAllRendered();
+    if (this.isVirtualized) {
+      await this.ensureRenderedForLine(lineNumber);
+    } else {
+      await this.ensureAllRendered();
+    }
     if (this.studyMode && this.spoilerRanges.length > 0) {
       const toReveal = this.spoilerRanges
         .filter((r) => lineNumber >= r.startLine && lineNumber <= r.endLine && !this.revealedSpoilers.includes(r.key))
@@ -1857,7 +2302,8 @@ export class AppMarkdown extends LitElement {
                     src="${src}"
                     alt="${block.alt || ''}"
                     title="${block.title ?? nothing}"
-                    loading="${src.startsWith('data:') ? 'eager' : 'lazy'}"
+                    loading="lazy"
+                    decoding="async"
                   />
                 `;
         return html`
@@ -2474,11 +2920,29 @@ export class AppMarkdown extends LitElement {
     const sig = this.chunkSignature(startIdx, endIdx);
     const cached = this.chunkCache.get(chunkIdx);
     if (cached && cached.sig === sig) {
-      return cached.tpl;
+      return html`<div class="prose-chunk ${cached.hasOpenAnn ? 'has-open-ann' : ''}" data-chunk="${chunkIdx}">${cached.tpl}</div>`;
     }
     const tpl = html`${this.renderUnits.slice(startIdx, endIdx).map((u) => this.renderUnit(u, t))}`;
-    this.chunkCache.set(chunkIdx, { sig, tpl });
-    return tpl;
+    let hasOpenAnn = false;
+    if (this.expandedAnnIds.length > 0) {
+      for (let idx = startIdx; idx < endIdx; idx++) {
+        const u = this.renderUnits[idx];
+        for (const id of this.expandedAnnIds) {
+          const line = this.resolvedAnnLineById.get(id);
+          if (line !== undefined && line >= u.startLine && line <= u.endLine) {
+            hasOpenAnn = true;
+            break;
+          }
+        }
+        if (hasOpenAnn) break;
+      }
+    }
+    if (this.chunkCache.size >= CHUNK_CACHE_MAX) {
+      const oldest = this.chunkCache.keys().next().value;
+      if (oldest !== undefined) this.chunkCache.delete(oldest);
+    }
+    this.chunkCache.set(chunkIdx, { sig, tpl, hasOpenAnn });
+    return html`<div class="prose-chunk ${hasOpenAnn ? 'has-open-ann' : ''}" data-chunk="${chunkIdx}">${tpl}</div>`;
   }
 
   private buildResolvedAnnotationIndex(blocks: MarkdownBlock[]) {
@@ -2510,12 +2974,17 @@ export class AppMarkdown extends LitElement {
 
     const scale = Number.isFinite(this.scale) ? Math.min(3, Math.max(0.5, this.scale)) : 1;
     const t = getTranslation(this.currentLang);
-    const chunkCount = Math.min(this.totalChunks, this.renderedChunks);
-    const chunks: TemplateResult[] = [];
-    for (let c = 0; c < chunkCount; c++) {
-      chunks.push(this.renderChunk(c, t));
+    const startChunk = this.isVirtualized ? Math.max(0, this.windowStart) : 0;
+    const endChunk = this.isVirtualized
+      ? Math.min(this.totalChunks, Math.max(startChunk, this.windowEnd))
+      : Math.min(this.totalChunks, this.renderedChunks);
+    const indices: number[] = [];
+    for (let c = startChunk; c < endChunk; c++) {
+      indices.push(c);
     }
-    const remainingUnits = Math.max(0, this.renderUnits.length - chunkCount * CHUNK_SIZE);
+    const remainingUnits = this.isVirtualized
+      ? 0
+      : Math.max(0, this.renderUnits.length - endChunk * CHUNK_SIZE);
 
     return html`
       <slot @slotchange="${(e: Event) => this.handleSlotChange(e)}"></slot>
@@ -2532,10 +3001,15 @@ export class AppMarkdown extends LitElement {
         @mouseup="${() => this.scheduleSelectionCheck()}"
         @keyup="${() => this.scheduleSelectionCheck()}"
       >
-        ${chunks}
-        ${remainingUnits > 0
-          ? html`<div class="prose-deferred-tail" aria-hidden="true" style="height: ${remainingUnits * 64}px"></div>`
-          : ''}
+        ${this.isVirtualized
+          ? html`<div class="prose-virtual-spacer prose-spacer-top" aria-hidden="true" hidden></div>`
+          : nothing}
+        ${repeat(indices, (c) => c, (c) => this.renderChunk(c, t))}
+        ${this.isVirtualized
+          ? html`<div class="prose-virtual-spacer prose-spacer-bottom" aria-hidden="true" hidden></div>`
+          : remainingUnits > 0
+            ? html`<div class="prose-deferred-tail" aria-hidden="true" style="height: ${remainingUnits * 64}px"></div>`
+            : nothing}
       </div>
       ${this.selectionBar
         ? html`

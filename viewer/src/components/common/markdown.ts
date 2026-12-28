@@ -1199,7 +1199,7 @@ function renderAstInlineNodes(
           );
         } else {
           result.push(
-            html`<img class="prose-img" src="${src}" alt="${img.alt || ''}" title="${img.title ?? ''}" loading="lazy" />`
+            html`<img class="prose-img" src="${src}" alt="${img.alt || ''}" title="${img.title ?? ''}" loading="lazy" decoding="async" />`
           );
         }
         break;
@@ -1221,7 +1221,7 @@ function renderAstInlineNodes(
             );
           } else {
             result.push(
-              html`<img class="prose-img" src="${src}" alt="${ref.alt || ''}" title="${def.title ?? ''}" loading="lazy" />`
+              html`<img class="prose-img" src="${src}" alt="${ref.alt || ''}" title="${def.title ?? ''}" loading="lazy" decoding="async" />`
             );
           }
         } else if (def && ref.alt) {

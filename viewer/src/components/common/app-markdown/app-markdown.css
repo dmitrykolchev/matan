@@ -423,26 +423,24 @@ slot {
   min-width: 0;
 }
 
-.prose p,
-.prose-quote,
-.prose-callout,
-.prose-block:not(.is-heading-block):not(.is-list-block),
-.math-block,
-.table-wrap,
-.code-block-wrap,
-.plot-block-wrap,
-.mermaid-block-wrap,
-.checklist-row {
+.prose-chunk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  width: 100%;
+  min-width: 0;
   content-visibility: auto;
-  contain-intrinsic-size: auto 120px;
+  contain-intrinsic-size: auto 960px;
 }
 
-.prose-block.has-open-ann {
+.prose-chunk.has-open-ann {
   content-visibility: visible;
 }
 
+.prose-virtual-spacer,
 .prose-deferred-tail {
   width: 100%;
+  flex: none;
   pointer-events: none;
   contain: strict;
 }
@@ -502,19 +500,15 @@ slot {
   .prose-block.is-code-block .code-block-head {
     padding-right: 0.75rem !important;
   }
-  .prose p,
-  .prose-quote,
-  .prose-callout,
-  .prose-block:not(.is-heading-block):not(.is-list-block),
-  .math-block,
-  .table-wrap,
-  .code-block-wrap,
-  .plot-block-wrap,
-  .mermaid-block-wrap,
-  .checklist-row {
+  .prose-chunk {
+    display: block !important;
     content-visibility: visible !important;
     contain-intrinsic-size: none !important;
   }
+  .prose-chunk > * + * {
+    margin-top: 0.85rem;
+  }
+  .prose-virtual-spacer,
   .prose-deferred-tail {
     display: none !important;
   }

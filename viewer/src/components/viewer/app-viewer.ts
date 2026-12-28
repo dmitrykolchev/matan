@@ -1308,6 +1308,9 @@ export class AppViewer extends LitElement {
   private hoverShowTimer: number | null = null;
   private hoverHideTimer: number | null = null;
   private scratchpadTrackRaf: number | null = null;
+  private previewScrollRaf: number | null = null;
+  private readProgressEl: HTMLElement | null = null;
+  private lastReadProgress = -1;
   private syncLock: 'editor' | 'preview' | null = null;
   private syncUnlockFrame: number | null = null;
   private resizeCleanup: (() => void) | null = null;
@@ -1316,6 +1319,8 @@ export class AppViewer extends LitElement {
   private previewPane: HTMLElement | null = null;
   private cachedOutlineSource = '';
   private cachedOutline: OutlineItem[] = [];
+  private cachedStatsRaw = '';
+  private cachedStatsStripped = '';
   private cachedStatsSource = '';
   private cachedStats: DocumentStats | null = null;
 
@@ -1709,6 +1714,7 @@ export class AppViewer extends LitElement {
     if (this.hoverShowTimer !== null) window.clearTimeout(this.hoverShowTimer);
     if (this.hoverHideTimer !== null) window.clearTimeout(this.hoverHideTimer);
     if (this.scratchpadTrackRaf !== null) cancelAnimationFrame(this.scratchpadTrackRaf);
+    if (this.previewScrollRaf !== null) cancelAnimationFrame(this.previewScrollRaf);
     this.navCoordinator.cancelPendingSpy();
     this.gitController.dispose();
     this.pandocController.dispose();
@@ -3452,16 +3458,30 @@ export class AppViewer extends LitElement {
     this.resizeCleanup = stop;
   }
 
+  private setReadProgress(ratio: number) {
+    const clamped = Math.min(1, Math.max(0, ratio));
+    if (Math.abs(clamped - this.lastReadProgress) <= 0.0005 && (clamped === this.lastReadProgress || (clamped > 0 && clamped < 1))) {
+      return;
+    }
+    this.lastReadProgress = clamped;
+    if (!this.readProgressEl || !this.readProgressEl.isConnected) {
+      this.readProgressEl = (this.shadowRoot?.querySelector('.read-progress-fill') as HTMLElement | null) ?? null;
+    }
+    if (this.readProgressEl) {
+      this.readProgressEl.style.transform = `scaleX(${clamped.toFixed(4)})`;
+    }
+  }
+
   private updateReadingProgress() {
     if (this.screen !== 'book' || this.mode === 'edit' || !this.previewPane) {
-      this.style.setProperty('--read-progress', '0');
+      this.setReadProgress(0);
       if (this.showBackToTop) this.showBackToTop = false;
       return;
     }
     const curTop = this.scrollMemory.getScrollTop();
     const maxScroll = this.scrollMemory.getScrollMax();
-    const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, curTop / maxScroll)) : 0;
-    this.style.setProperty('--read-progress', ratio.toFixed(4));
+    const ratio = maxScroll > 0 ? curTop / maxScroll : 0;
+    this.setReadProgress(ratio);
     const shouldShow = curTop > 300;
     if (shouldShow !== this.showBackToTop) this.showBackToTop = shouldShow;
   }
@@ -3469,13 +3489,6 @@ export class AppViewer extends LitElement {
   private handlePreviewScroll = () => {
     if (this.screen !== 'book') return;
     this.clearHoverPreview();
-    this.updateReadingProgress();
-    if (this.scratchpadOpen && this.scratchpadTrackRaf === null) {
-      this.scratchpadTrackRaf = requestAnimationFrame(() => {
-        this.scratchpadTrackRaf = null;
-        this.refreshScratchpadSuggestedLine();
-      });
-    }
     if (!this.isRestoringHistory) {
       this.scrollMemory.markScrolled();
       if (
@@ -3494,6 +3507,22 @@ export class AppViewer extends LitElement {
       this.saveScrollPos();
     }, 250);
 
+    if (this.previewScrollRaf !== null) return;
+    this.previewScrollRaf = requestAnimationFrame(() => {
+      this.previewScrollRaf = null;
+      if (this.screen !== 'book') return;
+      this.updateReadingProgress();
+      if (this.scratchpadOpen && this.scratchpadTrackRaf === null) {
+        this.scratchpadTrackRaf = requestAnimationFrame(() => {
+          this.scratchpadTrackRaf = null;
+          this.refreshScratchpadSuggestedLine();
+        });
+      }
+      this.syncEditorFromPreviewScroll();
+    });
+  };
+
+  private syncEditorFromPreviewScroll() {
     if (this.mode !== 'split' || !this.splitScrollSync || this.syncLock === 'editor') return;
     const pane = this.previewPane;
     if (!pane) return;
@@ -3502,14 +3531,11 @@ export class AppViewer extends LitElement {
     if (lineMap) {
       // block-level sync: the block at the pane's centre is mapped back to the
       // source line it was converted from, and that line goes to the editor
-      const center = pane.scrollTop + pane.clientHeight / 2;
-      let target: { top: number; height: number; line: number } | null = null;
-      for (const b of this.syncBlockOffsets()) {
-        if (b.top > center) break;
-        target = b;
-      }
-      if (target) {
-        const src = sourceLineForMarkdownLine(lineMap, target.line);
+      const md = this.markdownEl();
+      const centerClientY = pane.getBoundingClientRect().top + pane.clientHeight / 2;
+      const mdLine = md ? md.findSyncLineAtOffset(centerClientY) : 0;
+      if (mdLine > 0) {
+        const src = sourceLineForMarkdownLine(lineMap, mdLine);
         if (src > 0) this.editorEl()?.scrollLineToCenter(src);
       }
     } else if (shouldUseRelativeScrollSync(this.activeFileKind)) {
@@ -3518,12 +3544,9 @@ export class AppViewer extends LitElement {
     } else {
       // element-based sync: the block sitting at the pane's vertical centre drives
       // the editor, its source line goes to the editor's centre
-      const center = pane.scrollTop + pane.clientHeight / 2;
-      let line = 0;
-      for (const b of this.syncBlockOffsets()) {
-        if (b.top > center) break;
-        line = b.line;
-      }
+      const md = this.markdownEl();
+      const centerClientY = pane.getBoundingClientRect().top + pane.clientHeight / 2;
+      const line = md ? md.findSyncLineAtOffset(centerClientY) : 0;
       if (line > 0) this.editorEl()?.scrollLineToCenter(line);
     }
     if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
@@ -3531,7 +3554,7 @@ export class AppViewer extends LitElement {
       this.syncLock = null;
       this.syncUnlockFrame = null;
     });
-  };
+  }
 
   private handleEditorScroll(detail: { fraction: number; centerLine: number }) {
     if (
@@ -3552,26 +3575,12 @@ export class AppViewer extends LitElement {
       // the editor's centre line maps forward to the generated markdown, and
       // the block owning that markdown line is placed at the pane's centre
       const mdLine = markdownLineForSourceLine(lineMap, detail.centerLine);
-      let target: { top: number; height: number } | null = null;
-      for (const b of this.syncBlockOffsets()) {
-        if (b.line > mdLine) break;
-        target = b;
-      }
-      if (target) {
-        pane.scrollTop = target.top + target.height / 2 - pane.clientHeight / 2;
-      }
+      if (mdLine > 0) this.markdownEl()?.scrollToLineForSync(mdLine, pane);
     } else if (shouldUseRelativeScrollSync(this.activeFileKind)) {
       pane.scrollTop = computeScrollTopForRatio(detail.fraction, pane.scrollHeight, pane.clientHeight);
     } else {
       // the block owning the editor's centre line is placed at the pane's centre
-      let target: { top: number; height: number } | null = null;
-      for (const b of this.syncBlockOffsets()) {
-        if (b.line > detail.centerLine) break;
-        target = b;
-      }
-      if (target) {
-        pane.scrollTop = target.top + target.height / 2 - pane.clientHeight / 2;
-      }
+      this.markdownEl()?.scrollToLineForSync(detail.centerLine, pane);
     }
     if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
     this.syncUnlockFrame = requestAnimationFrame(() => {
@@ -3595,25 +3604,6 @@ export class AppViewer extends LitElement {
     this.splitSwapped = !this.splitSwapped;
     if (!this.webLibrary) this.saveLayout();
     this.persistFileViewState();
-  }
-
-  // split-sync geometry: rendered blocks carry their 1-based source line
-  // (data-line); one rect pass per scroll tick maps them onto the pane content,
-  // so the handlers only scan numbers and never read layout twice
-  private syncBlockOffsets(): { line: number; top: number; height: number }[] {
-    const pane = this.previewPane;
-    const root = this.markdownEl()?.shadowRoot;
-    const list: { line: number; top: number; height: number }[] = [];
-    if (!pane || !root) return list;
-    const pr = pane.getBoundingClientRect();
-    for (const el of Array.from(root.querySelectorAll('[data-line]'))) {
-      const line = Number.parseInt(el.getAttribute('data-line') ?? '', 10);
-      if (!Number.isFinite(line) || line <= 0) continue;
-      const br = el.getBoundingClientRect();
-      list.push({ line, top: br.top - pr.top + pane.scrollTop, height: br.height });
-    }
-    list.sort((a, b) => a.top - b.top);
-    return list;
   }
 
   private scrollKey(doc = this.doc): string | null {
@@ -5209,7 +5199,7 @@ export class AppViewer extends LitElement {
     this.navCoordinator.cancelPendingSpy();
     this.scrollMemory.resetScrolledSinceNav();
     this.syncNavHistoryState();
-    this.style.setProperty('--read-progress', '0');
+    this.setReadProgress(0);
     this.bookMeta = emptyMeta();
     this.bookPlan = emptyBookPlan();
     // the editor is cleared along with the document, so its change event must not
@@ -9113,8 +9103,8 @@ export class AppViewer extends LitElement {
               <app-markdown
                 .content="${this.previewContent}"
                 .scale="${this.readerScale / 100}"
-                .editable="${Boolean(this.doc && !this.missing && this.canEditDoc)}"
-                .annotatable="${Boolean(this.doc && !this.missing)}"
+                .editable="${Boolean(this.activeFileKind === 'markdown' && this.doc && !this.missing && this.canEditDoc)}"
+                .annotatable="${Boolean(this.activeFileKind === 'markdown' && this.doc && !this.missing)}"
                 .annotations="${this.docAnnotations}"
                 .studyMode="${this.studyMode}"
                 .knownRefs="${this.knownRefKeys}"
@@ -9361,7 +9351,11 @@ export class AppViewer extends LitElement {
   // (embedded images/audio/video): those binaries must not count as words,
   // so the stats source strips them out
   private statsSource(): string {
-    return this.previewContent.replace(/\(data:[^)]*\)/g, '()');
+    const raw = this.previewContent;
+    if (raw === this.cachedStatsRaw) return this.cachedStatsStripped;
+    this.cachedStatsRaw = raw;
+    this.cachedStatsStripped = raw.replace(/\(data:[^)]*\)/g, '()');
+    return this.cachedStatsStripped;
   }
 
   private getDocumentStats(source: string): DocumentStats {

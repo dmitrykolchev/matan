@@ -341,9 +341,11 @@
 
 .read-progress-fill {
   height: 100%;
-  width: calc(var(--read-progress, 0) * 100%);
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
   background: var(--accent-primary, #6366f1);
-  transition: width 60ms linear;
 }
 
 .preview-pane {
