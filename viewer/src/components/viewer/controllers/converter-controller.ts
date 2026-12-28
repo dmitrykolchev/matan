@@ -1,6 +1,6 @@
 import { getTranslation } from '../../../i18n';
 import type { SupportedLang } from '../../../types';
-import { readAnyBinarySlice, readLibraryBinarySlice } from '../../../domain/api';
+import { fetchPandocStatus, pandocPreview, readAnyBinarySlice, readLibraryBinarySlice } from '../../../domain/api';
 import {
   base64ToBytes,
   convertZipToMarkdown,
@@ -15,7 +15,7 @@ import {
   ZIP_TAIL_READ_SIZE,
   type ConverterConfigState,
 } from '../../../domain/converters';
-import { fileExtension, monacoLanguageForFile } from '../../../domain/file-types';
+import { fileExtension, formatFileSize, monacoLanguageForFile } from '../../../domain/file-types';
 import { runCustomConverterPlugin } from '../../../domain/plugin-runner';
 import type { BrowserLocalFile } from '../document-opener';
 
@@ -128,6 +128,9 @@ export class ConverterController {
     this.host.setActiveConverterWarnings([]);
     this.host.setActiveConverterError('');
     this.host.setActivePdfUrl?.('');
+    // binary converters never record source lines: the split sync falls back
+    // to the relative-ratio mode for them
+    this.host.setActiveConverterLineMap(null);
     const ext = fileExtension(refObj.fileName);
     const config = this.host.getConverterConfig();
     const plugin = findMatchingCustomPlugin(refObj.fileName, config);
@@ -210,7 +213,8 @@ export class ConverterController {
       builtInId === 'media-preview' ||
       builtInId === 'pdf-preview' ||
       builtInId === 'archive-list' ||
-      builtInId === 'sqlite-dump';
+      builtInId === 'sqlite-dump' ||
+      builtInId === 'pandoc-doc';
     const readLen =
       builtInId === 'pe-dump'
         ? PE_HEADER_READ_SIZE
@@ -253,6 +257,33 @@ export class ConverterController {
       this.host.setActiveConverterError(
         res.error || getTranslation(this.host.getCurrentLang()).converters.pluginErrorBanner,
       );
+    }
+
+    // office documents: rendered by the managed pandoc binary (async, outside
+    // the synchronous built-in registry); a missing pandoc keeps the hex view
+    // reachable through the mode toggle
+    if (builtInId === 'pandoc-doc') {
+      const t = getTranslation(this.host.getCurrentLang()).converters;
+      const status = await fetchPandocStatus();
+      if (status.state !== 'installed' || !status.binaryPath) {
+        this.host.setActiveConverterError(t.pandocMissingBanner);
+        this.host.setPreviewContent('');
+        return;
+      }
+      const res = await pandocPreview(refObj.fileName, slice.bytes);
+      if (!res.ok) {
+        this.host.setActiveConverterError(res.error || t.pandocPreviewError);
+        this.host.setPreviewContent('');
+        return;
+      }
+      const warnings = [...res.warnings];
+      if (res.skippedImages > 0) warnings.push(t.pandocImagesSkipped);
+      if (slice.totalSize > slice.bytes.length) warnings.push(t.pandocPreviewTruncated);
+      this.host.setActiveConverterLabel(t.builtinPandocDocTitle);
+      this.host.setActiveConverterSummary(`Pandoc · ${formatFileSize(slice.totalSize)}`);
+      this.host.setActiveConverterWarnings(warnings);
+      this.host.setPreviewContent(res.markdown);
+      return;
     }
 
     if (builtInId === 'pdf-preview' && slice.bytes.length > 0 && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {

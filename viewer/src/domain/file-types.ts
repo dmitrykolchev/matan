@@ -19,6 +19,8 @@ export const CONVERTIBLE_BINARY_EXTENSIONS = new Set([
   '.exe', '.dll', '.sys', '.ocx', '.cpl', '.scr', '.zip',
   '.pdf', '.db', '.sqlite', '.sqlite3',
   '.tar', '.gz', '.tgz', '.7z',
+  // office documents: previewed through the managed Pandoc binary
+  '.docx', '.odt',
   // playable media: the converter renders a native player instead of a hex dump
   '.mp3', '.wav', '.ogg', '.oga', '.m4a', '.aac', '.flac', '.opus',
   '.mp4', '.m4v', '.webm', '.mov', '.ogv',

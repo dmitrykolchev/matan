@@ -1089,6 +1089,149 @@ async function handleExport(body) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Preview: convert an office document (docx/odt) to markdown in memory for the
+// file converter view. The bytes arrive from the client (library archives and
+// browser-local files have no path on disk), are written into a temp dir, run
+// through the managed pandoc binary, and the extracted media is inlined as data
+// URLs under size caps so the markdown renders without extra files.
+// ---------------------------------------------------------------------------
+
+export const PANDOC_PREVIEW_MAX_BYTES = 20 * 1024 * 1024;
+const PANDOC_PREVIEW_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+const PANDOC_PREVIEW_MEDIA_TOTAL_CHARS = 8 * 1024 * 1024;
+
+const PANDOC_PREVIEW_MIME_BY_EXT = new Map([
+  ['.png', 'image/png'],
+  ['.jpg', 'image/jpeg'],
+  ['.jpeg', 'image/jpeg'],
+  ['.gif', 'image/gif'],
+  ['.webp', 'image/webp'],
+  ['.svg', 'image/svg+xml'],
+  ['.bmp', 'image/bmp'],
+  ['.avif', 'image/avif'],
+]);
+
+function listMediaFiles(mediaDir, depth = 0) {
+  if (depth > 8) return [];
+  let entries;
+  try {
+    entries = fs.readdirSync(mediaDir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const out = [];
+  for (const entry of entries) {
+    const abs = path.join(mediaDir, entry.name);
+    if (entry.isDirectory()) {
+      for (const nested of listMediaFiles(abs, depth + 1)) {
+        out.push({ rel: `${entry.name}/${nested.rel}`, abs: nested.abs });
+      }
+    } else if (entry.isFile()) {
+      out.push({ rel: entry.name, abs });
+    }
+  }
+  return out;
+}
+
+/** Replace every `media/<rel>` reference in the markdown with a data URL.
+ *  Images over the per-file cap, past the total budget, or of an unsupported
+ *  type are skipped (counted); both the raw and percent-encoded reference
+ *  forms are handled. */
+export function inlinePandocMedia(markdown, mediaDir, opts = {}) {
+  const imageMaxBytes = opts.imageMaxBytes ?? PANDOC_PREVIEW_IMAGE_MAX_BYTES;
+  const totalMaxChars = opts.totalMaxChars ?? PANDOC_PREVIEW_MEDIA_TOTAL_CHARS;
+  let out = String(markdown || '').replace(/\r\n/g, '\n');
+  let embedded = 0;
+  let skipped = 0;
+  let totalChars = 0;
+  // longest references first so a nested name never gets replaced inside its parent
+  const files = listMediaFiles(mediaDir).sort((a, b) => b.rel.length - a.rel.length);
+  for (const file of files) {
+    const mime = PANDOC_PREVIEW_MIME_BY_EXT.get(path.extname(file.rel).toLowerCase());
+    if (!mime) {
+      skipped += 1;
+      continue;
+    }
+    let buf;
+    try {
+      buf = fs.readFileSync(file.abs);
+    } catch {
+      skipped += 1;
+      continue;
+    }
+    const b64 = buf.toString('base64');
+    if (buf.length > imageMaxBytes || totalChars + b64.length > totalMaxChars) {
+      skipped += 1;
+      continue;
+    }
+    const dataUrl = `data:${mime};base64,${b64}`;
+    const raw = `media/${file.rel}`;
+    const encoded = `media/${file.rel.split('/').map(encodeURIComponent).join('/')}`;
+    if (!out.includes(raw) && !out.includes(encoded)) continue;
+    out = out.split(raw).join(dataUrl).split(encoded).join(dataUrl);
+    totalChars += dataUrl.length;
+    embedded += 1;
+  }
+  return { markdown: out, embedded, skipped };
+}
+
+async function handlePreview(body) {
+  const fail = (error) => ({ ok: false, markdown: '', warnings: [], embeddedImages: 0, skippedImages: 0, error });
+  const fileName = String(body.fileName || '').trim();
+  const format = detectFormatFromExt(fileName);
+  if (!format) return fail(`Unsupported preview format: ${fileName || '(empty name)'}`);
+  const rawB64 = String(body.bytesBase64 || '');
+  if (!rawB64) return fail('No file bytes provided');
+  const bytes = Buffer.from(rawB64, 'base64');
+  if (!bytes.length) return fail('Empty file');
+  if (bytes.length > PANDOC_PREVIEW_MAX_BYTES) return fail('File exceeds the preview size limit');
+
+  const status = await getPandocStatus();
+  if (status.state !== 'installed' || !status.binaryPath) {
+    return fail('Pandoc is not installed');
+  }
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'matan-pandoc-prev-'));
+  const mediaDir = path.join(tmpDir, 'media');
+  try {
+    fs.mkdirSync(mediaDir, { recursive: true });
+    const safeName = path.basename(fileName).replace(/[\\/:*?"<>|]+/g, '_') || `preview${path.extname(fileName)}`;
+    const sourcePath = path.join(tmpDir, safeName);
+    fs.writeFileSync(sourcePath, bytes);
+
+    const args = buildPandocImportArgs({ sourcePath, format, mediaDir });
+    const res = await runExecFile(status.binaryPath, args, { cwd: tmpDir });
+    const warnings = collectPandocWarnings(res.stderr);
+    if (!res.ok) {
+      return { ...fail(res.stderr.trim() || res.error || 'Pandoc preview failed'), warnings };
+    }
+
+    // Rewrite the absolute temp media dir prefix Pandoc emits into relative paths
+    const normMediaDir = mediaDir.replace(/\\/g, '/');
+    const cleaned = res.stdout.replace(
+      new RegExp(normMediaDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/?', 'g'),
+      'media/',
+    );
+    const inline = inlinePandocMedia(cleaned, mediaDir);
+    return {
+      ok: true,
+      markdown: inline.markdown,
+      warnings,
+      embeddedImages: inline.embedded,
+      skippedImages: inline.skipped,
+    };
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : String(err));
+  } finally {
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch {
+      // ignore cleanup errors
+    }
+  }
+}
+
 export function handlePandocRoutes(ctx, req, res, url) {
   const { json, readJson, DEFAULT_JSON_LIMIT, BOOK_JSON_LIMIT } = ctx;
 
@@ -1174,6 +1317,17 @@ export function handlePandocRoutes(ctx, req, res, url) {
         return;
       }
       void handleExport(body).then((out) => json(res, out.ok ? 200 : 400, out));
+    });
+    return true;
+  }
+
+  if (url.pathname === '/api/pandoc/preview' && req.method === 'POST') {
+    readJson(req, BOOK_JSON_LIMIT).then((body) => {
+      if (!body || body.__tooLarge) {
+        json(res, body?.__tooLarge ? 413 : 400, { ok: false, error: 'Invalid request' });
+        return;
+      }
+      void handlePreview(body).then((out) => json(res, out.ok ? 200 : 400, out));
     });
     return true;
   }

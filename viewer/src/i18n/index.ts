@@ -1631,6 +1631,12 @@ export interface TranslationType {
     builtinZipDesc: string;
     builtinMediaTitle: string;
     builtinMediaDesc: string;
+    builtinPandocDocTitle: string;
+    builtinPandocDocDesc: string;
+    pandocMissingBanner: string;
+    pandocPreviewError: string;
+    pandocImagesSkipped: string;
+    pandocPreviewTruncated: string;
     builtinHexTitle: string;
     builtinHexDesc: string;
     pluginsSectionTitle: string;

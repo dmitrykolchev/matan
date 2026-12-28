@@ -5,6 +5,7 @@
 //! against zip-slip / tar traversal and symlinks, and invokes Pandoc via
 //! argument arrays without shell interpolation.
 
+use base64::Engine;
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -1155,6 +1156,216 @@ pub fn pandoc_import(app: AppHandle, request: PandocImportRequest) -> PandocImpo
             chapter_count: 1,
             image_count: img_count,
             warnings,
+            error: None,
+        })
+    })();
+
+    let _ = fs::remove_dir_all(&tmp_dir);
+    res.unwrap_or_else(fail)
+}
+
+// ---------------------------------------------------------------------------
+// Preview: convert an office document (docx/odt) to markdown in memory for the
+// file converter view. The bytes arrive from the renderer (library archives
+// and browser-local files have no path on disk), are written into a temp dir,
+// run through the managed pandoc binary, and the extracted media is inlined as
+// data URLs under size caps so the markdown renders without extra files.
+// Mirrors `handlePreview` in `viewer/routes/pandoc.js` strictly.
+// ---------------------------------------------------------------------------
+
+const PANDOC_PREVIEW_MAX_BYTES: usize = 20 * 1024 * 1024;
+const PANDOC_PREVIEW_IMAGE_MAX_BYTES: usize = 2 * 1024 * 1024;
+const PANDOC_PREVIEW_MEDIA_TOTAL_CHARS: usize = 8 * 1024 * 1024;
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PandocPreviewRequest {
+    pub file_name: String,
+    pub bytes: Vec<u8>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PandocPreviewResult {
+    pub ok: bool,
+    pub markdown: String,
+    pub warnings: Vec<String>,
+    pub embedded_images: usize,
+    pub skipped_images: usize,
+    pub error: Option<String>,
+}
+
+fn preview_mime_for_ext(ext: &str) -> Option<&'static str> {
+    match ext.to_lowercase().as_str() {
+        "png" => Some("image/png"),
+        "jpg" | "jpeg" => Some("image/jpeg"),
+        "gif" => Some("image/gif"),
+        "webp" => Some("image/webp"),
+        "svg" => Some("image/svg+xml"),
+        "bmp" => Some("image/bmp"),
+        "avif" => Some("image/avif"),
+        _ => None,
+    }
+}
+
+fn percent_encode_segment(seg: &str) -> String {
+    let mut out = String::new();
+    for b in seg.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => out.push(b as char),
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
+}
+
+fn collect_preview_media(media_dir: &Path, prefix: &str, depth: usize, out: &mut Vec<(String, PathBuf)>) {
+    if depth > 8 {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(media_dir) else {
+        return;
+    };
+    let mut paths: Vec<PathBuf> = entries.filter_map(|e| e.ok()).map(|e| e.path()).collect();
+    paths.sort();
+    for path in paths {
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default().to_string();
+        if path.is_dir() {
+            let nested = if prefix.is_empty() { name } else { format!("{prefix}/{name}") };
+            collect_preview_media(&path, &nested, depth + 1, out);
+        } else if path.is_file() {
+            let rel = if prefix.is_empty() { name } else { format!("{prefix}/{name}") };
+            out.push((rel, path));
+        }
+    }
+}
+
+/// Replace every `media/<rel>` reference in the markdown with a data URL.
+/// Images over the per-file cap, past the total budget, or of an unsupported
+/// type are skipped (counted); both the raw and percent-encoded reference
+/// forms are handled.
+fn inline_preview_media(markdown: &str, media_dir: &Path) -> (String, usize, usize) {
+    let mut files: Vec<(String, PathBuf)> = Vec::new();
+    collect_preview_media(media_dir, "", 0, &mut files);
+    // longest references first so a nested name never gets replaced inside its parent
+    files.sort_by(|a, b| b.0.len().cmp(&a.0.len()));
+    let mut out = markdown.replace("\r\n", "\n");
+    let mut embedded = 0usize;
+    let mut skipped = 0usize;
+    let mut total_chars = 0usize;
+    for (rel, path) in files {
+        let ext = path.extension().and_then(|e| e.to_str()).unwrap_or_default();
+        let Some(mime) = preview_mime_for_ext(ext) else {
+            skipped += 1;
+            continue;
+        };
+        let Ok(buf) = fs::read(&path) else {
+            skipped += 1;
+            continue;
+        };
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&buf);
+        if buf.len() > PANDOC_PREVIEW_IMAGE_MAX_BYTES || total_chars + b64.len() > PANDOC_PREVIEW_MEDIA_TOTAL_CHARS {
+            skipped += 1;
+            continue;
+        }
+        let data_url = format!("data:{mime};base64,{b64}");
+        let raw = format!("media/{rel}");
+        let encoded = format!("media/{}", rel.split('/').map(percent_encode_segment).collect::<Vec<_>>().join("/"));
+        if !out.contains(&raw) && !out.contains(&encoded) {
+            continue;
+        }
+        out = out.replace(&raw, &data_url).replace(&encoded, &data_url);
+        total_chars += data_url.len();
+        embedded += 1;
+    }
+    (out, embedded, skipped)
+}
+
+#[tauri::command]
+pub fn pandoc_preview(app: AppHandle, request: PandocPreviewRequest) -> PandocPreviewResult {
+    let fail = |msg: String| PandocPreviewResult {
+        ok: false,
+        markdown: String::new(),
+        warnings: vec![],
+        embedded_images: 0,
+        skipped_images: 0,
+        error: Some(msg),
+    };
+
+    let file_name = request.file_name.trim();
+    let fmt_id = match detect_format_from_path(Path::new(file_name)) {
+        Some(f) if f == "docx" || f == "odt" => f,
+        _ => return fail(format!("Unsupported preview format: {file_name}")),
+    };
+    if request.bytes.is_empty() {
+        return fail("Empty file".into());
+    }
+    if request.bytes.len() > PANDOC_PREVIEW_MAX_BYTES {
+        return fail("File exceeds the preview size limit".into());
+    }
+
+    let status = status_inner(&app);
+    if status.state != "installed" || status.binary_path.is_empty() {
+        return fail("Pandoc is not installed".into());
+    }
+
+    let tmp_dir = unique_temp_dir("matan-pandoc-prev");
+    let media_dir = tmp_dir.join("media");
+    if let Err(e) = fs::create_dir_all(&media_dir) {
+        return fail(e.to_string());
+    }
+
+    let res = (|| -> Result<PandocPreviewResult, String> {
+        let safe_name: String = file_name
+            .chars()
+            .rev()
+            .take_while(|c| *c != '/' && *c != '\\')
+            .collect::<String>()
+            .chars()
+            .rev()
+            .map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '_' || c == '-' { c } else { '_' })
+            .collect();
+        let safe_name = if safe_name.is_empty() { format!("preview.{fmt_id}") } else { safe_name };
+        let source_path = tmp_dir.join(safe_name);
+        fs::write(&source_path, &request.bytes).map_err(|e| e.to_string())?;
+
+        let output = Command::new(&status.binary_path)
+            .current_dir(&tmp_dir)
+            .args([
+                "-f",
+                fmt_id,
+                "-t",
+                "markdown-raw_html+tex_math_dollars+pipe_tables+fenced_code_blocks+backtick_code_blocks",
+                "--wrap=none",
+                &format!("--extract-media={}", media_dir.display()),
+            ])
+            .arg(&source_path)
+            .output()
+            .map_err(|e| e.to_string())?;
+
+        let warnings = collect_warnings(&output.stderr);
+        if !output.status.success() {
+            let msg = String::from_utf8_lossy(&output.stderr).trim().to_string();
+            return Ok(PandocPreviewResult {
+                ok: false,
+                markdown: String::new(),
+                warnings,
+                embedded_images: 0,
+                skipped_images: 0,
+                error: Some(if msg.is_empty() { "Pandoc preview failed".into() } else { msg }),
+            });
+        }
+
+        let raw_md = String::from_utf8_lossy(&output.stdout);
+        let media_prefix = media_dir.to_string_lossy().replace('\\', "/");
+        let cleaned = raw_md.replace(&format!("{media_prefix}/"), "media/").replace(&media_prefix, "media");
+        let (markdown, embedded, skipped) = inline_preview_media(&cleaned, &media_dir);
+        Ok(PandocPreviewResult {
+            ok: true,
+            markdown,
+            warnings,
+            embedded_images: embedded,
+            skipped_images: skipped,
             error: None,
         })
     })();

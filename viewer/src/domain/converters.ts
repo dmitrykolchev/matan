@@ -27,7 +27,8 @@ export type BuiltInConverterId =
   | 'archive-list'
   | 'sqlite-dump'
   | 'pdf-preview'
-  | 'fb2';
+  | 'fb2'
+  | 'pandoc-doc';
 
 export interface ConverterInput {
   fileName: string;
@@ -76,6 +77,9 @@ export const BUILTIN_CONVERTERS: BuiltInConverterMeta[] = [
   { id: 'media-preview', extensions: ['.mp3', '.wav', '.ogg', '.oga', '.m4a', '.aac', '.flac', '.opus', '.mp4', '.m4v', '.webm', '.mov', '.ogv'], mode: 'binary' },
   { id: 'json-yaml', extensions: ['.json', '.jsonc', '.yaml', '.yml'], mode: 'text' },
   { id: 'fb2', extensions: ['.fb2'], mode: 'text' },
+  // office documents: rendered by the managed Pandoc binary (async, outside
+  // runBuiltInConverter — the controller calls the pandoc preview API itself)
+  { id: 'pandoc-doc', extensions: ['.docx', '.odt'], mode: 'binary' },
   { id: 'hex-dump', extensions: ['*'], mode: 'binary', isFallback: true },
 ];
 

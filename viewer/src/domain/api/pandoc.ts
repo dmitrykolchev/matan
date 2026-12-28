@@ -285,6 +285,61 @@ export async function runPandocExport(request: PandocExportRequest): Promise<Pan
   }
 }
 
+export interface PandocPreviewResult {
+  ok: boolean;
+  markdown: string;
+  warnings: string[];
+  embeddedImages: number;
+  skippedImages: number;
+  error?: string;
+}
+
+function bytesToBase64Preview(bytes: Uint8Array): string {
+  // chunked so large documents never overflow the apply() argument count
+  const chunk = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+/** Convert an office document (docx/odt) to markdown in memory through the
+ *  managed pandoc binary; the bytes travel with the request because library
+ *  archives and browser-local files have no path on disk. */
+export async function pandocPreview(fileName: string, bytes: Uint8Array): Promise<PandocPreviewResult> {
+  const fail: PandocPreviewResult = {
+    ok: false,
+    markdown: '',
+    warnings: [],
+    embeddedImages: 0,
+    skippedImages: 0,
+    error: 'disabled in web library mode',
+  };
+  if (isWebLibraryMode()) return fail;
+  if (isTauri()) {
+    try {
+      return await invoke<PandocPreviewResult>('pandoc_preview', {
+        request: { fileName, bytes: Array.from(bytes) },
+      });
+    } catch (err) {
+      return { ...fail, error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+  try {
+    const res = await fetch('/api/pandoc/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileName, bytesBase64: bytesToBase64Preview(bytes) }),
+    });
+    const data = (await res.json().catch(() => null)) as PandocPreviewResult | null;
+    if (data && typeof data.ok === 'boolean') return data;
+    return { ...fail, error: `HTTP ${res.status}` };
+  } catch (err) {
+    return { ...fail, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 export async function pickPandocSourceFile(
   format?: PandocFormatId | 'auto',
   initialDir?: string,

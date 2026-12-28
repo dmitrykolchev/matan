@@ -563,3 +563,19 @@ describe('converter source-line maps', () => {
     expect(prev).toBeGreaterThan(0);
   });
 });
+
+describe('office document preview (docx / odt)', () => {
+  it('classifies office documents as convertible binaries', () => {
+    expect(classifyFileKind('report.docx')).toBe('convertible-binary');
+    expect(classifyFileKind('notes.odt')).toBe('convertible-binary');
+    expect(classifyFileKind('REPORT.DOCX')).toBe('convertible-binary');
+  });
+
+  it('matches the pandoc-doc converter and falls back to hex when disabled', () => {
+    const config: ConverterConfigState = { disabledBuiltins: [], plugins: [] };
+    expect(findMatchingBuiltIn('a.docx', config, true)?.id).toBe('pandoc-doc');
+    expect(findMatchingBuiltIn('a.odt', config, true)?.id).toBe('pandoc-doc');
+    const off: ConverterConfigState = { disabledBuiltins: ['pandoc-doc'], plugins: [] };
+    expect(findMatchingBuiltIn('a.docx', off, true)?.id).toBe('hex-dump');
+  });
+});

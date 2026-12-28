@@ -28,6 +28,7 @@ import {
   extractZipBufferSafe,
   getPandocStatus,
   handlePandocRoutes,
+  inlinePandocMedia,
   resolvePandocPaths,
   splitMarkdownIntoBookNode,
 } from '../routes/pandoc.js';
@@ -299,6 +300,150 @@ describe('Pandoc Node backend helpers', () => {
       expect(second).toEqual(first);
       expect(vi.mocked(execFile)).toHaveBeenCalledTimes(1);
     } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('Pandoc preview (docx / odt)', () => {
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+  it('inlines extracted media as data URLs under the caps', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'matan-pd-prev-'));
+    try {
+      const mediaDir = path.join(tmp, 'media');
+      fs.mkdirSync(path.join(mediaDir, 'sub'), { recursive: true });
+      fs.writeFileSync(path.join(mediaDir, 'image1.png'), PNG);
+      fs.writeFileSync(path.join(mediaDir, 'sub', 'my pic.png'), PNG);
+      fs.writeFileSync(path.join(mediaDir, 'image.emf'), Buffer.from([0x01]));
+
+      const md = [
+        '![fig](media/image1.png)',
+        '![fig2](media/sub/my%20pic.png)',
+        '![fig3](media/image.emf)',
+        '![missing](media/nope.png)',
+      ].join('\n');
+      const res = inlinePandocMedia(md, mediaDir);
+      expect(res.embedded).toBe(2);
+      expect(res.skipped).toBe(1); // the emf: unsupported type
+      expect(res.markdown).toContain(`![fig](data:image/png;base64,${PNG.toString('base64')})`);
+      expect(res.markdown).toContain(`![fig2](data:image/png;base64,${PNG.toString('base64')})`);
+      expect(res.markdown).toContain('![fig3](media/image.emf)');
+      expect(res.markdown).toContain('![missing](media/nope.png)');
+
+      const tight = inlinePandocMedia(md, mediaDir, { imageMaxBytes: 3 });
+      expect(tight.embedded).toBe(0);
+      expect(tight.skipped).toBe(3); // both pngs over the cap + the emf
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  async function runPreview(body: Record<string, unknown>): Promise<{ code: number; payload: Record<string, unknown> }> {
+    let code = 0;
+    let payload: Record<string, unknown> = {};
+    const handled = handlePandocRoutes(
+      {
+        json: (_res: unknown, statusCode: number, data: Record<string, unknown>) => {
+          code = statusCode;
+          payload = data;
+        },
+        readJson: async () => body,
+        DEFAULT_JSON_LIMIT: 1024 * 1024,
+        BOOK_JSON_LIMIT: 64 * 1024 * 1024,
+      },
+      { method: 'POST' } as never,
+      {} as never,
+      new URL('http://127.0.0.1:3000/api/pandoc/preview'),
+    );
+    expect(handled).toBe(true);
+    await new Promise((r) => setTimeout(r, 20));
+    return { code, payload };
+  }
+
+  it('converts uploaded bytes through the managed binary', async () => {
+    const { execFile } = await import('node:child_process');
+    vi.mocked(execFile).mockImplementation(((_cmd: unknown, args: unknown, _opts: unknown, cb?: (e: Error | null, stdout?: string, stderr?: string) => void) => {
+      const argList = (args as string[]) || [];
+      if (argList.includes('--version')) {
+        cb?.(null, 'pandoc 3.15\n', '');
+        return;
+      }
+      cb?.(null, '# Title\r\nText with ![fig](media/image1.png)\r\n', '');
+    }) as never);
+
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'matan-pd-prev-e2e-'));
+    const prevDataDir = process.env.MATAN_DATA_DIR;
+    process.env.MATAN_DATA_DIR = path.join(tmp, 'data');
+    try {
+      const platform = detectPandocPlatform();
+      const { binaryPath } = resolvePandocPaths(process.env.MATAN_DATA_DIR, platform);
+      fs.mkdirSync(path.dirname(binaryPath), { recursive: true });
+      fs.writeFileSync(binaryPath, 'stub-binary');
+
+      const { code, payload } = await runPreview({ fileName: 'report.docx', bytesBase64: PNG.toString('base64') });
+      expect(code).toBe(200);
+      expect(payload.ok).toBe(true);
+      expect(payload.markdown).toBe('# Title\nText with ![fig](media/image1.png)\n');
+      expect(payload.embeddedImages).toBe(0); // no media extracted by the stub run
+    } finally {
+      if (prevDataDir === undefined) delete process.env.MATAN_DATA_DIR;
+      else process.env.MATAN_DATA_DIR = prevDataDir;
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('surfaces pandoc failures and rejects unsupported inputs', async () => {
+    const { execFile } = await import('node:child_process');
+    vi.mocked(execFile).mockImplementation(((_cmd: unknown, args: unknown, _opts: unknown, cb?: (e: Error | null, stdout?: string, stderr?: string) => void) => {
+      const argList = (args as string[]) || [];
+      if (argList.includes('--version')) {
+        cb?.(null, 'pandoc 3.15\n', '');
+        return;
+      }
+      cb?.(new Error('exit 1'), '', 'Failed to parse the document\n');
+    }) as never);
+
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'matan-pd-prev-err-'));
+    const prevDataDir = process.env.MATAN_DATA_DIR;
+    process.env.MATAN_DATA_DIR = path.join(tmp, 'data');
+    try {
+      const platform = detectPandocPlatform();
+      const { binaryPath } = resolvePandocPaths(process.env.MATAN_DATA_DIR, platform);
+      fs.mkdirSync(path.dirname(binaryPath), { recursive: true });
+      fs.writeFileSync(binaryPath, 'stub-binary');
+
+      const failed = await runPreview({ fileName: 'report.docx', bytesBase64: PNG.toString('base64') });
+      expect(failed.code).toBe(400);
+      expect(failed.payload.ok).toBe(false);
+      expect(String(failed.payload.error)).toContain('Failed to parse the document');
+
+      const badExt = await runPreview({ fileName: 'report.exe', bytesBase64: PNG.toString('base64') });
+      expect(badExt.code).toBe(400);
+      expect(String(badExt.payload.error)).toContain('Unsupported preview format');
+
+      const empty = await runPreview({ fileName: 'report.docx', bytesBase64: '' });
+      expect(empty.code).toBe(400);
+      expect(String(empty.payload.error)).toContain('No file bytes');
+    } finally {
+      if (prevDataDir === undefined) delete process.env.MATAN_DATA_DIR;
+      else process.env.MATAN_DATA_DIR = prevDataDir;
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('reports a clean error when pandoc is not installed', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'matan-pd-prev-none-'));
+    const prevDataDir = process.env.MATAN_DATA_DIR;
+    process.env.MATAN_DATA_DIR = path.join(tmp, 'data'); // no binary created
+    try {
+      const { code, payload } = await runPreview({ fileName: 'notes.odt', bytesBase64: PNG.toString('base64') });
+      expect(code).toBe(400);
+      expect(payload.ok).toBe(false);
+      expect(String(payload.error)).toContain('Pandoc is not installed');
+    } finally {
+      if (prevDataDir === undefined) delete process.env.MATAN_DATA_DIR;
+      else process.env.MATAN_DATA_DIR = prevDataDir;
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });

@@ -5516,6 +5516,7 @@ pub fn run() {
             pandoc::pandoc_remove,
             pandoc::pandoc_import,
             pandoc::pandoc_export,
+            pandoc::pandoc_preview,
             pandoc::pick_pandoc_source_file,
             pandoc::pick_pandoc_target_dir,
             pandoc::pick_pandoc_output_file
