@@ -66,6 +66,7 @@ export const en: TranslationType = {
     notSaved: 'Unsaved',
     fileSize: 'Size: {size}',
     fileMissing: 'File not found',
+    encodingTitle: 'File reading encoding',
     createFileHint: 'The file is not created yet — saving will create it',
     zoomOut: 'Zoom out text',
     zoomIn: 'Zoom in text',

@@ -70,6 +70,7 @@ export interface TranslationType {
     notSaved: string;
     fileSize: string;
     fileMissing: string;
+    encodingTitle: string;
     createFileHint: string;
     zoomOut: string;
     zoomIn: string;

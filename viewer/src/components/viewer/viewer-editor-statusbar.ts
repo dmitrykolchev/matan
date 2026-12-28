@@ -1,11 +1,16 @@
 import { LitElement, html, nothing } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import { getTranslation } from '../../i18n';
 import type { SupportedLang } from '../../types';
 import type { DocumentStats } from '../../domain/book-tools';
+import type { EncodingOption } from '../../domain/file-encoding';
 import { iconAlertTriangle, iconCheck } from '../common/icons';
 import baseStyles from '../../styles/reset.css';
 import styles from './viewer-editor-statusbar.css';
+
+export interface FileEncodingChangeDetail {
+  name: string;
+}
 
 // a diagnostics chip click: the shell reveals the line in Monaco and rotates the
 // active issue when there is more than one
@@ -39,6 +44,12 @@ export class ViewerEditorStatusbar extends LitElement {
   // converter warnings/errors: the notice chip takes the diagnostics slot when
   // present (the binary preview's math diagnostics are meaningless)
   @property({ attribute: false }) notice: string[] = [];
+  // reading-encoding button: the label is empty for documents whose bytes are
+  // not decoded as text (image, binary) or in the web library — then hidden
+  @property({ type: String }) fileEncodingLabel = '';
+  @property({ attribute: false }) encodingOptions: EncodingOption[] = [];
+
+  @state() private encodingOpen = false;
 
   static styles = [baseStyles, styles];
 
@@ -73,6 +84,44 @@ export class ViewerEditorStatusbar extends LitElement {
             ? html`
                 <div class="editor-meta">
                   ${this.fileMeta.map((item) => html`<span>${item}</span>`)}
+                </div>
+              `
+            : nothing}
+          ${this.fileEncodingLabel
+            ? html`
+                <div class="encoding-picker">
+                  <button
+                    type="button"
+                    class="encoding-btn"
+                    title="${t.viewer.encodingTitle}"
+                    aria-haspopup="menu"
+                    aria-expanded="${this.encodingOpen ? 'true' : 'false'}"
+                    @click="${() => (this.encodingOpen = !this.encodingOpen)}"
+                  >
+                    ${this.fileEncodingLabel}
+                  </button>
+                  ${this.encodingOpen
+                    ? html`
+                        <div class="encoding-menu" role="menu">
+                          ${this.encodingOptions.map(
+                            (opt) => html`
+                              <button
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked="${opt.label === this.fileEncodingLabel ? 'true' : 'false'}"
+                                class="${opt.label === this.fileEncodingLabel ? 'is-current' : ''}"
+                                @click="${() => {
+                                  this.encodingOpen = false;
+                                  this.emit('file-encoding-change', { name: opt.name });
+                                }}"
+                              >
+                                ${opt.label}
+                              </button>
+                            `,
+                          )}
+                        </div>
+                      `
+                    : nothing}
                 </div>
               `
             : nothing}

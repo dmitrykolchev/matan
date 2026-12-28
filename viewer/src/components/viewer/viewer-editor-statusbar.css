@@ -86,6 +86,66 @@ button.editor-diag.is-warn:hover {
   background: color-mix(in srgb, var(--color-warning, #f59e0b) 22%, transparent);
 }
 
+/* reading-encoding button + picker: a muted chip like the metadata items; the
+   menu opens upward (the statusbar sits at the bottom of the pane) */
+.encoding-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.encoding-btn {
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-subtle, #334155);
+  background: transparent;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.72rem;
+  color: var(--text-muted, #94a3b8);
+  cursor: pointer;
+}
+
+.encoding-btn:hover {
+  background: color-mix(in srgb, var(--accent-primary, #6366f1) 12%, transparent);
+  color: var(--text-primary, #e2e8f0);
+}
+
+.encoding-menu {
+  position: absolute;
+  bottom: calc(100% + 0.3rem);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 9rem;
+  padding: 0.3rem;
+  border: 1px solid var(--border-subtle, #334155);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-surface, #111827);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+}
+
+.encoding-menu button {
+  padding: 0.2rem 0.45rem;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  font-size: 0.74rem;
+  text-align: left;
+  color: var(--text-secondary, #cbd5e1);
+  cursor: pointer;
+}
+
+.encoding-menu button:hover {
+  background: color-mix(in srgb, var(--accent-primary, #6366f1) 14%, transparent);
+}
+
+.encoding-menu button.is-current {
+  color: var(--accent-text, var(--accent-primary, #6366f1));
+  font-weight: 600;
+}
+
 /* converter notice chip: the joined warnings/errors, truncated to the row */
 .editor-notice {
   min-width: 0;

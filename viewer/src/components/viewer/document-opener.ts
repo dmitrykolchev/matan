@@ -150,6 +150,9 @@ export interface DocumentOpenerContext {
   focusTabForClose?: (id: string) => Promise<void>;
   hasOpenTab?: (id: string) => boolean;
   isTabDirty?: (id: string) => boolean;
+  /** a document finished opening: the shell may re-decode it (saved reading
+   *  encoding); fires after the first render, no-op when nothing is saved */
+  afterDocumentOpen?: (file: string) => void;
   /** Closes the tabs bound to the current book (chapters, contents, book
    *  files) before a book switch; dirty ones are confirmed while the old root
    *  is still active. Returns true when tabs were found and the switch is
@@ -282,6 +285,7 @@ export class DocumentOpener {
       }
       this.ctx.setActiveHeadingIndex(0);
       await this.ctx.scrollAfterLoad(anchor, line, navMeta?.scrollTop);
+      this.ctx.afterDocumentOpen?.(contentsFile);
     } finally {
       this.ctx.endProgrammaticScroll(1000);
     }
@@ -348,6 +352,7 @@ export class DocumentOpener {
       localStorage.setItem(this.ctx.lastKey(), chapter.file);
       this.ctx.setActiveHeadingIndex(0);
       await this.ctx.scrollAfterLoad(anchor, line, navMeta?.scrollTop);
+      this.ctx.afterDocumentOpen?.(chapter.file);
     } finally {
       this.ctx.endProgrammaticScroll(1000);
     }
@@ -414,6 +419,7 @@ export class DocumentOpener {
       this.ctx.setActiveChapterId(`file:${file}`);
       this.ctx.setActiveHeadingIndex(0);
       await this.ctx.scrollAfterLoad(anchor, line, navMeta?.scrollTop);
+      this.ctx.afterDocumentOpen?.(file);
     } finally {
       this.ctx.endProgrammaticScroll(1000);
     }
@@ -665,6 +671,7 @@ export class DocumentOpener {
       this.ctx.setActiveHeadingIndex(0);
       this.ctx.setOpenFiles(await this.ctx.syncOpenFilesList('add', path, label));
       await this.ctx.scrollAfterLoad();
+      this.ctx.afterDocumentOpen?.(path);
       if (isDraft) this.ctx.focusNewFileEditor();
     } finally {
       this.ctx.endProgrammaticScroll(1000);

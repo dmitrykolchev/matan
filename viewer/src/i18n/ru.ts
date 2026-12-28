@@ -66,6 +66,7 @@ export const ru: TranslationType = {
     notSaved: 'Не сохранено',
     fileSize: 'Размер: {size}',
     fileMissing: 'Файл не найден',
+    encodingTitle: 'Кодировка чтения файла',
     createFileHint: 'Файл ещё не создан — сохранение создаст его',
     zoomOut: 'Уменьшить текст',
     zoomIn: 'Увеличить текст',

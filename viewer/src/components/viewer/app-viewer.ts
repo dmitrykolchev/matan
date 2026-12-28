@@ -66,7 +66,9 @@ import {
   openViewerWindow,
   quitApp,
   readAny,
+  readAnyBinary,
   readAnyBinarySlice,
+  readBookBinary,
   readBookFile,
   readBookMeta,
   listBookMarkdown,
@@ -359,6 +361,14 @@ import {
   monacoLanguageForFile,
   type FileViewKind,
 } from '../../domain/file-types';
+import {
+  decodeWithEncoding,
+  DEFAULT_ENCODING_NAME,
+  encodingLabelFor,
+  getFileEncoding,
+  setFileEncoding,
+  TEXT_ENCODINGS,
+} from '../../domain/file-encoding';
 import {
   buildLazyLibraryRows,
   buildSearchLibraryRows,
@@ -1009,6 +1019,7 @@ export class AppViewer extends LitElement {
     onTabCloseBatchCancel: () => {
       this.suppressTabFallbackFocus = false;
     },
+    afterDocumentOpen: (file) => void this.applySavedFileEncoding(file),
   });
   private converterController = new ConverterController({
     getCurrentLang: () => this.currentLang,
@@ -2808,6 +2819,7 @@ export class AppViewer extends LitElement {
         await this.applyStoredFileViewState();
         await this.runTextConverter(name, content, size || content.length);
       }
+      void this.applySavedFileEncoding(docPath);
     } finally {
       this.scrollMemory.endProgrammaticScroll(1000);
     }
@@ -2915,6 +2927,7 @@ export class AppViewer extends LitElement {
     }
 
     this.openFiles = await this.syncOpenFilesList('add', absPath, name);
+    void this.applySavedFileEncoding(absPath);
     return true;
   }
 
@@ -2944,6 +2957,94 @@ export class AppViewer extends LitElement {
       );
     }
     return items;
+  }
+
+  // the reading-encoding button: only text-viewable documents in the desktop
+  // shell (the hosted library serves already-decoded text, image/binary views
+  // have no text decoding to switch)
+  private fileEncodingLabel(): string {
+    if (!this.doc || this.webLibrary) return '';
+    if (!this.isTextViewKind(this.activeFileKind)) return '';
+    return encodingLabelFor(getFileEncoding(this.doc.file));
+  }
+
+  private isTextViewKind(kind: FileViewKind): boolean {
+    return kind === 'markdown' || kind === 'code' || kind === 'convertible-text';
+  }
+
+  // the raw bytes of the open document, per source: browser-local store, a
+  // library file (through its folder path), an absolute path, or a book file
+  private async readDocumentBytes(file: string): Promise<Uint8Array | null> {
+    const local = this.browserLocalFiles.get(file);
+    if (local?.bytes) return local.bytes;
+    const lib = parseLibraryDocPath(file);
+    if (lib) {
+      const rawId = lib.libraryId.replace(/:+$/, '');
+      const library = this.libraries.find((l) => l.id === lib.libraryId || l.id === rawId);
+      if (!library) return null;
+      const abs = `${library.path.replace(/[\\/]+$/, '')}/${lib.relPath.replace(/^[/\\]+/, '')}`;
+      const res = await readAnyBinary(abs);
+      return res.ok && res.content ? base64ToBytes(res.content) : null;
+    }
+    if (/^(local-file|drop|draft):/i.test(file)) return null;
+    if (file.startsWith('/') || /^[A-Za-z]:[\\/]/.test(file) || /^\\\\/.test(file)) {
+      const res = await readAnyBinary(file);
+      return res.ok && res.content ? base64ToBytes(res.content) : null;
+    }
+    if (this.rootPath) {
+      const res = await readBookBinary(this.rootPath, file);
+      return res.ok && res.content ? base64ToBytes(res.content) : null;
+    }
+    return null;
+  }
+
+  // re-decode the open document's bytes in the chosen encoding: unsaved edits
+  // are kept and dirty is recomputed against the new baseline; the converted
+  // view reruns its converter over the decoded text
+  private async applyFileEncoding(name: string): Promise<void> {
+    const doc = this.doc;
+    if (!doc || !this.isTextViewKind(this.activeFileKind)) return;
+    const file = doc.file;
+    const bytes = await this.readDocumentBytes(file);
+    if (!bytes || this.doc?.file !== file) return;
+    const content = decodeWithEncoding(bytes, name);
+    // unsaved edits survive the re-decode: the editor keeps its text and the
+    // decoded bytes become the new saved baseline (dirty is recomputed)
+    const editorText = this.dirty ? this.editorValue : content;
+    this.activeFileSize = bytes.length;
+    if (this.activeFileKind === 'convertible-text') {
+      this.editorValue = editorText;
+      this.savedContent = content;
+      this.setDirty(editorText !== content);
+      await this.runTextConverter(doc.label, editorText, bytes.length);
+    } else if (this.activeFileKind === 'markdown') {
+      this.loadDocAnnotations();
+      this.saveScrollPos();
+      await this.fileContentAndPreview(editorText, false, content);
+      await this.scrollAfterLoad();
+    } else {
+      // code view: the editor shows the decoded text directly
+      this.editorValue = editorText;
+      this.savedContent = content;
+      this.setDirty(editorText !== content);
+    }
+  }
+
+  private async handleFileEncodingChange(name: string): Promise<void> {
+    const doc = this.doc;
+    if (!doc) return;
+    setFileEncoding(doc.file, name);
+    await this.applyFileEncoding(name);
+  }
+
+  // applied after a document opens: the saved reading encoding re-decodes the
+  // file (a no-op for UTF-8 and non-text views)
+  private async applySavedFileEncoding(file: string): Promise<void> {
+    const saved = getFileEncoding(file);
+    if (saved === DEFAULT_ENCODING_NAME) return;
+    if (this.doc?.file !== file) return;
+    if (!this.isTextViewKind(this.activeFileKind)) return;
+    await this.applyFileEncoding(saved);
   }
 
   private saveLayout() {
@@ -8815,6 +8916,10 @@ export class AppViewer extends LitElement {
             .showStats="${false}"
             .showDiag="${false}"
             .fileMeta="${this.fileMetaItems()}"
+            .fileEncodingLabel="${this.fileEncodingLabel()}"
+            .encodingOptions="${TEXT_ENCODINGS}"
+            @file-encoding-change="${(e: CustomEvent<{ name: string }>) =>
+              void this.handleFileEncodingChange(e.detail.name)}"
           ></viewer-editor-statusbar>
         `,
         paneFlush: true,
@@ -8893,6 +8998,10 @@ export class AppViewer extends LitElement {
             .stats="${stats ?? this.getDocumentStats('')}"
             .fileMeta="${this.fileMetaItems()}"
             .notice="${notice}"
+            .fileEncodingLabel="${this.fileEncodingLabel()}"
+            .encodingOptions="${TEXT_ENCODINGS}"
+            @file-encoding-change="${(e: CustomEvent<{ name: string }>) =>
+              void this.handleFileEncodingChange(e.detail.name)}"
           ></viewer-editor-statusbar>
         `,
       },
@@ -9015,6 +9124,10 @@ export class AppViewer extends LitElement {
             .stats="${panelStats}"
             .fileMeta="${this.fileMetaItems()}"
             .diagIndex="${this.diagIndex}"
+            .fileEncodingLabel="${this.fileEncodingLabel()}"
+            .encodingOptions="${TEXT_ENCODINGS}"
+            @file-encoding-change="${(e: CustomEvent<{ name: string }>) =>
+              void this.handleFileEncodingChange(e.detail.name)}"
             @editor-diag-click="${(e: CustomEvent<EditorDiagClickDetail>) => {
               this.editorEl()?.revealLine(e.detail.line);
               if (e.detail.count > 1) {
@@ -9339,6 +9452,10 @@ export class AppViewer extends LitElement {
         .stats="${stats}"
         .fileMeta="${this.fileMetaItems()}"
         .diagIndex="${this.diagIndex}"
+        .fileEncodingLabel="${this.fileEncodingLabel()}"
+        .encodingOptions="${TEXT_ENCODINGS}"
+        @file-encoding-change="${(e: CustomEvent<{ name: string }>) =>
+          void this.handleFileEncodingChange(e.detail.name)}"
         @editor-diag-click="${(e: CustomEvent<EditorDiagClickDetail>) => {
           this.editorEl()?.revealLine(e.detail.line);
           if (e.detail.count > 1) {
