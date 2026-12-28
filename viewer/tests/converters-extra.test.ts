@@ -38,6 +38,25 @@ describe('converters-extra', () => {
     expect(classifyFileKind('archive.7z')).toBe('convertible-binary');
   });
 
+  it('maps the embedded XML source fence 1:1 to source lines', () => {
+    const text = '<a>\n  <b/>\n</a>\n';
+    const out = convertXmlToMarkdown({ fileName: 'a.xml', extension: '.xml', size: text.length, text });
+    const map = out.lineMap!;
+    const lines = out.markdown.split('\n');
+    expect(map[lines.lastIndexOf('  <b/>')]).toBe(2);
+    expect(map[lines.lastIndexOf('</a>')]).toBe(3);
+  });
+
+  it('maps toml section headers and entry rows to their source lines', () => {
+    const text = '[server]\nport = 8080\nhost = "x"\n';
+    const out = convertTomlIniToMarkdown({ fileName: 'a.toml', extension: '.toml', size: text.length, text });
+    const map = out.lineMap!;
+    const lines = out.markdown.split('\n');
+    expect(map[lines.findIndex((l) => l.startsWith('## `['))]).toBe(1);
+    expect(map[lines.findIndex((l) => l.includes('| `port`'))]).toBe(2);
+    expect(map[lines.findIndex((l) => l.includes('| `host`'))]).toBe(3);
+  });
+
   it('converts XML and TOML/INI cleanly', () => {
     const xml = convertXmlToMarkdown({
       fileName: 'book.xml',

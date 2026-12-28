@@ -75,6 +75,25 @@ describe('FB2 viewer converter', () => {
     expect(out.warnings).toEqual([]);
   });
 
+  it('records the source line every converted block derives from', () => {
+    // fixture lines: 5 book-title, 6 author, 9 annotation, 12/15/25 sections,
+    // 14 epigraph p, 20 poem v, 23 table tr
+    const out = run(FB2);
+    const map = out.lineMap!;
+    const lines = out.markdown.split('\n');
+    expect(map[lines.indexOf('# Танцы & волки')]).toBe(5);
+    expect(map[lines.indexOf('**Георгий Ланской**')]).toBe(6);
+    expect(map[lines.indexOf('> Краткая аннотация книги.')]).toBe(9);
+    expect(map[lines.indexOf('## Часть первая')]).toBe(12);
+    expect(map[lines.indexOf('> Откупорься, земля!')]).toBe(14);
+    expect(map[lines.indexOf('### Юлия')]).toBe(15);
+    expect(map[lines.indexOf('Обычный **вечер** и *лёгкий* ветер, смута.')]).toBe(17);
+    expect(map[lines.indexOf('> Первая строка')]).toBe(20);
+    expect(map[lines.indexOf('| Юлия | ведьма |')]).toBe(23);
+    expect(map[lines.indexOf('#### Подглава')]).toBe(25);
+    expect(map[lines.indexOf('## Часть вторая')]).toBe(31);
+  });
+
   it('matches .fb2 through the built-in registry and respects disabling', () => {
     const config = { disabledBuiltins: [] as string[], plugins: [] };
     const found = findMatchingBuiltIn('book.fb2', config as never, false);

@@ -522,3 +522,44 @@ describe('converters', () => {
     expect(findMatchingBuiltIn('blob.bin', cfg, true)?.id).toBe('hex-dump');
   });
 });
+
+describe('converter source-line maps', () => {
+  it('maps csv table rows to their source lines', () => {
+    const text = 'a,b\nc,d\ne,f\n';
+    const out = convertCsvToMarkdown({ fileName: 'd.csv', extension: '.csv', size: text.length, text });
+    const map = out.lineMap!;
+    const lines = out.markdown.split('\n');
+    expect(map[lines.indexOf('| a | b |')]).toBe(1);
+    expect(map[lines.indexOf('| c | d |')]).toBe(2);
+    expect(map[lines.indexOf('| e | f |')]).toBe(3);
+  });
+
+  it('maps the embedded YAML source fence 1:1 to source lines', () => {
+    const text = 'a: 1\nb: 2\n';
+    const out = convertJsonYamlToMarkdown({ fileName: 'd.yaml', extension: '.yaml', size: text.length, text });
+    const map = out.lineMap!;
+    const lines = out.markdown.split('\n');
+    expect(map[lines.lastIndexOf('a: 1')]).toBe(1);
+    expect(map[lines.lastIndexOf('b: 2')]).toBe(2);
+  });
+
+  it('maps ipynb cells to monotonic source lines', () => {
+    const nb = {
+      cells: [
+        { cell_type: 'code', source: ['print(1)\n'] },
+        { cell_type: 'markdown', source: ['# Hi\n'] },
+      ],
+    };
+    const text = JSON.stringify(nb, null, 2);
+    const out = convertIpynbToMarkdown({ fileName: 'n.ipynb', extension: '.ipynb', size: text.length, text });
+    const map = out.lineMap!;
+    let prev = 0;
+    for (const v of map) {
+      if (v > 0) {
+        expect(v).toBeGreaterThanOrEqual(prev);
+        prev = v;
+      }
+    }
+    expect(prev).toBeGreaterThan(0);
+  });
+});

@@ -1,5 +1,6 @@
 import { gunzipSync } from 'fflate';
 import { fileExtension, formatFileSize } from './file-types';
+import { leadingTrimLines, MdLines } from './md-lines';
 import type { ConverterInput, ConverterOutput } from './converters';
 
 function escapeMd(value: string): string {
@@ -120,29 +121,41 @@ export function convertXmlToMarkdown(input: ConverterInput): ConverterOutput {
   const rootName = roots[0]?.tag || '—';
 
   const outline = roots.length > 0 ? renderXmlOutline(roots) : ['*Пустой или нераспознанный XML.*'];
-  const lines = [
-    `# ${input.fileName}`,
-    '',
-    `> Формат: \`XML\` · Корневой тег: \`${escapeMd(rootName)}\` · Узлов: **${nodeCount}** · Размер: **${fmtSize(input.size)}**`,
-    '',
-    '## Структура документа',
-    '',
-    ...outline,
-    '',
-    '## Исходный XML',
-    '',
-    `${fence}xml`,
-    raw.length > 24000 ? raw.slice(0, 24000) + '\n… (усечено)' : raw.trim(),
-    fence,
-  ];
+  const out = new MdLines();
+  out.push(`# ${input.fileName}`);
+  out.push('');
+  out.push(`> Формат: \`XML\` · Корневой тег: \`${escapeMd(rootName)}\` · Узлов: **${nodeCount}** · Размер: **${fmtSize(input.size)}**`);
+  out.push('');
+  out.push('## Структура документа');
+  out.push('');
+  // the outline is a summary of element positions: no per-line source mapping
+  out.pushAll(outline);
+  out.push('');
+  out.push('## Исходный XML');
+  out.push('');
+  out.push(`${fence}xml`);
+  if (raw.length > 24000) {
+    // the slice keeps the leading lines verbatim: line j maps to source j+1
+    const body = raw.slice(0, 24000);
+    const bodyLines = body.split('\n');
+    out.pushAll(bodyLines, bodyLines.map((_, j) => j + 1));
+    out.push('… (усечено)');
+  } else {
+    const body = raw.trim();
+    const bodyLines = body.split('\n');
+    const trimOffset = leadingTrimLines(raw);
+    out.pushAll(bodyLines, bodyLines.map((_, j) => trimOffset + j + 1));
+  }
+  out.push(fence);
 
   return {
     converterId: 'xml',
     title: input.fileName,
     summary: `XML · <${rootName}> · ${nodeCount} узл.`,
-    markdown: lines.join('\n'),
+    markdown: out.markdown,
     warnings,
     truncated: raw.length > 24000 || nodeCount > 800,
+    lineMap: out.unmapped ? undefined : out.lineMap,
   };
 }
 
@@ -150,7 +163,9 @@ export function convertXmlToMarkdown(input: ConverterInput): ConverterOutput {
 interface ConfigSection {
   name: string;
   isArray: boolean;
-  entries: Array<{ key: string; value: string; type: string }>;
+  /** source line (1-based) of the section header, for the scroll-sync map */
+  line: number;
+  entries: Array<{ key: string; value: string; type: string; line: number }>;
 }
 
 function classifyConfigValue(raw: string): { value: string; type: string } {
@@ -184,22 +199,24 @@ export function convertTomlIniToMarkdown(input: ConverterInput): ConverterOutput
   const ext = (input.extension || fileExtension(input.fileName)).toLowerCase();
   const label = ext === '.toml' ? 'TOML' : 'INI';
   const raw = input.text ?? '';
-  const sections: ConfigSection[] = [{ name: '(корень)', isArray: false, entries: [] }];
+  const sections: ConfigSection[] = [{ name: '(корень)', isArray: false, line: 0, entries: [] }];
   let current = sections[0];
   let totalKeys = 0;
 
-  for (const rawLine of raw.replace(/^\uFEFF/, '').split(/\r?\n/)) {
-    const line = stripInlineComment(rawLine).trim();
+  const rawLines = raw.replace(/^\uFEFF/, '').split(/\r?\n/);
+  for (let li = 0; li < rawLines.length; li++) {
+    const lineNo = li + 1;
+    const line = stripInlineComment(rawLines[li]).trim();
     if (!line) continue;
     const arrMatch = line.match(/^\[\[([^\]]+)\]\]$/);
     if (arrMatch) {
-      current = { name: arrMatch[1].trim(), isArray: true, entries: [] };
+      current = { name: arrMatch[1].trim(), isArray: true, line: lineNo, entries: [] };
       sections.push(current);
       continue;
     }
     const secMatch = line.match(/^\[([^\]]+)\]$/);
     if (secMatch) {
-      current = { name: secMatch[1].trim(), isArray: false, entries: [] };
+      current = { name: secMatch[1].trim(), isArray: false, line: lineNo, entries: [] };
       sections.push(current);
       continue;
     }
@@ -210,48 +227,59 @@ export function convertTomlIniToMarkdown(input: ConverterInput): ConverterOutput
       const key = line.slice(0, sep).trim();
       const valRaw = line.slice(sep + 1).trim();
       const { value, type } = classifyConfigValue(valRaw);
-      current.entries.push({ key, value, type });
+      current.entries.push({ key, value, type, line: lineNo });
       totalKeys++;
     }
   }
 
   const nonEmpty = sections.filter((s) => s.entries.length > 0 || s.name !== '(корень)');
-  const lines: string[] = [
-    `# ${input.fileName}`,
-    '',
-    `> Формат: \`${label}\` · Секций: **${nonEmpty.length}** · Параметров: **${totalKeys}** · Размер: **${fmtSize(input.size)}**`,
-    '',
-  ];
+  const out = new MdLines();
+  out.push(`# ${input.fileName}`);
+  out.push('');
+  out.push(`> Формат: \`${label}\` · Секций: **${nonEmpty.length}** · Параметров: **${totalKeys}** · Размер: **${fmtSize(input.size)}**`);
+  out.push('');
 
   for (const sec of nonEmpty) {
-    lines.push(`## ${sec.isArray ? `\`[[${escapeMd(sec.name)}]]\`` : `\`[${escapeMd(sec.name)}]\``}`, '');
+    out.push(`## ${sec.isArray ? `\`[[${escapeMd(sec.name)}]]\`` : `\`[${escapeMd(sec.name)}]\``}`, sec.line);
+    out.push('');
     if (sec.entries.length === 0) {
-      lines.push('*Пустая секция*', '');
+      out.push('*Пустая секция*', sec.line);
+      out.push('');
       continue;
     }
-    lines.push('| Ключ | Тип | Значение |', '| --- | --- | --- |');
+    out.push('| Ключ | Тип | Значение |');
+    out.push('| --- | --- | --- |');
     for (const e of sec.entries.slice(0, 200)) {
-      lines.push(`| \`${escapeMd(e.key)}\` | \`${e.type}\` | \`${escapeMd(e.value.slice(0, 120))}\` |`);
+      out.push(`| \`${escapeMd(e.key)}\` | \`${e.type}\` | \`${escapeMd(e.value.slice(0, 120))}\` |`, e.line);
     }
-    lines.push('');
+    out.push('');
   }
 
   const fence = escapeFence(raw);
-  lines.push(
-    '## Исходный файл',
-    '',
-    `${fence}${ext === '.toml' ? 'toml' : 'ini'}`,
-    raw.length > 24000 ? raw.slice(0, 24000) + '\n… (усечено)' : raw.trim(),
-    fence,
-  );
+  out.push('## Исходный файл');
+  out.push('');
+  out.push(`${fence}${ext === '.toml' ? 'toml' : 'ini'}`);
+  if (raw.length > 24000) {
+    const body = raw.slice(0, 24000);
+    const bodyLines = body.split('\n');
+    out.pushAll(bodyLines, bodyLines.map((_, j) => j + 1));
+    out.push('… (усечено)');
+  } else {
+    const body = raw.trim();
+    const bodyLines = body.split('\n');
+    const trimOffset = leadingTrimLines(raw);
+    out.pushAll(bodyLines, bodyLines.map((_, j) => trimOffset + j + 1));
+  }
+  out.push(fence);
 
   return {
     converterId: 'toml-ini',
     title: input.fileName,
     summary: `${label} · ${nonEmpty.length} секц. · ${totalKeys} ключ.`,
-    markdown: lines.join('\n'),
+    markdown: out.markdown,
     warnings: [],
     truncated: raw.length > 24000,
+    lineMap: out.unmapped ? undefined : out.lineMap,
   };
 }
 

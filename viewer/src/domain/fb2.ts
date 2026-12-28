@@ -5,6 +5,7 @@
 // within bounded size limits. No dependencies — runs in browser and Node.
 
 import { formatFileSize } from './file-types';
+import { MdLines } from './md-lines';
 import type { ConverterInput, ConverterOutput } from './converters';
 
 // Per-image base64 cap, total embedded-image cap, and max embedded count:
@@ -18,6 +19,8 @@ interface XmlNode {
   name: string;
   attrs: Record<string, string>;
   kids: Array<XmlNode | string>;
+  /** 1-based source line where the element starts (0 when unknown) */
+  line: number;
 }
 
 function localName(name: string): string {
@@ -61,10 +64,16 @@ function findTagEnd(text: string, start: number): number {
 // CDATA, PIs and doctype are skipped. Namespaces are ignored — every element
 // is matched by its local name.
 function parseXml(text: string): XmlNode {
-  const root: XmlNode = { name: '#root', attrs: {}, kids: [] };
+  const root: XmlNode = { name: '#root', attrs: {}, kids: [], line: 0 };
   const stack: XmlNode[] = [root];
   let i = 0;
+  let curLine = 1;
   const n = text.length;
+  // count newlines over every consumed range so each element records the
+  // source line it starts at (the scroll-sync map reads those lines)
+  const bump = (from: number, to: number) => {
+    for (let j = from; j < to; j++) if (text[j] === '\n') curLine++;
+  };
   const top = () => stack[stack.length - 1];
   const pushText = (s: string) => {
     if (!s) return;
@@ -75,27 +84,40 @@ function parseXml(text: string): XmlNode {
   while (i < n) {
     const lt = text.indexOf('<', i);
     if (lt < 0) {
+      bump(i, n);
       pushText(decodeEntities(text.slice(i)));
       break;
     }
-    if (lt > i) pushText(decodeEntities(text.slice(i, lt)));
+    if (lt > i) {
+      bump(i, lt);
+      pushText(decodeEntities(text.slice(i, lt)));
+    }
+    const nodeLine = curLine;
     if (text.startsWith('<!--', lt)) {
       const e = text.indexOf('-->', lt);
-      i = e < 0 ? n : e + 3;
+      const stop = e < 0 ? n : e + 3;
+      bump(lt, stop);
+      i = stop;
       continue;
     }
     if (text.startsWith('<![CDATA[', lt)) {
       const e = text.indexOf(']]>', lt);
-      i = e < 0 ? n : e + 3;
+      const stop = e < 0 ? n : e + 3;
+      bump(lt, stop);
+      i = stop;
       continue;
     }
     if (text.startsWith('<?', lt) || text.startsWith('<!', lt)) {
       const e = text.startsWith('<?', lt) ? text.indexOf('?>', lt) : text.indexOf('>', lt);
-      i = e < 0 ? n : e + 2;
+      const stop = e < 0 ? n : e + 2;
+      bump(lt, stop);
+      i = stop;
       continue;
     }
     if (text.startsWith('</', lt)) {
       const e = text.indexOf('>', lt);
+      const stop = e < 0 ? n : e + 1;
+      bump(lt, stop);
       const name = localName(text.slice(lt + 2, e < 0 ? n : e).trim());
       for (let s = stack.length - 1; s > 0; s--) {
         if (stack[s].name === name) {
@@ -103,7 +125,7 @@ function parseXml(text: string): XmlNode {
           break;
         }
       }
-      i = e < 0 ? n : e + 1;
+      i = stop;
       continue;
     }
     const end = findTagEnd(text, lt);
@@ -112,12 +134,13 @@ function parseXml(text: string): XmlNode {
       i = lt + 1;
       continue;
     }
+    bump(lt, end + 1);
     const inner = text.slice(lt + 1, end);
     const selfClosing = inner.endsWith('/');
     const body = selfClosing ? inner.slice(0, -1) : inner;
     const nameMatch = body.match(/^[\s:a-zA-Z_][\w:.-]*/);
     const name = nameMatch ? localName(nameMatch[0]) : '';
-    const node: XmlNode = { name, attrs: {}, kids: [] };
+    const node: XmlNode = { name, attrs: {}, kids: [], line: nodeLine };
     if (name) {
       const attrRe = /([\w:.-]+)\s*=\s*("([^"]*)"|'([^']*)')/g;
       let m: RegExpExecArray | null;
@@ -179,12 +202,16 @@ export function convertFb2ToMarkdown(input: ConverterInput): ConverterOutput {
     if (id) binaries.set(id, { type: (b.attrs['content-type'] ?? '').toLowerCase(), text: textOf(b).replace(/\s+/g, '') });
   }
 
-  const lines: string[] = [];
+  // every emitted block records the source line of the element it renders, so
+  // split-mode scroll sync can map editor lines onto converted blocks
+  const out = new MdLines();
   const titleNode = descendants(description, 'book-title')[0];
   const title = collapse(titleNode ? textOf(titleNode) : '') || input.fileName;
-  lines.push(`# ${title}`, '');
+  out.push(`# ${title}`, titleNode?.line ?? 0);
+  out.push('');
 
-  const authors = descendants(description, 'author')
+  const authorNodes = descendants(description, 'author');
+  const authors = authorNodes
     .map((a) =>
       collapse(
         ['first-name', 'middle-name', 'last-name', 'nickname']
@@ -198,11 +225,14 @@ export function convertFb2ToMarkdown(input: ConverterInput): ConverterOutput {
     )
     .filter(Boolean);
   if (authors.length) {
-    lines.push(`**${authors.join(', ')}**`, '');
+    out.push(`**${authors.join(', ')}**`, authorNodes[0]?.line ?? 0);
+    out.push('');
   }
-  const genres = descendants(description, 'genre').map((g) => collapse(textOf(g))).filter(Boolean);
+  const genreNodes = descendants(description, 'genre');
+  const genres = genreNodes.map((g) => collapse(textOf(g))).filter(Boolean);
   if (genres.length) {
-    lines.push(`*Жанр: ${genres.join(', ')}*`, '');
+    out.push(`*Жанр: ${genres.join(', ')}*`, genreNodes[0]?.line ?? 0);
+    out.push('');
   }
   const annotationNode = descendants(description, 'annotation')[0];
   if (annotationNode) {
@@ -213,7 +243,8 @@ export function convertFb2ToMarkdown(input: ConverterInput): ConverterOutput {
           .join(' '),
       ) || collapse(textOf(annotationNode));
     if (annotation) {
-      lines.push(`> ${annotation}`, '');
+      out.push(`> ${annotation}`, annotationNode.line);
+      out.push('');
     }
   }
 
@@ -241,75 +272,86 @@ export function convertFb2ToMarkdown(input: ConverterInput): ConverterOutput {
   };
 
   const renderInline = (node: XmlNode): string => {
-    let out = '';
+    let acc = '';
     for (const k of node.kids) {
       if (typeof k === 'string') {
-        out += k;
+        acc += k;
         continue;
       }
       switch (k.name) {
         case 'strong': {
           const t = collapse(renderInline(k));
-          if (t) out += `**${t}**`;
+          if (t) acc += `**${t}**`;
           break;
         }
         case 'em': {
           const t = collapse(renderInline(k));
-          if (t) out += `*${t}*`;
+          if (t) acc += `*${t}*`;
           break;
         }
         case 'style': {
           const t = collapse(renderInline(k));
           if (!t) break;
           const sName = (k.attrs.name ?? '').toLowerCase();
-          out += sName === 'strong' ? `**${t}**` : sName === 'emphasis' || sName === 'italic' ? `*${t}*` : t;
+          acc += sName === 'strong' ? `**${t}**` : sName === 'emphasis' || sName === 'italic' ? `*${t}*` : t;
           break;
         }
         case 'a': {
           const t = collapse(renderInline(k));
           const href = (k.attrs['l:href'] ?? k.attrs.href ?? '').trim();
-          out += t && href ? `[${t}](${href})` : t;
+          acc += t && href ? `[${t}](${href})` : t;
           break;
         }
         case 'image': {
           const img = imageRef(k);
-          if (img) out += img;
+          if (img) acc += img;
           break;
         }
         default:
-          out += renderInline(k);
+          acc += renderInline(k);
       }
     }
-    return out;
+    return acc;
   };
 
-  const quoteLines = (node: XmlNode): string[] => {
-    const out: string[] = [];
+  interface QuotedLine {
+    text: string;
+    line: number;
+  }
+
+  const quoteLines = (node: XmlNode): QuotedLine[] => {
+    const res: QuotedLine[] = [];
     for (const k of node.kids) {
       if (typeof k === 'string') {
         const t = collapse(k);
-        if (t) out.push(`> ${t}`);
+        if (t) res.push({ text: `> ${t}`, line: node.line });
         continue;
       }
       if (k.name === 'p' || k.name === 'v') {
         const cls = (k.attrs.class ?? '').toLowerCase();
         const t = collapse(renderInline(k));
-        if (t) out.push(cls.includes('text-author') ? `> *— ${t}*` : `> ${t}`);
+        if (t) res.push({ text: cls.includes('text-author') ? `> *— ${t}*` : `> ${t}`, line: k.line });
       } else if (k.name === 'cite' || k.name === 'text-author') {
         const t = collapse(textOf(k));
-        if (t) out.push(`> *— ${t}*`);
+        if (t) res.push({ text: `> *— ${t}*`, line: k.line });
       } else if (k.name === 'stanza') {
-        if (out.length && out[out.length - 1] !== '>') out.push('>');
-        out.push(...quoteLines(k));
+        if (res.length && res[res.length - 1].text !== '>') res.push({ text: '>', line: 0 });
+        res.push(...quoteLines(k));
       } else {
-        out.push(...quoteLines(k));
+        res.push(...quoteLines(k));
       }
     }
-    return out;
+    return res;
   };
 
-  const renderTable = (node: XmlNode): string[] => {
-    const rows = descendants(node, 'tr')
+  interface TableRow {
+    text: string;
+    line: number;
+  }
+
+  const renderTable = (node: XmlNode): TableRow[] => {
+    const trNodes = descendants(node, 'tr');
+    const rows = trNodes
       .map((tr) =>
         el(tr, 'td')
           .concat(el(tr, 'th'))
@@ -319,16 +361,29 @@ export function convertFb2ToMarkdown(input: ConverterInput): ConverterOutput {
     if (!rows.length) return [];
     const width = Math.max(...rows.map((r) => r.length));
     const grid = rows.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? ''));
-    const out = [`| ${grid[0].join(' | ')} |`, `| ${grid[0].map(() => '---').join(' | ')} |`];
-    for (let i = 1; i < grid.length; i++) out.push(`| ${grid[i].join(' | ')} |`);
-    return out;
+    // keep the tr nodes aligned with the rendered rows (empty rows are dropped)
+    const kept: number[] = [];
+    for (let i = 0; i < trNodes.length && kept.length < rows.length; i++) {
+      const cells = el(trNodes[i], 'td').concat(el(trNodes[i], 'th'));
+      if (cells.length) kept.push(i);
+    }
+    const res: TableRow[] = [];
+    res.push({ text: `| ${grid[0].join(' | ')} |`, line: trNodes[kept[0]]?.line ?? node.line });
+    res.push({ text: `| ${grid[0].map(() => '---').join(' | ')} |`, line: trNodes[kept[0]]?.line ?? node.line });
+    for (let i = 1; i < grid.length; i++) {
+      res.push({ text: `| ${grid[i].join(' | ')} |`, line: trNodes[kept[i]]?.line ?? node.line });
+    }
+    return res;
   };
 
   const renderBlocks = (node: XmlNode, depth: number): void => {
     for (const k of node.kids) {
       if (typeof k === 'string') {
         const t = collapse(k);
-        if (t) lines.push(t, '');
+        if (t) {
+          out.push(t, node.line);
+          out.push('');
+        }
         continue;
       }
       switch (k.name) {
@@ -337,7 +392,8 @@ export function convertFb2ToMarkdown(input: ConverterInput): ConverterOutput {
           const t = plainTitle(k);
           if (t) {
             const level = Math.min(depth + 2, 6);
-            lines.push(`${'#'.repeat(level)} ${t}`, '');
+            out.push(`${'#'.repeat(level)} ${t}`, k.line);
+            out.push('');
           }
           break;
         }
@@ -345,28 +401,43 @@ export function convertFb2ToMarkdown(input: ConverterInput): ConverterOutput {
         case 'cite':
         case 'poem': {
           const q = quoteLines(k);
-          if (q.length) lines.push(...q, '');
+          if (q.length) {
+            for (const { text, line } of q) out.push(text, line);
+            out.push('');
+          }
           break;
         }
         case 'p': {
           const t = collapse(renderInline(k));
-          if (t) lines.push(t, '');
+          if (t) {
+            out.push(t, k.line);
+            out.push('');
+          }
           break;
         }
         case 'table': {
           const t = renderTable(k);
-          if (t.length) lines.push(...t, '');
+          if (t.length) {
+            for (const { text, line } of t) out.push(text, line);
+            out.push('');
+          }
           break;
         }
         case 'image': {
           const img = imageRef(k);
-          if (img) lines.push(img, '');
+          if (img) {
+            out.push(img, k.line);
+            out.push('');
+          }
           break;
         }
         case 'date':
         case 'signature': {
           const t = collapse(textOf(k));
-          if (t) lines.push(`*${t}*`, '');
+          if (t) {
+            out.push(`*${t}*`, k.line);
+            out.push('');
+          }
           break;
         }
         case 'section': {
@@ -381,12 +452,18 @@ export function convertFb2ToMarkdown(input: ConverterInput): ConverterOutput {
         case 'a':
         case 'text-author': {
           const t = collapse(renderInline(k));
-          if (t) lines.push(t, '');
+          if (t) {
+            out.push(t, k.line);
+            out.push('');
+          }
           break;
         }
         default: {
           const t = collapse(textOf(k));
-          if (t) lines.push(t, '');
+          if (t) {
+            out.push(t, k.line);
+            out.push('');
+          }
         }
       }
     }
@@ -396,7 +473,8 @@ export function convertFb2ToMarkdown(input: ConverterInput): ConverterOutput {
     const t = plainTitle(node);
     if (t) {
       const level = Math.min(depth + 2, 6);
-      lines.push(`${'#'.repeat(level)} ${t}`, '');
+      out.push(`${'#'.repeat(level)} ${t}`, node.line);
+      out.push('');
     }
     renderBlocks(node, depth + 1);
   };
@@ -418,7 +496,8 @@ export function convertFb2ToMarkdown(input: ConverterInput): ConverterOutput {
     converterId: 'fb2',
     title: input.fileName,
     summary: `FB2 · ${formatFileSize(input.size)} · ${sectionCount} разделов${embeddedImages ? ` · ${embeddedImages} изобр.` : ''}`,
-    markdown: lines.join('\n'),
+    markdown: out.markdown,
     warnings,
+    lineMap: out.unmapped ? undefined : out.lineMap,
   };
 }

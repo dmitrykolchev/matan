@@ -349,7 +349,9 @@ import type { BookLintIssue } from '../../domain/book-lint';
 import {
   computeScrollRatio,
   computeScrollTopForRatio,
+  markdownLineForSourceLine,
   shouldUseRelativeScrollSync,
+  sourceLineForMarkdownLine,
 } from '../../domain/scroll-sync';
 import { getAllKatexMacros, getCombinedPreamble } from '../../domain/user-snippets';
 import {
@@ -769,6 +771,10 @@ export class AppViewer extends LitElement {
   @state() private activeHexTotalSize = 0;
   @state() private activePdfUrl = '';
   private activeBinaryRef: ActiveBinaryRef | null = null;
+  // the converter's source-line map for the active converted document (null
+  // when it records none): split-mode sync translates editor lines onto the
+  // converted blocks with it
+  private activeConverterLineMap: number[] | null = null;
   // the path dialog of the browser dev mode: there is no system file picker
   @state() private pathOpen = false;
   @state() private pathValue = '';
@@ -1037,6 +1043,7 @@ export class AppViewer extends LitElement {
     setActiveConverterError: (error) => { this.activeConverterError = error; },
     setPreviewContent: (markdown) => { this.previewContent = markdown; },
     setActivePdfUrl: (url) => { this.replaceActivePdfUrl(url); },
+    setActiveConverterLineMap: (map) => { this.activeConverterLineMap = map; },
   });
   private lintController = new LintController({
     isScanning: () => this.lintScanning,
@@ -2715,6 +2722,8 @@ export class AppViewer extends LitElement {
   }
 
   private async doOpenLibraryFile(libraryId: string, relPath: string, name: string, size: number) {
+    // the converter map belongs to the previously open document only
+    this.activeConverterLineMap = null;
     // the library's .matan state (annotations, scratchpad drafts) is loaded
     // before the document renders: on the desktop shell it lives next to the
     // files, the browser keeps it in localStorage
@@ -2826,6 +2835,8 @@ export class AppViewer extends LitElement {
   }
 
   private async openSpecialExternalFile(absPath: string, zen: boolean): Promise<boolean> {
+    // the converter map belongs to the previously open document only
+    this.activeConverterLineMap = null;
     const localEntry = this.browserLocalFiles.get(absPath);
     const name = localEntry?.name ?? fileBaseName(absPath);
     const extSet = this.customPluginExtSet;
@@ -3487,7 +3498,21 @@ export class AppViewer extends LitElement {
     const pane = this.previewPane;
     if (!pane) return;
     this.syncLock = 'preview';
-    if (shouldUseRelativeScrollSync(this.activeFileKind)) {
+    const lineMap = this.activeFileKind === 'convertible-text' ? this.activeConverterLineMap : null;
+    if (lineMap) {
+      // block-level sync: the block at the pane's centre is mapped back to the
+      // source line it was converted from, and that line goes to the editor
+      const center = pane.scrollTop + pane.clientHeight / 2;
+      let target: { top: number; height: number; line: number } | null = null;
+      for (const b of this.syncBlockOffsets()) {
+        if (b.top > center) break;
+        target = b;
+      }
+      if (target) {
+        const src = sourceLineForMarkdownLine(lineMap, target.line);
+        if (src > 0) this.editorEl()?.scrollLineToCenter(src);
+      }
+    } else if (shouldUseRelativeScrollSync(this.activeFileKind)) {
       const ratio = computeScrollRatio(pane.scrollTop, pane.scrollHeight, pane.clientHeight);
       this.editorEl()?.scrollToFraction(ratio);
     } else {
@@ -3522,7 +3547,20 @@ export class AppViewer extends LitElement {
     const pane = this.previewPane;
     if (!pane) return;
     this.syncLock = 'editor';
-    if (shouldUseRelativeScrollSync(this.activeFileKind)) {
+    const lineMap = this.activeFileKind === 'convertible-text' ? this.activeConverterLineMap : null;
+    if (lineMap) {
+      // the editor's centre line maps forward to the generated markdown, and
+      // the block owning that markdown line is placed at the pane's centre
+      const mdLine = markdownLineForSourceLine(lineMap, detail.centerLine);
+      let target: { top: number; height: number } | null = null;
+      for (const b of this.syncBlockOffsets()) {
+        if (b.line > mdLine) break;
+        target = b;
+      }
+      if (target) {
+        pane.scrollTop = target.top + target.height / 2 - pane.clientHeight / 2;
+      }
+    } else if (shouldUseRelativeScrollSync(this.activeFileKind)) {
       pane.scrollTop = computeScrollTopForRatio(detail.fraction, pane.scrollHeight, pane.clientHeight);
     } else {
       // the block owning the editor's centre line is placed at the pane's centre

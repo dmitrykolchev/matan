@@ -45,6 +45,10 @@ export interface ConverterControllerHost {
   setActiveConverterError(error: string): void;
   setPreviewContent(markdown: string): void;
   setActivePdfUrl?(url: string): void;
+  /** the converter's source-line map for the generated markdown (null when the
+   *  converter records none): split-mode sync reads it to place the editor on
+   *  the block a preview block came from */
+  setActiveConverterLineMap(map: number[] | null): void;
 }
 
 export class ConverterController {
@@ -58,6 +62,7 @@ export class ConverterController {
     this.host.setActiveConverterWarnings([]);
     this.host.setActiveConverterError('');
     this.host.setActivePdfUrl?.('');
+    this.host.setActiveConverterLineMap(null);
 
     if (plugin) {
       const res = await runCustomConverterPlugin(plugin, input);
@@ -76,6 +81,7 @@ export class ConverterController {
     const builtIn = findMatchingBuiltIn(fileName, config, false);
     if (builtIn) {
       const out = runBuiltInConverter(builtIn.id, input);
+      this.host.setActiveConverterLineMap(out.lineMap ?? null);
       this.host.setActiveConverterLabel(plugin ? `${plugin.name} → ${out.title}` : out.title);
       this.host.setActiveConverterSummary(out.summary);
       this.host.setActiveConverterWarnings(out.warnings ?? []);

@@ -2,6 +2,7 @@
 // structured JSON & YAML preview) plus registry & persistence for local JS plugins.
 
 import { fileExtension, formatFileSize } from './file-types';
+import { leadingTrimLines, MdLines } from './md-lines';
 import { convertFb2ToMarkdown } from './fb2';
 import {
   convertArchiveToMarkdown,
@@ -47,6 +48,11 @@ export interface ConverterOutput {
   pageOffset?: number;
   pageLength?: number;
   totalSize?: number;
+  /** source line (1-based) per markdown output line (index 0 = line 1);
+   *  0 = unmapped (headings, meta, blank lines). Text converters record where
+   *  each converted block came from so split-mode scroll sync can translate
+   *  between editor lines and preview blocks. Omitted when unmappable. */
+  lineMap?: number[];
 }
 
 export interface BuiltInConverterMeta {
@@ -253,12 +259,22 @@ function detectCsvDelimiter(text: string, ext: string): string {
   return best;
 }
 
-function parseCsvRows(text: string, delimiter: string, maxRows: number): { rows: string[][]; truncated: boolean } {
+function parseCsvRows(
+  text: string,
+  delimiter: string,
+  maxRows: number,
+): { rows: string[][]; rowLines: number[]; truncated: boolean } {
   const rows: string[][] = [];
+  // source line (1-based) where each parsed row starts: quoted fields may span
+  // lines, so the row's first content char fixes its position
+  const rowLines: number[] = [];
   let row: string[] = [];
   let field = '';
   let inQuotes = false;
   let truncated = false;
+  let line = 1;
+  let rowStart = 1;
+  let rowFresh = true;
   const src = text.replace(/^\uFEFF/, '');
 
   for (let i = 0; i < src.length; i++) {
@@ -273,12 +289,21 @@ function parseCsvRows(text: string, delimiter: string, maxRows: number): { rows:
         }
       } else {
         field += ch;
+        if (ch === '\n') line++;
       }
       continue;
     }
     if (ch === '"') {
+      if (rowFresh) {
+        rowStart = line;
+        rowFresh = false;
+      }
       inQuotes = true;
     } else if (ch === delimiter) {
+      if (rowFresh) {
+        rowStart = line;
+        rowFresh = false;
+      }
       row.push(field);
       field = '';
     } else if (ch === '\r' || ch === '\n') {
@@ -287,21 +312,31 @@ function parseCsvRows(text: string, delimiter: string, maxRows: number): { rows:
       field = '';
       if (row.some((c) => c.length > 0)) {
         rows.push(row);
+        rowLines.push(rowStart);
         if (rows.length >= maxRows + 1) {
           truncated = true;
           break;
         }
       }
       row = [];
+      rowFresh = true;
+      line++;
     } else {
+      if (rowFresh) {
+        rowStart = line;
+        rowFresh = false;
+      }
       field += ch;
     }
   }
   if (!truncated && (field.length > 0 || row.length > 0)) {
     row.push(field);
-    if (row.some((c) => c.length > 0)) rows.push(row);
+    if (row.some((c) => c.length > 0)) {
+      rows.push(row);
+      rowLines.push(rowStart);
+    }
   }
-  return { rows, truncated };
+  return { rows, rowLines, truncated };
 }
 
 export interface ParsedCsvTable {
@@ -342,7 +377,7 @@ export function convertCsvToMarkdown(input: ConverterInput): ConverterOutput {
   const raw = input.text ?? '';
   const delim = detectCsvDelimiter(raw, input.extension);
   const delimLabel = delim === '\t' ? 'TAB' : delim;
-  const { rows, truncated } = parseCsvRows(raw, delim, CSV_MAX_ROWS);
+  const { rows, rowLines, truncated } = parseCsvRows(raw, delim, CSV_MAX_ROWS);
   if (rows.length === 0) {
     return {
       converterId: 'csv-tsv',
@@ -363,27 +398,32 @@ export function convertCsvToMarkdown(input: ConverterInput): ConverterOutput {
   const pad = (r: string[]) =>
     Array.from({ length: colCount }, (_, i) => escapeMdCell(nbspAtoms(r[i] ?? ''))).join(' | ');
 
-  const lines = [
-    `# ${input.fileName}`,
-    '',
+  const out = new MdLines();
+  out.push(`# ${input.fileName}`);
+  out.push('');
+  out.push(
     `> Разделитель: \`${delimLabel}\` · Строк данных: **${body.length}${truncated ? '+' : ''}** · Столбцов: **${colCount}** · Размер: **${nbspSize(input.size)}**`,
-    '',
-    `| ${pad(header)} |`,
-    `| ${Array.from({ length: colCount }, () => '---').join(' | ')} |`,
-    ...body.map((r) => `| ${pad(r)} |`),
-  ];
+  );
+  out.push('');
+  out.push(`| ${pad(header)} |`, rowLines[0]);
+  out.push(`| ${Array.from({ length: colCount }, () => '---').join(' | ')} |`);
+  for (let i = 0; i < body.length; i++) {
+    out.push(`| ${pad(body[i])} |`, rowLines[i + 1]);
+  }
 
   if (truncated) {
-    lines.push('', `> Таблица усечена до ${CSV_MAX_ROWS} строк. Переключитесь в «Код», чтобы просмотреть исходный файл целиком.`);
+    out.push('');
+    out.push(`> Таблица усечена до ${CSV_MAX_ROWS} строк. Переключитесь в «Код», чтобы просмотреть исходный файл целиком.`);
   }
 
   return {
     converterId: 'csv-tsv',
     title: input.fileName,
     summary: `${body.length}${truncated ? '+' : ''} × ${colCount} · ${delimLabel}`,
-    markdown: lines.join('\n'),
+    markdown: out.markdown,
     warnings,
     truncated,
+    lineMap: out.unmapped ? undefined : out.lineMap,
   };
 }
 
@@ -1099,26 +1139,37 @@ export function convertJsonYamlToMarkdown(input: ConverterInput): ConverterOutpu
         ? `Объект (${Object.keys(parsed as object).length} ключ.)`
         : typeof parsed;
     const pretty = isYaml ? raw.trim() : JSON.stringify(parsed, null, 2);
-    const lines = [
-      `# ${input.fileName}`,
-      '',
-      `> Формат: \`${langTag.toUpperCase()}\` · Структура: **${kind}** · Размер: **${nbspSize(input.size)}**`,
-      '',
-      ...renderStructuredValueMd(parsed),
-      '',
-      '## Исходное представление',
-      '',
-      `${fence}${langTag}`,
-      pretty.length > 24000 ? pretty.slice(0, 24000) + '\n… (усечено)' : pretty,
-      fence,
-    ];
+    const out = new MdLines();
+    out.push(`# ${input.fileName}`);
+    out.push('');
+    out.push(`> Формат: \`${langTag.toUpperCase()}\` · Структура: **${kind}** · Размер: **${nbspSize(input.size)}**`);
+    out.push('');
+    out.pushAll(renderStructuredValueMd(parsed));
+    out.push('');
+    out.push('## Исходное представление');
+    out.push('');
+    out.push(`${fence}${langTag}`);
+    const body = pretty.length > 24000 ? pretty.slice(0, 24000) : pretty;
+    const bodyLines = body.split('\n');
+    if (isYaml) {
+      // the YAML source is embedded verbatim (trimmed): every fence line maps
+      // 1:1 to its source line, offset by the stripped leading blank lines
+      const trimOffset = leadingTrimLines(raw);
+      out.pushAll(bodyLines, bodyLines.map((_, j) => trimOffset + j + 1));
+    } else {
+      // reformatted JSON: output lines no longer correspond to source lines
+      out.pushAll(bodyLines);
+    }
+    if (pretty.length > 24000) out.push('… (усечено)');
+    out.push(fence);
     return {
       converterId: 'json-yaml',
       title: input.fileName,
       summary: `${langTag.toUpperCase()} · ${kind}`,
-      markdown: lines.join('\n'),
+      markdown: out.markdown,
       warnings: [],
       truncated: pretty.length > 24000,
+      lineMap: isYaml && !out.unmapped ? out.lineMap : undefined,
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -1224,17 +1275,40 @@ export function convertIpynbToMarkdown(input: ConverterInput): ConverterOutput {
   let mdCount = 0;
   let codeCount = 0;
   let imageCount = 0;
-  const lines: string[] = [];
 
-  for (const cellRaw of cells) {
+  // approximate source line of each cell: the notebook JSON lists cells in
+  // order and every cell object carries exactly one "cell_type" key, so the
+  // nth occurrence is the nth cell (output text rarely contains the literal)
+  const cellLines: number[] = [];
+  {
+    const re = /"cell_type"\s*:/g;
+    let m: RegExpExecArray | null;
+    let line = 1;
+    let last = 0;
+    let count = 0;
+    while (count < cellsRaw.length && (m = re.exec(raw)) !== null) {
+      line += (raw.slice(last, m.index).match(/\n/g) ?? []).length;
+      last = m.index;
+      cellLines.push(line);
+      count++;
+    }
+  }
+
+  const body = new MdLines();
+  for (let ci = 0; ci < cells.length; ci++) {
+    const cellRaw = cells[ci];
     if (!cellRaw || typeof cellRaw !== 'object') continue;
+    const cellLine = cellLines[ci] ?? 0;
     const cell = cellRaw as Record<string, unknown>;
     const cellType = typeof cell.cell_type === 'string' ? cell.cell_type : 'code';
     const source = ipynbTextOf(cell.source);
 
     if (cellType === 'markdown') {
       mdCount++;
-      if (source.trim()) lines.push(source.trimEnd(), '');
+      if (source.trim()) {
+        body.pushBlock(source.trimEnd(), cellLine);
+        body.push('');
+      }
       continue;
     }
     if (cellType !== 'code') {
@@ -1244,32 +1318,35 @@ export function convertIpynbToMarkdown(input: ConverterInput): ConverterOutput {
 
     codeCount++;
     const exec = typeof cell.execution_count === 'number' ? cell.execution_count : null;
-    lines.push(exec === null ? '**[ ]** код (не выполнялся)' : `**[${exec}]**`, '');
+    body.push(exec === null ? '**[ ]** код (не выполнялся)' : `**[${exec}]**`, cellLine);
+    body.push('');
     const codeFence = escapeFence(source);
-    lines.push(
-      `${codeFence}${kernelLang}`,
-      source.trimEnd() || '# (пустая ячейка)',
-      codeFence,
-      '',
-    );
+    body.push(`${codeFence}${kernelLang}`, cellLine);
+    body.push(source.trimEnd() || '# (пустая ячейка)', cellLine);
+    body.push(codeFence, cellLine);
+    body.push('');
 
     const outputs = Array.isArray(cell.outputs) ? (cell.outputs as unknown[]) : [];
     for (const outRaw of outputs) {
       if (!outRaw || typeof outRaw !== 'object') continue;
-      const out = outRaw as Record<string, unknown>;
-      const outType = typeof out.output_type === 'string' ? out.output_type : '';
+      const outObj = outRaw as Record<string, unknown>;
+      const outType = typeof outObj.output_type === 'string' ? outObj.output_type : '';
       const data =
-        out.data && typeof out.data === 'object' ? (out.data as Record<string, unknown>) : {};
+        outObj.data && typeof outObj.data === 'object' ? (outObj.data as Record<string, unknown>) : {};
 
       if (outType === 'stream') {
         const text = ipynbTextOf(data.text);
-        if (text.trim()) lines.push(ipynbOutputFence(text), '');
+        if (text.trim()) {
+          body.pushBlock(ipynbOutputFence(text), cellLine);
+          body.push('');
+        }
         continue;
       }
       if (outType === 'error') {
-        const ename = typeof out.ename === 'string' ? out.ename : 'Error';
-        const evalue = typeof out.evalue === 'string' ? out.evalue : '';
-        lines.push(`⚠ \`${escapeMdCell(ename)}\`: ${escapeMdCell(evalue.slice(0, 400))}`, '');
+        const ename = typeof outObj.ename === 'string' ? outObj.ename : 'Error';
+        const evalue = typeof outObj.evalue === 'string' ? outObj.evalue : '';
+        body.push(`⚠ \`${escapeMdCell(ename)}\`: ${escapeMdCell(evalue.slice(0, 400))}`, cellLine);
+        body.push('');
         continue;
       }
 
@@ -1280,7 +1357,8 @@ export function convertIpynbToMarkdown(input: ConverterInput): ConverterOutput {
       if (image && imageCount < IPYNB_MAX_IMAGES) {
         const mime = png ? 'image/png' : jpeg ? 'image/jpeg' : 'image/svg+xml';
         const clipped = image.slice(0, IPYNB_MAX_IMAGE_BASE64);
-        lines.push(`![вывод](data:${mime};base64,${clipped})`, '');
+        body.push(`![вывод](data:${mime};base64,${clipped})`, cellLine);
+        body.push('');
         imageCount++;
         if (image.length > IPYNB_MAX_IMAGE_BASE64) warnings.push('Изображение в выводе усечено.');
         continue;
@@ -1292,12 +1370,14 @@ export function convertIpynbToMarkdown(input: ConverterInput): ConverterOutput {
 
       const plain = ipynbTextOf(data['text/plain']);
       if (plain.trim()) {
-        lines.push(ipynbOutputFence(plain), '');
+        body.pushBlock(ipynbOutputFence(plain), cellLine);
+        body.push('');
         continue;
       }
       if (data['text/html']) warnings.push('HTML-вывод ячейки пропущен.');
     }
-    lines.push('---', '');
+    body.push('---', cellLine);
+    body.push('');
   }
 
   if (truncatedCells) warnings.push(`Показаны первые ${IPYNB_MAX_CELLS} ячеек из ${cellsRaw.length}.`);
@@ -1309,16 +1389,22 @@ export function convertIpynbToMarkdown(input: ConverterInput): ConverterOutput {
     '',
   ];
   if (mdCount === 0 && codeCount === 0) {
-    lines.push('*В notebook нет ячеек.*');
+    body.push('*В notebook нет ячеек.*');
   }
+
+  // the header prepends four unmapped lines: shift the cell map by their count
+  const out = new MdLines();
+  out.pushAll(header);
+  out.pushAll(body.markdown.split('\n'), body.lineMap);
 
   return {
     converterId: 'ipynb',
     title: input.fileName,
     summary: `${kernelName || kernelLang} · ${cellsRaw.length} ячеек`,
-    markdown: [...header, ...lines].join('\n'),
+    markdown: out.markdown,
     warnings,
     truncated: truncatedCells,
+    lineMap: !out.unmapped ? out.lineMap : undefined,
   };
 }
 
