@@ -600,6 +600,11 @@ converters turn files into a readable Markdown view in the work area:
 * FB2 books (`.fb2`, FictionBook 2.0): headings and parts, epigraphs,
   poetry and quotes, tables and embedded images — a readable Markdown
   preview;
+* office documents: Word (`.docx`) and OpenDocument (`.odt`) — a
+  readable Markdown preview through Pandoc (text, tables, images);
+  a local Pandoc copy is required (set it up via «Import with
+  Pandoc…», section 12.17); without Pandoc the hex dump remains
+  available;
 * databases: SQLite3 (`.db`, `.sqlite`, `.sqlite3`) — the schema and the
   first rows;
 * archives: ZIP — the contents; TAR, TAR.GZ, TGZ, GZ — the file list;
