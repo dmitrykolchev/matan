@@ -85,7 +85,6 @@ import {
   saveEditorOptions,
   saveFileDialog,
   setBooksDir,
-  setDemoAsked,
   setDirtyState,
   setUpdateCheck,
   searchLibraryFiles,
@@ -131,11 +130,6 @@ import {
   type DocumentStats,
 } from '../../domain/book-tools';
 import {
-  inspectDemoArchive,
-  installDemoBooks,
-  loadDemoBooks,
-  planDemoBookUpdates,
-  tileFolderName,
   type DemoBookBundle,
   type DemoBookCandidate,
 } from '../../domain/demo-books';
@@ -409,6 +403,7 @@ import { TabsController, type TabCloseBatchOptions } from './controllers/tabs-co
 import { ScrollSyncController } from './controllers/scroll-sync-controller';
 import { OutlineController } from './controllers/outline-controller';
 import { SaveController } from './controllers/save-controller';
+import { DemoUpdatesController } from './controllers/demo-updates-controller';
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
@@ -480,8 +475,6 @@ const LIBRARY_VIEW_KEY = 'matanviewer_library_view_v1';
 // settings menu; they persist like the reader zoom
 const MDOPTS_KEY = 'matanviewer_mdopts';
 const LAST_SAVE_DIR_KEY = 'matanviewer_last_save_dir_v1';
-const DEMO_CHECK_AT_KEY = 'matanviewer_demo_check_at_v1';
-const DEMO_APP_VERSION_KEY = 'matanviewer_demo_app_version_v1';
 
 function computeBookKey(
   metaTitle: string,
@@ -1401,6 +1394,45 @@ export class AppViewer extends LitElement {
     stashActiveDoc: () => this.stashActiveDoc(),
     setLastActiveDocFile: (file) => this.tabsController.setLastActiveDocFile(file),
     requestUpdate: () => this.requestUpdate(),
+  });
+  private demoUpdatesController = new DemoUpdatesController({
+    getWebLibrary: () => this.webLibrary,
+    getBooksDir: () => this.booksDir,
+    setBooksDir: (dir) => { this.booksDir = dir; },
+    getTiles: () => this.tiles,
+    getRootPath: () => this.rootPath,
+    getCurrentLang: () => this.currentLang,
+    getAppVersion: () => this.appVersion,
+    getDirty: () => this.dirty,
+    getScreen: () => this.screen,
+    getDoc: () => this.doc,
+    getBookFilesCache: () => this.bookFilesCache,
+    setBookFilesCache: (cache) => { this.bookFilesCache = cache; },
+    getBookFilesRoot: () => this.bookFilesRoot,
+    setBookFilesRoot: (root) => { this.bookFilesRoot = root; },
+    getUpdateOpen: () => this.updateOpen,
+    getDemoOpen: () => this.demoOpen,
+    setDemoOpen: (open) => { this.demoOpen = open; },
+    getDemoMode: () => this.demoMode,
+    setDemoMode: (mode) => { this.demoMode = mode; },
+    getDemoChecking: () => this.demoChecking,
+    setDemoChecking: (checking) => { this.demoChecking = checking; },
+    getDemoBusy: () => this.demoBusy,
+    setDemoBusy: (busy) => { this.demoBusy = busy; },
+    setDemoProgress: (done, total) => { this.demoDone = done; this.demoTotal = total; },
+    setDemoStatus: (status) => { this.demoStatus = status; },
+    setDemoKind: (kind) => { this.demoKind = kind; },
+    getDemoCandidates: () => this.demoCandidates,
+    setDemoCandidates: (candidates) => { this.demoCandidates = candidates; },
+    getDemoSelected: () => this.demoSelected,
+    setDemoSelected: (selected) => { this.demoSelected = selected; },
+    setDemoUpdatesCount: (count) => { this.demoUpdatesCount = count; },
+    getDemoArchiveBundles: () => this.demoArchiveBundles,
+    setDemoArchiveBundles: (bundles) => { this.demoArchiveBundles = bundles; },
+    refreshBooks: () => this.refreshBooks(),
+    loadBook: (openFirstChapter, target) => this.loadBook(openFirstChapter, target),
+    buildToc: () => this.buildToc(),
+    showNotice: (text) => this.showNotice(text),
   });
   private resizeCleanup: (() => void) | null = null;
   private mobileMediaQuery: MediaQueryList | null = null;
@@ -5392,217 +5424,33 @@ export class AppViewer extends LitElement {
   // launches (or when opened from the shelf / settings / command palette) the
   // app inspects the remote archive once, compares installed versions/dates
   // against the local library, and lets the user selectively install or update.
-  private readDemoCheckState(): { lastAt: number; lastAppVersion: string } {
-    try {
-      return {
-        lastAt: Number(localStorage.getItem(DEMO_CHECK_AT_KEY) || 0),
-        lastAppVersion: localStorage.getItem(DEMO_APP_VERSION_KEY) || '',
-      };
-    } catch {
-      return { lastAt: 0, lastAppVersion: '' };
-    }
+  // The orchestration lives in DemoUpdatesController; these stay thin delegates.
+  private maybeAutoCheckDemoUpdates(booksReady: Promise<void>, launchedWithFile: boolean) {
+    return this.demoUpdatesController.maybeAutoCheckDemoUpdates(booksReady, launchedWithFile);
   }
 
-  private writeDemoCheckState() {
-    try {
-      localStorage.setItem(DEMO_CHECK_AT_KEY, String(Date.now()));
-      localStorage.setItem(DEMO_APP_VERSION_KEY, this.appVersion);
-    } catch {
-      // ignore storage errors
-    }
+  private openDemoUpdatesManager() {
+    return this.demoUpdatesController.openDemoUpdatesManager();
   }
 
-  private defaultSelectedFromCandidates(candidates: DemoBookCandidate[]): string[] {
-    const updates = candidates.filter((c) => c.status === 'update').map((c) => c.name);
-    if (updates.length > 0) return updates;
-    const anyInstalled = candidates.some((c) => c.status !== 'new');
-    if (!anyInstalled) return candidates.map((c) => c.name);
-    return [];
-  }
-
-  private async maybeAutoCheckDemoUpdates(booksReady: Promise<void>, launchedWithFile: boolean) {
-    if (this.webLibrary) return;
-    await booksReady;
-    if (!this.booksDir || this.tiles.length === 0) return;
-    const { lastAt, lastAppVersion } = this.readDemoCheckState();
-    const versionChanged = Boolean(this.appVersion && lastAppVersion !== this.appVersion);
-    const stale = Date.now() - lastAt >= DAY_MS;
-    if (!versionChanged && !stale) return;
-    await this.checkDemoBookUpdates({
-      silent: true,
-      openIfUpdates: !launchedWithFile,
-    });
-  }
-
-  private async openDemoUpdatesManager() {
-    if (this.webLibrary) return;
-    this.demoMode = 'manage';
-    this.demoKind = 'info';
-    this.demoStatus = '';
-    this.demoOpen = true;
-    await this.checkDemoBookUpdates({ silent: false });
-  }
-
-  private async checkDemoBookUpdates(opts?: { silent?: boolean; openIfUpdates?: boolean }) {
-    if (this.webLibrary || this.demoChecking || this.demoBusy) return;
-    const t = getTranslation(this.currentLang);
-    this.demoChecking = true;
-    if (!opts?.silent) {
-      this.demoKind = 'info';
-      this.demoStatus = '';
-    }
-    try {
-      if (this.tiles.length === 0) {
-        await this.refreshBooks();
-      }
-      const bundles = await inspectDemoArchive();
-      const candidates = await planDemoBookUpdates(
-        bundles,
-        this.tiles,
-        this.rootPath,
-        readBookFile
-      );
-      this.demoArchiveBundles = bundles;
-      this.demoCandidates = candidates;
-      this.demoSelected = this.defaultSelectedFromCandidates(candidates);
-      const updatesCount = candidates.filter((c) => c.status === 'update').length;
-      this.demoUpdatesCount = updatesCount;
-      this.writeDemoCheckState();
-      if (
-        opts?.openIfUpdates &&
-        updatesCount > 0 &&
-        !this.updateOpen &&
-        !this.demoOpen &&
-        !this.dirty
-      ) {
-        this.demoMode = 'manage';
-        this.demoKind = 'info';
-        this.demoStatus = '';
-        this.demoOpen = true;
-      }
-    } catch (e) {
-      if (!opts?.silent) {
-        const msg = e instanceof Error ? e.message : String(e);
-        this.demoKind = 'error';
-        this.demoStatus = t.library.failed.replace('{error}', msg);
-      }
-    } finally {
-      this.demoChecking = false;
-    }
+  private checkDemoBookUpdates(opts?: { silent?: boolean; openIfUpdates?: boolean }) {
+    return this.demoUpdatesController.checkDemoBookUpdates(opts);
   }
 
   private demoNo() {
-    this.demoOpen = false;
-    if (this.demoMode === 'first-launch') {
-      void setDemoAsked(true);
-    }
+    this.demoUpdatesController.demoNo();
   }
 
   private demoToggleSelection(name: string, checked: boolean) {
-    const lower = name.toLowerCase();
-    const rest = this.demoSelected.filter((item) => item.toLowerCase() !== lower);
-    this.demoSelected = checked ? [...rest, name] : rest;
+    this.demoUpdatesController.demoToggleSelection(name, checked);
   }
 
   private demoSelectPreset(preset: 'all' | 'updates') {
-    if (preset === 'updates') {
-      this.demoSelected = this.demoCandidates
-        .filter((c) => c.status === 'update')
-        .map((c) => c.name);
-      return;
-    }
-    const allNames = this.demoCandidates.map((c) => c.name);
-    const allSelected =
-      allNames.length > 0 &&
-      allNames.every((n) => this.demoSelected.some((s) => s.toLowerCase() === n.toLowerCase()));
-    this.demoSelected = allSelected ? [] : allNames;
+    this.demoUpdatesController.demoSelectPreset(preset);
   }
 
-  private async demoYes() {
-    if (this.demoBusy || this.demoChecking) return;
-    const t = getTranslation(this.currentLang);
-    if (!this.booksDir) {
-      const picked = await chooseBooksDir();
-      if (picked) {
-        const res = await setBooksDir(picked);
-        if (res.ok && res.root) this.booksDir = res.root;
-      }
-      if (!this.booksDir) {
-        this.demoKind = 'error';
-        this.demoStatus = t.library.demoNeedDir;
-        return;
-      }
-    }
-    this.demoBusy = true;
-    this.demoDone = 0;
-    this.demoTotal = 0;
-    this.demoStatus = '';
-    const wasManage = this.demoMode === 'manage';
-    try {
-      const progressCb = (done: number, total: number) => {
-        this.demoDone = done;
-        this.demoTotal = total;
-        this.demoStatus = t.library.downloading
-          .replace('{done}', String(done))
-          .replace('{total}', String(total));
-      };
-      const books =
-        this.demoArchiveBundles.length > 0 && this.demoCandidates.length > 0
-          ? await installDemoBooks(this.demoArchiveBundles, this.demoSelected, progressCb)
-          : await loadDemoBooks(progressCb);
-
-      await setDemoAsked(true);
-      this.writeDemoCheckState();
-
-      for (const b of books) {
-        if (b.root) clearBookImageCache(b.root);
-      }
-      await this.refreshBooks();
-
-      if (this.demoArchiveBundles.length > 0) {
-        const refreshedCandidates = await planDemoBookUpdates(
-          this.demoArchiveBundles,
-          this.tiles,
-          this.rootPath,
-          readBookFile
-        );
-        this.demoCandidates = refreshedCandidates;
-        this.demoUpdatesCount = refreshedCandidates.filter((c) => c.status === 'update').length;
-        this.demoSelected = this.defaultSelectedFromCandidates(refreshedCandidates);
-      } else {
-        this.demoUpdatesCount = 0;
-      }
-
-      // If the currently active book was updated on disk, refresh its caches & view safely
-      const updatedFolders = new Set(books.map((b) => b.name.toLowerCase()));
-      const currentFolder = this.rootPath ? tileFolderName({ name: '', root: this.rootPath }) : '';
-      if (currentFolder && updatedFolders.has(currentFolder)) {
-        clearBookImageCache(this.rootPath);
-        this.bookFilesCache = null;
-        this.bookFilesRoot = '';
-        if (this.screen === 'book' && !this.dirty) {
-          const target = this.doc && !this.doc.external ? { file: this.doc.file } : undefined;
-          await this.loadBook(false, target);
-        } else if (this.screen === 'start') {
-          await this.buildToc();
-        }
-      }
-
-      this.demoKind = 'ok';
-      const doneMsg = (wasManage ? t.library.demoUpdatedToast : t.library.demoDone).replace(
-        '{n}',
-        String(books.length)
-      );
-      this.demoStatus = doneMsg;
-      this.demoOpen = false;
-      this.showNotice(doneMsg);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      this.demoKind = 'error';
-      this.demoStatus = t.library.failed.replace('{error}', msg);
-    } finally {
-      this.demoBusy = false;
-    }
+  private demoYes() {
+    return this.demoUpdatesController.demoYes();
   }
 
   // topic outline entries: heading blocks in document order, label stripped of
