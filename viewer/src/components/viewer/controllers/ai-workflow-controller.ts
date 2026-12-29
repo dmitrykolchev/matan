@@ -202,14 +202,18 @@ export class AiWorkflowController {
     goal?: AiRewriteGoal;
     initialProposedText?: string;
     explicitTarget?: CodeEditorRewriteTarget | null;
+    excerpt?: string;
   }): Promise<void> {
     if (!this.host.canEditDoc() || !this.host.hasOpenDoc() || this.host.isMissing()) return;
     const tr = getTranslation(this.host.getCurrentLang());
     await this.ensureSplitEditorReady();
 
-    const target = this.resolveTarget(
-      opts && 'explicitTarget' in opts ? (opts.explicitTarget ?? null) : undefined,
-    );
+    const target =
+      opts && typeof opts.excerpt === 'string'
+        ? findExcerptRange(this.host.getEditorValue(), opts.excerpt)
+        : this.resolveTarget(
+            opts && 'explicitTarget' in opts ? (opts.explicitTarget ?? null) : undefined,
+          );
     if (!target || !target.text.trim()) {
       this.host.showNotice(tr.ai.rewriteNoTarget);
       return;

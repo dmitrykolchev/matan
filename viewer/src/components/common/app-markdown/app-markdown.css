@@ -580,6 +580,7 @@ slot {
   .exercise-ans-btn,
   .ann-block-actions,
   .ann-selection-bar,
+  .prose-context-menu,
   .ann-card-tools,
   .prose-ann-inline-btn {
     display: none !important;
@@ -1315,6 +1316,13 @@ mark.prose-ann-mark.is-active {
 
 .ann-selection-btn:hover svg {
   color: var(--text-on-accent, #ffffff);
+}
+
+.prose-context-menu {
+  position: fixed;
+  z-index: 900;
+  min-width: 220px;
+  pointer-events: auto;
 }
 
 .math-block,

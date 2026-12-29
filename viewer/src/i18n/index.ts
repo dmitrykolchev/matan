@@ -51,6 +51,16 @@ export interface TranslationType {
     inlineEditKindCode: string;
     inlineEditSingleLine: string;
     inlineEditLineRange: string;
+    ctxCopy: string;
+    ctxCopyMarkdown: string;
+    ctxAddAiContext: string;
+    ctxAskAi: string;
+    ctxRewriteDiff: string;
+    ctxAddNote: string;
+    ctxEditBlock: string;
+    ctxSelectAll: string;
+    ctxCopied: string;
+    ctxCopiedMarkdown: string;
   };
   viewer: {
     appName: string;

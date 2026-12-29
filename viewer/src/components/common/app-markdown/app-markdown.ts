@@ -25,6 +25,7 @@ import {
   iconEdit,
   iconEye,
   iconEyeOff,
+  iconGitCompare,
   iconHelpCircle,
   iconMessageSquare,
   iconPlus,
@@ -58,6 +59,8 @@ import '../app-checkbox/app-checkbox';
 import '../app-plot/app-plot';
 import '../app-mermaid/app-mermaid';
 import '../app-smiles/app-smiles';
+import '../app-menu/app-menu';
+import type { MenuItem, MenuSelectDetail } from '../app-menu/app-menu';
 import '../inline-block-editor/inline-block-editor';
 import type {
   InlineBlockApplyDetail,
@@ -110,6 +113,17 @@ interface SelectionBarState {
   // as source), used by the «Ask AI» action; the rendered phrase text loses the
   // formula sources
   rawText: string;
+}
+
+interface ContextMenuState {
+  x: number;
+  y: number;
+  plainText: string;
+  markdown: string;
+  blockLine: number | null;
+  blockEndLine: number | null;
+  editKind: EditableBlockKind | null;
+  anchor: AnnotationAnchorRequest | null;
 }
 
 const PROOF_START_RE = /^\*(?:Доказательство|Proof)\.?\*/i;
@@ -451,6 +465,7 @@ export class AppMarkdown extends LitElement {
   @state() private revealedSpoilers: string[] = [];
   @state() private expandedAnnIds: string[] = [];
   @state() private selectionBar: SelectionBarState | null = null;
+  @state() private contextMenu: ContextMenuState | null = null;
   @state() private renderedChunks = 0;
   @state() private windowStart = 0;
   @state() private windowEnd = 0;
@@ -501,16 +516,22 @@ export class AppMarkdown extends LitElement {
       this.syncFromStore();
     });
     document.addEventListener('pointerdown', this.handleDocPointerDown);
+    document.addEventListener('keydown', this.handleDocKeyDown);
     document.addEventListener('selectionchange', this.handleDocSelectionChange);
     window.addEventListener('beforeprint', this.handleBeforePrint);
+    window.addEventListener('resize', this.handleWindowDismissMenus);
+    window.addEventListener('scroll', this.handleWindowDismissMenus, { capture: true, passive: true });
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this.unsubscribe) this.unsubscribe();
     document.removeEventListener('pointerdown', this.handleDocPointerDown);
+    document.removeEventListener('keydown', this.handleDocKeyDown);
     document.removeEventListener('selectionchange', this.handleDocSelectionChange);
     window.removeEventListener('beforeprint', this.handleBeforePrint);
+    window.removeEventListener('resize', this.handleWindowDismissMenus);
+    window.removeEventListener('scroll', this.handleWindowDismissMenus, { capture: true });
     this.cancelChunkTimer();
     this.unbindVirtualScroll();
     this.hoveredRefEl = null;
@@ -1325,15 +1346,354 @@ export class AppMarkdown extends LitElement {
   }
 
   private handleDocPointerDown = (e: PointerEvent) => {
-    if (!this.selectionBar) return;
     const path = e.composedPath();
-    const insideBar = path.some(
-      (node) => node instanceof Element && node.classList?.contains('ann-selection-bar')
-    );
-    if (!insideBar) {
-      this.selectionBar = null;
+    if (this.selectionBar) {
+      const insideBar = path.some(
+        (node) => node instanceof Element && node.classList?.contains('ann-selection-bar')
+      );
+      if (!insideBar) {
+        this.selectionBar = null;
+      }
+    }
+    if (this.contextMenu) {
+      const insideMenu = path.some(
+        (node) => node instanceof Element && node.classList?.contains('prose-context-menu')
+      );
+      if (!insideMenu) {
+        this.contextMenu = null;
+      }
     }
   };
+
+  private handleDocKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && this.contextMenu) {
+      this.contextMenu = null;
+    }
+  };
+
+  private handleWindowDismissMenus = () => {
+    if (this.contextMenu) {
+      this.contextMenu = null;
+    }
+  };
+
+  private buildAnchorFromRange(
+    range: Range,
+    blockEl: HTMLElement,
+    blockLine: number,
+  ): AnnotationAnchorRequest | null {
+    const blockBody = (blockEl.querySelector('.prose-block-body') as HTMLElement | null) ?? blockEl;
+    const { fullText, runs } = collectProseTextRuns(blockBody);
+    const clamped = range.cloneRange();
+    if (!blockBody.contains(clamped.startContainer)) {
+      clamped.setStart(blockBody, 0);
+    }
+    if (!blockBody.contains(clamped.endContainer)) {
+      clamped.setEnd(blockBody, blockBody.childNodes.length);
+    }
+    let phrase = '';
+    let phrasePrefix = '';
+    let phraseSuffix = '';
+    const rawStart = offsetFromBoundary(blockBody, runs, clamped.startContainer, clamped.startOffset, false);
+    const rawEnd = offsetFromBoundary(blockBody, runs, clamped.endContainer, clamped.endOffset, true);
+    let trimStart = rawStart;
+    let trimEnd = rawEnd;
+    while (trimStart < trimEnd && /\s/.test(fullText[trimStart] ?? '')) trimStart += 1;
+    while (trimEnd > trimStart && /\s/.test(fullText[trimEnd - 1] ?? '')) trimEnd -= 1;
+    if (trimEnd > trimStart) {
+      phrase = fullText.slice(trimStart, trimEnd);
+      phrasePrefix = fullText.slice(Math.max(0, trimStart - 24), trimStart);
+      phraseSuffix = fullText.slice(trimEnd, trimEnd + 24);
+    }
+    const blockSnippet = normalizeAnnotationText(fullText).slice(0, 90);
+    if (!phrase.trim()) phrase = blockSnippet;
+    if (!phrase.trim()) return null;
+    return {
+      targetType: 'phrase',
+      blockLine,
+      blockSnippet,
+      phrase,
+      phrasePrefix,
+      phraseSuffix,
+    };
+  }
+
+  private handleProseContextMenu(e: MouseEvent) {
+    const path = e.composedPath();
+    for (const node of path) {
+      if (!(node instanceof Element)) continue;
+      if (node === this || node.classList.contains('prose')) break;
+      const tag = node.tagName.toLowerCase();
+      if (
+        tag === 'inline-block-editor' ||
+        tag === 'textarea' ||
+        tag === 'input' ||
+        tag === 'select' ||
+        tag === 'app-smiles' ||
+        tag === 'app-mermaid' ||
+        tag === 'app-plot'
+      ) {
+        return;
+      }
+    }
+
+    let plainText = '';
+    let markdown = '';
+    let blockLine: number | null = null;
+    let blockEndLine: number | null = null;
+    let editKind: EditableBlockKind | null = null;
+    let anchor: AnnotationAnchorRequest | null = null;
+
+    const range = this.getSelectionRangeInProse();
+    if (range) {
+      plainText = range.toString().trim();
+      const covered = this.topLevelProseBlocks().filter((el) => this.blockIntersectsRange(range, el));
+      if (covered.length > 0) {
+        const firstEl = covered[0];
+        const parsedLine = this.blockLineOf(firstEl);
+        if (parsedLine > 0) {
+          blockLine = parsedLine;
+          markdown = this.rawMarkdownForCoveredBlocks(covered).trim();
+          const parsed = this.parsedBlocks.find((b) => b.startLine === parsedLine);
+          if (parsed) {
+            blockEndLine = parsed.endLine ?? parsedLine;
+            const insideCallout = Boolean(firstEl.closest('.callout, .study-spoiler'));
+            if (this.editable && !insideCallout) {
+              editKind = editableBlockKindForType(parsed.type);
+            }
+          }
+          anchor = this.buildAnchorFromRange(range, firstEl, parsedLine);
+        }
+      }
+    } else {
+      const clickedBlock =
+        path.find(
+          (node): node is HTMLElement =>
+            node instanceof HTMLElement && node.matches('.prose-block[data-ann-block]')
+        ) ??
+        path.find(
+          (node): node is HTMLElement =>
+            node instanceof HTMLElement && node.matches('[data-line]')
+        ) ??
+        null;
+      if (clickedBlock) {
+        const parsedLine = this.blockLineOf(clickedBlock);
+        if (parsedLine > 0) {
+          blockLine = parsedLine;
+          markdown = this.rawMarkdownForCoveredBlocks([clickedBlock]).trim();
+          const bodyEl =
+            (clickedBlock.querySelector('.prose-block-body') as HTMLElement | null) ?? clickedBlock;
+          plainText = normalizeAnnotationText(bodyEl.textContent || '').trim();
+          const parsed = this.parsedBlocks.find((b) => b.startLine === parsedLine);
+          if (parsed) {
+            blockEndLine = parsed.endLine ?? parsedLine;
+            const insideCallout = Boolean(clickedBlock.closest('.callout, .study-spoiler'));
+            if (this.editable && !insideCallout) {
+              editKind = editableBlockKindForType(parsed.type);
+            }
+          }
+          if (plainText) {
+            anchor = {
+              targetType: 'paragraph',
+              blockLine: parsedLine,
+              blockSnippet: plainText.slice(0, 90),
+            };
+          }
+        }
+      }
+    }
+
+    e.preventDefault();
+    this.selectionBar = null;
+    const estWidth = 240;
+    const estHeight = 320;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
+    const x = Math.max(8, Math.min(e.clientX, vw - estWidth - 8));
+    const y = Math.max(8, Math.min(e.clientY, vh - estHeight - 8));
+
+    this.contextMenu = {
+      x,
+      y,
+      plainText,
+      markdown,
+      blockLine,
+      blockEndLine,
+      editKind,
+      anchor,
+    };
+
+    requestAnimationFrame(() => {
+      const menuEl = this.shadowRoot?.querySelector('.prose-context-menu') as HTMLElement | null;
+      if (!menuEl || !this.contextMenu) return;
+      const rect = menuEl.getBoundingClientRect();
+      const nx = Math.max(8, Math.min(e.clientX, window.innerWidth - rect.width - 8));
+      const ny = Math.max(8, Math.min(e.clientY, window.innerHeight - rect.height - 8));
+      if (nx !== this.contextMenu.x || ny !== this.contextMenu.y) {
+        this.contextMenu = { ...this.contextMenu, x: nx, y: ny };
+      }
+    });
+  }
+
+  private async copyText(text: string): Promise<boolean> {
+    if (!text) return false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // fall through to execCommand fallback
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  private buildContextMenuItems(menu: ContextMenuState, t: ReturnType<typeof getTranslation>['markdown']): MenuItem[] {
+    const hasPlain = Boolean(menu.plainText || menu.markdown);
+    const hasMd = Boolean(menu.markdown || menu.plainText);
+    const items: MenuItem[] = [
+      { id: 'copy', label: t.ctxCopy, icon: iconCopy(14), shortcut: 'Ctrl+C', disabled: !hasPlain },
+      { id: 'copy-markdown', label: t.ctxCopyMarkdown, icon: iconCopy(14), disabled: !hasMd },
+      { id: 'div-ai', divider: true },
+      { id: 'add-ai-context', label: t.ctxAddAiContext, icon: iconPlus(14), disabled: !hasMd },
+      { id: 'ask-ai', label: t.ctxAskAi, icon: iconSparkles(14), disabled: !hasMd },
+    ];
+    if (this.editable) {
+      items.push({
+        id: 'rewrite-diff',
+        label: t.ctxRewriteDiff,
+        icon: iconGitCompare(14),
+        disabled: !hasMd,
+      });
+    }
+    const canNote = this.annotatable && Boolean(menu.anchor);
+    const canEditBlock = Boolean(this.editable && menu.editKind && menu.blockLine && menu.blockEndLine);
+    if (canNote || canEditBlock) {
+      items.push({ id: 'div-doc', divider: true });
+      if (canNote) {
+        items.push({ id: 'add-note', label: t.ctxAddNote, icon: iconMessageSquare(14) });
+      }
+      if (canEditBlock) {
+        items.push({ id: 'edit-block', label: t.ctxEditBlock, icon: iconEdit(14) });
+      }
+    }
+    items.push({ id: 'div-sel', divider: true });
+    items.push({ id: 'select-all', label: t.ctxSelectAll, shortcut: 'Ctrl+A' });
+    return items;
+  }
+
+  private async handleContextMenuSelect(id: string) {
+    const menu = this.contextMenu;
+    this.contextMenu = null;
+    if (!menu) return;
+    const t = getTranslation(this.currentLang).markdown;
+    const bestMarkdown = menu.markdown || menu.plainText;
+    const bestPlain = menu.plainText || menu.markdown;
+
+    switch (id) {
+      case 'copy': {
+        const ok = await this.copyText(bestPlain);
+        if (ok) {
+          this.dispatchEvent(
+            new CustomEvent('preview-notice', {
+              detail: { message: t.ctxCopied },
+              bubbles: true,
+              composed: true,
+            })
+          );
+        }
+        break;
+      }
+      case 'copy-markdown': {
+        const ok = await this.copyText(bestMarkdown);
+        if (ok) {
+          this.dispatchEvent(
+            new CustomEvent('preview-notice', {
+              detail: { message: t.ctxCopiedMarkdown },
+              bubbles: true,
+              composed: true,
+            })
+          );
+        }
+        break;
+      }
+      case 'add-ai-context': {
+        if (!bestMarkdown) return;
+        this.clearActiveSelection();
+        this.dispatchEvent(
+          new CustomEvent('ai-add-context', {
+            detail: { text: bestMarkdown, blockLine: menu.blockLine ?? undefined },
+            bubbles: true,
+            composed: true,
+          })
+        );
+        break;
+      }
+      case 'ask-ai': {
+        if (!bestMarkdown) return;
+        this.clearActiveSelection();
+        this.dispatchEvent(
+          new CustomEvent('ai-ask-selection', {
+            detail: { text: bestMarkdown, blockLine: menu.blockLine ?? undefined },
+            bubbles: true,
+            composed: true,
+          })
+        );
+        break;
+      }
+      case 'rewrite-diff': {
+        if (!bestMarkdown) return;
+        this.clearActiveSelection();
+        this.dispatchEvent(
+          new CustomEvent('ai-rewrite-diff-preview', {
+            detail: { text: bestMarkdown, blockLine: menu.blockLine ?? undefined },
+            bubbles: true,
+            composed: true,
+          })
+        );
+        break;
+      }
+      case 'add-note': {
+        if (menu.anchor) {
+          this.requestAnnotation(menu.anchor);
+        }
+        break;
+      }
+      case 'edit-block': {
+        if (menu.editKind && menu.blockLine && menu.blockEndLine) {
+          this.startInlineEdit(menu.editKind, menu.blockLine, menu.blockEndLine);
+        }
+        break;
+      }
+      case 'select-all': {
+        const prose = this.shadowRoot?.querySelector('.prose') as HTMLElement | null;
+        const sel = window.getSelection();
+        if (prose && sel) {
+          const r = document.createRange();
+          r.selectNodeContents(prose);
+          sel.removeAllRanges();
+          sel.addRange(r);
+          this.scheduleSelectionCheck();
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  }
 
   private handleDocSelectionChange = () => {
     if (!this.annotatable || !this.selectionBar) return;
@@ -1569,10 +1929,25 @@ export class AppMarkdown extends LitElement {
    *  first to the last covered block (up to the start of the next parsed
    *  block), so lists, quotes, tables and KaTeX formulas reach the AI as
    *  source, not as rendered text. */
+  private blockLineOf(el: HTMLElement): number {
+    const raw = Number(el.dataset.annBlock || el.dataset.line);
+    return Number.isFinite(raw) && raw > 0 ? raw : 0;
+  }
+
+  private topLevelProseBlocks(): HTMLElement[] {
+    const els = Array.from(
+      this.shadowRoot?.querySelectorAll('.prose-block[data-ann-block], [data-line]') ?? []
+    ) as HTMLElement[];
+    return els.filter((el) => {
+      if (el.matches('.prose-block[data-ann-block]')) return true;
+      return !el.closest('.prose-block[data-ann-block]');
+    });
+  }
+
   private rawMarkdownForCoveredBlocks(covered: HTMLElement[]): string {
     const lines = covered
-      .map((el) => Number(el.dataset.annBlock))
-      .filter((n) => Number.isFinite(n) && n > 0);
+      .map((el) => this.blockLineOf(el))
+      .filter((n) => n > 0);
     return extractMarkdownBlocksSlice(this.lastSourceText, this.parsedBlocks, lines);
   }
 
@@ -3005,31 +3380,31 @@ export class AppMarkdown extends LitElement {
     const startIdx = chunkIdx * CHUNK_SIZE;
     const endIdx = Math.min(this.renderUnits.length, startIdx + CHUNK_SIZE);
     const sig = this.chunkSignature(startIdx, endIdx);
-    const cached = this.chunkCache.get(chunkIdx);
-    if (cached && cached.sig === sig) {
-      return html`<div class="prose-chunk ${cached.hasOpenAnn ? 'has-open-ann' : ''}" data-chunk="${chunkIdx}">${cached.tpl}</div>`;
-    }
-    const tpl = html`${this.renderUnits.slice(startIdx, endIdx).map((u) => this.renderUnit(u, t))}`;
-    let hasOpenAnn = false;
-    if (this.expandedAnnIds.length > 0) {
-      for (let idx = startIdx; idx < endIdx; idx++) {
-        const u = this.renderUnits[idx];
-        for (const id of this.expandedAnnIds) {
-          const line = this.resolvedAnnLineById.get(id);
-          if (line !== undefined && line >= u.startLine && line <= u.endLine) {
-            hasOpenAnn = true;
-            break;
+    let cached = this.chunkCache.get(chunkIdx);
+    if (!cached || cached.sig !== sig) {
+      const tpl = html`${this.renderUnits.slice(startIdx, endIdx).map((u) => this.renderUnit(u, t))}`;
+      let hasOpenAnn = false;
+      if (this.expandedAnnIds.length > 0) {
+        for (let idx = startIdx; idx < endIdx; idx++) {
+          const u = this.renderUnits[idx];
+          for (const id of this.expandedAnnIds) {
+            const line = this.resolvedAnnLineById.get(id);
+            if (line !== undefined && line >= u.startLine && line <= u.endLine) {
+              hasOpenAnn = true;
+              break;
+            }
           }
+          if (hasOpenAnn) break;
         }
-        if (hasOpenAnn) break;
       }
+      if (this.chunkCache.size >= CHUNK_CACHE_MAX) {
+        const oldest = this.chunkCache.keys().next().value;
+        if (oldest !== undefined) this.chunkCache.delete(oldest);
+      }
+      cached = { sig, tpl, hasOpenAnn };
+      this.chunkCache.set(chunkIdx, cached);
     }
-    if (this.chunkCache.size >= CHUNK_CACHE_MAX) {
-      const oldest = this.chunkCache.keys().next().value;
-      if (oldest !== undefined) this.chunkCache.delete(oldest);
-    }
-    this.chunkCache.set(chunkIdx, { sig, tpl, hasOpenAnn });
-    return html`<div class="prose-chunk ${hasOpenAnn ? 'has-open-ann' : ''}" data-chunk="${chunkIdx}">${tpl}</div>`;
+    return html`<div class="prose-chunk ${cached.hasOpenAnn ? 'has-open-ann' : ''}" data-chunk="${chunkIdx}">${cached.tpl}</div>`;
   }
 
   private buildResolvedAnnotationIndex(blocks: MarkdownBlock[]) {
@@ -3087,6 +3462,7 @@ export class AppMarkdown extends LitElement {
         @click="${(e: MouseEvent) => this.handleProseClick(e)}"
         @mouseup="${() => this.scheduleSelectionCheck()}"
         @keyup="${(e: KeyboardEvent) => this.handleProseKeyUp(e)}"
+        @contextmenu="${(e: MouseEvent) => this.handleProseContextMenu(e)}"
       >
         ${this.isVirtualized
           ? html`<div class="prose-virtual-spacer prose-spacer-top" aria-hidden="true" hidden></div>`
@@ -3141,6 +3517,20 @@ export class AppMarkdown extends LitElement {
                 ${iconSparkles(13)}
                 <span>${t.ai.askAboutSelection}</span>
               </button>
+            </div>
+          `
+        : ''}
+      ${this.contextMenu
+        ? html`
+            <div
+              class="prose-context-menu"
+              style="left: ${this.contextMenu.x}px; top: ${this.contextMenu.y}px;"
+              @contextmenu="${(e: MouseEvent) => e.preventDefault()}"
+            >
+              <app-menu
+                .items="${this.buildContextMenuItems(this.contextMenu, t.markdown)}"
+                @select="${(e: CustomEvent<MenuSelectDetail>) => void this.handleContextMenuSelect(e.detail.id)}"
+              ></app-menu>
             </div>
           `
         : ''}

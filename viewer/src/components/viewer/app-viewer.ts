@@ -3401,6 +3401,7 @@ export class AppViewer extends LitElement {
     goal?: AiRewriteGoal;
     initialProposedText?: string;
     explicitTarget?: CodeEditorRewriteTarget | null;
+    excerpt?: string;
   }) {
     return this.aiWorkflowController.launchRewriteDiff(opts);
   }
@@ -9328,6 +9329,13 @@ export class AppViewer extends LitElement {
                 @annotation-delete="${(e: CustomEvent<{ id: string }>) => this.deleteAnnotation(e.detail.id)}"
                 @ai-ask-selection="${(e: CustomEvent<{ text: string; blockLine?: number }>) =>
                   this.openAiWithSelection(e.detail)}"
+                @ai-add-context="${(e: CustomEvent<{ text: string; blockLine?: number }>) =>
+                  this.addAiContextFragment(e.detail)}"
+                @ai-rewrite-diff-preview="${(e: CustomEvent<{ text: string; blockLine?: number }>) => {
+                  this.setSingleAiContext(e.detail.text, e.detail.blockLine);
+                  void this.launchRewriteDiff({ excerpt: e.detail.text });
+                }}"
+                @preview-notice="${(e: CustomEvent<{ message: string }>) => this.showNotice(e.detail.message)}"
                 @math-edit="${(e: CustomEvent<{ latex: string; startLine?: number }>) =>
                   this.latexController.openForBlockEdit(e.detail)}"
                 @render-complete="${() => {
