@@ -20,6 +20,10 @@ html { scroll-behavior: smooth; }
 
 body {
   margin: 0;
+  /* sticky footer: on short pages the footer stays at the bottom of the screen */
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   background:
     radial-gradient(1200px 500px at 70% -10%, rgba(168, 85, 247, 0.12), transparent 60%),
     radial-gradient(900px 400px at 10% 110%, rgba(0, 217, 255, 0.07), transparent 60%),
@@ -70,7 +74,7 @@ a:hover { text-decoration: underline; }
 .topnav .btn:hover { text-decoration: none; filter: brightness(1.15); }
 
 /* Layout */
-.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 26px; max-width: 1180px; margin: 0 auto; padding: 26px 22px 60px; }
+.layout { flex: 1; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 26px; max-width: 1180px; margin: 0 auto; padding: 26px 22px 60px; width: 100%; }
 .sidebar { position: sticky; top: 70px; align-self: start; }
 .sidebar nav { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 14px 12px; }
 .toc { list-style: none; margin: 0; padding: 0; }
