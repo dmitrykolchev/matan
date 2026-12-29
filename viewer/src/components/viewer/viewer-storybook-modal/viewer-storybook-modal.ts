@@ -30,6 +30,7 @@ import type { ChemistryInsertDetail } from '../viewer-chemistry-builder/viewer-c
 import '../viewer-chemistry-settings/viewer-chemistry-settings';
 import '../viewer-ai-drawer/viewer-ai-drawer';
 import '../viewer-ai-writing-studio/viewer-ai-writing-studio';
+import '../viewer-ai-domain-profiles/viewer-ai-domain-profiles';
 import '../viewer-library-dialog/viewer-library-dialog';
 import '../viewer-markdown-blocks-editor/viewer-markdown-blocks-editor';
 import '../viewer-rewrite-diff/viewer-rewrite-diff';
@@ -73,6 +74,7 @@ export const STORYBOOK_ENTRIES: StoryEntry[] = [
   { id: 'chemistry-settings', label: 'Chemistry Settings', tag: '<viewer-chemistry-settings>' },
   { id: 'ai-drawer', label: 'AI Drawer', tag: '<viewer-ai-drawer>' },
   { id: 'ai-writing-studio', label: 'AI Writing Studio', tag: '<viewer-ai-writing-studio>' },
+  { id: 'ai-domain-profiles', label: 'AI Domain Profiles', tag: '<viewer-ai-domain-profiles>' },
   { id: 'markdown-blocks-editor', label: 'Markdown Blocks Editor', tag: '<viewer-markdown-blocks-editor>' },
   { id: 'library-dialog', label: 'Library Dialog', tag: '<viewer-library-dialog>' },
   { id: 'git-modal', label: 'Git Modal', tag: '<viewer-git-modal>' },
@@ -466,6 +468,10 @@ export class ViewerStorybookModal extends LitElement {
               .initialDraftText="${'## 2.1. Определение предела\n\nЧерновик раздела.'}"
             ></viewer-ai-writing-studio>
           </div>
+        `;
+      case 'ai-domain-profiles':
+        return html`
+          <viewer-ai-domain-profiles .lang="${this.lang}"></viewer-ai-domain-profiles>
         `;
       case 'markdown-blocks-editor':
         return html`

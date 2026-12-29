@@ -1,4 +1,10 @@
 import type { AiProviderConfig, AiProviderPreset, AiReasoningEffort, SupportedLang } from '../types';
+import {
+  applyPromptPlaceholders,
+  buildActionPromptFromProfile,
+  getBuiltInDomainProfile,
+  type AiDomainProfile,
+} from './ai-domain-profiles';
 
 export const AI_MAX_CONTEXT_MIN = 2000;
 export const AI_MAX_CONTEXT_MAX = 128000;
@@ -263,7 +269,8 @@ export type AiQuickActionId =
   | 'continue'
   | 'rewrite'
   | 'formatLatex'
-  | 'generate';
+  | 'generate'
+  | (string & {});
 export type AiContextScope = 'document' | 'selection';
 
 export interface AiChatMessage {
@@ -463,11 +470,13 @@ export function buildAiSystemPrompt(opts: {
   maxContextChars: number;
   extraInstructions?: string;
   editing?: boolean;
+  domainProfile?: AiDomainProfile;
 }): string {
   const isRu = opts.language !== 'en';
   const title = (opts.documentTitle || '').trim();
   const extra = (opts.extraInstructions || '').trim();
   const isEditing = Boolean(opts.editing);
+  const profile = opts.domainProfile ?? getBuiltInDomainProfile('math', opts.language);
   const { text, truncated } = truncateContextText(opts.contextText, opts.maxContextChars);
 
   const appendExtra = (parts: string[]) => {
@@ -483,79 +492,53 @@ export function buildAiSystemPrompt(opts: {
 
   if (!text) {
     if (isEditing) {
-      return appendExtra(
+      const base = applyPromptPlaceholders(
+        profile.systemPrompts.editorEmpty || getBuiltInDomainProfile('math', opts.language).systemPrompts.editorEmpty,
+        { documentTitle: title, language: opts.language }
+      ).trim();
+      return appendExtra([
+        base,
         isRu
-          ? [
-              'Ты — внимательный и точный соавтор математических и технических Markdown-документов в Matan Viewer.',
-              'Помогай писать, редактировать и оформлять текст на русском языке: формулы записывай в LaTeX ($...$ и $$...$$), выдавай готовый к вставке Markdown без лишнего вступления.',
-              title ? `Сейчас открыт черновик документа «${title}».` : 'Сейчас документ пока пуст.',
-            ]
-          : [
-              'You are a careful, rigorous co-author for mathematical and technical Markdown documents in Matan Viewer.',
-              'Help write, edit, and format text in English with clean LaTeX math ($...$ inline, $$...$$ display), outputting copy-ready Markdown without unnecessary preamble.',
-              title ? `Active draft document: "${title}".` : 'The document is currently empty.',
-            ]
-      ).join('\n\n');
+          ? title
+            ? `Сейчас открыт черновик документа «${title}».`
+            : 'Сейчас документ пока пуст.'
+          : title
+            ? `Active draft document: "${title}".`
+            : 'The document is currently empty.',
+      ]).join('\n\n');
     }
 
-    return appendExtra(
-      isRu
-        ? [
-            'Ты — внимательный и точный помощник по изучению математики и технических текстов в приложении Matan Viewer.',
-            'Отвечай на русском языке чётко и структурированно. Формулы записывай в LaTeX: $...$ для строчных и $$...$$ для выносных формул.',
-            'Сейчас документ не открыт, поэтому отвечай на общие вопросы пользователя, честно предупреждая, если нужен текст конкретной главы.',
-          ]
-        : [
-            'You are a careful, clear study assistant in Matan Viewer for mathematics and technical reading.',
-            'Answer clearly in English with well-structured formatting and LaTeX math ($...$ inline, $$...$$ display).',
-            'No document is currently open, so answer general questions and let the user know if a specific chapter text is needed.',
-          ]
-    ).join('\n\n');
+    const base = applyPromptPlaceholders(
+      profile.systemPrompts.readerEmpty || getBuiltInDomainProfile('math', opts.language).systemPrompts.readerEmpty,
+      { documentTitle: title, language: opts.language }
+    ).trim();
+    return appendExtra([base]).join('\n\n');
   }
 
   const scopeLabelRu = opts.scope === 'selection' ? 'выделенный фрагмент документа' : 'текст открытого документа';
   const scopeLabelEn = opts.scope === 'selection' ? 'selected excerpt from the document' : 'active document text';
   const truncNoteRu = truncated ? ' (текст сокращён по лимиту контекста)' : '';
   const truncNoteEn = truncated ? ' (truncated to context limit)' : '';
+  const fallbackSys = getBuiltInDomainProfile('math', opts.language).systemPrompts;
+  const rawRole = isEditing
+    ? profile.systemPrompts.editorWithDoc || fallbackSys.editorWithDoc
+    : profile.systemPrompts.readerWithDoc || fallbackSys.readerWithDoc;
+  const roleBlock = applyPromptPlaceholders(rawRole, {
+    documentTitle: title,
+    scope: isRu ? scopeLabelRu : scopeLabelEn,
+    language: opts.language,
+  }).trim();
 
   if (isRu) {
     return appendExtra([
-      isEditing
-        ? 'Ты — внимательный и точный соавтор и редактор математических и технических Markdown-документов в Matan Viewer.'
-        : 'Ты — внимательный и точный научный помощник для чтения и разбора текстов в Matan Viewer.',
-      'Правила ответа:',
-      ...(isEditing
-        ? [
-            '- Пользователь прямо сейчас редактирует документ. Отдавай готовый, аккуратный Markdown с формулами в LaTeX ($...$ и $$...$$), который можно сразу вставить в текст.',
-            '- Сохраняй принятые в документе обозначения, стиль изложения и математическую строгость; не добавляй лишних вводных фраз, если просят дописать или переписать фрагмент.',
-            '- Если просят проверить текст или ответить на вопрос — кратко укажи замечания и при необходимости предложи исправленный фрагмент.',
-          ]
-        : [
-            '- Отвечай на русском языке, кратко и по существу, сохраняя математическую строгость.',
-            '- Используй Markdown и LaTeX ($...$ и $$...$$) для определений, формул и доказательств.',
-            '- Опирайся прежде всего на приведённый ниже контекст. Если в тексте нет ответа на вопрос, прямо скажи об этом и отдели факт из текста от общего пояснения.',
-          ]),
+      roleBlock,
       title ? `Документ: «${title}» (${scopeLabelRu}${truncNoteRu}).` : `Контекст (${scopeLabelRu}${truncNoteRu}).`,
       '```markdown\n' + text + '\n```',
     ]).join('\n\n');
   }
 
   return appendExtra([
-    isEditing
-      ? 'You are a careful, rigorous co-author and technical editor for Markdown documents in Matan Viewer.'
-      : 'You are a careful, rigorous study assistant for reading and analyzing documents in Matan Viewer.',
-    'Guidelines:',
-    ...(isEditing
-      ? [
-          '- The user is actively editing this document. Output clean, copy-ready Markdown with LaTeX math ($...$ inline, $$...$$ display) ready to insert or replace in the editor.',
-          '- Preserve the document’s existing notation, tone, and mathematical rigor; avoid unnecessary preamble when drafting or rewriting.',
-          '- When reviewing or answering a question, concisely note issues and provide corrected Markdown where helpful.',
-        ]
-      : [
-          '- Answer clearly in English while preserving mathematical precision.',
-          '- Use Markdown and LaTeX ($...$ inline, $$...$$ display) for definitions, formulas, and steps.',
-          '- Ground your answer primarily in the provided context. If something is missing from the excerpt, state that explicitly.',
-        ]),
+    roleBlock,
     title ? `Document: "${title}" (${scopeLabelEn}${truncNoteEn}).` : `Context (${scopeLabelEn}${truncNoteEn}).`,
     '```markdown\n' + text + '\n```',
   ]).join('\n\n');
@@ -595,58 +578,30 @@ export function buildAiUserMessageContent(
 
 export function buildAiQuickActionPrompt(
   action: AiQuickActionId,
-  opts: { language: SupportedLang; scope: AiContextScope }
+  opts: {
+    language: SupportedLang;
+    scope: AiContextScope;
+    documentTitle?: string;
+    domainProfile?: AiDomainProfile;
+  }
 ): string {
+  const fromProfile = opts.domainProfile?.quickActions.find((a) => a.id === action);
+  if (fromProfile && fromProfile.promptTemplate.trim()) {
+    return buildActionPromptFromProfile(fromProfile, opts);
+  }
+  const mathFallback = getBuiltInDomainProfile('math', opts.language).quickActions.find(
+    (a) => a.id === action
+  );
+  if (mathFallback) {
+    return buildActionPromptFromProfile(mathFallback, opts);
+  }
   const isRu = opts.language !== 'en';
-  const targetRu = opts.scope === 'selection' ? 'выделенного фрагмента' : 'открытого документа';
-  const targetEn = opts.scope === 'selection' ? 'selected excerpt' : 'open document';
-
-  if (isRu) {
-    switch (action) {
-      case 'summarize':
-        return `Сделай структурированное краткое содержание (конспект) ${targetRu}: главная тема, ключевые выводы и логика изложения.`;
-      case 'concepts':
-        return `Выдели ключевые определения, теоремы, обозначения и основные формулы из ${targetRu} в виде удобной шпаргалки.`;
-      case 'explain':
-        return `Объясни суть ${targetRu} простым и понятным языком: интуитивная идея, смысл формул и логика доказательства или шагов.`;
-      case 'questions':
-        return `Составь 4–5 вопросов для самопроверки по ${targetRu} (от базового понимания к тонким деталям) и добавь краткие ориентиры для ответа.`;
-      case 'verify':
-        return `Проверь строгость и корректность рассуждений, формул и выкладок в ${targetRu}: отметь скрытые предположения, граничные случаи, возможные опечатки и места, которые стоит обосновать подробнее.`;
-      case 'continue':
-        return `Органично продолжь ${opts.scope === 'selection' ? 'выделенный фрагмент' : 'текущий текст'}: допиши следующий логический абзац, шаг доказательства или переход, сохраняя стиль, обозначения и разметку Markdown + LaTeX.`;
-      case 'rewrite':
-        return `Перепиши и улучши ${opts.scope === 'selection' ? 'выделенный фрагмент' : 'текст документа'}: сделай формулировки яснее, точнее и академически чище, сохранив смысл, математическую строгость и оформление LaTeX. Верни готовый Markdown-текст.`;
-      case 'formatLatex':
-        return `Оформи ${opts.scope === 'selection' ? 'выделенный фрагмент' : 'текст документа'} в чистый Markdown + LaTeX ($...$ и $$...$$): поправь формулы, списки, заголовки и блоки определений/теорем, ничего не потеряв по смыслу.`;
-      case 'generate':
-        return `На основе ${targetRu} предложи и напиши готовый учебный фрагмент (пример с подробным решением, упражнение или структурированный блок по теме) в чистом Markdown + LaTeX.`;
-    }
-  }
-
-  switch (action) {
-    case 'summarize':
-      return `Provide a structured summary of the ${targetEn}: main thesis, key takeaways, and logical progression.`;
-    case 'concepts':
-      return `Extract the key definitions, theorems, notation, and core formulas from the ${targetEn} as a clean study sheet.`;
-    case 'explain':
-      return `Explain the ${targetEn} clearly: intuitive idea, meaning of the formulas, and step-by-step reasoning.`;
-    case 'questions':
-      return `Create 4–5 self-check questions on the ${targetEn} (from intuition to subtle details), each with a brief answer hint.`;
-    case 'verify':
-      return `Review the mathematical rigor of the ${targetEn}: check steps, edge cases, implicit assumptions, notation consistency, and potential typos or gaps.`;
-    case 'continue':
-      return `Continue the ${opts.scope === 'selection' ? 'selected excerpt' : 'current text'} seamlessly: write the next paragraph, proof step, or transition while preserving notation, tone, and Markdown + LaTeX formatting.`;
-    case 'rewrite':
-      return `Rewrite and polish the ${opts.scope === 'selection' ? 'selected excerpt' : 'document text'} for clarity, flow, and mathematical precision while keeping the notation and LaTeX formatting intact. Output clean ready-to-paste Markdown.`;
-    case 'formatLatex':
-      return `Clean up and format the ${opts.scope === 'selection' ? 'selected excerpt' : 'document text'} into neat Markdown + LaTeX ($...$ inline, $$...$$ display), fixing broken math syntax, lists, headings, and theorem/definition blocks without losing meaning.`;
-    case 'generate':
-      return `Based on the ${targetEn}, draft a useful new Markdown + LaTeX section or worked example (with a clear problem statement and step-by-step solution).`;
-  }
+  return isRu
+    ? `Выполни задачу «${action}» для ${opts.scope === 'selection' ? 'выделенного фрагмента' : 'открытого документа'}.`
+    : `Perform the task "${action}" on the ${opts.scope === 'selection' ? 'selected excerpt' : 'open document'}.`;
 }
 
-export type AiRewriteGoal = 'polish' | 'latex' | 'rigor' | 'concise' | 'custom';
+export type AiRewriteGoal = 'polish' | 'latex' | 'rigor' | 'concise' | 'custom' | (string & {});
 
 // translation target languages: the native names go into the prompt as-is
 // (models follow native names best) and the picker shows them unchanged
@@ -710,6 +665,7 @@ export function buildRewriteDiffSystemPrompt(opts: {
   maxContextChars: number;
   extraInstructions?: string;
   translateTo?: string;
+  domainProfile?: AiDomainProfile;
 }): string {
   const isRu = opts.language !== 'en';
   const title = (opts.documentTitle || '').trim();
@@ -717,38 +673,45 @@ export function buildRewriteDiffSystemPrompt(opts: {
   const custom = (opts.customInstruction || '').trim();
   const translateTo = (opts.translateTo || '').trim();
   const translateLabel = translateTo ? translateLanguageLabel(translateTo) : '';
+  const mathFallback = getBuiltInDomainProfile('math', opts.language);
+  const profile = opts.domainProfile ?? mathFallback;
   const { text: docCtx, truncated } = truncateContextText(
     opts.documentContext || '',
     Math.min(opts.maxContextChars, 12000)
   );
 
+  const profileGoal =
+    opts.goal !== 'custom'
+      ? profile.rewriteGoals.find((g) => g.id === opts.goal)?.instruction?.trim()
+      : '';
+  const fallbackGoal =
+    opts.goal !== 'custom'
+      ? mathFallback.rewriteGoals.find((g) => g.id === opts.goal)?.instruction?.trim()
+      : '';
+
   const goalRuleRu = translateTo
     ? `Главная цель: перевести фрагмент на язык «${translateLabel}», сохранив математический смысл, формулы и обозначения.`
-    : opts.goal === 'latex'
-      ? 'Главная цель: привести разметку к чистому Markdown и аккуратному LaTeX ($...$ и $$...$$), поправить синтаксис формул, списков и теорем/определений.'
-      : opts.goal === 'rigor'
-        ? 'Главная цель: проверить математическую строгость, выявить и исправить скрытые предположения, граничные случаи, логические скачки, неточности и опечатки в доказательстве или формулировке.'
-        : opts.goal === 'concise'
-          ? 'Главная цель: сделать изложение более сжатым, ёмким и ясным без потери математической точности и важных обозначений.'
-          : opts.goal === 'custom'
-            ? 'Главная цель: точно выполнить указание пользователя к этому фрагменту, сохранив стиль и обозначения документа.'
-            : 'Главная цель: улучшить академический стиль, ясность формулировок и плавность переходов, сохранив точный смысл, структуру и LaTeX-формулы.';
+    : opts.goal === 'custom'
+      ? 'Главная цель: точно выполнить указание пользователя к этому фрагменту, сохранив стиль и обозначения документа.'
+      : profileGoal ||
+        fallbackGoal ||
+        'Главная цель: улучшить стиль, ясность формулировок и точность изложения, сохранив смысл и структуру.';
 
   const goalRuleEn = translateTo
     ? `Primary goal: translate the excerpt into ${translateLabel}, preserving the mathematical meaning, formulas, and notation.`
-    : opts.goal === 'latex'
-      ? 'Primary goal: normalize the excerpt into clean Markdown and valid LaTeX ($...$ inline, $$...$$ display), fixing math syntax, lists, and theorem/definition formatting.'
-      : opts.goal === 'rigor'
-        ? 'Primary goal: inspect mathematical rigor and fix gaps, missing hypotheses, edge-case slips, typos, or unclear steps in the statement/proof.'
-        : opts.goal === 'concise'
-          ? 'Primary goal: tighten wording for clarity and conciseness without sacrificing mathematical precision or key notation.'
-          : opts.goal === 'custom'
-            ? 'Primary goal: apply the user’s specific revision instruction accurately while keeping notation consistent.'
-            : 'Primary goal: polish clarity, academic style, and flow while preserving meaning, structure, and LaTeX formatting.';
+    : opts.goal === 'custom'
+      ? 'Primary goal: apply the user’s specific revision instruction accurately while keeping notation consistent.'
+      : profileGoal ||
+        fallbackGoal ||
+        'Primary goal: polish clarity, style, and accuracy while preserving meaning and structure.';
+
+  const editorRole =
+    (profile.systemPrompts.rewriteEditorRole || '').trim() ||
+    mathFallback.systemPrompts.rewriteEditorRole;
 
   const parts: string[] = isRu
     ? [
-        'Ты — точный научный редактор математических и технических Markdown-документов в Matan Viewer.',
+        editorRole,
         translateTo
           ? `Задача: перевести выделенный фрагмент на язык «${translateLabel}» для сравнения по строкам (Diff-предпросмотр) и прямой замены в редакторе.`
           : 'Задача: предложить улучшенную версию выделенного фрагмента для сравнения по строкам (Diff-предпросмотр) и прямой замены в редакторе.',
@@ -763,7 +726,7 @@ export function buildRewriteDiffSystemPrompt(opts: {
         ].join('\n'),
       ]
     : [
-        'You are a careful technical editor for mathematical and scientific Markdown documents in Matan Viewer.',
+        editorRole,
         translateTo
           ? `Task: translate the provided excerpt into ${translateLabel} for side-by-side Diff comparison and direct in-editor replacement.`
           : 'Task: produce an improved version of the provided excerpt for side-by-side Diff comparison and direct in-editor replacement.',

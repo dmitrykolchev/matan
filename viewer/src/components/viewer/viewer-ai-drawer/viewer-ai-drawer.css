@@ -82,6 +82,13 @@
   color: var(--warning, #f59e0b);
 }
 
+.ai-subtitle-row {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-width: 0;
+}
+
 .ai-subtitle {
   margin: 0;
   font-size: 0.72rem;
@@ -89,6 +96,36 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.ai-domain-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.08rem 0.4rem;
+  border-radius: var(--radius-sm, 5px);
+  border: 1px solid var(--accent-border, rgba(99, 102, 241, 0.36));
+  background: var(--accent-soft, rgba(99, 102, 241, 0.14));
+  color: var(--accent-primary, #818cf8);
+  font-family: inherit;
+  font-size: 0.65rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  max-width: 140px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ai-domain-badge span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ai-domain-badge:hover {
+  border-color: var(--accent-primary, #6366f1);
+  color: var(--text-primary, #f8fafc);
 }
 
 .ai-header-actions {
@@ -531,6 +568,40 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.ai-actions-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px dashed var(--border-subtle, #334155);
+  font-size: 0.72rem;
+  color: var(--text-muted, #94a3b8);
+}
+
+.ai-actions-empty-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--accent-border, rgba(99, 102, 241, 0.36));
+  background: var(--accent-soft, rgba(99, 102, 241, 0.14));
+  color: var(--text-primary, #f8fafc);
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ai-actions-empty-btn:hover {
+  border-color: var(--accent-primary, #6366f1);
 }
 
 .ai-thread {

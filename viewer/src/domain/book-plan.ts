@@ -5,6 +5,11 @@ import { headingSlug } from './toc';
 import { chapterIdFromFile, sectionNumberFromLabel } from './toc-yaml';
 import { sanitizeChapterPath } from './book-authoring';
 import { truncateContextText } from './ai';
+import {
+  CHAPTER_SUMMARY_JSON_SCHEMA,
+  getBuiltInDomainProfile,
+  type AiDomainProfile,
+} from './ai-domain-profiles';
 import type { SupportedLang } from '../types';
 
 export const BOOK_PLAN_FILE = 'book-plan.json';
@@ -1125,26 +1130,14 @@ export function buildSectionDraftPrompts(opts: {
   blockKind: WritingBlockKind;
   length: WritingLength;
   extraNotes: string;
+  domainProfile?: AiDomainProfile;
 }): { system: string; user: string } {
   const isRu = opts.language !== 'en';
-  const kindRu: Record<WritingBlockKind, string> = {
-    explain: 'подробное и ясное объяснение концепции с плавным переходом от интуиции к сути',
-    proof: 'строгое пошаговое доказательство или разбор с явной проверкой условий',
-    example: 'разобранный пример с условием, ходом решения и выводом',
-    exercise: 'набор упражнений/вопросов разной сложности с краткими подсказками или ответами',
-    intro: 'ёмкое введение или итоговое резюме раздела/главы',
-    scene: 'выразительная сцена/фрагмент повествования с живыми деталями и диалогом',
-    free: 'готовый связный фрагмент в соответствии с тезисами автора',
-  };
-  const kindEn: Record<WritingBlockKind, string> = {
-    explain: 'a clear, thorough explanation moving from intuition to core insight',
-    proof: 'a rigorous step-by-step proof or derivation with explicit hypotheses',
-    example: 'a worked example with problem statement, step-by-step solution, and takeaway',
-    exercise: 'graded exercises or self-check questions with brief hints or answers',
-    intro: 'a concise introduction or takeaway summary',
-    scene: 'a vivid narrative scene with grounded details and natural dialogue',
-    free: 'a cohesive Markdown section following the author’s bullets',
-  };
+  const mathFallback = getBuiltInDomainProfile('math', opts.language);
+  const profile = opts.domainProfile ?? mathFallback;
+  const kindLabel =
+    (profile.writingPrompts.blockKinds?.[opts.blockKind] || '').trim() ||
+    mathFallback.writingPrompts.blockKinds[opts.blockKind];
   const lenRu: Record<WritingLength, string> = {
     short: 'коротко (200–350 слов)',
     medium: 'умеренно подробно (450–700 слов)',
@@ -1156,30 +1149,18 @@ export function buildSectionDraftPrompts(opts: {
     detailed: 'thorough (800–1300 words)',
   };
 
-  const system = isRu
-    ? [
-        'Ты — внимательный соавтор книг и учебников в Matan Viewer.',
-        'Напиши готовый к вставке Markdown-раздел (с формулами в LaTeX: $...$ и $$...$$ при необходимости).',
-        'Строго придерживайся стиля, глоссария, обозначений, персонажей и контекста предыдущих глав из блока ниже.',
-        'Не добавляй мета-комментариев в начале или конце («Вот черновик:», «Если хотите…») — верни только текст раздела.',
-        opts.context.text ? `\n${opts.context.text}` : '',
-      ]
-        .filter(Boolean)
-        .join('\n')
-    : [
-        'You are a careful co-author for books and textbooks in Matan Viewer.',
-        'Write a ready-to-insert Markdown section (with LaTeX math $...$ and $$...$$ where appropriate).',
-        'Strictly honor the style guide, glossary, notation, entities, and previous chapter summaries below.',
-        'Output only the section text with no conversational preamble or outro.',
-        opts.context.text ? `\n${opts.context.text}` : '',
-      ]
-        .filter(Boolean)
-        .join('\n');
+  const role =
+    (profile.writingPrompts.sectionRole || '').trim() ||
+    mathFallback.writingPrompts.sectionRole;
+
+  const system = [role, opts.context.text ? `\n${opts.context.text}` : '']
+    .filter(Boolean)
+    .join('\n');
 
   const user = isRu
     ? [
         opts.sectionTitle.trim() ? `Заголовок раздела: ## ${opts.sectionTitle.trim()}` : 'Напиши следующий раздел главы.',
-        `Формат фрагмента: ${kindRu[opts.blockKind]}.`,
+        `Формат фрагмента: ${kindLabel}.`,
         `Желаемый объём: ${lenRu[opts.length]}.`,
         opts.bullets.length > 0
           ? `Обязательно раскрой тезисы:\n${opts.bullets.map((b) => `- ${b}`).join('\n')}`
@@ -1190,7 +1171,7 @@ export function buildSectionDraftPrompts(opts: {
         .join('\n\n')
     : [
         opts.sectionTitle.trim() ? `Section heading: ## ${opts.sectionTitle.trim()}` : 'Write the next section of this chapter.',
-        `Block format: ${kindEn[opts.blockKind]}.`,
+        `Block format: ${kindLabel}.`,
         `Target length: ${lenEn[opts.length]}.`,
         opts.bullets.length > 0
           ? `Cover these bullets:\n${opts.bullets.map((b) => `- ${b}`).join('\n')}`
@@ -1211,29 +1192,17 @@ export function buildFullChapterDraftPrompts(opts: {
   targetWords: number;
   sections: Array<{ title: string; bullets: string[] }>;
   extraNotes: string;
+  domainProfile?: AiDomainProfile;
 }): { system: string; user: string } {
   const isRu = opts.language !== 'en';
-  const system = isRu
-    ? [
-        'Ты — опытный автор и соавтор книг и учебников в Matan Viewer.',
-        'Напиши полноценный связный черновик главы в чистом Markdown + LaTeX ($...$ и $$...$$).',
-        'Начни с заголовка `# Название главы`, добавь краткое вступление, раскрой каждый раздел `## ...` по тезисам и заверши коротким итогом или вопросами для размышления.',
-        'Строго соблюдай стиль, терминологию, обозначения, персонажей и логическую связь с предыдущими главами.',
-        'Верни ТОЛЬКО текст главы без вводных и заключительных комментариев от себя.',
-        opts.context.text ? `\n${opts.context.text}` : '',
-      ]
-        .filter(Boolean)
-        .join('\n')
-    : [
-        'You are an experienced co-author for books and textbooks in Matan Viewer.',
-        'Write a complete, cohesive chapter draft in clean Markdown + LaTeX ($...$ and $$...$$).',
-        'Start with `# Chapter Title`, write a brief introduction, cover every `## ...` section following its bullets, and end with a concise wrap-up or review questions.',
-        'Strictly honor the style guide, terminology, notation, entities, and continuity with previous chapters.',
-        'Return ONLY the chapter Markdown without meta commentary.',
-        opts.context.text ? `\n${opts.context.text}` : '',
-      ]
-        .filter(Boolean)
-        .join('\n');
+  const mathFallback = getBuiltInDomainProfile('math', opts.language);
+  const profile = opts.domainProfile ?? mathFallback;
+  const role =
+    (profile.writingPrompts.chapterRole || '').trim() ||
+    mathFallback.writingPrompts.chapterRole;
+  const system = [role, opts.context.text ? `\n${opts.context.text}` : '']
+    .filter(Boolean)
+    .join('\n');
 
   const sectionList = opts.sections.length
     ? opts.sections
@@ -1275,8 +1244,11 @@ export function buildChapterSummaryPrompts(opts: {
   chapterText: string;
   existingGlossary: BookGlossaryEntry[];
   maxContextChars: number;
+  domainProfile?: AiDomainProfile;
 }): { system: string; user: string } {
   const isRu = opts.language !== 'en';
+  const mathFallback = getBuiltInDomainProfile('math', opts.language);
+  const profile = opts.domainProfile ?? mathFallback;
   const clipped = truncateContextText(opts.chapterText, Math.min(opts.maxContextChars, 24000));
   const existingTerms = opts.existingGlossary
     .map((g) => g.term)
@@ -1284,20 +1256,20 @@ export function buildChapterSummaryPrompts(opts: {
     .slice(0, 60)
     .join(', ');
 
+  const guidance =
+    (profile.writingPrompts.summaryGuidance || '').trim() ||
+    mathFallback.writingPrompts.summaryGuidance;
+
   const system = isRu
     ? [
-        'Ты — редактор, ведущий память многоглавной книги.',
-        'Составь ёмкое резюме главы (5–7 предложений): главные тезисы, ключевые результаты/события, введённые обозначения и связь со следующими главами.',
-        'Дополнительно выдели до 5 новых важных терминов/обозначений, которых ещё нет в существующем глоссарии.',
+        guidance,
         'Ответь СТРОГО валидным JSON:',
-        '{ "summary": "...", "suggestedTerms": [ { "term": "...", "symbol": "", "definition": "..." } ] }',
+        CHAPTER_SUMMARY_JSON_SCHEMA,
       ].join('\n')
     : [
-        'You are an editor maintaining continuity memory for a multi-chapter book.',
-        'Write a crisp 5-7 sentence chapter summary: key ideas/events, core results, introduced notation, and continuity hooks.',
-        'Also propose up to 5 important new terms/symbols not yet in the existing glossary.',
+        guidance,
         'Respond strictly with valid JSON:',
-        '{ "summary": "...", "suggestedTerms": [ { "term": "...", "symbol": "", "definition": "..." } ] }',
+        CHAPTER_SUMMARY_JSON_SCHEMA,
       ].join('\n');
 
   const user = isRu

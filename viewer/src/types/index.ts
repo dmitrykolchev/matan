@@ -2,6 +2,7 @@
 
 import type { MarkdownBlocksConfig } from '../domain/markdown-blocks';
 import type { SmilesDrawOptions } from '../domain/smiles';
+import type { AiDomainProfilesState } from '../domain/ai-domain-profiles';
 export type SupportedLang = 'ru' | 'en';
 
 // All visual themes of BusinessUI (source of truth: src/index.css token presets)
@@ -99,6 +100,7 @@ export interface UserCustomization {
   openChapterInNewTab?: boolean;
   markdownBlocks?: MarkdownBlocksConfig;
   ai?: AiProviderConfig;
+  aiDomainProfiles?: AiDomainProfilesState;
   chemistryDrawOptions?: SmilesDrawOptions;
 }
 

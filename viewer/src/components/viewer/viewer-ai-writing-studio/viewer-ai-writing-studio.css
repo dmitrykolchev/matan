@@ -123,6 +123,50 @@
   color: var(--danger, #ef4444);
 }
 
+.studio-domain-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.34rem 0.6rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-subtle, #334155);
+  background: color-mix(in srgb, var(--bg-subtle, #1a2438) 55%, transparent);
+}
+
+.studio-domain-label {
+  font-size: 0.71rem;
+  color: var(--text-muted, #94a3b8);
+}
+
+.studio-domain-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.14rem 0.48rem;
+  border-radius: var(--radius-sm, 5px);
+  border: 1px solid var(--accent-border, rgba(99, 102, 241, 0.38));
+  background: var(--accent-soft, rgba(99, 102, 241, 0.14));
+  color: var(--text-primary, #f8fafc);
+  font-family: inherit;
+  font-size: 0.69rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-domain-badge span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-domain-badge:hover {
+  border-color: var(--accent-primary, #6366f1);
+}
+
 /* Chapter strip */
 .studio-chapter-bar {
   display: flex;

@@ -11,6 +11,7 @@ import {
   type AiServerStatus,
 } from '../../../domain/ai';
 import { streamAiChat, type AiChatStream } from '../../../domain/api';
+import type { AiDomainProfile } from '../../../domain/ai-domain-profiles';
 import { emptyMeta, type BookMeta } from '../../../domain/book-meta';
 import type { Toc } from '../../../domain/toc';
 import {
@@ -55,6 +56,7 @@ import {
 import '../../common/app-markdown/app-markdown';
 import '../../common/app-select/app-select';
 import type { SelectChangeDetail } from '../../common/app-select/app-select';
+import { renderDomainIcon } from '../viewer-ai-domain-profiles/viewer-ai-domain-profiles';
 import styles from './viewer-ai-writing-studio.css';
 
 type WriteMode = 'section' | 'chapter';
@@ -90,6 +92,9 @@ export class ViewerAiWritingStudio extends LitElement {
 
   @state() private currentLang: SupportedLang = store.customization.language;
   @state() private aiConfig = store.getAiConfig();
+  @state() private activeDomainProfile: AiDomainProfile = store.getActiveAiDomainProfile(
+    store.customization.language
+  );
   @state() private writeMode: WriteMode = 'section';
   @state() private contextOpen = false;
   @state() private selectedSectionKey = '';
@@ -127,9 +132,11 @@ export class ViewerAiWritingStudio extends LitElement {
     super.connectedCallback();
     this.currentLang = store.customization.language;
     this.aiConfig = store.getAiConfig();
+    this.activeDomainProfile = store.getActiveAiDomainProfile(this.currentLang);
     this.unsubscribeStore = store.subscribe(() => {
       this.currentLang = store.customization.language;
       this.aiConfig = store.getAiConfig();
+      this.activeDomainProfile = store.getActiveAiDomainProfile(this.currentLang);
     });
     if (this.initialDraftText) {
       this.draftText = this.initialDraftText;
@@ -298,6 +305,7 @@ export class ViewerAiWritingStudio extends LitElement {
             targetWords: cp.targetWords,
             sections: cp.sections.map((s) => ({ title: s.title, bullets: s.bullets })),
             extraNotes: this.extraNotes,
+            domainProfile: this.activeDomainProfile,
           })
         : buildSectionDraftPrompts({
             language: this.currentLang,
@@ -307,6 +315,7 @@ export class ViewerAiWritingStudio extends LitElement {
             blockKind: this.blockKind,
             length: this.length,
             extraNotes: this.extraNotes,
+            domainProfile: this.activeDomainProfile,
           });
 
     const startedAt = Date.now();
@@ -410,6 +419,7 @@ export class ViewerAiWritingStudio extends LitElement {
       chapterText: this.documentText,
       existingGlossary: this.bookPlan.glossary,
       maxContextChars: eff.maxContextChars,
+      domainProfile: this.activeDomainProfile,
     });
 
     this.summaryGenerating = true;
@@ -569,6 +579,19 @@ export class ViewerAiWritingStudio extends LitElement {
           aria-live="polite"
           title="${this.toastText || ''}"
         >${this.toastText || '\u00a0'}</div>
+
+        <div class="studio-domain-bar">
+          <span class="studio-domain-label">${t.ai.domainProfilesTitle}:</span>
+          <button
+            type="button"
+            class="studio-domain-badge"
+            title="${t.ai.domainBadgeTitle}"
+            @click="${() => this.emit('open-settings', { section: 'ai' })}"
+          >
+            ${renderDomainIcon(this.activeDomainProfile.icon, 11)}
+            <span>${this.activeDomainProfile.name}</span>
+          </button>
+        </div>
 
         ${!hasChapter
           ? html`<div class="studio-banner is-info">${t.studio.noDocOpenWrite}</div>`

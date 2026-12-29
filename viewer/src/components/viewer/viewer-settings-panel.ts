@@ -53,6 +53,7 @@ import './viewer-markdown-blocks-editor/viewer-markdown-blocks-editor';
 import './viewer-converters-panel/viewer-converters-panel';
 import './viewer-snippets-panel/viewer-snippets-panel';
 import './viewer-chemistry-settings/viewer-chemistry-settings';
+import './viewer-ai-domain-profiles/viewer-ai-domain-profiles';
 import baseStyles from '../../styles/reset.css';
 import styles from './viewer-settings-panel.css';
 
@@ -1684,6 +1685,14 @@ export class ViewerSettingsPanel extends LitElement {
               </div>
             `
           : ''}
+      </app-section-card>
+
+      <app-section-card
+        id="ai-domain-profiles-section"
+        variant="panel"
+        caption="${t.ai.domainProfilesTitle}"
+      >
+        <viewer-ai-domain-profiles .lang="${this.custom.language}"></viewer-ai-domain-profiles>
       </app-section-card>
     `;
   }

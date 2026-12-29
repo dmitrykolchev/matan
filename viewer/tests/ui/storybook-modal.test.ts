@@ -10,14 +10,15 @@ afterEach(() => {
 });
 
 describe('<viewer-storybook-modal>', () => {
-  it('registers all 29 component stories and switches the active stage', async () => {
-    expect(STORYBOOK_ENTRIES).toHaveLength(29);
+  it('registers all 30 component stories and switches the active stage', async () => {
+    expect(STORYBOOK_ENTRIES).toHaveLength(30);
     const ids = STORYBOOK_ENTRIES.map((e) => e.id);
     expect(ids).toContain('library-info');
     expect(ids).toContain('smiles');
     expect(ids).toContain('chemistry-builder');
     expect(ids).toContain('chemistry-settings');
     expect(ids).toContain('ai-drawer');
+    expect(ids).toContain('ai-domain-profiles');
     expect(ids).toContain('ai-writing-studio');
     expect(ids).toContain('csv-editor');
     expect(ids).toContain('library-dialog');
@@ -54,7 +55,7 @@ describe('<viewer-storybook-modal>', () => {
     expect(modal).toBeTruthy();
 
     const navButtons = Array.from(modal!.querySelectorAll<HTMLButtonElement>('button.sb-item'));
-    expect(navButtons).toHaveLength(29);
+    expect(navButtons).toHaveLength(30);
 
     const shortcutsBtn = navButtons.find((b) => b.textContent?.includes('Shortcuts Modal'));
     expect(shortcutsBtn).toBeTruthy();

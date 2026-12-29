@@ -24,6 +24,20 @@ import {
   normalizeChemistryDrawOptions,
   type SmilesDrawOptions,
 } from '../domain/smiles';
+import {
+  DEFAULT_DOMAIN_PROFILES_STATE,
+  DEFAULT_DOMAIN_PROFILE_ID,
+  cloneDomainProfile,
+  cloneDomainProfileAsCustom,
+  createBlankCustomDomainProfile,
+  getAllDomainProfiles,
+  isBuiltInDomainProfileId,
+  normalizeDomainProfile,
+  normalizeDomainProfilesState,
+  resolveActiveDomainProfile,
+  type AiDomainProfile,
+  type AiDomainProfilesState,
+} from '../domain/ai-domain-profiles';
 import { applyMonacoLocale } from './monaco-locale';
 
 // Theme constants and the theme-application pipeline are copied verbatim from
@@ -105,6 +119,7 @@ function freshDefaultCustomization(): UserCustomization {
     },
     markdownBlocks: defaultMarkdownBlocksConfig(),
     ai: { ...DEFAULT_AI_CONFIG },
+    aiDomainProfiles: { ...DEFAULT_DOMAIN_PROFILES_STATE, customProfiles: [] },
     chemistryDrawOptions: { ...DEFAULT_SMILES_DRAW_OPTIONS },
   };
 }
@@ -386,6 +401,7 @@ class ViewerStore {
             ...DEFAULT_AI_CONFIG,
             ...(parsed.ai ?? {}),
           },
+          aiDomainProfiles: normalizeDomainProfilesState(parsed.aiDomainProfiles),
           chemistryDrawOptions: normalizeChemistryDrawOptions(parsed.chemistryDrawOptions),
         };
       }
@@ -1026,6 +1042,84 @@ class ViewerStore {
 
   public resetChemistryDrawOptions(): void {
     this.customization.chemistryDrawOptions = { ...DEFAULT_SMILES_DRAW_OPTIONS };
+    this.saveCustomization();
+    this.notify();
+  }
+
+  public getAiDomainProfilesState(): AiDomainProfilesState {
+    return normalizeDomainProfilesState(this.customization.aiDomainProfiles);
+  }
+
+  public getActiveAiDomainProfile(lang: SupportedLang = this.customization.language): AiDomainProfile {
+    return resolveActiveDomainProfile(this.customization.aiDomainProfiles, lang);
+  }
+
+  public getAllAiDomainProfiles(lang: SupportedLang = this.customization.language): AiDomainProfile[] {
+    return getAllDomainProfiles(this.customization.aiDomainProfiles, lang);
+  }
+
+  public setActiveAiDomainProfile(id: string): void {
+    const state = this.getAiDomainProfilesState();
+    const valid =
+      isBuiltInDomainProfileId(id) || state.customProfiles.some((p) => p.id === id);
+    const nextId = valid ? id : DEFAULT_DOMAIN_PROFILE_ID;
+    this.customization.aiDomainProfiles = {
+      ...state,
+      activeId: nextId,
+    };
+    this.saveCustomization();
+    this.notify();
+  }
+
+  public upsertCustomAiDomainProfile(profile: AiDomainProfile): AiDomainProfile {
+    const state = this.getAiDomainProfilesState();
+    const normalized = normalizeDomainProfile(profile);
+    if (!normalized) {
+      throw new Error('Cannot save a built-in or invalid domain profile.');
+    }
+    const nextList = [...state.customProfiles];
+    const idx = nextList.findIndex((p) => p.id === normalized.id);
+    if (idx >= 0) {
+      nextList[idx] = normalized;
+    } else {
+      nextList.push(normalized);
+    }
+    this.customization.aiDomainProfiles = {
+      ...state,
+      customProfiles: nextList,
+    };
+    this.saveCustomization();
+    this.notify();
+    return cloneDomainProfile(normalized);
+  }
+
+  public createCustomAiDomainProfile(name?: string): AiDomainProfile {
+    const created = createBlankCustomDomainProfile(this.customization.language, name);
+    return this.upsertCustomAiDomainProfile(created);
+  }
+
+  public duplicateAiDomainProfile(sourceId: string, name?: string): AiDomainProfile {
+    const all = this.getAllAiDomainProfiles(this.customization.language);
+    const source = all.find((p) => p.id === sourceId) ?? all[0];
+    const copySuffix = this.customization.language === 'en' ? '(copy)' : '(копия)';
+    const duplicated = cloneDomainProfileAsCustom(source, { name, copySuffix });
+    return this.upsertCustomAiDomainProfile(duplicated);
+  }
+
+  public deleteCustomAiDomainProfile(id: string): void {
+    const state = this.getAiDomainProfilesState();
+    const nextList = state.customProfiles.filter((p) => p.id !== id);
+    const nextActive = state.activeId === id ? DEFAULT_DOMAIN_PROFILE_ID : state.activeId;
+    this.customization.aiDomainProfiles = {
+      activeId: nextActive,
+      customProfiles: nextList,
+    };
+    this.saveCustomization();
+    this.notify();
+  }
+
+  public resetAiDomainProfiles(): void {
+    this.customization.aiDomainProfiles = { ...DEFAULT_DOMAIN_PROFILES_STATE, customProfiles: [] };
     this.saveCustomization();
     this.notify();
   }

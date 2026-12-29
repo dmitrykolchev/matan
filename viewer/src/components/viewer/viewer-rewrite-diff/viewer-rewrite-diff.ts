@@ -17,6 +17,10 @@ import {
   type AiServerStatus,
 } from '../../../domain/ai';
 import { streamAiChat, type AiChatStream } from '../../../domain/api';
+import {
+  getEnabledRewriteGoals,
+  type AiDomainProfile,
+} from '../../../domain/ai-domain-profiles';
 import { computeLineDiff, summarizeDiffStats } from '../../../domain/text-diff';
 import '../../common/app-monaco-diff/app-monaco-diff';
 import {
@@ -79,6 +83,9 @@ export class ViewerRewriteDiff extends LitElement {
   @property({ type: Boolean }) mockStreaming = false;
 
   @state() private aiConfig = store.getAiConfig();
+  @state() private activeDomainProfile: AiDomainProfile = store.getActiveAiDomainProfile(
+    store.customization.language
+  );
   @state() private activeGoal: AiRewriteGoal = 'polish';
   @state() private activeTranslateLang = '';
   @state() private customInstruction = '';
@@ -117,10 +124,13 @@ export class ViewerRewriteDiff extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.aiConfig = store.getAiConfig();
-    this.activeGoal = this.goal || 'polish';
+    this.activeDomainProfile = store.getActiveAiDomainProfile(this.lang);
+    this.activeGoal = this.resolveInitialGoal(this.goal);
     this.activeTranslateLang = this.translateTo || '';
     this.unsubscribeStore = store.subscribe(() => {
       this.aiConfig = store.getAiConfig();
+      this.activeDomainProfile = store.getActiveAiDomainProfile(this.lang);
+      this.activeGoal = this.resolveInitialGoal(this.activeGoal);
     });
     window.addEventListener('keydown', this.onWindowKeydown);
     this.syncFromProps(true);
@@ -137,8 +147,12 @@ export class ViewerRewriteDiff extends LitElement {
   }
 
   protected updated(changed: Map<string, unknown>) {
+    if (changed.has('lang')) {
+      this.activeDomainProfile = store.getActiveAiDomainProfile(this.lang);
+      this.activeGoal = this.resolveInitialGoal(this.activeGoal);
+    }
     if (changed.has('goal')) {
-      this.activeGoal = this.goal || 'polish';
+      this.activeGoal = this.resolveInitialGoal(this.goal);
     }
     if (changed.has('translateTo')) {
       this.activeTranslateLang = this.translateTo || '';
@@ -226,6 +240,15 @@ export class ViewerRewriteDiff extends LitElement {
     return `${sec.toFixed(1)} ${this.lang === 'en' ? 's' : 'с'}`;
   }
 
+  private resolveInitialGoal(candidate?: AiRewriteGoal): AiRewriteGoal {
+    const enabled = getEnabledRewriteGoals(this.activeDomainProfile);
+    if (candidate === 'custom') return 'custom';
+    if (candidate && enabled.some((g) => g.id === candidate)) {
+      return candidate;
+    }
+    return enabled[0]?.id ?? 'custom';
+  }
+
   private selectGoal(goal: AiRewriteGoal) {
     if (this.streaming) return;
     this.activeGoal = goal;
@@ -288,7 +311,12 @@ export class ViewerRewriteDiff extends LitElement {
     this.activeStream?.cancel();
     const eff = resolveEffectiveAiConfig(this.aiConfig, this.serverStatus);
     const custom = this.customInstruction.trim();
-    const effectiveGoal: AiRewriteGoal = custom && this.activeGoal === 'polish' ? 'custom' : this.activeGoal;
+    const enabledGoals = getEnabledRewriteGoals(this.activeDomainProfile);
+    const firstGoalId = enabledGoals[0]?.id;
+    const effectiveGoal: AiRewriteGoal =
+      custom && (!firstGoalId || this.activeGoal === firstGoalId || this.activeGoal === 'polish')
+        ? 'custom'
+        : this.resolveInitialGoal(this.activeGoal);
 
     const systemPrompt = buildRewriteDiffSystemPrompt({
       language: this.lang,
@@ -299,6 +327,7 @@ export class ViewerRewriteDiff extends LitElement {
       maxContextChars: eff.maxContextChars,
       extraInstructions: eff.systemPromptExtra,
       translateTo: this.activeTranslateLang,
+      domainProfile: this.activeDomainProfile,
     });
 
     const userPrompt = buildRewriteDiffUserPrompt({
@@ -477,12 +506,7 @@ export class ViewerRewriteDiff extends LitElement {
       ? t.ai.rewriteTargetParagraph
       : t.ai.rewriteTargetSelection;
 
-    const goals: Array<{ id: AiRewriteGoal; label: string }> = [
-      { id: 'polish', label: t.ai.rewriteGoalPolish },
-      { id: 'latex', label: t.ai.rewriteGoalLatex },
-      { id: 'rigor', label: t.ai.rewriteGoalRigor },
-      { id: 'concise', label: t.ai.rewriteGoalConcise },
-    ];
+    const goals = getEnabledRewriteGoals(this.activeDomainProfile);
 
     const phaseLabel =
       this.phase === 'connecting'
@@ -582,18 +606,31 @@ export class ViewerRewriteDiff extends LitElement {
                   )}
                 </select>
               `
-            : goals.map(
-                (g) => html`
+            : goals.length === 0
+              ? html`
+                  <span class="rd-goals-empty">${t.ai.domainNoGoalsHint}</span>
                   <button
                     type="button"
-                    class="rd-goal-btn ${this.activeGoal === g.id ? 'is-active' : ''}"
-                    ?disabled="${this.streaming}"
-                    @click="${() => this.selectGoal(g.id)}"
+                    class="rd-goal-btn"
+                    @click="${() => this.emit('open-settings', { section: 'ai' })}"
                   >
-                    ${g.label}
+                    ${iconSettings(12)}
+                    <span>${t.ai.domainOpenProfileSettings}</span>
                   </button>
                 `
-              )}
+              : goals.map(
+                  (g) => html`
+                    <button
+                      type="button"
+                      class="rd-goal-btn ${this.activeGoal === g.id ? 'is-active' : ''}"
+                      ?disabled="${this.streaming}"
+                      title="${g.instruction}"
+                      @click="${() => this.selectGoal(g.id)}"
+                    >
+                      ${g.label}
+                    </button>
+                  `
+                )}
         </div>
         <div class="rd-custom-row">
           <input

@@ -24,6 +24,10 @@ import {
   type AiServerStatus,
 } from '../../../domain/ai';
 import { streamAiChat, type AiChatStream, type AiMessageContent } from '../../../domain/api';
+import {
+  getVisibleQuickActions,
+  type AiDomainProfile,
+} from '../../../domain/ai-domain-profiles';
 import { emptyMeta, type BookMeta } from '../../../domain/book-meta';
 import { emptyBookPlan, type BookPlan } from '../../../domain/book-plan';
 import type { Toc } from '../../../domain/toc';
@@ -59,6 +63,7 @@ import {
 } from '../../common/icons';
 import '../../common/app-markdown/app-markdown';
 import '../viewer-ai-writing-studio/viewer-ai-writing-studio';
+import { renderDomainIcon } from '../viewer-ai-domain-profiles/viewer-ai-domain-profiles';
 import styles from './viewer-ai-drawer.css';
 
 export interface AiSaveToNotesDetail {
@@ -105,6 +110,9 @@ export class ViewerAiDrawer extends LitElement {
 
   @state() private currentLang: SupportedLang = store.customization.language;
   @state() private aiConfig = store.getAiConfig();
+  @state() private activeDomainProfile: AiDomainProfile = store.getActiveAiDomainProfile(
+    store.customization.language
+  );
   @state() private drawerMode: 'chat' | 'write' = 'chat';
   @state() private scope: AiContextScope = 'document';
   @state() private actionStripTab: 'write' | 'analyze' = 'analyze';
@@ -145,10 +153,12 @@ export class ViewerAiDrawer extends LitElement {
     super.connectedCallback();
     this.currentLang = store.customization.language;
     this.aiConfig = store.getAiConfig();
+    this.activeDomainProfile = store.getActiveAiDomainProfile(this.currentLang);
     this.actionStripTab = this.editing ? 'write' : 'analyze';
     this.unsubscribeStore = store.subscribe(() => {
       this.currentLang = store.customization.language;
       this.aiConfig = store.getAiConfig();
+      this.activeDomainProfile = store.getActiveAiDomainProfile(this.currentLang);
     });
     if (this.initialMessages && this.initialMessages.length) {
       this.messages = [...this.initialMessages];
@@ -323,6 +333,8 @@ export class ViewerAiDrawer extends LitElement {
     const prompt = buildAiQuickActionPrompt(action, {
       language: this.currentLang,
       scope: activeScope,
+      documentTitle: this.documentTitle,
+      domainProfile: this.activeDomainProfile,
     });
     await this.submitPrompt(prompt, action);
   }
@@ -403,6 +415,7 @@ export class ViewerAiDrawer extends LitElement {
       maxContextChars: eff.maxContextChars,
       extraInstructions: eff.systemPromptExtra,
       editing: this.editing,
+      domainProfile: this.activeDomainProfile,
     });
 
     const history: Array<{ role: 'user' | 'assistant'; content: AiMessageContent }> = this.messages
@@ -1125,21 +1138,8 @@ export class ViewerAiDrawer extends LitElement {
               : t.ai.statusUnconfigured;
 
     const showWriteStrip = this.editing && this.actionStripTab === 'write';
-    const quickActions: Array<{ id: AiQuickActionId; label: string; desc: string; wide?: boolean }> = showWriteStrip
-      ? [
-          { id: 'continue', label: t.ai.actionContinue, desc: t.ai.actionContinueDesc },
-          { id: 'rewrite', label: t.ai.actionRewrite, desc: t.ai.actionRewriteDesc },
-          { id: 'formatLatex', label: t.ai.actionFormatLatex, desc: t.ai.actionFormatLatexDesc },
-          { id: 'generate', label: t.ai.actionGenerate, desc: t.ai.actionGenerateDesc },
-          { id: 'verify', label: t.ai.actionVerify, desc: t.ai.actionVerifyDesc, wide: true },
-        ]
-      : [
-          { id: 'summarize', label: t.ai.actionSummarize, desc: t.ai.actionSummarizeDesc },
-          { id: 'concepts', label: t.ai.actionConcepts, desc: t.ai.actionConceptsDesc },
-          { id: 'explain', label: t.ai.actionExplain, desc: t.ai.actionExplainDesc },
-          { id: 'questions', label: t.ai.actionQuestions, desc: t.ai.actionQuestionsDesc },
-          { id: 'verify', label: t.ai.actionVerify, desc: t.ai.actionVerifyDesc, wide: true },
-        ];
+    const profile = this.activeDomainProfile;
+    const quickActions = getVisibleQuickActions(profile, showWriteStrip ? 'write' : 'analyze');
 
     return html`
       <header class="ai-header">
@@ -1159,7 +1159,18 @@ export class ViewerAiDrawer extends LitElement {
               ${iconChevronDown(11)}
             </button>
           </div>
-          <p class="ai-subtitle">${t.ai.subtitle}</p>
+          <div class="ai-subtitle-row">
+            <p class="ai-subtitle">${t.ai.subtitle}</p>
+            <button
+              type="button"
+              class="ai-domain-badge"
+              title="${t.ai.domainBadgeTitle}"
+              @click="${() => this.emit('open-settings', { section: 'ai' })}"
+            >
+              ${renderDomainIcon(profile.icon, 11)}
+              <span>${profile.name}</span>
+            </button>
+          </div>
         </div>
         <div class="ai-header-actions">
           ${!this.mobile
@@ -1371,23 +1382,37 @@ export class ViewerAiDrawer extends LitElement {
         : nothing}
 
       <div class="ai-actions-strip">
-        ${quickActions.map(
-          (act) => html`
-            <button
-              type="button"
-              class="ai-quick-btn ${act.wide ? 'is-wide' : ''}"
-              title="${act.desc}"
-              ?disabled="${this.loading}"
-              @click="${() => void this.runQuickAction(act.id)}"
-            >
-              <span class="ai-quick-title">
-                ${act.id === 'verify' ? iconShieldCheck(12) : nothing}
-                <span>${act.label}</span>
-              </span>
-              <span class="ai-quick-desc">${act.desc}</span>
-            </button>
-          `
-        )}
+        ${quickActions.length === 0
+          ? html`
+              <div class="ai-actions-empty">
+                <span>${t.ai.domainDrawerEmptyActions}</span>
+                <button
+                  type="button"
+                  class="ai-actions-empty-btn"
+                  @click="${() => this.emit('open-settings', { section: 'ai' })}"
+                >
+                  ${iconSettings(12)}
+                  <span>${t.ai.domainOpenProfileSettings}</span>
+                </button>
+              </div>
+            `
+          : quickActions.map(
+              (act) => html`
+                <button
+                  type="button"
+                  class="ai-quick-btn ${act.wide ? 'is-wide' : ''}"
+                  title="${act.description}"
+                  ?disabled="${this.loading}"
+                  @click="${() => void this.runQuickAction(act.id)}"
+                >
+                  <span class="ai-quick-title">
+                    ${act.id === 'verify' ? iconShieldCheck(12) : nothing}
+                    <span>${act.label}</span>
+                  </span>
+                  <span class="ai-quick-desc">${act.description}</span>
+                </button>
+              `
+            )}
       </div>
 
       <div class="ai-thread">

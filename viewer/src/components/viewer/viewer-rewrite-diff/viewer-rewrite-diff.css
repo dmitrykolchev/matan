@@ -188,6 +188,11 @@
   cursor: not-allowed;
 }
 
+.rd-goals-empty {
+  font-size: 0.72rem;
+  color: var(--text-muted, #94a3b8);
+}
+
 .rd-lang-label {
   font-family: inherit;
   font-size: 0.72rem;
