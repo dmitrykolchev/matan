@@ -62,3 +62,4 @@
 | Переход на AST-парсер Markdown (CommonMark + GFM) | `archive/ast-parser-migration.md` | релиз `v1.28.0` |
 | Точечные UX-улучшения библиотеки и чтения глав | `archive/library-reading-ux.md` | задачи 1–5 проверены (эпоха `v1.3.0`) |
 | Библиотеки файлов, рабочая область, конвертеры | `archive/libraries-workspace-converters.md` | текущее ядро приложения |
+| Химические формулы SMILES/molfile/SDF | `archive/smiles-formulas.md` | релиз `v1.74.0` (рендеринг на OpenChemLib) |
