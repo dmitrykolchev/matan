@@ -457,7 +457,7 @@ export class AppMarkdown extends LitElement {
   @state() private editingBlock: EditableBlockTarget | null = null;
   @state() private editingError = '';
   @state() private pendingSwitchBlock: EditableBlockTarget | null = null;
-  @state() private editingDraftDirty = false;
+  private editingDraftDirty = false;
 
   private unsubscribe?: () => void;
   private compiledBlocks: CompiledMarkdownBlocks = compileMarkdownBlocks(store.getMarkdownBlocksConfig());
@@ -745,17 +745,18 @@ export class AppMarkdown extends LitElement {
       }
       return;
     }
+    const safeScale = Number.isFinite(this.scale) ? Math.min(3, Math.max(0.5, this.scale)) : 1;
     const topH = Math.max(0, Math.round(this.chunkOffsets[this.windowStart] ?? 0));
     const totalH = this.chunkOffsets[this.totalChunks] ?? 0;
     const renderedEndY = this.chunkOffsets[Math.min(this.totalChunks, this.windowEnd)] ?? totalH;
     const botH = Math.max(0, Math.round(totalH - renderedEndY));
     if (topEl) {
       topEl.hidden = topH <= 0;
-      topEl.style.height = `${topH}px`;
+      topEl.style.height = `${Math.round(topH / safeScale)}px`;
     }
     if (botEl) {
       botEl.hidden = botH <= 0;
-      botEl.style.height = `${botH}px`;
+      botEl.style.height = `${Math.round(botH / safeScale)}px`;
     }
   }
 
@@ -763,7 +764,8 @@ export class AppMarkdown extends LitElement {
     if (!this.isVirtualized) return;
     const sr = this.shadowRoot;
     if (!sr) return;
-    const { viewTop, scroller, isDoc } = this.getViewportRelativeToProse();
+    const safeScale = Number.isFinite(this.scale) ? Math.min(3, Math.max(0.5, this.scale)) : 1;
+    const { viewTop, viewBottom, scroller, isDoc } = this.getViewportRelativeToProse();
     const els = sr.querySelectorAll('.prose-chunk[data-chunk]') as NodeListOf<HTMLElement>;
     let changed = false;
     let anchorDelta = 0;
@@ -772,12 +774,22 @@ export class AppMarkdown extends LitElement {
       const el = els[i];
       const c = Number(el.dataset.chunk);
       if (!Number.isFinite(c) || c < 0 || c >= this.totalChunks) continue;
-      const measured = el.offsetHeight;
+      // .prose applies CSS `zoom: var(--md-scale, 1)`, so offsetHeight is unzoomed
+      // whereas chunkHeights/chunkOffsets/viewTop/scrollTop are in zoomed viewport px.
+      const rectH = el.getBoundingClientRect().height;
+      const measured = Math.round(rectH > 0 ? rectH : el.offsetHeight * safeScale);
       if (measured <= 0) continue;
       const prev = this.chunkHeights[c];
       const delta = measured - prev;
       if (Math.abs(delta) > 2) {
         const chunkTop = this.chunkOffsets[c] ?? 0;
+        // Skip scroll compensation for off-screen chunks while editing so typing or
+        // navigating inside <inline-block-editor> can never yank the viewport.
+        if (this.chunkMeasured[c] && (chunkTop + prev < viewTop || chunkTop > viewBottom)) {
+          // Avoid overwriting a real measured height with a content-visibility placeholder
+          // if the chunk scrolled outside the rendered band.
+          continue;
+        }
         if (chunkTop + prev < viewTop) {
           anchorDelta += delta;
         }
@@ -791,7 +803,7 @@ export class AppMarkdown extends LitElement {
 
     if (changed) {
       this.rebuildChunkOffsets();
-      if (!this.isAligning && viewTop > 2 && Math.abs(anchorDelta) > 1) {
+      if (!this.isAligning && !this.editingBlock && viewTop > 2 && Math.abs(anchorDelta) > 1) {
         if (isDoc) {
           window.scrollBy(0, anchorDelta);
         } else if (scroller) {
@@ -1336,6 +1348,20 @@ export class AppMarkdown extends LitElement {
       this.selectionCheckTimer = null;
       this.updateSelectionBar();
     }, 30);
+  }
+
+  private handleProseKeyUp(e: KeyboardEvent) {
+    if (!this.annotatable) return;
+    const path = e.composedPath();
+    for (const node of path) {
+      if (!(node instanceof Element)) continue;
+      if (node === this || node.classList.contains('prose')) break;
+      const tag = node.tagName.toLowerCase();
+      if (tag === 'inline-block-editor' || tag === 'textarea' || tag === 'input' || tag === 'select') {
+        return;
+      }
+    }
+    this.scheduleSelectionCheck();
   }
 
   private getSelectionRangeInProse(): Range | null {
@@ -3060,7 +3086,7 @@ export class AppMarkdown extends LitElement {
         @focusout="${(e: FocusEvent) => this.handleProseFocusOut(e)}"
         @click="${(e: MouseEvent) => this.handleProseClick(e)}"
         @mouseup="${() => this.scheduleSelectionCheck()}"
-        @keyup="${() => this.scheduleSelectionCheck()}"
+        @keyup="${(e: KeyboardEvent) => this.handleProseKeyUp(e)}"
       >
         ${this.isVirtualized
           ? html`<div class="prose-virtual-spacer prose-spacer-top" aria-hidden="true" hidden></div>`

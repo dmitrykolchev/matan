@@ -35,6 +35,7 @@ slot {
      glyph and inner spacing scales together, auto width resolves against the
      container, so scaled text re-wraps inside the same visual width */
   zoom: var(--md-scale, 1);
+  overflow-anchor: none;
 }
 
 .prose h1,
@@ -450,7 +451,8 @@ slot {
 }
 
 .prose-chunk.has-open-ann,
-.prose-chunk:has(app-smiles[options-open]) {
+.prose-chunk:has(app-smiles[options-open]),
+.prose-chunk:has(inline-block-editor) {
   content-visibility: visible;
 }
 

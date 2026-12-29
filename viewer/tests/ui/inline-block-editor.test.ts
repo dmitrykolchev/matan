@@ -364,4 +364,70 @@ describe('<app-markdown> inline block editing', () => {
 
     expect(activeEditor.shadowRoot!.querySelector('.ibe-status.is-error')).toBeTruthy();
   });
+
+  it('does not jump scrollTop when typing or navigating inside <inline-block-editor> on a virtualized zoomed document', async () => {
+    const scroller = document.createElement('div');
+    scroller.style.overflowY = 'auto';
+    Object.defineProperty(scroller, 'clientHeight', { value: 600, configurable: true });
+    Object.defineProperty(scroller, 'scrollHeight', { value: 20000, configurable: true });
+    let scrollTopVal = 4000;
+    Object.defineProperty(scroller, 'scrollTop', {
+      get: () => scrollTopVal,
+      set: (v: number) => { scrollTopVal = v; },
+      configurable: true,
+    });
+
+    const parts: string[] = [];
+    for (let i = 1; i <= 380; i++) {
+      parts.push(`Абзац ${i}. Текст для проверки стабильной прокрутки при инлайн-редактировании.`);
+    }
+    const md = document.createElement('app-markdown') as AppMarkdown;
+    md.content = parts.join('\n\n');
+    md.editable = true;
+    md.annotatable = true;
+    md.scale = 1.25;
+    scroller.appendChild(md);
+    document.body.appendChild(scroller);
+    await md.updateComplete;
+
+    // Simulate a mounted chunk above the viewport whose measured height differs from estimate
+    const chunks = md.shadowRoot!.querySelectorAll<HTMLElement>('.prose-chunk[data-chunk]');
+    expect(chunks.length).toBeGreaterThan(2);
+    chunks[0].getBoundingClientRect = () =>
+      ({ top: -1500, bottom: -300, left: 0, right: 600, width: 600, height: 1200, x: 0, y: -1500, toJSON: () => ({}) }) as DOMRect;
+    Object.defineProperty(chunks[0], 'offsetHeight', { value: 960, configurable: true });
+    md.getBoundingClientRect = () =>
+      ({ top: -scrollTopVal, bottom: 16000, left: 0, right: 600, width: 600, height: 20000, x: 0, y: -scrollTopVal, toJSON: () => ({}) }) as DOMRect;
+
+    const editBtns = md.shadowRoot!.querySelectorAll<HTMLButtonElement>('.inline-edit-btn');
+    const targetBtn = editBtns[Math.min(5, editBtns.length - 1)];
+    targetBtn.click();
+    await md.updateComplete;
+
+    const editor = md.shadowRoot!.querySelector<InlineBlockEditor>('inline-block-editor')!;
+    expect(editor).toBeTruthy();
+    await editor.updateComplete;
+
+    // Scroll must stay exactly where it was when opening, typing the first char, and navigating
+    expect(scrollTopVal).toBe(4000);
+
+    const ta = editor.shadowRoot!.querySelector<HTMLTextAreaElement>('.ibe-textarea')!;
+    let mdUpdatesAfterInput = 0;
+    const mdSpy = md as unknown as { performUpdate: () => void };
+    const origUpdate = mdSpy.performUpdate.bind(md);
+    mdSpy.performUpdate = () => {
+      mdUpdatesAfterInput += 1;
+      origUpdate();
+    };
+
+    ta.value = `${ta.value} X`;
+    ta.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    ta.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowLeft', bubbles: true, composed: true }));
+    await editor.updateComplete;
+    await md.updateComplete;
+
+    expect(mdUpdatesAfterInput).toBe(0);
+    expect(scrollTopVal).toBe(4000);
+    expect(md.hasDirtyInlineEdit()).toBe(true);
+  });
 });

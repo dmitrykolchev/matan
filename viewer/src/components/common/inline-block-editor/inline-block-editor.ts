@@ -81,9 +81,18 @@ export class InlineBlockEditor extends LitElement {
   private autoResize() {
     const ta = this.textareaEl;
     if (!ta) return;
+    const prevHeight = ta.offsetHeight;
+    const card = ta.parentElement;
+    const prevCardMinHeight = card ? card.style.minHeight : '';
+    if (card && prevHeight > 0) {
+      card.style.minHeight = `${card.offsetHeight}px`;
+    }
     ta.style.height = 'auto';
     const nextHeight = Math.min(352, Math.max(72, ta.scrollHeight));
     ta.style.height = `${nextHeight}px`;
+    if (card) {
+      card.style.minHeight = prevCardMinHeight;
+    }
   }
 
   private kindLabel(t: ReturnType<typeof getTranslation>['markdown']): string {
@@ -116,7 +125,6 @@ export class InlineBlockEditor extends LitElement {
   private handleInput(e: Event) {
     const next = (e.target as HTMLTextAreaElement).value;
     this.value = next;
-    this.autoResize();
     this.dispatchEvent(
       new CustomEvent<InlineBlockDraftChangeDetail>('inline-block-draft-change', {
         detail: { dirty: this.isDirty(), value: next },
