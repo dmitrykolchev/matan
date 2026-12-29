@@ -20,6 +20,37 @@ gh attestation verify <file> --repo dmitrykolchev/matan \
   --signer-workflow dmitrykolchev/matan/.github/workflows/release.yml
 ```
 
+## First launch: unsigned builds
+
+The Windows installers are unsigned and the macOS app is only ad-hoc signed
+(no Apple Developer certificate, no notarization), so both operating systems
+warn on the first launch. The warnings are expected — the attestation above
+proves what you downloaded — and clearing them is a one-time gesture:
+
+### macOS
+
+1. Open the `.dmg` and drag **Matan Viewer** into Applications. Apple
+   Silicon only — Intel builds are not published; the `.app.tar.gz` asset
+   holds the same `.app` without the dmg wrapper.
+2. The first double-click is blocked by Gatekeeper («developer cannot be
+   verified», sometimes «app is damaged»). Control-click the app → **Open** →
+   **Open** in the dialog; the exception is remembered afterwards.
+3. If macOS still refuses, allow it once in **System Settings → Privacy &
+   Security** (the «Open Anyway» button next to the blocked-app message), or
+   clear the quarantine flag from Terminal:
+   `xattr -dr com.apple.quarantine "/Applications/Matan Viewer.app"`.
+
+### Windows
+
+1. Run `Matan.Viewer_<ver>_x64-setup.exe` (NSIS) or the `.msi`.
+2. SmartScreen answers «Windows protected your PC» because the installer is
+   unsigned: **More info** → **Run anyway**. The prompt can reappear for each
+   new version — reputation does not accumulate for unsigned builds.
+3. The portable zip installs nothing: unpack it and run `matan-viewer.exe`
+   (SmartScreen as above; the WebView2 Runtime is preinstalled on Windows
+   10/11). Right-click the exe → **Properties** → **Unblock** removes the
+   mark-of-the-web prompt if a policy blocks unsigned exes outright.
+
 After installation the app opens with the library start screen. The book is
 found next to the program, by `MATAN_ROOT` or by a saved choice; the books
 folder defaults to `~/Documents/MatanBooks`.
