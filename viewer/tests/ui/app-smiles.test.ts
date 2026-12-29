@@ -341,8 +341,11 @@ describe('<app-smiles> (OpenChemLib)', () => {
       const popover = sr.querySelector('.smiles-options-popover') as HTMLElement;
       expect(popover).toBeTruthy();
       expect(popover.dataset.placement).toBe('top');
-      expect(popover.style.top).toBe('auto');
-      expect(popover.style.bottom).toBeTruthy();
+      // the popover is clamped fully inside the viewport on the flipped side
+      const topPx = Number.parseFloat(popover.style.top);
+      expect(Number.isFinite(topPx)).toBe(true);
+      expect(topPx).toBeGreaterThanOrEqual(0);
+      expect(popover.style.bottom).toBe('auto');
 
       // Close and reopen near the top of the viewport
       optBtn.click();
@@ -359,6 +362,7 @@ describe('<app-smiles> (OpenChemLib)', () => {
       expect(popover2.dataset.placement).toBe('bottom');
       expect(popover2.style.bottom).toBe('auto');
       expect(popover2.style.top).toBeTruthy();
+      expect(popover2.style.maxHeight).toBe('none');
     } finally {
       optBtn.getBoundingClientRect = origRect;
     }

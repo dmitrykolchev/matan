@@ -176,6 +176,7 @@ export class AppSmiles extends LitElement {
     this.renderToken++;
     this.unsubscribeStore?.();
     this.disconnectStageObserver();
+    this.stopOptionsTracking();
     document.removeEventListener('pointerdown', this.handleOutsidePointerDown);
     document.removeEventListener('keydown', this.handleKeyDown);
     document.removeEventListener('scroll', this.handleViewportChange, true);
@@ -271,26 +272,49 @@ export class AppSmiles extends LitElement {
     const width = Math.min(560, Math.max(220, vw - margin * 2));
     const right = Math.min(Math.max(margin, vw - btnRect.right), Math.max(margin, vw - margin - width));
 
+    // cap the height at the viewport so no setting falls off-screen; the
+    // scrollbar appears only when the content does not fit
+    const maxH = Math.max(160, vh - margin * 2);
     const spaceBelow = vh - btnRect.bottom - gap - margin;
     const spaceAbove = btnRect.top - gap - margin;
     const contentH = popover.scrollHeight || 0;
-    const openAbove = spaceBelow < Math.min(contentH, 320) && spaceAbove > spaceBelow;
+    const needH = Math.min(contentH, maxH);
+    const openAbove = spaceBelow < needH && spaceAbove > spaceBelow;
+
+    const belowTop = btnRect.bottom + gap;
+    const aboveTop = btnRect.top - gap - needH;
+    const top = Math.min(Math.max(margin, openAbove ? aboveTop : belowTop), vh - margin - needH);
 
     popover.style.width = `${Math.round(width)}px`;
     popover.style.right = `${Math.round(right)}px`;
     popover.style.left = 'auto';
+    popover.style.top = `${Math.round(top)}px`;
+    popover.style.bottom = 'auto';
+    popover.style.maxHeight = contentH > maxH ? `${Math.round(maxH)}px` : 'none';
+    popover.style.overflowY = contentH > maxH ? 'auto' : 'hidden';
+    popover.dataset.placement = openAbove ? 'top' : 'bottom';
+  }
 
-    // no height cap: the popover always shows its full content without a
-    // scrollbar; the placement side only flips when the button sits low
-    if (openAbove) {
-      popover.style.top = 'auto';
-      popover.style.bottom = `${Math.round(vh - btnRect.top + gap)}px`;
-      popover.dataset.placement = 'top';
-    } else {
-      popover.style.bottom = 'auto';
-      popover.style.top = `${Math.round(btnRect.bottom + gap)}px`;
-      popover.dataset.placement = 'bottom';
-    }
+  // layout shifts (split-pane drag, async molecule SVGs) move the button
+  // without firing scroll/resize, so the popover re-tracks it per frame
+  private optionsTrackRaf = 0;
+
+  private startOptionsTracking() {
+    if (this.optionsTrackRaf) return;
+    const tick = () => {
+      if (!this.showOptions) {
+        this.optionsTrackRaf = 0;
+        return;
+      }
+      this.positionOptionsPopover();
+      this.optionsTrackRaf = requestAnimationFrame(tick);
+    };
+    this.optionsTrackRaf = requestAnimationFrame(tick);
+  }
+
+  private stopOptionsTracking() {
+    if (this.optionsTrackRaf) cancelAnimationFrame(this.optionsTrackRaf);
+    this.optionsTrackRaf = 0;
   }
 
   protected updated(changed: Map<string, unknown>) {
@@ -312,6 +336,9 @@ export class AppSmiles extends LitElement {
         }
         this.positionOptionsPopover();
       }
+      this.startOptionsTracking();
+    } else {
+      this.stopOptionsTracking();
     }
   }
 
