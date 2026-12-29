@@ -22,7 +22,6 @@ import {
   completedKey,
   collapsedChaptersKey,
   collapsedPartsKey,
-  externalScrollKey,
   lastFileKey,
   migrateBookKeyStorage,
   migrateLegacyBookKeys,
@@ -30,7 +29,6 @@ import {
   readLastOpenedMap,
   readPinnedBooksSet,
   recordBookOpened,
-  scrollKey,
   togglePinnedBook,
 } from '../../domain/book-storage';
 import { parseMarkdownBlocks, MarkdownBlock } from '../common/markdown';
@@ -344,17 +342,7 @@ import {
 } from '../../domain/book-export';
 import { isBookArchiveName } from '../../domain/book-zip';
 import type { BookLintIssue } from '../../domain/book-lint';
-import {
-  SplitScrollSyncGuard,
-  computeScrollRatio,
-  computeScrollTopForRatio,
-  isEditorUserInputKey,
-  isInteractiveScrollTarget,
-  isPreviewScrollKey,
-  markdownLineForSourceLine,
-  shouldUseRelativeScrollSync,
-  sourceLineForMarkdownLine,
-} from '../../domain/scroll-sync';
+import { SplitScrollSyncGuard } from '../../domain/scroll-sync';
 import { getAllKatexMacros, getCombinedPreamble } from '../../domain/user-snippets';
 import {
   classifyFileKind,
@@ -430,6 +418,7 @@ import { AnnotationsController } from './controllers/annotations-controller';
 import { BookmarksController } from './controllers/bookmarks-controller';
 import { AiWorkflowController, type RewriteDiffState } from './controllers/ai-workflow-controller';
 import { TabsController, type TabCloseBatchOptions } from './controllers/tabs-controller';
+import { ScrollSyncController } from './controllers/scroll-sync-controller';
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
@@ -1313,14 +1302,38 @@ export class AppViewer extends LitElement {
   private savedContent = '';
   private previewTimer: number | null = null;
 
-  private scrollSaveTimer: number | null = null;
   private hoverShowTimer: number | null = null;
   private hoverHideTimer: number | null = null;
-  private scratchpadTrackRaf: number | null = null;
-  private previewScrollRaf: number | null = null;
-  private readProgressEl: HTMLElement | null = null;
-  private lastReadProgress = -1;
   private scrollSyncGuard = new SplitScrollSyncGuard();
+  private scrollSyncController = new ScrollSyncController({
+    getScreen: () => this.screen,
+    getMode: () => this.mode,
+    getPreviewPane: () => this.previewPane,
+    getSplitScrollSync: () => this.splitScrollSync,
+    setSplitScrollSync: (value) => { this.splitScrollSync = value; },
+    getSplitSwapped: () => this.splitSwapped,
+    setSplitSwapped: (value) => { this.splitSwapped = value; },
+    getWebLibrary: () => this.webLibrary,
+    getActiveFileKind: () => this.activeFileKind,
+    getActiveConverterLineMap: () => this.activeConverterLineMap,
+    isRestoringHistory: () => this.isRestoringHistory,
+    getScratchpadOpen: () => this.scratchpadOpen,
+    getShowBackToTop: () => this.showBackToTop,
+    setShowBackToTop: (show) => { this.showBackToTop = show; },
+    getDoc: () => this.doc,
+    getBookKey: () => this.bookKey,
+    getScrollMemory: () => this.scrollMemory,
+    getScrollSyncGuard: () => this.scrollSyncGuard,
+    saveLayout: () => this.saveLayout(),
+    persistFileViewState: () => this.persistFileViewState(),
+    isDocScrolling: () => this.isDocScrolling(),
+    clearHoverPreview: () => this.clearHoverPreview(),
+    pinActiveTab: () => this.pinActiveTab(),
+    refreshScratchpadSuggestedLine: () => this.refreshScratchpadSuggestedLine(),
+    markdownEl: () => this.markdownEl(),
+    editorEl: () => this.editorEl(),
+    getShadowRoot: () => this.shadowRoot,
+  });
   private resizeCleanup: (() => void) | null = null;
   private mobileMediaQuery: MediaQueryList | null = null;
   // the preview pane is the outline scroll-spy scroller
@@ -1377,7 +1390,7 @@ export class AppViewer extends LitElement {
 
   private handleWindowScroll = () => {
     if (this.isDocScrolling()) {
-      this.handlePreviewScroll();
+      this.scrollSyncController.handlePreviewScroll();
     }
   };
 
@@ -1693,11 +1706,9 @@ export class AppViewer extends LitElement {
     }
     if (this.previewTimer !== null) window.clearTimeout(this.previewTimer);
     this.tabsController.dispose();
-    if (this.scrollSaveTimer !== null) window.clearTimeout(this.scrollSaveTimer);
+    this.scrollSyncController.dispose();
     if (this.hoverShowTimer !== null) window.clearTimeout(this.hoverShowTimer);
     if (this.hoverHideTimer !== null) window.clearTimeout(this.hoverHideTimer);
-    if (this.scratchpadTrackRaf !== null) cancelAnimationFrame(this.scratchpadTrackRaf);
-    if (this.previewScrollRaf !== null) cancelAnimationFrame(this.previewScrollRaf);
     this.navCoordinator.cancelPendingSpy();
     this.gitController.dispose();
     this.pandocController.dispose();
@@ -3196,243 +3207,51 @@ export class AppViewer extends LitElement {
   }
 
   private setReadProgress(ratio: number) {
-    const clamped = Math.min(1, Math.max(0, ratio));
-    if (Math.abs(clamped - this.lastReadProgress) <= 0.0005 && (clamped === this.lastReadProgress || (clamped > 0 && clamped < 1))) {
-      return;
-    }
-    this.lastReadProgress = clamped;
-    if (!this.readProgressEl || !this.readProgressEl.isConnected) {
-      this.readProgressEl = (this.shadowRoot?.querySelector('.read-progress-fill') as HTMLElement | null) ?? null;
-    }
-    if (this.readProgressEl) {
-      this.readProgressEl.style.transform = `scaleX(${clamped.toFixed(4)})`;
-    }
+    this.scrollSyncController.setReadProgress(ratio);
   }
 
   private updateReadingProgress() {
-    if (this.screen !== 'book' || this.mode === 'edit' || !this.previewPane) {
-      this.setReadProgress(0);
-      if (this.showBackToTop) this.showBackToTop = false;
-      return;
-    }
-    const curTop = this.scrollMemory.getScrollTop();
-    const maxScroll = this.scrollMemory.getScrollMax();
-    const ratio = maxScroll > 0 ? curTop / maxScroll : 0;
-    this.setReadProgress(ratio);
-    const shouldShow = curTop > 300;
-    if (shouldShow !== this.showBackToTop) this.showBackToTop = shouldShow;
+    this.scrollSyncController.updateReadingProgress();
   }
 
-  private handlePreviewUserInput = (e: Event) => {
-    if (e.type === 'keydown' && !isPreviewScrollKey(e as KeyboardEvent)) return;
-    if (
-      (e.type === 'pointerdown' || e.type === 'mousedown') &&
-      isInteractiveScrollTarget(e, this.previewPane)
-    ) {
-      return;
-    }
-    this.scrollSyncGuard.markUserInteraction('preview');
-  };
-
-  private handleEditorUserInput = (e: Event) => {
-    if (e.type === 'keydown' && !isEditorUserInputKey(e as KeyboardEvent)) return;
-    this.scrollSyncGuard.markUserInteraction('editor');
-  };
-
   private attachPreviewScrollListeners(pane: HTMLElement) {
-    pane.addEventListener('scroll', this.handlePreviewScroll, { passive: true });
-    pane.addEventListener('wheel', this.handlePreviewUserInput, { capture: true, passive: true });
-    pane.addEventListener('pointerdown', this.handlePreviewUserInput, { capture: true, passive: true });
-    pane.addEventListener('mousedown', this.handlePreviewUserInput, { capture: true, passive: true });
-    pane.addEventListener('touchstart', this.handlePreviewUserInput, { capture: true, passive: true });
-    pane.addEventListener('touchmove', this.handlePreviewUserInput, { capture: true, passive: true });
-    pane.addEventListener('keydown', this.handlePreviewUserInput, { capture: true, passive: true });
+    this.scrollSyncController.attachPreviewScrollListeners(pane);
   }
 
   private detachPreviewScrollListeners(pane: HTMLElement) {
-    pane.removeEventListener('scroll', this.handlePreviewScroll);
-    pane.removeEventListener('wheel', this.handlePreviewUserInput, { capture: true });
-    pane.removeEventListener('pointerdown', this.handlePreviewUserInput, { capture: true });
-    pane.removeEventListener('mousedown', this.handlePreviewUserInput, { capture: true });
-    pane.removeEventListener('touchstart', this.handlePreviewUserInput, { capture: true });
-    pane.removeEventListener('touchmove', this.handlePreviewUserInput, { capture: true });
-    pane.removeEventListener('keydown', this.handlePreviewUserInput, { capture: true });
+    this.scrollSyncController.detachPreviewScrollListeners(pane);
   }
 
   private attachEditorScrollListeners(host: HTMLElement) {
-    host.addEventListener('wheel', this.handleEditorUserInput, { capture: true, passive: true });
-    host.addEventListener('pointerdown', this.handleEditorUserInput, { capture: true, passive: true });
-    host.addEventListener('mousedown', this.handleEditorUserInput, { capture: true, passive: true });
-    host.addEventListener('touchstart', this.handleEditorUserInput, { capture: true, passive: true });
-    host.addEventListener('touchmove', this.handleEditorUserInput, { capture: true, passive: true });
-    host.addEventListener('keydown', this.handleEditorUserInput, { capture: true, passive: true });
+    this.scrollSyncController.attachEditorScrollListeners(host);
   }
 
   private detachEditorScrollListeners(host: HTMLElement) {
-    host.removeEventListener('wheel', this.handleEditorUserInput, { capture: true });
-    host.removeEventListener('pointerdown', this.handleEditorUserInput, { capture: true });
-    host.removeEventListener('mousedown', this.handleEditorUserInput, { capture: true });
-    host.removeEventListener('touchstart', this.handleEditorUserInput, { capture: true });
-    host.removeEventListener('touchmove', this.handleEditorUserInput, { capture: true });
-    host.removeEventListener('keydown', this.handleEditorUserInput, { capture: true });
-  }
-
-  private handlePreviewScroll = () => {
-    if (this.screen !== 'book') return;
-    this.clearHoverPreview();
-    if (!this.isRestoringHistory) {
-      this.scrollMemory.markScrolled();
-      const canPin =
-        this.mode !== 'split' || this.scrollSyncGuard.getLeader() === 'preview';
-      if (
-        !this.scrollMemory.isProgrammatic &&
-        !this.scrollMemory.isSuppressed &&
-        canPin &&
-        Boolean(store.customization.pinTabOnScroll)
-      ) {
-        this.pinActiveTab();
-      }
-    }
-
-    if (this.scrollSaveTimer !== null) window.clearTimeout(this.scrollSaveTimer);
-    this.scrollSaveTimer = window.setTimeout(() => {
-      this.scrollSaveTimer = null;
-      this.saveScrollPos();
-    }, 250);
-
-    if (this.previewScrollRaf !== null) return;
-    this.previewScrollRaf = requestAnimationFrame(() => {
-      this.previewScrollRaf = null;
-      if (this.screen !== 'book') return;
-      this.updateReadingProgress();
-      if (this.scratchpadOpen && this.scratchpadTrackRaf === null) {
-        this.scratchpadTrackRaf = requestAnimationFrame(() => {
-          this.scratchpadTrackRaf = null;
-          this.refreshScratchpadSuggestedLine();
-        });
-      }
-      this.syncEditorFromPreviewScroll();
-    });
-  };
-
-  private syncEditorFromPreviewScroll() {
-    if (this.mode !== 'split' || !this.splitScrollSync) return;
-    if (this.scrollMemory.isProgrammatic || this.scrollMemory.isSuppressed) return;
-    if (!this.scrollSyncGuard.canSyncFrom('preview')) return;
-    const pane = this.previewPane;
-    if (!pane) return;
-    this.scrollSyncGuard.markSynced('preview');
-    const lineMap = this.activeFileKind === 'convertible-text' ? this.activeConverterLineMap : null;
-    if (lineMap) {
-      // block-level sync: the block at the pane's centre is mapped back to the
-      // source line it was converted from, and that line goes to the editor
-      const md = this.markdownEl();
-      const centerClientY = pane.getBoundingClientRect().top + pane.clientHeight / 2;
-      const mdLine = md ? md.findSyncLineAtOffset(centerClientY) : 0;
-      if (mdLine > 0) {
-        const src = sourceLineForMarkdownLine(lineMap, mdLine);
-        if (src > 0) this.editorEl()?.scrollLineToCenter(src);
-      }
-    } else if (shouldUseRelativeScrollSync(this.activeFileKind)) {
-      const ratio = computeScrollRatio(pane.scrollTop, pane.scrollHeight, pane.clientHeight);
-      this.editorEl()?.scrollToFraction(ratio);
-    } else {
-      // element-based sync: the block sitting at the pane's vertical centre drives
-      // the editor, its source line goes to the editor's centre
-      const md = this.markdownEl();
-      const centerClientY = pane.getBoundingClientRect().top + pane.clientHeight / 2;
-      const line = md ? md.findSyncLineAtOffset(centerClientY) : 0;
-      if (line > 0) this.editorEl()?.scrollLineToCenter(line);
-    }
+    this.scrollSyncController.detachEditorScrollListeners(host);
   }
 
   private handleEditorScroll(detail: { fraction: number; centerLine: number }) {
-    const canPin =
-      this.mode !== 'split' || this.scrollSyncGuard.getLeader() === 'editor';
-    if (
-      !this.isRestoringHistory &&
-      !this.scrollMemory.isProgrammatic &&
-      !this.scrollMemory.isSuppressed &&
-      canPin &&
-      Boolean(store.customization.pinTabOnScroll)
-    ) {
-      this.pinActiveTab();
-    }
-    if (this.mode !== 'split' || !this.splitScrollSync) return;
-    if (!this.scrollSyncGuard.canSyncFrom('editor')) return;
-    const pane = this.previewPane;
-    if (!pane) return;
-    this.scrollSyncGuard.markSynced('editor');
-    const lineMap = this.activeFileKind === 'convertible-text' ? this.activeConverterLineMap : null;
-    if (lineMap) {
-      // the editor's centre line maps forward to the generated markdown, and
-      // the block owning that markdown line is placed at the pane's centre
-      const mdLine = markdownLineForSourceLine(lineMap, detail.centerLine);
-      if (mdLine > 0) this.markdownEl()?.scrollToLineForSync(mdLine, pane);
-    } else if (shouldUseRelativeScrollSync(this.activeFileKind)) {
-      pane.scrollTop = computeScrollTopForRatio(detail.fraction, pane.scrollHeight, pane.clientHeight);
-    } else {
-      // the block owning the editor's centre line is placed at the pane's centre
-      this.markdownEl()?.scrollToLineForSync(detail.centerLine, pane);
-    }
+    this.scrollSyncController.handleEditorScroll(detail);
   }
 
   private toggleSplitScrollSync() {
-    this.splitScrollSync = !this.splitScrollSync;
-    this.scrollSyncGuard.reset();
-    if (!this.webLibrary) this.saveLayout();
-    this.persistFileViewState();
+    this.scrollSyncController.toggleSplitScrollSync();
   }
 
   private toggleSplitSwapped() {
-    this.splitSwapped = !this.splitSwapped;
-    if (!this.webLibrary) this.saveLayout();
-    this.persistFileViewState();
-  }
-
-  private scrollKey(doc = this.doc): string | null {
-    if (!doc?.file) return null;
-    return doc.external ? externalScrollKey(doc.file) : scrollKey(this.bookKey, doc.file);
+    this.scrollSyncController.toggleSplitSwapped();
   }
 
   private saveScrollPos() {
-    const key = this.scrollKey();
-    const pane = this.previewPane;
-    if (!key || this.screen !== 'book' || !pane || this.mode === 'edit') return;
-    const top = Math.round(this.scrollMemory.getScrollTop());
-    try {
-      if (top > 0) localStorage.setItem(key, String(top));
-      else localStorage.removeItem(key);
-    } catch {
-      // ignore storage errors
-    }
+    this.scrollSyncController.saveScrollPos();
   }
 
   private readSavedScrollPos(doc = this.doc): number {
-    const key = this.scrollKey(doc);
-    if (!key) return 0;
-    const val = Number(localStorage.getItem(key) || '0');
-    return Number.isFinite(val) && val > 0 ? val : 0;
+    return this.scrollSyncController.readSavedScrollPos(doc);
   }
 
   private applySavedScroll(top: number, frames = 4): Promise<void> {
-    const pane = this.previewPane;
-    if (!pane) return Promise.resolve();
-    if (this.isDocScrolling()) {
-      window.scrollTo({ top, behavior: 'auto' });
-    } else {
-      pane.scrollTop = top;
-    }
-    if (frames <= 1) return Promise.resolve();
-    return new Promise<void>((resolve) => {
-      requestAnimationFrame(() => {
-        if (this.previewPane !== pane) {
-          resolve();
-          return;
-        }
-        void this.applySavedScroll(top, frames - 1).then(resolve);
-      });
-    });
+    return this.scrollSyncController.applySavedScroll(top, frames);
   }
 
   private syncNavHistoryState() {
