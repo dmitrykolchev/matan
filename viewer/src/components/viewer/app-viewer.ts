@@ -84,9 +84,6 @@ import {
   saveBookImage,
   saveEditorOptions,
   saveFileDialog,
-  saveMdFileAs,
-  saveTextFile,
-  saveWithBrowserPicker,
   setBooksDir,
   setDemoAsked,
   setDirtyState,
@@ -95,10 +92,7 @@ import {
   startupFile,
   supportsBrowserSavePicker,
   updateLibrary,
-  writeAny,
   writeBookFile,
-  writeBrowserHandle,
-  writeFile,
   writeLibraryFile,
 } from '../../domain/api';
 import {
@@ -158,11 +152,8 @@ import {
 import { isWebLibraryRoot } from '../../domain/web-library-storage';
 import {
   buildQuickSaveDirs,
-  ensureMarkdownExtension,
   isDraftPath,
-  joinSavePath,
   pickNextAfterClose,
-  splitSaveTarget,
   suggestMarkdownFileName,
 } from '../../domain/open-files';
 import {
@@ -314,13 +305,10 @@ import type { ChemistryInsertDetail } from './viewer-chemistry-builder/viewer-ch
 import { stripMathDelimiters } from './viewer-latex-builder/latex-catalog';
 import './viewer-csv-editor/viewer-csv-editor';
 import type { CsvSaveDetail } from './viewer-csv-editor/viewer-csv-editor';
-import { replaceActiveDocTab } from '../../domain/open-tabs';
 import {
-  clearReplacedTabBuffers,
   deleteTabBuffer,
   getTabBuffer,
   isTabFileDirty,
-  listDirtyTabBuffers,
   setTabBuffer,
   type TabDocBuffer,
 } from '../../domain/tab-buffers';
@@ -420,6 +408,7 @@ import { AiWorkflowController, type RewriteDiffState } from './controllers/ai-wo
 import { TabsController, type TabCloseBatchOptions } from './controllers/tabs-controller';
 import { ScrollSyncController } from './controllers/scroll-sync-controller';
 import { OutlineController } from './controllers/outline-controller';
+import { SaveController } from './controllers/save-controller';
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
@@ -756,7 +745,6 @@ export class AppViewer extends LitElement {
   @state() private saveModalFileName = '';
   @state() private saveModalDirectory = '';
   @state() private saveModalBusy = false;
-  private saveModalResolve: ((saved: boolean) => void) | null = null;
   private lastSaveDirectory = '';
   @state() private showBackToTop = false;
   @state() private tocFilter = '';
@@ -1360,6 +1348,60 @@ export class AppViewer extends LitElement {
     updateReadingProgress: () => this.updateReadingProgress(),
     getShadowRoot: () => this.shadowRoot,
   });
+  private saveController = new SaveController({
+    canEditDoc: () => this.canEditDoc,
+    getDoc: () => this.doc,
+    setDoc: (doc) => { this.doc = doc; },
+    getDirty: () => this.dirty,
+    setDirtyFlag: (dirty) => { this.dirty = dirty; },
+    getEditorValue: () => this.editorValue,
+    getSavedContent: () => this.savedContent,
+    setSavedContent: (content) => { this.savedContent = content; },
+    getBrowserSaveHandles: () => this.browserSaveHandles,
+    getBrowserLocalFiles: () => this.browserLocalFiles,
+    getBookFilesCache: () => this.bookFilesCache,
+    setBookFilesCache: (cache) => { this.bookFilesCache = cache; },
+    getBookFilesRoot: () => this.bookFilesRoot,
+    getRootPath: () => this.rootPath,
+    setBookRefIndex: (index) => { this.bookRefIndex = index; },
+    setKnownRefKeys: (keys) => { this.knownRefKeys = keys; },
+    setBookCatalog: (catalog) => { this.bookCatalog = catalog; },
+    isCatalogOpen: () => this.catalogOpen,
+    isSaveModalBusy: () => this.saveModalBusy,
+    getActiveFileKind: () => this.activeFileKind,
+    getLastSaveDirectory: () => this.lastSaveDirectory,
+    setLastSaveDirectory: (dir) => { this.lastSaveDirectory = dir; },
+    getBooksDir: () => this.booksDir,
+    getCurrentLang: () => this.currentLang,
+    isWebLibrary: () => this.webLibrary,
+    setSaveModalFileName: (name) => { this.saveModalFileName = name; },
+    setSaveModalDirectory: (dir) => { this.saveModalDirectory = dir; },
+    setSaveModalBusy: (busy) => { this.saveModalBusy = busy; },
+    setSaveModalOpen: (open) => { this.saveModalOpen = open; },
+    getOpenFiles: () => this.openFiles,
+    setOpenFiles: (files) => { this.openFiles = files; },
+    setActiveChapterId: (id) => { this.activeChapterId = id; },
+    getDiscardStashFile: () => this.discardStashFile,
+    setDiscardStashFile: (file) => { this.discardStashFile = file; },
+    getOpenTabs: () => this.openTabs,
+    setOpenTabs: (tabs) => { this.openTabs = tabs; },
+    getTabBuffers: () => this.tabBuffers,
+    fileContentAndPreview: (content, missing, savedContentOverride) => this.fileContentAndPreview(content, missing, savedContentOverride),
+    runTextConverter: (fileName, content, size) => this.runTextConverter(fileName, content, size),
+    syncOpenFilesList: (action, path, name) => this.syncOpenFilesList(action, path, name),
+    loadDocAnnotations: () => this.loadDocAnnotations(),
+    focusTabForClose: (id) => this.focusTabForClose(id),
+    scheduleGitStatusRefresh: (libraryId, delayMs) => this.scheduleGitStatusRefresh(libraryId, delayMs),
+    showNotice: (text) => this.showNotice(text),
+    flashJustSaved: () => this.flashJustSaved(),
+    setDirty: (dirty) => this.setDirty(dirty),
+    syncTabDirtyIndicators: () => this.syncTabDirtyIndicators(),
+    hasAnyDirtyTab: () => this.hasAnyDirtyTab(),
+    canStashActiveDoc: () => this.canStashActiveDoc(),
+    stashActiveDoc: () => this.stashActiveDoc(),
+    setLastActiveDocFile: (file) => this.tabsController.setLastActiveDocFile(file),
+    requestUpdate: () => this.requestUpdate(),
+  });
   private resizeCleanup: (() => void) | null = null;
   private mobileMediaQuery: MediaQueryList | null = null;
   // the preview pane is the outline scroll-spy scroller
@@ -1744,7 +1786,7 @@ export class AppViewer extends LitElement {
     this.resizeCleanup = null;
     this.outlineController.dispose();
     this.replaceActivePdfUrl('');
-    if (this.saveModalResolve) this.resolveSaveModal(false);
+    this.saveController.resolveSaveModal(false);
   }
 
   private replaceActivePdfUrl(nextUrl: string) {
@@ -5950,375 +5992,32 @@ export class AppViewer extends LitElement {
     }, 250);
   }
 
-  private defaultSaveName(): string {
-    if (!this.doc) return 'untitled.md';
-    if (this.doc.draft) {
-      return suggestMarkdownFileName(this.editorValue, 'untitled.md');
-    }
-    return splitSaveTarget(this.doc.file).fileName;
-  }
-
-  private defaultSaveDirectory(): string {
-    const fallback = this.lastSaveDirectory || this.rootPath || this.booksDir || '';
-    if (!this.doc) return fallback;
-    return splitSaveTarget(this.doc.file, fallback).directory;
-  }
-
   private async save(): Promise<boolean> {
-    if (!this.canEditDoc || !this.doc) return false;
-    if (!this.dirty && !this.doc.draft) return true;
-
-    // A draft or browser-opened copy chooses target location/name via Save As unless
-    // already linked to a writable File System Access API handle.
-    if (this.doc.draft || this.doc.localOnly) {
-      const handle = this.browserSaveHandles.get(this.doc.file);
-      if (handle) {
-        const ok = await writeBrowserHandle(handle, this.editorValue);
-        if (ok) {
-          this.browserLocalFiles.set(this.doc.file, {
-            name: this.doc.label,
-            content: this.editorValue,
-            savedContent: this.editorValue,
-            dirty: false,
-          });
-          await this.fileContentAndPreview(this.editorValue, false);
-          this.flashJustSaved();
-          this.requestUpdate();
-          return true;
-        }
-        this.browserSaveHandles.delete(this.doc.file);
-      }
-      return this.saveAs();
-    }
-
-    // a book file is written through the root-restricted API, a library file
-    // goes through its confined library endpoint, a picked file is written by
-    // its absolute path
-    const libParsed = isLibraryDocPath(this.doc.file) ? parseLibraryDocPath(this.doc.file) : null;
-    const res = libParsed
-      ? await writeLibraryFile(libParsed.libraryId, libParsed.relPath, this.editorValue)
-      : this.doc.external
-        ? await writeAny(this.doc.file, this.editorValue)
-        : await writeFile(this.doc.file, this.editorValue);
-    if (res.ok) {
-      if (!this.doc.external && this.bookFilesCache && this.bookFilesRoot === this.rootPath) {
-        const idx = this.bookFilesCache.findIndex((f) => f.file === this.doc!.file);
-        if (idx >= 0) {
-          this.bookFilesCache[idx] = { ...this.bookFilesCache[idx], content: this.editorValue };
-        } else {
-          this.bookFilesCache.push({ file: this.doc.file, label: this.doc.label, content: this.editorValue });
-        }
-        this.bookRefIndex = buildBookRefIndex(this.bookFilesCache);
-        this.knownRefKeys = new Set(this.bookRefIndex.keys());
-        this.bookCatalog = buildBookCatalog(this.bookFilesCache);
-      } else if (!this.rootPath && this.catalogOpen) {
-        this.bookCatalog = buildBookCatalog([
-          { file: this.doc.file, label: this.doc.label, content: this.editorValue },
-        ]);
-      }
-      if (this.activeFileKind === 'code') {
-        this.savedContent = this.editorValue;
-        this.setDirty(false);
-      } else if (this.activeFileKind === 'convertible-text') {
-        this.savedContent = this.editorValue;
-        this.setDirty(false);
-        await this.runTextConverter(this.doc.label, this.editorValue, this.editorValue.length);
-      } else {
-        await this.fileContentAndPreview(this.editorValue, false);
-      }
-      this.flashJustSaved();
-      if (libParsed) this.scheduleGitStatusRefresh(libParsed.libraryId);
-      this.requestUpdate();
-      return true;
-    }
-    this.showNotice(getTranslation(this.currentLang).viewer.saveFailed);
-    return false;
+    return this.saveController.save();
   }
 
   private async saveAllDirty(): Promise<void> {
-    if (this.canStashActiveDoc()) this.stashActiveDoc();
-    const t = getTranslation(this.currentLang).viewer;
-    const dirtyList = listDirtyTabBuffers(this.tabBuffers);
-    if (dirtyList.length === 0) {
-      this.showNotice(t.saveAllNone);
-      return;
-    }
-
-    let savedCount = 0;
-    let failedCount = 0;
-    let draftNeedingSaveAs: TabDocBuffer | null = null;
-    let bookCacheUpdated = false;
-
-    for (const buf of dirtyList) {
-      if (buf.draft || buf.localOnly) {
-        const handle = this.browserSaveHandles.get(buf.file);
-        if (handle) {
-          const ok = await writeBrowserHandle(handle, buf.content);
-          if (ok) {
-            savedCount++;
-            this.browserLocalFiles.set(buf.file, {
-              name: buf.label,
-              content: buf.content,
-              savedContent: buf.content,
-              dirty: false,
-            });
-            deleteTabBuffer(this.tabBuffers, buf.file);
-            if (this.doc?.file === buf.file) {
-              this.savedContent = buf.content;
-              this.dirty = false;
-            }
-            continue;
-          }
-          this.browserSaveHandles.delete(buf.file);
-        }
-        if (!draftNeedingSaveAs) draftNeedingSaveAs = buf;
-        continue;
-      }
-
-      const libParsed = isLibraryDocPath(buf.file) ? parseLibraryDocPath(buf.file) : null;
-      const res = libParsed
-        ? await writeLibraryFile(libParsed.libraryId, libParsed.relPath, buf.content)
-        : buf.external
-          ? await writeAny(buf.file, buf.content)
-          : await writeFile(buf.file, buf.content);
-
-      if (res.ok) {
-        savedCount++;
-        if (!buf.external && this.bookFilesCache && this.bookFilesRoot === this.rootPath) {
-          const idx = this.bookFilesCache.findIndex((f) => f.file === buf.file);
-          if (idx >= 0) {
-            this.bookFilesCache[idx] = { ...this.bookFilesCache[idx], content: buf.content };
-          } else {
-            this.bookFilesCache.push({ file: buf.file, label: buf.label, content: buf.content });
-          }
-          bookCacheUpdated = true;
-        }
-        deleteTabBuffer(this.tabBuffers, buf.file);
-        if (this.doc?.file === buf.file) {
-          this.savedContent = buf.content;
-          this.dirty = false;
-        }
-      } else {
-        failedCount++;
-      }
-    }
-
-    if (bookCacheUpdated && this.bookFilesCache) {
-      this.bookRefIndex = buildBookRefIndex(this.bookFilesCache);
-      this.knownRefKeys = new Set(this.bookRefIndex.keys());
-      this.bookCatalog = buildBookCatalog(this.bookFilesCache);
-    }
-
-    this.syncTabDirtyIndicators();
-    setDirtyState(this.hasAnyDirtyTab());
-    if (savedCount > 0) this.flashJustSaved();
-
-    if (failedCount > 0) {
-      this.showNotice(
-        t.saveAllFailed.replace('{saved}', String(savedCount)).replace('{failed}', String(failedCount)),
-      );
-    } else if (savedCount > 0) {
-      this.showNotice(t.saveAllDone.replace('{count}', String(savedCount)));
-    }
-
-    if (draftNeedingSaveAs) {
-      await this.focusTabForClose(draftNeedingSaveAs.file);
-      await this.saveAs();
-    }
+    await this.saveController.saveAllDirty();
   }
 
   private async saveAs(): Promise<boolean> {
-    if (!this.canEditDoc || !this.doc) return false;
-    const t = getTranslation(this.currentLang).viewer;
-    const suggestedName = this.defaultSaveName();
-
-    if (isTauri()) {
-      const chosenPath = await saveMdFileAs(suggestedName, this.editorValue);
-      if (!chosenPath) return false;
-      await this.promoteSavedExternalFile(chosenPath, this.editorValue);
-      this.flashJustSaved();
-      this.showNotice(t.fileSaved);
-      this.requestUpdate();
-      return true;
-    }
-
-    this.saveModalFileName = suggestedName;
-    this.saveModalDirectory = this.webLibrary ? '' : this.defaultSaveDirectory();
-    this.saveModalBusy = false;
-    this.saveModalOpen = true;
-    return new Promise<boolean>((resolve) => {
-      this.saveModalResolve?.(false);
-      this.saveModalResolve = resolve;
-    });
+    return this.saveController.saveAs();
   }
 
   private resolveSaveModal(result: boolean) {
-    this.saveModalOpen = false;
-    this.saveModalBusy = false;
-    const resolve = this.saveModalResolve;
-    this.saveModalResolve = null;
-    resolve?.(result);
-  }
-
-  private promoteActiveDocTab(savedPath: string, fileName: string) {
-    const oldPath = this.doc?.file ?? '';
-    if (oldPath && oldPath !== savedPath) {
-      // The old disk file stays intact, but its dirty memory buffer has been
-      // written to the new copy and must not remain as a second dirty tab.
-      // An already open destination buffer is replaced by the saved copy too.
-      clearReplacedTabBuffers(this.tabBuffers, oldPath, savedPath);
-      if (this.discardStashFile === oldPath) this.discardStashFile = null;
-    }
-    this.openTabs = replaceActiveDocTab(
-      this.openTabs,
-      oldPath,
-      {
-        id: savedPath,
-        label: fileName,
-        path: savedPath,
-        kind: 'file',
-        dirty: false,
-        draft: false,
-      },
-    );
-    this.tabsController.setLastActiveDocFile(savedPath);
-  }
-
-  private async promoteSavedExternalFile(savedPath: string, content: string) {
-    const oldPath = this.doc?.file ?? '';
-    const { fileName } = splitSaveTarget(savedPath);
-    const nextId = `md:${savedPath}`;
-    if (oldPath && oldPath !== savedPath && /^(local-file|drop|draft):/i.test(oldPath)) {
-      this.browserLocalFiles.delete(oldPath);
-      this.browserSaveHandles.delete(oldPath);
-      this.openFiles = this.openFiles.filter((f) => f.path !== oldPath);
-    }
-    this.promoteActiveDocTab(savedPath, fileName);
-    this.doc = {
-      id: nextId,
-      label: fileName,
-      file: savedPath,
-      external: true,
-      draft: false,
-      localOnly: false,
-    };
-    this.activeChapterId = nextId;
-    this.loadDocAnnotations();
-    await this.fileContentAndPreview(content, false);
-    this.openFiles = await this.syncOpenFilesList('add', savedPath, fileName);
-  }
-
-  private async promoteSavedBrowserFile(
-    fileName: string,
-    content: string,
-    handle?: BrowserFileHandleLike
-  ) {
-    const cleanName = ensureMarkdownExtension(fileName);
-    const key = `local-file:${cleanName}`;
-    const oldPath = this.doc?.file ?? '';
-    if (oldPath && oldPath !== key && /^(local-file|drop|draft):/i.test(oldPath)) {
-      this.browserLocalFiles.delete(oldPath);
-      this.browserSaveHandles.delete(oldPath);
-      this.openFiles = this.openFiles.filter((f) => f.path !== oldPath);
-    }
-    this.promoteActiveDocTab(key, cleanName);
-    this.browserLocalFiles.set(key, { name: cleanName, content });
-    if (handle) {
-      this.browserSaveHandles.set(key, handle);
-    }
-    const nextId = `md:${key}`;
-    this.doc = {
-      id: nextId,
-      label: cleanName,
-      file: key,
-      external: true,
-      draft: false,
-      localOnly: true,
-    };
-    this.activeChapterId = nextId;
-    this.loadDocAnnotations();
-    await this.fileContentAndPreview(content, false);
-    this.openFiles = await this.syncOpenFilesList('add', key, cleanName);
+    this.saveController.resolveSaveModal(result);
   }
 
   private async handleSaveToPath(directory: string, fileName: string) {
-    if (!this.doc || this.saveModalBusy) return;
-    const targetPath = joinSavePath(directory, fileName);
-    if (!targetPath) return;
-    const t = getTranslation(this.currentLang).viewer;
-    this.saveModalBusy = true;
-    try {
-      const res = await writeAny(targetPath, this.editorValue);
-      if (!res.ok) {
-        this.saveModalBusy = false;
-        this.showNotice(t.saveFailed);
-        return;
-      }
-      const { directory: savedDir } = splitSaveTarget(targetPath);
-      if (savedDir) {
-        this.lastSaveDirectory = savedDir;
-        try {
-          localStorage.setItem(LAST_SAVE_DIR_KEY, savedDir);
-        } catch {
-          // ignore storage errors
-        }
-      }
-      await this.promoteSavedExternalFile(targetPath, this.editorValue);
-      this.flashJustSaved();
-      this.showNotice(t.fileSaved);
-      this.resolveSaveModal(true);
-    } catch {
-      this.saveModalBusy = false;
-      this.showNotice(t.saveFailed);
-    }
+    await this.saveController.handleSaveToPath(directory, fileName);
   }
 
   private async handleSavePickLocation(fileName: string) {
-    if (!this.doc || this.saveModalBusy) return;
-    const t = getTranslation(this.currentLang).viewer;
-    const cleanName = ensureMarkdownExtension(fileName);
-    this.saveModalBusy = true;
-    try {
-      const picked = await saveWithBrowserPicker(cleanName, this.editorValue);
-      if (picked.status === 'saved') {
-        await this.promoteSavedBrowserFile(picked.name, this.editorValue, picked.handle);
-        this.flashJustSaved();
-        this.showNotice(t.fileSaved);
-        this.resolveSaveModal(true);
-        return;
-      }
-      if (picked.status === 'cancelled') {
-        this.saveModalBusy = false;
-        return;
-      }
-      this.saveModalBusy = false;
-      await this.handleSaveDownload(cleanName);
-    } catch {
-      this.saveModalBusy = false;
-      this.showNotice(t.saveFailed);
-    }
+    await this.saveController.handleSavePickLocation(fileName);
   }
 
   private async handleSaveDownload(fileName: string) {
-    if (!this.doc || this.saveModalBusy) return;
-    const t = getTranslation(this.currentLang).viewer;
-    const cleanName = ensureMarkdownExtension(fileName);
-    this.saveModalBusy = true;
-    try {
-      const ok = await saveTextFile(cleanName, this.editorValue);
-      if (!ok) {
-        this.saveModalBusy = false;
-        this.showNotice(t.saveFailed);
-        return;
-      }
-      await this.promoteSavedBrowserFile(cleanName, this.editorValue);
-      this.flashJustSaved();
-      this.showNotice(t.fileSaved);
-      this.resolveSaveModal(true);
-    } catch {
-      this.saveModalBusy = false;
-      this.showNotice(t.saveFailed);
-    }
+    await this.saveController.handleSaveDownload(fileName);
   }
 
   private toggleStudyMode() {
