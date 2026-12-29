@@ -105,7 +105,13 @@ and the intuition), «Self-check» (questions on the reading) and «Verify
 proof» (rigor of the reasoning: hidden assumptions, edge cases, theorem
 conditions) — and a free chat: the context switches between «Full document»
 and «Selected excerpt», the excerpt can be reset and its preview collapses
-to the first 140 characters until you click it open. The panel docks to
+to the first 140 characters until you click it open. The explicit «Add to
+AI context» action — in the editor toolbar's «AI» menu, the selection
+context menu, and the «Add selection» button in the assistant's context
+header — saves the selected excerpt into the context without running a
+prompt and keeps focus in the editor; distinct excerpts stack as separate
+cards with a line number, expand/collapse, individual removal, and a
+clear-all reset, duplicates are dropped. The panel docks to
 the right or to the bottom and answers general questions even without an
 open document. Answers render through the safe markdown renderer together
 with the formulas.
