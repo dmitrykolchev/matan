@@ -51,6 +51,21 @@ proves what you downloaded — and clearing them is a one-time gesture:
    10/11). Right-click the exe → **Properties** → **Unblock** removes the
    mark-of-the-web prompt if a policy blocks unsigned exes outright.
 
+### Linux
+
+Linux has no signature gate for locally installed packages — the only
+friction is the executable bit and FUSE:
+
+1. Pick a bundle: `.deb` for Debian/Ubuntu, `.rpm` for Fedora/RHEL,
+   `.AppImage` for any distribution.
+2. `sudo apt install ./Matan.Viewer_<ver>_amd64.deb` or
+   `sudo dnf install ./Matan.Viewer_<ver>_x86_64.rpm` — the desktop entry
+   and the launcher icon are registered with the package.
+3. The AppImage is portable: `chmod +x Matan.Viewer_<ver>_amd64.AppImage`
+   and run it. Distributions that ship without FUSE by default (recent
+   Ubuntu releases) need `libfuse2` installed, or the AppImage can be run
+   unpacked with `--appimage-extract-and-run`.
+
 After installation the app opens with the library start screen. The book is
 found next to the program, by `MATAN_ROOT` or by a saved choice; the books
 folder defaults to `~/Documents/MatanBooks`.
