@@ -1259,7 +1259,7 @@ export class AppCodeEditor extends LitElement {
   private themeRefreshRaf: number | null = null;
   private currentBaseTheme: Monaco.editor.BuiltinTheme = 'vs-dark';
   private suppressContentEcho = false;
-  private suppressScrollEvent = false;
+  private suppressScrollUntil = 0;
   private pendingRevealLine: number | null = null;
   private pendingFocus = false;
   private pasteCleanup: (() => void) | null = null;
@@ -1477,7 +1477,7 @@ export class AppCodeEditor extends LitElement {
     });
 
     editor.onDidScrollChange((e) => {
-      if (!e.scrollTopChanged || this.suppressScrollEvent) return;
+      if (!e.scrollTopChanged || performance.now() < this.suppressScrollUntil) return;
       const layout = editor.getLayoutInfo();
       const maxScroll = Math.max(0, e.scrollHeight - layout.height);
       const fraction = maxScroll > 0 ? Math.min(1, Math.max(0, e.scrollTop / maxScroll)) : 0;
@@ -1734,11 +1734,8 @@ export class AppCodeEditor extends LitElement {
     const end = Math.min(lineCount, line + 20);
     const span = Math.max(1, end - line);
     const lineHeight = Math.max(1, (this.editor.getTopForLineNumber(end) - top) / span);
-    this.suppressScrollEvent = true;
-    this.editor.setScrollTop(top + lineHeight / 2 - layout.height / 2);
-    requestAnimationFrame(() => {
-      this.suppressScrollEvent = false;
-    });
+    this.suppressScrollUntil = performance.now() + 250;
+    this.editor.setScrollTop(Math.max(0, top + lineHeight / 2 - layout.height / 2));
   }
 
   // scroll to a relative vertical position [0..1] (split sync for converted
@@ -1748,11 +1745,8 @@ export class AppCodeEditor extends LitElement {
     const layout = this.editor.getLayoutInfo();
     const maxScroll = Math.max(0, this.editor.getScrollHeight() - layout.height);
     const clamped = Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0;
-    this.suppressScrollEvent = true;
+    this.suppressScrollUntil = performance.now() + 250;
     this.editor.setScrollTop(Math.round(clamped * maxScroll));
-    requestAnimationFrame(() => {
-      this.suppressScrollEvent = false;
-    });
   }
 
   public focusEditor(): void {

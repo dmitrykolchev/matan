@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  SplitScrollSyncGuard,
   clampScrollRatio,
   computeScrollRatio,
   computeScrollTopForRatio,
+  isEditorUserInputKey,
+  isPreviewScrollKey,
   markdownLineForSourceLine,
   shouldUseRelativeScrollSync,
   sourceLineForMarkdownLine,
@@ -101,3 +104,64 @@ describe('scroll-sync helpers', () => {
     expect(sourceLineForMarkdownLine(map, 7)).toBe(25);
   });
 });
+
+describe('SplitScrollSyncGuard', () => {
+  it('blocks sync from both panes until direct user interaction occurs', () => {
+    const guard = new SplitScrollSyncGuard();
+    expect(guard.canSyncFrom('editor', 100)).toBe(false);
+    expect(guard.canSyncFrom('preview', 100)).toBe(false);
+    expect(guard.getLeader(100)).toBeNull();
+  });
+
+  it('prevents follower preview scroll from pulling editor back after editor scroll', () => {
+    const guard = new SplitScrollSyncGuard();
+    guard.markUserInteraction('editor', 1000);
+    expect(guard.canSyncFrom('editor', 1000)).toBe(true);
+    expect(guard.canSyncFrom('preview', 1000)).toBe(false);
+
+    guard.markSynced('editor', 1010);
+    // Simulated delayed preview scroll events across subsequent animation frames
+    expect(guard.canSyncFrom('preview', 1026)).toBe(false);
+    expect(guard.canSyncFrom('preview', 1400)).toBe(false);
+    // Leader continues smoothly while user keeps scrolling editor
+    expect(guard.canSyncFrom('editor', 1500)).toBe(true);
+    guard.markSynced('editor', 1500);
+    expect(guard.canSyncFrom('editor', 2000)).toBe(true);
+  });
+
+  it('transfers leadership immediately when the user interacts with the opposite pane', () => {
+    const guard = new SplitScrollSyncGuard();
+    guard.markUserInteraction('editor', 1000);
+    guard.markSynced('editor', 1010);
+    expect(guard.canSyncFrom('preview', 1020)).toBe(false);
+
+    // User wheels on preview pane while editor lease and preview suppression are still active
+    guard.markUserInteraction('preview', 1030);
+    expect(guard.canSyncFrom('preview', 1030)).toBe(true);
+    expect(guard.canSyncFrom('editor', 1030)).toBe(false);
+
+    guard.markSynced('preview', 1040);
+    expect(guard.canSyncFrom('editor', 1060)).toBe(false);
+  });
+
+  it('expires leadership when idle so layout shifts never trigger spurious jumps', () => {
+    const guard = new SplitScrollSyncGuard();
+    guard.markUserInteraction('editor', 1000, 500);
+    expect(guard.canSyncFrom('editor', 1400)).toBe(true);
+    expect(guard.canSyncFrom('editor', 1600)).toBe(false);
+    expect(guard.getLeader(1600)).toBeNull();
+  });
+
+  it('filters keyboard inputs to real scroll/navigation keys without global shortcuts', () => {
+    expect(isPreviewScrollKey({ key: 'ArrowDown', ctrlKey: false, metaKey: false, altKey: false })).toBe(true);
+    expect(isPreviewScrollKey({ key: 'PageUp', ctrlKey: false, metaKey: false, altKey: false })).toBe(true);
+    expect(isPreviewScrollKey({ key: ' ', ctrlKey: false, metaKey: false, altKey: false })).toBe(true);
+    expect(isPreviewScrollKey({ key: 'a', ctrlKey: false, metaKey: false, altKey: false })).toBe(false);
+    expect(isPreviewScrollKey({ key: 'ArrowDown', ctrlKey: true, metaKey: false, altKey: false })).toBe(false);
+
+    expect(isEditorUserInputKey({ ctrlKey: false, metaKey: false, altKey: false })).toBe(true);
+    expect(isEditorUserInputKey({ ctrlKey: true, metaKey: false, altKey: false })).toBe(false);
+    expect(isEditorUserInputKey({ ctrlKey: false, metaKey: true, altKey: false })).toBe(false);
+  });
+});
+

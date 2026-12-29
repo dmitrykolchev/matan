@@ -353,8 +353,12 @@ import {
 import { isBookArchiveName } from '../../domain/book-zip';
 import type { BookLintIssue } from '../../domain/book-lint';
 import {
+  SplitScrollSyncGuard,
   computeScrollRatio,
   computeScrollTopForRatio,
+  isEditorUserInputKey,
+  isInteractiveScrollTarget,
+  isPreviewScrollKey,
   markdownLineForSourceLine,
   shouldUseRelativeScrollSync,
   sourceLineForMarkdownLine,
@@ -1323,12 +1327,12 @@ export class AppViewer extends LitElement {
   private previewScrollRaf: number | null = null;
   private readProgressEl: HTMLElement | null = null;
   private lastReadProgress = -1;
-  private syncLock: 'editor' | 'preview' | null = null;
-  private syncUnlockFrame: number | null = null;
+  private scrollSyncGuard = new SplitScrollSyncGuard();
   private resizeCleanup: (() => void) | null = null;
   private mobileMediaQuery: MediaQueryList | null = null;
   // the preview pane is the outline scroll-spy scroller
   private previewPane: HTMLElement | null = null;
+  private editorHostEl: HTMLElement | null = null;
   private cachedOutlineSource = '';
   private cachedOutline: OutlineItem[] = [];
   private cachedStatsRaw = '';
@@ -1589,18 +1593,31 @@ export class AppViewer extends LitElement {
     // the pane is re-created when the display mode changes (view ⇄ split ⇄ edit), and
     // app-markdown replaces its heading elements when the content changes; the
     // scroll-spy observer is rebuilt in both cases, never on a scroll event
+    if (changed.has('doc') || changed.has('screen') || changed.has('mode')) {
+      this.scrollSyncGuard.reset();
+    }
     const root = this.shadowRoot as ShadowRoot | null;
     const pane = (root?.querySelector('.preview-pane') as HTMLElement | null) ?? null;
     const paneChanged = pane !== this.previewPane;
     if (paneChanged) {
       this.scrollMemory.clearSmoothScrollTail();
       if (this.previewPane) {
-        this.previewPane.removeEventListener('scroll', this.handlePreviewScroll);
+        this.detachPreviewScrollListeners(this.previewPane);
       }
     }
     this.previewPane = pane;
     if (paneChanged && pane) {
-      pane.addEventListener('scroll', this.handlePreviewScroll, { passive: true });
+      this.attachPreviewScrollListeners(pane);
+    }
+    const editorHost = (root?.querySelector('app-code-editor') as HTMLElement | null) ?? null;
+    if (editorHost !== this.editorHostEl) {
+      if (this.editorHostEl) {
+        this.detachEditorScrollListeners(this.editorHostEl);
+      }
+      this.editorHostEl = editorHost;
+      if (editorHost) {
+        this.attachEditorScrollListeners(editorHost);
+      }
     }
     if (paneChanged || changed.has('previewContent') || changed.has('mobileViewport') || changed.has('zenMode')) {
       void this.watchHeadings();
@@ -1733,7 +1750,14 @@ export class AppViewer extends LitElement {
     this.mobileMediaQuery = null;
     document.documentElement.classList.remove('is-doc-scroll', 'has-mobile-drawer');
     document.documentElement.style.removeProperty('--reader-sticky-top');
-    this.previewPane?.removeEventListener('scroll', this.handlePreviewScroll);
+    if (this.previewPane) {
+      this.detachPreviewScrollListeners(this.previewPane);
+      this.previewPane = null;
+    }
+    if (this.editorHostEl) {
+      this.detachEditorScrollListeners(this.editorHostEl);
+      this.editorHostEl = null;
+    }
     if (this.previewTimer !== null) window.clearTimeout(this.previewTimer);
     if (this.justSavedTimer !== null) window.clearTimeout(this.justSavedTimer);
     if (this.scrollSaveTimer !== null) window.clearTimeout(this.scrollSaveTimer);
@@ -1745,7 +1769,7 @@ export class AppViewer extends LitElement {
     this.gitController.dispose();
     this.pandocController.dispose();
     this.scrollMemory.clearSmoothScrollTail();
-    if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
+    this.scrollSyncGuard.reset();
     this.libraryController.dispose();
     this.resizeCleanup?.();
     this.resizeCleanup = null;
@@ -3577,15 +3601,71 @@ export class AppViewer extends LitElement {
     if (shouldShow !== this.showBackToTop) this.showBackToTop = shouldShow;
   }
 
+  private handlePreviewUserInput = (e: Event) => {
+    if (e.type === 'keydown' && !isPreviewScrollKey(e as KeyboardEvent)) return;
+    if (
+      (e.type === 'pointerdown' || e.type === 'mousedown') &&
+      isInteractiveScrollTarget(e, this.previewPane)
+    ) {
+      return;
+    }
+    this.scrollSyncGuard.markUserInteraction('preview');
+  };
+
+  private handleEditorUserInput = (e: Event) => {
+    if (e.type === 'keydown' && !isEditorUserInputKey(e as KeyboardEvent)) return;
+    this.scrollSyncGuard.markUserInteraction('editor');
+  };
+
+  private attachPreviewScrollListeners(pane: HTMLElement) {
+    pane.addEventListener('scroll', this.handlePreviewScroll, { passive: true });
+    pane.addEventListener('wheel', this.handlePreviewUserInput, { capture: true, passive: true });
+    pane.addEventListener('pointerdown', this.handlePreviewUserInput, { capture: true, passive: true });
+    pane.addEventListener('mousedown', this.handlePreviewUserInput, { capture: true, passive: true });
+    pane.addEventListener('touchstart', this.handlePreviewUserInput, { capture: true, passive: true });
+    pane.addEventListener('touchmove', this.handlePreviewUserInput, { capture: true, passive: true });
+    pane.addEventListener('keydown', this.handlePreviewUserInput, { capture: true, passive: true });
+  }
+
+  private detachPreviewScrollListeners(pane: HTMLElement) {
+    pane.removeEventListener('scroll', this.handlePreviewScroll);
+    pane.removeEventListener('wheel', this.handlePreviewUserInput, { capture: true });
+    pane.removeEventListener('pointerdown', this.handlePreviewUserInput, { capture: true });
+    pane.removeEventListener('mousedown', this.handlePreviewUserInput, { capture: true });
+    pane.removeEventListener('touchstart', this.handlePreviewUserInput, { capture: true });
+    pane.removeEventListener('touchmove', this.handlePreviewUserInput, { capture: true });
+    pane.removeEventListener('keydown', this.handlePreviewUserInput, { capture: true });
+  }
+
+  private attachEditorScrollListeners(host: HTMLElement) {
+    host.addEventListener('wheel', this.handleEditorUserInput, { capture: true, passive: true });
+    host.addEventListener('pointerdown', this.handleEditorUserInput, { capture: true, passive: true });
+    host.addEventListener('mousedown', this.handleEditorUserInput, { capture: true, passive: true });
+    host.addEventListener('touchstart', this.handleEditorUserInput, { capture: true, passive: true });
+    host.addEventListener('touchmove', this.handleEditorUserInput, { capture: true, passive: true });
+    host.addEventListener('keydown', this.handleEditorUserInput, { capture: true, passive: true });
+  }
+
+  private detachEditorScrollListeners(host: HTMLElement) {
+    host.removeEventListener('wheel', this.handleEditorUserInput, { capture: true });
+    host.removeEventListener('pointerdown', this.handleEditorUserInput, { capture: true });
+    host.removeEventListener('mousedown', this.handleEditorUserInput, { capture: true });
+    host.removeEventListener('touchstart', this.handleEditorUserInput, { capture: true });
+    host.removeEventListener('touchmove', this.handleEditorUserInput, { capture: true });
+    host.removeEventListener('keydown', this.handleEditorUserInput, { capture: true });
+  }
+
   private handlePreviewScroll = () => {
     if (this.screen !== 'book') return;
     this.clearHoverPreview();
     if (!this.isRestoringHistory) {
       this.scrollMemory.markScrolled();
+      const canPin =
+        this.mode !== 'split' || this.scrollSyncGuard.getLeader() === 'preview';
       if (
         !this.scrollMemory.isProgrammatic &&
         !this.scrollMemory.isSuppressed &&
-        this.syncLock === null &&
+        canPin &&
         Boolean(store.customization.pinTabOnScroll)
       ) {
         this.pinActiveTab();
@@ -3614,10 +3694,12 @@ export class AppViewer extends LitElement {
   };
 
   private syncEditorFromPreviewScroll() {
-    if (this.mode !== 'split' || !this.splitScrollSync || this.syncLock === 'editor') return;
+    if (this.mode !== 'split' || !this.splitScrollSync) return;
+    if (this.scrollMemory.isProgrammatic || this.scrollMemory.isSuppressed) return;
+    if (!this.scrollSyncGuard.canSyncFrom('preview')) return;
     const pane = this.previewPane;
     if (!pane) return;
-    this.syncLock = 'preview';
+    this.scrollSyncGuard.markSynced('preview');
     const lineMap = this.activeFileKind === 'convertible-text' ? this.activeConverterLineMap : null;
     if (lineMap) {
       // block-level sync: the block at the pane's centre is mapped back to the
@@ -3640,27 +3722,25 @@ export class AppViewer extends LitElement {
       const line = md ? md.findSyncLineAtOffset(centerClientY) : 0;
       if (line > 0) this.editorEl()?.scrollLineToCenter(line);
     }
-    if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
-    this.syncUnlockFrame = requestAnimationFrame(() => {
-      this.syncLock = null;
-      this.syncUnlockFrame = null;
-    });
   }
 
   private handleEditorScroll(detail: { fraction: number; centerLine: number }) {
+    const canPin =
+      this.mode !== 'split' || this.scrollSyncGuard.getLeader() === 'editor';
     if (
       !this.isRestoringHistory &&
       !this.scrollMemory.isProgrammatic &&
       !this.scrollMemory.isSuppressed &&
-      this.syncLock === null &&
+      canPin &&
       Boolean(store.customization.pinTabOnScroll)
     ) {
       this.pinActiveTab();
     }
-    if (this.mode !== 'split' || !this.splitScrollSync || this.syncLock === 'preview') return;
+    if (this.mode !== 'split' || !this.splitScrollSync) return;
+    if (!this.scrollSyncGuard.canSyncFrom('editor')) return;
     const pane = this.previewPane;
     if (!pane) return;
-    this.syncLock = 'editor';
+    this.scrollSyncGuard.markSynced('editor');
     const lineMap = this.activeFileKind === 'convertible-text' ? this.activeConverterLineMap : null;
     if (lineMap) {
       // the editor's centre line maps forward to the generated markdown, and
@@ -3673,20 +3753,11 @@ export class AppViewer extends LitElement {
       // the block owning the editor's centre line is placed at the pane's centre
       this.markdownEl()?.scrollToLineForSync(detail.centerLine, pane);
     }
-    if (this.syncUnlockFrame !== null) cancelAnimationFrame(this.syncUnlockFrame);
-    this.syncUnlockFrame = requestAnimationFrame(() => {
-      this.syncLock = null;
-      this.syncUnlockFrame = null;
-    });
   }
 
   private toggleSplitScrollSync() {
     this.splitScrollSync = !this.splitScrollSync;
-    this.syncLock = null;
-    if (this.syncUnlockFrame !== null) {
-      cancelAnimationFrame(this.syncUnlockFrame);
-      this.syncUnlockFrame = null;
-    }
+    this.scrollSyncGuard.reset();
     if (!this.webLibrary) this.saveLayout();
     this.persistFileViewState();
   }

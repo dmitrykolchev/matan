@@ -119,3 +119,117 @@ export function sourceLineForMarkdownLine(lineMap: number[], markdownLine: numbe
   }
   return ans >= 0 ? srcLines[ans] : 0;
 }
+
+export type SplitScrollSource = 'editor' | 'preview';
+
+export const SCROLL_LEADER_TTL_MS = 700;
+export const FOLLOWER_SUPPRESS_MS = 250;
+
+const PREVIEW_SCROLL_KEYS = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+  ' ',
+  'Spacebar',
+]);
+
+export function isPreviewScrollKey(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>): boolean {
+  if (e.ctrlKey || e.metaKey || e.altKey) return false;
+  return PREVIEW_SCROLL_KEYS.has(e.key);
+}
+
+export function isEditorUserInputKey(e: Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'altKey'>): boolean {
+  return !e.ctrlKey && !e.metaKey && !e.altKey;
+}
+
+const INTERACTIVE_SELECTOR = 'button, a, input, textarea, select, summary, [role="button"]';
+
+export function isInteractiveScrollTarget(event: Event, container: EventTarget | null): boolean {
+  const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+  for (const node of path) {
+    if (node === container) break;
+    if (node && typeof (node as Element).matches === 'function' && (node as Element).matches(INTERACTIVE_SELECTOR)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Ensures only direct user interaction (mouse wheel, pointer/scrollbar drag,
+ * touch, or keyboard navigation) can elect a split-mode pane as the scroll
+ * leader. Programmatic follower scrolls, layout shifts, and virtual-scroll
+ * chunk measurements never pull the active pane back.
+ */
+export class SplitScrollSyncGuard {
+  private leader: SplitScrollSource | null = null;
+  private leaderExpiresAt = 0;
+  private suppressedUntil: Record<SplitScrollSource, number> = {
+    editor: 0,
+    preview: 0,
+  };
+
+  public markUserInteraction(
+    source: SplitScrollSource,
+    now: number = performance.now(),
+    ttlMs: number = SCROLL_LEADER_TTL_MS,
+  ): void {
+    this.leader = source;
+    this.leaderExpiresAt = now + ttlMs;
+    this.suppressedUntil[source] = 0;
+  }
+
+  public canSyncFrom(source: SplitScrollSource, now: number = performance.now()): boolean {
+    if (this.leader !== source) return false;
+    if (now > this.leaderExpiresAt) {
+      this.leader = null;
+      return false;
+    }
+    if (now < this.suppressedUntil[source]) return false;
+    return true;
+  }
+
+  public markSynced(
+    from: SplitScrollSource,
+    now: number = performance.now(),
+    leaderExtendMs: number = SCROLL_LEADER_TTL_MS,
+    suppressMs: number = FOLLOWER_SUPPRESS_MS,
+  ): void {
+    const target: SplitScrollSource = from === 'editor' ? 'preview' : 'editor';
+    this.leader = from;
+    this.leaderExpiresAt = Math.max(this.leaderExpiresAt, now + leaderExtendMs);
+    this.suppressedUntil[target] = now + suppressMs;
+  }
+
+  public suppressBoth(
+    now: number = performance.now(),
+    durationMs: number = FOLLOWER_SUPPRESS_MS,
+  ): void {
+    this.leader = null;
+    this.leaderExpiresAt = 0;
+    this.suppressedUntil.editor = now + durationMs;
+    this.suppressedUntil.preview = now + durationMs;
+  }
+
+  public isSyncing(now: number = performance.now()): boolean {
+    return this.leader !== null && now <= this.leaderExpiresAt;
+  }
+
+  public getLeader(now: number = performance.now()): SplitScrollSource | null {
+    if (this.leader !== null && now > this.leaderExpiresAt) {
+      this.leader = null;
+    }
+    return this.leader;
+  }
+
+  public reset(): void {
+    this.leader = null;
+    this.leaderExpiresAt = 0;
+    this.suppressedUntil.editor = 0;
+    this.suppressedUntil.preview = 0;
+  }
+}
+
