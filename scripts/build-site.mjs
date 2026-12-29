@@ -132,6 +132,7 @@ for (const file of pages) {
     <a href="install.html">Install</a>
     <a href="quick-start.html">Quick start</a>
     <a href="features.html">Features</a>
+    <a href="advanced-authoring.html">Authoring</a>
     <a href="book-format.html">Book format</a>
     <a href="links.html">Links</a>
     <a class="btn" href="https://github.com/dmitrykolchev/matan/releases/latest">Download</a>

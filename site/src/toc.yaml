@@ -12,6 +12,8 @@
   items:
     - name: "Features"
       href: features.md
+    - name: "Advanced authoring"
+      href: advanced-authoring.md
     - name: "Book format"
       href: book-format.md
     - name: "Links"
