@@ -2,11 +2,9 @@
 
 <img width="1402" height="932" alt="image" src="https://github.com/user-attachments/assets/f3e4c457-31b9-4a47-8b8f-026d51d8ee06" />
 
-<img width="1402" height="932" alt="image" src="https://github.com/user-attachments/assets/f56b103b-475a-4176-9f5a-9f2bf20de424" />
+<img width="1402" height="932" alt="image" src="https://github.com/user-attachments/assets/f26cb657-ad0f-4bc0-bd15-51b94ae612f0" />
 
-A mathematical analysis textbook (a first-year university course, modeled on
-V. A. Zorich's course) and the desktop app **Matan Viewer** for reading and
-editing it.
+<img width="1402" height="932" alt="image" src="https://github.com/user-attachments/assets/f56b103b-475a-4176-9f5a-9f2bf20de424" />
 
 *This README is also available in Russian: [README_ru.md](README_ru.md).*
 *Privacy policy: [PRIVACY_POLICY.md](PRIVACY_POLICY.md) — the app collects no
