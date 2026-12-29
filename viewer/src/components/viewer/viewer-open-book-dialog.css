@@ -59,7 +59,8 @@
 }
 
 .status.is-empty {
-  opacity: 0;
+  /* the user never sees an empty status line: do not reserve its height */
+  display: none;
 }
 
 .status.is-error {
