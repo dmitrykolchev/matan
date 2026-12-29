@@ -88,8 +88,10 @@ function tocNav(items, current, depth = 0) {
     .map((item) => {
       const href = item.href ? item.href.split('#')[0] : '';
       const active = href && href.replace(/\.md$/, '.html') === current ? ' class="active"' : '';
+      // the built pages are .html; the toc hrefs are .md (book convention)
+      const linkHref = item.href ? item.href.replace(/\.md(?=(#|$))/, '.html') : '';
       const link = item.href
-        ? `<a href="${item.href}"${active}>${item.name}</a>`
+        ? `<a href="${linkHref}"${active}>${item.name}</a>`
         : `<span class="toc-part">${item.name}</span>`;
       const kids = item.items.length ? tocNav(item.items, current, depth + 1) : '';
       return `<li class="toc-l${depth}">${link}${kids}</li>`;

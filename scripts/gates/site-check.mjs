@@ -34,5 +34,14 @@ for (const href of hrefs) {
   }
 }
 check('toc hrefs resolve', true);
+
+// no local .md links in the built pages (they would 404 on GitHub Pages)
+for (const file of fs.readdirSync(dist).filter((f) => f.endsWith('.html'))) {
+  const html = fs.readFileSync(path.join(dist, file), 'utf8');
+  const bad = [...html.matchAll(/<a[^>]*href="([^"]+)"/g)]
+    .map((m) => m[1])
+    .filter((h) => !h.startsWith('http') && !h.startsWith('#') && h.endsWith('.md'));
+  check(`no .md links in ${file}`, bad.length === 0, bad);
+}
 check('katex rendered', fs.readFileSync(path.join(dist, 'book-format.html'), 'utf8').includes('katex'));
 finish('site');
