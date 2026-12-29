@@ -15,12 +15,17 @@
 картинки открываются внутри глав, ссылка на отсутствующий файл показывает свой
 alt-текст.
 
-## Пример книги по химии
+## Примеры книг: химия и физика
 
 `caffeine/` — мини-книга о химии кофеина: блоки SMILES и Molfile/SDF,
 изображения молекул (SVG), графики растворимости и выведения, mermaid-диаграммы.
 Демонстрация химических возможностей viewer (раздел 12.18 руководства) и
 построения графиков (раздел 12.7).
+
+`relativity/` — мини-книга «Введение в общую теорию относительности»:
+формулы (LaTeX), графики лоренц-фактора и радиуса Шварцшильда, диаграмма
+Минковского, гравитационная яма, линзирование, mermaid-хронология и
+предметный указатель.
 
 ## Учебник и лекции
 
@@ -38,11 +43,15 @@ not yet created. `shaposhnikov/` contains five lectures (`lecture_01.md`,
 `lecture_02.md`, `lecture_03.md`, `lecture_13.md`, `lecture_14.md`); transcripts,
 drafts, audits and notes are in `work/`.
 
-## Chemistry example book
+## Example books: chemistry and physics
 
 `caffeine/` is a mini-book about caffeine chemistry: SMILES and Molfile/SDF
 blocks, molecule images (SVG), solubility and clearance plots, mermaid diagrams —
 a showcase of the viewer's chemistry features (guide §12.18) and plotting (§12.7).
+
+`relativity/` is a mini-book "Introduction to general relativity": LaTeX
+formulas, Lorentz-factor and Schwarzschild-radius plots, a Minkowski diagram,
+gravity well, lensing, a mermaid timeline and a subject index.
 
 ## Руководство пользователя
 

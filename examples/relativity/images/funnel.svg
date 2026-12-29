@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="420" viewBox="0 0 480 420">
+  <defs>
+    <linearGradient id="well" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6366f1" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#6366f1" stop-opacity="0.05"/>
+    </linearGradient>
+  </defs>
+  <!-- funnel walls -->
+  <path d="M 60 120 C 140 150, 190 240, 240 360 C 290 240, 340 150, 420 120"
+        fill="url(#well)" stroke="#6366f1" stroke-width="3"/>
+  <!-- horizontal rings -->
+  <ellipse cx="240" cy="150" rx="150" ry="26" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <ellipse cx="240" cy="210" rx="110" ry="19" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <ellipse cx="240" cy="275" rx="70" ry="12" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <!-- central mass -->
+  <circle cx="240" cy="330" r="26" fill="#1e293b"/>
+  <circle cx="240" cy="330" r="26" fill="none" stroke="#f59e0b" stroke-width="2"/>
+  <!-- orbiting body -->
+  <circle cx="350" cy="150" r="7" fill="#ef4444"/>
+  <text x="30" y="60" font-family="Georgia, serif" font-size="16" fill="#334155">гравитационная яма</text>
+  <text x="270" y="336" font-family="Georgia, serif" font-size="14" fill="#f59e0b">M</text>
+</svg>

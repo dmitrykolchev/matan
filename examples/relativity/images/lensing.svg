@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="420" viewBox="0 0 480 420">
+  <!-- Sun -->
+  <circle cx="240" cy="210" r="34" fill="#f59e0b"/>
+  <circle cx="240" cy="210" r="34" fill="none" stroke="#b45309" stroke-width="2"/>
+  <text x="228" y="216" font-family="Georgia, serif" font-size="14" fill="#7c2d12">Солнце</text>
+  <!-- real bent rays -->
+  <path d="M 40 90 C 150 120, 200 160, 240 176 C 280 160, 330 120, 440 90"
+        fill="none" stroke="#6366f1" stroke-width="2.5"/>
+  <path d="M 40 330 C 150 300, 200 260, 240 244 C 280 260, 330 300, 440 330"
+        fill="none" stroke="#6366f1" stroke-width="2.5"/>
+  <!-- apparent straight rays (dashed) to apparent star position -->
+  <line x1="40" y1="90" x2="440" y2="90" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <line x1="40" y1="330" x2="440" y2="330" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <!-- star and observer -->
+  <circle cx="40" cy="90" r="6" fill="#334155"/>
+  <circle cx="40" cy="330" r="6" fill="#334155"/>
+  <circle cx="440" cy="90" r="6" fill="#ef4444"/>
+  <circle cx="440" cy="330" r="6" fill="#ef4444"/>
+  <text x="20" y="70" font-family="Georgia, serif" font-size="14" fill="#334155">звезда</text>
+  <text x="404" y="70" font-family="Georgia, serif" font-size="14" fill="#ef4444">наблюдатель</text>
+  <text x="120" y="400" font-family="Georgia, serif" font-size="15" fill="#4338ca">отклонение света: 1,75″ у лимба Солнца (Эддингтон, 1919)</text>
+</svg>

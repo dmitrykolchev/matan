@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="420" viewBox="0 0 480 420">
+  <rect width="480" height="420" fill="none"/>
+  <!-- axes -->
+  <line x1="60" y1="360" x2="440" y2="360" stroke="#334155" stroke-width="2"/>
+  <line x1="250" y1="390" x2="250" y2="30" stroke="#334155" stroke-width="2"/>
+  <polygon points="440,360 428,354 428,366" fill="#334155"/>
+  <polygon points="250,30 244,42 256,42" fill="#334155"/>
+  <text x="446" y="366" font-family="Georgia, serif" font-size="18" fill="#334155">x</text>
+  <text x="258" y="36" font-family="Georgia, serif" font-size="18" fill="#334155">ct</text>
+  <!-- light cone (45 degrees) -->
+  <line x1="70" y1="180" x2="430" y2="360" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="70" y1="360" x2="430" y2="180" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 5"/>
+  <path d="M 250 360 L 70 180 A 254 254 0 0 1 430 180 Z" fill="#f59e0b" fill-opacity="0.10"/>
+  <text x="300" y="120" font-family="Georgia, serif" font-size="15" fill="#b45309">световой конус</text>
+  <!-- massive worldline: starts at origin, bends toward the cone -->
+  <path d="M 250 360 C 260 280, 300 200, 380 150" fill="none" stroke="#6366f1" stroke-width="3"/>
+  <circle cx="250" cy="360" r="5" fill="#6366f1"/>
+  <text x="330" y="330" font-family="Georgia, serif" font-size="15" fill="#4338ca">мировая линия</text>
+  <text x="258" y="378" font-family="Georgia, serif" font-size="14" fill="#334155">O</text>
+</svg>
