@@ -206,6 +206,23 @@ desktop app; localhost addresses work in both modes. Until a provider is
 configured, the panel calmly explains what is missing and leads to the
 settings.
 
+The assistant's role and tone are set by the domain profile — the «AI
+Domain Profile» section in «Settings → AI». Four built-in presets —
+«Math» (default), «Physics», «Chemistry» (with SMILES/Molfile notation)
+and «IT» — are protected from editing: the «Duplicate» button creates an
+editable copy. Custom profiles are fully configurable: name and
+description, system prompts for the reading mode, the editing mode and
+the no-document mode, chat quick actions (panels «Analyze»/«Write»,
+enable switches, ↑/↓ ordering, templates with `{target}`, `{scope}`
+substitutions), rewrite (Diff) goals and Writing Studio prompts (section,
+full chapter, chapter summary). The active profile applies immediately: a
+profile badge appears in the assistant header (a click leads to the
+settings), the action panels and Diff goals rebuild, and the studio
+prompts update. If every action of a tab is disabled, the panel shows an
+empty state with a link to the settings; deleting the active profile
+switches back to «Math». The JSON format requirement for the chapter
+summary in the studio is fixed and appended to the prompt automatically.
+
 ## 4.6. Inline block editing
 
 Paragraphs, headings, quotes, lists, whole callouts and code blocks can be
