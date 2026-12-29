@@ -2,6 +2,8 @@
 
 <img width="1402" height="932" alt="image" src="https://github.com/user-attachments/assets/f3e4c457-31b9-4a47-8b8f-026d51d8ee06" />
 
+<img width="1402" height="932" alt="image" src="https://github.com/user-attachments/assets/f56b103b-475a-4176-9f5a-9f2bf20de424" />
+
 A mathematical analysis textbook (a first-year university course, modeled on
 V. A. Zorich's course) and the desktop app **Matan Viewer** for reading and
 editing it.
