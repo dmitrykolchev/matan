@@ -22,6 +22,8 @@ the full reference is chapter 12.6 and chapter 13 of the user guide.
   filters); `mermaid` blocks render SVG diagrams; a `latex` block opens the
   formula builder.
 
+![An interactive function plot with a tangent line](images/site-plot.png)
+
 The repository books are live examples: `examples/analysis` (the textbook),
 `examples/user-guide-en` (this site's source guide) and `examples/cover-book`
 (a mini-book with cover and images). Any public repository folder with a book

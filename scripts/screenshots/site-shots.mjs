@@ -39,24 +39,32 @@ const shot = async (name) => {
 };
 
 // close any auto-opened dialog (the demo dialog doubles as the starter-books
-// manager in 'manage' mode): force demoOpen=false, click Close as a fallback
-const closeDialogs = () =>
-  ev(`(() => {
-    const v = document.querySelector('app-viewer');
-    if (v) v.demoOpen = false;
-    const btn = window.findAll('button').find((b) => b.textContent.trim() === 'Close');
-    if (btn) btn.click();
-    return 'ok';
-  })()`);
+// manager): force demoOpen=false, click Close as a fallback; retry in case the
+// background update check re-opens it asynchronously
+const closeDialogs = async () => {
+  for (let i = 0; i < 5; i++) {
+    const open = await ev(`document.querySelector('app-viewer')?.demoOpen === true`);
+    if (!open) break;
+    await ev(`document.querySelector('app-viewer').demoOpen = false`);
+    await ev(`(() => {
+      const btn = window.findAll('button').find((b) => b.textContent.trim() === 'Close');
+      if (btn) btn.click();
+      return 'ok';
+    })()`);
+    await sleep(400);
+  }
+};
+const shotClean = async (name) => {
+  await closeDialogs();
+  await shot(name);
+};
 
 try {
   await sleep(6000); // let the app boot
   const v = `document.querySelector('app-viewer')`;
 
   // start screen (library), any auto dialog closed first
-  await closeDialogs();
-  await sleep(600);
-  await shot('site-start.png');
+  await shotClean('site-start.png');
 
   // first launch: the demo-books dialog, forced open
   await ev(`${v}.demoOpen = true`);
@@ -70,38 +78,81 @@ try {
   await sleep(4000);
   await ev(`${v}.openBookFile('chapter_08.md')`);
   await sleep(2500);
-  await shot('site-reader.png');
+  await shotClean('site-reader.png');
 
   // view / split / editor modes
   await ev(`${v}.setMode('split')`);
   await sleep(1500);
-  await shot('site-split.png');
+  await shotClean('site-split.png');
   await ev(`${v}.setMode('edit')`);
   await sleep(1500);
-  await shot('site-editor.png');
+  await shotClean('site-editor.png');
   await ev(`${v}.setMode('view')`);
   await sleep(800);
 
   // settings dialog
   await ev(`${v}.settingsOpen = true`);
   await sleep(1200);
-  await shot('site-settings.png');
+  await shotClean('site-settings.png');
   await ev(`${v}.settingsOpen = false`);
   await sleep(500);
 
   // statements and problems catalog
   await ev(`${v}.catalogOpen = true`);
   await sleep(1500);
-  await shot('site-catalog.png');
+  await shotClean('site-catalog.png');
   await ev(`${v}.catalogOpen = false`);
   await sleep(500);
 
-  // interactive whiteboard (close auto dialogs first)
-  await closeDialogs();
+  // LaTeX formula builder with a sample formula
+  await ev(`${v}.latexBuilderInitial = '\\\\frac{-b \\\\pm \\\\sqrt{b^2 - 4ac}}{2a}'`);
+  await ev(`${v}.latexBuilderOpen = true`);
+  await sleep(1500);
+  await shotClean('site-latex.png');
+  await ev(`${v}.latexBuilderOpen = false`);
   await sleep(400);
+
+  // chemistry builder (SMILES / Molfile)
+  await ev(`${v}.chemistryBuilderOpen = true`);
+  await sleep(1500);
+  await shotClean('site-chemistry.png');
+  await ev(`${v}.chemistryBuilderOpen = false`);
+  await sleep(400);
+
+  // rendered blocks from the demo book: mermaid, SMILES, plot, CSV converter
+  const demo = path.join(root, 'tmp', 'demo-book');
+  await ev(`${v}.openBook(${JSON.stringify(demo)})`);
+  await sleep(2500);
+  await ev(`${v}.openBookFile('chapter_01.md', 'mermaid-flowchart')`);
+  await sleep(2000);
+  await shotClean('site-mermaid.png');
+  await ev(`${v}.openBookFile('chapter_01.md', 'smiles-structures')`);
+  await sleep(3000);
+  await shotClean('site-smiles.png');
+  await ev(`${v}.openBookFile('chapter_01.md', 'function-plot')`);
+  await sleep(1500);
+  await shotClean('site-plot.png');
+  // CSV converter view: connect the demo folder as a library, open data.csv
+  // through the converter (book files always open as markdown, so a library
+  // entry is required for the convertible-text view)
+  const demoPath = demo.replace(/\\/g, '/');
+  await ev(`(async () => {
+    const viewer = document.querySelector('app-viewer');
+    let lib = viewer.libraries.find((l) => l.name === 'Site shots demo');
+    if (!lib) {
+      await viewer.libraryController.saveDialog({ id: '', name: 'Site shots demo', path: ${JSON.stringify(demoPath)} });
+      lib = viewer.libraries.find((l) => l.name === 'Site shots demo');
+    }
+    if (lib) await viewer.openLibraryFile(lib.id, 'data.csv', 'data.csv', 0);
+    return lib ? lib.id : 'missing';
+  })()`);
+  await sleep(2500);
+  await shotClean('site-convert.png');
+
+  // interactive whiteboard
   await ev(`${v}.toggleWhiteboard()`);
   await sleep(1500);
-  await shot('site-whiteboard.png');
+  await shotClean('site-whiteboard.png');
 } finally {
   close();
 }
