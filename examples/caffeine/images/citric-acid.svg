@@ -1,0 +1,54 @@
+<svg id="" xmlns="http://www.w3.org/2000/svg" version="1.1" width="480px" height="320px" viewBox="0 0 480 320">
+  <style> # text {font-family: sans-serif;} # { pointer-events:none; } # .event  { pointer-events:all; } # line { stroke-linecap:round; } # polygon { stroke-linejoin:round; } </style>
+  <text x="296.91" y="170.67" stroke="none" font-size="14" fill="rgb(255,13,13)">O</text>
+  <text x="307.8" y="170.67" stroke="none" font-size="14" fill="rgb(255,13,13)">H</text>
+  <text x="276.12" y="134.67" stroke="none" font-size="14" fill="rgb(255,13,13)">O</text>
+  <text x="234.55" y="134.67" stroke="none" font-size="14" fill="rgb(255,13,13)">O</text>
+  <text x="245.45" y="134.67" stroke="none" font-size="14" fill="rgb(255,13,13)">H</text>
+  <text x="192.98" y="134.67" stroke="none" font-size="14" fill="rgb(255,13,13)">O</text>
+  <text x="172.2" y="170.67" stroke="none" font-size="14" fill="rgb(255,13,13)">O</text>
+  <text x="162.09" y="170.67" stroke="none" font-size="14" fill="rgb(255,13,13)">H</text>
+  <text x="255.34" y="194.67" stroke="none" font-size="14" fill="rgb(255,13,13)">O</text>
+  <text x="213.77" y="194.67" stroke="none" font-size="14" fill="rgb(255,13,13)">O</text>
+  <text x="203.66" y="194.67" stroke="none" font-size="14" fill="rgb(255,13,13)">H</text>
+  <line x1="283.37" y1="155.04" x2="283.37" y2="137" stroke="rgb(0,0,0)" stroke-width="1.44" />
+  <line x1="279.77" y1="155.04" x2="279.77" y2="137" stroke="rgb(0,0,0)" stroke-width="1.44" />
+  <line x1="200.23" y1="155.04" x2="200.23" y2="137" stroke="rgb(0,0,0)" stroke-width="1.44" />
+  <line x1="196.63" y1="155.04" x2="196.63" y2="137" stroke="rgb(0,0,0)" stroke-width="1.44" />
+  <line x1="238.2" y1="179.04" x2="253.44" y2="187.84" stroke="rgb(0,0,0)" stroke-width="1.44" />
+  <line x1="240" y1="175.92" x2="255.24" y2="184.72" stroke="rgb(0,0,0)" stroke-width="1.44" />
+  <line x1="295.91" y1="162.28" x2="281.57" y2="154" stroke="rgb(0,0,0)" stroke-width="1.44" />
+  <line x1="281.57" y1="154" x2="260.78" y2="166" stroke="rgb(0,0,0)" stroke-width="1.44" />
+  <line x1="260.78" y1="166" x2="240" y2="154" stroke="rgb(0,0,0)" stroke-width="1.44" />
+  <line x1="240" y1="154" x2="240" y2="137" stroke="rgb(0,0,0)" stroke-width="1.44" />
+  <line x1="240" y1="154" x2="219.22" y2="166" stroke="rgb(0,0,0)" stroke-width="1.44" />
+  <line x1="219.22" y1="166" x2="198.43" y2="154" stroke="rgb(0,0,0)" stroke-width="1.44" />
+  <line x1="198.43" y1="154" x2="184.09" y2="162.28" stroke="rgb(0,0,0)" stroke-width="1.44" />
+  <line x1="240" y1="154" x2="240" y2="178" stroke="rgb(0,0,0)" stroke-width="1.44" />
+  <line x1="240" y1="178" x2="225.66" y2="186.28" stroke="rgb(0,0,0)" stroke-width="1.44" />
+  <line id=":Bond:1" class="event" x1="281.57" y1="154" x2="281.57" y2="130" stroke-width="8" opacity="0" />
+  <line id=":Bond:7" class="event" x1="198.43" y1="154" x2="198.43" y2="130" stroke-width="8" opacity="0" />
+  <line id=":Bond:10" class="event" x1="240" y1="178" x2="260.78" y2="190" stroke-width="8" opacity="0" />
+  <line id=":Bond:0" class="event" x1="302.35" y1="166" x2="281.57" y2="154" stroke-width="8" opacity="0" />
+  <line id=":Bond:2" class="event" x1="281.57" y1="154" x2="260.78" y2="166" stroke-width="8" opacity="0" />
+  <line id=":Bond:3" class="event" x1="260.78" y1="166" x2="240" y2="154" stroke-width="8" opacity="0" />
+  <line id=":Bond:4" class="event" x1="240" y1="154" x2="240" y2="130" stroke-width="8" opacity="0" />
+  <line id=":Bond:5" class="event" x1="240" y1="154" x2="219.22" y2="166" stroke-width="8" opacity="0" />
+  <line id=":Bond:6" class="event" x1="219.22" y1="166" x2="198.43" y2="154" stroke-width="8" opacity="0" />
+  <line id=":Bond:8" class="event" x1="198.43" y1="154" x2="177.65" y2="166" stroke-width="8" opacity="0" />
+  <line id=":Bond:9" class="event" x1="240" y1="154" x2="240" y2="178" stroke-width="8" opacity="0" />
+  <line id=":Bond:11" class="event" x1="240" y1="178" x2="219.22" y2="190" stroke-width="8" opacity="0" />
+  <circle id=":Atom:0" class="event" cx="302.35" cy="166" r="8" opacity="0" />
+  <circle id=":Atom:1" class="event" cx="281.57" cy="154" r="8" opacity="0" />
+  <circle id=":Atom:2" class="event" cx="281.57" cy="130" r="8" opacity="0" />
+  <circle id=":Atom:3" class="event" cx="260.78" cy="166" r="8" opacity="0" />
+  <circle id=":Atom:4" class="event" cx="240" cy="154" r="8" opacity="0" />
+  <circle id=":Atom:5" class="event" cx="240" cy="130" r="8" opacity="0" />
+  <circle id=":Atom:6" class="event" cx="219.22" cy="166" r="8" opacity="0" />
+  <circle id=":Atom:7" class="event" cx="198.43" cy="154" r="8" opacity="0" />
+  <circle id=":Atom:8" class="event" cx="198.43" cy="130" r="8" opacity="0" />
+  <circle id=":Atom:9" class="event" cx="177.65" cy="166" r="8" opacity="0" />
+  <circle id=":Atom:10" class="event" cx="240" cy="178" r="8" opacity="0" />
+  <circle id=":Atom:11" class="event" cx="260.78" cy="190" r="8" opacity="0" />
+  <circle id=":Atom:12" class="event" cx="219.22" cy="190" r="8" opacity="0" />
+</svg>

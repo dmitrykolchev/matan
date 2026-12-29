@@ -15,6 +15,13 @@
 картинки открываются внутри глав, ссылка на отсутствующий файл показывает свой
 alt-текст.
 
+## Пример книги по химии
+
+`caffeine/` — мини-книга о химии кофеина: блоки SMILES и Molfile/SDF,
+изображения молекул (SVG), графики растворимости и выведения, mermaid-диаграммы.
+Демонстрация химических возможностей viewer (раздел 12.18 руководства) и
+построения графиков (раздел 12.7).
+
 ## Учебник и лекции
 
 `analysis/` — учебник по математическому анализу. Сейчас в папке есть главы 1–2
@@ -30,6 +37,12 @@ alt-текст.
 not yet created. `shaposhnikov/` contains five lectures (`lecture_01.md`,
 `lecture_02.md`, `lecture_03.md`, `lecture_13.md`, `lecture_14.md`); transcripts,
 drafts, audits and notes are in `work/`.
+
+## Chemistry example book
+
+`caffeine/` is a mini-book about caffeine chemistry: SMILES and Molfile/SDF
+blocks, molecule images (SVG), solubility and clearance plots, mermaid diagrams —
+a showcase of the viewer's chemistry features (guide §12.18) and plotting (§12.7).
 
 ## Руководство пользователя
 
