@@ -176,7 +176,11 @@ import {
 import { ensureMatanState } from '../../domain/matan-state';
 import {
   EMPTY_AI_SERVER_STATUS,
+  appendAiContextFragment,
+  formatAiContextFragments,
   getAiReadiness,
+  removeAiContextFragment,
+  type AiContextFragment,
   type AiQuickActionId,
   type AiRewriteGoal,
   type AiServerStatus,
@@ -838,6 +842,7 @@ export class AppViewer extends LitElement {
   @state() private aiServerStatus: AiServerStatus = { ...EMPTY_AI_SERVER_STATUS };
   @state() private aiSelectedExcerpt = '';
   @state() private aiSelectedLine: number | null = null;
+  @state() private aiContextFragments: AiContextFragment[] = [];
   @state() private aiPendingAction: AiQuickActionId | '' = '';
   @state() private editorHasSelection = false;
   @state() private rewriteDiff: RewriteDiffState | null = null;
@@ -1555,6 +1560,7 @@ export class AppViewer extends LitElement {
       this.scratchpadSuggestedLine = null;
       this.aiSelectedExcerpt = '';
       this.aiSelectedLine = null;
+      this.aiContextFragments = [];
       this.aiPendingAction = '';
       this.editorHasSelection = false;
     }
@@ -3226,10 +3232,43 @@ export class AppViewer extends LitElement {
     });
   }
 
-  private openAiWithSelection(detail: { text: string; blockLine?: number }) {
+  private syncAiSelectedExcerptFromFragments() {
+    this.aiSelectedExcerpt = formatAiContextFragments(this.aiContextFragments);
+    this.aiSelectedLine = this.aiContextFragments[0]?.line ?? null;
+  }
+
+  private setSingleAiContext(text: string, blockLine?: number | null) {
+    const trimmed = text.trim();
+    if (!trimmed) {
+      this.clearAiContextFragments();
+      return;
+    }
+    const line = typeof blockLine === 'number' && blockLine > 0 ? blockLine : null;
+    this.aiContextFragments = appendAiContextFragment([], trimmed, line).fragments;
+    this.syncAiSelectedExcerptFromFragments();
+  }
+
+  private clearAiContextFragments() {
+    this.aiContextFragments = [];
+    this.aiSelectedExcerpt = '';
+    this.aiSelectedLine = null;
+  }
+
+  private removeAiContextFragmentById(id: string) {
+    this.aiContextFragments = removeAiContextFragment(this.aiContextFragments, id);
+    this.syncAiSelectedExcerptFromFragments();
+  }
+
+  private addAiContextFragment(detail: { text: string; blockLine?: number }) {
+    const tr = getTranslation(this.currentLang);
     const trimmed = detail.text.trim();
-    this.aiSelectedExcerpt = trimmed;
-    this.aiSelectedLine = trimmed && typeof detail.blockLine === 'number' && detail.blockLine > 0 ? detail.blockLine : null;
+    if (!trimmed) {
+      this.showNotice(tr.ai.contextAddNoSelection);
+      return;
+    }
+    const res = appendAiContextFragment(this.aiContextFragments, trimmed, detail.blockLine);
+    this.aiContextFragments = res.fragments;
+    this.syncAiSelectedExcerptFromFragments();
     if (this.screen === 'book' && this.zenMode) this.zenMode = false;
     if (this.mobileViewport) {
       this.sidebarOpen = false;
@@ -3240,7 +3279,35 @@ export class AppViewer extends LitElement {
     }
     this.aiOpen = true;
     void this.refreshAiStatus();
-    void this.updateComplete.then(() => this.aiDrawerRef.value?.focusInput());
+    void this.updateComplete.then(() => this.aiDrawerRef.value?.showChatMode());
+    this.showNotice(res.added ? tr.ai.contextAddedNotice : tr.ai.contextAlreadyAddedNotice);
+  }
+
+  private addCurrentEditorSelectionToAiContext() {
+    const sel = this.editorEl()?.getSelectionInfo();
+    if (!sel?.hasSelection || !sel.text.trim()) {
+      this.showNotice(getTranslation(this.currentLang).ai.contextAddNoSelection);
+      return;
+    }
+    this.addAiContextFragment({ text: sel.text, blockLine: sel.startLine });
+  }
+
+  private openAiWithSelection(detail: { text: string; blockLine?: number }) {
+    this.setSingleAiContext(detail.text, detail.blockLine);
+    if (this.screen === 'book' && this.zenMode) this.zenMode = false;
+    if (this.mobileViewport) {
+      this.sidebarOpen = false;
+      this.outlineOpen = false;
+      this.catalogOpen = false;
+      this.scratchpadOpen = false;
+      this.mobileMenuOpen = false;
+    }
+    this.aiOpen = true;
+    void this.refreshAiStatus();
+    void this.updateComplete.then(() => {
+      this.aiDrawerRef.value?.showChatMode();
+      this.aiDrawerRef.value?.focusInput();
+    });
   }
 
   private handleEditorAiAction(value: string) {
@@ -3252,10 +3319,13 @@ export class AppViewer extends LitElement {
       void this.launchTranslateDiff();
       return;
     }
+    if (value === 'add-context') {
+      this.addCurrentEditorSelectionToAiContext();
+      return;
+    }
     const sel = this.editorEl()?.getSelectionInfo();
     if (sel?.hasSelection && sel.text.trim()) {
-      this.aiSelectedExcerpt = sel.text.trim();
-      this.aiSelectedLine = sel.startLine > 0 ? sel.startLine : null;
+      this.setSingleAiContext(sel.text, sel.startLine);
     }
     if (value === 'ask-selection') {
       if (sel?.hasSelection && sel.text.trim()) {
@@ -9273,6 +9343,7 @@ export class AppViewer extends LitElement {
           .documentText="${documentText}"
           .selectedExcerpt="${this.aiSelectedExcerpt}"
           .selectedLine="${this.aiSelectedLine}"
+          .contextFragments="${this.aiContextFragments}"
           .serverStatus="${this.aiServerStatus}"
           .pendingAction="${this.aiPendingAction}"
           .webLibrary="${this.webLibrary}"
@@ -9286,10 +9357,10 @@ export class AppViewer extends LitElement {
           @toggle-dock="${() => this.toggleAiDock()}"
           @open-settings="${() => this.openAiSettings()}"
           @refresh-ai-status="${() => void this.refreshAiStatus()}"
-          @clear-selection="${() => {
-            this.aiSelectedExcerpt = '';
-            this.aiSelectedLine = null;
-          }}"
+          @clear-selection="${() => this.clearAiContextFragments()}"
+          @add-editor-selection="${() => this.addCurrentEditorSelectionToAiContext()}"
+          @remove-context-fragment="${(e: CustomEvent<{ id: string }>) =>
+            this.removeAiContextFragmentById(e.detail.id)}"
           @save-to-notes="${(e: CustomEvent<AiSaveToNotesDetail>) => void this.handleAiSaveToNotes(e.detail)}"
           @send-to-scratchpad="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleAiSendToScratchpad(e.detail)}"
           @insert-into-doc="${(e: CustomEvent<AiTextTransferDetail>) => void this.handleAiInsertIntoDoc(e.detail)}"
@@ -9495,6 +9566,7 @@ export class AppViewer extends LitElement {
         folding="off"
         font-size="${Math.round(14 * (this.readerScale / 100))}"
         .editorOptions="${this.editorOptions}"
+        add-ai-context-label="${t.ai.addToContextEditor}"
         ask-ai-label="${t.ai.askAboutSelectionEditor}"
         rewrite-diff-label="${t.ai.compareDiffEditor}"
         translate-label="${t.ai.translateEditor}"
@@ -9504,6 +9576,7 @@ export class AppViewer extends LitElement {
           this.editorHasSelection = e.detail.hasSelection;
           if (e.detail.hasSelection) this.pinActiveTab();
         }}"
+        @ai-add-context="${(e: CustomEvent<CodeEditorAskAiDetail>) => this.addAiContextFragment(e.detail)}"
         @ai-ask-selection="${(e: CustomEvent<CodeEditorAskAiDetail>) => this.openAiWithSelection(e.detail)}"
         @ai-rewrite-diff="${(e: CustomEvent<CodeEditorRewriteTarget | null>) =>
           void this.launchRewriteDiff({ explicitTarget: e.detail })}"

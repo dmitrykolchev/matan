@@ -376,6 +376,8 @@ export interface TranslationType {
       aiTranslate: string;
       aiTranslateDesc: string;
       aiVerify: string;
+      aiAddContext: string;
+      aiAddContextDesc: string;
       aiAskSelection: string;
       search: string;
       settings: string;
@@ -1271,6 +1273,16 @@ export interface TranslationType {
     inputPlaceholderEdit: string;
     editorContextHint: string;
     askAboutSelectionEditor: string;
+    addToContextEditor: string;
+    addSelectionBtn: string;
+    addSelectionBtnTitle: string;
+    contextFragmentsLabel: string;
+    contextClearAll: string;
+    contextRemoveFragment: string;
+    contextLineLabel: string;
+    contextAddedNotice: string;
+    contextAlreadyAddedNotice: string;
+    contextAddNoSelection: string;
     sendBtn: string;
     stopBtn: string;
     thinking: string;

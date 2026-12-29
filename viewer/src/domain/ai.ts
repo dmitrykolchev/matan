@@ -865,3 +865,55 @@ export function saveStoredAiThread(threadKey: string, messages: AiChatMessage[])
   map.order = nextOrder;
   writeStoredThreadMap(map);
 }
+
+export interface AiContextFragment {
+  id: string;
+  text: string;
+  line: number | null;
+}
+
+export interface AppendAiContextResult {
+  fragments: AiContextFragment[];
+  added: boolean;
+}
+
+export function appendAiContextFragment(
+  existing: readonly AiContextFragment[],
+  rawText: string,
+  line?: number | null
+): AppendAiContextResult {
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    return { fragments: [...existing], added: false };
+  }
+  const already = existing.some((f) => f.text.trim() === trimmed);
+  if (already) {
+    return { fragments: [...existing], added: false };
+  }
+  const normalizedLine = typeof line === 'number' && line > 0 ? line : null;
+  const fragment: AiContextFragment = {
+    id: `ctx-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    text: trimmed,
+    line: normalizedLine,
+  };
+  return { fragments: [...existing, fragment], added: true };
+}
+
+export function removeAiContextFragment(
+  existing: readonly AiContextFragment[],
+  id: string
+): AiContextFragment[] {
+  return existing.filter((f) => f.id !== id);
+}
+
+export function formatAiContextFragments(
+  fragments: readonly AiContextFragment[]
+): string {
+  const clean = fragments
+    .map((f) => ({ ...f, text: f.text.trim() }))
+    .filter((f) => f.text.length > 0);
+  if (clean.length === 0) return '';
+  if (clean.length === 1) return clean[0].text;
+  return clean.map((f) => f.text).join('\n\n---\n\n');
+}
+

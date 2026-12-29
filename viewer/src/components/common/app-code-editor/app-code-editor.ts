@@ -1235,6 +1235,8 @@ export class AppCodeEditor extends LitElement {
   @property({ type: String, attribute: 'word-wrap' }) wordWrap: 'on' | 'off' = 'off';
   // code folding arrows in the left margin; markdown editors turn them off
   @property({ type: Boolean, reflect: true }) folding: boolean = true;
+  // label for the editor's selection context-menu "Add to AI context" action
+  @property({ type: String, attribute: 'add-ai-context-label' }) addAiContextLabel: string = 'Add to AI context';
   // label for the editor's selection context-menu "Ask AI" action
   @property({ type: String, attribute: 'ask-ai-label' }) askAiLabel: string = 'Ask AI';
   // label for the editor's context-menu "Improve / rewrite (Diff)" action
@@ -1261,6 +1263,7 @@ export class AppCodeEditor extends LitElement {
   private pendingRevealLine: number | null = null;
   private pendingFocus = false;
   private pasteCleanup: (() => void) | null = null;
+  private addAiContextActionDisposable: Monaco.IDisposable | null = null;
   private askAiActionDisposable: Monaco.IDisposable | null = null;
   private rewriteDiffActionDisposable: Monaco.IDisposable | null = null;
   private translateActionDisposable: Monaco.IDisposable | null = null;
@@ -1609,7 +1612,12 @@ export class AppCodeEditor extends LitElement {
         folding: this.folding,
       });
     }
-    if (changed.has('askAiLabel') || changed.has('rewriteDiffLabel') || changed.has('translateLabel')) {
+    if (
+      changed.has('addAiContextLabel') ||
+      changed.has('askAiLabel') ||
+      changed.has('rewriteDiffLabel') ||
+      changed.has('translateLabel')
+    ) {
       this.registerAskAiAction();
     }
     if (changed.has('editorOptions')) {
@@ -1618,6 +1626,8 @@ export class AppCodeEditor extends LitElement {
   }
 
   private registerAskAiAction(): void {
+    this.addAiContextActionDisposable?.dispose();
+    this.addAiContextActionDisposable = null;
     this.askAiActionDisposable?.dispose();
     this.askAiActionDisposable = null;
     this.rewriteDiffActionDisposable?.dispose();
@@ -1625,6 +1635,24 @@ export class AppCodeEditor extends LitElement {
     this.translateActionDisposable?.dispose();
     this.translateActionDisposable = null;
     if (!this.editor) return;
+    this.addAiContextActionDisposable = this.editor.addAction({
+      id: 'matan-add-to-ai-context',
+      label: this.addAiContextLabel || 'Add to AI context',
+      contextMenuGroupId: '9_cutcopypaste',
+      contextMenuOrder: 1.48,
+      precondition: 'editorHasSelection',
+      run: () => {
+        const info = this.getSelectionInfo();
+        if (!info.text.trim()) return;
+        this.dispatchEvent(
+          new CustomEvent<CodeEditorAskAiDetail>('ai-add-context', {
+            detail: { text: info.text, blockLine: info.startLine },
+            bubbles: true,
+            composed: true,
+          })
+        );
+      },
+    });
     this.askAiActionDisposable = this.editor.addAction({
       id: 'matan-ask-ai-selection',
       label: this.askAiLabel || 'Ask AI',
@@ -1946,6 +1974,8 @@ export class AppCodeEditor extends LitElement {
       this.docThemeObserver.disconnect();
       this.docThemeObserver = null;
     }
+    this.addAiContextActionDisposable?.dispose();
+    this.addAiContextActionDisposable = null;
     this.askAiActionDisposable?.dispose();
     this.askAiActionDisposable = null;
     this.rewriteDiffActionDisposable?.dispose();

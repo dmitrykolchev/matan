@@ -11,6 +11,7 @@ import {
   buildAiSystemPrompt,
   buildAiUserMessageContent,
   estimateAiContextStats,
+  formatAiContextFragments,
   getAiReadiness,
   getPresetDefinition,
   loadStoredAiThread,
@@ -18,6 +19,7 @@ import {
   saveStoredAiThread,
   type AiAttachment,
   type AiChatMessage,
+  type AiContextFragment,
   type AiContextScope,
   type AiQuickActionId,
   type AiReadinessState,
@@ -50,6 +52,7 @@ import {
   iconPaperclip,
   iconPanelRight,
   iconPenTool,
+  iconPlus,
   iconRefreshCw,
   iconReplace,
   iconRotateCw,
@@ -93,6 +96,7 @@ export class ViewerAiDrawer extends LitElement {
   @property({ type: String }) documentText = '';
   @property({ type: String }) selectedExcerpt = '';
   @property({ type: Number }) selectedLine: number | null = null;
+  @property({ attribute: false }) contextFragments: AiContextFragment[] = [];
   @property({ attribute: false }) serverStatus: AiServerStatus = { ...EMPTY_AI_SERVER_STATUS };
   @property({ type: String }) pendingAction: AiQuickActionId | '' = '';
 
@@ -130,6 +134,7 @@ export class ViewerAiDrawer extends LitElement {
   @state() private insertedId: string | null = null;
   @state() private replacedId: string | null = null;
   @state() private excerptExpanded = false;
+  @state() private expandedFragmentIds: string[] = [];
   // files attached to the assistant's context this session (documents inline
   // into the prompt, images go as multimodal parts); never persisted
   @state() private attachments: AiAttachment[] = [];
@@ -165,7 +170,7 @@ export class ViewerAiDrawer extends LitElement {
     } else {
       this.loadThreadForDoc(this.docKey);
     }
-    if (this.selectedExcerpt.trim()) {
+    if (this.effectiveExcerpt()) {
       this.scope = 'selection';
     }
   }
@@ -192,9 +197,15 @@ export class ViewerAiDrawer extends LitElement {
     if (changed.has('editing')) {
       this.actionStripTab = this.editing ? 'write' : 'analyze';
     }
-    if (changed.has('selectedExcerpt')) {
-      this.scope = this.selectedExcerpt.trim() ? 'selection' : 'document';
-      this.excerptExpanded = false;
+    if (changed.has('selectedExcerpt') || changed.has('contextFragments')) {
+      this.scope = this.effectiveExcerpt() ? 'selection' : 'document';
+      if (changed.has('selectedExcerpt') && this.contextFragments.length === 0) {
+        this.excerptExpanded = false;
+      }
+      if (changed.has('contextFragments')) {
+        const validIds = new Set(this.contextFragments.map((f) => f.id));
+        this.expandedFragmentIds = this.expandedFragmentIds.filter((id) => validIds.has(id));
+      }
     }
     if (changed.has('pendingAction') && this.pendingAction) {
       const action = this.pendingAction;
@@ -219,6 +230,25 @@ export class ViewerAiDrawer extends LitElement {
     window.setTimeout(() => {
       this.inputRef.value?.focus();
     }, 30);
+  }
+
+  public showChatMode() {
+    this.drawerMode = 'chat';
+  }
+
+  private effectiveExcerpt(): string {
+    if (this.contextFragments.length > 0) {
+      return formatAiContextFragments(this.contextFragments);
+    }
+    return this.selectedExcerpt.trim();
+  }
+
+  private toggleFragmentExpanded(id: string) {
+    if (this.expandedFragmentIds.includes(id)) {
+      this.expandedFragmentIds = this.expandedFragmentIds.filter((x) => x !== id);
+    } else {
+      this.expandedFragmentIds = [...this.expandedFragmentIds, id];
+    }
   }
 
   public async triggerQuickAction(action: AiQuickActionId, forcedScope?: AiContextScope) {
@@ -329,7 +359,7 @@ export class ViewerAiDrawer extends LitElement {
 
   private async runQuickAction(action: AiQuickActionId) {
     const activeScope: AiContextScope =
-      this.scope === 'selection' && this.selectedExcerpt.trim() ? 'selection' : 'document';
+      this.scope === 'selection' && this.effectiveExcerpt() ? 'selection' : 'document';
     const prompt = buildAiQuickActionPrompt(action, {
       language: this.currentLang,
       scope: activeScope,
@@ -361,7 +391,7 @@ export class ViewerAiDrawer extends LitElement {
     if (userIdx < 0) return;
 
     const userMsg = this.messages[userIdx];
-    if (userMsg.scope === 'selection' && this.selectedExcerpt.trim()) {
+    if (userMsg.scope === 'selection' && this.effectiveExcerpt()) {
       this.scope = 'selection';
     } else if (userMsg.scope === 'document') {
       this.scope = 'document';
@@ -377,7 +407,7 @@ export class ViewerAiDrawer extends LitElement {
     const t = getTranslation(this.currentLang);
     const readiness = getAiReadiness(this.aiConfig, this.serverStatus);
     const activeScope: AiContextScope =
-      this.scope === 'selection' && this.selectedExcerpt.trim() ? 'selection' : 'document';
+      this.scope === 'selection' && this.effectiveExcerpt() ? 'selection' : 'document';
 
     const userMsg: AiChatMessage = {
       id: `ai-user-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -398,9 +428,10 @@ export class ViewerAiDrawer extends LitElement {
     }
 
     const eff = resolveEffectiveAiConfig(this.aiConfig, this.serverStatus);
+    const activeExcerpt = this.effectiveExcerpt();
     const baseContext =
-      activeScope === 'selection' && this.selectedExcerpt.trim()
-        ? this.selectedExcerpt.trim()
+      activeScope === 'selection' && activeExcerpt
+        ? activeExcerpt
         : this.documentText;
     // text attachments ride along as labelled sections after the document text;
     // when the context budget runs out they are the part that gets cut
@@ -610,7 +641,7 @@ export class ViewerAiDrawer extends LitElement {
     this.emit('save-to-notes', {
       markdown: msg.content,
       targetLine: this.selectedLine,
-      snippet: this.selectedExcerpt.trim() || this.documentTitle,
+      snippet: this.effectiveExcerpt() || this.documentTitle,
     } satisfies AiSaveToNotesDetail);
     this.savedId = msg.id;
     if (this.saveTimer) window.clearTimeout(this.saveTimer);
@@ -1120,10 +1151,11 @@ export class ViewerAiDrawer extends LitElement {
     const t = getTranslation(this.currentLang);
     const eff = resolveEffectiveAiConfig(this.aiConfig, this.serverStatus);
     const readiness = getAiReadiness(this.aiConfig, this.serverStatus);
-    const hasSelection = Boolean(this.selectedExcerpt.trim());
+    const activeExcerpt = this.effectiveExcerpt();
+    const hasSelection = Boolean(activeExcerpt);
     const hasDoc = Boolean(this.documentText.trim());
     const activeContextSource =
-      this.scope === 'selection' && hasSelection ? this.selectedExcerpt : this.documentText;
+      this.scope === 'selection' && hasSelection ? activeExcerpt : this.documentText;
     const contextStats = estimateAiContextStats(activeContextSource, eff.maxContextChars);
 
     const statusLabel =
@@ -1279,18 +1311,33 @@ export class ViewerAiDrawer extends LitElement {
                         }}"
                       >
                         ${iconSparkles(13)}
-                        <span>${t.ai.contextSelection}</span>
+                        <span>${this.contextFragments.length > 1
+                          ? t.ai.contextFragmentsLabel.replace('{count}', String(this.contextFragments.length))
+                          : t.ai.contextSelection}</span>
                       </button>
                       <button
                         type="button"
                         class="ai-clear-sel"
-                        title="${t.ai.clearSelection}"
+                        title="${this.contextFragments.length > 1 ? t.ai.contextClearAll : t.ai.clearSelection}"
                         @click="${() => {
                           this.scope = 'document';
                           this.emit('clear-selection');
                         }}"
                       >
                         ${iconX(12)}
+                      </button>
+                    `
+                  : nothing}
+                ${this.editing && this.hasEditorSelection
+                  ? html`
+                      <button
+                        type="button"
+                        class="ai-add-sel-btn"
+                        title="${t.ai.addSelectionBtnTitle}"
+                        @click="${() => this.emit('add-editor-selection')}"
+                      >
+                        ${iconPlus(11)}
+                        <span>${t.ai.addSelectionBtn}</span>
                       </button>
                     `
                   : nothing}
@@ -1319,25 +1366,69 @@ export class ViewerAiDrawer extends LitElement {
                   : nothing}
               </div>
               ${this.scope === 'selection' && hasSelection
-                ? (() => {
-                    const excerpt = this.selectedExcerpt.trim();
-                    const collapsible = excerpt.length > 140 || excerpt.includes('\n');
-                    return collapsible
-                      ? html`
-                          <button
-                            type="button"
-                            class="ai-excerpt-preview is-toggle ${this.excerptExpanded ? 'is-expanded' : ''}"
-                            title="${excerpt}"
-                            aria-expanded="${this.excerptExpanded ? 'true' : 'false'}"
-                            @click="${() => {
-                              this.excerptExpanded = !this.excerptExpanded;
-                            }}"
-                          >
-                            ${this.excerptExpanded ? excerpt : `«${excerpt.slice(0, 140)}…»`}
-                          </button>
-                        `
-                      : html`<div class="ai-excerpt-preview" title="${excerpt}">«${excerpt}»</div>`;
-                  })()
+                ? this.contextFragments.length > 0
+                  ? html`
+                      <div class="ai-fragments-list">
+                        ${this.contextFragments.map((frag) => {
+                          const text = frag.text.trim();
+                          const collapsible = text.length > 140 || text.includes('\n');
+                          const expanded = this.expandedFragmentIds.includes(frag.id);
+                          const preview = expanded
+                            ? text
+                            : collapsible
+                              ? `«${text.slice(0, 140)}…»`
+                              : `«${text}»`;
+                          return html`
+                            <div class="ai-fragment-card">
+                              ${frag.line
+                                ? html`<span class="ai-fragment-line">${t.ai.contextLineLabel.replace('{line}', String(frag.line))}</span>`
+                                : nothing}
+                              ${collapsible
+                                ? html`
+                                    <button
+                                      type="button"
+                                      class="ai-excerpt-preview is-toggle ai-fragment-text ${expanded ? 'is-expanded' : ''}"
+                                      title="${text}"
+                                      aria-expanded="${expanded ? 'true' : 'false'}"
+                                      @click="${() => this.toggleFragmentExpanded(frag.id)}"
+                                    >
+                                      ${preview}
+                                    </button>
+                                  `
+                                : html`<div class="ai-excerpt-preview ai-fragment-text" title="${text}">${preview}</div>`}
+                              <button
+                                type="button"
+                                class="ai-fragment-remove"
+                                title="${t.ai.contextRemoveFragment}"
+                                aria-label="${t.ai.contextRemoveFragment}"
+                                @click="${() => this.emit('remove-context-fragment', { id: frag.id })}"
+                              >
+                                ${iconX(11)}
+                              </button>
+                            </div>
+                          `;
+                        })}
+                      </div>
+                    `
+                  : (() => {
+                      const excerpt = activeExcerpt;
+                      const collapsible = excerpt.length > 140 || excerpt.includes('\n');
+                      return collapsible
+                        ? html`
+                            <button
+                              type="button"
+                              class="ai-excerpt-preview is-toggle ${this.excerptExpanded ? 'is-expanded' : ''}"
+                              title="${excerpt}"
+                              aria-expanded="${this.excerptExpanded ? 'true' : 'false'}"
+                              @click="${() => {
+                                this.excerptExpanded = !this.excerptExpanded;
+                              }}"
+                            >
+                              ${this.excerptExpanded ? excerpt : `«${excerpt.slice(0, 140)}…»`}
+                            </button>
+                          `
+                        : html`<div class="ai-excerpt-preview" title="${excerpt}">«${excerpt}»</div>`;
+                    })()
                 : this.documentTitle || (this.editing && hasDoc)
                   ? html`
                       <div class="ai-doc-name">

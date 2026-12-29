@@ -23,6 +23,7 @@ import {
   iconShieldCheck,
   iconGitCompare,
   iconGlobe,
+  iconPlus,
 } from '../common/icons';
 import '../common/app-toolbar/app-toolbar';
 import '../common/app-toolbar-button/app-toolbar-button';
@@ -179,6 +180,8 @@ export class ViewerEditorToolbar extends LitElement {
           <app-menu-item value="translate" .icon="${iconGlobe(14)}" label="${b.aiTranslate}" title="${b.aiTranslateDesc}"></app-menu-item>
           <app-menu-divider></app-menu-divider>
           <app-menu-item value="verify" .icon="${iconShieldCheck(14)}" label="${b.aiVerify}"></app-menu-item>
+          <app-menu-divider></app-menu-divider>
+          <app-menu-item value="add-context" .icon="${iconPlus(14)}" label="${b.aiAddContext}" title="${b.aiAddContextDesc}"></app-menu-item>
           <app-menu-item value="ask-selection" .icon="${iconSparkles(14)}" label="${b.aiAskSelection}"></app-menu-item>
         </app-toolbar-button>
         <app-toolbar-separator></app-toolbar-separator>

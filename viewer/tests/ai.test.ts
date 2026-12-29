@@ -5,7 +5,10 @@ import {
   AI_PROVIDER_PRESETS,
   EMPTY_AI_SERVER_STATUS,
   ThinkingTagStreamParser,
+  appendAiContextFragment,
   buildAiAttachmentSections,
+  formatAiContextFragments,
+  removeAiContextFragment,
   buildAiQuickActionPrompt,
   buildAiSystemPrompt,
   buildAiUserMessageContent,
@@ -474,3 +477,34 @@ describe('Server AI SSRF protections', () => {
     expect(publicHttpsIp.ok).toBe(true);
   });
 });
+
+describe('AI context fragments', () => {
+  it('appends distinct excerpts, deduplicates repeats, removes by id, and formats cleanly', () => {
+    const empty = appendAiContextFragment([], '   ', 1);
+    expect(empty.added).toBe(false);
+    expect(empty.fragments).toHaveLength(0);
+
+    const first = appendAiContextFragment([], '  Теорема 1.1  ', 12);
+    expect(first.added).toBe(true);
+    expect(first.fragments).toHaveLength(1);
+    expect(first.fragments[0].text).toBe('Теорема 1.1');
+    expect(first.fragments[0].line).toBe(12);
+    expect(formatAiContextFragments(first.fragments)).toBe('Теорема 1.1');
+
+    const dup = appendAiContextFragment(first.fragments, 'Теорема 1.1', 99);
+    expect(dup.added).toBe(false);
+    expect(dup.fragments).toHaveLength(1);
+
+    const second = appendAiContextFragment(first.fragments, 'Лемма 2.3', 0);
+    expect(second.added).toBe(true);
+    expect(second.fragments).toHaveLength(2);
+    expect(second.fragments[1].line).toBeNull();
+    expect(formatAiContextFragments(second.fragments)).toBe('Теорема 1.1\n\n---\n\nЛемма 2.3');
+
+    const afterRemove = removeAiContextFragment(second.fragments, second.fragments[0].id);
+    expect(afterRemove).toHaveLength(1);
+    expect(afterRemove[0].text).toBe('Лемма 2.3');
+    expect(formatAiContextFragments(afterRemove)).toBe('Лемма 2.3');
+  });
+});
+
