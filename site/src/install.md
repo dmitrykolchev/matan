@@ -70,6 +70,19 @@ After installation the app opens with the library start screen. The book is
 found next to the program, by `MATAN_ROOT` or by a saved choice; the books
 folder defaults to `~/Documents/MatanBooks`.
 
+## Optional: let an agent install it
+
+The install is only «fetch the newest release asset for your OS and run it»,
+so a coding agent with shell access can do the whole job — point it at the
+repository and ask:
+
+> Install the latest Matan Viewer release from https://github.com/dmitrykolchev/matan
+
+It picks the matching asset, downloads it, runs the installer and can verify
+the GitHub attestation before installing. The trust dialogs above
+(Gatekeeper, SmartScreen) still need one human click — they live on your side
+of the screen.
+
 ## Web mode
 
 The same interface also runs in a browser from the repository source
