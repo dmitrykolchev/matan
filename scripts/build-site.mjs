@@ -111,7 +111,9 @@ fs.copyFileSync(path.join(src, 'topo.js'), path.join(dist, 'topo.js'));
 const pages = fs.readdirSync(src).filter((f) => f.endsWith('.md'));
 for (const file of pages) {
   const name = file.replace(/\.md$/, '');
-  const html = renderMath(fs.readFileSync(path.join(src, file), 'utf8'));
+  let html = renderMath(fs.readFileSync(path.join(src, file), 'utf8'));
+  // in-body links written as .md (book convention) point to the built .html
+  html = html.replace(/href="([\w-]+)\.md(#[^"]*)?"/g, (_, page, anchor) => `href="${page}.html${anchor ?? ''}"`);
   const title = (html.match(/<h1[^>]*>(.*?)<\/h1>/) ?? [, name])[1].replace(/<[^>]+>/g, '');
   const out = `<!doctype html>
 <html lang="en">
