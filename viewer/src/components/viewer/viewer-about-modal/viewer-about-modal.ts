@@ -2,6 +2,7 @@ import { LitElement, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { createRef, ref, type Ref } from 'lit/directives/ref.js';
 import { getTranslation } from '../../../i18n';
+import { openExternalUrl } from '../../../domain/api';
 import type { SupportedLang } from '../../../types';
 import {
   DEFAULT_TOPO_PALETTE,
@@ -728,17 +729,41 @@ export class ViewerAboutModal extends LitElement {
         </div>
 
         <div slot="footer" class="about-footer-links">
-          <a class="about-footer-link" href="${REPO_URL}" target="_blank" rel="noopener noreferrer">
+          <!-- the webview cannot navigate to external URLs on its own
+               (target="_blank" is a no-op there), so clicks go to the OS
+               browser via openExternalUrl in Tauri -->
+          <a
+            class="about-footer-link"
+            href="${REPO_URL}"
+            @click="${(e: MouseEvent) => {
+              e.preventDefault();
+              void openExternalUrl(REPO_URL);
+            }}"
+          >
             ${iconGithub(14)}
             <span>${ab.sourceLink}</span>
             ${iconArrowUpRight(11)}
           </a>
-          <a class="about-footer-link" href="${RELEASES_URL}" target="_blank" rel="noopener noreferrer">
+          <a
+            class="about-footer-link"
+            href="${RELEASES_URL}"
+            @click="${(e: MouseEvent) => {
+              e.preventDefault();
+              void openExternalUrl(RELEASES_URL);
+            }}"
+          >
             ${iconDownload(14)}
             <span>${ab.releasesLink}</span>
             ${iconArrowUpRight(11)}
           </a>
-          <a class="about-footer-link" href="${ISSUES_URL}" target="_blank" rel="noopener noreferrer">
+          <a
+            class="about-footer-link"
+            href="${ISSUES_URL}"
+            @click="${(e: MouseEvent) => {
+              e.preventDefault();
+              void openExternalUrl(ISSUES_URL);
+            }}"
+          >
             ${iconInfo(14)}
             <span>${ab.issuesLink}</span>
             ${iconArrowUpRight(11)}
