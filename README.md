@@ -1,4 +1,6 @@
-# Matan
+# Matan Viewer
+
+<img width="1402" height="932" alt="image" src="https://github.com/user-attachments/assets/f3e4c457-31b9-4a47-8b8f-026d51d8ee06" />
 
 A mathematical analysis textbook (a first-year university course, modeled on
 V. A. Zorich's course) and the desktop app **Matan Viewer** for reading and
