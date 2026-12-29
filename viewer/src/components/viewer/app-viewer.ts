@@ -316,19 +316,11 @@ import type { ChemistryInsertDetail } from './viewer-chemistry-builder/viewer-ch
 import { stripMathDelimiters } from './viewer-latex-builder/latex-catalog';
 import './viewer-csv-editor/viewer-csv-editor';
 import type { CsvSaveDetail } from './viewer-csv-editor/viewer-csv-editor';
-import {
-  collectBookBoundTabIds,
-  pinDocTab,
-  replaceActiveDocTab,
-  reorderDocTabs,
-  upsertActiveDocTab,
-} from '../../domain/open-tabs';
+import { replaceActiveDocTab } from '../../domain/open-tabs';
 import {
   clearReplacedTabBuffers,
   deleteTabBuffer,
-  findFirstDirtyTabId,
   getTabBuffer,
-  hasAnyDirtyTabBuffer,
   isTabFileDirty,
   listDirtyTabBuffers,
   setTabBuffer,
@@ -437,6 +429,7 @@ import { LintController } from './controllers/lint-controller';
 import { AnnotationsController } from './controllers/annotations-controller';
 import { BookmarksController } from './controllers/bookmarks-controller';
 import { AiWorkflowController, type RewriteDiffState } from './controllers/ai-workflow-controller';
+import { TabsController, type TabCloseBatchOptions } from './controllers/tabs-controller';
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
@@ -521,29 +514,6 @@ function computeBookKey(
   const title = metaTitle || bookTitle(contentsText) || parsedToc.title;
   const files = parsedToc.parts.flatMap((p) => p.chapters.map((c) => c.file));
   return stableBookKey(title, files);
-}
-
-// Opening is determined by the document path, not by the tab's display kind:
-// book paths are relative to the current book, while library, absolute and
-// browser-local paths have their own external representation.
-function isExternalDocumentPath(file: string): boolean {
-  return (
-    isLibraryDocPath(file) ||
-    isDraftPath(file) ||
-    /^(local-file|drop):/i.test(file) ||
-    file.startsWith('/') ||
-    /^[A-Za-z]:[\\/]/.test(file) ||
-    /^\\\\/.test(file)
-  );
-}
-
-// options for a batch tab close (viewer-tabs-bar context menu and the
-// book-bound close that precedes a book switch or close)
-interface TabCloseBatchOptions {
-  // runs once every tab of the batch is closed (immediately when all clean)
-  continuation?: () => void;
-  // do not focus a fallback document when the active tab is part of the batch
-  suppressActiveFallback?: boolean;
 }
 
 /**
@@ -699,12 +669,7 @@ export class AppViewer extends LitElement {
   @state() private lintScanning = false;
   @state() private lintScopeLabel = '';
   @state() private openTabs: OpenDocTab[] = [];
-  private lastActiveDocFile = '';
-  private closingTabId: string | null = null;
   private discardStashFile: string | null = null;
-  // while a book-bound tab batch closes, the active tab is not refocused into a
-  // fallback document: the book switch / close that follows resets the state
-  private suppressTabFallbackFocus = false;
   @state() private slidesOpen = false;
   @state() private libraries: FileLibrary[] = [];
   @state() private activeLibraryId = loadActiveLibraryId();
@@ -1038,10 +1003,38 @@ export class AppViewer extends LitElement {
     hasOpenTab: (id) => this.openTabs.some((t) => t.id === id),
     isTabDirty: (id) => isTabFileDirty(this.tabBuffers, id, this.doc?.file, this.dirty),
     closeBookTabsBeforeSwitch: (proceed) => this.closeBookTabs(proceed),
-    onTabCloseBatchCancel: () => {
-      this.suppressTabFallbackFocus = false;
-    },
+    onTabCloseBatchCancel: () => this.tabsController.onTabCloseBatchCancel(),
     afterDocumentOpen: (file) => void this.applySavedFileEncoding(file),
+  });
+  private tabsController = new TabsController({
+    getOpenTabs: () => this.openTabs,
+    setOpenTabs: (tabs) => { this.openTabs = tabs; },
+    getTabBuffers: () => this.tabBuffers,
+    getDoc: () => this.doc,
+    getDirty: () => this.dirty,
+    setDirtyFlag: (dirty) => { this.dirty = dirty; },
+    getEditorValue: () => this.editorValue,
+    setEditorValue: (value) => { this.editorValue = value; },
+    getSavedContent: () => this.savedContent,
+    canEditDoc: () => this.canEditDoc,
+    getBrowserLocalFiles: () => this.browserLocalFiles,
+    getDiscardStashFile: () => this.discardStashFile,
+    setDiscardStashFile: (file) => { this.discardStashFile = file; },
+    getJustSaved: () => this.justSaved,
+    setJustSaved: (saved) => { this.justSaved = saved; },
+    setConfirmOpen: (open) => { this.confirmOpen = open; },
+    getDocumentOpener: () => this.documentOpener,
+    getOpenFiles: () => this.openFiles,
+    getContentsFile: () => this.contentsFile,
+    getLibraries: () => this.libraries,
+    getNavHistory: () => this.navHistory,
+    getToc: () => this.toc,
+    getCompareAnchorRef: () => this.compareAnchorRef,
+    setCompareAnchorRef: (ref) => { this.compareAnchorRef = ref; },
+    openLibraryFile: (libraryId, relPath, label, size) => this.openLibraryFile(libraryId, relPath, label, size),
+    handleSidebarOpenChapter: (chapter) => this.handleSidebarOpenChapter(chapter),
+    clearActiveDocumentState: () => this.clearActiveDocumentState(),
+    markdownEl: () => this.markdownEl(),
   });
   private converterController = new ConverterController({
     getCurrentLang: () => this.currentLang,
@@ -1319,7 +1312,7 @@ export class AppViewer extends LitElement {
   // unsaved — Monaco fires change on the load of a missing file too
   private savedContent = '';
   private previewTimer: number | null = null;
-  private justSavedTimer: number | null = null;
+
   private scrollSaveTimer: number | null = null;
   private hoverShowTimer: number | null = null;
   private hoverHideTimer: number | null = null;
@@ -1468,87 +1461,27 @@ export class AppViewer extends LitElement {
   }
 
   private hasAnyDirtyTab(): boolean {
-    return hasAnyDirtyTabBuffer(this.tabBuffers, this.dirty);
+    return this.tabsController.hasAnyDirtyTab();
   }
 
   private firstDirtyTabId(): string | null {
-    return findFirstDirtyTabId(this.openTabs, this.tabBuffers, this.doc?.file, this.dirty);
+    return this.tabsController.firstDirtyTabId();
   }
 
   private syncTabDirtyIndicators() {
-    let changed = false;
-    const nextTabs = this.openTabs.map((tab) => {
-      const tabDirty = isTabFileDirty(this.tabBuffers, tab.id, this.doc?.file, this.dirty);
-      const nextPreview = tabDirty ? false : tab.preview;
-      if (Boolean(tab.dirty) === tabDirty && tab.preview === nextPreview) return tab;
-      changed = true;
-      return { ...tab, dirty: tabDirty, preview: nextPreview };
-    });
-    if (changed) {
-      this.openTabs = nextTabs;
-    }
+    this.tabsController.syncTabDirtyIndicators();
   }
 
   private deleteDocTabBuffer(file: string) {
-    deleteTabBuffer(this.tabBuffers, file);
-    if (isDraftPath(file)) {
-      this.browserLocalFiles.delete(file);
-    } else {
-      const local = this.browserLocalFiles.get(file);
-      if (local) {
-        const base = local.savedContent ?? local.content;
-        this.browserLocalFiles.set(file, { ...local, content: base, savedContent: base, dirty: false });
-      }
-    }
-    if (this.doc?.file === file) {
-      this.discardStashFile = file;
-      this.editorValue = this.savedContent;
-      if (this.dirty) {
-        this.dirty = false;
-      }
-    }
-    this.syncTabDirtyIndicators();
-    setDirtyState(this.hasAnyDirtyTab());
+    this.tabsController.deleteDocTabBuffer(file);
   }
 
   private setDirty(dirty: boolean) {
-    if (dirty && this.doc?.file && this.discardStashFile === this.doc.file) {
-      this.discardStashFile = null;
-    }
-    if (dirty && this.justSaved) {
-      this.justSaved = false;
-      if (this.justSavedTimer !== null) {
-        window.clearTimeout(this.justSavedTimer);
-        this.justSavedTimer = null;
-      }
-    }
-    if (this.doc && this.canEditDoc) {
-      setTabBuffer(this.tabBuffers, {
-        file: this.doc.file,
-        label: this.doc.label,
-        content: this.editorValue,
-        savedContent: this.savedContent,
-        dirty,
-        external: this.doc.external,
-        draft: this.doc.draft,
-        localOnly: this.doc.localOnly,
-      });
-    }
-    const prevDirty = this.dirty;
-    this.dirty = dirty;
-    if (prevDirty !== dirty) {
-      this.syncTabDirtyIndicators();
-    }
-    setDirtyState(this.hasAnyDirtyTab());
+    this.tabsController.setDirty(dirty);
   }
 
   private flashJustSaved() {
-    this.justSaved = true;
-    if (this.justSavedTimer !== null) window.clearTimeout(this.justSavedTimer);
-    this.justSavedTimer = window.setTimeout(() => {
-      this.justSaved = false;
-      this.justSavedTimer = null;
-    }, 2200);
+    this.tabsController.flashJustSaved();
   }
 
   protected willUpdate(changed: Map<string, unknown>) {
@@ -1759,7 +1692,7 @@ export class AppViewer extends LitElement {
       this.editorHostEl = null;
     }
     if (this.previewTimer !== null) window.clearTimeout(this.previewTimer);
-    if (this.justSavedTimer !== null) window.clearTimeout(this.justSavedTimer);
+    this.tabsController.dispose();
     if (this.scrollSaveTimer !== null) window.clearTimeout(this.scrollSaveTimer);
     if (this.hoverShowTimer !== null) window.clearTimeout(this.hoverShowTimer);
     if (this.hoverHideTimer !== null) window.clearTimeout(this.hoverHideTimer);
@@ -1965,263 +1898,57 @@ export class AppViewer extends LitElement {
   }
 
   private syncActiveDocTab() {
-    const doc = this.doc;
-    if (!doc) return;
-    if (this.closingTabId && doc.file === this.closingTabId) return;
-    this.closingTabId = null;
-    if (this.discardStashFile && doc.file !== this.discardStashFile) {
-      this.discardStashFile = null;
-    }
-    const prevActiveId = this.lastActiveDocFile;
-    this.openTabs = upsertActiveDocTab(
-      this.openTabs,
-      {
-        id: doc.file,
-        label: doc.label || fileBaseName(doc.file),
-        path: doc.file,
-        kind: doc.external ? 'file' : 'chapter',
-        dirty: this.dirty,
-        draft: Boolean(doc.draft),
-      },
-      prevActiveId,
-      { openChapterInNewTab: Boolean(store.customization.openChapterInNewTab) },
-    );
-    this.lastActiveDocFile = doc.file;
+    this.tabsController.syncActiveDocTab();
   }
 
   private pinTab(id: string) {
-    if (!id) return;
-    const next = pinDocTab(this.openTabs, id);
-    if (next !== this.openTabs) {
-      this.openTabs = next;
-    }
+    this.tabsController.pinTab(id);
   }
 
   private pinActiveTab() {
-    if (this.doc?.file) {
-      this.pinTab(this.doc.file);
-    }
+    this.tabsController.pinActiveTab();
   }
 
   private isExternalLocation(file: string): boolean {
-    return (
-      isExternalDocumentPath(file) ||
-      this.openFiles.some((entry) => entry.path === file) ||
-      this.browserLocalFiles.has(file)
-    );
+    return this.tabsController.isExternalLocation(file);
   }
 
   private handleTabSelect(id: string) {
-    if (this.doc?.file === id) return;
-    this.markdownEl()?.closeInlineEditor();
-    const tab = this.openTabs.find((t) => t.id === id);
-    if (!tab) return;
-    const parsed = parseLibraryDocPath(tab.path);
-    if (parsed) {
-      void this.openLibraryFile(parsed.libraryId, parsed.relPath, tab.label, 0);
-      return;
-    }
-    if (this.isExternalLocation(tab.path)) {
-      void this.documentOpener.openMdFile(tab.path);
-      return;
-    }
-    if (tab.path === this.contentsFile) {
-      this.documentOpener.openContents();
-      return;
-    }
-    const ch = this.findChapterByFile(tab.path);
-    if (ch) {
-      this.handleSidebarOpenChapter(ch);
-    } else {
-      this.documentOpener.openBookFile(tab.path);
-    }
+    this.tabsController.handleTabSelect(id);
   }
 
   private async focusTabForClose(id: string): Promise<void> {
-    if (this.doc?.file === id) return;
-    const tab = this.openTabs.find((t) => t.id === id);
-    if (!tab) return;
-    if (this.isExternalLocation(tab.path)) {
-      const parsed = parseLibraryDocPath(tab.path);
-      if (parsed) {
-        await this.openLibraryFile(parsed.libraryId, parsed.relPath, tab.label, 0);
-      } else {
-        await this.documentOpener.doOpenMd(tab.path);
-      }
-      return;
-    }
-    if (tab.path === this.contentsFile) {
-      await this.documentOpener.doOpenContents();
-      return;
-    }
-    const ch = this.findChapterByFile(tab.path);
-    if (ch) {
-      await this.documentOpener.doOpen(ch);
-    } else {
-      await this.documentOpener.doOpenBookFile(tab.path);
-    }
+    await this.tabsController.focusTabForClose(id);
   }
 
   private handleTabReorder(detail: TabReorderDetail) {
-    const next = reorderDocTabs(this.openTabs, detail.fromId, detail.toId, detail.position);
-    if (next !== this.openTabs) {
-      this.openTabs = next;
-    }
+    this.tabsController.handleTabReorder(detail);
   }
 
-  /** Closes every tab bound to the currently open book (chapters, contents and
-   *  book files — paths relative to the book root) before the book switch or
-   *  close. Dirty tabs go through the unsaved-changes dialog while the book is
-   *  still active, so their edits save into the right folder; the buffers are
-   *  dropped afterwards because their paths are book-relative and the next book
-   *  may reuse them. `proceed` runs once all book tabs are closed, or right away
-   *  when there are none; the boolean variant reports whether it queued. */
   private closeBookTabs(proceed: () => void): boolean {
-    const ids = collectBookBoundTabIds(this.openTabs, (p) => this.isExternalLocation(p));
-    if (ids.length === 0) return false;
-    this.handleTabCloseBatch(ids, {
-      suppressActiveFallback: true,
-      continuation: () => {
-        for (const id of ids) this.deleteDocTabBuffer(id);
-        proceed();
-      },
-    });
-    return true;
+    return this.tabsController.closeBookTabs(proceed);
   }
 
   private handleTabCloseBatch(ids: string[], opts: TabCloseBatchOptions = {}) {
-    const { continuation, suppressActiveFallback = false } = opts;
-    const finish = () => {
-      if (suppressActiveFallback) this.suppressTabFallbackFocus = false;
-      continuation?.();
-    };
-    const targetSet = new Set(ids);
-    const orderedIds = this.openTabs.filter((t) => targetSet.has(t.id)).map((t) => t.id);
-    if (orderedIds.length === 0) {
-      finish();
-      return;
-    }
-
-    const dirtyIds: string[] = [];
-    const cleanIds: string[] = [];
-    for (const id of orderedIds) {
-      if (isTabFileDirty(this.tabBuffers, id, this.doc?.file, this.dirty)) {
-        dirtyIds.push(id);
-      } else {
-        cleanIds.push(id);
-      }
-    }
-
-    if (dirtyIds.length === 0) {
-      const cleanSet = new Set(cleanIds);
-      const activeFile = this.doc?.file ?? '';
-      const activeClosed = Boolean(activeFile && cleanSet.has(activeFile));
-      const nextTabs = this.openTabs.filter((t) => !cleanSet.has(t.id));
-      const firstClosedIdx = this.openTabs.findIndex((t) => cleanSet.has(t.id));
-      this.openTabs = nextTabs;
-      if (activeClosed) {
-        const fallback = nextTabs[Math.min(Math.max(0, firstClosedIdx), nextTabs.length - 1)];
-        if (fallback && !suppressActiveFallback) {
-          this.closingTabId = activeFile;
-          this.handleTabSelect(fallback.id);
-        } else {
-          this.clearActiveDocumentState();
-        }
-      }
-      finish();
-      return;
-    }
-
-    if (cleanIds.length > 0) {
-      const cleanSet = new Set(cleanIds);
-      const activeFile = this.doc?.file ?? '';
-      if (activeFile && cleanSet.has(activeFile)) {
-        this.closingTabId = activeFile;
-      }
-      this.openTabs = this.openTabs.filter((t) => !cleanSet.has(t.id));
-    }
-
-    this.suppressTabFallbackFocus = suppressActiveFallback;
-    const [firstDirty, ...restDirty] = dirtyIds;
-    void (async () => {
-      if (this.doc?.file !== firstDirty) {
-        await this.focusTabForClose(firstDirty);
-      }
-      this.documentOpener.setPending({
-        chapter: null,
-        closeTabId: firstDirty,
-        closeTabQueue: restDirty,
-        closeTabContinuation: finish,
-      });
-      this.confirmOpen = true;
-    })();
+    this.tabsController.handleTabCloseBatch(ids, opts);
   }
 
   private handleTabClose(id: string) {
-    const idx = this.openTabs.findIndex((t) => t.id === id);
-    if (idx < 0) return;
-    if (isTabFileDirty(this.tabBuffers, id, this.doc?.file, this.dirty)) {
-      void (async () => {
-        if (this.doc?.file !== id) {
-          await this.focusTabForClose(id);
-        }
-        this.documentOpener.setPending({ chapter: null, closeTabId: id });
-        this.confirmOpen = true;
-      })();
-      return;
-    }
-    this.completeTabClose(id, false);
+    this.tabsController.handleTabClose(id);
   }
 
   private completeTabClose(id: string, discardDirty = false) {
-    const idx = this.openTabs.findIndex((t) => t.id === id);
-    if (idx < 0) return;
-    const wasActive = this.doc?.file === id;
-    const nextTabs = this.openTabs.filter((t) => t.id !== id);
-    this.openTabs = nextTabs;
-    if (!wasActive) return;
-    if (discardDirty) {
-      this.discardStashFile = id;
-      this.editorValue = this.savedContent;
-      this.dirty = false;
-    }
-    const fallback = nextTabs[Math.min(idx, nextTabs.length - 1)];
-    if (fallback && !this.suppressTabFallbackFocus) {
-      this.closingTabId = id;
-      this.handleTabSelect(fallback.id);
-    } else {
-      this.clearActiveDocumentState();
-    }
+    this.tabsController.completeTabClose(id, discardDirty);
   }
 
   private handleLibraryEntryDeleted(libraryId: string, relPath: string) {
-    const anchor = this.compareAnchorRef;
-    if (
-      anchor &&
-      anchor.libraryId === libraryId &&
-      anchor.relPath &&
-      (anchor.relPath === relPath || anchor.relPath.startsWith(relPath + '/'))
-    ) {
-      this.compareAnchorRef = null;
-    }
-
-    const docPath = makeLibraryDocPath(libraryId, relPath);
-    // The file has already been deleted. Discard its in-memory buffer with the
-    // tab so the deleted document cannot remain open or reappear from a stale
-    // buffer when the tab is opened again.
-    this.deleteDocTabBuffer(docPath);
-    if (this.openTabs.some((tab) => tab.id === docPath)) {
-      this.completeTabClose(docPath, false);
-    } else if (this.doc?.file === docPath) {
-      this.clearActiveDocumentState();
-    }
+    this.tabsController.handleLibraryEntryDeleted(libraryId, relPath);
   }
 
   private clearActiveDocumentState() {
     this.saveScrollPos();
     this.doc = null;
-    this.lastActiveDocFile = '';
-    this.closingTabId = null;
+    this.tabsController.resetTabTracking();
     this.discardStashFile = null;
     this.activeChapterId = null;
     this.activeHeadingIndex = 0;
@@ -2238,121 +1965,15 @@ export class AppViewer extends LitElement {
   }
 
   private buildEmptyWorkspaceRecentItems(): EmptyWorkspaceRecentItem[] {
-    const items: EmptyWorkspaceRecentItem[] = [];
-    const seen = new Set<string>();
-    const MAX_ITEMS = 6;
-    const pushItem = (item: EmptyWorkspaceRecentItem) => {
-      if (items.length >= MAX_ITEMS || !item.path || seen.has(item.path)) return;
-      seen.add(item.path);
-      items.push(item);
-    };
-
-    const bookTitle = this.toc?.title || '';
-
-    for (const f of this.openFiles) {
-      if (f.missing || isDraftPath(f.path)) continue;
-      if (isLibraryDocPath(f.path)) {
-        const parsed = parseLibraryDocPath(f.path);
-        const lib = parsed ? this.libraries.find((l) => l.id === parsed.libraryId) : undefined;
-        pushItem({
-          id: f.path,
-          label: f.name || fileBaseName(f.path),
-          subtitle: lib?.name || parsed?.relPath || '',
-          path: f.path,
-          kind: 'library',
-        });
-      } else {
-        pushItem({
-          id: f.path,
-          label: f.name || fileBaseName(f.path),
-          subtitle: f.path,
-          path: f.path,
-          kind: 'file',
-        });
-      }
-    }
-
-    const history = this.navHistory.getEntries();
-    for (let i = history.length - 1; i >= 0 && items.length < MAX_ITEMS; i--) {
-      const entry = history[i];
-      if (!entry.file || isDraftPath(entry.file)) continue;
-      if (isLibraryDocPath(entry.file)) {
-        const parsed = parseLibraryDocPath(entry.file);
-        const lib = parsed ? this.libraries.find((l) => l.id === parsed.libraryId) : undefined;
-        pushItem({
-          id: entry.file,
-          label: entry.label || fileBaseName(entry.file),
-          subtitle: lib?.name || parsed?.relPath || '',
-          path: entry.file,
-          kind: 'library',
-        });
-      } else if (entry.kind === 'external') {
-        pushItem({
-          id: entry.file,
-          label: entry.label || fileBaseName(entry.file),
-          subtitle: entry.file,
-          path: entry.file,
-          kind: 'file',
-        });
-      } else {
-        pushItem({
-          id: entry.file,
-          label: entry.label || fileBaseName(entry.file),
-          subtitle: bookTitle || entry.file,
-          path: entry.file,
-          kind: 'chapter',
-        });
-      }
-    }
-
-    if (items.length < MAX_ITEMS && this.toc?.parts) {
-      for (const part of this.toc.parts) {
-        for (const ch of part.chapters) {
-          pushItem({
-            id: ch.file,
-            label: ch.label || fileBaseName(ch.file),
-            subtitle: bookTitle || part.label || '',
-            path: ch.file,
-            kind: 'chapter',
-          });
-          if (items.length >= MAX_ITEMS) break;
-        }
-        if (items.length >= MAX_ITEMS) break;
-      }
-    }
-
-    return items;
+    return this.tabsController.buildEmptyWorkspaceRecentItems();
   }
 
   private handleEmptyWorkspaceOpenRecent(item: EmptyWorkspaceRecentItem) {
-    const parsed = parseLibraryDocPath(item.path);
-    if (parsed) {
-      void this.openLibraryFile(parsed.libraryId, parsed.relPath, item.label, 0);
-      return;
-    }
-    if (this.isExternalLocation(item.path)) {
-      void this.documentOpener.openMdFile(item.path);
-      return;
-    }
-    if (item.path === this.contentsFile) {
-      this.documentOpener.openContents();
-      return;
-    }
-    const ch = this.findChapterByFile(item.path);
-    if (ch) {
-      this.handleSidebarOpenChapter(ch);
-    } else {
-      this.documentOpener.openBookFile(item.path);
-    }
+    this.tabsController.handleEmptyWorkspaceOpenRecent(item);
   }
 
   private findChapterByFile(file: string): TocChapter | null {
-    for (const part of this.toc?.parts ?? []) {
-      for (const ch of part.chapters) {
-        if (ch.file === file) return ch;
-      }
-    }
-    return null;
+    return this.tabsController.findChapterByFile(file);
   }
 
   private async runBookLint() {
@@ -6315,7 +5936,7 @@ export class AppViewer extends LitElement {
   private stashActiveDoc() {
     if (!this.doc || !this.canEditDoc) return;
     if (
-      (this.closingTabId && this.doc.file === this.closingTabId) ||
+      this.tabsController.isClosingTab(this.doc.file) ||
       (this.discardStashFile && this.doc.file === this.discardStashFile)
     ) {
       return;
@@ -6394,11 +6015,7 @@ export class AppViewer extends LitElement {
     this.savedContent = baseline;
     this.editorValue = content;
     this.missing = missing;
-    this.justSaved = false;
-    if (this.justSavedTimer !== null) {
-      window.clearTimeout(this.justSavedTimer);
-      this.justSavedTimer = null;
-    }
+    this.tabsController.clearJustSaved();
     this.setDirty(content !== baseline);
     // the editor keeps the raw markdown, the preview gets the pictures: a
     // relative image path is read through the file API as a data: URL
@@ -6892,7 +6509,7 @@ export class AppViewer extends LitElement {
         draft: false,
       },
     );
-    this.lastActiveDocFile = savedPath;
+    this.tabsController.setLastActiveDocFile(savedPath);
   }
 
   private async promoteSavedExternalFile(savedPath: string, content: string) {

@@ -1,8 +1,22 @@
 import type { OpenFile } from './api';
-import { parseLibraryDocPath } from './libraries';
+import { isLibraryDocPath, parseLibraryDocPath } from './libraries';
 
 export function isDraftPath(filePath: string): boolean {
   return /^draft:/i.test(filePath);
+}
+
+// Opening is determined by the document path, not by the tab's display kind:
+// book paths are relative to the current book, while library, absolute and
+// browser-local paths have their own external representation.
+export function isExternalDocumentPath(file: string): boolean {
+  return (
+    isLibraryDocPath(file) ||
+    isDraftPath(file) ||
+    /^(local-file|drop):/i.test(file) ||
+    file.startsWith('/') ||
+    /^[A-Za-z]:[\\/]/.test(file) ||
+    /^\\\\/.test(file)
+  );
 }
 
 /**
