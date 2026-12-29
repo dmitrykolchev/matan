@@ -14,5 +14,9 @@
     "gates:packaged": "node scripts/gates/create-book.cdp.mjs",
     "tauri": "npm --prefix viewer run tauri",
     "dist": "npm --prefix viewer run dist"
+  },
+  "devDependencies": {
+    "katex": "^0.19.4",
+    "markdown-it": "^15.2.2"
   }
 }

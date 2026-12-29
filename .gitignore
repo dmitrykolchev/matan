@@ -8,6 +8,7 @@ examples/openstax-calculus-3/
 examples/orwell-1984/
 books/
 viewer/dist/
+site/dist/
 viewer/node_modules/
 viewer/dev-settings.json
 viewer/src-tauri/gen/

@@ -25,7 +25,13 @@
 >   акценты по образцу `[data-theme='cyberpunk']` в `viewer/src/index.css`.
 > - **Скриншоты:** только новые, снятые в теме Cyberpunk (Chrome Violet).
 >   Светлые `gs-*.png` гайда на сайт не идут; гайд и `library/user-guide-en.zip`
->   не трогаем.
+>   не трогаем. Съёмка — dev-сервер с `MATAN_WEB_LIBRARY=0` (иначе показывается
+>   web-library welcome, не десктопный стартовый экран), книга для ридера —
+>   английские главы 8–9 гайда.
+> - **Топологическая графика:** `site/src/topo.js` — порт
+>   `viewer/src/domain/topo-surfaces.ts` на canvas без зависимостей (Klein
+>   bottle, Möbius strip, wave torus, Enneper); hero-канвас на Home, сетка
+>   статичных кадров на Features; палитра из CSS-переменных темы.
 
 ## Текущее состояние (факты)
 
