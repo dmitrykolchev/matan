@@ -31,7 +31,7 @@ import {
   recordBookOpened,
   togglePinnedBook,
 } from '../../domain/book-storage';
-import { parseMarkdownBlocks, MarkdownBlock } from '../common/markdown';
+
 import {
   replaceSourceLineRange,
   type EditableBlockTarget,
@@ -419,6 +419,7 @@ import { BookmarksController } from './controllers/bookmarks-controller';
 import { AiWorkflowController, type RewriteDiffState } from './controllers/ai-workflow-controller';
 import { TabsController, type TabCloseBatchOptions } from './controllers/tabs-controller';
 import { ScrollSyncController } from './controllers/scroll-sync-controller';
+import { OutlineController } from './controllers/outline-controller';
 import './viewer-web-welcome/viewer-web-welcome';
 import type { WelcomeBookTile } from './viewer-web-welcome/viewer-web-welcome';
 import './viewer-scratchpad/viewer-scratchpad';
@@ -1334,13 +1335,37 @@ export class AppViewer extends LitElement {
     editorEl: () => this.editorEl(),
     getShadowRoot: () => this.shadowRoot,
   });
+  private outlineController = new OutlineController({
+    getActiveFileKind: () => this.activeFileKind,
+    getMode: () => this.mode,
+    getEditorValue: () => this.editorValue,
+    getPreviewContent: () => this.previewContent,
+    getPreviewPane: () => this.previewPane,
+    isDocScrolling: () => this.isDocScrolling(),
+    getStickyTopOffset: () => this.getStickyTopOffset(),
+    getActiveHeadingIndex: () => this.activeHeadingIndex,
+    setActiveHeadingIndex: (index) => { this.activeHeadingIndex = index; },
+    getDoc: () => this.doc,
+    isRestoringHistory: () => this.isRestoringHistory,
+    getScrollMemory: () => this.scrollMemory,
+    getNavCoordinator: () => this.navCoordinator,
+    getMobileViewport: () => this.mobileViewport,
+    closeMobileOverlays: () => this.closeMobileOverlays(),
+    captureDepartureScroll: (includeResumeScroll, flushSpy) => this.captureDepartureScroll(includeResumeScroll, flushSpy),
+    recordNavEntry: (entry) => this.recordNavEntry(entry),
+    getNavHistory: () => this.navHistory,
+    syncNavHistoryState: () => this.syncNavHistoryState(),
+    markdownEl: () => this.markdownEl(),
+    editorEl: () => this.editorEl(),
+    updateReadingProgress: () => this.updateReadingProgress(),
+    getShadowRoot: () => this.shadowRoot,
+  });
   private resizeCleanup: (() => void) | null = null;
   private mobileMediaQuery: MediaQueryList | null = null;
   // the preview pane is the outline scroll-spy scroller
   private previewPane: HTMLElement | null = null;
   private editorHostEl: HTMLElement | null = null;
-  private cachedOutlineSource = '';
-  private cachedOutline: OutlineItem[] = [];
+
   private cachedStatsRaw = '';
   private cachedStatsStripped = '';
   private cachedStatsSource = '';
@@ -1717,8 +1742,7 @@ export class AppViewer extends LitElement {
     this.libraryController.dispose();
     this.resizeCleanup?.();
     this.resizeCleanup = null;
-    this.headingObserver?.disconnect();
-    this.headingObserver = null;
+    this.outlineController.dispose();
     this.replaceActivePdfUrl('');
     if (this.saveModalResolve) this.resolveSaveModal(false);
   }
@@ -5541,211 +5565,40 @@ export class AppViewer extends LitElement {
 
   // topic outline entries: heading blocks in document order, label stripped of
   // inline markdown markup, carrying 1-based source line for editor navigation
-  private outlineItems(source: string): OutlineItem[] {
-    if (source === this.cachedOutlineSource) {
-      return this.cachedOutline;
-    }
-    const items: OutlineItem[] = [];
-    const walk = (blocks: MarkdownBlock[]) => {
-      for (const block of blocks) {
-        if (/^h[1-6]$/.test(block.type)) {
-          items.push({
-            level: Number(block.type.slice(1)),
-            label: plainHeadingText(block.text || ''),
-            line: block.startLine,
-          });
-        } else if (block.type === 'quote' && block.blocks) {
-          walk(block.blocks);
-        }
-      }
-    };
-    try {
-      walk(parseMarkdownBlocks(source));
-    } catch {
-      // content the markdown parser rejects: an empty outline is better than
-      // a render crash that leaves the whole screen stale
-    }
-    this.cachedOutlineSource = source;
-    this.cachedOutline = items;
-    return items;
+  private get headingEls(): HTMLHeadingElement[] {
+    return this.outlineController.getHeadingEls();
   }
 
-  // the outline is built from markdown source only: code and converted files
-  // have no markdown headings to extract, and feeding their raw text to the
-  // markdown parser both crashes on some content and yields nonsense
+  private outlineItems(source: string): OutlineItem[] {
+    return this.outlineController.outlineItems(source);
+  }
+
   private outlineSourceText(): string {
-    if (this.activeFileKind !== 'markdown') return '';
-    return this.mode === 'edit' ? this.editorValue : this.previewContent;
+    return this.outlineController.outlineSourceText();
   }
 
   private articleHeadings(): NodeListOf<HTMLHeadingElement> | null {
-    const root = this.shadowRoot as ShadowRoot | null;
-    const md = root?.querySelector('app-markdown') ?? null;
-    return md?.shadowRoot?.querySelectorAll('h1,h2,h3,h4,h5,h6') ?? null;
+    return this.outlineController.articleHeadings();
   }
 
-  // scroll-spy without a scroll listener: a scroll event listener on the pane
-  // makes the pane a main-thread scroller, so every wheel movement after the
-  // renderer goes idle has to wake the main thread — the freeze on the first
-  // scroll move. IntersectionObserver keeps the pane composited: the compositor
-  // scrolls alone, and the spy runs only when a heading crosses the spy line
-  private headingObserver: IntersectionObserver | null = null;
-  private headingEls: HTMLHeadingElement[] = [];
-
   private spyHeadings(): void {
-    const pane = this.previewPane;
-    if (!pane || this.headingEls.length === 0) return;
-    const top = this.isDocScrolling()
-      ? this.getStickyTopOffset()
-      : pane.getBoundingClientRect().top;
-    let idx = 0;
-    for (let i = 0; i < this.headingEls.length; i++) {
-      if (this.headingEls[i].getBoundingClientRect().top - top <= 96) idx = i;
-    }
-    if (idx === this.activeHeadingIndex) return;
-    this.activeHeadingIndex = idx;
-
-    if (!this.doc || this.mode === 'edit') return;
-
-    if (
-      this.isRestoringHistory ||
-      this.scrollMemory.isProgrammatic ||
-      this.scrollMemory.isSuppressed ||
-      !this.scrollMemory.scrolledSinceNav
-    ) {
-      return;
-    }
-
-    this.navCoordinator.schedulePendingSpy(idx);
+    this.outlineController.spyHeadings();
   }
 
   private observeHeadings(): void {
-    const pane = this.previewPane;
-    const heads = this.articleHeadings();
-    this.headingObserver?.disconnect();
-    this.headingObserver = null;
-    this.headingEls = heads ? Array.from(heads) : [];
-    if (!pane || this.headingEls.length === 0) return;
-    // the observer root is the viewport (null): the headings live in the
-    // app-markdown shadow tree, and IntersectionObserver ignores a root from a
-    // different tree, so a pane-rooted observer never fires. The viewport band is
-    // shrunk to the spy line — pane top (or sticky header height in doc scroll)
-    // + 96px — so a crossing fires the spy, which reads the exact positions
-    const spyBase = this.isDocScrolling()
-      ? this.getStickyTopOffset()
-      : Math.round(pane.getBoundingClientRect().top);
-    const spyLine = Math.max(0, spyBase + 96);
-    const observer = new IntersectionObserver(() => this.spyHeadings(), {
-      root: null,
-      rootMargin: `-${spyLine}px 0px 0px 0px`,
-      threshold: 0,
-    });
-    for (const head of this.headingEls) observer.observe(head);
-    this.headingObserver = observer;
-    this.spyHeadings();
+    this.outlineController.observeHeadings();
   }
 
-  // the markdown component re-renders on content change, and the heading
-  // elements exist only after its update, so the observer is rebuilt on that
-  // update (content, language, zoom, pane re-created by the mode switch)
   private async watchHeadings(): Promise<void> {
-    const md = this.shadowRoot?.querySelector('app-markdown') as
-      | (HTMLElement & { updateComplete?: Promise<unknown> })
-      | null;
-    await (md?.updateComplete ?? Promise.resolve());
-    this.observeHeadings();
+    await this.outlineController.watchHeadings();
   }
 
   private async scrollToHeading(index: number, recordHistory = false) {
-    if (this.mobileViewport) this.closeMobileOverlays();
-    if (recordHistory && this.doc) {
-      const outlineSource = this.outlineSourceText();
-      const item = this.outlineItems(outlineSource)[index];
-      const head = this.articleHeadings()?.[index];
-      const targetLabel = item?.label || (head?.textContent || '').trim() || this.doc.label;
-      const slug = head?.getAttribute('data-slug') || (targetLabel ? headingSlug(targetLabel) : '');
-      this.captureDepartureScroll(true, true);
-      this.navCoordinator.cancelPendingSpy();
-      this.scrollMemory.beginProgrammaticScroll();
-      this.recordNavEntry({
-        kind: this.doc.external ? 'external' : 'book',
-        file: this.doc.file,
-        label: this.doc.label,
-        anchor: slug || undefined,
-        line: item?.line,
-        targetLabel,
-        source: 'outline',
-      });
-    } else {
-      this.scrollMemory.beginProgrammaticScroll();
-    }
-    try {
-      this.activeHeadingIndex = index;
-      if (this.mode !== 'edit') {
-        let target = this.articleHeadings()?.[index];
-        if (!target) {
-          const md = this.markdownEl();
-          if (md?.hasPendingRender()) {
-            await md.ensureAllRendered();
-            target = this.articleHeadings()?.[index];
-          }
-        }
-        if (target) {
-          if (recordHistory && this.doc && !this.isRestoringHistory) {
-            const headText = (target.textContent || '').trim();
-            const resolvedSlug = target.getAttribute('data-slug') || (headText ? headingSlug(headText) : '');
-            const rawLine = Number(target.getAttribute('data-line') || '0');
-            const resolvedLine = Number.isFinite(rawLine) && rawLine > 0 ? rawLine : undefined;
-            if (resolvedSlug) {
-              this.navHistory.refineCurrent({
-                anchor: resolvedSlug,
-                ...(resolvedLine ? { line: resolvedLine } : {}),
-              });
-              this.syncNavHistoryState();
-            }
-          }
-          await this.alignToTop(target);
-        }
-        this.spyHeadings();
-        this.updateReadingProgress();
-      }
-      if (this.mode !== 'view') {
-        const outlineSource = this.outlineSourceText();
-        const item = this.outlineItems(outlineSource)[index];
-        if (item?.line) this.editorEl()?.revealLine(item.line);
-      }
-    } finally {
-      this.scrollMemory.endProgrammaticScroll(900);
-    }
+    await this.outlineController.scrollToHeading(index, recordHistory);
   }
 
-  // content-visibility skips off-screen blocks, so a block that is about to be
-  // reached is measured by its intrinsic size until it renders: scrolling to a
-  // heading lands imprecisely on the first visit and the layout grows under the
-  // scroll. Re-align on the following frames until the heading sits at the top.
   private alignToTop(target: Element, frames = 10): Promise<void> {
-    const pane = this.previewPane;
-    if (!pane) return Promise.resolve();
-    if (this.isDocScrolling()) {
-      const topOffset = this.getStickyTopOffset();
-      const delta = target.getBoundingClientRect().top - topOffset;
-      if (delta > 1 || delta < -1) {
-        window.scrollBy({ top: delta, behavior: 'auto' });
-      }
-    } else {
-      const delta = target.getBoundingClientRect().top - pane.getBoundingClientRect().top;
-      if (delta > 1 || delta < -1) pane.scrollTop += delta;
-    }
-    if (frames <= 1) return Promise.resolve();
-    return new Promise<void>((resolve) => {
-      requestAnimationFrame(() => {
-        if (this.previewPane !== pane) {
-          resolve();
-          return;
-        }
-        void this.alignToTop(target, frames - 1).then(resolve);
-      });
-    });
+    return this.outlineController.alignToTop(target, frames);
   }
 
   private canStashActiveDoc(): boolean {
