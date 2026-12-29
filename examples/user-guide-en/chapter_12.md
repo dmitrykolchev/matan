@@ -11,7 +11,10 @@ scrolling is synchronized: by source line for Markdown and converted files
 (converters remember which source line each block came from; without such a
 map — by relative position); the toggle is the link-icon button on the preview panel
 and the «Sync scroll» item in the editor settings menu, on by default and
-kept between sessions. The panes can be swapped (for Markdown and for
+kept between sessions. Only the pane the user explicitly interacted with
+(mouse, wheel, touch, scrollbar, keyboard) becomes the sync leader; the
+other pane's programmatic scroll never steals it, and the leader resets
+when idle and on programmatic transitions. The panes can be swapped (for Markdown and for
 converted files alike): the arrows button next to the sync-scroll toggle
 on the preview panel and the «Swap split panes» item in the editor settings
 menu. The swap never recreates the editor — the cursor, undo history and
@@ -26,7 +29,11 @@ menu with hotkey hints — «Files & book» (new file, open file, open book,
 controls live in the preview-panel toolbar:
 text size, text width, study mode, mark chapter, bookmark and
 the statements & problems catalog; the interactive whiteboard and the
-scratchpad are direct top-bar buttons. The main actions of the book screen
+scratchpad are direct top-bar buttons. A right click in the reader
+opens a context menu — «Copy», «Copy Markdown», «Add to AI context»,
+«Ask AI», «Improve / rewrite (Diff)», «Add note», «Edit block», «Select
+all» — over a selected excerpt or a single block, read-only mode included;
+embedded widgets and input fields keep their own menus. The main actions of the book screen
 stay one click away: the side panels, focus mode, search and the AI
 assistant (chapter 4); the view/split/edit mode switch moved to the
 trailing edge of the viewer and editor toolbars — next to the save button.
