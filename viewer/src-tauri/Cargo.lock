@@ -2240,7 +2240,7 @@ dependencies = [
 
 [[package]]
 name = "matan-viewer"
-version = "1.77.1"
+version = "1.77.2"
 dependencies = [
  "base64 0.22.1",
  "flate2",
