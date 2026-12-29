@@ -27,6 +27,11 @@ alt-текст.
 Минковского, гравитационная яма, линзирование, mermaid-хронология и
 предметный указатель.
 
+`agentic-dev/` — мини-книга «Введение в агентскую разработку ПО»: цикл
+агента, математика верификации (pass@k, брак принятых патчей, ROI),
+неантропоморфный конвейер, граница доверия, закон Амдала и Литтла;
+формулы, графики, mermaid-диаграммы и SVG-иллюстрации.
+
 ## Учебник и лекции
 
 `analysis/` — учебник по математическому анализу. Сейчас в папке есть главы 1–2
@@ -52,6 +57,11 @@ a showcase of the viewer's chemistry features (guide §12.18) and plotting (§12
 `relativity/` is a mini-book "Introduction to general relativity": LaTeX
 formulas, Lorentz-factor and Schwarzschild-radius plots, a Minkowski diagram,
 gravity well, lensing, a mermaid timeline and a subject index.
+
+`agentic-dev/` is a mini-book "Introduction to agentic software development":
+the agent loop, the mathematics of verification (pass@k, accepted-defect rate,
+ROI), a non-anthropomorphic pipeline, trust boundary, Amdahl's and Little's law;
+formulas, plots, mermaid diagrams and SVG illustrations.
 
 ## Руководство пользователя
 
